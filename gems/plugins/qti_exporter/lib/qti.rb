@@ -21,21 +21,8 @@ require "nokogiri"
 require "shellwords"
 
 module Qti
-  PYTHON_MIGRATION_EXECUTABLE = "migrate.py"
-  EXPECTED_LOCATION = Rails.root.join("vendor/QTIMigrationTool", PYTHON_MIGRATION_EXECUTABLE).to_s
-  EXPECTED_LOCATION_ALT = Rails.root.join("vendor/qti_migration_tool", PYTHON_MIGRATION_EXECUTABLE).to_s
-  @migration_executable = nil
-
-  if File.exist?(EXPECTED_LOCATION)
-    @migration_executable = EXPECTED_LOCATION
-  elsif File.exist?(EXPECTED_LOCATION_ALT)
-    @migration_executable = EXPECTED_LOCATION_ALT
-  elsif /qti/i.match?(`#{PYTHON_MIGRATION_EXECUTABLE} --version 2>&1`)
-    @migration_executable = PYTHON_MIGRATION_EXECUTABLE
-  end
-
   def self.migration_executable
-    @migration_executable
+    Rails.root.join("vendor/qti_migration_tool/migrate.py").to_s
   end
 
   def self.qti_enabled?
@@ -125,11 +112,9 @@ module Qti
   end
 
   def self.get_conversion_command(out_dir, manifest_file, file_path_prepend = nil)
-    if @migration_executable.nil?
-      raise "Couldn't find QTI Migration Tool. See https://github.com/instructure/QTIMigrationTool/wiki for installation instructions."
-    else
-      prepend = file_path_prepend ? "--pathprepend=\"#{file_path_prepend}\" " : ""
-      "\"#{@migration_executable}\" #{prepend}--ucvars --nogui --overwrite --cpout=#{Shellwords.escape(out_dir)} #{Shellwords.escape(manifest_file)} 2>&1"
-    end
+    args = ["python3", "-I", "-B", migration_executable]
+    args << "--pathprepend=#{file_path_prepend}" if file_path_prepend
+    args.push("--ucvars", "--nogui", "--overwrite", "--cpout=#{out_dir}", manifest_file.to_s)
+    "#{Shellwords.join(args)} 2>&1"
   end
 end

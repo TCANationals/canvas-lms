@@ -1,0 +1,12 @@
+{
+  "name": "QTIMigrationTool",
+  "source": "https://github.com/instructure/QTIMigrationTool.git",
+  "commit": "aab28af7a05142140c6fd2f45ed67a4c925a7d1b",
+  "license": "BSD-3-Clause",
+  "license_file": "LICENSE.txt",
+  "role": "Classic quiz and question bank conversion (headless)",
+  "runtime": ["python3", "python3-lxml"],
+  "platform": "linux-amd64",
+  "source_files": "SHA256SUMS",
+  "manifest_sha256": "b55ce869507a534762174566dce743d79e45361824684634cdb9e27817c555aa"
+}

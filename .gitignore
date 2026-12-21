@@ -55,7 +55,9 @@ npm-debug.log
 !/public/javascripts/translations/en.json
 /tmp/*
 !/tmp/.keep
-/vendor
+/vendor/*
+!/vendor/qti_migration_tool/
+/vendor/qti_migration_tool/**/__pycache__/
 yarn-error.log
 dump.rdb
 .eslintcache

@@ -1,0 +1,3 @@
+*.py -text
+LICENSE.txt -text
+SHA256SUMS text eol=lf
