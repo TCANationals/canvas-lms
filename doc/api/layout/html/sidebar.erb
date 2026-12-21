@@ -84,18 +84,6 @@
   </div>
 
   <div class="ac-container">
-    <input name="header" class="ac-input" id="sidebar-outcomes" type="checkbox"
-      <%= if options[:object] == 'file.outcomes_csv.html' then 'checked' end %>
-    >
-    <label class="ac-label" for="sidebar-outcomes">Outcomes</label>
-    <div class="ac-text">
-      <div class="ac-sub">
-        <a href="<%= url_for("file.outcomes_csv.html") %>" class="<%= 'current' if options[:object] == 'file.outcomes_csv.html' %>">Outcomes CSV Format</a>
-      </div>
-    </div>
-  </div>
-
-  <div class="ac-container">
     <input name="header" class="ac-input" id="sidebar-groupCategories" type="checkbox"
       <%= if options[:object] == 'file.group_category_csv.html' then 'checked' end %>
     >

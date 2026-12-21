@@ -28,7 +28,6 @@ const useCanvasContext = () => {
   const friendlyDescriptionFF = context?.env?.friendlyDescriptionFF
   const isMobileView = context?.env?.isMobileView
   const canManage = context?.env?.canManage
-  const canImport = context?.env?.canImport
   const isAdmin = context?.env?.isAdmin
   const isStudent = context?.env?.isStudent
   const globalRootId = context?.env?.globalRootId
@@ -48,7 +47,6 @@ const useCanvasContext = () => {
     friendlyDescriptionFF,
     isMobileView,
     canManage,
-    canImport,
     isAdmin,
     isStudent,
     globalRootId,

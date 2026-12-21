@@ -29,7 +29,6 @@ export const getContext = isMobileView => {
   const rootOutcomeGroup = ENV.ROOT_OUTCOME_GROUP
   const friendlyDescriptionFF = ENV.OUTCOMES_FRIENDLY_DESCRIPTION
   const canManage = ENV.PERMISSIONS?.manage_outcomes
-  const canImport = ENV.PERMISSIONS?.import_outcomes
   const isAdmin = ENV.current_user_is_admin
   const isStudent = ENV.current_user_is_student
   const globalRootId = ENV.GLOBAL_ROOT_OUTCOME_GROUP_ID?.toString()
@@ -50,7 +49,6 @@ export const getContext = isMobileView => {
       friendlyDescriptionFF,
       isMobileView,
       canManage,
-      canImport,
       isAdmin,
       isStudent,
       globalRootId,

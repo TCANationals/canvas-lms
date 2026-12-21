@@ -29,7 +29,6 @@ class Course < ApplicationRecord
   include TurnitinID
   include Courses::ItemVisibilityHelper
   include Courses::ExportWarnings
-  include OutcomeImportContext
   include MaterialChanges
   include CopiedAssets
   include LinkedAttachmentHandler
@@ -53,7 +52,6 @@ class Course < ApplicationRecord
     grading_standard_id
     template_course_id
     replacement_course_id
-    latest_outcome_import_id
     homeroom_course_id
     sis_source_id
     sis_batch_id
@@ -4327,7 +4325,6 @@ class Course < ApplicationRecord
           tab_configuration
           lti_context_id
           workflow_state
-          latest_outcome_import_id
           grading_standard_id
         ]
         exempt_fields << "uuid" if reset_uuid

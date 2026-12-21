@@ -19,8 +19,6 @@
 #
 
 describe Account do
-  it_behaves_like "outcome import context examples"
-
   context "domain_method" do
     it "retrieves correct account domain" do
       root_account = Account.create!

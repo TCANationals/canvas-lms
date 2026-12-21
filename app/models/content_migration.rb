@@ -47,11 +47,9 @@ class ContentMigration < ApplicationRecord
 
   DATE_FORMAT = "%m/%d/%Y"
 
-  attr_accessor :outcome_to_id_map,
-                :attachment_path_id_lookup,
+  attr_accessor :attachment_path_id_lookup,
                 :last_module_position,
-                :skipped_master_course_items,
-                :copied_external_outcome_map
+                :skipped_master_course_items
   attr_writer :imported_migration_items
 
   has_a_broadcast_policy
@@ -70,9 +68,8 @@ class ContentMigration < ApplicationRecord
     state :failed
   end
 
-  def self.migration_plugins(exclude_hidden: false)
-    plugins = Canvas::Plugin.all_for_tag(:export_system)
-    exclude_hidden ? plugins.reject { |p| p.meta[:hide_from_users] } : plugins
+  def self.migration_plugins
+    Canvas::Plugin.all_for_tag(:export_system)
   end
 
   set_policy do
@@ -746,6 +743,10 @@ class ContentMigration < ApplicationRecord
 
   def prepare_data(data)
     data = data.with_indifferent_access if data.is_a? Hash
+    if data["learning_outcomes"].present?
+      raise Canvas::Migration::Error, I18n.t("Standalone learning outcomes cannot be imported. Use standalone rubric criteria instead.")
+    end
+
     Utf8Cleaner.recursively_strip_invalid_utf8!(data, force_utf8: true)
     data["all_files_export"] ||= {}
     data

@@ -309,12 +309,6 @@
   path: '/api/v1/accounts/:account_id/outcome_groups/:id/subgroups'
 - verb: GET
   path: '/api/v1/accounts/:account_id/outcome_groups/account_chain'
-- verb: POST
-  path: '/api/v1/accounts/:account_id/outcome_imports(/group/:learning_outcome_group_id)'
-- verb: GET
-  path: '/api/v1/accounts/:account_id/outcome_imports/:id'
-- verb: GET
-  path: '/api/v1/accounts/:account_id/outcome_imports/:id/created_group_ids'
 - verb: GET
   path: '/api/v1/accounts/:account_id/outcome_proficiency'
 - verb: POST
@@ -1301,12 +1295,6 @@
   path: '/api/v1/courses/:course_id/outcome_groups/:id/subgroups'
 - verb: GET
   path: '/api/v1/courses/:course_id/outcome_groups/account_chain'
-- verb: POST
-  path: '/api/v1/courses/:course_id/outcome_imports(/group/:learning_outcome_group_id)'
-- verb: GET
-  path: '/api/v1/courses/:course_id/outcome_imports/:id'
-- verb: GET
-  path: '/api/v1/courses/:course_id/outcome_imports/:id/created_group_ids'
 - verb: GET
   path: '/api/v1/courses/:course_id/outcome_mastery_distribution'
 - verb: GET
@@ -1709,12 +1697,6 @@
   path: '/api/v1/global/outcome_groups/:id/subgroups'
 - verb: GET
   path: '/api/v1/global/outcome_groups/account_chain'
-- verb: POST
-  path: '/api/v1/global/outcomes_import'
-- verb: GET
-  path: '/api/v1/global/outcomes_import/available'
-- verb: GET
-  path: '/api/v1/global/outcomes_import/migration_status/:migration_id'
 - verb: GET
   path: '/api/v1/global/root_outcome_group'
 - verb: PATCH

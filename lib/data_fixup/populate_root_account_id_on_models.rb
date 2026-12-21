@@ -35,13 +35,13 @@ module DataFixup::PopulateRootAccountIdOnModels
   # Attachment => [:account, :assessment_question, :assignment, :attachment, :content_export,
   #   :content_migration, :course, :eportfolio, :epub_export, :gradebook_upload, :group, :submission,
   #   :purgatory, {:context_folder=>"Folder", :context_sis_batch=>"SisBatch",
-  #   :context_outcome_import=>"OutcomeImport", :context_user=>"User", :quiz=>"Quizzes::Quiz",
+  #   :context_user=>"User", :quiz=>"Quizzes::Quiz",
   #   :quiz_statistics=>"Quizzes::QuizStatistics", :quiz_submission=>"Quizzes::QuizSubmission"}] normally, but
   # if we want to avoid the users association, we could put it in the hash as
   # Attachment => [:account, :assessment_question, :assignment, :attachment, :content_export,
   #   :content_migration, :course, :eportfolio, :epub_export, :gradebook_upload, :group, :submission,
   #   :purgatory, {:context_folder=>"Folder", :context_sis_batch=>"SisBatch",
-  #   :context_outcome_import=>"OutcomeImport", :quiz=>"Quizzes::Quiz",
+  #   :quiz=>"Quizzes::Quiz",
   #   :quiz_statistics=>"Quizzes::QuizStatistics", :quiz_submission=>"Quizzes::QuizSubmission"}]
   #
   # You can also overwrite one table from a polymorphic association in the case where you might need a

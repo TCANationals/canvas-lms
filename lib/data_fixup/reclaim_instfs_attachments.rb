@@ -74,7 +74,6 @@ module DataFixup::ReclaimInstfsAttachments
       Attachment.joins(gradebook_upload: :course),
       Attachment.joins(submission: { assignment: :course }),
       Attachment.joins(context_folder: :course),
-      Attachment.joins(context_outcome_import: :course),
       Attachment.joins(quiz: :course),
       Attachment.joins(quiz_statistics: { quiz: :course }),
       Attachment.joins(quiz_submission: { quiz: :course }),
@@ -95,7 +94,6 @@ module DataFixup::ReclaimInstfsAttachments
       Attachment.joins(content_migration: :account),
       Attachment.joins(context_folder: :account),
       Attachment.joins(context_sis_batch: :account),
-      Attachment.joins(context_outcome_import: :account),
     ].map { |scope| scope.where("#{Account.resolved_root_account_id_sql} IN (?)", root_account_ids) }
 
     (course_queries + group_queries + account_queries)

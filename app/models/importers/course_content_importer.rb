@@ -128,8 +128,6 @@ module Importers
             migration.update_import_progress(45)
           end
           Importers::GroupImporter.process_migration(data, migration)
-          migration.update_import_progress(48)
-          Importers::LearningOutcomeImporter.process_migration(data, migration)
           migration.update_import_progress(50)
           Importers::RubricImporter.process_migration(data, migration)
           migration.update_import_progress(52)

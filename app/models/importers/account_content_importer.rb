@@ -25,7 +25,6 @@ module Importers
       Importers::ContentImporterHelper.add_assessment_id_prepend(account, data, migration)
 
       Importers::AssessmentQuestionImporter.process_migration(data, migration)
-      Importers::LearningOutcomeImporter.process_migration(data, migration)
 
       migration.resolve_content_links!
       migration.create_attachment_associations

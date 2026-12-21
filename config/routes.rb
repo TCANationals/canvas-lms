@@ -1762,14 +1762,6 @@ CanvasRails::Application.routes.draw do
       get "accounts/:account_id/sis_import_errors", action: :index, as: :account_sis_import_errors
     end
 
-    scope(controller: :outcome_imports_api) do
-      %w[account course].each do |context|
-        post "#{context}s/:#{context}_id/outcome_imports(/group/:learning_outcome_group_id)", action: :create
-        get "#{context}s/:#{context}_id/outcome_imports/:id", action: :show
-        get "#{context}s/:#{context}_id/outcome_imports/:id/created_group_ids", action: :created_group_ids
-      end
-    end
-
     scope(controller: :outcome_proficiency_api) do
       post "accounts/:account_id/outcome_proficiency", action: :create
       get "accounts/:account_id/outcome_proficiency", action: :show
@@ -2570,17 +2562,6 @@ CanvasRails::Application.routes.draw do
 
     scope(controller: :lmgb_user_details) do
       get "courses/:course_id/users/:id/lmgb_user_details", action: :show, as: "course_lmgb_user_details"
-    end
-
-    scope(controller: :outcomes_academic_benchmark_import_api) do
-      # These can be uncommented when implemented
-      # get  "global/outcomes_import",            action: :index
-      # get  "global/outcomes_import/:id",        action: :show
-      # put  "global/outcomes_import/:id",        action: :cancel
-      # get  "global/outcomes_import/list/:guid", action: :list
-      get  "global/outcomes_import/available",  action: :available
-      post "global/outcomes_import",            action: :create
-      get  "global/outcomes_import/migration_status/:migration_id", action: :migration_status
     end
 
     scope(controller: :group_categories) do

@@ -22,13 +22,7 @@ import {Flex} from '@instructure/ui-flex'
 import {Menu} from '@instructure/ui-menu'
 import {View} from '@instructure/ui-view'
 import {Button} from '@instructure/ui-buttons'
-import {
-  IconImportLine,
-  IconOutcomesLine,
-  IconPlusSolid,
-  IconSearchLine,
-} from '@instructure/ui-icons'
-import {showImportOutcomesModal} from '@canvas/outcomes/react/ImportOutcomesModal'
+import {IconOutcomesLine, IconPlusSolid, IconSearchLine} from '@instructure/ui-icons'
 import FindOutcomesModal from './FindOutcomesModal'
 import CreateOutcomeModal from './CreateOutcomeModal'
 import useCanvasContext from '@canvas/outcomes/react/hooks/useCanvasContext'
@@ -37,7 +31,6 @@ import useModal from '@canvas/outcomes/react/hooks/useModal'
 const I18n = createI18nScope('OutcomeManagement')
 
 const ManagementHeader = ({
-  handleFileDrop,
   handleAddOutcomes,
   onSuccessfulCreateOutcome,
   lhsGroupId,
@@ -47,8 +40,7 @@ const ManagementHeader = ({
 }) => {
   const [isFindOutcomeModalOpen, openFindOutcomeModal, closeFindOutcomeModal] = useModal()
   const [isCreateOutcomeModalOpen, openCreateOutcomeModal, closeCreateOutcomeModal] = useModal()
-  const {isMobileView, canManage, canImport} = useCanvasContext()
-  const showImportModal = () => showImportOutcomesModal({onFileDrop: handleFileDrop})
+  const {isMobileView, canManage} = useCanvasContext()
 
   const handleCloseFindModal = hasAddedOutcomes => {
     handleAddOutcomes(hasAddedOutcomes)
@@ -63,66 +55,45 @@ const ManagementHeader = ({
             {I18n.t('Outcomes')}
           </h1>
         </View>
-        <View as="div">
-          {isMobileView && (canManage || canImport) ? (
-            <Menu
-              trigger={
-                <Button renderIcon={IconOutcomesLine} margin="x-small">
-                  {I18n.t('Add')}
-                </Button>
-              }
-            >
-              {canImport && (
-                <Menu.Item onSelect={showImportModal}>
-                  <IconImportLine size="x-small" />
-                  <View padding="0 small">{I18n.t('Import')}</View>
-                </Menu.Item>
-              )}
-              {canManage && (
+        {canManage && (
+          <View as="div">
+            {isMobileView ? (
+              <Menu
+                trigger={
+                  <Button renderIcon={IconOutcomesLine} margin="x-small">
+                    {I18n.t('Add')}
+                  </Button>
+                }
+              >
                 <Menu.Item onSelect={openCreateOutcomeModal}>
                   <IconPlusSolid size="x-small" />
                   <View padding="0 small">{I18n.t('Create')}</View>
                 </Menu.Item>
-              )}
-              {canManage && (
                 <Menu.Item onSelect={openFindOutcomeModal}>
                   <IconSearchLine size="x-small" />
                   <View padding="0 small">{I18n.t('Find')}</View>
                 </Menu.Item>
-              )}
-            </Menu>
-          ) : (
-            <>
-              {canImport && (
+              </Menu>
+            ) : (
+              <>
                 <Button
-                  onClick={showImportModal}
-                  renderIcon={IconImportLine}
+                  onClick={openCreateOutcomeModal}
+                  renderIcon={IconPlusSolid}
                   margin="x-small xx-small x-small"
                 >
-                  {I18n.t('Import')}
+                  {I18n.t('Create')}
                 </Button>
-              )}
-              {canManage && (
-                <>
-                  <Button
-                    onClick={openCreateOutcomeModal}
-                    renderIcon={IconPlusSolid}
-                    margin="x-small xx-small x-small"
-                  >
-                    {I18n.t('Create')}
-                  </Button>
-                  <Button
-                    onClick={openFindOutcomeModal}
-                    renderIcon={IconSearchLine}
-                    margin="x-small 0 x-small xx-small"
-                  >
-                    {I18n.t('Find')}
-                  </Button>
-                </>
-              )}
-            </>
-          )}
-        </View>
+                <Button
+                  onClick={openFindOutcomeModal}
+                  renderIcon={IconSearchLine}
+                  margin="x-small 0 x-small xx-small"
+                >
+                  {I18n.t('Find')}
+                </Button>
+              </>
+            )}
+          </View>
+        )}
       </Flex>
       <FindOutcomesModal
         open={isFindOutcomeModalOpen}
@@ -148,7 +119,6 @@ ManagementHeader.defaultProps = {
 }
 
 ManagementHeader.propTypes = {
-  handleFileDrop: PropTypes.func.isRequired,
   handleAddOutcomes: PropTypes.func.isRequired,
   onSuccessfulCreateOutcome: PropTypes.func,
   lhsGroupId: PropTypes.string,

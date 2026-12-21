@@ -112,7 +112,6 @@ describe OutcomesController do
         manage_outcomes
         manage_rubrics
         can_manage_courses
-        import_outcomes
         manage_proficiency_scales
         manage_proficiency_calculations
       ].each do |permission|

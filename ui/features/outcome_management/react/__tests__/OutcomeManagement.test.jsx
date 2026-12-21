@@ -22,15 +22,6 @@ import {MockedProvider} from '@apollo/client/testing'
 import {OutcomeManagementWithoutGraphql as OutcomeManagement} from '../OutcomeManagement'
 import {outcomeGroupsMocks} from '@canvas/outcomes/mocks/Outcomes'
 import {createCache} from '@canvas/apollo-v3'
-import {
-  showOutcomesImporter,
-  showOutcomesImporterIfInProgress,
-} from '@canvas/outcomes/react/OutcomesImporter'
-
-vi.mock('@canvas/outcomes/react/OutcomesImporter', () => ({
-  showOutcomesImporter: vi.fn(() => vi.fn(() => {})),
-  showOutcomesImporterIfInProgress: vi.fn(() => vi.fn(() => {})),
-}))
 
 describe('OutcomeManagement', () => {
   let cache
@@ -75,29 +66,7 @@ describe('OutcomeManagement', () => {
       expect(getByTestId('managementHeader')).toBeInTheDocument()
     })
 
-    it('calls showImportOutcomesModal after a file is uploaded', async () => {
-      window.ENV.PERMISSIONS.manage_outcomes = true
-      window.ENV.PERMISSIONS.import_outcomes = true
-      const file = new File(['1,2,3'], 'file.csv', {type: 'text/csv'})
-      const {getByText, getByLabelText} = render(
-        <MockedProvider cache={cache} mocks={[...outcomeGroupsMocks]}>
-          <OutcomeManagement />
-        </MockedProvider>,
-      )
-      expect(getByText(/^Loading$/)).toBeInTheDocument() // spinner
-      await act(async () => vi.runAllTimers())
-      fireEvent.click(getByText('Add'))
-      fireEvent.click(getByText('Import'))
-      const fileDrop = getByLabelText(/Upload your Outcomes!/i)
-      // Source: https://github.com/testing-library/react-testing-library/issues/93#issuecomment-403887769
-      Object.defineProperty(fileDrop, 'files', {
-        value: [file],
-      })
-      fireEvent.change(fileDrop)
-      expect(showOutcomesImporter).toHaveBeenCalled()
-    })
-
-    it('checks for existing outcome imports when the user switches to the manage tab and renders the OutcomeManagementPanel', async () => {
+    it('renders the OutcomeManagementPanel when switching back to the Manage tab', async () => {
       const {getByText, getByTestId} = render(
         <MockedProvider cache={cache} mocks={[...outcomeGroupsMocks, ...outcomeGroupsMocks]}>
           <OutcomeManagement />
@@ -105,21 +74,8 @@ describe('OutcomeManagement', () => {
       )
       expect(getByText(/^Loading$/)).toBeInTheDocument() // spinner
       await act(async () => vi.runAllTimers())
-      expect(showOutcomesImporterIfInProgress).toHaveBeenCalledTimes(1)
-      expect(showOutcomesImporterIfInProgress).toHaveBeenCalledWith(
-        {
-          disableOutcomeViews: expect.any(Function),
-          resetOutcomeViews: expect.any(Function),
-          mount: expect.any(Element),
-          contextUrlRoot: ENV.CONTEXT_URL_ROOT,
-          learningOutcomeGroupId: null,
-          onSuccessfulCreateOutcome: expect.any(Function),
-        },
-        '1',
-      )
       fireEvent.click(getByText('Calculation'))
       fireEvent.click(getByText('Manage'))
-      expect(showOutcomesImporterIfInProgress).toHaveBeenCalledTimes(2)
       await act(async () => vi.runAllTimers())
       expect(getByTestId('outcomeManagementPanel')).toBeInTheDocument()
     })
@@ -232,7 +188,6 @@ describe('OutcomeManagement', () => {
     beforeEach(() => {
       window.ENV = {
         context_asset_string: 'account_11',
-        CONTEXT_URL_ROOT: '/account/11',
         PERMISSIONS: {
           manage_proficiency_calculations: true,
         },
@@ -252,7 +207,6 @@ describe('OutcomeManagement', () => {
     beforeEach(() => {
       window.ENV = {
         context_asset_string: 'course_12',
-        CONTEXT_URL_ROOT: '/course/12',
         PERMISSIONS: {
           manage_proficiency_calculations: true,
         },

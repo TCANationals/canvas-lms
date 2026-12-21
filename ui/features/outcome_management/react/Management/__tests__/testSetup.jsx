@@ -41,7 +41,6 @@ let currentCache = null
 export const createDefaultProps = (overrides = {}, mocks = {}) => {
   const {
     onLhsSelectedGroupIdChangedMock = jest.fn(),
-    handleFileDropMock = jest.fn(),
     setTargetGroupIdsToRefetchMock = jest.fn(),
     setImportsTargetGroupMock = jest.fn(),
   } = mocks
@@ -50,7 +49,6 @@ export const createDefaultProps = (overrides = {}, mocks = {}) => {
     importNumber: 0,
     createdOutcomeGroupIds: [],
     onLhsSelectedGroupIdChanged: onLhsSelectedGroupIdChangedMock,
-    handleFileDrop: handleFileDropMock,
     targetGroupIdsToRefetch: [],
     setTargetGroupIdsToRefetch: setTargetGroupIdsToRefetchMock,
     importsTargetGroup: {},
@@ -153,7 +151,6 @@ export const setupTest = (options = {}) => {
   const cache = createCache()
   currentCache = cache
   const onLhsSelectedGroupIdChangedMock = jest.fn()
-  const handleFileDropMock = jest.fn()
   const setTargetGroupIdsToRefetchMock = jest.fn()
   const setImportsTargetGroupMock = jest.fn()
 
@@ -170,7 +167,6 @@ export const setupTest = (options = {}) => {
   const defaultProps = (props = {}) =>
     createDefaultProps(props, {
       onLhsSelectedGroupIdChangedMock,
-      handleFileDropMock,
       setTargetGroupIdsToRefetchMock,
       setImportsTargetGroupMock,
     })
@@ -182,7 +178,6 @@ export const setupTest = (options = {}) => {
     render,
     defaultProps,
     onLhsSelectedGroupIdChangedMock,
-    handleFileDropMock,
     setTargetGroupIdsToRefetchMock,
     setImportsTargetGroupMock,
   }

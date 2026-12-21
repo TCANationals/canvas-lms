@@ -28,7 +28,6 @@ import {
   IconMoveEndLine,
   IconInfoLine,
   IconSearchLine,
-  IconImportLine,
   IconOutcomesLine,
   IconArchiveLine,
 } from '@instructure/ui-icons'
@@ -87,12 +86,6 @@ const OutcomeKebabMenu = ({
         <Menu.Item value="add_outcomes">
           <IconSearchLine size="x-small" />
           <View padding="0 small">{I18n.t('Add Outcomes')}</View>
-        </Menu.Item>
-      )}
-      {isGroup && (
-        <Menu.Item value="import_outcomes">
-          <IconImportLine size="x-small" />
-          <View padding="0 small">{I18n.t('Import Outcomes')}</View>
         </Menu.Item>
       )}
       <Menu.Item disabled={!canDestroy} value="remove">

@@ -832,6 +832,30 @@ describe ContentMigrationsController, type: :request do
     end
   end
 
+  describe "retired outcome import endpoints" do
+    %w[accounts courses].each do |context|
+      it "does not route #{context} CSV uploads or progress requests" do
+        root = "/api/v1/#{context}/1/outcome_imports"
+        routes = CanvasRails::Application.routes
+        ["", "/group/2"].each do |suffix|
+          expect { routes.recognize_path(root + suffix, method: :post) }.to raise_error(ActionController::RoutingError)
+        end
+        %w[/latest /2 /2/created_group_ids].each do |suffix|
+          expect { routes.recognize_path(root + suffix, method: :get) }.to raise_error(ActionController::RoutingError)
+        end
+      end
+    end
+
+    it "does not route external standards imports" do
+      root = "/api/v1/global/outcomes_import"
+      routes = CanvasRails::Application.routes
+      expect { routes.recognize_path(root, method: :post) }.to raise_error(ActionController::RoutingError)
+      %w[/available /migration_status/1].each do |suffix|
+        expect { routes.recognize_path(root + suffix, method: :get) }.to raise_error(ActionController::RoutingError)
+      end
+    end
+  end
+
   describe "migration_systems" do
     it "returns the migrators" do
       p = Canvas::Plugin.find("common_cartridge_importer")

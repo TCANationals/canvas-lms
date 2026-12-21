@@ -32,11 +32,6 @@ vi.mock('@instructure/platform-query', () => ({
   useAllPages: vi.fn(),
 }))
 
-vi.mock('@canvas/outcomes/react/OutcomesImporter', () => ({
-  showOutcomesImporter: vi.fn(() => vi.fn(() => {})),
-  showOutcomesImporterIfInProgress: vi.fn(() => vi.fn(() => {})),
-}))
-
 vi.mock('@canvas/util/globalUtils', async () => ({
   ...(await vi.importActual('@canvas/util/globalUtils')),
   windowConfirm: vi.fn(() => true),
@@ -61,7 +56,6 @@ describe('OutcomeManagement Changes confirmation', () => {
     vi.clearAllMocks()
     window.ENV = {
       context_asset_string: 'account_11',
-      CONTEXT_URL_ROOT: '/account/11',
       PERMISSIONS: {
         manage_proficiency_calculations: true,
       },

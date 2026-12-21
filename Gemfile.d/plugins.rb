@@ -18,7 +18,6 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 
 inline_plugins = %w[
-  academic_benchmark
   account_reports
   moodle_importer
   qti_exporter

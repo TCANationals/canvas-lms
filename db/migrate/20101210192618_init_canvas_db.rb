@@ -146,9 +146,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
                null: false,
                limit: 255,
                index: { where: "account_calendar_subscription_type <> 'manual'" }
-      t.references :latest_outcome_import,
-                   foreign_key: { to_table: :outcome_imports },
-                   index: { where: "latest_outcome_import_id IS NOT NULL" }
       t.references :course_template,
                    foreign_key: { to_table: :courses },
                    index: { where: "course_template_id IS NOT NULL" }
@@ -221,9 +218,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.bigint :turnitin_id, unique: true
       t.boolean :show_announcements_on_home_page
       t.integer :home_page_announcement_limit
-      t.references :latest_outcome_import,
-                   foreign_key: { to_table: :outcome_imports },
-                   index: { where: "latest_outcome_import_id IS NOT NULL" }
       t.string :grade_passback_setting, limit: 255
       t.boolean :template, default: false, null: false
       t.boolean :homeroom_course, default: false, null: false, index: { where: "homeroom_course" }
@@ -2860,7 +2854,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.integer :calculation_int, limit: 2
       t.string :vendor_guid_2, limit: 255, index: true
       t.string :migration_id_2, limit: 255
-      t.references :outcome_import, index: false
       t.bigint :root_account_ids, array: true
       t.references :copied_from_outcome, index: { where: "copied_from_outcome_id IS NOT NULL" }
       t.timestamp :archived_at, precision: 6, default: nil
@@ -2885,7 +2878,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.string :high_grade, limit: 255
       t.string :vendor_guid_2, limit: 255
       t.string :migration_id_2, limit: 255
-      t.references :outcome_import, index: false
       t.references :root_account, foreign_key: { to_table: :accounts }
       t.references :source_outcome_group,
                    index: { where: "source_outcome_group_id IS NOT NULL" },
@@ -3963,29 +3955,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.references :learning_outcome, null: false, foreign_key: true
 
       t.index %i[context_type context_id learning_outcome_id], unique: true, name: "index_outcome_friendly_description_on_context_and_outcome"
-    end
-
-    create_table :outcome_imports do |t|
-      t.string :workflow_state, null: false
-      t.bigint :context_id, null: false
-      t.string :context_type, null: false
-      t.references :user, foreign_key: true
-      t.references :attachment, foreign_key: true
-      t.integer :progress
-      t.timestamp :ended_at
-      t.timestamps precision: nil
-      t.json :data
-      t.references :learning_outcome_group, index: false
-
-      t.index %i[context_type context_id]
-    end
-
-    create_table :outcome_import_errors do |t|
-      t.references :outcome_import, null: false, foreign_key: true
-      t.string :message, null: false, limit: 255
-      t.timestamps precision: nil
-      t.integer :row
-      t.boolean :failure, default: false, null: false
     end
 
     create_table :outcome_proficiencies do |t|

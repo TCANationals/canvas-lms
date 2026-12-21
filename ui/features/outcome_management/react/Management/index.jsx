@@ -44,7 +44,6 @@ import ManageOutcomesBillboard from './ManageOutcomesBillboard'
 import GroupActionDrillDown from '../shared/GroupActionDrillDown'
 import useLhsTreeBrowserSelectParentGroup from '@canvas/outcomes/react/hooks/useLhsTreeBrowserSelectParentGroup'
 import FindOutcomesModal from '../FindOutcomesModal'
-import {showImportOutcomesModal} from '@canvas/outcomes/react/ImportOutcomesModal'
 import useOutcomesRemove from '@canvas/outcomes/react/hooks/useOutcomesRemove'
 import {getOutcomeGroupAncestorsWithSelf} from '../../helpers/getOutcomeGroupAncestorsWithSelf'
 import {ROOT_GROUP} from '@canvas/outcomes/react/hooks/useOutcomesImport'
@@ -57,13 +56,12 @@ const OutcomeManagementPanel = ({
   createdOutcomeGroupIds,
   onLhsSelectedGroupIdChanged,
   lhsGroupId,
-  handleFileDrop,
   targetGroupIdsToRefetch,
   setTargetGroupIdsToRefetch,
   importsTargetGroup,
   setImportsTargetGroup,
 }) => {
-  const {isCourse, isMobileView, canManage, contextType, contextId} = useCanvasContext()
+  const {isCourse, isMobileView, canManage} = useCanvasContext()
   const {setContainerRef, setLeftColumnRef, setDelimiterRef, setRightColumnRef, onKeyDownHandler} =
     useResize()
   const [scrollContainer, setScrollContainer] = useState(null)
@@ -292,14 +290,6 @@ const OutcomeManagementPanel = ({
     closeFindOutcomesModal()
   }
 
-  const openImportOutcomesModal = useCallback(() => {
-    showImportOutcomesModal({
-      learningOutcomeGroup: group,
-      learningOutcomeGroupAncestorIds: Object.keys(collections),
-      onFileDrop: handleFileDrop,
-    })
-  }, [group, collections, handleFileDrop])
-
   const groupMenuHandler = useCallback(
     (_arg, action) => {
       const actions = {
@@ -308,7 +298,6 @@ const OutcomeManagementPanel = ({
         edit: openGroupEditModal,
         description: openGroupDescriptionModal,
         add_outcomes: openFindOutcomesModal,
-        import_outcomes: openImportOutcomesModal,
       }
 
       const callback = actions[action] || function () {}
@@ -320,7 +309,6 @@ const OutcomeManagementPanel = ({
       openGroupEditModal,
       openGroupMoveModal,
       openGroupRemoveModal,
-      openImportOutcomesModal,
     ],
   )
 
@@ -675,7 +663,6 @@ OutcomeManagementPanel.propTypes = {
   onLhsSelectedGroupIdChanged: PropTypes.func,
   lhsGroupId: PropTypes.string,
   importNumber: PropTypes.number,
-  handleFileDrop: PropTypes.func,
   targetGroupIdsToRefetch: PropTypes.arrayOf(PropTypes.string).isRequired,
   setTargetGroupIdsToRefetch: PropTypes.func.isRequired,
   importsTargetGroup: PropTypes.object.isRequired,

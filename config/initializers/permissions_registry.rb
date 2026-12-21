@@ -779,20 +779,6 @@ BASE_PERMISSIONS = {
       { description: -> { I18n.t("QR codes are not the same as pairing codes and are only used to help users log into their own accounts via the Canvas mobile apps.") } }
     ]
   },
-  import_outcomes: {
-    label: -> { I18n.t("Learning Outcomes - import") },
-    available_to: %w[TaEnrollment
-                     DesignerEnrollment
-                     TeacherEnrollment
-                     ObserverEnrollment
-                     AccountAdmin
-                     AccountMembership],
-    true_for: %w[DesignerEnrollment TeacherEnrollment AccountAdmin],
-    details: [
-      { title: -> { I18n.t("Outcomes") },
-        description: -> { I18n.t("Allows user to import account learning outcomes.") } }
-    ]
-  },
   manage_lti_add: {
     label: -> { I18n.t("LTI - add") },
     group: :manage_lti,

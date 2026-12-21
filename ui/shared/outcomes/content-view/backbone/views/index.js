@@ -95,11 +95,6 @@ export default class ContentView extends Backbone.View {
     }
   }
 
-  resetContent() {
-    this.innerView = null
-    return this.render()
-  }
-
   render() {
     this.attachEvents()
     const html = (() => {

@@ -127,6 +127,12 @@ describe ContentMigration do
   end
 
   describe "#prepare_data" do
+    it "rejects standalone outcomes before applying any contest content" do
+      expect do
+        @cm.prepare_data(learning_outcomes: [{ title: "Competency" }], assignments: [{ title: "Task" }])
+      end.to raise_error(Canvas::Migration::Error, /Standalone learning outcomes/)
+    end
+
     it "strips invalid utf8" do
       data = {
         "assessment_questions" => [{
@@ -215,9 +221,10 @@ describe ContentMigration do
     end
   end
 
-  it "excludes user-hidden migration plugins" do
-    ab = Canvas::Plugin.find(:academic_benchmark_importer)
-    expect(ContentMigration.migration_plugins(exclude_hidden: true)).not_to include(ab)
+  it "offers cartridge and course copy migrations without the external standards importer" do
+    plugins = ContentMigration.migration_plugins.map { |plugin| plugin.id.to_s }
+    expect(plugins).to include("canvas_cartridge_importer", "course_copy_importer")
+    expect(plugins).not_to include("academic_benchmark_importer")
   end
 
   context "zip file import" do
@@ -871,9 +878,9 @@ describe ContentMigration do
       @account = Account.create!(name: "account")
     end
 
-    def create_ab_cm
+    def create_migration
       cm = ContentMigration.new(context: @account)
-      cm.migration_settings[:migration_type] = "academic_benchmark_importer"
+      cm.migration_settings[:migration_type] = "canvas_cartridge_importer"
       cm.migration_settings[:import_immediately] = true
       cm.migration_settings[:no_archive_file] = true
       cm.migration_settings[:skip_import_notification] = true
@@ -883,16 +890,16 @@ describe ContentMigration do
     end
 
     it "does not throw an error when checking if blocked by current migration" do
-      cm = create_ab_cm
+      cm = create_migration
       cm.queue_migration
-      cm = create_ab_cm
+      cm = create_migration
       expect(cm).to be_blocked_by_current_migration(nil, 0, nil)
     end
 
     it "does not throw an error checking for blocked migrations on save" do
-      cm1 = create_ab_cm
+      cm1 = create_migration
       cm1.queue_migration
-      cm2 = create_ab_cm
+      cm2 = create_migration
       cm2.queue_migration
       cm1.workflow_state = "imported"
       expect { cm1.save! }.not_to raise_error

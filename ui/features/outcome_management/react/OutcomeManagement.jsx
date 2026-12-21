@@ -16,8 +16,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import React, {useState, useEffect, useMemo, useRef, useCallback} from 'react'
-import {legacyUnmountComponentAtNode} from '@canvas/react'
+import React, {useState, useEffect, useMemo, useRef} from 'react'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {WithBreakpoints} from '@instructure/platform-with-breakpoints'
 import {Tabs} from '@instructure/ui-tabs'
@@ -29,22 +28,12 @@ import ManagementHeader from './ManagementHeader'
 import OutcomeManagementPanel from './Management/index'
 import AlignmentSummary from './Alignments/index'
 import Reporting from './Reporting/index'
-import {
-  showOutcomesImporter,
-  showOutcomesImporterIfInProgress,
-} from '@canvas/outcomes/react/OutcomesImporter'
 import {ScreenReaderContent} from '@instructure/ui-a11y-content'
 import {windowConfirm} from '@canvas/util/globalUtils'
 import {QueryClientProvider} from '@tanstack/react-query'
 import {queryClient} from '@instructure/platform-query'
 
 const I18n = createI18nScope('OutcomeManagement')
-
-const unmount = mount => {
-  if (mount && mount.nodeType === Node.ELEMENT_NODE) {
-    legacyUnmountComponentAtNode(mount)
-  }
-}
 
 export const OutcomePanel = () => {
   useEffect(() => {
@@ -64,9 +53,7 @@ export const OutcomePanel = () => {
 
 export const OutcomeManagementWithoutGraphql = ({breakpoints}) => {
   const improvedManagement = ENV?.IMPROVED_OUTCOMES_MANAGEMENT
-  const [importRef, setImportRef] = useState(null)
   const [importNumber, setImportNumber] = useState(0)
-  const [isImporting, setIsImporting] = useState(false)
   const [createdOutcomeGroupIds, setCreatedOutcomeGroupIds] = useState([])
   const [lhsGroupId, setLhsGroupId] = useState(null)
   const [targetGroupIdsToRefetch, setTargetGroupIdsToRefetch] = useState([])
@@ -89,10 +76,6 @@ export const OutcomeManagementWithoutGraphql = ({breakpoints}) => {
     const hash = window.location.hash
     return hash in tabs && tabs[hash] !== null ? tabs[hash] : 0
   })
-
-  const onSetImportRef = useCallback(node => {
-    setImportRef(node)
-  }, [])
 
   // Need to use a ref because a when normal setState is changed, this component will render
   // By rendering again, the handleTabChange will be a new function.
@@ -117,14 +100,6 @@ export const OutcomeManagementWithoutGraphql = ({breakpoints}) => {
     }
   }
 
-  useEffect(() => {
-    if (selectedIndex !== 0) {
-      unmountImportRef()
-      resetManageView()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedIndex])
-
   // close tab / load link
   useEffect(() => {
     const onBeforeUnload = e => {
@@ -139,50 +114,6 @@ export const OutcomeManagementWithoutGraphql = ({breakpoints}) => {
       window.removeEventListener('beforeunload', onBeforeUnload)
     }
   }, [hasUnsavedChangesRef])
-
-  useEffect(() => {
-    ;(async () => {
-      if (improvedManagement && selectedIndex === 0 && importRef) {
-        await showOutcomesImporterIfInProgress(
-          {
-            learningOutcomeGroupId: lhsGroupId,
-            disableOutcomeViews: disableManageView,
-            resetOutcomeViews: resetManageView,
-            mount: importRef,
-            contextUrlRoot: ENV.CONTEXT_URL_ROOT,
-            onSuccessfulCreateOutcome,
-          },
-          ENV.current_user.id,
-        )
-      }
-    })()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [improvedManagement, selectedIndex, importRef])
-
-  const unmountImportRef = () => {
-    unmount(importRef)
-  }
-
-  const disableManageView = () => {
-    setIsImporting(true)
-  }
-
-  const resetManageView = () => {
-    setIsImporting(false)
-  }
-
-  const onFileDrop = (file, learningOutcomeGroupId, learningOutcomeGroupAncestorIds) => {
-    showOutcomesImporter({
-      learningOutcomeGroupId,
-      learningOutcomeGroupAncestorIds,
-      file,
-      disableOutcomeViews: disableManageView,
-      resetOutcomeViews: resetManageView,
-      mount: importRef,
-      contextUrlRoot: ENV.CONTEXT_URL_ROOT,
-      onSuccessfulOutcomesImport: onSuccessfulCreateOutcome,
-    })
-  }
 
   const onSuccessfulCreateOutcome = ({selectedGroupAncestorIds}) => {
     setCreatedOutcomeGroupIds(selectedGroupAncestorIds)
@@ -199,7 +130,6 @@ export const OutcomeManagementWithoutGraphql = ({breakpoints}) => {
       {improvedManagement && (
         <ManagementHeader
           handleAddOutcomes={onAddOutcomes}
-          handleFileDrop={onFileDrop}
           onSuccessfulCreateOutcome={onSuccessfulCreateOutcome}
           lhsGroupId={lhsGroupId}
           setTargetGroupIdsToRefetch={setTargetGroupIdsToRefetch}
@@ -215,19 +145,16 @@ export const OutcomeManagementWithoutGraphql = ({breakpoints}) => {
           id="management"
         >
           {improvedManagement ? (
-            !isImporting && (
-              <OutcomeManagementPanel
-                importNumber={importNumber}
-                createdOutcomeGroupIds={createdOutcomeGroupIds}
-                onLhsSelectedGroupIdChanged={setLhsGroupId}
-                lhsGroupId={lhsGroupId}
-                handleFileDrop={onFileDrop}
-                targetGroupIdsToRefetch={targetGroupIdsToRefetch}
-                setTargetGroupIdsToRefetch={setTargetGroupIdsToRefetch}
-                importsTargetGroup={importsTargetGroup}
-                setImportsTargetGroup={setImportsTargetGroup}
-              />
-            )
+            <OutcomeManagementPanel
+              importNumber={importNumber}
+              createdOutcomeGroupIds={createdOutcomeGroupIds}
+              onLhsSelectedGroupIdChanged={setLhsGroupId}
+              lhsGroupId={lhsGroupId}
+              targetGroupIdsToRefetch={targetGroupIdsToRefetch}
+              setTargetGroupIdsToRefetch={setTargetGroupIdsToRefetch}
+              importsTargetGroup={importsTargetGroup}
+              setImportsTargetGroup={setImportsTargetGroup}
+            />
           ) : (
             <OutcomePanel />
           )}
@@ -271,7 +198,6 @@ export const OutcomeManagementWithoutGraphql = ({breakpoints}) => {
           </Tabs.Panel>
         )}
       </Tabs>
-      <div ref={onSetImportRef} />
     </OutcomesContext.Provider>
   )
 }

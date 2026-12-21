@@ -28,7 +28,6 @@ export default class ToolbarView extends Backbone.View {
       'click .go_back': 'goBack',
       'click .add_outcome_link': 'addOutcome',
       'click .add_outcome_group': 'addGroup',
-      'click .import_outcomes': 'importOutcomes',
       'click .find_outcome': 'findDialog',
     }
   }
@@ -54,25 +53,6 @@ export default class ToolbarView extends Backbone.View {
   findDialog(e) {
     e.preventDefault()
     return this.trigger('find')
-  }
-
-  importOutcomes(e) {
-    e.preventDefault()
-    return this.trigger('import')
-  }
-
-  disable() {
-    return this.$el.find('button').each((i, button) => {
-      $(button).prop('disabled', true)
-      $(button).attr('aria-disabled', 'true')
-    })
-  }
-
-  enable() {
-    return this.$el.find('button').each((i, button) => {
-      $(button).removeAttr('disabled')
-      $(button).removeAttr('aria-disabled')
-    })
   }
 
   resetBackButton(model, directories) {

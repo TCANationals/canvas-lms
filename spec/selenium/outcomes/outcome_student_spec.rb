@@ -64,7 +64,6 @@ describe "outcomes as a student" do
     wait_for_ajaximations
     button_texts = ff("button").map(&:text)
     expect(button_texts).not_to include("Find")
-    expect(button_texts).not_to include("Import")
     expect(button_texts).not_to include("Create")
   end
 end

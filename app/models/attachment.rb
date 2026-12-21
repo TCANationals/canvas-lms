@@ -95,7 +95,6 @@ class Attachment < ApplicationRecord
        :purgatory,
        { context_folder: "Folder",
          context_sis_batch: "SisBatch",
-         context_outcome_import: "OutcomeImport",
          context_user: "User",
          quiz: "Quizzes::Quiz",
          quiz_statistics: "Quizzes::QuizStatistics",

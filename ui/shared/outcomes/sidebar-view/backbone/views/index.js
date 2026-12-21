@@ -62,13 +62,6 @@ export default class SidebarView extends Backbone.View {
     return this.selectDir(dir)
   }
 
-  resetSidebar() {
-    each(this.directories, d => d.remove())
-    this.directories = []
-    this.cachedDirectories = {}
-    return this.addDirFor(this.rootOutcomeGroup, true)
-  }
-
   // Adds a directory view for an outcome group.
   // Returns the directory view.
   addDirFor(outcomeGroup, isRoot = false) {

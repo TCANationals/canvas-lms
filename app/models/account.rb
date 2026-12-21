@@ -20,7 +20,6 @@
 
 class Account < ApplicationRecord
   include Context
-  include OutcomeImportContext
   include Pronouns
   include SearchTermHelper
 

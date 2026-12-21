@@ -24,14 +24,14 @@
 class PreventNonMultipartParse
   def initialize(app)
     @app = app
-    @considered_paths = [%r{\A/api/.*/sis_imports[^/]*(/|)\z},
-                         %r{\A/api/.*/outcome_imports[^/]*(/|)\z}]
     @ignored_content_types = [%r{\Amultipart/form-data}i, %r{\Aapplication/json}i]
   end
 
   def call(env)
     env["ORIGINAL_CONTENT_TYPE"] = env["CONTENT_TYPE"]
-    env["CONTENT_TYPE"] = "application/octet-stream" if @considered_paths.any? { |r| env["PATH_INFO"] =~ r } && @ignored_content_types.none? { |r| env["CONTENT_TYPE"] =~ r }
+    if %r{\A/api/.*/sis_imports[^/]*/?\z}.match?(env["PATH_INFO"]) && @ignored_content_types.none? { |r| env["CONTENT_TYPE"] =~ r }
+      env["CONTENT_TYPE"] = "application/octet-stream"
+    end
     @app.call(env)
   end
 end

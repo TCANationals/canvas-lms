@@ -37,20 +37,16 @@ describe Course do
       @course.enrollment_term = Account.default.default_enrollment_term
     end
 
-    context "outcome imports" do
-      it_behaves_like "outcome import context examples"
+    describe "lti2 proxies" do
+      include_context "lti2_course_spec_helper"
 
-      describe "lti2 proxies" do
-        include_context "lti2_course_spec_helper"
-
-        it "has many tool proxies" do
-          tool_proxy # need to do this so that the tool_proxy is instantiated
-          expect(course.tool_proxies.size).to eq 1
-        end
+      it "has many tool proxies" do
+        tool_proxy # need to do this so that the tool_proxy is instantiated
+        expect(course.tool_proxies.size).to eq 1
       end
-
-      it_behaves_like "a learning outcome context"
     end
+
+    it_behaves_like "a learning outcome context"
 
     describe "accessibility_course_statistic association" do
       it "has one accessibility course statistic" do
@@ -1333,8 +1329,6 @@ describe Course do
         profile.save!
         @course.save!
         @course.reload
-        @course.update!(latest_outcome_import:
-          OutcomeImport.create!(context: @course))
 
         expect(@course.course_sections).not_to be_empty
         expect(@course.students).to eq [@student]

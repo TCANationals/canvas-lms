@@ -20,14 +20,12 @@ import React from 'react'
 import {act, render as rtlRender, fireEvent} from '@testing-library/react'
 import ManagementHeader from '../ManagementHeader'
 import OutcomesContext from '@canvas/outcomes/react/contexts/OutcomesContext'
-import {showImportOutcomesModal} from '@canvas/outcomes/react/ImportOutcomesModal'
 import CreateOutcomeModal from '../CreateOutcomeModal'
 import {MockedProvider} from '@apollo/client/testing'
 import {createCache} from '../../../../shared/apollo-v3'
 import {smallOutcomeTree} from '../../../../shared/outcomes/mocks/Management'
 
 vi.mock('@canvas/rce/RichContentEditor')
-vi.mock('@canvas/outcomes/react/ImportOutcomesModal')
 vi.mock('../CreateOutcomeModal')
 CreateOutcomeModal.mockImplementation(({starterGroupId = ''}) => (
   <div>
@@ -45,15 +43,12 @@ const render = (
     contextId = '1',
     isMobileView = false,
     canManage = true,
-    canImport = true,
     renderer = rtlRender,
     mocks = [],
   } = {},
 ) => {
   return renderer(
-    <OutcomesContext.Provider
-      value={{env: {isMobileView, canManage, canImport, contextType, contextId}}}
-    >
+    <OutcomesContext.Provider value={{env: {isMobileView, canManage, contextType, contextId}}}>
       <MockedProvider cache={cache} mocks={mocks}>
         {children}
       </MockedProvider>
@@ -66,13 +61,11 @@ describe('ManagementHeader', () => {
   let setTargetGroupIdsToRefetchMock
   let setImportsTargetGroupMock
   const defaultProps = (props = {}) => ({
-    handleFileDrop: () => {},
     handleAddOutcomes: handleAddOutcomesMock,
     setTargetGroupIdsToRefetch: setTargetGroupIdsToRefetchMock,
     importsTargetGroup: {},
     setImportsTargetGroup: setImportsTargetGroupMock,
     canManage: true,
-    canImport: true,
     ...props,
   })
 
@@ -84,9 +77,7 @@ describe('ManagementHeader', () => {
   })
 
   afterEach(() => {
-    showImportOutcomesModal.mockRestore()
     vi.clearAllMocks()
-    showImportOutcomesModal.mockRestore()
   })
 
   it('renders Outcomes title', () => {
@@ -96,7 +87,6 @@ describe('ManagementHeader', () => {
 
   it('renders Action Buttons', () => {
     const {getByText} = render(<ManagementHeader {...defaultProps()} />)
-    expect(getByText('Import')).toBeInTheDocument()
     expect(getByText('Create')).toBeInTheDocument()
     expect(getByText('Find')).toBeInTheDocument()
   })
@@ -115,44 +105,6 @@ describe('ManagementHeader', () => {
       })
       expect(queryByText('Find')).not.toBeInTheDocument()
     })
-
-    it('Import button does appear if user has import_outcomes permissions', () => {
-      const {getByText} = render(<ManagementHeader {...defaultProps()} />, {
-        canManage: false,
-      })
-      expect(getByText('Import')).toBeInTheDocument()
-    })
-  })
-
-  describe('User does not have import_outcomes permissions', () => {
-    it('Import button does not appear', () => {
-      const {queryByText} = render(<ManagementHeader {...defaultProps()} />, {
-        canImport: false,
-      })
-      expect(queryByText('Import')).not.toBeInTheDocument()
-    })
-
-    it('Create button does appear if user has manage_outcomes permissions', () => {
-      const {queryByText} = render(<ManagementHeader {...defaultProps()} />, {
-        canImport: false,
-      })
-      expect(queryByText('Create')).toBeInTheDocument()
-    })
-
-    it('Find button does appear if user has manage_outcomes permissions', () => {
-      const {getByText} = render(<ManagementHeader {...defaultProps()} />, {
-        canManage: true,
-      })
-      expect(getByText('Find')).toBeInTheDocument()
-    })
-  })
-
-  it('calls showImportOutcomesModal when click on Import', () => {
-    const props = defaultProps()
-    const {getByText} = render(<ManagementHeader {...props} />)
-    fireEvent.click(getByText('Import'))
-    expect(showImportOutcomesModal).toHaveBeenCalledTimes(1)
-    expect(showImportOutcomesModal).toHaveBeenCalledWith({onFileDrop: props.handleFileDrop})
   })
 
   it('opens FindOutcomesModal when Find button is clicked', async () => {
@@ -185,11 +137,10 @@ describe('ManagementHeader', () => {
       expect(getByText('Add')).toBeInTheDocument()
     })
 
-    it("doesnt render the Add button if user can't import or manage outcomes", () => {
+    it("doesn't render the Add button if the user can't manage outcomes", () => {
       const {queryByText} = render(<ManagementHeader {...defaultProps()} />, {
         isMobileView: true,
         canManage: false,
-        canImport: false,
       })
       expect(queryByText('Add')).not.toBeInTheDocument()
     })
@@ -199,40 +150,8 @@ describe('ManagementHeader', () => {
         isMobileView: true,
       })
       fireEvent.click(getByText('Add'))
-      expect(getByText('Import')).toBeInTheDocument()
       expect(getByText('Create')).toBeInTheDocument()
       expect(getByText('Find')).toBeInTheDocument()
-    })
-
-    it('only renders Import Menu Item if user only has import permissions', () => {
-      const {getByText, queryByText} = render(<ManagementHeader {...defaultProps()} />, {
-        isMobileView: true,
-        canManage: false,
-      })
-      fireEvent.click(getByText('Add'))
-      expect(getByText('Import')).toBeInTheDocument()
-      expect(queryByText('Create')).not.toBeInTheDocument()
-      expect(queryByText('Find')).not.toBeInTheDocument()
-    })
-
-    it('only renders Create and Find Menu Items if user only has manage permissions', () => {
-      const {getByText, queryByText} = render(<ManagementHeader {...defaultProps()} />, {
-        isMobileView: true,
-        canImport: false,
-      })
-      fireEvent.click(getByText('Add'))
-      expect(queryByText('Import')).not.toBeInTheDocument()
-      expect(getByText('Create')).toBeInTheDocument()
-      expect(getByText('Find')).toBeInTheDocument()
-    })
-
-    it('calls showImportOutcomesModal when click on Import Menu Item', () => {
-      const {getByText} = render(<ManagementHeader {...defaultProps()} />, {
-        isMobileView: true,
-      })
-      fireEvent.click(getByText('Add'))
-      fireEvent.click(getByText('Import'))
-      expect(showImportOutcomesModal).toHaveBeenCalledTimes(1)
     })
 
     it('opens FindOutcomesModal when Find Menu Item is clicked', async () => {

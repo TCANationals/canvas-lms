@@ -26,11 +26,6 @@ import {OutcomeManagementWithoutGraphql as OutcomeManagement} from '../OutcomeMa
 import {createCache} from '@canvas/apollo-v3'
 import {courseMocks, groupDetailMocks, groupMocks} from '@canvas/outcomes/mocks/Management'
 
-vi.mock('@canvas/outcomes/react/OutcomesImporter', () => ({
-  showOutcomesImporter: vi.fn(() => vi.fn(() => {})),
-  showOutcomesImporterIfInProgress: vi.fn(() => vi.fn(() => {})),
-}))
-
 vi.mock('@canvas/util/globalUtils', async () => ({
   ...(await vi.importActual('@canvas/util/globalUtils')),
   windowConfirm: vi.fn(() => true),
@@ -60,7 +55,6 @@ describe('OutcomeManagement - LHS Group Selection', () => {
     }
     window.ENV = {
       context_asset_string: 'course_2',
-      CONTEXT_URL_ROOT: '/course/2',
       IMPROVED_OUTCOMES_MANAGEMENT: true,
       PERMISSIONS: {
         manage_proficiency_calculations: true,

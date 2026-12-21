@@ -22,23 +22,6 @@ import {AxiosResponse} from 'axios'
 import {MasteryDistributionResponse} from './types/mastery_distribution'
 import {DEFAULT_STUDENTS_PER_PAGE, SortBy} from './utils/constants'
 
-export function createImport(contextRoot: string, file: File, learningOutcomeGroupId?: string) {
-  const data = new FormData()
-  const groupParam = learningOutcomeGroupId ? `group/${learningOutcomeGroupId}` : ''
-  // xsslint safeString.identifier file
-  data.append('attachment', file)
-  const url = `/api/v1${contextRoot}/outcome_imports/${groupParam}?import_type=instructure_csv`
-  return axios.post(url, data)
-}
-
-export function queryImportStatus(contextRoot: string, outcomeImportId: string) {
-  return axios.get(`/api/v1${contextRoot}/outcome_imports/${outcomeImportId}`)
-}
-
-export function queryImportCreatedGroupIds(contextRoot: string, outcomeImportId: string) {
-  return axios.get(`/api/v1${contextRoot}/outcome_imports/${outcomeImportId}/created_group_ids`)
-}
-
 /**
  * Parameters for outcome rollups API
  */
