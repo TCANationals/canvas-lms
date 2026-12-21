@@ -89,7 +89,6 @@ export const defaultGradebookEnv = {
   hideTotal: false,
   latePolicyStatusDisabled: false,
   locale: 'en',
-  outcome_gradebook_enabled: false,
   performanceControls: new PerformanceControls(),
   post_grades_ltis: [],
   publish_to_sis_enabled: false,

@@ -5490,7 +5490,6 @@ describe CoursesController, type: :request do
         end
 
         it "updates default_student_gradebook_view when all feature flags are enabled" do
-          @course.enable_feature!(:outcome_gradebook)
           @course.enable_feature!(:student_outcome_gradebook)
           @course.enable_feature!(:default_to_learning_mastery_gradebook)
 
@@ -5509,7 +5508,6 @@ describe CoursesController, type: :request do
         end
 
         it "clears default_student_gradebook_view when set to false" do
-          @course.enable_feature!(:outcome_gradebook)
           @course.enable_feature!(:student_outcome_gradebook)
           @course.enable_feature!(:default_to_learning_mastery_gradebook)
           @course.default_student_gradebook_view = true

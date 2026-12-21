@@ -887,7 +887,6 @@ describe Course do
       describe "default_student_gradebook_view validation" do
         before do
           @course = course_factory
-          @course.enable_feature!(:outcome_gradebook)
           @course.enable_feature!(:student_outcome_gradebook)
           @course.enable_feature!(:default_to_learning_mastery_gradebook)
         end

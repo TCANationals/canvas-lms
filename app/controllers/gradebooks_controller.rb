@@ -363,29 +363,8 @@ class GradebooksController < ApplicationController
     if authorized_action(@context, @current_user, [:manage_grades, :view_all_grades])
       log_asset_access(["grades", @context], "grades")
 
-      # nomenclature of gradebook "versions":
-      #   "gradebook" (default grid view)
-      #     within the "gradebook" version there are two "views":
-      #       "default"
-      #       "learning_mastery"
-      #   "individual"
-
-      if requested_gradebook_view.present?
-        if requested_gradebook_view != preferred_gradebook_view
-          update_preferred_gradebook_view!(requested_gradebook_view)
-        end
-        if requested_gradebook_view == "learning_mastery" && outcome_gradebook_enabled?
-          show_learning_mastery
-          return
-        end
-        redirect_to polymorphic_url([@context, :gradebook])
-        return
-      end
-
       if %w[srgb individual individual_enhanced].include?(gradebook_version)
         show_enhanced_individual_gradebook
-      elsif preferred_gradebook_view == "learning_mastery" && outcome_gradebook_enabled?
-        show_learning_mastery
       else
         show_default_gradebook
       end
@@ -408,15 +387,6 @@ class GradebooksController < ApplicationController
   end
   private :show_default_gradebook
 
-  def show_individual_gradebook
-    set_current_grading_period if grading_periods?
-    set_tutorial_js_env
-
-    set_individual_gradebook_env
-    render "gradebooks/individual"
-  end
-  private :show_individual_gradebook
-
   def show_enhanced_individual_gradebook
     set_current_grading_period if grading_periods?
     set_enhanced_individual_gradebook_env
@@ -426,16 +396,6 @@ class GradebooksController < ApplicationController
     render html: "".html_safe, layout: true
   end
   private :show_enhanced_individual_gradebook
-
-  def show_learning_mastery
-    InstStatsd::Statsd.distributed_increment("outcomes_page_views", tags: { type: "teacher_lmgb" })
-    set_current_grading_period if grading_periods?
-    set_tutorial_js_env
-
-    set_learning_mastery_env
-    render "gradebooks/learning_mastery"
-  end
-  private :show_learning_mastery
 
   def post_grades_ltis
     @post_grades_ltis ||= external_tools.map { |tool| external_tool_detail(tool) }
@@ -611,7 +571,6 @@ class GradebooksController < ApplicationController
       login_handle_name: root_account.settings[:login_handle_name],
       message_attachment_upload_folder_id: @current_user.conversation_attachments_folder.id.to_s,
       multiselect_gradebook_filters_enabled: multiselect_filters_enabled?,
-      outcome_gradebook_enabled: outcome_gradebook_enabled?,
       performance_controls: gradebook_performance_controls,
       post_grades_feature: post_grades_feature?,
       post_grades_enhanced_modal: post_grades_enhanced_modal?,
@@ -691,8 +650,6 @@ class GradebooksController < ApplicationController
       grading_standard_points_based: active_grading_standard_points_based(grading_standard),
       grading_standard_scaling_factor: active_grading_standard_scaling_factor(grading_standard),
       group_weighting_scheme: @context.group_weighting_scheme,
-      outcome_gradebook_enabled: outcome_gradebook_enabled?,
-      outcome_rollups_url: api_v1_course_outcome_rollups_url(@context, per_page: 100),
       proxy_submissions_allowed: Account.site_admin.feature_enabled?(:proxy_file_uploads) && @context.grants_right?(@current_user, session, :proxy_assignment_submission),
       publish_to_sis_enabled:
         !!@context.sis_source_id && @context.allows_grade_publishing_by(@current_user) && gradebook_is_editable,
@@ -711,158 +668,6 @@ class GradebooksController < ApplicationController
     js_env({
              GRADEBOOK_OPTIONS: gradebook_options,
            })
-  end
-
-  def set_individual_gradebook_env
-    set_student_context_cards_js_env
-
-    gradebook_is_editable = @context.grants_right?(@current_user, session, :manage_grades)
-    per_page = Api::MAX_PER_PAGE
-    teacher_notes = @context.custom_gradebook_columns.not_deleted.where(teacher_notes: true).first
-    ag_includes = %i[assignments assignment_visibility grades_published]
-
-    last_exported_gradebook_csv = GradebookCSV.last_successful_export(course: @context, user: @current_user)
-    last_exported_attachment = last_exported_gradebook_csv.try(:attachment)
-
-    grading_standard = @context.grading_standard_or_default
-    graded_late_submissions_exist = @context.submissions.graded.late.exists?
-    visible_sections = @context.sections_visible_to(@current_user)
-    root_account = @context.root_account
-
-    gradebook_options = {
-      active_grading_periods: active_grading_periods_json,
-      api_max_per_page: per_page,
-
-      assignment_groups_url: api_v1_course_assignment_groups_url(
-        @context,
-        include: ag_includes,
-        override_assignment_dates: "false",
-        exclude_assignment_submission_types: ["wiki_page"]
-      ),
-
-      attachment: last_exported_attachment,
-      attachment_url: authenticated_download_url(last_exported_attachment),
-      change_grade_url: api_v1_course_assignment_submission_url(@context, ":assignment", ":submission", include: [:visibility]),
-      change_gradebook_version_url: context_url(@context, :change_gradebook_version_context_gradebook_url, version: 2),
-      chunk_size: Setting.get("gradebook2.submissions_chunk_size", "10").to_i,
-      colors: gradebook_settings(:colors),
-      context_allows_gradebook_uploads: @context.allows_gradebook_uploads?,
-      context_code: @context.asset_string,
-      context_id: @context.id.to_s,
-      context_modules_url: api_v1_course_context_modules_url(@context),
-      context_sis_id: @context.sis_source_id,
-      context_url: named_context_url(@context, :context_url),
-      course_name: @context.name,
-
-      course_settings: {
-        allow_final_grade_override: @context.allow_final_grade_override?,
-        filter_speed_grader_by_student_group: @context.filter_speed_grader_by_student_group?
-      },
-
-      course_url: api_v1_course_url(@context),
-      current_grading_period_id: @current_grading_period_id,
-      custom_column_data_url: api_v1_course_custom_gradebook_column_data_url(@context, ":id", per_page:),
-      custom_column_datum_url: api_v1_course_custom_gradebook_column_datum_url(@context, ":id", ":user_id"),
-      custom_column_url: api_v1_course_custom_gradebook_column_url(@context, ":id"),
-      custom_columns_url: api_v1_course_custom_gradebook_columns_url(@context),
-      default_grading_standard: grading_standard.data,
-      download_assignment_submissions_url: named_context_url(@context, :context_assignment_submissions_url, "{{ assignment_id }}", zip: 1),
-      enrollments_url: custom_course_enrollments_api_url(per_page:),
-      enrollments_with_concluded_url: custom_course_enrollments_api_url(include_concluded: true, per_page:),
-      export_gradebook_csv_url: course_gradebook_csv_url,
-      final_grade_override_enabled: @context.feature_enabled?(:final_grades_override),
-      gradebook_column_order_settings: @current_user.get_preference(:gradebook_column_order, @context.global_id),
-      gradebook_column_order_settings_url: save_gradebook_column_order_course_gradebook_url,
-      gradebook_column_size_settings: gradebook_column_size_preferences,
-      gradebook_column_size_settings_url: change_gradebook_column_size_course_gradebook_url,
-      gradebook_csv_progress: last_exported_gradebook_csv.try(:progress),
-      gradebook_import_url: course_gradebook_uploads_path(@context),
-      gradebook_is_editable:,
-      grade_calc_ignore_unposted_anonymous_enabled: root_account.feature_enabled?(:grade_calc_ignore_unposted_anonymous),
-      graded_late_submissions_exist:,
-      grading_period_set: grading_period_group_json,
-      grading_schemes: GradingStandard.for(@context).as_json(include_root: false),
-      grading_standard: @context.grading_standard_enabled? && grading_standard.data,
-      grading_standard_points_based: active_grading_standard_points_based(grading_standard),
-      grading_standard_scaling_factor: active_grading_standard_scaling_factor(grading_standard),
-      group_weighting_scheme: @context.group_weighting_scheme,
-      hide_zero_point_quizzes: Account.site_admin.feature_enabled?(:hide_zero_point_quizzes_option),
-      late_policy: @context.late_policy.as_json(include_root: false),
-      login_handle_name: root_account.settings[:login_handle_name],
-      has_modules: @context.has_modules?,
-      message_attachment_upload_folder_id: @current_user.conversation_attachments_folder.id.to_s,
-      outcome_gradebook_enabled: outcome_gradebook_enabled?,
-      outcome_links_url: api_v1_course_outcome_group_links_url(@context, outcome_style: :full),
-      outcome_rollups_url: api_v1_course_outcome_rollups_url(@context, per_page: 100),
-      post_grades_feature: post_grades_feature?,
-      post_manually: @context.post_manually?,
-      proxy_submissions_allowed: Account.site_admin.feature_enabled?(:proxy_file_uploads) && @context.grants_right?(@current_user, session, :proxy_assignment_submission),
-      publish_to_sis_enabled:
-        !!@context.sis_source_id && @context.allows_grade_publishing_by(@current_user) && gradebook_is_editable,
-
-      publish_to_sis_url: context_url(@context, :context_details_url, anchor: "tab-grade-publishing"),
-      re_upload_submissions_url: named_context_url(@context, :submissions_upload_context_gradebook_url, "{{ assignment_id }}"),
-      reorder_custom_columns_url: api_v1_custom_gradebook_columns_reorder_url(@context),
-      save_view_ungraded_as_zero_to_server: allow_view_ungraded_as_zero?,
-      sections: sections_json(visible_sections, @current_user, session, [], allow_sis_ids: true),
-      sections_url: api_v1_course_sections_url(@context),
-      setting_update_url: api_v1_course_settings_url(@context),
-      settings: gradebook_settings(@context.global_id),
-      settings_update_url: api_v1_course_gradebook_settings_update_url(@context),
-      show_message_students_with_observers_dialog: show_message_students_with_observers_dialog?,
-      show_similarity_score: root_account.feature_enabled?(:new_gradebook_plagiarism_indicator),
-      show_total_grade_as_points: @context.show_total_grade_as_points?,
-      sis_app_token: Setting.get("sis_app_token", nil),
-      sis_app_url: Setting.get("sis_app_url", nil),
-      sis_name: root_account.settings[:sis_name],
-      speed_grader_enabled: @context.allows_speed_grader?,
-      student_groups: gradebook_group_categories_json,
-      submissions_url: api_v1_course_student_submissions_url(@context, grouped: "1"),
-      teacher_notes: teacher_notes && custom_gradebook_column_json(teacher_notes, @current_user, session),
-      user_asset_string: @current_user&.asset_string,
-      version: params.fetch(:version, nil)
-    }
-
-    js_env({
-             GRADEBOOK_OPTIONS: gradebook_options,
-             outcome_service_results_to_canvas: outcome_service_results_to_canvas_enabled?,
-           })
-  end
-
-  def set_learning_mastery_env
-    set_student_context_cards_js_env
-    root_account = @context.root_account
-    visible_sections = if root_account.feature_enabled?(:limit_section_visibility_in_lmgb)
-                         @context.sections_visible_to(@current_user)
-                       else
-                         @context.active_course_sections
-                       end
-
-    js_env({
-             GRADEBOOK_OPTIONS: {
-               context_id: @context.id.to_s,
-               context_url: named_context_url(@context, :context_url),
-               ACCOUNT_LEVEL_MASTERY_SCALES: root_account.feature_enabled?(:account_level_mastery_scales),
-               OUTCOMES_FRIENDLY_DESCRIPTION: Account.site_admin.feature_enabled?(:outcomes_friendly_description),
-               LMGB_STUDENT_REPORTING: @context.feature_enabled?(:lmgb_student_reporting),
-               outcome_proficiency:,
-               message_attachment_upload_folder_id: @current_user.conversation_attachments_folder.id.to_s,
-               permissions: {
-                 allow_assign_to_differentiation_tags: @context.account.allow_assign_to_differentiation_tags? && @context.grants_right?(@current_user, session, :manage_tags_add)
-               },
-               sections: sections_json(visible_sections, @current_user, session, [], allow_sis_ids: true),
-               settings: gradebook_settings(@context.global_id),
-               settings_update_url: api_v1_course_gradebook_settings_update_url(@context),
-               IMPROVED_LMGB: @context.feature_enabled?(:improved_lmgb),
-             },
-             OUTCOME_AVERAGE_CALCULATION: root_account.feature_enabled?(:outcome_average_calculation),
-             outcome_service_results_to_canvas: outcome_service_results_to_canvas_enabled?,
-             OUTCOMES_NEW_DECAYING_AVERAGE_CALCULATION: root_account.feature_enabled?(:outcomes_new_decaying_average_calculation)
-           })
-  end
-
-  def outcome_gradebook_enabled?
-    @context.feature_enabled?(:outcome_gradebook)
   end
 
   def post_grades_feature?
@@ -886,7 +691,6 @@ class GradebooksController < ApplicationController
       js_env({
                COURSE_URL: named_context_url(@context, :context_url),
                COURSE_IS_CONCLUDED: @context.is_a?(Course) && @context.completed?,
-               OUTCOME_GRADEBOOK_ENABLED: outcome_gradebook_enabled?,
                OVERRIDE_GRADES_ENABLED: @context.try(:allow_final_grade_override?)
              })
 
@@ -1645,7 +1449,6 @@ class GradebooksController < ApplicationController
   end
 
   def change_gradebook_version
-    update_preferred_gradebook_view!("gradebook")
     @current_user.set_preference(:gradebook_version, params[:version])
     redirect_to polymorphic_url([@context, :gradebook])
   end
@@ -1735,16 +1538,6 @@ class GradebooksController < ApplicationController
     end
   end
 
-  def requested_gradebook_view
-    return nil if params[:view].blank?
-
-    (params[:view] == "learning_mastery") ? "learning_mastery" : "gradebook"
-  end
-
-  def preferred_gradebook_view
-    gradebook_settings(context.global_id)["gradebook_view"]
-  end
-
   def course_default_student_gradebook_view
     @context.settings[:default_student_gradebook_view]
   end
@@ -1759,15 +1552,6 @@ class GradebooksController < ApplicationController
     else
       nil # Let frontend decide
     end
-  end
-
-  def update_preferred_gradebook_view!(gradebook_view)
-    if ["learning_mastery", "default"].include?(gradebook_view)
-      @current_user.set_preference(:gradebook_version, "gradebook")
-    end
-    context_settings = gradebook_settings(context.global_id)
-    context_settings.deep_merge!({ "gradebook_view" => gradebook_view })
-    @current_user.set_preference(:gradebook_settings, @context.global_id, context_settings)
   end
 
   def gradebook_performance_controls

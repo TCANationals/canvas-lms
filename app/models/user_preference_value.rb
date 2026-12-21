@@ -62,7 +62,6 @@ class UserPreferenceValue < ApplicationRecord
   add_user_preference :viewed_auto_subscribed_account_calendars
   add_user_preference :text_editor_preference
   add_user_preference :files_ui_version
-  add_user_preference :learning_mastery_gradebook_settings, use_sub_keys: true
   add_user_preference :learner_dashboard_tab_selection
   add_user_preference :widget_dashboard_config
   add_user_preference :educator_dashboard_config

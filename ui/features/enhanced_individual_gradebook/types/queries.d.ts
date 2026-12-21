@@ -94,23 +94,6 @@ export type SectionConnection = {
   name: string
 }
 
-export type Outcome = {
-  id: string
-  assessed?: boolean
-  calculationInt?: number | null
-  calculationMethod?: string | null
-  description?: string | null
-  displayName?: string | null
-  masteryPoints?: number | null
-  pointsPossible?: number | null
-  title: string
-  ratings: {
-    color: string | null
-    description?: string | null
-    mastery?: boolean | null
-    points?: number | null
-  }[]
-}
 export type SubmissionConnection = {
   assignmentId: string
   id: string
@@ -160,16 +143,9 @@ export type GradebookQueryResponse = {
     submissionsConnection: {
       nodes: SubmissionConnection[]
     }
-    rootOutcomeGroup: {
-      outcomes: {
-        nodes: Outcome[]
-      }
-    }
     assignmentGroupsConnection: {
       nodes: AssignmentGroupConnection[]
     }
-    outcomeCalculationMethod: GradebookCourseOutcomeCalculationMethod | null
-    outcomeProficiency: GradebookCourseOutcomeProficiency | null
   }
 }
 
@@ -245,13 +221,4 @@ export type GradebookSubmissionCommentsResponse = {
       nodes: CommentConnection[]
     }
   }
-}
-
-export type GradebookCourseOutcomeCalculationMethod = {
-  calculationInt: number | null
-  calculationMethod: string | null
-}
-
-export type GradebookCourseOutcomeProficiency = {
-  masteryPoints: number
 }

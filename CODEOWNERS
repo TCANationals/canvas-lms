@@ -325,17 +325,14 @@
 
 # =============================================================================
 # Engage Outcomes Service
-# Outcome Management, Learning Mastery Gradebook, Alignment Widget, Proficiency Scales
+# Outcome Management, Alignment Widget, Proficiency Scales
 # =============================================================================
-/ui/features/learning_mastery/ @instructure/engage-outcomes-service
-/ui/features/learning_mastery_v2/ @instructure/engage-outcomes-service
 /ui/features/learning_outcomes/ @instructure/engage-outcomes-service
 /ui/features/outcome_alignment_v2/ @instructure/engage-outcomes-service
 /ui/features/outcome_alignments/ @instructure/engage-outcomes-service
 /ui/features/outcome_management/ @instructure/engage-outcomes-service
 /ui/features/user_outcome_results/ @instructure/engage-outcomes-service
 /ui/shared/outcome-context-tag/ @instructure/engage-outcomes-service
-/ui/shared/outcome-gradebook-grid/ @instructure/engage-outcomes-service
 /ui/shared/outcomes/ @instructure/engage-outcomes-service
 
 # =============================================================================

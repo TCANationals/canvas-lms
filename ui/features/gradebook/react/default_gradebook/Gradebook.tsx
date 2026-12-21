@@ -543,7 +543,7 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
     }
     $.subscribe('assignment_muting_toggled', this.handleSubmissionPostedChange)
     $.subscribe('submissions_updated', this.updateSubmissionsFromExternal)
-    // emitted by SectionMenuView; also subscribed in OutcomeGradebookView
+    // emitted by SectionMenuView
     $.subscribe('currentSection/change', this.updateCurrentSection)
     this.courseContent = getInitialCourseContent(this.options)
     this.gradebookContent = getInitialGradebookContent(this.options)
@@ -5486,11 +5486,7 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
           />
         </Portal>
         <Portal node={this.props.gradebookMenuNode}>
-          <GradebookMenu
-            courseUrl={this.options.context_url}
-            learningMasteryEnabled={this.options.outcome_gradebook_enabled}
-            variant="DefaultGradebook"
-          />
+          <GradebookMenu courseUrl={this.options.context_url} variant="DefaultGradebook" />
         </Portal>
         <ExportProgressBar
           exportState={this.state.exportState}

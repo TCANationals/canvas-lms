@@ -47,23 +47,9 @@ export interface EnvGradebookCommon {
   PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED?: boolean
 
   /**
-   * From GradebooksController#set_individual_gradebook_env
-   */
-  outcome_service_results_to_canvas: unknown
-
-  /**
-   * From GradebooksController#set_learning_mastery_env
-   */
-  OUTCOME_AVERAGE_CALCULATION?: unknown
-
-  /**
-   * From GradebooksController#set_learning_mastery_env
-   */
-  outcome_service_results_to_canvas?: unknown
-
-  /**
    * From GradebooksController#load_grade_summary_data
    */
+  outcome_service_results_to_canvas?: boolean
   course_active_grading_scheme?: any
 
   /**

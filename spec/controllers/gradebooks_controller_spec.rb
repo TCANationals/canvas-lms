@@ -331,7 +331,6 @@ describe GradebooksController do
 
     context "with default_student_gradebook_view set to true" do
       before do
-        @course.enable_feature!(:outcome_gradebook)
         @course.enable_feature!(:student_outcome_gradebook)
         @course.enable_feature!(:default_to_learning_mastery_gradebook)
         @course.default_student_gradebook_view = true
@@ -1832,284 +1831,22 @@ describe GradebooksController do
       end
     end
 
-    context "when outcome gradebook is enabled" do
-      before :once do
-        @course.enable_feature!(:outcome_gradebook)
-      end
+    it "keeps the grid when a retired mastery view is requested or saved" do
+      @teacher.set_preference(:gradebook_settings, @course.global_id, { "gradebook_view" => "learning_mastery" })
+      user_session(@teacher)
 
-      before do
-        user_session(@teacher)
-      end
+      get :show, params: { course_id: @course.id, view: "learning_mastery" }
+      expect(response).to render_template("gradebooks/gradebook")
+      expect(assigns[:js_env][:GRADEBOOK_OPTIONS]).not_to have_key(:outcome_gradebook_enabled)
+    end
 
-      def preferred_gradebook_view
-        gradebook_preferences = @teacher.get_preference(:gradebook_settings, @course.global_id) || {}
-        gradebook_preferences["gradebook_view"]
-      end
+    it "keeps the individual gradebook when a retired mastery view is requested" do
+      @teacher.set_preference(:gradebook_version, "individual")
+      user_session(@teacher)
 
-      def update_preferred_gradebook_view!(gradebook_view)
-        @teacher.set_preference(:gradebook_settings, @course.global_id, {
-                                  "gradebook_view" => gradebook_view,
-                                })
-      end
-
-      def update_preferred_gradebook_version!(version)
-        @teacher.set_preference(:gradebook_version, version)
-        user_session(@teacher)
-      end
-
-      context "when the user has no preferred view" do
-        it "renders 'gradebook' when no view is requested" do
-          get "show", params: { course_id: @course.id }
-          expect(response).to render_template("gradebooks/gradebook")
-        end
-
-        it "renders 'gradebook' when the user uses default view" do
-          update_preferred_gradebook_version!("2")
-          get "show", params: { course_id: @course.id }
-          expect(response).to render_template("gradebooks/gradebook")
-        end
-
-        it "updates the user's preference when the requested view is 'gradebook'" do
-          get "show", params: { course_id: @course.id, view: "gradebook" }
-          @teacher.reload
-          expect(preferred_gradebook_view).to eql("gradebook")
-        end
-
-        it "redirects to the gradebook when the requested view is 'gradebook'" do
-          get "show", params: { course_id: @course.id, view: "gradebook" }
-          expect(response).to redirect_to(action: "show")
-        end
-
-        it "updates the user's preference when the requested view is 'learning_mastery'" do
-          get "show", params: { course_id: @course.id, view: "learning_mastery" }
-          @teacher.reload
-          expect(preferred_gradebook_view).to eql("learning_mastery")
-        end
-
-        it "renders learning_mastery directly when the requested view is 'learning_mastery'" do
-          get "show", params: { course_id: @course.id, view: "learning_mastery" }
-          expect(response).to render_template("gradebooks/learning_mastery")
-        end
-
-        it "increments inst_statsd when learning mastery gradebook is visited" do
-          allow(InstStatsd::Statsd).to receive(:distributed_increment)
-          get "show", params: { course_id: @course.id, view: "learning_mastery" }
-          expect(InstStatsd::Statsd).to have_received(:distributed_increment).with(
-            "outcomes_page_views",
-            tags: { type: "teacher_lmgb" }
-          )
-        end
-      end
-
-      context "when the user prefers gradebook" do
-        before :once do
-          update_preferred_gradebook_view!("gradebook")
-        end
-
-        it "renders 'gradebook' when no view is requested" do
-          get "show", params: { course_id: @course.id }
-          expect(response).to render_template("gradebooks/gradebook")
-        end
-
-        it "renders 'gradebook' when the user uses default view" do
-          update_preferred_gradebook_version!("2")
-          get "show", params: { course_id: @course.id }
-          expect(response).to render_template("gradebooks/gradebook")
-        end
-
-        it "redirects to the gradebook when requesting the preferred view" do
-          get "show", params: { course_id: @course.id, view: "gradebook" }
-          expect(response).to redirect_to(action: "show")
-        end
-
-        it "updates the user's preference when the requested view is 'learning_mastery'" do
-          get "show", params: { course_id: @course.id, view: "learning_mastery" }
-          @teacher.reload
-          expect(preferred_gradebook_view).to eql("learning_mastery")
-        end
-
-        it "renders 'learning_mastery' directly when changing the requested view" do
-          get "show", params: { course_id: @course.id, view: "learning_mastery" }
-          expect(response).to render_template("gradebooks/learning_mastery")
-        end
-      end
-
-      context "when the user prefers learning mastery" do
-        before do
-          update_preferred_gradebook_view!("learning_mastery")
-        end
-
-        it "renders 'learning_mastery' when no view is requested" do
-          get "show", params: { course_id: @course.id }
-          expect(response).to render_template("gradebooks/learning_mastery")
-        end
-
-        it "renders 'learning_mastery' when the user uses default view" do
-          update_preferred_gradebook_version!("2")
-          get "show", params: { course_id: @course.id }
-          expect(response).to render_template("gradebooks/learning_mastery")
-        end
-
-        it "renders 'learning_mastery' directly when requesting the preferred view" do
-          get "show", params: { course_id: @course.id, view: "learning_mastery" }
-          expect(response).to render_template("gradebooks/learning_mastery")
-        end
-
-        it "updates the user's preference when the requested view is 'gradebook'" do
-          get "show", params: { course_id: @course.id, view: "gradebook" }
-          @teacher.reload
-          expect(preferred_gradebook_view).to eql("gradebook")
-        end
-
-        it "redirects to the gradebook when changing the requested view" do
-          get "show", params: { course_id: @course.id, view: "gradebook" }
-          expect(response).to redirect_to(action: "show")
-        end
-      end
-
-      describe "ENV" do
-        before do
-          update_preferred_gradebook_view!("learning_mastery")
-        end
-
-        describe ".outcome_proficiency" do
-          before do
-            @proficiency = outcome_proficiency_model(@course.account)
-            @course.root_account.enable_feature! :non_scoring_rubrics
-
-            get "show", params: { course_id: @course.id }
-
-            @gradebook_env = assigns[:js_env][:GRADEBOOK_OPTIONS]
-          end
-
-          it "is set to the outcome proficiency on the account" do
-            expect(@gradebook_env[:outcome_proficiency]).to eq(@proficiency.as_json)
-          end
-
-          describe "with account_level_mastery_scales enabled" do
-            before do
-              @course_proficiency = outcome_proficiency_model(@course)
-              @course.root_account.enable_feature! :account_level_mastery_scales
-
-              get "show", params: { course_id: @course.id }
-
-              @gradebook_env = assigns[:js_env][:GRADEBOOK_OPTIONS]
-            end
-
-            it "is set to the resolved_outcome_proficiency on the course" do
-              expect(@gradebook_env[:outcome_proficiency]).to eq(@course_proficiency.as_json)
-            end
-          end
-        end
-
-        describe ".sections" do
-          before do
-            @section_2 = @course.course_sections.create!
-            teacher_in_section(@section_2, user: @teacher, limit_privileges_to_course_section: true)
-          end
-
-          let(:returned_section_ids) { gradebook_options.fetch(:sections).pluck(:id) }
-
-          describe "with the :limit_section_visibility_in_lmgb FF enabled" do
-            before do
-              @course.root_account.enable_feature!(:limit_section_visibility_in_lmgb)
-            end
-
-            it "only includes course sections visible to the user" do
-              get :show, params: { course_id: @course.id }
-              expect(returned_section_ids).to contain_exactly(@section_2.id)
-            end
-          end
-        end
-
-        describe "IMPROVED_LMGB" do
-          it "is false if the feature flag is off" do
-            @course.root_account.disable_feature! :improved_lmgb
-            get :show, params: { course_id: @course.id }
-            gradebook_env = assigns[:js_env][:GRADEBOOK_OPTIONS]
-            expect(gradebook_env[:IMPROVED_LMGB]).to be false
-          end
-
-          it "is true if the feature flag is on" do
-            @course.root_account.enable_feature! :improved_lmgb
-            get :show, params: { course_id: @course.id }
-            gradebook_env = assigns[:js_env][:GRADEBOOK_OPTIONS]
-            expect(gradebook_env[:IMPROVED_LMGB]).to be true
-          end
-        end
-
-        describe "permissions" do
-          describe "allow_assign_to_differentiation_tags" do
-            it "is false when account setting is disabled" do
-              @course.account.settings[:allow_assign_to_differentiation_tags] = { value: false }
-              @course.account.save!
-              get :show, params: { course_id: @course.id }
-              gradebook_env = assigns[:js_env][:GRADEBOOK_OPTIONS]
-              expect(gradebook_env[:permissions][:allow_assign_to_differentiation_tags]).to be false
-            end
-
-            it "is false when account setting is enabled but user lacks manage_tags_add permission" do
-              @course.account.settings[:allow_assign_to_differentiation_tags] = { value: true }
-              @course.account.save!
-              teacher_role = Role.get_built_in_role("TeacherEnrollment", root_account_id: @course.root_account.id)
-              @course.root_account.role_overrides.create!(
-                permission: :manage_tags_add,
-                role: teacher_role,
-                enabled: false
-              )
-              get :show, params: { course_id: @course.id }
-              gradebook_env = assigns[:js_env][:GRADEBOOK_OPTIONS]
-              expect(gradebook_env[:permissions][:allow_assign_to_differentiation_tags]).to be false
-            end
-
-            it "is true when account setting is enabled and user has manage_tags_add permission" do
-              @course.account.settings[:allow_assign_to_differentiation_tags] = { value: true }
-              @course.account.save!
-              get :show, params: { course_id: @course.id }
-              gradebook_env = assigns[:js_env][:GRADEBOOK_OPTIONS]
-              expect(gradebook_env[:permissions][:allow_assign_to_differentiation_tags]).to be true
-            end
-          end
-        end
-
-        describe "outcome_service_results_to_canvas" do
-          it "is set to true if outcome_service_results_to_canvas feature flag is enabled" do
-            get :show, params: { course_id: @course.id }
-            js_env = assigns[:js_env]
-            expect(js_env[:outcome_service_results_to_canvas]).to be true
-          end
-        end
-
-        describe "outcome_average_calculation feature flag" do
-          it "is set to true if outcome_average_calculation ff is enabled" do
-            @course.root_account.enable_feature!(:outcome_average_calculation)
-            get :show, params: { course_id: @course.id }
-            js_env = assigns[:js_env]
-            expect(js_env[:OUTCOME_AVERAGE_CALCULATION]).to be true
-          end
-
-          it "is set to false if outcome_average_calculation ff is disabled" do
-            @course.root_account.disable_feature!(:outcome_average_calculation)
-            get :show, params: { course_id: @course.id }
-            js_env = assigns[:js_env]
-            expect(js_env[:OUTCOME_AVERAGE_CALCULATION]).to be false
-          end
-        end
-
-        describe "GRADEBOOK_OPTIONS.LMGB_STUDENT_REPORTING" do
-          it "is true when lmgb_student_reporting feature flag is enabled" do
-            @course.enable_feature!(:lmgb_student_reporting)
-            get :show, params: { course_id: @course.id }
-            expect(assigns[:js_env][:GRADEBOOK_OPTIONS][:LMGB_STUDENT_REPORTING]).to be true
-          end
-
-          it "is false when lmgb_student_reporting feature flag is disabled" do
-            @course.disable_feature!(:lmgb_student_reporting)
-            get :show, params: { course_id: @course.id }
-            expect(assigns[:js_env][:GRADEBOOK_OPTIONS][:LMGB_STUDENT_REPORTING]).to be false
-          end
-        end
-      end
+      get :show, params: { course_id: @course.id, view: "learning_mastery" }
+      expect(assigns[:page_title]).to eq("Gradebook: Individual View")
+      expect(assigns[:js_env][:GRADEBOOK_OPTIONS]).not_to have_key(:outcome_rollups_url)
     end
   end
 
@@ -2311,19 +2048,6 @@ describe GradebooksController do
         it "is set to the context url for the current course" do
           get "history", params: { course_id: @course.id }
           expect(assigns[:js_env][:COURSE_URL]).to eq "/courses/#{@course.id}"
-        end
-      end
-
-      describe "OUTCOME_GRADEBOOK_ENABLED" do
-        it "is set to true if outcome_gradebook is enabled for the course" do
-          @course.enable_feature!(:outcome_gradebook)
-          get "history", params: { course_id: @course.id }
-          expect(assigns[:js_env][:OUTCOME_GRADEBOOK_ENABLED]).to be true
-        end
-
-        it "is set to false if outcome_gradebook is not enabled for the course" do
-          get "history", params: { course_id: @course.id }
-          expect(assigns[:js_env][:OUTCOME_GRADEBOOK_ENABLED]).to be false
         end
       end
     end

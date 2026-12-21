@@ -2556,12 +2556,7 @@ CanvasRails::Application.routes.draw do
       get "courses/:course_id/outcome_results", action: :index, as: "course_outcome_results"
       get "courses/:course_id/outcome_mastery_distribution", action: :mastery_distribution
       get "courses/:course_id/outcomes/:outcome_id/contributing_scores", action: :contributing_scores, as: "course_outcome_contributing_scores"
-      post "courses/:course_id/assign_outcome_order", action: :outcome_order, as: "course_outcomes_order"
       post "enqueue_outcome_rollup_calculation", action: :enqueue_outcome_rollup_calculation
-    end
-
-    scope(controller: :lmgb_user_details) do
-      get "courses/:course_id/users/:id/lmgb_user_details", action: :show, as: "course_lmgb_user_details"
     end
 
     scope(controller: :group_categories) do
@@ -2759,11 +2754,6 @@ CanvasRails::Application.routes.draw do
 
     scope(controller: :gradebook_settings) do
       put "courses/:course_id/gradebook_settings", action: :update, as: :course_gradebook_settings_update
-    end
-
-    scope(controller: :learning_mastery_gradebook_settings_api) do
-      get "courses/:course_id/learning_mastery_gradebook_settings", action: :show
-      put "courses/:course_id/learning_mastery_gradebook_settings", action: :update
     end
 
     scope(controller: :announcements_api) do

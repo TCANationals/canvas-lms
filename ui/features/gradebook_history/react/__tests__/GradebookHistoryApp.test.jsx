@@ -35,11 +35,7 @@ vi.mock('../SearchResults', () => ({
 vi.mock('@canvas/gradebook-menu', () => ({
   default: function MockGradebookMenu(props) {
     return (
-      <div
-        data-testid="gradebook-menu"
-        data-course-url={props.courseUrl}
-        data-learning-mastery-enabled={props.learningMasteryEnabled}
-      >
+      <div data-testid="gradebook-menu" data-course-url={props.courseUrl}>
         GradebookMenu
       </div>
     )
@@ -65,19 +61,9 @@ describe('GradebookHistoryApp', () => {
 
   describe('GradebookMenu', () => {
     it('is passed the provided courseUrl prop', () => {
-      const {getByTestId} = render(
-        <GradebookHistoryApp courseUrl="/courseUrl" learningMasteryEnabled={true} />,
-      )
+      const {getByTestId} = render(<GradebookHistoryApp courseUrl="/courseUrl" />)
       const menu = getByTestId('gradebook-menu')
       expect(menu).toHaveAttribute('data-course-url', '/courseUrl')
-    })
-
-    it('is passed the provided learningMasteryEnabled prop', () => {
-      const {getByTestId} = render(
-        <GradebookHistoryApp courseUrl="/courseUrl" learningMasteryEnabled={false} />,
-      )
-      const menu = getByTestId('gradebook-menu')
-      expect(menu).toHaveAttribute('data-learning-mastery-enabled', 'false')
     })
   })
 })

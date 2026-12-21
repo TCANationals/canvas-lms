@@ -647,8 +647,6 @@
   path: '/api/v1/courses/:course_id/app_center/apps'
 - verb: PUT
   path: '/api/v1/courses/:course_id/apply_score_to_ungraded_submissions'
-- verb: POST
-  path: '/api/v1/courses/:course_id/assign_outcome_order'
 - verb: GET
   path: '/api/v1/courses/:course_id/assignment_groups'
 - verb: POST
@@ -1160,10 +1158,6 @@
 - verb: GET
   path: '/api/v1/courses/:course_id/groups'
 - verb: GET
-  path: '/api/v1/courses/:course_id/learning_mastery_gradebook_settings'
-- verb: PUT
-  path: '/api/v1/courses/:course_id/learning_mastery_gradebook_settings'
-- verb: GET
   path: '/api/v1/courses/:course_id/link_validation'
 - verb: POST
   path: '/api/v1/courses/:course_id/link_validation'
@@ -1561,8 +1555,6 @@
   path: '/api/v1/courses/:course_id/users'
 - verb: GET
   path: '/api/v1/courses/:course_id/users/:id'
-- verb: GET
-  path: '/api/v1/courses/:course_id/users/:id/lmgb_user_details'
 - verb: PUT
   path: '/api/v1/courses/:course_id/users/:user_id/last_attended'
 - verb: GET

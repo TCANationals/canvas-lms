@@ -5138,20 +5138,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.index [:user_id, :account_id], unique: true
     end
 
-    create_table :user_lmgb_outcome_orderings do |t|
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.references :user, null: false, foreign_key: true
-      t.references :course, null: false, foreign_key: true
-      t.references :learning_outcome, null: false, foreign_key: true
-      t.integer :position, null: false
-      t.timestamps precision: 6
-
-      t.replica_identity_index
-      t.index %i[learning_outcome_id user_id course_id],
-              unique: true,
-              name: "index_user_lmgb_outcome_orderings"
-    end
-
     create_table :user_merge_data do |t|
       t.references :user, null: false, foreign_key: true
       t.references :from_user, null: false

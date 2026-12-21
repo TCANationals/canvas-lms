@@ -32,7 +32,6 @@ module Gradebook
   GRADEBOOK_MENU_SELECTOR = '[data-component="GradebookMenu"]'
   INDIVIDUAL_VIEW_ITEM_SELECTOR = "individual-gradebook"
   GRADE_HISTORY_ITEM_SELECTOR = "gradebook-history"
-  LEARING_MASTERY_ITEM_SELECTOR = "learning-mastery"
 
   # Action Menu
   ACTION_MENU_SELECTOR = '[data-component="ActionMenu"]'
@@ -595,8 +594,6 @@ module Gradebook
     case menu_item_name
     when "Individual View"
       menu_item(INDIVIDUAL_VIEW_ITEM_SELECTOR).click
-    when "Learning Mastery"
-      menu_item(LEARING_MASTERY_ITEM_SELECTOR).click
     when "Gradebook History"
       menu_item(GRADE_HISTORY_ITEM_SELECTOR).click
     end

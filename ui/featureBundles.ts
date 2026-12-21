@@ -136,8 +136,6 @@ const featureBundles: {
   k5_course: () => import('./features/k5_course/index'),
   k5_dashboard: () => import('./features/k5_dashboard/index'),
   ldap_cert_upload: () => import('./features/ldap_cert_upload/index'),
-  learning_mastery_v2: () => import('./features/learning_mastery_v2/index'),
-  learning_mastery: () => import('./features/learning_mastery/index'),
   learning_outcomes: () => import('./features/learning_outcomes/index'),
   locale: () => import('./features/locale/index'),
   login: () => import('./features/login/index'),

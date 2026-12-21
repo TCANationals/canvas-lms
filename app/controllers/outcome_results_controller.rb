@@ -252,25 +252,6 @@ class OutcomeResultsController < ApplicationController
     render json:
   end
 
-  # @API Set outcome ordering for LMGB
-  #
-  # Saves the ordering of outcomes in LMGB for a user
-  def outcome_order
-    outcome_position_map = JSON.parse(request.body.read)
-
-    # Validate outcomes belong to this course
-    course_outcome_ids = @outcomes.pluck(:id).to_set
-    outcome_position_map.each do |outcome|
-      reject! "Outcomes do not belong to Course" unless course_outcome_ids.include?(outcome["outcome_id"])
-    end
-
-    # Associate user with shard if they are not already
-    @current_user.associate_with_shard(@context.shard, :shadow) unless @current_user.associated_shards.include?(@context.shard)
-
-    # Save Lmgb Outcome Ordering
-    UserLmgbOutcomeOrderings.set_lmgb_outcome_ordering(@context.root_account_id, @current_user.id, @context.id, outcome_position_map)
-  end
-
   # @API Get outcome result rollups
   #
   # Gets the outcome rollups for the users and outcomes in the specified
@@ -1145,13 +1126,7 @@ class OutcomeResultsController < ApplicationController
       reject! "can only include id's of outcomes in the outcome context" if @outcomes.count != outcome_ids.count
     else
       outcome_group_ids.each_slice(100) do |outcome_group_ids_slice|
-        @outcome_links += ContentTag.learning_outcome_links.active
-                                    .where(associated_asset_id: outcome_group_ids_slice)
-                                    .joins("LEFT OUTER JOIN #{UserLmgbOutcomeOrderings.quoted_table_name} as u
-                                              ON u.learning_outcome_id = content_tags.content_id
-                                              AND u.user_id = #{@current_user.id}
-                                              AND u.course_id = #{@context.id}")
-                                    .select("#{ContentTag.quoted_table_name}.*, u.position")
+        @outcome_links.concat(ContentTag.learning_outcome_links.active.where(associated_asset_id: outcome_group_ids_slice).to_a)
       end
 
       associations = [:learning_outcome_content]
@@ -1162,25 +1137,9 @@ class OutcomeResultsController < ApplicationController
         ActiveRecord::Associations.preload(outcome_links_slice, associations)
       end
 
-      apply_outcome_arrangement
+      @outcome_links.sort_by!(&:id)
 
       @outcomes = @outcome_links.map(&:learning_outcome_content)
-    end
-  end
-
-  def apply_outcome_arrangement
-    return unless @outcome_links.is_a?(Array) && @outcome_links.any?
-
-    settings = @current_user.get_preference(:learning_mastery_gradebook_settings, @context.global_id) || {}
-
-    case settings["outcome_arrangement"]
-    when "alphabetical"
-      @outcome_links.sort_by! { |link| link.learning_outcome_content&.title.to_s.downcase }
-    when "custom"
-      @outcome_links.sort_by! { |link| [link[:position] || Float::INFINITY, link[:id]] }
-    else
-      # Default to upload order
-      @outcome_links.sort_by!(&:id)
     end
   end
 

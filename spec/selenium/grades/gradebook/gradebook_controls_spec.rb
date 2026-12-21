@@ -66,13 +66,6 @@ shared_examples "Gradebook Controls" do |ff_enabled|
       expect_new_page_load { Gradebook.gradebook_dropdown_item_click("Gradebook History") }
       expect(driver.current_url).to include("/courses/#{@course.id}/gradebook/history")
     end
-
-    it "navigates to Learning Mastery", priority: "1" do
-      Account.default.set_feature_flag!("outcome_gradebook", "on")
-      Gradebook.visit(@course)
-      Gradebook.gradebook_dropdown_item_click("Learning Mastery")
-      expect(fj('button:contains("Learning Mastery")')).to be_displayed
-    end
   end
 
   context "using View dropdown" do

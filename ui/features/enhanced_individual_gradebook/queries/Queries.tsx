@@ -23,11 +23,8 @@ import type {
   AssignmentConnection,
   AssignmentGroupConnection,
   EnrollmentConnection,
-  GradebookCourseOutcomeCalculationMethod,
-  GradebookCourseOutcomeProficiency,
   GradebookStudentQueryResponse,
   GradebookSubmissionCommentsResponse,
-  Outcome,
   SectionConnection,
   SubmissionConnection,
 } from '../types'
@@ -35,28 +32,6 @@ import type {
 export const GRADEBOOK_QUERY = gql`
   query GradebookQuery($courseId: ID!) {
     course(id: $courseId) {
-      rootOutcomeGroup {
-        outcomes {
-          nodes {
-            ... on LearningOutcome {
-              id: _id
-              assessed
-              calculationInt
-              calculationMethod
-              description
-              displayName
-              masteryPoints
-              pointsPossible
-              title
-              ratings {
-                mastery
-                points
-                description
-              }
-            }
-          }
-        }
-      }
       enrollmentsConnection(
         filter: {
           states: [active, invited, completed]
@@ -391,39 +366,6 @@ export const GRADEBOOK_SECTIONS_QUERY = gql`
   }
 `
 
-export const GRADEBOOK_OUTCOMES_QUERY = gql`
-  query GradebookOutcomesQuery($courseId: ID!, $cursor: String) {
-    course(id: $courseId) {
-      rootOutcomeGroup {
-        outcomes(first: 100, after: $cursor) {
-          nodes {
-            ... on LearningOutcome {
-              id: _id
-              assessed
-              calculationInt
-              calculationMethod
-              description
-              displayName
-              masteryPoints
-              pointsPossible
-              title
-              ratings {
-                mastery
-                points
-                description
-              }
-            }
-          }
-          pageInfo {
-            hasNextPage
-            endCursor
-          }
-        }
-      }
-    }
-  }
-`
-
 export const GRADEBOOK_ASSIGNMENT_GROUPS_QUERY = gql`
   query GradebookAssignmentGroupsQuery($courseId: ID!, $cursor: String) {
     course(id: $courseId) {
@@ -518,21 +460,6 @@ export const GRADEBOOK_ASSIGNMENTS_QUERY = gql`
   }
 `
 
-export const GRADEBOOK_COURSE_OUTCOME_MASTERY_SCALES_QUERY = gql`
-  query GradebookCourseOutcomeMasteryScalesQuery($courseId:ID!) {
-    course(id: $courseId){
-      outcomeCalculationMethod {
-        _id
-        calculationInt
-        calculationMethod
-      }
-      outcomeProficiency {
-        masteryPoints
-      }
-    }
-  }
-`
-
 const COURSE_ID_INDEX = 1
 
 type PageInfo = {
@@ -593,56 +520,6 @@ export const fetchSections = async ({
 export const getNextSectionsPage = (lastPage: FetchSectionsResponse) => {
   const {pageInfo} = lastPage.course.sectionsConnection
   return pageInfo.hasNextPage ? pageInfo.endCursor : null
-}
-
-export type FetchOutcomesResponse = {
-  course: {
-    rootOutcomeGroup: {
-      outcomes: {
-        nodes: Outcome[]
-        pageInfo: PageInfo
-      }
-    }
-  }
-}
-export const fetchOutcomes = async ({
-  pageParam,
-  queryKey,
-}: QueryFunctionContext<[string, string], unknown>): Promise<FetchOutcomesResponse> => {
-  let cursor: string | null = null
-  if (pageParam === null) {
-    cursor = null
-  } else if (typeof pageParam === 'string') {
-    cursor = pageParam
-  }
-
-  return executeQuery<FetchOutcomesResponse>(GRADEBOOK_OUTCOMES_QUERY, {
-    courseId: queryKey[1],
-    cursor,
-  })
-}
-export const getNextOutcomesPage = (lastPage: FetchOutcomesResponse) => {
-  const {pageInfo} = lastPage.course.rootOutcomeGroup.outcomes
-  return pageInfo.hasNextPage ? pageInfo.endCursor : null
-}
-
-type FetchCourseOutcomeMasteryScalesResponse = {
-  course: {
-    outcomeCalculationMethod: GradebookCourseOutcomeCalculationMethod
-    outcomeProficiency: GradebookCourseOutcomeProficiency
-  }
-}
-export const fetchCourseOutcomeMasteryScales = async ({
-  queryKey,
-}: {
-  queryKey: FetchRequestParams['queryKey']
-}) => {
-  return executeQuery<FetchCourseOutcomeMasteryScalesResponse>(
-    GRADEBOOK_COURSE_OUTCOME_MASTERY_SCALES_QUERY,
-    {
-      courseId: queryKey[COURSE_ID_INDEX],
-    },
-  )
 }
 
 export type FetchSubmissionsResponse = {

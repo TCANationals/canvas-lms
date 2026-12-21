@@ -254,19 +254,6 @@ outcome_extra_credit:
     to be given on a rubric.
   applies_to: Course
   root_opt_in: true
-outcome_gradebook:
-  type: setting
-  state: allowed
-  display_name:
-    features.learning_mastery_gradebook: Learning Mastery Gradebook
-  description:
-    learning_mastery_gradebook_description: |-
-      Learning Mastery Gradebook provides a way for teachers to quickly view student and course
-      progress on course learning outcomes. Outcomes are presented in a Gradebook-like
-      format and student progress is displayed both as a numerical score and as mastered/near
-      mastery/remedial.
-  applies_to: Course
-  root_opt_in: false
 post_grades:
   state: hidden
   display_name:

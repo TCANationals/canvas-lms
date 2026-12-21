@@ -33,14 +33,12 @@ const I18n = createI18nScope('gradebook')
 
 export type GradiantVariantName =
   | 'DefaultGradebook'
-  | 'DefaultGradebookLearningMastery'
   | 'GradebookHistory'
   | 'IndividualGradebook'
   | 'EnhancedIndividualGradebook'
 
 const activeLabels = {
   DefaultGradebook: I18n.t('Gradebook'),
-  DefaultGradebookLearningMastery: I18n.t('Learning Mastery Gradebook'),
   GradebookHistory: I18n.t('Gradebook History'),
   IndividualGradebook: I18n.t('Individual Gradebook'),
   EnhancedIndividualGradebook: I18n.t('Individual Gradebook'),
@@ -48,17 +46,11 @@ const activeLabels = {
 
 type Props = {
   courseUrl: string
-  learningMasteryEnabled?: boolean
   variant: GradiantVariantName
   customTrigger?: any
 }
 
-export default function GradebookMenu({
-  courseUrl,
-  learningMasteryEnabled,
-  variant,
-  customTrigger,
-}: Props) {
+export default function GradebookMenu({courseUrl, variant, customTrigger}: Props) {
   const [toggleGradebookMenu, setToggleGradebookMenu] = useState(false)
 
   const handleRenderArrowIcon = () => {
@@ -123,17 +115,6 @@ export default function GradebookMenu({
                 {I18n.t('Traditional Gradebook')}
               </span>
             </Menu.Item>
-
-            {learningMasteryEnabled && (
-              <Menu.Item
-                href={`${courseUrl}/gradebook?view=learning_mastery`}
-                value="DefaultGradebookLearningMastery"
-              >
-                <span data-menu-item-id="learning-mastery">
-                  {I18n.t('Learning Mastery Gradebook')}
-                </span>
-              </Menu.Item>
-            )}
 
             <Menu.Item
               href={`${courseUrl}/gradebook/change_gradebook_version?version=individual`}
