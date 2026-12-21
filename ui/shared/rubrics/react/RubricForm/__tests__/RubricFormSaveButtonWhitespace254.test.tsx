@@ -70,7 +70,6 @@ describe('RubricForm Save Button - 254 Whitespace + 1 Letter Validation', () => 
           onSaveRubric={() => {}}
           accountId="1"
           showAdditionalOptions={true}
-          aiRubricsEnabled={false}
           {...props}
         />
       </MockedQueryProvider>,

@@ -97,7 +97,6 @@ describe "Api::V1::Rubric" do
       allow(Rubric).to receive(:enhanced_rubrics_assignments_enabled?).with(course).and_return(true)
       allow(course.root_account).to receive(:feature_enabled?).and_call_original
       allow(course.root_account).to receive(:feature_enabled?).with(:account_level_mastery_scales).and_return(false)
-      allow(Rubric).to receive(:ai_rubrics_enabled?).with(course).and_return(false)
       allow(Rubric).to receive(:rubric_self_assessment_enabled?).with(course).and_return(true)
     end
 
@@ -178,7 +177,6 @@ describe "Api::V1::Rubric" do
         expect(self).to have_received(:js_env).with(hash_including(
                                                       ACCOUNT_LEVEL_MASTERY_SCALES: anything,
                                                       COURSE_ID: anything,
-                                                      ai_rubrics_enabled: anything,
                                                       rubric_self_assessment_ff_enabled: anything,
                                                       ROOT_OUTCOME_GROUP: anything
                                                     ))

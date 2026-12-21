@@ -36,7 +36,6 @@ type RubricCreateModalProps = {
   isOpen: boolean
   rubric?: Rubric
   rubricAssociation?: RubricAssociation
-  aiRubricsEnabled: boolean
   onDismiss: () => void
   onSaveRubric: (savedRubricResponse: SaveRubricResponse) => void
 }
@@ -47,7 +46,6 @@ export const RubricCreateModal = ({
   isOpen,
   rubric,
   rubricAssociation,
-  aiRubricsEnabled,
   onDismiss,
   onSaveRubric,
 }: RubricCreateModalProps) => {
@@ -93,7 +91,6 @@ export const RubricCreateModal = ({
                   canUseForGrading={canUseForGrading}
                   criterionUseRangeEnabled={ENV.FEATURES.rubric_criterion_range ?? false}
                   hideHeader={true}
-                  aiRubricsEnabled={aiRubricsEnabled}
                   rootOutcomeGroup={ENV.ROOT_OUTCOME_GROUP}
                   showAdditionalOptions={true}
                 />

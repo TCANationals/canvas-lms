@@ -72,7 +72,6 @@ describe('RubricForm Tests', () => {
           onSaveRubric={() => {}}
           accountId="1"
           showAdditionalOptions={true}
-          aiRubricsEnabled={false}
           {...props}
         />
       </MockedQueryProvider>,

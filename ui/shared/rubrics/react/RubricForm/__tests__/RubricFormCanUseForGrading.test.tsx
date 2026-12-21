@@ -55,7 +55,6 @@ describe('RubricForm canUseForGrading integration', () => {
           onSaveRubric={() => {}}
           accountId="1"
           showAdditionalOptions={true}
-          aiRubricsEnabled={false}
           assignmentId="1"
           {...props}
         />

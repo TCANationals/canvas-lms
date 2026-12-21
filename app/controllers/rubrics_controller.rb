@@ -29,7 +29,6 @@ class RubricsController < ApplicationController
   before_action { |c| c.active_tab = "rubrics" }
 
   include Api::V1::Outcome
-  include Api::V1::Progress
   include K5Mode
 
   def index
@@ -248,128 +247,6 @@ class RubricsController < ApplicationController
       json_res[:rubric_association][:skip_updating_points_possible] = skip_points_update if json_res && json_res[:rubric_association]
       render json: json_res
     end
-  end
-
-  MAX_LLM_INPUT_CHARS = 1000
-  ALLOWED_GENERATE_PARAMS = %w[criteria_count rating_count total_points use_range additional_prompt_info grade_level standard].freeze
-  def llm_criteria
-    return render_unauthorized_action unless Rubric.ai_rubrics_enabled?(context)
-
-    association_object = RubricAssociation.get_association_object(params[:rubric_association])
-    return render_unauthorized_action unless association_object
-
-    return unless can_manage_rubrics_or_association_object?(association_object)
-
-    generate_options = (params[:generate_options] || {}).permit(*ALLOWED_GENERATE_PARAMS)
-    generate_options[:use_range] = value_to_boolean(generate_options[:use_range])
-    generate_options[:additional_prompt_info] = generate_options[:additional_prompt_info].presence
-    if generate_options[:criteria_count].present? && !(2..8).cover?(generate_options[:criteria_count].to_i)
-      return render json: { error: "criteria_count must be between 2 and 8 inclusive" }, status: :bad_request
-    end
-    if generate_options[:rating_count].present? && !(2..8).cover?(generate_options[:rating_count].to_i)
-      return render json: { error: "rating_count must be between 2 and 8 inclusive" }, status: :bad_request
-    end
-    if generate_options[:total_points].present? && generate_options[:total_points].to_f <= 0
-      return render json: { error: "total_points must be greater than 0" }, status: :bad_request
-    end
-    if generate_options[:additional_prompt_info].present? && generate_options[:additional_prompt_info].length > MAX_LLM_INPUT_CHARS
-      return render json: { error: "additional_prompt_info must be #{MAX_LLM_INPUT_CHARS} characters or less" }, status: :bad_request
-    end
-    if generate_options[:standard].present? && generate_options[:standard].length > MAX_LLM_INPUT_CHARS
-      return render json: { error: "standard must be #{MAX_LLM_INPUT_CHARS} characters or less" }, status: :bad_request
-    end
-
-    progress = Progress.create!(context: association_object, user: @current_user, tag: "llm_rubric_generation")
-    progress.process_job(
-      Rubric,
-      :process_generate_criteria_via_llm,
-      {
-        priority: Delayed::HIGH_PRIORITY,
-        n_strand: ["Rubric.process_generate_criteria_via_llm", @domain_root_account.global_id],
-        max_attempts: 3,
-      },
-      @context,
-      @current_user,
-      association_object,
-      generate_options.to_h
-    )
-
-    InstStatsd::Statsd.distributed_increment("rubrics.ai_generated")
-
-    render json: progress_json(progress, @current_user, session)
-  end
-
-  ALLOWED_REGENERATE_PARAMS = %w[criterion_id additional_user_prompt].freeze
-  def llm_regenerate_criteria
-    return render_unauthorized_action unless Rubric.ai_rubrics_enabled?(context)
-
-    association_object = RubricAssociation.get_association_object(params[:rubric_association])
-    return render_unauthorized_action unless association_object
-
-    return unless can_manage_rubrics_or_association_object?(association_object)
-
-    criteria_params = params.fetch(:criteria, {}).values.map do |crit|
-      crit.permit(
-        :id,
-        :description,
-        :long_description,
-        :points,
-        :criterion_use_range,
-        :learning_outcome_id,
-        :ignore_for_scoring,
-        :mastery_points,
-        :generated,
-        ratings: %i[id criterion_id description long_description points]
-      )
-    end
-
-    if criteria_params.empty?
-      return render json: { error: "criteria must be provided" }, status: :bad_request
-    end
-
-    regenerate_options = params.fetch(:regenerate_options, {}).permit(*ALLOWED_REGENERATE_PARAMS)
-    regenerate_options[:criteria] = criteria_params
-    if regenerate_options[:additional_user_prompt].present? && regenerate_options[:additional_user_prompt].length > MAX_LLM_INPUT_CHARS
-      return render json: { error: "additional_user_prompt must be #{MAX_LLM_INPUT_CHARS} characters or less" }, status: :bad_request
-    end
-
-    generate_options = params.fetch(:generate_options, {}).permit(*ALLOWED_GENERATE_PARAMS)
-    generate_options[:use_range] = value_to_boolean(generate_options[:use_range])
-    if generate_options[:criteria_count].present? && !(2..8).cover?(generate_options[:criteria_count].to_i)
-      return render json: { error: "criteria_count must be between 2 and 8 inclusive" }, status: :bad_request
-    end
-    if generate_options[:rating_count].present? && !(2..8).cover?(generate_options[:rating_count].to_i)
-      return render json: { error: "rating_count must be between 2 and 8 inclusive" }, status: :bad_request
-    end
-    if generate_options[:total_points].present? && generate_options[:total_points].to_f <= 0
-      return render json: { error: "total_points must be greater than 0" }, status: :bad_request
-    end
-    if generate_options[:additional_prompt_info].present? && generate_options[:additional_prompt_info].length > MAX_LLM_INPUT_CHARS
-      return render json: { error: "additional_prompt_info must be #{MAX_LLM_INPUT_CHARS} characters or less" }, status: :bad_request
-    end
-    if generate_options[:standard].present? && generate_options[:standard].length > MAX_LLM_INPUT_CHARS
-      return render json: { error: "standard must be #{MAX_LLM_INPUT_CHARS} characters or less" }, status: :bad_request
-    end
-
-    progress = Progress.create!(context: association_object, user: @current_user, tag: "llm_rubric_regeneration")
-    progress.process_job(
-      Rubric,
-      :process_regenerate_criteria_via_llm,
-      {
-        priority: Delayed::HIGH_PRIORITY,
-        n_strand: ["Rubric.process_regenerate_criteria_via_llm", @domain_root_account.global_id],
-        max_attempts: 3,
-      },
-      @context,
-      @current_user,
-      association_object,
-      regenerate_options.to_h,
-      generate_options.to_h
-    )
-
-    InstStatsd::Statsd.distributed_increment("rubrics.ai_regenerated")
-
-    render json: progress_json(progress, @current_user, session)
   end
 
   # @API Delete a single

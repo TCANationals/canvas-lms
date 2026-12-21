@@ -35,10 +35,6 @@ vi.mock('../queries/RubricFormQueries', async importOriginal => {
   }
 })
 
-vi.mock('@canvas/progress/ProgressHelpers', () => ({
-  monitorProgress: vi.fn(),
-}))
-
 const ROOT_OUTCOME_GROUP = {
   id: '1',
   title: 'Root Outcome Group',
@@ -89,7 +85,6 @@ describe('RubricForm Tests', () => {
           onSaveRubric={() => {}}
           accountId="1"
           showAdditionalOptions={true}
-          aiRubricsEnabled={false}
           {...props}
         />
       </MockedQueryClientProvider>,

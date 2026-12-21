@@ -32,7 +32,6 @@ type ENVType = {
   PERMISSIONS: {
     manage_rubrics: boolean
   }
-  ai_rubrics_enabled: boolean
   current_user_id: string
   rubric_self_assessment_ff_enabled: boolean
 }
@@ -59,7 +58,6 @@ function CanvasRubricBridge({
   // Get configuration values from ENV
   const canManageRubrics = ENV.PERMISSIONS.manage_rubrics
   const rubricSelfAssessmentFFEnabled = ENV.rubric_self_assessment_ff_enabled
-  const aiRubricsEnabled = ENV.ai_rubrics_enabled
 
   useEffect(() => {
     onRubricLoaded()
@@ -86,7 +84,6 @@ function CanvasRubricBridge({
           assignmentRubricAssociation={rubricData?.rubricAssociation}
           canManageRubrics={canManageRubrics}
           rubricSelfAssessmentFFEnabled={rubricSelfAssessmentFFEnabled}
-          aiRubricsEnabled={aiRubricsEnabled}
           onRubricChange={handleOnRubricChange}
           containerStyles={{width: '100%'}}
         />

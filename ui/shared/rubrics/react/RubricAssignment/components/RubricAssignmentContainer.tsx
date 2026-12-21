@@ -57,7 +57,6 @@ export type RubricAssignmentContainerProps = {
   courseId: string
   currentUserId: string
   rubricSelfAssessmentFFEnabled: boolean
-  aiRubricsEnabled: boolean
   onRubricChange?: (
     rubric: AssignmentRubric | undefined,
     rubricAssociation: RubricAssociation | undefined,
@@ -74,7 +73,6 @@ export const RubricAssignmentContainer = ({
   courseId,
   currentUserId,
   rubricSelfAssessmentFFEnabled,
-  aiRubricsEnabled,
   onRubricChange,
   containerStyles: customContainerStyles,
 }: RubricAssignmentContainerProps) => {
@@ -85,7 +83,6 @@ export const RubricAssignmentContainer = ({
   const [isSearchTrayOpen, setIsSearchTrayOpen] = useState(false)
   const [searchPreviewRubric, setSearchPreviewRubric] = useState<Rubric>()
   const [isDeleteConfirmModalOpen, setIsDeleteConfirmModalOpen] = useState(false)
-  const [_criteriaViaLlm, setCriteriaViaLlm] = useState(false)
   const [assignmentPoints, setAssignmentPoints] = useState(assignmentPointsPossible)
 
   const shouldUnlink = ((rubric?.association_count ?? 0) > 1 || rubric?.public) ?? false
@@ -140,7 +137,6 @@ export const RubricAssignmentContainer = ({
       return
     }
 
-    setCriteriaViaLlm(false)
     setRubricCreateModalOpen(true)
   }
 
@@ -278,10 +274,7 @@ export const RubricAssignmentContainer = ({
                 margin="0"
                 renderIcon={<IconAddLine />}
                 data-testid="create-assignment-rubric-button"
-                onClick={() => {
-                  setCriteriaViaLlm(false)
-                  setRubricCreateModalOpen(true)
-                }}
+                onClick={() => setRubricCreateModalOpen(true)}
               >
                 {I18n.t('Create Rubric')}
               </Button>
@@ -313,11 +306,7 @@ export const RubricAssignmentContainer = ({
         isOpen={rubricCreateModalOpen}
         rubric={rubric}
         rubricAssociation={rubricAssociation}
-        aiRubricsEnabled={aiRubricsEnabled}
-        onDismiss={() => {
-          setCriteriaViaLlm(false)
-          setRubricCreateModalOpen(false)
-        }}
+        onDismiss={() => setRubricCreateModalOpen(false)}
         onSaveRubric={handleSaveRubric}
       />
       <RubricAssessmentTray

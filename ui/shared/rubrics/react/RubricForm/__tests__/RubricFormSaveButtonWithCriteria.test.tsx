@@ -73,7 +73,6 @@ describe('RubricForm Save Button with Criteria Tests', () => {
           onSaveRubric={() => {}}
           accountId="1"
           showAdditionalOptions={true}
-          aiRubricsEnabled={false}
           {...props}
         />
       </MockedQueryProvider>,

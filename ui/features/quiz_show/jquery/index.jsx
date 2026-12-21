@@ -99,7 +99,6 @@ function renderRubric() {
         courseId={ENV.COURSE_ID}
         currentUserId={ENV.current_user_id}
         rubricSelfAssessmentFFEnabled={false}
-        aiRubricsEnabled={ENV.ai_rubrics_enabled}
       />,
     )
   }

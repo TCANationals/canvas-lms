@@ -37,7 +37,6 @@ type ENVType = {
   PERMISSIONS: {
     manage_rubrics: boolean
   }
-  ai_rubrics_enabled: boolean
   assigned_rubric: RubricUnderscoreType & {
     can_update: boolean
     association_count: number
@@ -93,7 +92,6 @@ $(() => {
         courseId={ENV.COURSE_ID}
         currentUserId={ENV.current_user_id}
         rubricSelfAssessmentFFEnabled={ENV.rubric_self_assessment_ff_enabled}
-        aiRubricsEnabled={ENV.ai_rubrics_enabled}
       />,
     )
   }

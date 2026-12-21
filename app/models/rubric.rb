@@ -339,7 +339,7 @@ class Rubric < ApplicationRecord
     self.is_manually_update = association_params[:update_if_existing]
     rubric_params[:hide_score_total] ||= association_params[:hide_score_total]
     @skip_updating_points_possible = association_params[:skip_updating_points_possible]
-    update_criteria(rubric_params, association_params[:association_object])
+    update_criteria(rubric_params)
 
     return self unless valid?
 
@@ -355,12 +355,12 @@ class Rubric < ApplicationRecord
     id
   end
 
-  def update_criteria(params, association_object = nil)
+  def update_criteria(params)
     if new_record?
       self.is_duplicate = ActiveModel::Type::Boolean.new.cast(params[:is_duplicate]) if params[:is_duplicate]
       without_versioning(&:save)
     end
-    data = generate_criteria(params, association_object)
+    data = generate_criteria(params)
     self.hide_score_total = params[:hide_score_total] if hide_score_total.nil? || (association_count || 0) < 2
     self.data = data.criteria
     self.button_display = params[:button_display] if params.key?(:button_display)
@@ -467,100 +467,43 @@ class Rubric < ApplicationRecord
   end
 
   CriteriaData = Struct.new(:criteria, :points_possible, :title)
-  Criterion = Struct.new(:description, :long_description, :points, :id, :criterion_use_range, :learning_outcome_id, :mastery_points, :ignore_for_scoring, :ratings, :title, :migration_id, :percentage, :order, :generated)
+  Criterion = Struct.new(:description, :long_description, :points, :id, :criterion_use_range, :learning_outcome_id, :mastery_points, :ignore_for_scoring, :ratings, :title, :migration_id, :percentage, :order)
   Rating = Struct.new(:description, :long_description, :points, :id, :criterion_id, :migration_id, :percentage)
-  # association_object is only needed for generating via llm
-  def generate_criteria(params, association_object = nil)
+
+  def generate_criteria(params)
     @used_ids = {}
     valid_bools = [true, "true", "1"]
     title = params[:title] || t("context_name_rubric", "%{course_name} Rubric", course_name: context.name)
     criteria = []
-    if Canvas::Plugin.value_to_boolean(params[:criteria_via_llm]) && Rubric.ai_rubrics_enabled?(context)
-      criteria = RubricLLMService.new(self).generate_criteria_via_llm(association_object)
-    else
-      (params[:criteria] || {}).each do |idx, criterion_data|
-        criterion = {}
-        criterion[:description] = (criterion_data[:description].presence || t("no_description", "No Description")).strip
-        # Outcomes descriptions are already html sanitized, so use that if an outcome criteria
-        # is present. Otherwise we need to sanitize the input ourselves.
-        unless criterion_data[:learning_outcome_id].present?
-          criterion[:long_description] = format_message((criterion_data[:long_description] || "").strip).first
+    (params[:criteria] || {}).each do |idx, criterion_data|
+      criterion = {}
+      criterion[:description] = (criterion_data[:description].presence || t("no_description", "No Description")).strip
+      criterion[:id] = unique_item_id(criterion_data[:id]&.strip.presence)
+      criterion[:criterion_use_range] = [true, "true"].include?(criterion_data[:criterion_use_range])
+      criterion[:ignore_for_scoring] = valid_bools.include?(criterion_data[:ignore_for_scoring]) if criterion_data.key?(:ignore_for_scoring)
+      if criterion_data[:learning_outcome_id].present?
+        outcome = LearningOutcome.find_by(id: criterion_data[:learning_outcome_id])
+        criterion[:long_description] = outcome&.description || ""
+        if outcome
+          criterion[:learning_outcome_id] = outcome.id
+          criterion[:mastery_points] = (criterion_data[:mastery_points] || outcome.data&.dig(:rubric_criterion, :mastery_points))&.to_f
         end
-        criterion[:points] = criterion_data[:points].to_f
-        criterion_data[:id] = criterion_data[:id].strip if criterion_data[:id]
-        criterion_data[:id] = nil if criterion_data[:id] && criterion_data[:id].empty?
-        criterion[:id] = unique_item_id(criterion_data[:id])
-        criterion[:criterion_use_range] = [true, "true"].include?(criterion_data[:criterion_use_range])
-        criterion[:ignore_for_scoring] = valid_bools.include?(criterion_data[:ignore_for_scoring]) if criterion_data.key?(:ignore_for_scoring)
-        if criterion_data[:learning_outcome_id].present?
-          outcome = LearningOutcome.where(id: criterion_data[:learning_outcome_id]).first
-          criterion[:long_description] = outcome&.description || ""
-          if outcome
-            criterion[:learning_outcome_id] = outcome.id
-            criterion[:mastery_points] = (criterion_data[:mastery_points] || outcome.data&.dig(:rubric_criterion, :mastery_points))&.to_f
-            # Learning outcome criteria are never AI-generated
-            criterion[:generated] = false
-          end
-        else
-          # Preserve generated if provided (for AI-generated criteria being saved),
-          # otherwise set to false for manually created criteria
-          criterion[:generated] = valid_bools.include?(criterion_data[:generated])
-        end
-
-        ratings = (criterion_data[:ratings] || {}).values.map do |rating_data|
-          rating_data[:id] = rating_data[:id].strip if rating_data[:id]
-          criterion_rating(rating_data, criterion[:id])
-        end
-        criterion[:ratings] = ratings.sort_by { |r| [-1 * (r[:points] || 0), r[:description] || CanvasSort::First] }
-        criterion[:points] = criterion[:ratings].pluck(:points).max || 0
-
-        # Record both the criterion data and the original ID that was passed in
-        # (we'll use the ID when we sort the criteria below)
-        criteria.push([idx, criterion])
+      else
+        criterion[:long_description] = format_message((criterion_data[:long_description] || "").strip).first
       end
-      criteria = criteria.sort_by { |criterion| criterion.first&.to_i || CanvasSort::First }
-                         .map(&:second)
+
+      ratings = (criterion_data[:ratings] || {}).values.map do |rating_data|
+        rating_data[:id] = rating_data[:id].strip if rating_data[:id]
+        criterion_rating(rating_data, criterion[:id])
+      end
+      criterion[:ratings] = ratings.sort_by { |r| [-1 * (r[:points] || 0), r[:description] || CanvasSort::First] }
+      criterion[:points] = ratings.pluck(:points).max || 0
+      criteria << [idx, criterion]
     end
+    criteria.sort_by! { |idx, _| idx&.to_i || CanvasSort::First }
+    criteria.map!(&:second)
     points_possible = total_points_from_criteria(criteria)&.round(POINTS_POSSIBLE_PRECISION)
     CriteriaData.new(criteria, points_possible, title)
-  end
-
-  def self.fail_progress_with_error(progress, operation_name, error)
-    error_report = ErrorReport.log_exception(nil, error, message: "Error occurred during criteria #{operation_name}")
-
-    progress.set_results({ error: t("There was an error with the criteria %{operation}. Please try again later.", operation: operation_name) })
-    progress.message = "Error ID: #{error_report.global_id}" if error_report
-    progress.fail!
-  end
-
-  def self.process_llm_criteria_with_error_handling(progress, operation_name)
-    yield
-    progress.complete!
-  rescue InstructureMiscPlugin::Extensions::CedarClient::CedarLimitReachedError
-    progress.set_results({ error: t("You have made too many criteria generation requests. Please try again later.") })
-    progress.fail!
-  rescue => e
-    fail_progress_with_error(progress, operation_name, e)
-  end
-
-  def self.process_generate_criteria_via_llm(progress, course, user, association_object, generate_options)
-    rubric = course.rubrics.build(user:)
-    return unless rubric.grants_right?(user, :update)
-
-    process_llm_criteria_with_error_handling(progress, "generation") do
-      criteria = RubricLLMService.new(rubric).generate_criteria_via_llm(association_object, generate_options)
-      progress.set_results({ criteria: })
-    end
-  end
-
-  def self.process_regenerate_criteria_via_llm(progress, course, user, association_object, regenerate_options, generate_options)
-    rubric = course.rubrics.build(user:)
-    return unless rubric.grants_right?(user, :update)
-
-    process_llm_criteria_with_error_handling(progress, "regeneration") do
-      criteria = RubricLLMService.new(rubric).regenerate_criteria_via_llm(association_object, regenerate_options, generate_options)
-      progress.set_results({ criteria: })
-    end
   end
 
   def reconstitute_criteria(criteria)
@@ -695,11 +638,5 @@ class Rubric < ApplicationRecord
     return false if context_to_check.is_a?(Course) && !context_to_check.feature_enabled?(:assignments_2_student)
 
     context_to_check.feature_enabled?(:enhanced_rubrics) && context_to_check.root_account.feature_enabled?(:rubric_self_assessment)
-  end
-
-  def self.ai_rubrics_enabled?(context_to_check)
-    return false unless context_to_check.is_a?(Course)
-
-    context_to_check.feature_enabled?(:enhanced_rubrics) && context_to_check.feature_enabled?(:ai_rubrics)
   end
 end

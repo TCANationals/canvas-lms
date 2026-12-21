@@ -1468,7 +1468,6 @@ describe DiscussionTopicsController do
           it "sets all context-level env variables correctly" do
             get "show", params: { course_id: @course.id, id: @topic.id }
             expect(assigns[:js_env][:COURSE_ID]).to eq(@course.id)
-            expect(assigns[:js_env][:ai_rubrics_enabled]).to be(false)
             expect(assigns[:js_env][:rubric_self_assessment_ff_enabled]).to be(false)
             expect(assigns[:js_env][:ROOT_OUTCOME_GROUP]).to be_present
             expect(assigns[:js_env][:ROOT_OUTCOME_GROUP][:id]).to eq(@course.root_outcome_group.id)
@@ -1489,17 +1488,6 @@ describe DiscussionTopicsController do
             it "sets ACCOUNT_LEVEL_MASTERY_SCALES to true" do
               get "show", params: { course_id: @course.id, id: @topic.id }
               expect(assigns[:js_env][:ACCOUNT_LEVEL_MASTERY_SCALES]).to be(true)
-            end
-          end
-
-          context "when ai_rubrics feature is enabled" do
-            before do
-              @course.enable_feature! :ai_rubrics
-            end
-
-            it "sets ai_rubrics_enabled to true" do
-              get "show", params: { course_id: @course.id, id: @topic.id }
-              expect(assigns[:js_env][:ai_rubrics_enabled]).to be(true)
             end
           end
 
@@ -1532,7 +1520,6 @@ describe DiscussionTopicsController do
 
             expect(assigns[:js_env][:COURSE_ID]).to eq(@course.id)
             expect(assigns[:js_env][:ACCOUNT_LEVEL_MASTERY_SCALES]).to be(false)
-            expect(assigns[:js_env][:ai_rubrics_enabled]).to be(false)
             expect(assigns[:js_env][:rubric_self_assessment_ff_enabled]).to be(false)
             expect(assigns[:js_env][:ROOT_OUTCOME_GROUP]).to be_present
           end
@@ -1554,7 +1541,6 @@ describe DiscussionTopicsController do
             expect(assigns[:js_env][:rubric_association]).to be_nil
             expect(assigns[:js_env][:COURSE_ID]).to be_nil
             expect(assigns[:js_env][:ACCOUNT_LEVEL_MASTERY_SCALES]).to be_nil
-            expect(assigns[:js_env][:ai_rubrics_enabled]).to be_nil
             expect(assigns[:js_env][:rubric_self_assessment_enabled]).to be_nil
             expect(assigns[:js_env][:can_update_rubric_self_assessment]).to be_nil
           end

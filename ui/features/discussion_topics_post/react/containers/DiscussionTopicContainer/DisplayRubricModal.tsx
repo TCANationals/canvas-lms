@@ -29,7 +29,6 @@ import {AssignmentRubric} from '@canvas/rubrics/react/RubricAssignment/queries'
 const I18n = createI18nScope('discussion_topics_post')
 
 type DisplayRubricModalProps = {
-  aiRubricsEnabled: boolean
   assignmentId: string
   assignmentPointsPossible?: number
   canManageRubrics: boolean
@@ -49,7 +48,6 @@ const customContainerStyles: Partial<ViewProps> = {
 }
 
 export const DisplayRubricModal = ({
-  aiRubricsEnabled,
   assignmentId,
   assignmentPointsPossible,
   canManageRubrics,
@@ -99,7 +97,6 @@ export const DisplayRubricModal = ({
       <Modal.Body>
         <View as="div" textAlign="center" maxWidth="48em">
           <RubricAssignmentContainer
-            aiRubricsEnabled={aiRubricsEnabled}
             assignmentId={assignmentId}
             assignmentRubric={assignmentRubric}
             assignmentPointsPossible={assignmentPointsPossible}

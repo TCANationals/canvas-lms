@@ -92,7 +92,6 @@ const MOCK_RUBRIC_ASSOCIATION: RubricAssociation = {
 
 describe('DisplayRubricModal', () => {
   const defaultProps = {
-    aiRubricsEnabled: false,
     assignmentId: '1',
     assignmentPointsPossible: 100,
     canManageRubrics: true,

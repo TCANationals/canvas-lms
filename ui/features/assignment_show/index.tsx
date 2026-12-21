@@ -389,8 +389,6 @@ $(() => {
         currentUserId={ENV.current_user_id!}
         // @ts-expect-error
         rubricSelfAssessmentFFEnabled={ENV.rubric_self_assessment_ff_enabled}
-        // @ts-expect-error
-        aiRubricsEnabled={ENV.ai_rubrics_enabled}
       />,
     )
   }

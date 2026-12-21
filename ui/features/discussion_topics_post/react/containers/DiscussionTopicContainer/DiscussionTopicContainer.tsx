@@ -786,7 +786,6 @@ export const DiscussionTopicContainer = ({
             ENV.course_id &&
             ENV.current_user_id && (
               <DisplayRubricModal
-                aiRubricsEnabled={ENV.ai_rubrics_enabled ?? false}
                 assignmentId={ENV.ASSIGNMENT_ID.toString()}
                 assignmentPointsPossible={ENV.ASSIGNMENT_POINTS}
                 canManageRubrics={ENV.PERMISSIONS?.manage_rubrics ?? false}

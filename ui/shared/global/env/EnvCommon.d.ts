@@ -287,7 +287,6 @@ export interface EnvCommon {
   assignment_index_menu_tools?: Tool[]
 
   BLUEPRINT_COURSES_DATA: BlueprintCoursesData | undefined
-  AI_FEEDBACK_LINK?: string
 
   /**
    * Used by ContentTypeExternalToolDrawer for mutex management

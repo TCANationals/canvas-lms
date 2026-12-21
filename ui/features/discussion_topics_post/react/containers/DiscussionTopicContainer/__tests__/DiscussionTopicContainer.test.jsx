@@ -835,7 +835,6 @@ describe('DiscussionTopicContainer', () => {
           ENV.enhanced_rubrics_enabled = true
           ENV.ASSIGNMENT_ID = '1'
           ENV.COURSE_ID = '1'
-          ENV.ai_rubrics_enabled = false
           ENV.rubric_self_assessment_ff_enabled = false
         })
 
@@ -843,7 +842,6 @@ describe('DiscussionTopicContainer', () => {
           ENV.enhanced_rubrics_enabled = false
           delete ENV.ASSIGNMENT_ID
           delete ENV.COURSE_ID
-          delete ENV.ai_rubrics_enabled
           delete ENV.rubric_self_assessment_ff_enabled
         })
 

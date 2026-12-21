@@ -25,15 +25,10 @@ const I18n = createI18nScope('rubrics-criteria-row')
 
 type EditCriterionButtonProps = {
   isLearningOutcome: boolean
-  disabled: boolean
   onClick: () => void
 }
 
-export const EditCriterionButton = ({
-  isLearningOutcome,
-  disabled,
-  onClick,
-}: EditCriterionButtonProps) => {
+export const EditCriterionButton = ({isLearningOutcome, onClick}: EditCriterionButtonProps) => {
   const label = isLearningOutcome ? I18n.t('View Outcome Criterion') : I18n.t('Edit Criterion')
 
   return (
@@ -46,7 +41,6 @@ export const EditCriterionButton = ({
         size="small"
         themeOverride={{smallHeight: '18px'}}
         data-testid="rubric-criteria-row-edit-button"
-        disabled={disabled}
       >
         {isLearningOutcome ? <IconOutcomesLine /> : <IconEditLine />}
       </IconButton>

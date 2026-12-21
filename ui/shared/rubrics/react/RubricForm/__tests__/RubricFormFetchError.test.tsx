@@ -76,7 +76,6 @@ describe('RubricForm Fetch Error Tests', () => {
           canManageRubrics={true}
           onCancel={() => {}}
           onSaveRubric={() => {}}
-          aiRubricsEnabled={false}
           {...props}
         />
       </QueryClientProvider>,

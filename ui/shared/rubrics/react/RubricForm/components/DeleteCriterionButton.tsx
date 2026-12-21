@@ -24,11 +24,10 @@ import {Tooltip} from '@instructure/ui-tooltip'
 const I18n = createI18nScope('rubrics-criteria-row')
 
 type DeleteCriterionButtonProps = {
-  disabled: boolean
   onClick: () => void
 }
 
-export const DeleteCriterionButton = ({disabled, onClick}: DeleteCriterionButtonProps) => {
+export const DeleteCriterionButton = ({onClick}: DeleteCriterionButtonProps) => {
   const label = I18n.t('Delete Criterion')
 
   return (
@@ -41,7 +40,6 @@ export const DeleteCriterionButton = ({disabled, onClick}: DeleteCriterionButton
         size="small"
         themeOverride={{smallHeight: '18px'}}
         data-testid="rubric-criteria-row-delete-button"
-        disabled={disabled}
       >
         <IconTrashLine />
       </IconButton>
