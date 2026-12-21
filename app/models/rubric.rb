@@ -491,13 +491,13 @@ class Rubric < ApplicationRecord
         criterion_data[:id] = nil if criterion_data[:id] && criterion_data[:id].empty?
         criterion[:id] = unique_item_id(criterion_data[:id])
         criterion[:criterion_use_range] = [true, "true"].include?(criterion_data[:criterion_use_range])
+        criterion[:ignore_for_scoring] = valid_bools.include?(criterion_data[:ignore_for_scoring]) if criterion_data.key?(:ignore_for_scoring)
         if criterion_data[:learning_outcome_id].present?
           outcome = LearningOutcome.where(id: criterion_data[:learning_outcome_id]).first
           criterion[:long_description] = outcome&.description || ""
           if outcome
             criterion[:learning_outcome_id] = outcome.id
             criterion[:mastery_points] = (criterion_data[:mastery_points] || outcome.data&.dig(:rubric_criterion, :mastery_points))&.to_f
-            criterion[:ignore_for_scoring] = valid_bools.include?(criterion_data[:ignore_for_scoring])
             # Learning outcome criteria are never AI-generated
             criterion[:generated] = false
           end

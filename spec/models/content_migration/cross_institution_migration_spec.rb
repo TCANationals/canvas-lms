@@ -75,9 +75,9 @@ describe ContentMigration do
 
       expect(@copy_to.context_module_tags.first.content).to eq @tool
       expect(@copy_to.tab_configuration).to eq [{ "id" => 0 }, { "id" => "context_external_tool_#{@tool.id}" }]
-      expect(@copy_to.learning_outcome_links.first.content).to eq @outcome
+      expect(@copy_to.learning_outcome_links).to be_empty
       to_assignment = @copy_to.assignments.where(migration_id: mig_id(@assignment)).first
-      expect(to_assignment.rubric).to eq @rubric
+      expect(to_assignment.rubric.context).to eq @copy_to
       expect(to_assignment.grading_standard).to eq @standard
       to_assignment2 = @copy_to.assignments.where(migration_id: mig_id(@assignment2)).first
       expect(to_assignment2.external_tool_tag.content).to eq @tool
@@ -93,7 +93,7 @@ describe ContentMigration do
       expect(@copy_to.context_module_tags.first.url).to eq "https://blah.example.com/what"
       expect(@copy_to.context_module_tags.first.content).to be_nil
       expect(@copy_to.tab_configuration).to eq [{ "id" => 0 }]
-      expect(@copy_to.learning_outcome_links.first.content.context).to eq @copy_to
+      expect(@copy_to.learning_outcome_links).to be_empty
       to_assignment = @copy_to.assignments.where(migration_id: mig_id(@assignment)).first
       expect(to_assignment.rubric.context).to eq @copy_to
       expect(to_assignment.grading_standard).to be_nil
@@ -102,7 +102,6 @@ describe ContentMigration do
       expect(@copy_to.quizzes.first.quiz_groups.first.assessment_question_bank).to be_nil
 
       expect(@cm.warnings.detect { |w| w =~ /account External Tool.+must be configured/ }).not_to be_nil
-      expect(@cm.warnings.detect { |w| w =~ /external Learning Outcome couldn't be found.+creating a copy/ }).not_to be_nil
       expect(@cm.warnings.detect { |w| w.include?("Couldn't find the question bank") }).not_to be_nil
       expect(@cm.warnings.detect { |w| w.include?("referenced a grading scheme that was not found") }).not_to be_nil
     end

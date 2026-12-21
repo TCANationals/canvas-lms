@@ -37,6 +37,9 @@ shared_context "course copy" do
   end
 
   before do
+    # Only multi-account routing installations have a domain registry.
+    next unless defined?(AccountDomain)
+
     # Add AccountDomain for localhost and migration test hosts to support URL filtering in content migrations
     ad1 = Account.default.account_domains.find_or_initialize_by(host: "localhost")
     ad1.save(validate: false) if ad1.new_record?

@@ -593,6 +593,18 @@ describe Rubric do
     end
   end
 
+  it "excludes standalone reference ratings from the possible score after editing" do
+    rubric = Rubric.new
+    criteria = {
+      "0" => { description: "Reference", ignore_for_scoring: "true", ratings: { "0" => { description: "Ready", points: 10 } } },
+      "1" => { description: "Graded", ignore_for_scoring: "false", ratings: { "0" => { description: "Correct", points: 5 } } }
+    }
+    result = rubric.generate_criteria({ title: "Contest", criteria: })
+    expect(result.points_possible).to eq 5
+    expect(result.criteria.first[:ignore_for_scoring]).to be true
+    expect(result.criteria.first[:ratings].first[:points]).to eq 10
+  end
+
   it "normalizes criteria for comparison" do
     criteria = [{ id: "45_392",
                   description: "Description of criterion",

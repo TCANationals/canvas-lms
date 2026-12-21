@@ -83,7 +83,7 @@ describe ContentMigration do
       end
     end
 
-    it "links assignments to account rubrics and outcomes" do
+    it "copies an account rubric into the contest without linking its outcomes" do
       account = @copy_from.account
       lo = create_outcome(account)
 
@@ -105,9 +105,9 @@ describe ContentMigration do
       run_course_copy
 
       to_assign = @copy_to.assignments.first
-      expect(to_assign.rubric).to eq rub
-
-      expect(to_assign.learning_outcome_alignments.map(&:learning_outcome_id)).to eq [lo.id].sort
+      expect(to_assign.rubric.context).to eq @copy_to
+      expect(to_assign.rubric.data.first[:description]).to eq "Outcome row"
+      expect(to_assign.learning_outcome_alignments).to be_empty
     end
 
     it "does not overwrite assignment points possible on import" do
@@ -127,48 +127,16 @@ describe ContentMigration do
       expect(to_assign.reload.points_possible).to eq 1
     end
 
-    it "copies rubric outcomes in selective copy" do
+    it "keeps the rating scale but not outcome links in selective copies" do
       @course = @copy_from
       outcome_with_rubric
       from_assign = @copy_from.assignments.create! title: "some assignment"
       @rubric.associate_with(from_assign, @copy_from, purpose: "grading")
       @cm.copy_options = { assignments: { mig_id(from_assign) => true } }
       run_course_copy
-      to_assign = @copy_to.assignments.where(migration_id: mig_id(from_assign)).first!
-      to_outcomes = to_assign.rubric.learning_outcome_alignments.map { |a| a.learning_outcome.migration_id }
-      expect(to_outcomes).to eql [mig_id(@outcome)]
-    end
-
-    it "copies rubric outcomes (even if in a group) in selective copy" do
-      @course = @copy_from
-      outcome_group_model(context: @copy_from)
-      outcome_with_rubric
-      from_assign = @copy_from.assignments.create! title: "some assignment"
-      @rubric.associate_with(from_assign, @copy_from, purpose: "grading")
-
-      @cm.copy_options = { assignments: { mig_id(from_assign) => true } }
-
-      run_course_copy
-
-      to_assign = @copy_to.assignments.where(migration_id: mig_id(from_assign)).first!
-      to_outcomes = to_assign.rubric.learning_outcome_alignments.map { |a| a.learning_outcome.migration_id }
-      expect(to_outcomes).to eql [mig_id(@outcome)]
-    end
-
-    it "links account rubric outcomes (even if in a group) in selective copy" do
-      @course = @copy_from
-      outcome_group_model(context: @copy_from)
-      outcome_with_rubric(outcome_context: @copy_from.account)
-      from_assign = @copy_from.assignments.create! title: "some assignment"
-      @rubric.associate_with(from_assign, @copy_from, purpose: "grading")
-
-      @cm.copy_options = { assignments: { mig_id(from_assign) => true } }
-
-      run_course_copy
-
-      to_assign = @copy_to.assignments.where(migration_id: mig_id(from_assign)).first!
-      to_outcomes = to_assign.rubric.learning_outcome_alignments.map(&:learning_outcome)
-      expect(to_outcomes).to eql [@outcome]
+      rubric = @copy_to.assignments.find_by!(migration_id: mig_id(from_assign)).rubric
+      expect(rubric.learning_outcome_alignments).to be_empty
+      expect(rubric.data.first[:ratings].pluck(:points)).to eq @rubric.data.first[:ratings].pluck(:points)
     end
 
     it "links assignments to assignment groups when copying all assignments" do

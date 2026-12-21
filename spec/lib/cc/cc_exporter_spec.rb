@@ -183,12 +183,8 @@ describe "Common Cartridge exporting" do
       check_resource_node(@bank, CC::CCHelper::LOR)
       check_resource_node(@bank2, CC::CCHelper::LOR, selected: false)
 
-      doc = Nokogiri::XML.parse(@zip_file.read("course_settings/learning_outcomes.xml"))
-      expect(doc.at_css("learningOutcomeGroup[identifier=#{mig_id(@log)}]")).to be_nil
-      expect(doc.at_css("learningOutcomeGroup[identifier=#{mig_id(@log2)}]")).not_to be_nil
-      expect(doc.at_css("learningOutcomeGroup[identifier=#{mig_id(@log3)}]")).to be_nil
-      expect(doc.at_css("learningOutcome[identifier=#{mig_id(@lo)}]")).not_to be_nil
-      expect(ccc_schema.validate(doc)).to be_empty
+      expect(@zip_file.find_entry("course_settings/learning_outcomes.xml")).to be_nil
+      expect(@manifest_body).not_to include("learning_outcomes.xml")
 
       doc = Nokogiri::XML.parse(@zip_file.read("course_settings/assignment_groups.xml"))
       expect(doc.at_css("assignmentGroup[identifier=#{mig_id(@ag)}]")).not_to be_nil
@@ -197,6 +193,7 @@ describe "Common Cartridge exporting" do
 
       doc = Nokogiri::XML.parse(@zip_file.read("course_settings/rubrics.xml"))
       expect(doc.at_css("rubric[identifier=#{mig_id(@rubric)}]")).not_to be_nil
+      expect(doc.css("learning_outcome_identifierref, learning_outcome_external_identifier, mastery_points")).to be_empty
       expect(doc.at_css("rubric[identifier=#{mig_id(@rubric2)}]")).to be_nil
       expect(ccc_schema.validate(doc)).to be_empty
 

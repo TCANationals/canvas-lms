@@ -568,13 +568,11 @@ describe "Importing assignments" do
     rubric_model({ context:, migration_id: assignment_hash[:grading][:rubric_id] })
     assignment_hash[:rubric_use_for_grading] = true
     assignment_hash[:rubric_hide_points] = true
-    assignment_hash[:rubric_hide_outcome_results] = true
 
     Importers::AssignmentImporter.import_from_migration(assignment_hash, context, migration)
     ra = Assignment.where(migration_id: assignment_hash[:migration_id]).first.rubric_association
     expect(ra.use_for_grading).to be true
     expect(ra.hide_points).to be true
-    expect(ra.hide_outcome_results).to be true
   end
 
   it "does not update the association count when importing an assignment" do
@@ -586,7 +584,6 @@ describe "Importing assignments" do
     rubric_model({ context:, migration_id: assignment_hash[:grading][:rubric_id] })
     assignment_hash[:rubric_use_for_grading] = true
     assignment_hash[:rubric_hide_points] = true
-    assignment_hash[:rubric_hide_outcome_results] = true
 
     expect(Rubric).not_to receive(:update_association_count)
     Importers::AssignmentImporter.import_from_migration(assignment_hash, context, migration)

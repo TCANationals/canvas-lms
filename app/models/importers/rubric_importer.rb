@@ -23,8 +23,6 @@ module Importers
 
     def self.process_migration(data, migration)
       rubrics = data["rubrics"] || []
-      migration.outcome_to_id_map ||= {}
-      migration.copied_external_outcome_map ||= {}
       rubrics.each do |rubric|
         next unless migration.import_object?("rubrics", rubric["migration_id"])
 
@@ -80,31 +78,12 @@ module Importers
         item.rating_order = hash[:rating_order] if hash[:rating_order].present?
 
         item.data = hash[:data]
-        item.data.each do |crit|
-          if crit[:learning_outcome_migration_id].present?
-            if migration.respond_to?(:outcome_to_id_map) && (id = migration.outcome_to_id_map[crit[:learning_outcome_migration_id]])
-              crit[:learning_outcome_id] = id
-            elsif (lo = context.created_learning_outcomes.where(migration_id: crit[:learning_outcome_migration_id]).first)
-              crit[:learning_outcome_id] = lo.id
-            end
-          elsif crit[:learning_outcome_external_identifier].present?
-            # link an account outcome
-            lo = context.available_outcome(crit[:learning_outcome_external_identifier]) unless migration.cross_institution?
-
-            # link the copy of an account outcome that isn't available in the destination context
-            unless lo
-              mig_id = migration.copied_external_outcome_map[crit[:learning_outcome_external_identifier]]
-              lo = context.created_learning_outcomes.find_by(migration_id: mig_id) if mig_id
-            end
-
-            crit[:learning_outcome_id] = lo.id if lo
-          end
-          crit.delete(:learning_outcome_migration_id)
-          crit.delete(:learning_outcome_external_identifier)
+        # Imported ratings belong to this contest, not the destination account's mastery scale.
+        item.data.each do |criterion|
+          criterion.delete(:learning_outcome_id)
+          criterion.delete(:mastery_points)
         end
-
         item.skip_updating_points_possible = true
-        item.update_mastery_scales(save: false)
         migration.add_imported_item(item)
         item.save!
       end

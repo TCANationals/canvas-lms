@@ -37,7 +37,6 @@ module CC::Importer::Canvas
         rubric[:free_form_criterion_comments] = get_bool_val(r_node, "free_form_criterion_comments")
         rubric[:points_possible] = get_float_val(r_node, "points_possible")
         rubric[:rating_order] = get_node_val(r_node, "rating_order")
-        rubric[:external_identifier] = get_node_val(r_node, "external_identifier")
 
         rubric[:data] = []
         r_node.css("criterion").each do |c_node|
@@ -46,10 +45,7 @@ module CC::Importer::Canvas
           crit[:description] = get_node_val(c_node, "description")
           crit[:long_description] = get_val_if_child(c_node, "long_description")
           crit[:points] = get_float_val(c_node, "points")
-          crit[:mastery_points] = get_float_val(c_node, "mastery_points")
           crit[:ignore_for_scoring] = get_bool_val(c_node, "ignore_for_scoring")
-          crit[:learning_outcome_migration_id] = get_node_val(c_node, "learning_outcome_identifierref")
-          crit[:learning_outcome_external_identifier] = get_node_val(c_node, "learning_outcome_external_identifier")
           crit[:title] = get_node_val(c_node, "description")
           crit[:criterion_use_range] = get_bool_val(c_node, "criterion_use_range")
           crit[:ratings] = []

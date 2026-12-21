@@ -93,7 +93,6 @@ module CC::Importer::Standard
       assignment["group_category"] = get_node_val(meta_doc, "group_category")
       assignment["grading_standard_id"] = get_node_val(meta_doc, "grading_standard_external_identifier")
       assignment["rubric_migration_id"] = get_node_val(meta_doc, "rubric_identifierref")
-      assignment["rubric_id"] = get_node_val(meta_doc, "rubric_external_identifier")
       assignment["quiz_migration_id"] = get_node_val(meta_doc, "quiz_identifierref")
       assignment["workflow_state"] = get_node_val(meta_doc, "workflow_state") if meta_doc.at_css("workflow_state")
       assignment["external_tool_migration_id"] = get_node_val(meta_doc, "external_tool_identifierref") if meta_doc.at_css("external_tool_identifierref")
@@ -160,7 +159,6 @@ module CC::Importer::Standard
          grade_group_students_individually
          external_tool_new_tab
          rubric_hide_points
-         rubric_hide_outcome_results
          rubric_use_for_grading
          rubric_hide_score_total
          has_group_category

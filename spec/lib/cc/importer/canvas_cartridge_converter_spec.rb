@@ -352,74 +352,29 @@ describe "Canvas Cartridge importing" do
     lo
   end
 
-  def import_learning_outcomes
-    # export to xml
-    builder = Builder::XmlMarkup.new(indent: 2)
-    @resource.create_learning_outcomes(builder)
-    # convert to json
-    doc = Nokogiri::XML(builder.target!)
-    data = @converter.convert_learning_outcomes(doc)
-    data = data.map(&:with_indifferent_access)
-
-    # import json into new course
-    Importers::LearningOutcomeImporter.process_migration({ "learning_outcomes" => data }, @migration)
-    @copy_to.save!
-  end
-
-  it "imports learning outcomes" do
-    lo = create_learning_outcome
-
-    lo_g = @copy_from.learning_outcome_groups.new
-    lo_g.context = @copy_from
-    lo_g.title = "Lone outcome group"
-    lo_g.description = "<p>Groupage</p>"
-    lo_g.save!
-
-    lo_g2 = @copy_from.learning_outcome_groups.new
-    lo_g2.context = @copy_from
-    lo_g2.title = "Empty Group"
-    lo_g2.description = "<p>Yo</p>"
-    lo_g2.save!
-
-    lo2 = @copy_from.created_learning_outcomes.new
-    lo2.context = @copy_from
-    lo2.short_description = "outcome in group"
-    lo2.workflow_state = "active"
-    lo2.data = { rubric_criterion: { mastery_points: 2, ratings: [{ description: "e", points: 50 }, { description: "me", points: 2 }, { description: "Does Not Meet Expectations", points: 0.5 }], description: "First outcome", points_possible: 5 } }
-    lo2.save!
-    lo_g.add_outcome(lo2)
-
-    default = @copy_from.root_outcome_group
-    default.adopt_outcome_group(lo_g)
-    default.adopt_outcome_group(lo_g2)
-
-    import_learning_outcomes
-
-    lo_2 = @copy_to.created_learning_outcomes.where(migration_id: CC::CCHelper.create_key(lo)).first
-    expect(lo_2.short_description).to eq lo.short_description
-    expect(lo_2.description).to eq lo.description
-    expect(lo_2.data.with_indifferent_access).to eq lo.data.with_indifferent_access
-
-    lo2_2 = @copy_to.created_learning_outcomes.where(migration_id: CC::CCHelper.create_key(lo2)).first
-    expect(lo2_2.short_description).to eq lo2.short_description
-    expect(lo2_2.description).to eq lo2.description
-    expect(lo2_2.data.with_indifferent_access).to eq lo2.data.with_indifferent_access
-
-    lo_g_2 = @copy_to.learning_outcome_groups.where(migration_id: CC::CCHelper.create_key(lo_g)).first
-    expect(lo_g_2.title).to eq lo_g.title
-    expect(lo_g_2.description).to eq lo_g.description
-    expect(lo_g_2.child_outcome_links.length).to eq 1
-
-    lo_g2_2 = @copy_to.learning_outcome_groups.where(migration_id: CC::CCHelper.create_key(lo_g2)).first
-    expect(lo_g2_2.title).to eq lo_g2.title
-    expect(lo_g2_2.description).to eq lo_g2.description
-    expect(lo_g2_2.child_outcome_links.length).to eq 0
+  it "keeps reference ratings independent of destination outcomes" do
+    doc = Nokogiri::XML(<<~XML)
+      <rubrics><rubric identifier="contest"><points_possible>0</points_possible><criteria>
+        <criterion>
+          <criterion_id>ref</criterion_id><description>Layout</description>
+          <long_description>Judge reference</long_description><points>5</points>
+          <ignore_for_scoring>true</ignore_for_scoring><mastery_points>3</mastery_points>
+          <learning_outcome_identifierref>old</learning_outcome_identifierref>
+          <ratings><rating><id>full</id><criterion_id>ref</criterion_id>
+            <description>Complete</description><points>5</points>
+          </rating></ratings>
+        </criterion>
+      </criteria></rubric></rubrics>
+    XML
+    criterion = @converter.convert_rubrics(doc).first[:data].first
+    expect(criterion).to include(ignore_for_scoring: true, description: "Layout", long_description: "Judge reference", points: 5)
+    expect(criterion[:ratings].first).to include(description: "Complete", points: 5, criterion_id: "ref")
+    expect(criterion.keys).not_to include(:learning_outcome_migration_id, :learning_outcome_external_identifier, :mastery_points)
   end
 
   it "imports rubrics" do
     # create an outcome to reference
     lo = create_learning_outcome
-    import_learning_outcomes
 
     rubric = @copy_from.rubrics.new
     rubric.title = "Rubric"
@@ -451,12 +406,13 @@ describe "Canvas Cartridge importing" do
     @copy_to.save!
 
     expect(@copy_to.rubric_associations.count).to eq 2
-    lo_2 = @copy_to.created_learning_outcomes.where(migration_id: CC::CCHelper.create_key(lo)).first
-    expect(lo_2).not_to be_nil
+    expect(@copy_to.created_learning_outcomes).to be_empty
     rubric_2 = @copy_to.rubrics.where(migration_id: CC::CCHelper.create_key(rubric)).first
     expect(rubric_2.title).to eq rubric.title
     expect(rubric_2.rating_order).to eq "ascending"
-    expect(rubric_2.data[1][:learning_outcome_id]).to eq lo_2.id
+    expect(rubric_2.data[1][:learning_outcome_id]).to be_nil
+    expect(rubric_2.data[1][:ignore_for_scoring]).to be false
+    expect(rubric_2.data[1][:ratings].pluck(:points)).to eq [5, 0]
 
     rubric2_2 = @copy_to.rubrics.where(migration_id: CC::CCHelper.create_key(rubric2)).first
     expect(rubric2_2.title).to eq rubric2.title
