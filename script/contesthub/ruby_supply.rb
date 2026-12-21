@@ -1,0 +1,349 @@
+# frozen_string_literal: true
+
+# Run at repository root on x86_64 or aarch64 GNU/Linux, outside bundle exec.
+#   ruby script/contesthub/ruby_supply.rb refresh NEW_DIRECTORY
+#   ruby script/contesthub/ruby_supply.rb refresh-online NEW_DIRECTORY
+#   ruby script/contesthub/ruby_supply.rb verify [DIRECTORY]
+#   ruby script/contesthub/ruby_supply.rb licenses [DIRECTORY]
+#   ruby script/contesthub/ruby_supply.rb prepare NEW_CACHE [DIRECTORY]
+# Refresh uses the local RubyGems archives, Bundler compact index and Git
+# object caches. Populate these separately in a trusted connected environment;
+# include the other architecture's cache parent in GEM_PATH. Only refresh-online
+# can fetch missing .gem files, and still requires indexed SHA-256 checksums.
+# Review the diff, especially licenseExceptions, before replacing the supply.
+# Prepare only after bootstrapping the verified bundler-*.gem with gem install
+# --local --no-document. Set BUNDLE_CACHE_PATH to the prepared cache relative
+# to the Gemfile; use BUNDLE_FROZEN=true bundle install --local --no-cache.
+
+require "digest"
+require "fileutils"
+require "json"
+require "open3"
+require "rubygems/package"
+require "tmpdir"
+
+lockfile = File.read("Gemfile.lock").gsub("\r\n", "\n")
+manager = lockfile[/^BUNDLED WITH\n +([\d.]+)$/, 1] or abort "Missing Bundler pin"
+if ARGV.first == "prepare" || Gem::Specification.find_all_by_name("bundler", manager).any?
+  gem "bundler", manager
+end
+require "bundler"
+
+class RubySupply
+  REGISTRY = "https://rubygems.org/"
+  PLATFORMS = %w[x86_64-linux aarch64-linux].freeze
+  NOTICES = %r{(?:\A|/)(?:[\w.-]+[-_.])?(?:unlicen[sc]e|licen[sc]es?|copying|copyright|notice)(?:[-_.][\w.-]+)?(?<!\.rb)(?<!\.js)(?<!\.css)\z}i
+  DEFAULT_DIR = "vendor/contesthub/ruby"
+
+  def initialize(lockfile, arguments)
+    @command = arguments.shift
+    @cache = Pathname(arguments.shift).expand_path if @command == "prepare" && !arguments.empty?
+    abort "Expected refresh[-online] DIR, verify [DIR], licenses [DIR] or prepare CACHE [DIR]" unless
+      arguments.length <= 1 && case @command
+                               when "prepare" then @cache
+                               when "refresh", "refresh-online" then arguments.one?
+                               when "verify", "licenses" then true
+                               end
+    @root = Pathname(arguments.shift || DEFAULT_DIR).expand_path
+    @refresh = @command.start_with?("refresh")
+    @lock = Bundler::LockfileParser.new(lockfile)
+    @checksums = {}
+    @packages = []
+    @exceptions = []
+    @git_sources = []
+  end
+
+  def run
+    abort "Expected GNU/Linux and both Linux lock targets" unless PLATFORMS.include?(RUBY_PLATFORM.delete_suffix("-gnu")) &&
+      (PLATFORMS - @lock.platforms.map(&:to_s)).empty?
+    abort "Unexpected RubyGems source" unless @lock.sources.grep(Bundler::Source::Rubygems).flat_map(&:remotes).map(&:to_s).uniq == [REGISTRY]
+    if @refresh
+      Dir.mkdir(@root, 0o700)
+      (@root / "archives").mkdir
+    else
+      @expected = (@root / "SHA256SUMS").each_line.to_h do |line|
+        digest, path = line.chomp.split("  ", 2)
+        [path, digest]
+      end
+    end
+
+    selected_specs.each do |spec|
+      case spec.source
+      when Bundler::Source::Git then git_gem(spec)
+      when Bundler::Source::Path then path_gem(spec)
+      when Bundler::Source::Rubygems then registry_gem(spec.name, spec.version.to_s, spec.platform.to_s)
+      else abort "Unsupported source for #{spec.name}"
+      end
+    end
+    registry_gem("bundler", @lock.bundler_version.to_s, "ruby")
+    multilock
+    @packages.sort_by! { |package| package.values_at(:name, :platform) }
+    manifest = { platforms: PLATFORMS, lockfiles: lockfiles, packages: @packages, licenseExceptions: @exceptions.uniq.sort }
+    metadata(".gitattributes", "* text eol=lf\narchives/* binary\n")
+    metadata("inventory.json", JSON.pretty_generate(manifest) + "\n")
+    metadata("bom.cdx.json", JSON.pretty_generate(cyclonedx) + "\n")
+    metadata("SHA256SUMS", @checksums.sort.map { |file, sha| "#{sha}  #{file}\n" }.join)
+    expected = @checksums.keys + ["archives", "SHA256SUMS"]
+    actual = @root.glob("**/*", File::FNM_DOTMATCH) - [@root]
+    abort "Unexpected supply files or symlinks" unless actual.none?(&:symlink?) &&
+      actual.map { |file| file.relative_path_from(@root).to_s }.sort == expected.sort
+    warn "#{@packages.size} Ruby components; #{@exceptions.size} unresolved license records (see inventory.json)"
+    abort @exceptions.sort.join("\n") if @command == "licenses" && @exceptions.any?
+    prepare if @cache
+  end
+
+  private
+
+  def selected_specs
+    @selected_specs ||= @lock.specs.group_by(&:name).sort.flat_map do |name, variants|
+      PLATFORMS.map do |platform|
+        matches = variants.select { |s| s.platform.to_s.delete_suffix("-gnu") == platform }
+        matches = variants.select { |s| s.platform.to_s == "ruby" } if matches.empty?
+        abort "No unique #{platform} artifact for #{name}" unless matches.one?
+        matches.first
+      end.uniq
+    end
+  end
+
+  def lockfiles
+    files = ["Gemfile.lock", *Dir.glob("Gemfile.rails*.lock")]
+    hashes = files.to_h do |file|
+      [file, Digest::SHA256.hexdigest(File.binread(file).gsub("\r\n", "\n"))]
+    end
+    abort "Separate Rails resolution needs its own supply" unless hashes.values.uniq.one?
+    hashes
+  end
+
+  def metadata(file, bytes)
+    path = @root / file
+    if @refresh
+      path.binwrite(bytes)
+    elsif path.binread != bytes.b
+      abort "Stale or modified #{file}"
+    end
+    @checksums[file] = Digest::SHA256.hexdigest(bytes) unless file == "SHA256SUMS"
+  end
+
+  def archive(filename)
+    abort "Invalid artifact name" unless filename.match?(/\A[\w.+-]+\z/)
+    relative = "archives/#{filename}"
+    path = @root / relative
+    expected = @refresh ? yield(path) : @expected.fetch(relative)
+    digest = Digest::SHA256.file(path).hexdigest
+    abort "Checksum mismatch: #{filename}" unless expected == digest
+    @checksums[relative] = digest
+    path
+  end
+
+  def record(name, version, platform, source, licenses, notices, archive: nil, **attrs)
+    role = if %w[bundler bundler-multilock].include?(name)
+             "package-manager"
+           elsif @lock.dependencies.key?(name)
+             "direct"
+           else
+             "transitive"
+           end
+    @exceptions << "#{name}: missing license declaration" if licenses.empty?
+    @exceptions << "#{name}: missing license file" if notices.empty?
+    if archive
+      file = archive.relative_path_from(@root).to_s
+      attrs.merge!(archive: file, sha256: @checksums.fetch(file))
+    end
+    @packages << { name:, version:, platform:, role:, source:, licenses: licenses.sort, notices: notices.sort, **attrs }
+  end
+
+  def registry_gem(name, version, platform)
+    suffix = platform == "ruby" ? version : "#{version}-#{platform}"
+    filename = "#{name}-#{suffix}.gem"
+    path = archive(filename) do |target|
+      index = Bundler.user_cache / "compact_index" / "rubygems.org.443.29b0360b937aa4d161703e6160654e47"
+      info = if name.match?(/[^a-z0-9_-]/)
+               index / "info-special-characters" / "#{name}-#{Digest::MD5.hexdigest(name)}"
+             else
+               index / "info" / name
+             end
+      line = info.each_line.find { |row| row.start_with?("#{suffix} ") }
+      checksum = line&.[](/[|,]checksum:([a-f0-9]{64})(?:,|$)/, 1) or abort "Missing registry checksum for #{filename}"
+      locations = Gem.path.map { |dir| File.join(dir, "cache", filename) }
+      locations << File.join(DEFAULT_DIR, "archives", filename)
+      cached = locations.find { |file| File.file?(file) }
+      if cached
+        FileUtils.copy_file(cached, target)
+      elsif @command == "refresh-online"
+        system("curl", "-q", "--proto", "=https", "--fail", "--silent", "--show-error",
+               "--max-time", "120", "--output", target.to_s, "#{REGISTRY}gems/#{filename}", exception: true)
+      else
+        abort "Missing #{filename} from RubyGems cache"
+      end
+      checksum
+    end
+    package = Gem::Package.new(path.to_s)
+    spec = package.spec
+    abort "Unexpected gem identity: #{filename}" unless spec.file_name == filename
+    licenses, notices = license_evidence(path, spec)
+    record(name, version, platform, "#{REGISTRY}gems/#{filename}", licenses, notices, archive: path)
+  end
+
+  # Read the actual payload rather than trusting a list of files in metadata.
+  # Some older gems include the entire license in a README, or omit the
+  # gemspec license field. A link or a short declaration alone is not a copy.
+  def license_evidence(path, spec)
+    licenses = spec.licenses.reject { |name| ["", "Nonstandard"].include?(name) }
+    notices = []
+    File.open(path, "rb") do |io|
+      Gem::Package::TarReader.new(io).seek("data.tar.gz") do |data|
+        Gem::Package::TarReader.new(Zlib::GzipReader.new(data)).each do |entry|
+          next unless entry.file? && entry.size.positive?
+          file = entry.full_name
+          if file.match?(NOTICES)
+            notices << file
+            next if licenses.any? || file.include?("/")
+          elsif !file.match?(%r{\A(?:README(?:\.\w+)?|lib/[^/]+\.rb)\z}i)
+            next
+          end
+          text = entry.read(128 * 1024)
+          if text.include?("Permission is hereby granted, free of charge") && text.include?("THE SOFTWARE IS PROVIDED")
+            licenses << "MIT" if licenses.empty?
+            notices << file
+          elsif licenses.empty?
+            case text
+            when /Mozilla Public License, version 2\.0/i then licenses << "MPL-2.0"
+            when /Apache License\s+Version 2\.0/i then licenses << "Apache-2.0"
+            when /GNU Affero General Public License.*version 3/im then licenses << "AGPL-3.0-only"
+            when /Redistribution and use in source and binary forms.*Neither the name/im then licenses << "BSD-3-Clause"
+            when /License::\s+GNU GPL version 2/ then licenses << "GPL-2.0-only"
+            when /Released under the MIT license/i then licenses << "MIT"
+            end
+          end
+        end
+      end
+    end
+    [licenses, notices.uniq]
+  end
+
+  def git(dir, *args, input: "")
+    output, status = Open3.capture2("git", "-C", dir.to_s, *args, stdin_data: input, binmode: true)
+    abort "Git #{args.first} failed in #{dir}" unless status.success?
+    output
+  end
+
+  # Pack just one commit and its complete tree. Never copy remotes, reflogs,
+  # checkout changes, installed extensions, credentials or unrelated history.
+  def git_gem(spec)
+    source = spec.source
+    revision = source.options.fetch("revision")
+    abort "Unsupported Git source: #{spec.name}" unless revision.match?(/\A[0-9a-f]{40}\z/) &&
+      source.uri.match?(%r{\Ahttps://github.com/[\w.-]+/[\w.-]+\.git\z}) && !source.submodules
+    archive = archive("#{source.app_cache_dirname}.pack") do |target|
+      repo = source.cache_path
+      tree = git(repo, "rev-list", "--objects", "--no-object-names", "#{revision}^{tree}")
+      pack = git(repo, "pack-objects", "--stdout", "--threads=1", "--no-reuse-object", input: "#{revision}\n#{tree}")
+      target.binwrite(pack)
+      Digest::SHA256.hexdigest(pack)
+    end
+    Dir.mktmpdir do |dir|
+      unpack_git(dir, archive, revision)
+      files = git(dir, "ls-tree", "-r", "--name-only", revision).lines(chomp: true)
+      abort "Missing gemspec for #{spec.name}" unless files.include?("#{spec.name}.gemspec")
+      notices = files.grep(NOTICES)
+      declaration = git(dir, "show", "#{revision}:#{spec.name}.gemspec")[/\.license\s*=\s*['"]([^'"]+)/, 1]
+      if !declaration && notices.include?("LICENSE") && git(dir, "show", "#{revision}:LICENSE").include?("MIT License")
+        declaration = "MIT"
+      end
+      record(spec.name, spec.version.to_s, "ruby", source.uri, Array(declaration), notices, archive:, revision:)
+    end
+    @git_sources << [spec, archive, revision]
+  end
+
+  def unpack_git(dir, archive, revision)
+    git(dir, "init", "-q")
+    File.write(File.join(dir, ".git/shallow"), "#{revision}\n")
+    git(dir, "index-pack", "--stdin", input: archive.binread)
+    git(dir, "fsck", "--no-dangling", "--no-reflogs", revision)
+  end
+
+  def path_gem(spec)
+    dir = spec.source.path.to_s
+    dir = "gems/#{spec.name}" if dir == "gems"
+    abort "Missing local gem: #{spec.name}" unless dir.match?(%r{\Agems/(?:plugins/)?[\w-]+\z}) && File.file?("#{dir}/#{spec.name}.gemspec")
+    local_source(spec.name, spec.version.to_s, dir)
+  end
+
+  def multilock
+    dir = "vendor/gems/bundler-multilock"
+    version = File.read("#{dir}/lib/bundler/multilock/version.rb")[/VERSION = "([\d.]+)"/, 1]
+    abort "Bundler plugin pin mismatch" unless version && File.read("Gemfile").include?(%Q{plugin "bundler-multilock", "#{version}"})
+    local_source("bundler-multilock", version, dir)
+  end
+
+  def local_source(name, version, dir)
+    digest = Digest::SHA256.new
+    files = Dir.glob("#{dir}/**/*", File::FNM_DOTMATCH).reject { |file| File.directory?(file) }
+    files.each do |file|
+      abort "Unexpected symlink: #{file}" if File.symlink?(file)
+      bytes = File.binread(file)
+      bytes.gsub!("\r\n", "\n") unless bytes.include?("\0")
+      digest << file << "\0" << Digest::SHA256.digest(bytes)
+    end
+    notices = files.grep(NOTICES)
+    licenses = []
+    gemspec = "#{dir}/#{name}.gemspec"
+    declared = File.read(gemspec)[/\.license\s*=\s*"([^"]+)"/, 1] if File.file?(gemspec)
+    licenses << declared if declared && declared != "AGPL"
+    notices.each do |file|
+      text = File.binread(file)
+      licenses << "MIT" if text.include?("Permission is hereby granted, free of charge")
+      licenses << "AGPL-3.0-only" if text.include?("Affero General Public License")
+    end
+    if licenses.empty? || licenses.include?("AGPL-3.0-only")
+      licenses << "AGPL-3.0-only"
+      notices << "LICENSE"
+      digest << Digest::SHA256.digest(File.binread("LICENSE").gsub("\r\n", "\n"))
+    end
+    @exceptions << "#{name}: conflicting license evidence" if licenses.uniq.size > 1
+    record(name, version, "ruby", dir, licenses.uniq, notices, sha256: digest.hexdigest)
+  end
+
+  def cyclonedx
+    refs = @packages.group_by { |pkg| pkg[:name] }.transform_values do |variants|
+      variants.map { |pkg| "#{pkg[:name]}:#{pkg[:platform]}" }
+    end
+    edges = selected_specs.to_h { |spec| ["#{spec.name}:#{spec.platform}", spec.dependencies.map(&:name)] }
+    dependencies = []
+    components = @packages.map do |pkg|
+      name = pkg.fetch(:name)
+      version = pkg.fetch(:version)
+      props = pkg.slice(:role, :platform, :source, :revision, :archive).map { |k, v| { name: "contesthub:#{k}", value: v } }
+      ref = "#{name}:#{pkg[:platform]}"
+      children = edges.fetch(ref, []).flat_map { |child| refs.fetch(child) }
+      children.select! { |child| child.end_with?(":ruby") || child.include?(pkg[:platform].delete_suffix("-gnu")) } unless pkg[:platform] == "ruby"
+      dependencies << { ref:, dependsOn: children.uniq.sort }
+      purl = "pkg:gem/#{name}@#{version}"
+      purl += "?platform=#{pkg[:platform]}" unless pkg[:platform] == "ruby"
+      { type: "library", "bom-ref": ref, name:, version:, purl:,
+        hashes: [{ alg: "SHA-256", content: pkg.fetch(:sha256) }], properties: props,
+        licenses: pkg.fetch(:licenses).map { |license| { license: { name: license } } } }
+    end
+    { bomFormat: "CycloneDX", specVersion: "1.5", version: 1, components:, dependencies: }
+  end
+
+  def prepare
+    Dir.mkdir(@cache)
+    @root.glob("archives/*.gem").each { |path| FileUtils.copy_file(path, @cache / path.basename) }
+    @git_sources.each do |spec, archive, revision|
+      directory = @cache / spec.source.app_cache_dirname
+      directory.mkdir
+      unpack_git(directory, archive, revision)
+      git(directory, "checkout", "-q", "--detach", revision)
+      # Several upstream gemspecs call git ls-files. Serialize while the
+      # complete, pinned Git index is present, as bundle cache does.
+      file = directory / "#{spec.name}.gemspec"
+      gemspec = Bundler.load_gemspec(file)
+      abort "Wrong Git gem: #{spec.name}" unless gemspec&.name == spec.name && gemspec.version == spec.version
+      file.write(gemspec.to_ruby)
+      FileUtils.remove_entry(directory / ".git")
+    end
+  end
+end
+
+RubySupply.new(lockfile, ARGV).run

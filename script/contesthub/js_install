@@ -1,0 +1,19 @@
+#!/bin/sh
+# Run with sh in a clean, network-disabled Linux build container, from Canvas root.
+# No Corepack shim, global Yarn, project cache, user rc, or install hooks required.
+set -eu
+vendor=${1:-vendor/contesthub/js}
+python3 script/contesthub/js_vendor.py verify "$vendor"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+export HOME="$work" YARN_IGNORE_PATH=1
+tar -xf "$vendor/yarn-1.19.1.tar" -C "$work"
+export PATH="$work/bin:$PATH"
+printf 'yarn-offline-mirror "%s"\ndisable-self-update-check true\n' "$(realpath "$vendor/mirror")" > "$work/offline.yarnrc"
+node "$work/bin/yarn.js" install --offline --frozen-lockfile --non-interactive \
+  --no-default-rc --use-yarnrc "$work/offline.yarnrc" --cache-folder "$work/cache" \
+  --production=false --ignore-scripts
+
+# Apply Canvas's package transformations explicitly. Never install developer Git
+# hooks or let transitive package installers download native binaries.
+node_modules/.bin/patch-package --error-on-fail
