@@ -176,19 +176,6 @@ prevent_deletion_outcomes_with_os_alignments:
   applies_to: SiteAdmin
   display_name: Prevent deletion of outcomes with alignments in OS
   description: This FF is for development purposes only and should not be adjusted without first consulting product and engineering. This flag will prevent deletion of outcomes that have alignments within the outcomes service, which is used for New Quizzes.
-improved_outcome_report_generation:
-  state: hidden
-  display_name: Improved Outcome Report Generation
-  description: Enables postprocessing records after SQL execution to reduce query complexity in Outcome reports.
-  applies_to: SiteAdmin
-  shadow: true
-  environments:
-    development:
-      state: on
-    test:
-      state: on
-    ci:
-      state: on
 outcomes_rollup_propagation:
   state: hidden
   display_name: Outcomes Rollup Propagation

@@ -99,31 +99,6 @@ module AccountReports
               }
             }
           },
-          "outcome_export_csv" => {
-            title: proc { I18n.t("Outcome Export") },
-            parameters_partial: false,
-            description_partial: true,
-            parameters: {}
-          },
-          "outcome_results_csv" => {
-            title: proc { I18n.t(:outcome_results_title, "Outcome Results") },
-            parameters_partial: true,
-            description_partial: true,
-            parameters: {
-              enrollment_term_id: {
-                required: false,
-                description: "The canvas id of the term of courses to report on"
-              },
-              order: {
-                required: false,
-                description: "The sort order for the csv, Options: 'users', 'courses', 'outcomes'",
-              },
-              include_deleted: {
-                required: false,
-                description: "Include deleted objects"
-              }
-            }
-          },
           "provisioning_csv" => {
             title: proc { I18n.t(:provisioning_title, "Provisioning") },
             parameters_partial: "provisioning_csv_parameters",
@@ -263,21 +238,6 @@ module AccountReports
                 description: "Only include objects that were created by sis"
               },
               include_deleted: {
-                description: "Include deleted objects"
-              }
-            }
-          },
-          "student_assignment_outcome_map_csv" => {
-            title: proc { I18n.t(:student_assignment_outcome_map_title, "Student Competency") },
-            parameters_partial: "grade_export_csv_parameters",
-            description_partial: true,
-            parameters: {
-              enrollment_term_id: {
-                required: false,
-                description: "The canvas id of the term of courses to report on"
-              },
-              include_deleted: {
-                required: false,
                 description: "Include deleted objects"
               }
             }

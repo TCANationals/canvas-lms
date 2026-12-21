@@ -30,7 +30,7 @@ describe "Account Reports API", type: :request do
     @report.progress = rand(100)
     @report.start_at = Time.zone.now
     @report.end_at = Time.zone.now + rand(60 * 60 * 4)
-    @report.report_type = "student_assignment_outcome_map_csv"
+    @report.report_type = "grade_export_csv"
     @report.parameters = ActiveSupport::HashWithIndifferentAccess["param" => "test", "error" => "failed"]
 
     folder = Folder.assert_path("test", @admin.account)
@@ -55,6 +55,7 @@ describe "Account Reports API", type: :request do
         end
       end
 
+      expect(json.pluck("report") & %w[outcome_export_csv outcome_results_csv student_assignment_outcome_map_csv]).to be_empty
       report_csv = json.find { |r| r["report"] == @report.report_type }
       expect(report_csv["last_run"]["id"]).to eq @report.id
       expect(report_csv["last_run"]["status"]).to eq @report.workflow_state
@@ -79,7 +80,7 @@ describe "Account Reports API", type: :request do
   end
 
   describe "create" do
-    it "creates a student report" do
+    it "creates a grade export" do
       report = api_call(:post,
                         "/api/v1/accounts/#{@admin.account.id}/reports/#{@report.report_type}",
                         { report: @report.report_type,
@@ -230,7 +231,7 @@ describe "Account Reports API", type: :request do
       report2.account = @admin.account
       report2.user = @admin
       report2.progress = rand(100)
-      report2.report_type = "student_assignment_outcome_map_csv"
+      report2.report_type = @report.report_type
       report2.parameters = ActiveSupport::HashWithIndifferentAccess["param" => "test", "error" => "failed"]
 
       folder = Folder.assert_path("test", @admin.account)

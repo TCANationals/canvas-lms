@@ -229,19 +229,6 @@ class AccountReportsController < ApplicationController
   #
   #  [
   #    {
-  #      "report":"student_assignment_outcome_map_csv",
-  #      "title":"Student Competency",
-  #      "parameters":null,
-  #      "last_run": {
-  #        "id": 1,
-  #        "report": "student_assignment_outcome_map_csv",
-  #        "file_url": "https://example.com/some/path",
-  #        "status": "complete",
-  #        "created_at": "2013-12-01T23:59:00-06:00",
-  #        "started_at": "2013-12-02T00:03:21-06:00",
-  #        "ended_at": "2013-12-02T00:03:21-06:00"
-  #    },
-  #    {
   #      "report":"grade_export_csv",
   #      "title":"Grade Export",
   #      "parameters":{

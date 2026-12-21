@@ -39,7 +39,7 @@ describe "Account Reports", type: :request do
     report = Account.default.account_reports.create!(user: @admin)
     report.workflow_state = "complete"
     report.progress = 100
-    report.report_type = "student_assignment_outcome_map_csv"
+    report.report_type = "grade_export_csv"
     report.parameters = {}
     report.parameters["extra_text"] = "sometextgoeshere"
     report.attachment = csv

@@ -23,26 +23,6 @@ module AccountReports
     # when adding new reports to this file make sure to add a migration to
     # enable the new report for all accounts with DataFixup::AddNewDefaultReport
 
-    def self.student_assignment_outcome_map_csv(account_report)
-      if Account.site_admin.feature_enabled?(:improved_outcome_report_generation)
-        ImprovedOutcomeReports::StudentAssignmentOutcomeMapReport.new(account_report).generate
-      else
-        OutcomeReports.new(account_report).student_assignment_outcome_map
-      end
-    end
-
-    def self.outcome_results_csv(account_report)
-      if Account.site_admin.feature_enabled?(:improved_outcome_report_generation)
-        ImprovedOutcomeReports::OutcomeResultsReport.new(account_report).generate
-      else
-        OutcomeReports.new(account_report).outcome_results
-      end
-    end
-
-    def self.outcome_export_csv(account_report)
-      OutcomeExport.new(account_report).outcome_export
-    end
-
     def self.grade_export_csv(account_report)
       GradeReports.new(account_report).grade_export
     end
