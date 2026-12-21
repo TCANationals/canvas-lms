@@ -74,6 +74,32 @@ describe('RubricAssessmentTray Modern View Tests', () => {
       : renderComponent({isPeerReview, ...props})
   }
 
+  it.each(['Horizontal', 'Vertical'])('saves reference ratings without adding points in %s view', mode => {
+    const onSubmit = vi.fn()
+    const {getByTestId, getByText} = renderComponentModern(mode, false, false, {
+      rubric: {
+        ...RUBRIC_DATA,
+        pointsPossible: 4,
+        criteria: [RUBRIC_DATA.criteria[0], {...RUBRIC_DATA.criteria[1], ignoreForScoring: true}],
+      },
+      onSubmit,
+    })
+    expect(getByText('Reference only')).toBeVisible()
+    const rating = getByTestId('rating-button-10-0')
+    fireEvent.click(rating.querySelector('button')!)
+    expect(getModernSelectedDiv(rating)).toBeInTheDocument()
+    expect(getByTestId('rubric-assessment-instructor-score')).toHaveTextContent('0 pts')
+    fireEvent.click(getByTestId('rating-button-4-0').querySelector('button')!)
+    expect(getByTestId('rubric-assessment-instructor-score')).toHaveTextContent('4 pts')
+    fireEvent.click(getByTestId('save-rubric-assessment-button'))
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        expect.objectContaining({criterionId: '2', id: '10', points: 10, ignoreForScoring: true}),
+        expect.objectContaining({criterionId: '1', id: '4', points: 4}),
+      ]),
+    )
+  })
+
   describe('Horizontal Display tests', () => {
     it('should select a rating when the rating is clicked', () => {
       const {getByTestId, queryByTestId} = renderComponentModern('Horizontal')

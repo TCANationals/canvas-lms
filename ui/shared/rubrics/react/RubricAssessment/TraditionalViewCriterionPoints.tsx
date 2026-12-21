@@ -45,6 +45,10 @@ export const TraditionalViewCriterionPoints: FC<TraditionalViewCriterionPointsPr
   setPointTextInput,
   updateAssessmentData,
 }) => {
+  if (criterion.ignoreForScoring) {
+    return <Table.Cell>{I18n.t('Reference only')}</Table.Cell>
+  }
+
   const setPoints = (value: string) => {
     const points = Number(value)
 
@@ -64,7 +68,7 @@ export const TraditionalViewCriterionPoints: FC<TraditionalViewCriterionPointsPr
       <View as="div" height="100%" width="100%">
         <Flex direction="row" height="100%">
           <div style={{display: 'flex', alignItems: 'center', textWrap: 'nowrap'}}>
-            {!isPreviewMode && !criterion.ignoreForScoring && (
+            {!isPreviewMode && (
               <Flex.Item>
                 <TextInput
                   autoComplete="off"
@@ -84,14 +88,8 @@ export const TraditionalViewCriterionPoints: FC<TraditionalViewCriterionPointsPr
               </Flex.Item>
             )}
             <Flex.Item style={{textWrap: 'nowrap'}}>
-              {criterion.ignoreForScoring ? (
-                <Text>--</Text>
-              ) : (
-                isPreviewMode && (
-                  <Text data-testid={`criterion-score-${criterion.id}-readonly`}>
-                    {pointTextInput}
-                  </Text>
-                )
+              {isPreviewMode && (
+                <Text data-testid={`criterion-score-${criterion.id}-readonly`}>{pointTextInput}</Text>
               )}
               <Text>{'/' + possibleString(criterion.points)}</Text>
             </Flex.Item>

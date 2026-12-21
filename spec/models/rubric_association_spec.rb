@@ -279,6 +279,66 @@ describe RubricAssociation do
     end
   end
 
+  describe "standalone reference ratings" do
+    before :once do
+      course_with_teacher(active_all: true)
+      @student = student_in_course(course: @course, active_all: true).user
+      @assignment = @course.assignments.create!(title: "Contest", points_possible: 20)
+    end
+
+    let(:reference) do
+      { id: "ref", description: "Checklist", ignore_for_scoring: "1",
+        ratings: { "0" => { id: "ready", description: "Ready", points: 10 } } }
+    end
+
+    def attach_rubric(criteria)
+      rubric = @course.rubrics.build(user: @teacher)
+      rubric.update_with_association(@teacher,
+                                     { title: "Contest rubric", criteria: },
+                                     @course,
+                                     rubric_association_params_for_assignment(@assignment))
+    end
+
+    def assess(association, ratings)
+      association.assess(user: @student,
+                         assessor: @teacher,
+                         artifact: @assignment.find_or_create_submission(@student),
+                         assessment: ratings.merge(assessment_type: "grading")).reload
+    end
+
+    it "keeps the assignment maximum and manual grade when saving and reopening a reference rating" do
+      @assignment.grade_student(@student, score: 17, grader: @teacher)
+      association = attach_rubric("0" => reference)
+      expect(association.reload.use_for_grading).to be true
+      expect(association.rubric.points_possible).to eq 0
+      expect(@assignment.reload.points_possible).to eq 20
+
+      assessment = assess(association, criterion_ref: { rating_id: "ready", points: 10, comments: "Checked" })
+      expect(assessment.data.first).to include(id: "ready", points: 10, comments: "Checked", ignore_for_scoring: true)
+      expect(assessment.score).to be_nil
+      expect(assessment.artifact.score).to eq 17
+    end
+
+    it "keeps a manual grade until scored input is supplied, including an explicit zero" do
+      scored = { id: "work", description: "Accuracy", ignore_for_scoring: "0",
+                 ratings: { "0" => { id: "correct", description: "Correct", points: 5 } } }
+      association = attach_rubric("0" => reference, "1" => scored)
+      expect(@assignment.reload.points_possible).to eq 5
+      @assignment.grade_student(@student, score: 4, grader: @teacher)
+      ratings = { criterion_ref: { rating_id: "ready", points: 10 } }
+      assessment = assess(association, ratings)
+      expect(assessment.artifact.score).to eq 4
+
+      [3, 0].each do |points|
+        updated = assess(association, ratings.merge(criterion_work: { points: }))
+        expect(updated.id).to eq assessment.id
+        expect(updated.score).to eq points
+        expect(updated.artifact.score).to eq points
+        expect(updated.data.first[:id]).to eq "ready"
+      end
+    end
+  end
+
   describe "#assess" do
     let(:course) { Course.create! }
     let!(:first_teacher) { course_with_teacher(course:, active_all: true).user }

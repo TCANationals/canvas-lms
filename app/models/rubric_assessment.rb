@@ -208,6 +208,7 @@ class RubricAssessment < ApplicationRecord
 
   def update_artifact
     return if artifact.blank? || !rubric_association&.use_for_grading? || artifact.score == score
+    return if score.nil? && data&.any? { |rating| rating[:ignore_for_scoring] }
 
     case artifact_type
     when "Submission"

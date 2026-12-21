@@ -323,12 +323,12 @@ export const CriterionRow = ({
               )}
             </Flex.Item>
             <Flex.Item margin={isPreviewMode ? '0 0 0 x-small' : '0'}>
-              {isPreviewMode ? (
+              {criterion.ignoreForScoring ? (
+                <Text size="small">{I18n.t('Reference only')}</Text>
+              ) : isPreviewMode ? (
                 <Text size="small" weight="bold" aria-label={pointsLabelText}>
                   {pointsInputValue}
                 </Text>
-              ) : criterion.ignoreForScoring ? (
-                <Text>--</Text>
               ) : (
                 <TextInput
                   autoComplete="off"
@@ -347,11 +347,13 @@ export const CriterionRow = ({
                 />
               )}
             </Flex.Item>
-            <Flex.Item margin={isPreviewMode ? '0' : '0 0 x-small x-small'} align="end">
-              <Text size="small" weight="bold" aria-hidden={true}>
-                /{criterion.points}
-              </Text>
-            </Flex.Item>
+            {!criterion.ignoreForScoring && (
+              <Flex.Item margin={isPreviewMode ? '0' : '0 0 x-small x-small'} align="end">
+                <Text size="small" weight="bold" aria-hidden={true}>
+                  /{criterion.points}
+                </Text>
+              </Flex.Item>
+            )}
           </Flex>
         )}
         <View as="div">

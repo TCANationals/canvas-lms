@@ -513,6 +513,10 @@ class Rubric < ApplicationRecord
     end
   end
 
+  def reference_only?
+    data.present? && data.all? { |criterion| criterion[:ignore_for_scoring] }
+  end
+
   def total_points_from_criteria(criteria)
     criteria.reject { |c| c[:ignore_for_scoring] }.pluck(:points).compact.sum
   end

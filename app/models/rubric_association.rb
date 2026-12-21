@@ -226,10 +226,12 @@ class RubricAssociation < ApplicationRecord
   end
 
   def update_assignment_points
-    if use_for_grading && !skip_updating_points_possible && association_object.respond_to?(:points_possible=) && rubric&.points_possible && association_object.points_possible != rubric.points_possible
-      association_object.points_possible = rubric.points_possible
-      association_object.save
-    end
+    return unless use_for_grading && !skip_updating_points_possible && association_object.respond_to?(:points_possible=)
+    return unless rubric&.points_possible && association_object.points_possible != rubric.points_possible
+    return if rubric.reference_only?
+
+    association_object.points_possible = rubric.points_possible
+    association_object.save
   end
   protected :update_assignment_points
 
