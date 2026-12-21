@@ -254,6 +254,20 @@ module AuthenticationMethods
       @current_user = @current_pseudonym&.user
     end
 
+    # Check the authenticating identity before masquerading. A token must
+    # not let a participant outlive the deployment that issued the session.
+    principal = @real_current_pseudonym || @current_pseudonym
+    if principal && (ContestHubSession.student?(principal.unique_id) || (@pseudonym_session && session[:contesthub_session]))
+      unless ContestHubSession.active?(principal.unique_id, session[:contesthub_session])
+        logger.info "[AUTH] Invalidating session: ContestHub deployment access denied."
+        @current_user = @current_pseudonym = @real_current_user = @real_current_pseudonym = nil
+        raise AccessTokenError if @access_token || @authenticated_with_jwt
+
+        invalidate_session
+        return
+      end
+    end
+
     logger.info "[AUTH] inital load: pseud -> #{@current_pseudonym&.id}, user -> #{@current_user&.id}"
     if @current_user&.unavailable?
       logger.info "[AUTH] Invalid request: User is currently UNAVAILABLE"

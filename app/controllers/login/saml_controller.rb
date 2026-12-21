@@ -152,6 +152,18 @@ class Login::SamlController < ApplicationController
     pseudonym =
       @domain_root_account.pseudonyms.for_auth_configuration(unique_id, aac, include_suspended: true)
 
+    ticket = provider_attributes&.[]("contesthub_ticket")
+    if ticket || AuthenticationMethods::ContestHubSession.student?(pseudonym&.unique_id || unique_id.to_s)
+      if pseudonym && !pseudonym.suspended? && pseudonym.authentication_provider_id == aac.id
+        handle = AuthenticationMethods::ContestHubSession.exchange(pseudonym.unique_id, ticket)
+      end
+      unless handle
+        flash[:delegated_message] = login_error_message
+        increment_statsd(:failure, reason: :deployment_access_denied)
+        return redirect_to login_url
+      end
+    end
+
     if !pseudonym && aac.jit_provisioning?
       pseudonym = aac.provision_user(unique_id, provider_attributes)
     elsif pseudonym && !pseudonym.suspended?
@@ -170,6 +182,7 @@ class Login::SamlController < ApplicationController
       end
 
       session[:saml_unique_id] = unique_id
+      session[:contesthub_session] = handle if handle
       session[:name_id] = subject_name_id&.id
       session[:name_identifier_format] = subject_name_id&.format
       session[:name_qualifier] = subject_name_id&.name_qualifier

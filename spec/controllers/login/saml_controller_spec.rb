@@ -390,6 +390,57 @@ describe Login::SamlController do
     expect(session[:saml_unique_id]).to be_nil
   end
 
+  context "with a ContestHub participant" do
+    include WebMock::API
+
+    let(:student_login) { "student.contest.participant@contesthub.us" }
+    let(:ticket) { SecureRandom.uuid }
+    let(:handle) { SecureRandom.uuid }
+
+    before do
+      account = account_with_saml
+      user_with_pseudonym(active_all: true, account:, username: student_login)
+      @pseudonym.update!(authentication_provider: account.authentication_providers.first)
+      message = SAML2::Response.new
+      message.issuer = SAML2::NameID.new("saml_entity")
+      message.assertions << (assertion = SAML2::Assertion.new)
+      assertion.subject = SAML2::Subject.new
+      assertion.subject.name_id = SAML2::NameID.new(student_login)
+      assertion.statements << SAML2::AttributeStatement.new([SAML2::Attribute.create("contesthub_ticket", ticket)]) if ticket
+      allow(SAML2::Bindings::HTTP_POST).to receive(:decode).and_return([message, nil])
+      allow_any_instance_of(SAML2::Entity).to receive(:valid_response?)
+      allow(LoadAccount).to receive(:default_domain_root_account).and_return(account)
+      allow(ENV).to receive(:[]).and_call_original
+      allow(ENV).to receive(:[]).with("CONTESTHUB_IDP_HOST").and_return("idp.example.org")
+    end
+
+    it "exchanges a signed ticket for the private handle before signing in" do
+      stub_request(:post, "https://idp.example.org/saml/idp/student/exchange")
+        .with(body: { login_id: student_login, token: ticket })
+        .to_return(status: 204, headers: { "X-ContestHub-Session" => handle })
+      post :create, params: { SAMLResponse: "foo" }
+      expect(session[:contesthub_session]).to eq(handle)
+      expect(session[:saml_unique_id]).to eq(student_login)
+    end
+
+    it "denies a replayed or revoked ticket" do
+      stub_request(:post, "https://idp.example.org/saml/idp/student/exchange").to_return(status: 403)
+      post :create, params: { SAMLResponse: "foo" }
+      expect(session[:pseudonym_credentials_id]).to be_nil
+      expect(response).to redirect_to(login_url)
+    end
+
+    context "without a ticket" do
+      let(:ticket) { nil }
+
+      it "does not treat the student as staff" do
+        post :create, params: { SAMLResponse: "foo" }
+        expect(session[:pseudonym_credentials_id]).to be_nil
+        expect(response).to redirect_to(login_url)
+      end
+    end
+  end
+
   it "updates federated attributes" do
     account = account_with_saml
     user_with_pseudonym(active_all: 1, account:)
