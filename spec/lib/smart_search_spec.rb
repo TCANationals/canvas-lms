@@ -97,33 +97,18 @@ describe SmartSearch do
         @copy_to&.enable_feature! :smart_search
       end
 
-      it "copies embeddings" do
-        # create some existing embeddings first so we can verify they are overwritten or ignored as appropriate
-        # we will simulate an assignment that was copied previously, and one that is not part of the migration
-        src_assignment = @copy_from.assignments.first
-        @copy_to.assignments.create! name: src_assignment.name, description: src_assignment.description, migration_id: CC::CCHelper.create_key(src_assignment, global: true)
-        distractor = @copy_to.assignments.create! name: "original", description: "..."
-        run_jobs
-        expect(distractor.embeddings.count).to eq 1
-
-        expect(SmartSearch).not_to receive(:generate_embedding)
-        run_course_copy(@copy_from, @copy_to)
-        expect(@copy_from.wiki_pages.first.embeddings.map(&:embedding).sort).to eq @copy_to.wiki_pages.first.embeddings.map(&:embedding).sort
-        expect(@copy_from.assignments.first.embeddings.map(&:embedding).sort).to eq @copy_to.assignments.first.embeddings.map(&:embedding).sort
-        expect(@copy_from.assignments.last.embeddings.map(&:embedding).sort).to eq @copy_to.assignments.last.embeddings.map(&:embedding).sort
-        expect(@copy_from.discussion_topics.only_discussion_topics.first.embeddings.map(&:embedding).sort).to eq @copy_to.discussion_topics.only_discussion_topics.first.embeddings.map(&:embedding).sort
-        expect(@copy_from.announcements.first.embeddings.map(&:embedding).sort).to eq @copy_to.announcements.first.embeddings.map(&:embedding).sort
-        expect(distractor.reload.embeddings.count).to eq 1
-      end
-
-      it "generates embeddings in the destination if the source course doesn't have them or is out of date" do
-        @copy_from.disable_feature! :smart_search
-        run_course_copy(@copy_from, @copy_to)
-        run_jobs
-        expect(SmartSearch).to have_received(:generate_embedding).at_least(6).times
-        expect(WikiPageEmbedding.where(wiki_page_id: @copy_to.wiki_pages.select(:id)).count).to eq 2
-        expect(AssignmentEmbedding.where(assignment_id: @copy_to.assignments.select(:id)).count).to eq 2
-        expect(DiscussionTopicEmbedding.where(discussion_topic_id: @copy_to.discussion_topics.select(:id)).count).to eq 2
+      [true, false].each do |indexed|
+        it "copies content without transferring or generating embeddings (indexed: #{indexed})" do
+          @copy_from.disable_feature! :smart_search unless indexed
+          expect(SmartSearch).not_to receive(:generate_embedding)
+          run_course_copy(@copy_from, @copy_to)
+          run_jobs
+          expect(@cm.reload.workflow_state).to eq "imported"
+          expect(@copy_to.assignments.pluck(:title)).to match_array(@copy_from.assignments.pluck(:title))
+          expect(@copy_to.wiki_pages.first.embeddings).to be_empty
+          expect(@copy_to.assignments.first.embeddings).to be_empty
+          expect(@copy_to.discussion_topics.first.embeddings).to be_empty
+        end
       end
     end
   end
@@ -149,15 +134,15 @@ describe SmartSearch do
       SmartSearch.index_course(@blueprint)
     end
 
-    it "copies embeddings to destinations that enable smart search" do
+    it "syncs content without transferring embeddings regardless of destination settings" do
       expect(SmartSearch).not_to receive(:generate_embedding)
       run_blueprint_sync(@template)
 
-      expect(@blueprint.wiki_pages.first.embeddings.map(&:embedding).sort).to eq @assoc1.wiki_pages.first.embeddings.map(&:embedding).sort
-      expect(@blueprint.assignments.first.embeddings.map(&:embedding).sort).to eq @assoc1.assignments.first.embeddings.map(&:embedding).sort
-      expect(@blueprint.assignments.last.embeddings.map(&:embedding).sort).to eq @assoc1.assignments.last.embeddings.map(&:embedding).sort
-      expect(@blueprint.discussion_topics.only_discussion_topics.first.embeddings.map(&:embedding).sort).to eq @assoc1.discussion_topics.only_discussion_topics.first.embeddings.map(&:embedding).sort
-      expect(@blueprint.announcements.first.embeddings.map(&:embedding).sort).to eq @assoc1.announcements.first.embeddings.map(&:embedding).sort
+      expect(@assoc1.wiki_pages.first.embeddings).to be_empty
+      expect(@assoc1.assignments.first.embeddings).to be_empty
+      expect(@assoc1.assignments.last.embeddings).to be_empty
+      expect(@assoc1.discussion_topics.only_discussion_topics.first.embeddings).to be_empty
+      expect(@assoc1.announcements.first.embeddings).to be_empty
 
       expect(@assoc2.wiki_pages.first.embeddings).to be_empty
       expect(@assoc2.assignments.first.embeddings).to be_empty
