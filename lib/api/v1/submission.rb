@@ -42,6 +42,7 @@ module Api::V1::Submission
   )
     context ||= assignment.context
     hash = submission_attempt_json(submission, assignment, current_user, session, context, params, preloaded_enrollments_by_user_id:)
+    hash["grading_revision"] = submission.grading_revision if context.grants_right?(current_user, session, :manage_grades)
 
     # The "body" attribute is intended to store the contents of text-entry
     # submissions, but for quizzes it contains a string that includes grading
@@ -116,7 +117,7 @@ module Api::V1::Submission
     end
 
     if current_user && assignment && includes.include?("provisional_grades") &&
-       assignment.moderated_grading?
+       assignment.moderated_grading? && assignment.user_can_read_grades?(current_user, session)
       hash["provisional_grades"] =
         submission_provisional_grades_json(
           course: context,
@@ -339,7 +340,7 @@ module Api::V1::Submission
                 ["preview_url"]
               end
             options = {
-              anonymous_instructor_annotations: assignment.anonymous_instructor_annotations?,
+              anonymous_instructor_annotations: !assignment.user_can_read_grades?(user, session),
               enable_annotations: true,
               enrollment_type: user_type(context, user, preloaded_enrollments_by_user_id),
               include: includes,

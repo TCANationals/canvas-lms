@@ -63,7 +63,7 @@ module CC::Importer::Standard
       @course[:external_tools] = convert_blti_links_with_flat(lti_converter)
       @course[:assignments] += lti_converter.create_assignments_from_lti_links(@course[:external_tools])
       convert_cc_assignments(@course[:assignments])
-      @course[:assessment_questions], @course[:assessments] = convert_quizzes if Qti.qti_enabled?
+      @course[:assessment_questions], @course[:assessments] = convert_quizzes
       @course[:modules] = convert_organizations(@manifest)
       @course[:all_files_zip] = package_course_files(@course[:file_map])
 

@@ -90,8 +90,6 @@ export interface RubricCriterion {
   criterionUseRange?: boolean
   ratings: RubricRating[]
   ignoreForScoring?: boolean
-  masteryPoints?: number
-  learningOutcomeId?: string
 }
 
 export interface Rubric {

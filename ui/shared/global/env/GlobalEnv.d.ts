@@ -40,7 +40,6 @@ import {EnvLtiRegistrations} from './EnvLtiRegistrations'
 import {EnvNewQuizzes} from './EnvNewQuizzes'
 import {EnvNotices} from './EnvNotices'
 import {EnvPlatformStorage} from './EnvPlatformStorage'
-import {EnvPortfolio} from './EnvPortfolio'
 import {EnvProfiles} from './EnvProfiles'
 import {EnvRce} from './EnvRce'
 import {EnvReleaseNotes} from './EnvReleaseNotes'
@@ -90,7 +89,6 @@ export type GlobalEnv =
         EnvChangePassword &
         EnvAlerts &
         EnvReleaseNotes &
-        EnvPortfolio &
         EnvUserMerge &
         EnvLtiRegistrations &
         EnvHorizon &

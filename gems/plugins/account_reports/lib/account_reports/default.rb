@@ -91,10 +91,6 @@ module AccountReports
       LtiReports.new(account_report).lti_report
     end
 
-    def self.eportfolio_report_csv(account_report)
-      EportfolioReports.new(account_report).eportfolio_report
-    end
-
     def self.developer_key_report_csv(account_report)
       DeveloperKeyReports.new(account_report).dev_key_report
     end

@@ -229,22 +229,6 @@ describe Lti::ContentItemSelectionRequest do
       end
 
       context "placement params" do
-        it "adds params for the migration_selection placement" do
-          lti_launch = lti_request.generate_lti_launch(placement: "migration_selection", opts: { launch_url: })
-          params = lti_launch.params
-          expect(params["accept_media_types"]).to include(
-            "application/vnd.ims.imsccv1p1",
-            "application/vnd.ims.imsccv1p2",
-            "application/vnd.ims.imsccv1p3",
-            "application/zip,application/xml"
-          )
-          expect(params["ext_content_file_extensions"]).to include("zip", "imscc", "mbz", "xml")
-          expect(params).to include({
-                                      "accept_presentation_document_targets" => "download",
-                                      "accept_copy_advice" => "true"
-                                    })
-        end
-
         it "adds params for the editor_button placement" do
           lti_launch = lti_request.generate_lti_launch(placement: "editor_button", opts: { launch_url: })
           params = lti_launch.params

@@ -1425,10 +1425,6 @@ zh-Hant:
         bryan_engagement: 
           enrollment_term_ids: 
             field: "註冊學期 ID"
-    eportfolio_moderation: 
-      eportfolio_moderation_crumb: 電子學習檔案調整分數
-      page_title: 電子學習檔案調整分數
-      title: 電子學習檔案調整分數
     excelsior_activity_report_csv_parameters: 
       account_reports: 
         excelsior: 
@@ -1835,7 +1831,6 @@ zh-Hant:
         enable_alerts: "警示（Beta 版）"
         enable_content_a11y_checker: 內容可存取性檢查器
         enable_course_catalog: 在該元帳戶中顯示可被搜尋的課程清單，啟用「將該課程加入公開課程索引」新增標記。
-        enable_eportfolios: 電子檔案袋
         enable_fullstory: "允許使用 FullStory 追蹤"
         enable_google_analytics: "允許使用 Google Analytics 追蹤"
         enable_inbox_auto_response: 啟用收件匣自動回覆
@@ -2677,7 +2672,6 @@ zh-Hant:
   add_recipient_s_by_42f57d3a: 添加收件人依據
   add_remove_in_courses_d65aaee3: 在課程中添加/移除
   add_remove_in_courses_fa1c9081: "於課程添加 / 移除"
-  add_remove_or_rearrange_sections_for_this_portfoli_4628320a: 添加、刪除或重新排列此檔案袋的部分
   add_requirement_357585bc: 添加要求
   add_review_2fb1590c: 添加檢閲
   add_role_3dc4d273: 添加角色
@@ -2858,8 +2852,6 @@ zh-Hant:
   administration_nickname_f45ea9a3: 管理暱稱：
   administrative_links_816228e2: 管理連結
   administrator_f325c186: 管理員
-  administrators_and_author_only_flagged_as_possible_42345cba: 僅管理員和作者（標記為可能的垃圾郵件）
-  administrators_and_author_only_marked_as_spam_184becce: 僅管理員和作者（標記為垃圾郵件）
   admins_3e1dce15: 管理員
   admins_add_remove_26811ce5: "管理員 - 添加 / 移除"
   advanced_36b35b8: 進階
@@ -3989,7 +3981,6 @@ zh-Hant:
       允許使用者查看課程討論區。
   allows_user_to_view_the_discussions_link_in_course_80ab2fca: 允許使用者檢視課程導航中的討論區連結。
   allows_user_to_view_the_discussions_link_in_course_eb30f2d0: 允許使用者檢視課程導航中的討論區連結。允許使用者檢視課程討論區。
-  allows_user_to_view_the_eportfolio_moderation_page_5a6be051: 允許使用者檢視「電子學習檔案調整分數」頁面和管理電子學習檔案垃圾郵件內容。
   allows_user_to_view_the_faculty_journal_link_in_gl_e3fd6889: 允許使用者查看網站導航中的教職員日誌連結。
   allows_user_to_view_the_group_home_pages_of_all_st_47f48a3e: 允許使用者檢視所有學生小組的小組主頁。允許學生透過直接連結存取小組內的其他學生小組。
   allows_user_to_view_the_group_home_pages_of_all_st_9d747525: |-
@@ -8476,7 +8467,6 @@ zh-Hant:
   collapse_threads_ef7ca000: 收起討論串
   collapse_tutorial_tray_66ee7dc1: 收起教學列表
   collapsed_510aa02a: 已收起
-  collecting_eportfolio_resources_this_may_take_a_wh_7a3466bf: 收集電子學習檔案資源。如果您的電子學習檔案中有很多檔案，這可能需要一段時間。
   collection_of_responsive_improvements_throughout_c_dedfe6dc: "Canvas 環境內的回應改善措施的總稱"
   colombia_57_c6c75620: "哥倫比亞 (+57)"
   colombia_919c87f9: 哥倫比亞
@@ -8953,7 +8943,6 @@ zh-Hant:
   configure_tool_app_3b1bb50b: "配置 %{tool} 應用程式？"
   configure_toolname_app_651371be: "配置 %{toolName} 應用程式"
   confirm_6556b3a6: 確認
-  confirm_as_spam_2f8b7105: 確認為垃圾郵件
   confirm_changes_fe60b7ff: 確認變更
   confirm_communication_channel_81c48d08: 確認通訊頻道
   confirm_contact_method_29d6fe4b: 確認聯絡方式
@@ -11715,7 +11704,6 @@ zh-Hant:
   create_allocation_rules_for_peer_reviews_821e718c: 建立同儕互評分配規則
   create_an_account_b6439234: 建立帳戶。
   create_an_ba36d171: 建立
-  create_an_eportfolio_1841e34a: 創建電子檔案袋
   create_and_administer_online_quizzes_and_surveys_b_7d2fa85f: 創建及管理線上測驗和調查，包括已評分或未評分。
   create_and_edit_line_items_cacad0fa: 建立和編輯細項
   create_and_edit_scores_4177662c: 建立和編輯分數
@@ -11875,7 +11863,6 @@ zh-Hant:
   creating_a_group_is_not_yet_handled_by_the_new_ass_3360471d: 新作業流態尚未處理創建群組。是否要前往舊版作業頁面？
   creating_a_submission_export_will_allow_you_to_dow_b4b1a658: 創建『提交件導出』之後，您可以將所有目前和以往課程所涉及的作業作業打包下載。壓縮包可能較大，請稍候。您可以瀏覽其他頁面，稍後回來。
   creating_conference_95b59116: 正在創建會議
-  creating_eportfolio_1df183f3: 建立電子學習檔案
   creating_folder_fcac662b: 建立資料夾
   creating_group_17bd69ce: 建立群組
   creating_key_8a026e61: 建立金鑰
@@ -11931,7 +11918,6 @@ zh-Hant:
     copy_course: 複製課程
     developer_keys: 開發人員密鑰
     discussions: 討論區
-    eportfolio_welcome: 歡迎來到您的電子檔案袋
     error_reports: 錯誤報告
     files: 文檔
     grades: 成績
@@ -12642,7 +12628,6 @@ zh-Hant:
       刪除提交項目檔案一般僅在學生公佈不合適或私密資料時使用。
       
       此行動不能逆轉。是否確定要刪除 %{file}？
-  deleting_a_user_will_destroy_all_of_their_eportfol_7f9ff34a: 刪除使用者將銷毀他們所有的電子學習檔案。此外，可以將電子學習檔案個別標記為「垃圾郵件」或「安全」以修改它們的可見度。
   deleting_allocations_4a3b4f82: 刪除分配
   deleting_app_9b50f706: 正在刪除應用程式
   deleting_assignment_22d5851d: 正在刪除作業
@@ -14854,289 +14839,6 @@ zh-Hant:
   environment_68aed6d3: 環境
   environment_confirmation_2f5e2438: 環境確認
   environment_confirmation_for_featureoption_839839c6: "%{featureOption} 的環境確認"
-  eportfolio: 
-    buttons: 
-      done_editing: 已完成編輯
-      manage_sections: 管理章節
-    confirm_delete_message: 是否確定要刪除此訊息？
-    confirm_delete_page: 刪除此頁面及其所有內容？
-    confirm_delete_section: 刪除此章節及其所有頁面？
-    default_description: "這是我關於 %{course} 的 %{assignment} 提交件。"
-    eportfolio_settings: 電子檔案袋設置
-    errors: 
-      compiling: 編譯電子檔案袋時出現錯誤。請稍後再試一次。
-      missing_file: 請選擇文檔
-      name_required: 名稱必填
-      name_too_long: 名稱太長
-      section_name_invalid: 章節名稱無效
-      section_name_too_long: 章節名稱太長
-      upload_failed: 上傳失敗。
-    first_category: 首頁
-    first_entry: 
-      content: 尚未輸入任何內容
-      title: 歡迎
-    links: 
-      manage_pages: 按一下以編輯，拖放以重新排序
-    titles: 
-      add_submission: 添加提交頁面
-      download_eportfolio: 下載電子檔案袋
-      section_list: 拖放以進行排列，按一下以進行編輯
-  eportfolio_3c009f9c: 電子學習檔案
-  eportfolio_categories: 
-    default_name: 新頁面
-    errors: 
-      missing_page: 找不到該頁面
-  eportfolio_category: 
-    default_section: 章節名稱
-  eportfolio_deprecation_notice_be0d441e: 電子學習檔案棄用通知
-  eportfolio_entries: 
-    errors: 
-      not_found: 找不到
-    notices: 
-      missing_page: 找不到該頁面
-  eportfolio_entry: 
-    atom_author: 電子檔案袋輸入項目
-    click_through: 按一下以檢視頁面內容
-    default_content: 尚未添加內容
-    default_name: 頁面名稱
-  eportfolio_id_c69233c1: eportfolio_id
-  eportfolio_moderation_73848a00: 電子學習檔案調整分數
-  eportfolio_moderation_feb0ffd3: 電子學習檔案調整分數
-  eportfolio_moderation_legacy_8aba311: 電子學習檔案調整分數（舊版）
-  eportfolio_name_fd4b9e13: eportfolio_name
-  eportfolio_report_140b417f: 電子學習檔案報告
-  eportfolio_settings_75ba1f9a: 電子檔案袋設置
-  eportfolios: 
-    _page_section: 
-      section_types: 
-        attachment: 影像/文檔上傳
-        html: "HTML / 嵌入的內容"
-        rich_text: "RTF 內容"
-        submission: 課程提交件
-    crumb: 電子檔案袋
-    edit_link_text: "%{edit_icon} 編輯此頁面"
-    eportfolio: 
-      entry_count: 
-        one: "*%{count}* 個頁面"
-        other: "*%{count}* 個頁面"
-      updated_at: "最後更新於 %{updated_at}"
-    help_link_text: "%{help_icon} 我該如何...？"
-    manage_pages_link_text: 組織/管理頁面
-    manage_sections_link_text: 組織章節
-    notices: 
-      created: 電子檔案袋已成功創建
-      deleted: 電子檔案袋已成功刪除
-      updated: 電子檔案袋已成功更新
-      zipping: 文檔壓縮仍在進行中...
-    page_list: 
-      buttons: 
-        done_editing: 已完成編輯
-      default_page_name: 頁面名稱
-      edit_instructions: 按一下任何頁面名稱以重新命名，或按一下並拖放以重新排序。
-      headers: 
-        page_list: 此章節的頁面
-      links: 
-        add_page: 添加另一個頁面
-      titles: 
-        delete_page: 刪除此頁面
-        manage_pages: 添加、刪除或重新排列此章節的頁面
-        rename_page: 重命名頁面
-    page_section: 
-      links: 
-        download_attachment: "按一下此處以下載 *%{attachment}*"
-      rich_text: 
-        default_content: 尚未輸入任何內容
-      section_types: 
-        attachment: 影像/文檔上傳
-        html: "HTML / 嵌入的內容"
-        rich_text: "RTF 內容"
-        submission: 課程提交件
-      titles: 
-        delete_section: 刪除此章節
-        move_section: 拖放以重新排列章節
-    page_section_static: 
-      headers: 
-        submission: "學生的 %{assignment} 提交件，創建於 %{created_date}"
-      links: 
-        download_attachment: "按一下此處以下載 *%{attachment}*"
-        submission_url: "檢視提交至此作業的 URL"
-      not_rendered: 此處曾有個提交件，但我們無法找到它，或者不支援導出的提交件類型。
-      rich_text: 
-        default_content: 尚未輸入任何內容
-    private_portfolio: 
-      content: 此電子檔案袋不是公開可見的。如果您知道此檔案袋的所有者，您可以要求其授予您存取此檔案袋的權限。否則，您會很不幸的無法存取。
-    section_list: 
-      buttons: 
-        done_editing: 已完成編輯
-      default_section_name: 章節名稱
-      links: 
-        add_section: 新增章節
-        settings: 電子檔案袋設定
-      titles: 
-        manage_sections: 新增、移除或重新排列此檔案袋的章節
-        rename_section: 重命名此章節
-    show: 
-      add_submission: 要為此提交件提供一個新頁面，選擇一個章節，輸入新頁面名稱。
-      attachment_count: 
-        one: "%{count} 個附件"
-        other: "%{count} 個附件"
-      buttons: 
-        add_comment: 添加評論
-        add_page: 添加頁面
-        delete: 刪除電子檔案袋
-        keep_editing: 保留編輯
-        preview: 預覽
-        save_page: 保存頁面
-        select_submission: 選擇提交件
-        update_eportfolio: 更新電子檔案袋
-        upload_file: 選擇/上傳文檔
-      current_pages: 當前頁面
-      delete_confirm: 
-        one: "您目前在此電子檔案袋中有 %{count} 個頁面。是否確定要刪除整個電子檔案袋？"
-        other: "您目前在此電子檔案袋中有 %{count} 個頁面。是否確定要刪除整個電子檔案袋？"
-      headers: 
-        add_content: 添加內容
-        export_progress: 正在收集電子檔案袋資源。如果您的電子檔案袋中有大量文檔，那麼這可能需要一段時間。
-        private_eportfolio: 您的電子檔案袋屬於私人文檔
-        public_eportfolio: 您的電子檔案袋屬於公開文檔
-        recent_submissions: 近期提交件
-        welcome: 歡迎來到您的電子檔案袋
-      headings: 
-        page_comments: 頁面評論
-      labels: 
-        add_comment: 添加新評論
-        allow_comments: 允許在此頁面上評論
-        choose_submission: 選擇作業提交件，以嵌入此頁面
-        eportfolio_name: 電子檔案袋名稱
-        file_select: 選擇文檔，以包括在此頁面內
-        file_upload: 或上傳新文檔
-        html_content: "複製並粘貼您的 HTML 代碼到下面的方框中"
-        loading_submission: 正在載入提交件
-        make_public: 將其公開
-        page_name: 頁面名稱
-        section: 章節
-        show_comments: 公開評論
-        uploading_file: 正在上傳
-      links: 
-        back: 返回檔案袋仪表板
-        choose_submission: 課程提交件
-        delete: 刪除此電子檔案袋
-        download_eportfolio: "下載此電子檔案袋的內容為 zip 文檔"
-        download_file: "按一下此處以下載 %{filename}"
-        file_uload: 影像/文檔上傳
-        html_content: "HTML / 嵌入的內容"
-        portfolio: 移至實際電子檔案袋
-        rich_content: "RTF 內容"
-        share: 複製并分享該連結，以便其他人能夠訪問您的私人電子檔案袋：
-        view_original: 檢視原始文檔
-        wizard: 使用入門嚮導
-      login_required: 您必須*登入*才能在此頁面上進行評論。
-      new_section: 新章節
-      no_comments: 無評論
-      no_files: 沒有上傳的文檔
-      no_submissions: 找不到提交件
-      private_comments: 現在只有您能看到此頁面的評論。如果您想公開評論，可透過*更改此頁面的設置*進行。
-      private_eportfolio: 這意味著人們無法找到它，甚至未經許可也無法檢視它。您可以看到它，因為它是您的學習檔案，但如果您想讓其他人看到它，您需要複製並共享以下特殊連結，以便他們可以存取您的學習檔案：
-      public_eportfolio: 這意味著，知道您的檔案袋位址的任何人都可以檢視它。您可以透過*更改您的檔案袋設置*，使您的檔案袋私人化。
-      recent_submissions: 按一下任何提交件，以將其添加到您的電子檔案袋中的新頁面。
-      titles: 
-        already_used: 此提交件已經包含在您的電子檔案袋中
-        feed: "電子檔案袋 Atom 摘要"
-        view_submission: 檢視提交項目
-      welcome: 如果這是您第一次來這裡，您可能想要彈出嚮導，以了解如何更好地開始。另外，可以快速添加近期提交件，或直接跳到檔案袋。
-      write_only_comments: 此頁面的評論是屬於私密評論。您可以進行評論，但只有檔案袋的所有者能夠看到。
-    show_me: 為我顯示
-    static_page: 
-      created_with_canvas: "透過 Canvas 創建"
-      headers: 
-        page_comments: 頁面評論
-      links: 
-        skip_navigation: 略過導航
-      logo: 標誌
-    title: "%{portfolio_name} 摘要"
-    titles: 
-      feed: "電子檔案袋 Atom 摘要"
-    user_index: 
-      buttons: 
-        add_eportfolio: 製作電子檔案袋
-      defaults: 
-        eportfolio_name: 我的電子檔案袋
-      headers: 
-        add_eportfolio: 製作電子檔案袋
-        eportfolios: 電子檔案袋
-        my_eportfolios: 我的電子檔案袋
-        what: 電子檔案袋是什麼？
-      labels: 
-        eportfolio_name: 電子檔案袋名稱
-        make_public: 將其公開
-      links: 
-        create: 創建電子檔案袋
-      page_title: 我的電子檔案袋
-      what: 
-        details: |-
-            電子學習檔案是您可以展示和討論學習
-            過程中發生的重要
-            提交和經驗的地方。您可以使用電子學習檔案來：
-            
-            * 展示您引以為傲的論文，不只能讓您的導師看到
-            * 談談您在課堂提交項目中的所有想法和工作
-            * 整體了解您的教育經歷
-            * 與朋友、將來的雇主等分享您的工作。
-            
-            電子學習檔案可以是公開供所有人檢視，也可以是私有的，這樣只有您
-            允許的人才能檢視，並且您可以隨時變更該設定。
-            
-            準備好開始了嗎？
-        details1: |-
-            電子檔案袋可用於顯示和討論在您的
-            學習過程中產生的重要意見和經驗。
-            您可以使用電子檔案袋：
-            
-            * 向您導師以外的人員顯示您感到驕傲的論文
-            * 談論您的班級提交件中的所有想法和作品
-            * 您的整體教學經驗概覽
-            * 與朋友、未來僱主等分享您的作品
-            
-            電子檔案袋設置為公開內容，讓所有人檢視，或設定為私人內容，
-            只讓獲得權限的人檢視，您並可以在任何時間更改有關設置。
-            
-            準備就緒了嗎？按一下按鈕開始。
-    wizard_box: 
-      finish: 
-        body: "準備好開始了？您可以透過按一下您看到的『%{help_link_text}』連結，隨時從任何頁面返回此嚮導。"
-      headers: 
-        finish: 讓我們開始吧
-        getting_started: 開始使用
-        instructions: 使用電子檔案袋
-        introduction: 簡介
-        page_content: 頁面內容
-        pages: 章節頁面
-        sections: 檔案袋章節
-        settings: 電子檔案袋設置
-        submissions: 添加提交件
-      introduction: 
-        body: "電子檔案袋可用於證明您的工作。其由各章節和頁面組成。章節清單在窗口 (%{showme1}) 左側。每個章節可以有多個頁面，顯示在視窗 (%{showme2}) 右側。"
-      links: 
-        portfolio: 檢視檔案袋
-      page_content: 
-        body1: "您在頁面上看到的內容與任何瀏覽者看到的內容相同。要編輯此內容，按一下『%{edit_link_text}』連結 (%{showme})，頁面會切換到編輯模式。"
-        body2: "您現在正在編輯！如果您希望，則可以重命名頁面或更改評論選項 (%{showme1}) 。您可以在任何時間透過按一下右側 (%{showme2}) 的按鈕保存、預覽或取消更改。"
-        body3: "內容分為子章節，每個子章節都有虛線邊框。您可以透過按一下子章節右上角的 %{edit_icon} 或 %{delete_icon} 圖示刪除或編輯子章節的內容。"
-        body4: "如需添加新的子章節，找到並按一下在頁面 (%{showme}) 右側選項清單中添加的內容類別型。"
-      pages: 
-        body1: "部分有多個頁面。您可以在視窗右側 (%{showme1}) 看到目前部分的頁面淸單。若要組織或編輯頁面，請按一下 %{manage_pages}。"
-        body2: 您可以按一下「重新命名」來重新命名任何部分，按一下「移至...」來重新排列部分，或透過按一下彈出選單中的「刪除」來刪除部分。
-      sections: 
-        body1: "各部分沿視窗左側列出 (%{showme1})。每個部分內部都可以有多個頁面。若要組織或編輯部分，請按一下 %{manage_sections}。"
-        body2: 您可以按一下「重新命名」來重新命名任何部分，按一下「移至...」來重新排列部分，或透過按一下彈出選單中的「刪除」來刪除部分。
-      settings: 
-        body: "如需更改電子檔案袋的設置，按一下『電子檔案袋設置』連結 (%{showme})。您可以重命名檔案袋，將其更改為公開或私人檔案袋。只有您授予訪問許可權的那些人可見私人檔案袋。"
-      submissions: 
-        body1: "您可能已經注意到，此頁面的底部是您的班級的近期提交件的清單 (%{showme})。您可以快速地從此頁面添加提交件至您的檔案袋新頁面。只要按一下要添加的提交件，就會彈出一個簡單的對話框。"
-        body2: 好極了！現在已完成了添加提交件，您需要選擇要添加提交件的章節，並為頁面命名。當按一下『添加頁面』之後，會轉到新的頁面，以便您可以進行比較詳細的編輯，如果您希望進行編輯的話。
-  eportfolios_f6dc4579: 電子學習檔案
-  eportfolios_legacy_38b70d54: 電子學習檔案（舊版）
-  eportfolios_will_be_sunset_fef453e7: 電子學習檔案即將停用
   eps_81bd3fbf: EPS
   epub_exporting_f5592ff2: "ePub 匯出"
   epub_exports_3822c3f8: "ePub 匯出"
@@ -15990,8 +15692,6 @@ zh-Hant:
   failed_to_load_csp_information_try_refreshing_the__4a056997: "無法載入 CSP 資訊，請嘗試重新整理頁面。"
   failed_to_load_discovery_page_configuration_please_fea58cbd: 無法載入探索頁面配置。請關閉，然後再試一次。
   failed_to_load_document_processing_apps_errormsg_6014a1f6: "無法載入文件處理應用程式：%{errorMsg}"
-  failed_to_load_eportfolio_pages_fd6eb835: 無法載入電子學習檔案頁面
-  failed_to_load_eportfolio_sections_45b98e4: 無法載入電子學習檔案部分
   failed_to_load_events_in_important_dates_2195b227: 無法載入重要日期的活動。
   failed_to_load_external_feeds_7ac8411d: 無法載入外部摘要
   failed_to_load_folder_data_6008cdcc: 無法載入資料夾資料。
@@ -16123,7 +15823,6 @@ zh-Hant:
   failed_to_update_missing_submission_policy_setting_95fbc669: 無法更新缺少的提交政策設定。
   failed_to_update_page_23766e21: 無法更新頁面
   failed_to_update_permission_33c493f: 無法更新權限
-  failed_to_update_portfolio_be886af7: 無法更新學習檔案
   failed_to_update_publication_date_83c5b171: 無法更新發佈日期
   failed_to_update_rate_limit_setting_84699fff: 無法更新速率限制設定
   failed_to_update_remediation_status_4f55598f: 無法更新修復狀態
@@ -16611,9 +16310,7 @@ zh-Hant:
       以防止代理程式流程解碼 SAMLRequest 參數時 base64 損毀。如果沒有這個修復，base64 編碼資料中的加號
       會被解釋為空格，從而導致 SAML2::CorruptMessage 錯誤。
   fixes_the_missing_policy_applicator_to_insert_reco_dedabe12: 修復缺少的政策套用工具，為每個標記為缺少的提交項目插入記錄到成績單歷史記錄中。
-  flagged_as_possible_spam_ebbc4683: 標記為可能的垃圾郵件
   flags_ce30e8e3: 標記
-  flags_new_eportfolio_content_matching_specific_key_a66af560: 標記符合特定關鍵字的新電子學習檔案內容為可能的垃圾郵件，並且允許管理員確認標記的電子學習檔案或將其標記為安全。
   flags_tab_updates_c4c209f1: 標記標籤更新
   flash_6afbf65a: Flash
   flash_ab3ad95e: flash
@@ -21279,7 +20976,6 @@ zh-Hant:
   list_of_observers_for_student_name_807daf97: "%{student_name} 的觀察員淸單"
   list_of_pages_9ff8fb4c: 頁面淸單
   list_of_pseudonyms_to_get_report_for_af38e1c6: 要取得報告的假名清單
-  list_of_sections_for_eportfolio_32b7de2e: "%{eportfolio} 的部分淸單"
   list_of_students_and_observers_f7f1a58a: 學生和觀察者清單
   list_of_the_currently_attainable_trophies_959b2518: 目前可獲取的獎盃清單
   list_structure_c06aa051: 淸單結構
@@ -21395,8 +21091,6 @@ zh-Hant:
   loading_document_processing_apps_9baa554e: 正在載入文件處理應用程式中...
   loading_enrollment_form_2af5d9d3: 載入註冊表
   loading_enrollments_4fe0d951: 載入註冊學生
-  loading_eportfolio_pages_2d306be2: 載入電子學習檔案頁面
-  loading_eportfolio_sections_a273b6c0: 載入電子學習檔案部分
   loading_external_tool_d839042c: 正在載入外部工具
   loading_f99d93d4: "...載入中"
   loading_feature_options_82e07ee4: 載入功能選項
@@ -22019,8 +21713,6 @@ zh-Hant:
   mark_as_public_3657dec: 標記為公開
   mark_as_read_47ec83dd: 標記為已讀
   mark_as_read_e7de2ce3: 標記為已讀
-  mark_as_safe_c01fea35: 標記為安全
-  mark_as_spam_9c613d87: 標記為垃圾郵件
   mark_as_unread_4a413c41: 標記為未讀
   mark_as_unread_4ded3977: 標記為未讀
   mark_done_9d81bcd9: 標記為已完成
@@ -22033,10 +21725,6 @@ zh-Hant:
   mark_title_as_incomplete_71140b5e: "標記 %{title} 為未完成"
   mark_title_as_read_5e567e94: "標記 %{title} 為已讀"
   mark_title_as_unread_6cad1599: "標記 %{title} 為未讀"
-  marked_as_safe_an_administrator_has_reviewed_this__4f57f42e: "'標記為安全'：管理員已檢閱此電子學習檔案並將其標記為安全。原始目標受眾可以看到。"
-  marked_as_safe_f7f953df: 標記為安全
-  marked_as_spam_ab87846d: 標記為垃圾郵件
-  marked_as_spam_an_administrator_has_reviewed_this__9af72a8b: "'標記為垃圾郵件'：管理員已檢閱此電子學習檔案並將其標記為垃圾郵件。只有原始作者和管理員才可以看到。"
   marked_done_8f61ebb8: 標記為完成
   marked_done_9fd646f: 已標記為完成
   marked_incomplete_1bfc7235: 標示為未完成
@@ -25105,8 +24793,6 @@ zh-Hant:
   needs_grading_9143d47c: 需要等級評分
   needs_review_39ceb97a: 需要檢查
   needs_review_3e62bc4c: 需要檢閱
-  needs_review_flagged_as_possible_spam_233657fb: 需要檢閱：標記為可能的垃圾郵件
-  needs_review_flagged_as_possible_spam_instructure__5fb1dd92: "'需要檢閱：標記為可能的垃圾郵件'：Instructure 的系統已識別此電子學習檔案為可能的垃圾郵件，而且需要管理員檢閱。只有原始作者和管理員才可以看到。"
   negative_points_fda45730: 負分
   nepali_911f1072: 尼泊爾語
   netherlands_14ca4f6d: 荷蘭
@@ -26464,8 +26150,6 @@ zh-Hant:
   only_csv_files_are_supported_e1ad5270: "僅支援 CSV 檔案。"
   only_graders_can_like_fe2a2f09: 僅限評分者能點讚
   only_impact_if_enrollments_selected_676f3bf8: （僅影響所選取的註冊學生）
-  only_include_eportfolios_from_users_with_no_enroll_b1e26f4c: 僅包括來自沒有註冊的使用者的電子學習檔案
-  only_include_eportfolios_that_have_been_removed_da40532c: 僅包括已移除的電子學習檔案
   only_most_recent_grading_period_shown_f1ad6458: "*只顯示最近的評分期。"
   only_needed_if_enrollments_selected_ee620ce3: 僅在選擇註冊學生後需要。
   only_observerenrollments_may_have_an_associated_us_b2f78f8e: "僅 ObserverEnrollments 可能有 associated_user_id"
@@ -26486,7 +26170,6 @@ zh-Hant:
   only_tid_oid_sub_or_oid_are_supported_with_the_mic_d678f375: "“microsoft” 租戶僅支援 “tid+oid”、“sub” 或 “oid”"
   only_ungraded_artifacts_that_are_past_due_eab9a83a: 僅未評分的作品錯過截止日期
   only_us_mobile_numbers_are_supported_7ce4295d: 僅支援美國手機號碼。
-  only_users_with_no_enrollments_c636e6f9: 僅限未註冊的使用者
   ontime_on_time_late_late_missing_missing_145e9e5d: "%{onTime} 按時提交，%{late} 遲交，%{missing} 未交"
   oops_something_went_wrong_importing_name_d382cac1: "抱歉！匯入時發生錯誤 \"%{name}\""
   oops_something_went_wrong_with_cloning_alignments__c4adcc07: "抱歉！複製 \"%{originalAssignmentName}\" 的對齊時出現錯誤"
@@ -26984,11 +26667,6 @@ zh-Hant:
   package_export_from_d6e2b073: 軟件包由……匯出
   page_50c4823d: 頁面
   page_bulk_deleting_74860a80: 頁面批量刪除
-  page_comment: 
-    default_user_name: 匿名
-  page_comments: 
-    errors: 
-      create_failed: 評論創建失敗
   page_content_is_sent_to_the_model_to_generate_stud_354ea807: 頁面內容將傳送到模型以產生學習資料。
   page_duration_7b562e65: 頁面持續時間
   page_editor_9023aaa1: 頁面編輯器
@@ -28348,7 +28026,6 @@ zh-Hant:
   pop_up_message_content_60c9e87c: 彈出訊息內容
   popover_dialog_example_f949d4ac: 彈出對話範例
   port_75f69d1: 連接埠
-  portfolio_name_f0750b27: 學習檔案名稱
   portuguese_9c212cf4: 葡萄牙語
   portuguese_brazil_6bbcfe6e: 葡萄牙語（巴西）
   portuguese_portugal_36d33e6c: 葡萄牙語（葡萄牙）
@@ -34110,7 +33787,6 @@ zh-Hant:
   show_a_checkbox_that_optionally_lets_an_account_ad_6446ebfb: |-
       顯示勾選框，讓帳戶管理員可以選擇在
       設定關聯及與藍圖課程同步後自動發佈課程
-  show_a_deprecation_notice_on_eportfolio_pages_to_u_da201a1b: 在已啟用電子學習檔案的帳戶中，向使用者顯示電子學習檔案頁面上的棄用通知
   show_a_list_of_recently_visited_pages_in_the_canva_8a2a37e7: "於 Canvas 網站導航顯示最近到訪頁面的列表"
   show_accessibility_checker_notifications_while_edi_a7cb6449: 在編輯時顯示可訪問性檢查器通知。
   show_account_calendar_for_name_c79359a0: "顯示 %{name} 的帳戶行事曆"
@@ -35825,7 +35501,6 @@ zh-Hant:
     course_paces: 課程進度
     course_settings: 課程設定
     discussions: 討論
-    eportfolios: 電子檔案袋
     files: 文檔
     grades: 成績
     groups: 群組
@@ -36374,7 +36049,6 @@ zh-Hant:
   the_entry_was_successfully_marked_as_read_2b1f714: 條目成功標記為已讀。
   the_entry_was_successfully_marked_as_unread_177d264: 條目成功標記為未讀。
   the_entry_was_successfully_updated_e6eb3b86: 已成功更新條目。
-  the_eportfolios_feature_is_planned_for_deprecation_e6fdc57: 電子學習檔案功能計畫棄用。我們建議您匯出或遷移任何重要內容。請關注即將發佈的版本說明，以了解時間軸和替代方案。
   the_error_stack_trace_if_there_is_one_b7e008a1: 錯誤堆疊追蹤，若有的話
   the_event_was_successfully_created_31326d98: 成功建立事件
   the_event_was_successfully_updated_45944cd7: 成功更新事件
@@ -36803,7 +36477,6 @@ zh-Hant:
   there_was_an_error_checking_plan_publishing_status_e7edfd25: 檢查計畫發行狀態時發生錯誤。
   there_was_an_error_creating_a_new_filter_e93bb765: 建立新篩選器時發生錯誤。
   there_was_an_error_creating_the_folder_please_try__64f0160d: 建立資料夾時發生錯誤。請重試。
-  there_was_an_error_creating_your_eportfolio_dd83d926: 建立您的電子學習檔案時發生錯誤。
   there_was_an_error_deleting_appname_14c734ab: "刪除 “%{appName}” 時發生錯誤"
   there_was_an_error_deleting_name_aa3050e5: "刪除「%{name}」時發生錯誤。"
   there_was_an_error_deleting_the_exception_if_the_e_fc8af08d: 刪除例外情況時發生錯誤。如果錯誤仍然存在，請聯絡支援中心。
@@ -37095,10 +36768,6 @@ zh-Hant:
   this_endpoint_only_works_for_differentiation_tags_befab24e: 此端點僅適用於區分標籤
   this_endpoint_requires_a_post_request_7007a8dd: "此端點需要 POST 請求"
   this_environment_is_currently_being_updated_with_a_235f1875: 此環境當前正在更新最新版本資料的副本。請稍後再檢查。
-  this_eportfolio_has_been_flagged_as_possible_spam__d1285994: 此電子學習檔案已標記為可能的垃圾郵件。在管理員檢閱前，只有您可以看到。如有任何疑問，請聯絡管理員。
-  this_eportfolio_has_been_identified_as_possible_sp_b5eb6605: 此電子學習檔案已識別為可能的垃圾郵件。目前僅管理員和作者才可看到。如果您確定此內容不是垃圾郵件，您可以將其標記為安全。此外，您可以將其確認為垃圾郵件。
-  this_eportfolio_has_been_identified_as_spam_and_is_8430467: 此電子學習檔案已識別為垃圾郵件，而且只有您可以看到。如有任何疑問，請聯絡管理員。
-  this_eportfolio_has_been_identified_as_spam_it_is__f927947b: 此電子學習檔案已識別為垃圾郵件。目前僅管理員和作者才可看到。如果您確定此內容不是垃圾郵件，您可以將其標記為安全。
   this_event_b437db90: 此活動
   this_exception_inherits_the_parent_s_availability__f0c9426: 此例外情況繼承父項的可用性且無效。
   this_feature_adds_the_start_end_and_close_dates_of_221c79cc: 此功能將評分期的開始、結束和關閉日期添加至評分期篩選器中。
@@ -37466,7 +37135,6 @@ zh-Hant:
   this_report_gives_information_about_api_requests_t_6d59d572: "此報告提供有關沒有 User-Agent 標頭的 API 請求的資訊。這些請求目前在 Beta 版中被阻止，測試版和正式版即將執行 - 請參閱 *API 變更記錄*以了解具體日期。"
   this_report_outlines_a_detailed_service_request_ds_10f35d01: "此報告概述了有關 Canvas LMS 的詳細服務請求 (DSR)。此文件的目的是提供請求的全面概述，確保所有相關利害關係人清楚了解報告的內容和範圍。"
   this_report_provides_a_list_of_all_developer_keys__dd2bfadf: "此報告提供機構可用的所有開發人員金鑰的清單。這些金鑰可以直接在執行報告所在的根帳戶安裝或繼承自父項根帳戶。開發人員金鑰可以是 API 或 LTI 金鑰。"
-  this_report_provides_all_active_eportfolios_for_th_f7432621: 此報告提供目前機構的所有啟用的電子學習檔案。選擇性的選取「僅包括來自沒有註冊的使用者的電子學習檔案」以縮小電子學習檔案結果的範圍至沒有註冊的使用者。您也可以使用「包括已刪除的物件」執行報告以僅包括已移除的電子學習檔案。
   this_report_provides_transparency_regarding_instru_6f9e227e: "此報告提供了有關 Instructure 員工存取帳戶的透明度。存取授權允許 Instructure 員工在有限的時間內存取該帳戶（例如支援該帳戶或回應事件時）。如果授權到期，員工必須續訂授權，然後才能透過使用者介面或 API 存取帳戶。"
   this_report_shows_all_learning_outcomes_that_exist_e77bd04b: "此報告顯示了此帳戶中存在的所有學習成果。生成的 csv 文檔將會每個成果一行，並將顯示每個成果的所有關聯屬性的詳細資料。"
   this_report_shows_all_the_activity_from_users_enro_46394fa6: |-
@@ -39411,7 +39079,6 @@ zh-Hant:
   update_rating_6d29c2ef: 更新評級
   update_report_7623967f: 更新報告
   update_settings_9b422d0f: 更新設定
-  update_settings_for_portfolioname_1e2d7e97: "更新 %{portfolioName} 的設定"
   update_summary_d6b180ff: 更新摘要
   update_the_assignment_submission_type_launch_butto_bf130d86: 更新作業提交類型啟動按鈕
   update_the_look_of_all_tools_using_the_submission__368b06c: |-
@@ -39457,7 +39124,6 @@ zh-Hant:
   updating_app_9d772fe4: 正在更新應用程式
   updating_avatar_5c194b5c: 更新頭像
   updating_discussion_failed_aadb2d35: 更新討論區失敗
-  updating_eportfolio_settings_e0bf211f: 更新電子學習檔案設定
   updating_page_a12b22e9: 更新頁面
   updating_password_82362751: 正在更新密碼...
   updating_publication_date_62cc1622: 更新發佈日期

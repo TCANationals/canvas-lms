@@ -23,14 +23,7 @@ module Qti
   class ChoiceInteraction < AssessmentItemConverter
     extend Canvas::Migration::XMLHelper
 
-    TEST_FILE = "/home/bracken/projects/QTIMigrationTool/assessments/out/assessmentItems/ID_4388459047391.xml"
     DEFAULT_ANSWER_TEXT = "No answer text provided."
-
-    def initialize(opts)
-      super
-      @is_really_stupid_likert = opts[:interaction_type] == "stupid_likert_scale_question"
-      @use_set_var_set_as_correct = @flavor == Qti::Flavors::RESPONDUS
-    end
 
     def parse_question_data
       answers_hash = {}
@@ -85,24 +78,10 @@ module Qti
         correct_answers += 1 if ans[:weight] && ans[:weight] > 0
       end
 
-      # If the question is worth zero points its correct answer's weight might
-      # be zero even though it's correct. The convention is that the score is set
-      # instead of added to. So set that answer to correct in that case.
-      if correct_answers == 0 && @use_set_var_set_as_correct
-        @question[:answers].each do |ans|
-          next unless ans[:zero_weight_set_not_summed]
-
-          ans.delete :zero_weight_set_not_summed
-          ans[:weight] = AssessmentItemConverter::DEFAULT_CORRECT_WEIGHT
-          correct_answers += 1
-        end
-      end
-
       if correct_answers == 0
         @question[:import_error] = "The importer couldn't determine the correct answers for this question."
       end
       @question[:question_type] ||= (correct_answers == 1) ? "multiple_choice_question" : "multiple_answers_question"
-      @question[:question_type] = "multiple_choice_question" if @is_really_stupid_likert
     end
 
     # creates an answer hash for each of the available options
@@ -115,7 +94,6 @@ module Qti
           answer[:id] = get_or_generate_answer_id(answer[:migration_id])
 
           if (feedback = choice.at_css("feedbackInline"))
-            # weird Angel feedback
             answer[:text] = choice.children.first.text.strip
             answer[:comments] = feedback.text.strip
           else
@@ -137,9 +115,6 @@ module Qti
                               DEFAULT_ANSWER_TEXT
                             end
           end
-          if @flavor == Qti::Flavors::BBLEARN && @question[:question_type] == "true_false_question" && choice["identifier"] =~ /true|false/i
-            answer[:text] = choice["identifier"]
-          end
 
           @question[:answers] << answer
           if ci["responseIdentifier"] && @question[:question_type] == "multiple_dropdowns_question"
@@ -148,20 +123,6 @@ module Qti
           else
             answers_hash[answer[:migration_id]] = answer
           end
-        end
-      end
-
-      # This is only seen in an Angel likert scale
-      # Angel can have a whole table of options but we're
-      # just grabbing one dimension of it
-      if @is_really_stupid_likert
-        @doc.css("choiceTableColumns choiceTableColumn").each do |cc|
-          answer = {}
-          answer[:weight] = AssessmentItemConverter::DEFAULT_CORRECT_WEIGHT
-          answer[:id] = unique_local_id
-          answer[:migration_id] = cc["id"]
-          answer[:text] = cc["label"]
-          @question[:answers] << answer if answer[:text]
         end
       end
     end
@@ -220,11 +181,6 @@ module Qti
               if answer
                 answer[:weight] = get_response_weight(r_if)
                 answer[:feedback_id] ||= get_feedback_id(r_if)
-
-                # flag whether this answer was set or added to
-                if @use_set_var_set_as_correct && answer[:weight] == 0 && r_if.at_css("setOutcomeValue[identifier=QUE_SCORE] > baseValue[baseType]")
-                  answer[:zero_weight_set_not_summed] = true
-                end
               end
             end
             next if @question[:points_possible]
@@ -252,7 +208,6 @@ module Qti
       weight = AssessmentItemConverter::DEFAULT_INCORRECT_WEIGHT
 
       if (base = cond.at_css("setOutcomeValue[identifier=SCORE] sum baseValue[baseType]")) ||
-         (base = cond.at_css("setOutcomeValue[identifier=D2L_CORRECT] sum baseValue[baseType]")) ||
          (base = cond.at_css("setOutcomeValue[identifier=SCORE] > baseValue[baseType]")) ||
          (base = cond.at_css("setOutcomeValue[identifier^=SCORE] baseValue[baseType]")) ||
          (base = cond.at_css("setOutcomeValue[identifier$=SCORE] baseValue[baseType]"))

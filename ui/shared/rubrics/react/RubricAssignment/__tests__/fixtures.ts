@@ -57,7 +57,6 @@ export const RUBRIC_ASSOCIATION: RubricAssociation = {
   hideScoreTotal: false,
   id: '1',
   useForGrading: true,
-  hideOutcomeResults: false,
   associationType: 'Assignment',
   associationId: '1',
   canUpdate: true,

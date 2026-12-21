@@ -91,6 +91,7 @@ const ZSubmission = z
     grade: z.string().nullable(),
     gradeMatchesCurrentSubmission: z.boolean().nullable(),
     gradingPeriodId: z.string().nullable(),
+    gradingRevision: z.string().optional(),
     hasOriginalityReport: z.boolean(),
     hasPostableComments: z.boolean(), // was not fetched, but seems to be needed
     late: z.boolean(),
@@ -139,6 +140,7 @@ const nodeFields = [
   'grade',
   'gradeMatchesCurrentSubmission',
   'gradingPeriodId',
+  'gradingRevision',
   'hasOriginalityReport',
   'hasPostableComments',
   'hasSubAssignmentSubmissions',

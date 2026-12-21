@@ -450,32 +450,6 @@ describe('RubricPanel', () => {
     expect(props.ratingOrder).toBe('ascending')
   })
 
-  it('handles criteria with learning outcome', () => {
-    const rubric = createRubric({
-      criteria: [
-        {
-          _id: '1',
-          description: 'Quality',
-          longDescription: 'Quality of work',
-          points: 4,
-          criterionUseRange: false,
-          learningOutcomeId: 'outcome-1',
-          masteryPoints: 3,
-          ratings: [],
-          ignoreForScoring: false,
-        },
-      ],
-    })
-    const assignment = createAssignment({rubric})
-    render(<RubricPanel {...createDefaultProps({assignment})} />)
-
-    const rubricAssessment = screen.getByTestId('mocked-rubric-assessment')
-    const props = JSON.parse(rubricAssessment.getAttribute('data-props') || '{}')
-
-    expect(props.criteria[0].learningOutcomeId).toBe('outcome-1')
-    expect(props.criteria[0].masteryPoints).toBe(3)
-  })
-
   it('handles criteria with criterionUseRange', () => {
     const rubric = createRubric({
       criteria: [

@@ -69,7 +69,7 @@ module Types
         assignment = object.artifact.submission.assignment
       end
 
-      if assignment&.moderated_grading? && object.assessor_id
+      if assignment&.moderated_grading? && object.assessor_id && assignment.user_can_read_grades?(current_user, session)
         grader_identities = assignment.grader_identities
         grader_identity = grader_identities.find { |grader| grader[:user_id] == object.assessor_id }
         anonymous_identity = Assignments::GraderIdentities.anonymize_grader_identity(grader_identity)

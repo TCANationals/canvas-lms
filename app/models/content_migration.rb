@@ -22,7 +22,6 @@ class ContentMigration < ApplicationRecord
   include Workflow
   include HtmlTextHelper
   include Rails.application.routes.url_helpers
-  include CanvasOutcomesHelper
 
   belongs_to :context, polymorphic: [:course, :account, :group, { context_user: "User" }]
   validate :valid_date_shift_options
@@ -339,7 +338,10 @@ class ContentMigration < ApplicationRecord
 
   def add_import_warning(item_type, item_name, warning)
     item_name = CanvasTextHelper.truncate_text(item_name || "", max_length: 150)
-    add_warning(t("errors.import_error", "Import Error:") + " #{item_type} - \"#{item_name}\"", warning)
+    message = t("errors.import_error", "Import Error:") + " #{item_type} - \"#{item_name}\""
+    raise Canvas::Migration::Error, message if for_common_cartridge? && context.is_a?(Course)
+
+    add_warning(message, warning)
   end
 
   def fail_with_error!(exception_or_info, error_message: nil, issue_level: :error)
@@ -600,7 +602,7 @@ class ContentMigration < ApplicationRecord
     capture_job_id
     save
 
-    Lti::V1p1::Asset.opaque_identifier_for(context)
+    Lti::V1p1::Asset.opaque_identifier_for(context) unless for_common_cartridge? && context.is_a?(Course)
 
     all_files_path = nil
     begin
@@ -614,7 +616,7 @@ class ContentMigration < ApplicationRecord
 
         # handle deletions before files are copied
         deletions = data["deletions"].presence
-        process_master_deletions(deletions.except("LearningOutcome", "AssignmentGroup")) if deletions # wait until after the import to do LearningOutcomes and AssignmentGroups
+        process_master_deletions(deletions.except("AssignmentGroup")) if deletions
 
         # copy the attachments
         source_export = ContentExport.find(migration_settings[:master_course_export_id])
@@ -660,7 +662,7 @@ class ContentMigration < ApplicationRecord
 
       import!(data)
 
-      process_master_deletions(deletions.slice("LearningOutcome", "AssignmentGroup")) if deletions
+      process_master_deletions(deletions.slice("AssignmentGroup")) if deletions
 
       unless import_immediately?
         update_import_progress(100)
@@ -669,6 +671,13 @@ class ContentMigration < ApplicationRecord
         update_master_migration("completed")
       end
     rescue => e
+      # Immediate imports report through CCWorker; selective imports run in their own job.
+      if for_common_cartridge? && e.is_a?(Canvas::Migration::Error)
+        raise if import_immediately?
+
+        return fail_with_error!(e, error_message: e.message)
+      end
+
       self.workflow_state = :failed
       er_id = Canvas::Errors.capture_exception(:content_migration, e)[:error_report]
       migration_settings[:last_error] = "ErrorReport:#{er_id}"
@@ -684,6 +693,19 @@ class ContentMigration < ApplicationRecord
   alias_method :import_content_without_send_later, :import_content
 
   def import!(data)
+    return apply_import(data) unless for_common_cartridge? && context.is_a?(Course)
+
+    # Recheck permission in the job, serialize merges, and roll back every item on failure.
+    context.with_lock(requires_new: true) do
+      unless context.grants_right?(user, :manage_course_content_add)
+        raise Canvas::Migration::Error, I18n.t("You no longer have permission to import content into this course.")
+      end
+
+      apply_import(data)
+    end
+  end
+
+  def apply_import(data)
     return import_quizzes_next!(data) if quizzes_next_import_process?
 
     Importers.content_importer_for(context_type)
@@ -694,6 +716,8 @@ class ContentMigration < ApplicationRecord
                self
              )
   end
+
+  private :apply_import
 
   def quizzes_next_import_process?
     cc_qti_migration? || quizzes_next_migration?
@@ -808,20 +832,12 @@ class ContentMigration < ApplicationRecord
       item_scope.each do |content|
         child_tag = master_course_subscription.content_tag_for(content)
         skip_item = child_tag.downstream_changes.any? && !content.editing_restricted?(:any)
-        outcome, link = get_outcome_and_link(content, context)
-        content_is_outcome = !outcome.nil? && !link.nil?
         if content.is_a?(AssignmentGroup) && !skip_item && content.assignments.active.exists?
           skip_item = true # don't delete an assignment group if an assignment is left (either they added one or changed one so it was skipped)
         end
 
         if skip_item
           Rails.logger.debug("skipping deletion sync for #{content.asset_string} due to downstream changes #{child_tag.downstream_changes}")
-          add_skipped_item(child_tag)
-        elsif content_is_outcome && outcome_has_results?(outcome, context)
-          Rails.logger.debug { "skipping deletion sync for #{content.asset_string} due to there are Learning Outcomes Results" }
-          add_skipped_item(child_tag)
-        elsif content_is_outcome && outcome_has_active_alignments?(link, outcome, context)
-          Rails.logger.debug { "skipping deletion sync for #{content.asset_string} due to there are active Alignments to Content" }
           add_skipped_item(child_tag)
         else
           if Account.site_admin.feature_enabled?(:skip_blueprint_module_downstream_changes)
@@ -983,30 +999,6 @@ class ContentMigration < ApplicationRecord
     add_imported_item(new_file)
     add_imported_item(new_file.folder, key: new_file.folder.id)
     map_merge(file, new_file)
-  end
-
-  def get_outcome_and_link(content, context)
-    outcome = nil
-    link = nil
-    if content.is_a?(LearningOutcome)
-      outcome = content
-      context_type = context.is_a?(Course) ? "Course" : "Account"
-      link = ContentTag.find_by(content_id: outcome.id, content_type: "LearningOutcome", associated_asset_type: "LearningOutcomeGroup", context_id: context.id, context_type:)
-    elsif content.is_a?(ContentTag) && content.content_type == "LearningOutcome"
-      link = content
-      outcome = LearningOutcome.find_by(id: content.content_id, context_type: "Account")
-    end
-    [outcome, link]
-  end
-
-  def outcome_has_active_alignments?(link, outcome, context)
-    !link.can_destroy? || outcome_has_alignments?(outcome, context)
-  end
-
-  def outcome_has_results?(outcome, context)
-    return true if outcome.learning_outcome_results.where("workflow_state <> 'deleted' AND context_type='Course' AND context_code='course_#{context.id}'").count > 0
-
-    outcome_has_authoritative_results?(outcome, context)
   end
 
   def check_cross_institution

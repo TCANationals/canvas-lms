@@ -100,8 +100,14 @@ module CC
           @export_path = converter.course["full_export_file_path"] # this is the course_export.json
           @export_type = "application/json"
         else
+          return false if portable? && errors.present?
+
           copy_all_to_zip
+          CartridgeIntegrity.seal!(@zip_file) if portable?
           @zip_file.close
+          if portable? && File.size(@zip_path) > CartridgeIntegrity::MAX_ARCHIVE
+            raise Canvas::Migration::Error, I18n.t("Cartridge archive is too large.")
+          end
           @export_path = @zip_path
         end
 
@@ -116,6 +122,9 @@ module CC
             @content_export.save
           end
         end
+      rescue Canvas::Migration::Error => e
+        add_error(e.message, e)
+        return false
       rescue
         add_error(I18n.t("course_exports.errors.course_export", "Error running course export."), $!)
         @logger.error $!
@@ -177,6 +186,10 @@ module CC
 
     def epub_export?
       @content_export ? @content_export.epub_export.present? : false
+    end
+
+    def portable?
+      !for_course_copy && !@qti_only_export && !epub_export?
     end
 
     def for_external_migration?

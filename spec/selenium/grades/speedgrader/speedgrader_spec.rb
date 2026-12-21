@@ -322,49 +322,13 @@ describe "SpeedGrader" do
       end
     end
 
-    context "rubric with outcomes" do
-      before :once do
-        @assignment = @course.assignments.create!(
-          title: "Outcome Rubric",
-          points_possible: 8
-        )
-
-        rubric = outcome_with_rubric
-        rubric.save!
-        rubric.associate_with(@assignment, @course, purpose: "grading")
-        rubric.reload
-      end
-
-      describe "flashes a warning when grade changes in" do
-        before do
-          user_session(@teacher)
-        end
-
-        it "speedgrader" do
-          Speedgrader.visit(@course.id, @assignment.id)
-          Speedgrader.view_rubric_button.click
-          Speedgrader.enter_rubric_points("5")
-          wait_for_ajaximations
-          expect(Speedgrader.rubric_criterion_points(0)).to include_text("Cannot give outcomes extra credit")
-        end
-
-        it "submissions page" do
-          get "/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@students[0].id}"
-          f("a.assess_submission_link").click
-          wait_for_animations
-          replace_content fj(".react-rubric-cell.graded-points:visible input"), "5"
-          expect(Speedgrader.rubric_criterion_points(0)).to include_text("Cannot give outcomes extra credit")
-        end
-      end
-    end
-
     context "Using a rubric to grade" do
       before do
         user_session(@teacher)
       end
 
       it "displays correct grades for student with proper selected ratings", priority: "1" do
-        rubric = outcome_with_rubric
+        rubric = scored_rubric_model
         @assignment = @course.assignments.create!(name: "assignment with rubric", points_possible: 10)
         @association = rubric.associate_with(
           @assignment,

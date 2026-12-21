@@ -65,12 +65,10 @@ const ZAssignmentState = z.enum([
   'deleted',
   'duplicating',
   'fail_to_import',
-  'failed_to_clone_outcome_alignment',
   'failed_to_duplicate',
   'failed_to_migrate',
   'importing',
   'migrating',
-  'outcome_alignment_cloning',
   'published',
   'unpublished',
 ])

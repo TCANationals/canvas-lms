@@ -40,7 +40,6 @@ interface Submission {
   grade?: string | null
   gradeHidden: boolean
   gradingStatus?: 'needs_grading' | 'excused' | 'needs_review' | 'graded' | null | string
-  gradedAnonymously?: boolean | null
   hideGradeFromStudent?: boolean
   latePolicyStatus?: string | null
   mediaObject?: any

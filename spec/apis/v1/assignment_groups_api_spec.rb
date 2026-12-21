@@ -919,6 +919,7 @@ describe AssignmentGroupsApiController, type: :request do
 
         expect(json["assignments"][0]["submission"]).to be_present
         expect(json["assignments"][0]["submission"]["id"]).to eq @submission.id
+        expect(json["assignments"][0]["submission"]).not_to have_key("grader_id")
       end
     end
 

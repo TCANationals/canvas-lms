@@ -277,44 +277,6 @@ describe DataFixup::AddAttachmentAssociationsToAllAssets do
     end
   end
 
-  describe "LearningOutcome" do
-    it "creates attachment associations for files in description" do
-      outcome = @course.created_learning_outcomes.build(
-        short_description: "Test Outcome",
-        description: <<~HTML
-          <p><img src="/courses/#{@course.id}/files/#{@image.id}/preview"></p>
-        HTML
-      )
-      outcome.updating_user = @user
-      outcome.save!
-      AttachmentAssociation.destroy_all
-
-      DataFixup::AddAttachmentAssociationsToAllAssets.run
-
-      expect(AttachmentAssociation.where(context: outcome).count).to eq 1
-      expect(AttachmentAssociation.first.attachment_id).to eq @image.id
-    end
-  end
-
-  describe "LearningOutcomeGroup" do
-    it "creates attachment associations for files in description" do
-      group = @course.learning_outcome_groups.build(
-        title: "Test Group",
-        description: <<~HTML
-          <iframe src="/media_attachments_iframe/#{@video.id}"></iframe>
-        HTML
-      )
-      group.updating_user = @user
-      group.save!
-      AttachmentAssociation.destroy_all
-
-      DataFixup::AddAttachmentAssociationsToAllAssets.run
-
-      expect(AttachmentAssociation.where(context: group).count).to eq 1
-      expect(AttachmentAssociation.first.attachment_id).to eq @video.id
-    end
-  end
-
   describe "Quizzes::Quiz" do
     it "creates attachment associations for files in description" do
       quiz = @course.quizzes.build(

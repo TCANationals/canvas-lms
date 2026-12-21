@@ -34,7 +34,7 @@ export const ratingShape = {
   tiers: PropTypes.arrayOf(PropTypes.shape(tierShape)).isRequired,
   points: PropTypes.number,
   selectedRatingId: PropTypes.string,
-  defaultMasteryThreshold: PropTypes.number,
+  pointsPossible: PropTypes.number,
   useRange: PropTypes.bool.isRequired,
 }
 
@@ -50,10 +50,9 @@ export const criterionShape = {
   id: PropTypes.string.isRequired,
   description: PropTypes.string,
   long_description: PropTypes.string,
-  learning_outcome_id: PropTypes.string,
+  ignore_for_scoring: PropTypes.bool,
   points: PropTypes.number,
   ratings: PropTypes.arrayOf(PropTypes.shape(tierShape)),
-  mastery_points: PropTypes.number,
 }
 
 export const rubricShape = {

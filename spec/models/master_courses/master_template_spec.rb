@@ -331,9 +331,6 @@ describe MasterCourses::MasterTemplate do
   describe "#deletions_since_last_export" do
     before do
       @t = MasterCourses::MasterTemplate.set_as_master_course(@course)
-      out = LearningOutcome.create!(title: "account level outcome", context: @course.account)
-      @out_master_tag = @t.create_content_tag_for!(out)
-      @out_content_tag = ContentTag.create!(content: out, context: @course)
     end
 
     it "returns empty object if last_export_started_at is nil" do
@@ -348,12 +345,12 @@ describe MasterCourses::MasterTemplate do
         MasterCourses::MasterTemplate.preload_index_data([@t])
       end
 
-      it "when an account level outcome is deleted" do
-        # mark ContentTag for account level outcome as deleted
-        @out_content_tag.workflow_state = "deleted"
-        @out_content_tag.save!
+      it "includes a deleted assignment" do
+        assignment = @course.assignments.create!(title: "Contest task")
+        tag = @t.create_content_tag_for!(assignment)
+        assignment.destroy!
 
-        expect(@t.deletions_since_last_export).to eq({ "ContentTag" => [@out_master_tag.migration_id] })
+        expect(@t.deletions_since_last_export.fetch("Assignment")).to eq [tag.migration_id]
       end
     end
   end

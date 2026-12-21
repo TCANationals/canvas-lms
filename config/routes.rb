@@ -488,22 +488,6 @@ CanvasRails::Application.routes.draw do
       resources :rubric_assessments, path: "assessments"
     end
 
-    get "outcomes/users/:user_id" => "outcomes#user_outcome_results", :as => :user_outcomes_results
-    resources :outcomes do
-      get "alignments/:id" => "outcomes#alignment_redirect", :as => :alignment_redirect
-      post "alignments" => "outcomes#align", :as => :align
-      delete "alignments/:id" => "outcomes#remove_alignment", :as => :remove_alignment
-      get "results" => "outcomes#outcome_results"
-      get "results/:id" => "outcomes#outcome_result", :as => :result
-      get :details
-      collection do
-        get :list
-        post :add_outcome
-      end
-    end
-
-    resources :outcome_groups, only: %i[create update destroy]
-
     resources :context_modules, path: :modules do
       post "items" => "context_modules#add_item", :as => :add_item
       post "reorder" => "context_modules#reorder_items", :as => :reorder
@@ -662,31 +646,12 @@ CanvasRails::Application.routes.draw do
     get "enrollments/:feed_code.:format" => "courses#public_feed", :as => :feeds_enrollment_format
     get "users/:feed_code" => "users#public_feed", :as => :feeds_user
     get "users/:feed_code.:format" => "users#public_feed", :as => :feeds_user_format
-    get "eportfolios/:eportfolio_id.:format" => "eportfolios#public_feed", :as => :feeds_eportfolio
     get "conversations/:feed_code" => "conversations#public_feed", :as => :feeds_conversation
     get "conversations/:feed_code.:format" => "conversations#public_feed", :as => :feeds_conversation_format
   end
 
   resources :assessment_questions do
     concerns :files
-  end
-
-  resources :eportfolios, except: :index do
-    post :reorder_categories
-    post ":eportfolio_category_id/reorder_entries" => "eportfolios#reorder_entries", :as => :reorder_entries
-    resources :categories, controller: :eportfolio_categories do
-      get "pages" => "eportfolio_categories#pages", :as => :pages
-    end
-    resources :entries, controller: :eportfolio_entries do
-      resources :page_comments, path: :comments, only: [:create, :destroy]
-      get "files/:attachment_id" => "eportfolio_entries#attachment", :as => :view_file
-      get "submissions/:submission_id" => "eportfolio_entries#submission", :as => :preview_submission
-    end
-
-    get :export, as: :export_portfolio
-    get :recent_submissions, as: :recent_submissions
-    get ":category_name" => "eportfolio_categories#show", :as => :named_category
-    get ":category_name/:entry_name" => "eportfolio_entries#show", :as => :named_category_entry
   end
 
   resources :groups do
@@ -734,7 +699,6 @@ CanvasRails::Application.routes.draw do
     get :admin_tools
     get :rate_limiting, controller: :rate_limiting_settings, action: :index, as: :rate_limiting
     resources :rate_limiting_settings, only: %i[index show create update destroy]
-    get :eportfolio_moderation
     get :accessibility
     get "search" => "accounts#course_user_search", :as => :course_user_search
     post "account_users" => "accounts#add_account_user", :as => :add_account_user
@@ -843,20 +807,6 @@ CanvasRails::Application.routes.draw do
         action: "registration_return",
         as: :registration_return
 
-    get "outcomes/users/:user_id" => "outcomes#user_outcome_results", :as => :user_outcomes_results
-    resources :outcomes do
-      get "results" => "outcomes#outcome_results"
-      get "results/:id" => "outcomes#outcome_result", :as => :result
-      get "alignments/:id" => "outcomes#alignment_redirect", :as => :alignment_redirect
-      get :details
-      collection do
-        get :list
-        post :add_outcome
-      end
-    end
-
-    resources :outcome_groups, only: %i[create update destroy]
-
     resources :rubrics
     resources :rubric_associations do
       resources :rubric_assessments, path: "assessments"
@@ -866,7 +816,6 @@ CanvasRails::Application.routes.draw do
     concerns :media
     concerns :groups
 
-    resources :outcomes
     get "courses/:id" => "accounts#courses_redirect", :as => :courses_redirect
     resources :alerts
     resources :question_banks do
@@ -1032,7 +981,6 @@ CanvasRails::Application.routes.draw do
     get :user_for_merge
     get :grades
     get :manageable_courses
-    get "outcomes" => "outcomes#user_outcome_results"
     get "teacher_activity/course/:course_id" => "users#teacher_activity", :as => :course_teacher_activity
     get "teacher_activity/student/:student_id" => "users#teacher_activity", :as => :student_teacher_activity
     get :media_download
@@ -1091,7 +1039,6 @@ CanvasRails::Application.routes.draw do
     get "dashboard_cards" => "users#dashboard_cards", :as => :dashboard_dashboard_cards
     put "view" => "users#dashboard_view"
     delete "account_notifications/:id" => "users#close_notification", :as => :dashboard_close_notification
-    get "eportfolios" => "eportfolios#user_index", :as => :dashboard_eportfolios
     post "comment_session" => "services_api#start_kaltura_session", :as => :dashboard_comment_session
     delete "ignore_stream_item/:id" => "users#ignore_stream_item", :as => :dashboard_ignore_stream_item
   end
@@ -1173,7 +1120,6 @@ CanvasRails::Application.routes.draw do
     concerns :files
   end
 
-  get "courses/:course_id/outcome_rollups" => "outcome_results#rollups", :as => "course_outcome_rollups"
 
   get "terms_of_use" => "legal_information#terms_of_use", :as => "terms_of_use_redirect"
   get "privacy_policy" => "legal_information#privacy_policy", :as => "privacy_policy_redirect"
@@ -1499,7 +1445,6 @@ CanvasRails::Application.routes.draw do
       post "courses/:course_id/assignments", action: :create
       put "courses/:course_id/assignments/:id", action: :update
       post "courses/:course_id/assignments/:assignment_id/duplicate", action: :duplicate
-      post "courses/:course_id/assignments/:assignment_id/retry_alignment_clone", action: :retry_alignment_clone
       delete "courses/:course_id/assignments/:id", action: :destroy, controller: :assignments
       post "courses/:course_id/assignments/:assignment_id/accessibility/scan", action: :accessibility_scan, as: "assignment_accessibility_scan"
       post "courses/:course_id/assignments/:assignment_id/accessibility/queue_scan", action: :accessibility_queue_scan, as: "assignment_accessibility_queue_scan"
@@ -1760,13 +1705,6 @@ CanvasRails::Application.routes.draw do
     scope(controller: :sis_import_errors_api) do
       get "accounts/:account_id/sis_imports/:id/errors", action: :index, as: :sis_batch_import_errors
       get "accounts/:account_id/sis_import_errors", action: :index, as: :account_sis_import_errors
-    end
-
-    scope(controller: :outcome_proficiency_api) do
-      post "accounts/:account_id/outcome_proficiency", action: :create
-      get "accounts/:account_id/outcome_proficiency", action: :show
-      post "courses/:course_id/outcome_proficiency", action: :create
-      get "courses/:course_id/outcome_proficiency", action: :show
     end
 
     scope(controller: :users) do
@@ -2481,16 +2419,6 @@ CanvasRails::Application.routes.draw do
       get "polls/:poll_id/poll_sessions/:poll_session_id/poll_submissions/:id", action: :show, as: "poll_submission"
     end
 
-    scope(controller: "live_assessments/assessments") do
-      get "courses/:course_id/live_assessments", action: :index, as: "course_live_assessments"
-      post "courses/:course_id/live_assessments", action: :create, as: "course_live_assessment_create"
-    end
-
-    scope(controller: "live_assessments/results") do
-      get "courses/:course_id/live_assessments/:assessment_id/results", action: :index, as: "course_live_assessment_results"
-      post "courses/:course_id/live_assessments/:assessment_id/results", action: :create, as: "course_live_assessment_result_create"
-    end
-
     scope(controller: :assessment_question_banks) do
       get "question_banks", action: :index, as: "question_banks"
       get "question_banks/:id", action: :show, as: "question_bank"
@@ -2520,43 +2448,6 @@ CanvasRails::Application.routes.draw do
       get "support_helpers/asset_processor/submission_details", action: :submission_details
       post "support_helpers/asset_processor/bulk_resubmit", action: :bulk_resubmit
       post "support_helpers/asset_processor_discussion/bulk_resubmit", action: :bulk_resubmit_discussion
-    end
-
-    scope(controller: :outcome_groups_api) do
-      %w[global account course].each do |context|
-        prefix = ((context == "global") ? context : "#{context}s/:#{context}_id")
-        unless context == "global"
-          get "#{prefix}/outcome_groups", action: :index, as: "#{context}_outcome_groups"
-          get "#{prefix}/outcome_group_links", action: :link_index, as: "#{context}_outcome_group_links"
-        end
-        get "#{prefix}/root_outcome_group", action: :redirect, as: "#{context}_redirect"
-        get "#{prefix}/outcome_groups/account_chain", action: :account_chain, as: "#{context}_account_chain"
-        get "#{prefix}/outcome_groups/:id", action: :show, as: "#{context}_outcome_group"
-        put "#{prefix}/outcome_groups/:id", action: :update
-        delete "#{prefix}/outcome_groups/:id", action: :destroy
-        get "#{prefix}/outcome_groups/:id/outcomes", action: :outcomes, as: "#{context}_outcome_group_outcomes"
-        post "#{prefix}/outcome_groups/:id/outcomes", action: :link
-        put "#{prefix}/outcome_groups/:id/outcomes/:outcome_id", action: :link, as: "#{context}_outcome_link"
-        delete "#{prefix}/outcome_groups/:id/outcomes/:outcome_id", action: :unlink
-        get "#{prefix}/outcome_groups/:id/subgroups", action: :subgroups, as: "#{context}_outcome_group_subgroups"
-        post "#{prefix}/outcome_groups/:id/subgroups", action: :create
-        post "#{prefix}/outcome_groups/:id/import", action: :import, as: "#{context}_outcome_group_import"
-      end
-    end
-
-    scope(controller: :outcomes_api) do
-      get "outcomes/:id", action: :show, as: "outcome"
-      put "outcomes/:id", action: :update
-      delete "outcomes/:id", action: :destroy
-      get "courses/:course_id/outcome_alignments", action: :outcome_alignments
-    end
-
-    scope(controller: :outcome_results) do
-      get "courses/:course_id/outcome_rollups", action: :rollups, as: "course_outcome_rollups"
-      get "courses/:course_id/outcome_results", action: :index, as: "course_outcome_results"
-      get "courses/:course_id/outcome_mastery_distribution", action: :mastery_distribution
-      get "courses/:course_id/outcomes/:outcome_id/contributing_scores", action: :contributing_scores, as: "course_outcome_contributing_scores"
-      post "enqueue_outcome_rollup_calculation", action: :enqueue_outcome_rollup_calculation
     end
 
     scope(controller: :group_categories) do
@@ -2945,16 +2836,6 @@ CanvasRails::Application.routes.draw do
       delete "courses/:course_id/blackout_dates/:id", action: :destroy
       delete "accounts/:account_id/blackout_dates/:id", action: :destroy
       put "courses/:course_id/blackout_dates", action: :bulk_update
-    end
-
-    scope(controller: :eportfolios_api) do
-      get "users/:user_id/eportfolios", action: :index, as: :eportfolios
-      get "eportfolios/:id", action: :show
-      delete "eportfolios/:id", action: :delete
-      get "eportfolios/:eportfolio_id/pages", action: :pages, as: :eportfolio_pages
-      put "eportfolios/:eportfolio_id/moderate", action: :moderate
-      put "users/:user_id/eportfolios", action: :moderate_all
-      put "eportfolios/:eportfolio_id/restore", action: :restore
     end
 
     scope(controller: "course_pacing/section_paces_api") do

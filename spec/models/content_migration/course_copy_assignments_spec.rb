@@ -83,36 +83,18 @@ describe ContentMigration do
       end
     end
 
-    it "copies an account rubric into the contest without linking its outcomes" do
-      account = @copy_from.account
-      lo = create_outcome(account)
-
-      rub = Rubric.new(context: account)
-      rub.data = [
-        {
-          points: 3,
-          description: "Outcome row",
-          id: 1,
-          ratings: [{ points: 3, description: "Rockin'", criterion_id: 1, id: 2 }],
-          learning_outcome_id: lo.id
-        }
-      ]
-      rub.save!
-
-      from_assign = @copy_from.assignments.create!(title: "some assignment")
-      rub.associate_with(from_assign, @copy_from, purpose: "grading")
-
+    it "copies an account rubric into the contest with its rating scale" do
+      create_rubric_asmnt(@copy_from.account)
       run_course_copy
 
-      to_assign = @copy_to.assignments.first
-      expect(to_assign.rubric.context).to eq @copy_to
-      expect(to_assign.rubric.data.first[:description]).to eq "Outcome row"
-      expect(to_assign.learning_outcome_alignments).to be_empty
+      rubric = @copy_to.assignments.find_by!(migration_id: mig_id(@assignment)).rubric
+      expect(rubric.context).to eq @copy_to
+      expect(rubric.data.first[:description]).to eq @rubric.data.first[:description]
+      expect(rubric.data.first[:ratings].pluck(:points)).to eq [5.5, 0]
     end
 
     it "does not overwrite assignment points possible on import" do
-      @course = @copy_from
-      outcome_with_rubric
+      rubric_model(context: @copy_from)
       from_assign = @copy_from.assignments.create! title: "some assignment"
       @rubric.associate_with(from_assign, @copy_from, purpose: "grading", use_for_grading: true)
       from_assign.update_attribute(:points_possible, 1)
@@ -127,15 +109,13 @@ describe ContentMigration do
       expect(to_assign.reload.points_possible).to eq 1
     end
 
-    it "keeps the rating scale but not outcome links in selective copies" do
-      @course = @copy_from
-      outcome_with_rubric
+    it "keeps the rating scale in selective copies" do
+      rubric_model(context: @copy_from)
       from_assign = @copy_from.assignments.create! title: "some assignment"
       @rubric.associate_with(from_assign, @copy_from, purpose: "grading")
       @cm.copy_options = { assignments: { mig_id(from_assign) => true } }
       run_course_copy
       rubric = @copy_to.assignments.find_by!(migration_id: mig_id(from_assign)).rubric
-      expect(rubric.learning_outcome_alignments).to be_empty
       expect(rubric.data.first[:ratings].pluck(:points)).to eq @rubric.data.first[:ratings].pluck(:points)
     end
 
@@ -568,18 +548,14 @@ describe ContentMigration do
 
       mod1_copy = @copy_to.context_modules.where(migration_id: mig_id(mod1)).first
       expect(mod1_copy).not_to be_nil
-      if Qti.qti_enabled?
-        expect(mod1_copy.content_tags.count).to eq 8
-      else
-        expect(mod1_copy.content_tags.count).to eq 7
-      end
+      expect(mod1_copy.content_tags.count).to eq 8
 
       expect(@copy_to.assignments.where(migration_id: mig_id(asmnt1)).first).not_to be_nil
       expect(@copy_to.wiki_pages.where(migration_id: mig_id(page)).first).not_to be_nil
       expect(@copy_to.attachments.where(migration_id: mig_id(att)).first).not_to be_nil
       expect(@copy_to.context_external_tools.where(migration_id: mig_id(tool)).first).not_to be_nil
       expect(@copy_to.discussion_topics.where(migration_id: mig_id(topic)).first).not_to be_nil
-      expect(@copy_to.quizzes.where(migration_id: mig_id(quiz)).first).not_to be_nil if Qti.qti_enabled?
+      expect(@copy_to.quizzes.where(migration_id: mig_id(quiz)).first).not_to be_nil
 
       expect(@copy_to.context_modules.where(migration_id: mig_id(mod2)).first).to be_nil
       expect(@copy_to.assignments.where(migration_id: mig_id(asmnt2)).first).to be_nil
@@ -658,8 +634,8 @@ describe ContentMigration do
 
         run_course_copy
 
-        expect(@copy_to.assignments.count).to eq(Qti.qti_enabled? ? 3 : 2)
-        expect(@copy_to.quizzes.count).to eq 1 if Qti.qti_enabled?
+        expect(@copy_to.assignments.count).to eq(3)
+        expect(@copy_to.quizzes.count).to eq 1
         expect(@copy_to.discussion_topics.count).to eq 1
         expect(@cm.content_export.error_messages).to eq []
       end
@@ -670,8 +646,8 @@ describe ContentMigration do
 
         run_course_copy
 
-        expect(@copy_to.assignments.count).to eq(Qti.qti_enabled? ? 3 : 2)
-        expect(@copy_to.quizzes.count).to eq 1 if Qti.qti_enabled?
+        expect(@copy_to.assignments.count).to eq(3)
+        expect(@copy_to.quizzes.count).to eq 1
         expect(@copy_to.discussion_topics.count).to eq 1
         expect(@cm.content_export.error_messages).to eq []
       end

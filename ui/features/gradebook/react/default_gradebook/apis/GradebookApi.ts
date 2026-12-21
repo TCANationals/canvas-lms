@@ -56,6 +56,7 @@ function updateSubmission(
   submission,
   enterGradesAs?: string,
   subAssignmentTag?: string,
+  gradingRevision?: string,
 ) {
   const url = `/api/v1/courses/${courseId}/assignments/${assignmentId}/submissions/${userId}`
   return axios.put(url, {
@@ -63,6 +64,7 @@ function updateSubmission(
     include: ['visibility', 'sub_assignment_submissions'],
     prefer_points_over_scheme: enterGradesAs === 'points',
     originator: 'gradebook',
+    grading_revision: gradingRevision,
     ...(subAssignmentTag ? {sub_assignment_tag: subAssignmentTag} : {}),
   })
 }

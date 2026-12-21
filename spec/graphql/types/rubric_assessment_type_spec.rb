@@ -51,6 +51,12 @@ describe Types::RubricAssessmentType do
     ).to eq [rubric_assessment.id.to_s]
   end
 
+  it "returns posted rubric ratings to students without the grading user" do
+    submission.update!(posted_at: Time.zone.now)
+    expect(submission_type.resolve("rubricAssessmentsConnection { nodes { _id } }", current_user: student)).to eq [rubric_assessment.id.to_s]
+    expect(submission_type.resolve("rubricAssessmentsConnection { nodes { assessor { _id } } }", current_user: student)).to eq [nil]
+  end
+
   it "requires permission to see the assessor" do
     assignment.update(anonymous_peer_reviews: true)
     rubric_assessment.update(assessment_type: "no_reason")

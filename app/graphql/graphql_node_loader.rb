@@ -251,43 +251,11 @@ module GraphQLNodeLoader
           enrollment_term
         end
       end
-    when "OutcomeCalculationMethod"
-      Loaders::IDLoader.for(OutcomeCalculationMethod).load(id).then do |record|
-        next if !record || record.deleted? || !record.context.grants_right?(ctx[:current_user], :read)
-
-        record
-      end
-    when "OutcomeProficiency"
-      Loaders::IDLoader.for(OutcomeProficiency).load(id).then do |record|
-        next if !record || record.deleted? || !record.context.grants_right?(ctx[:current_user], :read)
-
-        record
-      end
-    when "LearningOutcomeGroup"
-      Loaders::IDLoader.for(LearningOutcomeGroup).load(id).then do |record|
-        if record&.context
-          next unless record.context.grants_right?(ctx[:current_user], :read_outcomes)
-        else
-          next unless Account.site_admin.grants_right?(ctx[:current_user], :read_global_outcomes)
-        end
-
-        record
-      end
     when "Conversation"
       Loaders::IDLoader.for(Conversation).load(id).then do |conversation|
         next nil unless conversation&.conversation_participants&.where(user: ctx[:current_user])&.first
 
         conversation
-      end
-    when "LearningOutcome"
-      Loaders::IDLoader.for(LearningOutcome).load(id).then do |record|
-        if record&.context
-          next unless record.context.grants_right?(ctx[:current_user], :read_outcomes)
-        else
-          next unless Account.site_admin.grants_right?(ctx[:current_user], :read_global_outcomes)
-        end
-
-        record
       end
     when "Folder"
       Loaders::IDLoader.for(Folder).load(id).then do |folder|
@@ -298,12 +266,6 @@ module GraphQLNodeLoader
     when "CommentBankItem"
       Loaders::IDLoader.for(CommentBankItem).load(id).then do |record|
         next if !record || record.deleted? || !record.grants_right?(ctx[:current_user], :read)
-
-        record
-      end
-    when "OutcomeFriendlyDescriptionType"
-      Loaders::IDLoader.for(OutcomeFriendlyDescription).load(id).then do |record|
-        next if !record || record.deleted? || !record.context.grants_right?(ctx[:current_user], :read)
 
         record
       end

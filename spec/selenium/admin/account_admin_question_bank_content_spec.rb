@@ -26,7 +26,6 @@ describe "account admin question bank" do
     admin_logged_in
     @question_bank = create_question_bank
     @question = create_question
-    @outcome = create_outcome
     get "/accounts/#{Account.default.id}/question_banks/#{@question_bank.id}"
   end
 
@@ -45,24 +44,6 @@ describe "account admin question bank" do
     question = AssessmentQuestion.create(question_data: data)
     bank.assessment_questions << question
     question
-  end
-
-  def create_outcome(short_description = "good student")
-    outcome = Account.default.learning_outcomes.create!(
-      short_description:,
-      rubric_criterion: {
-        description: "test description",
-        points_possible: 10,
-        mastery_points: 9,
-        ratings: [
-          { description: "Exceeds Expectations", points: 5 },
-          { description: "Meets Expectations", points: 3 },
-          { description: "Does Not Meet Expectations", points: 0 }
-        ]
-      }
-    )
-    Account.default.root_outcome_group.add_outcome(outcome)
-    outcome
   end
 
   def verify_added_question(name, question_text, chosen_question_type)
@@ -232,57 +213,6 @@ describe "account admin question bank" do
       submit_dialog("#move_question_dialog", ".submit_button")
       wait_for_ajaximations
       move_questions_validation(bank_name, questions)
-    end
-  end
-
-  context "outcome alignment" do
-    def add_outcome_to_bank(outcome, mastery_percent = 60)
-      f(".add_outcome_link").click
-      wait_for_ajaximations
-      f(".outcome-link").click
-      wait_for_ajaximations
-      replace_content(f("#outcome_mastery_at"), mastery_percent)
-      fj(".btn-primary:visible").click
-      wait_for_ajax_requests
-      expect(fj("[data-id=#{outcome.id}]:visible")).to include_text outcome.short_description
-    end
-
-    it "deletes an aligned outcome" do
-      add_outcome_to_bank(@outcome)
-      fj("[data-id='#{@outcome.id}']:visible .delete_outcome_link").click
-      driver.switch_to.alert.accept
-      expect(f("#content")).not_to contain_jqcss("[data-id='#{@outcome.id}']:visible .delete_outcome_link")
-    end
-
-    it "validates mastery at range in question bank" do
-      # Create a test outcome first
-      outcome = Account.default.root_outcome_group.child_outcome_links.first.content
-
-      # Test with value below range (0)
-      f(".add_outcome_link").click
-      wait_for_ajaximations
-      f(".outcome-link").click
-      wait_for_ajaximations
-      replace_content(f("#outcome_mastery_at"), 0)
-      fj(".btn-primary:visible").click
-      wait_for_ajaximations
-      error_box = f("#outcome_mastery_at_container [class$=formFieldMessages] > span:last-child")
-      expect(error_box).to be_present
-      expect(error_box).to include_text("Must be between 1 and 100")
-      # Clear the error and test with value above range (101)
-      replace_content(f("#outcome_mastery_at"), 101)
-      fj(".btn-primary:visible").click
-      wait_for_ajaximations
-      error_box = f("#outcome_mastery_at_container [class$=formFieldMessages] > span:last-child")
-      expect(error_box).to be_present
-      expect(error_box).to include_text("Must be between 1 and 100")
-      # Test with valid boundary values
-      replace_content(f("#outcome_mastery_at"), 100)
-      fj(".btn-primary:visible").click
-      wait_for_ajaximations
-
-      # Verify the outcome was successfully added with 100% mastery
-      expect(fj("[data-id=#{outcome.id}]")).to include_text("mastery at 100%")
     end
   end
 end

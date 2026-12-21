@@ -90,9 +90,7 @@ export const RubricPanel = forwardRef<RubricPanelHandle, RubricPanelProps>(
           longDescription: criterion.longDescription ?? '',
           points: criterion.points,
           criterionUseRange: criterion.criterionUseRange ?? false,
-          learningOutcomeId: criterion.learningOutcomeId ?? undefined,
           ignoreForScoring: criterion.ignoreForScoring ?? false,
-          masteryPoints: criterion.masteryPoints ?? undefined,
           ratings: criterion.ratings.map((rating: RubricRating) => ({
             id: rating._id,
             description: rating.description,

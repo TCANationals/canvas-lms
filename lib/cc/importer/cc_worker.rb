@@ -41,10 +41,16 @@ class CC::Importer::CCWorker < Canvas::Migration::Worker::Base
       end
 
       converter_class = settings[:converter_class]
-      unless converter_class
-        if settings[:no_archive_file]
-          raise ArgumentError, "converter_class required for content migration with no file"
+      if settings[:attachment_id] && !cm.for_course_copy?
+        if cm.attachment && cm.attachment.size.to_i > CC::CartridgeIntegrity::MAX_ARCHIVE
+          raise Canvas::Migration::Error, I18n.t("Cartridge archive is too large.")
         end
+
+        archive = CC::CartridgeArchive.new(settings)
+        settings[:archive] = archive.prepare!
+        converter_class = archive.get_converter
+      elsif !converter_class
+        raise ArgumentError, "converter_class required for content migration with no file" if settings[:no_archive_file]
 
         settings[:archive] = Canvas::Migration::Archive.new(settings)
         converter_class = settings[:archive].get_converter
@@ -52,6 +58,14 @@ class CC::Importer::CCWorker < Canvas::Migration::Worker::Base
       converter = converter_class.new(settings)
 
       course = converter.export
+      if archive
+        %i[assessments assessment_questions].each do |key|
+          data = course[key]
+          if data && (data[:qti_error] || data[key]&.any? { |item| item[:qti_error] })
+            raise Canvas::Migration::Error, I18n.t("Unable to convert a cartridge quiz or question.")
+          end
+        end
+      end
       export_folder_path = course[:export_folder_path]
       overview_file_path = course[:overview_file_path]
 
@@ -86,6 +100,8 @@ class CC::Importer::CCWorker < Canvas::Migration::Worker::Base
       cm.fail_with_error!(e, error_message: e.message, issue_level: :warning)
     rescue => e
       cm&.fail_with_error!(e)
+    ensure
+      archive&.close
     end
   end
 

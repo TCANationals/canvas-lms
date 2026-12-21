@@ -50,7 +50,6 @@ class UnzipAttachment
     @context_files_folder = opts[:root_directory] || Folder.root_folders(@context).first
     @valid_paths = opts[:valid_paths]
     @logger ||= opts[:logger]
-    @rename_files = !!opts[:rename_files]
     @migration_id_map = opts[:migration_id_map] || {}
 
     raise ArgumentError, "Must provide a context." unless context&.is_a_context?
@@ -170,7 +169,6 @@ class UnzipAttachment
                          display_name: display_name(entry.name),
                          folder:,
                          explicit_filename: File.split(entry.name).last,
-                         allow_rename: @rename_files,
                          md5:,
                          migration_id:)
   rescue
@@ -179,7 +177,6 @@ class UnzipAttachment
                          display_name: display_name(entry.name),
                          folder:,
                          explicit_filename: File.split(entry.name).last,
-                         allow_rename: @rename_files,
                          md5:,
                          migration_id:)
   end

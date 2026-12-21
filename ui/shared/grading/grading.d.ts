@@ -88,6 +88,7 @@ export type SubmissionData = {
 
 // TODO: remove the need for this
 export type CamelizedSubmission = {
+  gradingRevision?: string
   anonymousId: string
   assignmentId: string
   assignmentVisible?: boolean
@@ -392,7 +393,6 @@ export type RubricAssessment = {
     id: string
     points: number
     criterion_id: string
-    learning_outcome_id: string
     comments: string
     comments_enabled: boolean
     description: string

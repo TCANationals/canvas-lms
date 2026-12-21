@@ -59,7 +59,9 @@ module Api::V1::RubricAssessment
 
   def full_rubric_assessment_json_for_submissions(rubric_assessment, user, session)
     hash = rubric_assessment_json(rubric_assessment, user, session, { style: "full" })
-    assessor = User.find(rubric_assessment.assessor_id)
+    return hash unless hash.key?("assessor_id")
+
+    assessor = rubric_assessment.assessor
     hash["assessor_name"] = assessor.name
     hash["assessor_avatar_url"] = assessor.avatar_image_url
     hash

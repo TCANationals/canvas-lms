@@ -17,15 +17,13 @@
  */
 import React from 'react'
 import PropTypes from 'prop-types'
-import {get, isNil, find} from 'es-toolkit/compat'
-import {ScreenReaderContent} from '@instructure/ui-a11y-content'
+import {get, find} from 'es-toolkit/compat'
 import {Dialog} from '@instructure/ui-dialog'
 import {CloseButton} from '@instructure/ui-buttons'
 import {Link} from '@instructure/ui-link'
 import {Text} from '@instructure/ui-text'
 import {Heading} from '@instructure/ui-heading'
 import {Table} from '@instructure/ui-table'
-import {IconOutcomesLine} from '@instructure/ui-icons'
 import {Modal} from '@instructure/ui-modal'
 import {useScope as createI18nScope} from '@canvas/i18n'
 
@@ -37,16 +35,6 @@ import Points from './Points'
 import Ratings from './Ratings'
 
 const I18n = createI18nScope('edit_rubricCriterion')
-
-const OutcomeIcon = () => (
-  <span>
-    <IconOutcomesLine />
-    &nbsp;
-    <ScreenReaderContent>
-      {I18n.t('This criterion is linked to a Learning Outcome')}
-    </ScreenReaderContent>
-  </span>
-)
 
 const LongDescription = ({showLongDescription}) => (
   <Link onClick={() => showLongDescription()} display="block" textAlign="start">
@@ -93,16 +81,6 @@ LongDescriptionDialog.defaultProps = {
   open: false,
 }
 
-const Threshold = ({threshold}) => (
-  <Text size="x-small" weight="normal">
-    {I18n.t('threshold: %{pts}', {
-      pts: I18n.toNumber(threshold, {precision: 2, strip_insignificant_zeros: true}),
-    })}
-  </Text>
-)
-Threshold.defaultProps = {threshold: null}
-Threshold.propTypes = {threshold: PropTypes.number}
-
 export default class Criterion extends React.Component {
   static displayName = 'Row'
 
@@ -118,11 +96,9 @@ export default class Criterion extends React.Component {
 
   render() {
     const {
-      allowExtraCredit,
       allowSavedComments,
       assessment,
       criterion,
-      customRatings,
       freeForm,
       onAssessmentChange,
       savedComments,
@@ -131,7 +107,6 @@ export default class Criterion extends React.Component {
       hasPointsColumn,
     } = this.props
     const {dialogOpen} = this.state
-    const isOutcome = criterion.learning_outcome_id !== undefined
     const useRange = criterion.criterion_use_range
     const ignoreForScoring = criterion.ignore_for_scoring
     const assessing = onAssessmentChange !== null && assessment !== null
@@ -169,7 +144,6 @@ export default class Criterion extends React.Component {
         <Points
           key="points"
           data-testid="points"
-          allowExtraCredit={!isOutcome || allowExtraCredit}
           assessing={assessing}
           assessment={assessment}
           onPointChange={onPointChange}
@@ -211,14 +185,12 @@ export default class Criterion extends React.Component {
     ) : (
       <Ratings
         assessing={assessing}
-        customRatings={customRatings}
         footer={isSummary ? summaryFooter() : ratingsFooter()}
         tiers={criterion.ratings}
         onPointChange={onPointChange}
         points={get(assessment, 'points.value')}
         selectedRatingId={get(assessment, 'id')}
         pointsPossible={pointsPossible}
-        defaultMasteryThreshold={isOutcome ? criterion.mastery_points : criterion.points}
         isSummary={isSummary}
         useRange={useRange}
         hidePoints={hidePoints}
@@ -233,13 +205,11 @@ export default class Criterion extends React.Component {
     const commentButton = assessment !== null ? <CommentButton onClick={editComments} /> : null
 
     const longDescription = criterion.long_description
-    const threshold = criterion.mastery_points
 
     return (
       <Table.Row data-testid="rubric-criterion">
         <Table.RowHeader>
           <div className="description react-rubric-cell">
-            {isOutcome ? <OutcomeIcon /> : ''}
             <Text size="small" weight="normal">
               {criterion.description}
             </Text>
@@ -254,7 +224,6 @@ export default class Criterion extends React.Component {
               open={dialogOpen}
             />
           </div>
-          {!(hidePoints || isNil(threshold)) ? <Threshold threshold={threshold} /> : null}
         </Table.RowHeader>
         <Table.Cell>{ratings}</Table.Cell>
         {!ENV.restrict_quantitative_data && hasPointsColumn && (
@@ -268,10 +237,8 @@ export default class Criterion extends React.Component {
   }
 }
 Criterion.propTypes = {
-  allowExtraCredit: PropTypes.bool,
   allowSavedComments: PropTypes.bool,
   assessment: PropTypes.shape(assessmentShape),
-  customRatings: PropTypes.arrayOf(PropTypes.object),
   criterion: PropTypes.shape(criterionShape).isRequired,
   freeForm: PropTypes.bool.isRequired,
   onAssessmentChange: PropTypes.func,
@@ -282,10 +249,8 @@ Criterion.propTypes = {
 }
 
 Criterion.defaultProps = {
-  allowExtraCredit: false,
   allowSavedComments: true,
   assessment: null,
-  customRatings: [],
   onAssessmentChange: null,
   savedComments: [],
   isSummary: false,

@@ -135,36 +135,6 @@ describe('SourceLink', () => {
     })
   })
 
-  describe('for Moodle', () => {
-    it('renders the correct link', () => {
-      const component = renderComponent({migration_type: 'moodle_converter', attachment})
-      expect(component.getByRole('link', {name: 'file.zip'})).toHaveAttribute(
-        'href',
-        'https://localhost/files/1/download',
-      )
-    })
-
-    it('renders the text when attachment is not available', () => {
-      const component = renderComponent({migration_type: 'moodle_converter'})
-      expect(component.getByText('File not available')).toBeInTheDocument()
-    })
-  })
-
-  describe('for QTI .zip file', () => {
-    it('renders the correct link', () => {
-      const component = renderComponent({migration_type: 'qti_converter', attachment})
-      expect(component.getByRole('link', {name: 'file.zip'})).toHaveAttribute(
-        'href',
-        'https://localhost/files/1/download',
-      )
-    })
-
-    it('renders the text when attachment is not available', () => {
-      const component = renderComponent({migration_type: 'qti_converter'})
-      expect(component.getByText('File not available')).toBeInTheDocument()
-    })
-  })
-
   describe('ellipsis prop', () => {
     it('renders with ellipsis style when ellipsis prop is true', () => {
       const component = renderComponent({}, true)

@@ -56,6 +56,7 @@ npm-debug.log
 /tmp/*
 !/tmp/.keep
 /vendor/*
+!/vendor/contesthub/
 !/vendor/qti_migration_tool/
 /vendor/qti_migration_tool/**/__pycache__/
 yarn-error.log
@@ -71,9 +72,7 @@ tsconfig.tsbuildinfo
 /gems/*/node_modules
 /gems/plugins/*
 !/gems/plugins/account_reports/
-!/gems/plugins/moodle_importer/
 !/gems/plugins/qti_exporter/
-!/gems/plugins/respondus_soap_endpoint/
 !/gems/plugins/simply_versioned/
 
 # user docker compose overrides

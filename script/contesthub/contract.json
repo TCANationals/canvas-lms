@@ -1,0 +1,28 @@
+{
+  "canvas_baseline": "1c9f0bb8013ed69c4f2efe11fd483025469b7e6c",
+  "contest_ops_baseline": "b1969aa312ddb7b370242bee00906ea44a27461f",
+  "platforms": ["linux/amd64", "linux/arm64"],
+  "archive": {"read": "imscc", "write": "imscc", "copy": "course_copy_importer", "years": [2023, 2024, 2025, 2026, 2027]},
+  "provisioning": {
+    "GET": ["/courses/sis_course_id:contest-1", "/progress/1", "/courses/1", "/accounts/1", "/accounts/1/courses", "/users/sis_login_id:contest-1/profile", "/courses/1/enrollments"],
+    "POST": ["/accounts/1/courses", "/courses/1/content_migrations", "/accounts/1/users", "/courses/1/enrollments"],
+    "PUT": ["/courses/1"],
+    "DELETE": ["/courses/1", "/courses/1/enrollments/2"]
+  },
+  "retired": {
+    "eportfolios": {
+      "paths": ["/eportfolios", "/eportfolio_entries", "/eportfolio_categories"],
+      "tables": ["eportfolios", "eportfolio_entries", "eportfolio_categories"],
+      "sources": ["app/controllers/eportfolios_controller.rb", "app/models/eportfolio.rb", "ui/features/eportfolios"]
+    },
+    "learning_outcomes": {
+      "paths": ["/outcomes", "/outcome_groups", "/outcome_imports", "/outcomes_import", "/outcome_results", "/outcome_rollups", "/outcome_proficiency", "/outcome_alignments", "/live_assessments", "/learning_mastery_gradebook_settings", "/lmgb_user_details"],
+      "tables": ["learning_outcomes", "learning_outcome_groups", "learning_outcome_results", "learning_outcome_question_results", "outcome_proficiencies", "outcome_proficiency_ratings", "outcome_rollups", "outcome_calculation_methods", "outcome_friendly_descriptions", "outcome_imports", "outcome_import_errors", "user_lmgb_outcome_orderings", "live_assessments_assessments", "live_assessments_results", "live_assessments_submissions"],
+      "sources": ["app/models/learning_outcome.rb", "app/controllers/outcomes_controller.rb", "app/services/outcomes", "ui/shared/outcomes", "ui/features/learning_mastery", "ui/features/learning_mastery_v2", "ui/features/outcome_management", "gems/plugins/academic_benchmark"]
+    },
+    "third_party_import": {
+      "sources": ["gems/plugins/moodle_importer", "gems/plugins/respondus_soap_endpoint"],
+      "plugins": ["moodle_converter", "moodle_importer", "moodle2_importer", "academic_benchmark_importer"]
+    }
+  }
+}

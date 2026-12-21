@@ -896,6 +896,22 @@ describe SubmissionsController do
       expect(body["published_score"]).to eq 10
     end
 
+    it "filters raw feedback for students and preserves attribution for staff" do
+      @submission.update!(grader: @teacher)
+      @submission.add_comment(author: @teacher, comment: "Review this.")
+      user_session(@student)
+      params = { course_id: @context.id, assignment_id: @assignment.id, id: @student.id }
+      get :show, params:, format: :json
+      expect(body).not_to have_key("grader_id")
+      feedback = body.fetch("submission_comments").last.fetch("submission_comment")
+      expect(feedback).to include("comment" => "Review this.", "author_name" => "Anonymous User")
+      expect(feedback.keys).not_to include("author_id", "avatar_path")
+      user_session(@teacher)
+      get :show, params:, format: :json
+      expect(response.parsed_body.dig("submission", "grader_id")).to eq @teacher.id
+      expect(response.parsed_body.dig("submission", "submission_comments", -1, "submission_comment", "author_id")).to eq @teacher.id
+    end
+
     it "renders json with scores for students" do
       user_session(@student)
       request.accept = Mime[:json].to_s
@@ -1194,7 +1210,7 @@ describe SubmissionsController do
     it "shows rubric assessments to peer reviewers" do
       @course.account.enable_service(:avatars)
       @assessor = @student
-      outcome_with_rubric
+      mixed_rubric_model
       @association = @rubric.associate_with @assignment, @context, purpose: "grading"
       @assignment.peer_reviews = true
       @assignment.save!
@@ -1474,6 +1490,12 @@ describe SubmissionsController do
         course_id: @course.id,
         submission_id: @submission.id
       }
+    end
+
+    it "does not disclose the audit trail to the student who owns the submission" do
+      user_session(first_student)
+      get :audit_events, params:, format: :json
+      expect(response).to have_http_status(:forbidden)
     end
 
     it "renders forbidden if user does not have view_audit_trail permission" do

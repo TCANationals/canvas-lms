@@ -126,6 +126,7 @@ import {useScope as createI18nScope} from '@canvas/i18n'
 import CourseGradeCalculator from '@canvas/grading/CourseGradeCalculator'
 import * as EffectiveDueDates from '@canvas/grading/EffectiveDueDates'
 import GradeFormatHelper from '@canvas/grading/GradeFormatHelper'
+import {isGradingConflict, showGradingConflict} from '@canvas/grading/GradingConflict'
 import MessageStudentsWhoHelper from '@canvas/grading/messageStudentsWhoHelper'
 import AssignmentOverrideHelper from '@canvas/due-dates/AssignmentOverrideHelper'
 import UserSettings from '@canvas/user-settings'
@@ -3805,7 +3806,7 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
         id: student.id,
         name: htmlDecode(student.name),
         avatarUrl: htmlDecode(student.avatar_url),
-        gradesUrl: `${student.enrollments[0].grades.html_url}#tab-assignments`,
+        gradesUrl: student.enrollments[0].grades.html_url,
         isConcluded: Boolean(student.isConcluded),
       },
       submission: camelizeProperties(submission),
@@ -4807,6 +4808,7 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
       subAssignmentTag?: string
     },
     enterGradesAs?: string,
+    gradingRevision?: string,
   ) {
     const {userId, assignmentId} = submission
     const student = this.student(userId)
@@ -4821,6 +4823,7 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
       submission,
       enterGradesAs,
       gradeInfo.subAssignmentTag,
+      gradingRevision ?? '0',
     )
       .then(response => {
         this.removePendingGradeInfo(submission)
@@ -4833,7 +4836,11 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
       .catch(response => {
         this.removePendingGradeInfo(submission)
         this.updateRowCellsForStudentIds([userId])
-        $.flashError(I18n.t('There was a problem updating the submission.'))
+        if (isGradingConflict(response.response?.status, response.response?.data)) {
+          showGradingConflict(gradeInfo.excused ? 'EX' : String(submission.posted_grade ?? ''))
+        } else {
+          $.flashError(I18n.t('There was a problem updating the submission.'))
+        }
         if (this.getSubmissionTrayState().open) {
           this.renderSubmissionTray(student)
         }
@@ -4926,6 +4933,7 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
           submissionData,
           gradeInfo,
           gradeChangeOptions.enterGradesAs,
+          submission.gradingRevision,
         ).then(response => {
           const assignment = this.getAssignment(submission.assignmentId)
           const outlierScoreHelper = new OutlierScoreHelper(
@@ -4980,7 +4988,7 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
       valid: true,
       subAssignmentTag: submissionData?.subAssignmentTag,
     }
-    return this.apiUpdateSubmission(submissionData, gradeInfo)
+    return this.apiUpdateSubmission(submissionData, gradeInfo, undefined, submission.grading_revision)
   }
 
   renderAnonymousSpeedGraderAlert = (props: {

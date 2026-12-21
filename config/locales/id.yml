@@ -1058,10 +1058,6 @@ id:
         bryan_engagement: 
           enrollment_term_ids: 
             field: "Id Durasi Akademis Pendaftaran"
-    eportfolio_moderation: 
-      eportfolio_moderation_crumb: "Moderasi ePortofolio"
-      page_title: "Moderasi ePortofolio"
-      title: "Moderasi ePortofolio"
     excelsior_activity_report_csv_parameters: 
       account_reports: 
         excelsior: 
@@ -1431,7 +1427,6 @@ id:
         enable_alerts: "Peringatan (beta)"
         enable_content_a11y_checker: "Pemeriksa Aksesibilitas Konten"
         enable_course_catalog: "Tampilkan daftar kursus yang dapat dicari pada akun root ini dengan tanda “Sertakan kursus ini di indeks kursus publik\" diaktifkan."
-        enable_eportfolios: ePortofolio
         enable_fullstory: "Izinkan pelacakan dengan FullStory"
         enable_inbox_auto_response: "Aktifkan Respons Otomatis Kotak Masuk"
         enable_inbox_signature_block: "Aktifkan Blok Tanda Tangan Kotak Masuk"
@@ -2148,7 +2143,6 @@ id:
   add_recipient_ff135ed7: "Tambah Penerima"
   add_recipient_s_by_42f57d3a: "Tambah penerima dengan"
   add_remove_in_courses_d65aaee3: "tambah/hapus di dalam kursus"
-  add_remove_or_rearrange_sections_for_this_portfoli_4628320a: "Tambah, hapus, atau atur ulang bagian untuk portofolio ini"
   add_requirement_357585bc: "Tambah Persyaratan"
   add_role_3dc4d273: "Tambah Peran"
   add_rubric_3636d9a6: "Tambah Rubrik"
@@ -2291,8 +2285,6 @@ id:
   administration_nickname_f45ea9a3: "Nama Panggilan Administrasi:"
   administrative_links_816228e2: "Tautan Administratif"
   administrator_f325c186: Administrator
-  administrators_and_author_only_flagged_as_possible_42345cba: "Khusus administrator dan penulis (diindikasikan sebagai kemungkinan spam)"
-  administrators_and_author_only_marked_as_spam_184becce: "Khusus administrator dan penulis (ditandai sebagai spam)"
   admins_3e1dce15: Admin
   admins_add_remove_26811ce5: "Admin - tambah/hapus"
   advanced_36b35b8: "Tingkat Lanjut"
@@ -3048,7 +3040,6 @@ id:
   allows_user_to_view_the_course_statistics_button_i_f44b2c7a: "Mengizinkan pengguna melihat tombol Statistik Kursus di Pengaturan Kursus."
   allows_user_to_view_the_delete_this_course_button_92a4c832: "Mengizinkan pengguna melihat tombol Hapus Kursus Ini."
   allows_user_to_view_the_discussions_link_in_course_80ab2fca: "Mengizinkan pengguna melihat tautan Diskusi di Navigasi Kursus."
-  allows_user_to_view_the_eportfolio_moderation_page_5a6be051: "Mengizinkan pengguna melihat halaman Moderasi ePortofolio dan mengelola konten spam ePortofolio."
   allows_user_to_view_the_faculty_journal_link_in_gl_e3fd6889: "Mengizinkan pengguna melihat tautan Jurnal Pengajar di Navigasi Global."
   allows_user_to_view_the_group_home_pages_of_all_st_b463b0f9: "Mengizinkan pengguna melihat halaman awal grup dari semua grup siswa."
   allows_user_to_view_the_new_announcement_button_in_4f1a0a2b: "Mengizinkan pengguna melihat tombol Pengumuman Baru di Halaman Awal."
@@ -6559,7 +6550,6 @@ id:
   collapse_threads_ef7ca000: "Tutup Utas"
   collapse_tutorial_tray_66ee7dc1: "Perkecil tray tutorial"
   collapsed_510aa02a: Diperkecil
-  collecting_eportfolio_resources_this_may_take_a_wh_7a3466bf: "Mengumpulkan sumber daya ePortofolio. Ini mungkin memerlukan waktu yang lama jika Anda memiliki banyak file di ePortofolio Anda."
   colombia_57_c6c75620: "Kolombia (+57)"
   color_a363e1b0: Warna
   color_changed_2eeff43f: "Warna berubah"
@@ -6988,7 +6978,6 @@ id:
   configure_tool_app_3b1bb50b: "Konfigurasikan App %{tool}?"
   configure_toolname_app_651371be: "Konfigurasikan App %{toolName}?"
   confirm_6556b3a6: Konfirmasi
-  confirm_as_spam_2f8b7105: "Konfirmasi sebagai Spam"
   confirm_changes_fe60b7ff: "Konfirmasi Perubahan"
   confirm_communication_channel_81c48d08: "Konfirmasi Channel Komunikasi"
   confirm_contact_method_29d6fe4b: "Konfirmasi metode kontak"
@@ -9116,7 +9105,6 @@ id:
   create_allocation_rules_for_peer_reviews_821e718c: "Buat Aturan Alokasi untuk Tinjauan Sejawat"
   create_an_account_b6439234: "buat akun."
   create_an_ba36d171: "Buat suatu"
-  create_an_eportfolio_1841e34a: "Buat ePortofolio"
   create_and_edit_line_items_cacad0fa: "Buat dan Edit Item Baris"
   create_and_edit_scores_4177662c: "Buat dan Edit Skor"
   create_announcement_668ed3bd: "Buat Pengumuman"
@@ -9220,7 +9208,6 @@ id:
   creating_a_group_is_not_yet_handled_by_the_new_ass_3360471d: "Membuat grup belum ditangani oleh alur tugas baru. Pergi ke halaman tugas warisan?"
   creating_a_submission_export_will_allow_you_to_dow_b4b1a658: "Membuat Ekspor Penyerahan akan memungkinkan Anda mengunduh file zip dari semua penyerahan tugas Anda di semua kursus Anda sekarang dan sebelumnya. Ini bisa berupa file yang besar, jadi dapat membutuhkan beberapa saat. Anda bisa meninggalkan halaman itu dan kembali nanti."
   creating_conference_95b59116: "Membuat konferensi"
-  creating_eportfolio_1df183f3: "Membuat ePortofolio"
   creating_folder_fcac662b: "Membuat folder"
   creating_key_8a026e61: "Membuat Kunci"
   creating_new_course_62cd27bb: "Buat kursus baru..."
@@ -9273,7 +9260,6 @@ id:
     copy_course: "Salin Kursus"
     developer_keys: "Kunci Pengembang"
     discussions: Diskusi
-    eportfolio_welcome: "Selamat Datang di ePortofolio Anda"
     error_reports: "Laporan Kesalahan"
     files: File
     grades: Nilai
@@ -9926,7 +9912,6 @@ id:
       Menghapus file penyerahan hanya bisa dilakukan saat siswa memposting bahan yang tidak pantas atau bersifat pribadi.
       
       Tindakan ini tidak dapat diurungkan. Anda yakin mau menghapus %{file}?
-  deleting_a_user_will_destroy_all_of_their_eportfol_7f9ff34a: "Menghapus pengguna akan menghancurkan semua Portofolio-nya. Alternatifnya, ePortofolio dapat secara individu ditandai sebagai 'spam' atau 'safe' untuk memodifikasi visibilitasnya."
   deleting_allocations_4a3b4f82: "Menghapus alokasi"
   deleting_app_9b50f706: "Menghapus App"
   deleting_assignment_22d5851d: "menghapus tugas"
@@ -11540,268 +11525,6 @@ id:
   environment_68aed6d3: Lingkungan
   environment_confirmation_2f5e2438: "Konfirmasi Lingkungan"
   environment_confirmation_for_featureoption_839839c6: "Konfirmasi Lingkungan untuk %{featureOption}"
-  eportfolio: 
-    buttons: 
-      done_editing: "Pengeditan Selesai"
-      manage_sections: "Kelola Bagian"
-    confirm_delete_message: "Anda yakin mau menghapus pesan ini?"
-    confirm_delete_page: "Hapus halaman ini dan semua kontennya?"
-    confirm_delete_section: "Hapus bagian ini dan semua halamannya?"
-    default_description: "Ini adalah penyerahan %{assignment} saya untuk %{course}."
-    eportfolio_settings: "Pengaturan ePortofolio"
-    errors: 
-      compiling: "Terjadi kesalahan saat mengompilasi eportofolio Anda.  Silakan ulangi dalam beberapa saat lagi."
-      missing_file: "Silakan pilih file"
-      name_required: "Nama harus ada"
-      name_too_long: "Nama terlalu panjang"
-      section_name_invalid: "Nama bagian tidak valid"
-      section_name_too_long: "Nama bagian terlalu panjang"
-      upload_failed: "Unggahan Gagal."
-    first_category: Beranda
-    first_entry: 
-      content: "Belum ada yang dimasukkan"
-      title: "Selamat datang"
-    titles: 
-      add_submission: "Tambah Halaman untuk Penyerahan"
-      download_eportfolio: "Unduh ePortofolio"
-      section_list: "Seret untuk Mengatur, Klik untuk Mengedit"
-  eportfolio_3c009f9c: ePortofolio
-  eportfolio_categories: 
-    default_name: "Halaman Baru"
-    errors: 
-      missing_page: "Tidak dapat menemukan halaman itu"
-  eportfolio_category: 
-    default_section: "Nama Bagian"
-  eportfolio_deprecation_notice_be0d441e: "Pemberitahuan Penghentian Portofolio"
-  eportfolio_entries: 
-    errors: 
-      not_found: "Tidak Ditemukan"
-    notices: 
-      missing_page: "Tidak dapat menemukan halaman itu"
-  eportfolio_entry: 
-    atom_author: "Entri ePortofolio"
-    click_through: "Klik untuk melihat konten halaman"
-    default_content: "Konten Belum Ditambahkan"
-    default_name: "Nama Halaman"
-  eportfolio_id_c69233c1: eportfolio_id
-  eportfolio_moderation_73848a00: "Moderasi ePortofolio"
-  eportfolio_moderation_feb0ffd3: "Moderasi ePortofolio"
-  eportfolio_moderation_legacy_8aba311: "Moderasi ePortfolio (Legacy)"
-  eportfolio_name_fd4b9e13: eportfolio_name
-  eportfolio_report_140b417f: "Laporan ePortofolio"
-  eportfolio_settings_75ba1f9a: "Pengaturan ePortofolio"
-  eportfolios: 
-    _page_section: 
-      section_types: 
-        attachment: "Unggahan Gambar/File"
-        html: "Konten HTML/Tertanam"
-        rich_text: "Konten Rich Text"
-        submission: "Penyerahan Kursus"
-    crumb: ePortofolio
-    edit_link_text: "%{edit_icon} Edit Halaman Ini"
-    eportfolio: 
-      entry_count: 
-        one: "*1* halaman"
-        other: "*%{count}* halaman"
-      updated_at: "terakhir diperbarui %{updated_at}"
-    help_link_text: "%{help_icon} Bagaimana Caranya...?"
-    manage_pages_link_text: "Mengorganisasikan/Mengelola Halaman"
-    manage_sections_link_text: "Mengorganisasikan Bagian"
-    notices: 
-      created: "ePortofolio berhasil dibuat"
-      deleted: "ePortofolio berhasil dihapus"
-      updated: "ePortofolio berhasil diperbarui"
-      zipping: "Pen-zip-an file masih berlangsung..."
-    page_list: 
-      buttons: 
-        done_editing: "Pengeditan Selesai"
-      headers: 
-        page_list: "Halaman untuk bagian ini"
-      links: 
-        add_page: "Tambah Halaman Lain"
-      titles: 
-        manage_pages: "Tambah, hapus, atau atur ulang hapus untuk bagian ini"
-    page_section: 
-      links: 
-        download_attachment: "Klik di sini untuk Mengunduh *%{attachment}*"
-      rich_text: 
-        default_content: "Belum Ada yang Dimasukkan"
-      section_types: 
-        attachment: "Unggahan Gambar/File"
-        html: "Konten HTML/Tertanam"
-        rich_text: "Konten Rich Text"
-        submission: "Penyerahan Kursus"
-      titles: 
-        delete_section: "Hapus bagian ini"
-        move_section: "Seret untuk mengatur ulang bagian"
-    page_section_static: 
-      headers: 
-        submission: "Penyerahan Siswa untuk %{assignment}, membuat %{created_date}"
-      links: 
-        download_attachment: "Klik di sini untuk Mengunduh *%{attachment}*"
-        submission_url: "Lihat URL yang diserahkan untuk tugas ini"
-      not_rendered: "Sebelumnya ada penyerahan di sini, tetapi kami tidak dapat menemukannya atau tidak mendukung jenis penyerahan untuk mengekspor."
-      rich_text: 
-        default_content: "Belum Ada yang Dimasukkan"
-    show: 
-      add_submission: "Untuk membuat halaman baru untuk penyerahan ini, pilih bagian dan masukkan nama untuk halaman baru."
-      attachment_count: 
-        one: "1 Lampiran"
-        other: "%{count} Lampiran"
-      buttons: 
-        add_comment: "Tambah Komentar"
-        add_page: "Tambah Halaman"
-        delete: "Hapus ePortofolio"
-        keep_editing: "Terus Mengedit"
-        preview: Pratinjau
-        save_page: "Simpan Halaman"
-        select_submission: "Pilih Penyerahan"
-        update_eportfolio: "Perbarui ePortofolio"
-        upload_file: "Pilih/Unggah File"
-      current_pages: "Halaman Saat Ini"
-      delete_confirm: 
-        one: "Anda saat ini memiliki 1 halaman di ePortofolio ini. Anda yakin mau menghapus seluruh ePortofolio?"
-        other: "Anda saat ini memiliki %{count} halaman di ePortofolio ini. Anda yakin mau menghapus seluruh ePortofolio?"
-      headers: 
-        add_content: "Tambah Konten"
-        export_progress: "Mengumpulkan sumber daya ePortofolio. Ini dapat membutuhkan waktu beberapa saat jika Anda memiliki banyak file di ePortofolio Anda."
-        private_eportfolio: "ePortofolio Anda Privat"
-        public_eportfolio: "ePortofolio Anda Publik"
-        recent_submissions: "Penyerahan Terkini"
-        welcome: "Selamat Datang di ePortofolio Anda"
-      headings: 
-        page_comments: "Komentar Halaman"
-      labels: 
-        add_comment: "Tambah Komentar Baru"
-        allow_comments: "Izinkan Komentar di Halaman ini"
-        choose_submission: "Pilih penyerahan tugas untuk ditanam di halaman ini"
-        eportfolio_name: "Nama ePortofolio"
-        file_select: "Pilih file untuk disertakan pada halaman ini"
-        file_upload: "Atau unggah file baru"
-        html_content: "Salin dan rekat kode HTML Anda ke dalam kotak di bawah ini"
-        loading_submission: "Memuat Penyerahan"
-        make_public: "Buat Menjadi Publik"
-        page_name: "Nama Halaman"
-        section: Bagian
-        show_comments: "Buat Komentar Menjadi Publik"
-        uploading_file: Mengunggah
-      links: 
-        back: "Kembali ke Dashboard Portofolio"
-        choose_submission: "Penyerahan Kursus"
-        delete: "Hapus ePortofolio ini"
-        download_eportfolio: "Unduh konten dari ePortofolio sebagai file zip"
-        download_file: "Klik di sini untuk mengunduh %{filename}"
-        file_uload: "Unggahan Gambar/File"
-        html_content: "Konten HTML/Tertanam"
-        portfolio: "Pergi ke ePortofolio Aktual"
-        rich_content: "Konten Rich Text"
-        share: "Salin dan rekat tautan ini untuk memberi orang lain akses ke ePortofolio privat Anda:"
-        view_original: "Lihat File Asli"
-        wizard: "Panduan Memulai"
-      login_required: "Anda harus *login* untuk berkomentar di halaman ini."
-      new_section: "Bagian Baru"
-      no_comments: "Tidak Ada Komentar"
-      no_files: "Tidak Ada Unggahan File"
-      no_submissions: "Penyerahan Tidak Ditemukan"
-      private_comments: "Saat ini hanya Anda yang dapat melihat komentar di halaman ini. Anda dapat membuat komentar publik jika Anda mau dengan *mengubah pengaturan untuk halaman ini*."
-      private_eportfolio: "Itu artinya orang tidak dapat menemukannya atau bahkan melihatnya tanpa izin. Anda dapat melihatnya karena itu portofolio Anda tetapi kalau Anda ingin mengizinkan orang lain melihatnya, Anda harus menyalin dan membagikan tautan spesial berikut sehingga mereka bisa mengakses portofolio Anda:"
-      public_eportfolio: "Itu artinya siapa pun yang mengetahui alamat portofolio Anda dapat melihatnya. Anda dapat membuat portofolio Anda menjadi privat dengan *mengubah pengaturan portofolio Anda*."
-      recent_submissions: "Klik salah satu penyerahan untuk menambahkannya ke halaman baru di ePortofolio Anda."
-      titles: 
-        already_used: "Penyerahan ini sudah disertakan di dalam portofolio Anda"
-        view_submission: "Lihat Penyerahan"
-      welcome: "Jika ini adalah pertama kalinya Anda di sini, Anda mungkin ingin memunculkan panduan dan melihat cara terbaik untuk memulai. Jika tidak, Anda dapat dengan cepat menambahkan penyerahan terkini atau melompat langsung ke portofolio."
-      write_only_comments: "Komentar untuk halaman ini bersifat privat. Anda dapat berkomentar, tetapi hanya pemilik portofolio yang dapat melihatnya."
-    show_me: "tampilkan saya"
-    static_page: 
-      created_with_canvas: "Dibuat dengan Canvas"
-      links: 
-        skip_navigation: "Lewatkan Navigasi"
-      logo: logo
-    title: "Umpan %{portfolio_name}"
-    titles: 
-      feed: "Umpan Atom ePortofolio"
-    user_index: 
-      buttons: 
-        add_eportfolio: "Buat ePortofolio"
-      defaults: 
-        eportfolio_name: "Portofolio Saya"
-      headers: 
-        add_eportfolio: "Buat ePortofolio"
-        eportfolios: ePortofolio
-        my_eportfolios: "ePortofolio Saya"
-        what: "Apa itu ePortofolio?"
-      labels: 
-        eportfolio_name: "Nama ePortofolio"
-        make_public: "Buat Menjadi Publik"
-      links: 
-        create: "Buat ePortofolio"
-      page_title: "ePortofolio Saya"
-      what: 
-        details: |-
-            ePortofolio adalah tempat Anda dapat menampilkan dan mendiskusikan
-            penyerahan dan pengalaman signifikan yang terjadi selama proses pembelajaran
-            Anda. Anda dapat menggunakan ePortofolio untuk: 
-            
-            * Menampilkan makalah yang Anda banggakan atau hanya untuk dilihat oleh instruktur Anda
-            * Berbicara tentang semua pemikiran dan pekerjaan yang berlangsung di dalam penyerahan kelas Anda
-            * Mengumpulkan tinjauan umum pengalaman pendidikan Anda secara keseluruhan
-            * Berbagi pekerjaan Anda dengan teman, perusahaan di masa depan, dll.
-            
-            ePortofolio dapat menjadi publik yang dapat dilihat oleh semua orang atau privat yang hanya dapat dilihat
-            oleh mereka yang Anda izinkan untuk melihat, dan Anda dapat mengubah pengaturan itu kapan saja.
-            
-            Siap memulai?
-        details1: |-
-            ePortofolio adalah tempat Anda dapat menampilkan dan mendiskusikan
-            penyerahan dan pengalaman signifikan yang terjadi selama proses pembelajaran
-            Anda. Anda dapat menggunakan ePortofolio untuk: 
-            
-            * Menampilkan makalah yang Anda banggakan atau hanya untuk dilihat oleh instruktur Anda
-            * Berbicara tentang semua pemikiran dan pekerjaan yang berlangsung di dalam penyerahan kelas Anda
-            * Mengumpulkan tinjauan umum pengalaman pendidikan Anda secara keseluruhan
-            * Berbagi pekerjaan Anda dengan teman, perusahaan di masa depan, dll.
-            
-            ePortofolio dapat menjadi publik yang dapat dilihat oleh semua orang atau privat yang hanya dapat dilihat oleh mereka
-            yang Anda izinkan untuk melihat, dan Anda dapat mengubah pengaturan itu kapan saja.
-            
-            Siap memulai? Klik tombol.
-    wizard_box: 
-      finish: 
-        body: "Siap memulai? Anda selalu dapat kembali ke panduan ini dari halaman apa pun dengan mengeklik tautan \"%{help_link_text}\" yang Anda lihat di sana."
-      headers: 
-        finish: "Ayo Lakukan"
-        getting_started: Memulai
-        instructions: "Menggunakan ePortofolio"
-        introduction: Pengantar
-        page_content: "Daftar Halaman"
-        pages: "Halaman Bagian"
-        sections: "Bagian Portofolio"
-        settings: "Pengaturan ePortofolio"
-        submissions: "Menambah Penyerahan"
-      introduction: 
-        body: "ePortofolio adalah tempat untuk memperlihatkan pekerjaan Anda. Ini terdiri dari bagian dan halaman. Daftar bagian ada di sepanjang sisi kiri jendela (%{showme1}). Setiap bagian dapat memiliki banyak halaman, yang ditampilkan pada sisi kiri jendela (%{showme2})."
-      links: 
-        portfolio: "Lihat Portofolio"
-      page_content: 
-        body1: "Konten yang Anda lihat di suatu halaman adalah konten yang sama seperti yang dilihat pengunjung. Untuk mengedit konten ini, klik tautan \"%{edit_link_text}\" (%{showme}) dan halaman akan berubah menjadi mode pengeditan."
-        body2: "Sekarang Anda mengedit! Ubah nama halaman atau ubah opsi pemberian komentar (%{showme1}) jika Anda mau. Anda dapat menyimpan, mempratinjau, atau membatalkan perubahan yang Anda buat kapan saja dengan mengeklik tombol di sisi kanan (%{showme2})."
-        body3: "Konten terbagi menjadi sub-bagian, yang masing-masingnya memiliki batas putus-putus. Anda dapat mengedit atau menghapus konten dari suatu sub-bagian dengan mengeklik ikon %{edit_icon} atau %{delete_icon} di sudut kanan atas dari sub-bagian."
-        body4: "Untuk menambah sub-bagian baru, temukan dan klik jenis konten yang Anda ingin tambahkan di dalam daftar opsi di sisi kanan halaman (%{showme})."
-      pages: 
-        body1: "Bagian memiliki banyak halaman. Anda dapat melihat daftar halaman untuk bagian saat ini di sisi kanan jendela (%{showme1}). Untuk mengatur atau mengedit halaman, klik %{manage_pages}."
-        body2: "Anda dapat mengganti nama bagian mana pun dengan mengklik \"Ubah Nama\", mengatur ulang bagian dengan mengklik \"Pindahkan Ke...\", atau menghapus bagian dengan mengklik \"Hapus\" di menu pop-up."
-      sections: 
-        body1: "Bagian tertera sepanjang sisi kiri jendela (%{showme1}). Setiap bagian dapat memiliki banyak halaman di dalamnya. Untuk mengatur atau mengedit bagian, klik %{manage_sections}."
-        body2: "Anda dapat mengganti nama bagian mana pun dengan mengklik \"Ubah Nama\", mengatur ulang bagian dengan mengklik \"Pindahkan Ke...\", atau menghapus bagian dengan mengklik \"Hapus\" di menu pop-up."
-      settings: 
-        body: "Untuk mengubah pengaturan di ePortofolio Anda, klik tautan \"Pengaturan ePortofolio\" (%{showme}). Anda dapat mengubah nama portofolio serta mengubah apakah publik atau privat. Portofolio privat hanya tampak oleh mereka yang Anda beri akses."
-      submissions: 
-        body1: "Anda mungkin melihat di bagian bawah halaman ini ada suatu daftar dari penyerahan terkini dari kelas Anda (%{showme}). Anda dapat dengan cepat menambah penyerahan ke halaman baru di portofolio Anda dari halaman ini. Klik saja penyerahan yang Anda ingin tambahkan dan dialog sederhana akan muncul."
-        body2: "Hebat! Untuk menyelesaikan penambahan penyerahan, Anda harus memilih bagian apa yang Anda ingin tambahkan dan berikan nama kepada halaman itu. Setelah Anda mengeklik “Tambah Halaman\" Anda akan dibawa ke halaman baru itu sehingga Anda bisa mengeditnya secara lebih terperinci jika Anda mau."
-  eportfolios_f6dc4579: ePortofolio
-  eportfolios_legacy_38b70d54: "ePortfolio (Legacy)"
-  eportfolios_will_be_sunset_fef453e7: "ePortfolio Akan Dihentikan"
   eps_81bd3fbf: EPS
   epub_exporting_f5592ff2: "Pengeksporan ePub"
   epub_exports_3822c3f8: "Ekspor ePub"
@@ -12491,8 +12214,6 @@ id:
   failed_to_load_csp_information_try_refreshing_the__4a056997: "Gagal memuat informasi CSP, coba muat ulang halaman."
   failed_to_load_discovery_page_configuration_please_fea58cbd: "Gagal memuat konfigurasi halaman penemuan. Silakan tutup dan coba lagi."
   failed_to_load_document_processing_apps_errormsg_6014a1f6: "Gagal memuat aplikasi pemrosesan dokumen: %{errorMsg}"
-  failed_to_load_eportfolio_pages_fd6eb835: "Gagal menghapus halaman ePortfolio"
-  failed_to_load_eportfolio_sections_45b98e4: "Gagal memuat bagian ePortfolio"
   failed_to_load_events_in_important_dates_2195b227: "Gagal memuat acara di tanggal penting."
   failed_to_load_external_feeds_7ac8411d: "Gagal Memuat Umpan Eksternal"
   failed_to_load_folder_data_6008cdcc: "Gagal memuat data folder."
@@ -12616,7 +12337,6 @@ id:
   failed_to_update_missing_submission_policy_setting_95fbc669: "Gagal memperbarui pengaturan kebijakan pengiriman yang hilang."
   failed_to_update_page_23766e21: "Gagal memperbarui halaman"
   failed_to_update_permission_33c493f: "Gagal memperbarui izin"
-  failed_to_update_portfolio_be886af7: "Gagal memperbarui portofolio"
   failed_to_update_publication_date_83c5b171: "Gagal memperbarui tanggal terbit"
   failed_to_update_rate_limit_setting_84699fff: "Gagal memperbarui pengaturan batas kecepatan"
   failed_to_update_remediation_status_4f55598f: "Gagal memperbarui status remediasi"
@@ -12980,7 +12700,6 @@ id:
       saat aliran proksi mendekode parameter SAMLRequest. Tanpa perbaikan ini, tanda plus
       dalam data yang dienkode base64 diinterpretasikan sebagai ruang, menyebabkan kesalahan SAML2::CorruptMessage.
   fixes_the_missing_policy_applicator_to_insert_reco_dedabe12: "Memperbaiki aplikator kebijakan yang tidak ada untuk memasukkan catatan ke dalam Riwayat Gradebook untuk setiap penyerahan yang ditandai sebagai tidak ada."
-  flagged_as_possible_spam_ebbc4683: "Ditandai sebagai kemungkinan spam"
   flags_ce30e8e3: Menandai
   flash_6afbf65a: Menyoroti
   flash_ab3ad95e: menyoroti
@@ -16283,7 +16002,6 @@ id:
   list_of_observers_for_student_name_807daf97: "Daftar pengamat untuk %{student_name}"
   list_of_pages_9ff8fb4c: "Daftar halaman"
   list_of_pseudonyms_to_get_report_for_af38e1c6: "Daftar Nama Samaran untuk mendapatkan laporan"
-  list_of_sections_for_eportfolio_32b7de2e: "Daftar bagian untuk %{eportfolio}"
   list_of_students_and_observers_f7f1a58a: "Daftar siswa dan pengamat"
   list_structure_c06aa051: "Jabarkan struktur"
   list_structure_fixed_b600f264: "Struktur daftar diperbaiki"
@@ -16385,8 +16103,6 @@ id:
   loading_document_processing_apps_9baa554e: "Memuat aplikasi pemrosesan dokumen..."
   loading_enrollment_form_2af5d9d3: "Memuat formulir pendaftaran"
   loading_enrollments_4fe0d951: "Memuat pendaftaran"
-  loading_eportfolio_pages_2d306be2: "Memuat halaman ePortfolio"
-  loading_eportfolio_sections_a273b6c0: "Memuat bagian ePortfolio"
   loading_f99d93d4: "...Memuat"
   loading_feature_options_82e07ee4: "Memuat opsi fitur"
   loading_folders_8d4d5d5a: "Memuat folder..."
@@ -16925,8 +16641,6 @@ id:
   mark_as_public_3657dec: "Tandai sebagai Publik"
   mark_as_read_47ec83dd: "Tandai Sudah Dibaca"
   mark_as_read_e7de2ce3: "Tandai sudah dibaca"
-  mark_as_safe_c01fea35: "Tandai sebagai Aman"
-  mark_as_spam_9c613d87: "Tandai sebagai Spam"
   mark_as_unread_4a413c41: "Tandai belum dibaca"
   mark_as_unread_4ded3977: "Tandai Belum Dibaca"
   mark_done_9d81bcd9: "Tandai selesai"
@@ -16937,10 +16651,6 @@ id:
   mark_title_as_incomplete_71140b5e: "Tandai %{title} sebagai belum selesai"
   mark_title_as_read_5e567e94: "Tandai %{title} sebagai sudah dibaca"
   mark_title_as_unread_6cad1599: "Tandai %{title} sebagai belum dibaca"
-  marked_as_safe_an_administrator_has_reviewed_this__4f57f42e: "'Ditandai sebagai aman': Administrator telah meninjau ePortofolio ini dan menandainya sebagai aman. Ini tampak oleh audiens yang menjadi targetnya."
-  marked_as_safe_f7f953df: "Ditandai sebagai aman"
-  marked_as_spam_ab87846d: "Ditandai sebagai spam"
-  marked_as_spam_an_administrator_has_reviewed_this__9af72a8b: "'Ditandai sebagai spam’: Administrator telah meninjau ePortofolio ini dan menandainya sebagai spam. Ini hanya tambah oleh penulis asli dan administrator."
   marked_done_9fd646f: "Ditandai selesai"
   marked_incomplete_1bfc7235: "Ditandai belum lengkap"
   master_lock_590266b6: "Kunci Utama"
@@ -19415,8 +19125,6 @@ id:
   needs_grading_9143d47c: "Membutuhkan Penilaian"
   needs_review_39ceb97a: "Membutuhkan Tinjauan"
   needs_review_3e62bc4c: "Perlu ditinjau"
-  needs_review_flagged_as_possible_spam_233657fb: "Membutuhkan tinjauan: ditandai sebagai kemungkinan spam"
-  needs_review_flagged_as_possible_spam_instructure__5fb1dd92: "'Membutuhkan tinjauan: ditandai sebagai kemungkinan spam: Sistem Instructure telah mengidentifikasi ePortofolio ini sebagai kemungkinan spam, dan membutuhkan tinjauan administrator. Ini hanya tambah oleh penulis asli dan administrator."
   negative_points_fda45730: "Poin negatif"
   nepali_911f1072: Nepal
   netherlands_31_63e4f1b9: "Belanda (+31)"
@@ -20602,8 +20310,6 @@ id:
   only_csv_files_are_supported_e1ad5270: "Hanya mendukung file CSV"
   only_graders_can_like_fe2a2f09: "Hanya penilai bisa menyukai"
   only_impact_if_enrollments_selected_676f3bf8: "(Hanya berdampak jika pendaftaran dipilih)"
-  only_include_eportfolios_from_users_with_no_enroll_b1e26f4c: "Hanya mencakup ePortofolio dari pengguna tanpa pendaftaran"
-  only_include_eportfolios_that_have_been_removed_da40532c: "Hanya mencakup ePortofolio yang telah dihapus"
   only_most_recent_grading_period_shown_f1ad6458: "*Hanya periode penilaian terbaru diperlihatkan."
   only_needed_if_enrollments_selected_ee620ce3: "Hanya dibutuhkan jika pendaftaran dipilih"
   only_observerenrollments_may_have_an_associated_us_b2f78f8e: "hanya ObserverEnrollments dapat memiliki associated_user_id"
@@ -20622,7 +20328,6 @@ id:
   only_tid_oid_sub_or_oid_are_supported_with_the_mic_d678f375: "Hanya \"tid+oid\", \"sub\", atau \"oid\" didukung dengan tenant \"microsoft\""
   only_ungraded_artifacts_that_are_past_due_eab9a83a: "Hanya artefak yang belum dinilai yang telah lewat batas waktu"
   only_us_mobile_numbers_are_supported_7ce4295d: "Hanya mendukung nomor ponsel AS."
-  only_users_with_no_enrollments_c636e6f9: "Hanya pengguna tanpa pendaftaran"
   oops_something_went_wrong_importing_name_d382cac1: "Waduh! Terjadi kesalahan saat mengimpor \"%{name}”\""
   oops_something_went_wrong_with_cloning_alignments__c4adcc07: "Waduh! Terjadi kesalahan saat mengklon penyelarasan dari \"%{originalAssignmentName}\""
   oops_something_went_wrong_with_cloning_alignments__e9e242ea: "Waduh! Terjadi kesalahan saat mengklon penyelarasan dari \"%{original_assignment_name}\""
@@ -21003,11 +20708,6 @@ id:
   package_error: "Kesalahan saat mengidentifikasi jenis paket: %{error}"
   package_export_from_d6e2b073: "Ekspor paket dari"
   page_50c4823d: Halaman
-  page_comment: 
-    default_user_name: Anonim
-  page_comments: 
-    errors: 
-      create_failed: "Pembuatan komentar gagal"
   page_content_is_sent_to_the_model_to_generate_stud_354ea807: "Konten halaman dikirim ke model untuk menghasilkan materi belajar."
   page_duration_7b562e65: "Durasi Halaman"
   page_editor_9023aaa1: "Editor Halaman"
@@ -22224,7 +21924,6 @@ id:
   pop_up_message_content_60c9e87c: "Konten Pesan Pop-up"
   popover_dialog_example_f949d4ac: "Contoh Dialog Tongolan"
   port_75f69d1: Port
-  portfolio_name_f0750b27: "Nama portofolio"
   portuguese_9c212cf4: Portugis
   portuguese_brazil_6bbcfe6e: "Portugis (Brasil)"
   portuguese_portugal_36d33e6c: "Portugis (Portugal)"
@@ -26744,7 +26443,6 @@ id:
   should_review_b76862c3: "Harus ditinjau"
   should_review_subject_a2a0f405: "Harus meninjau %{subject}"
   show_76c0ed1c: Tampilkan
-  show_a_deprecation_notice_on_eportfolio_pages_to_u_da201a1b: "Tampilkan pemberitahuan penghentian di halaman ePortofolio kepada pengguna di akun yang mengaktifkan ePortofolio"
   show_account_calendar_for_name_c79359a0: "Tampilkan kalender akun untuk %{name}"
   show_account_navigation_menu_d97270a9: "Tampilkan Menu Navigasi Akun"
   show_account_setting_to_allow_viewing_and_exportin_8f51281f: "Tampilkan pengaturan akun untuk memungkinkan melihat dan mengekspor nama depan dan belakang siswa dalam kolom berbeda di dalam gradebook."
@@ -28189,7 +27887,6 @@ id:
     conferences: Konferensi
     course_paces: "Course Pacing"
     discussions: Diskusi
-    eportfolios: ePortofolio
     files: File
     grades: Nilai
     groups: Grup
@@ -28640,7 +28337,6 @@ id:
   the_ending_date_range_for_the_courses_to_report_on_99e0ea8f: "Rentang tanggal akhir untuk kursus yang akan dilaporkan"
   the_enrollment_code_is_invalid_9ed796ab: "Kode pendaftaran tidak valid."
   the_enrollment_type_to_include_in_the_report_accep_46835059: "Jenis pendaftaran untuk disertakan dalam laporan. Nilai yang diterima adalah 'StudentEnrollment', 'TeacherEnrollment', 'TaEnrollment', 'DesignerEnrollment', dan 'ObserverEnrollment.' Jika diabaikan, semua jenis pendaftaran dikembalikan."
-  the_eportfolios_feature_is_planned_for_deprecation_e6fdc57: "Fitur ePortofolio direncanakan akan dihentikan. Kami menyarankan Anda untuk mengekspor atau memigrasikan konten penting. Silakan pantau catatan rilis mendatang untuk mengetahui jadwal dan alternatifnya."
   the_error_stack_trace_if_there_is_one_b7e008a1: "Jejak stack kesalahan, jika ada"
   the_event_was_successfully_created_31326d98: "Acara berhasil dibuat"
   the_event_was_successfully_updated_45944cd7: "Acara berhasil diperbarui"
@@ -29000,7 +28696,6 @@ id:
   there_was_an_error_checking_pace_publishing_status_c391b6e0: "Terjadi kesalahan saat memeriksa pace status penerbitan."
   there_was_an_error_creating_a_new_filter_e93bb765: "Terjadi kesalahan saat membuat filter baru."
   there_was_an_error_creating_the_folder_please_try__64f0160d: "Terjadi kesalahan saat membuat folder. Silakan coba lagi."
-  there_was_an_error_creating_your_eportfolio_dd83d926: "Terjadi kesalahan saat membuat ePortofolio Anda."
   there_was_an_error_deleting_appname_14c734ab: "Terjadi kesalahan saat menghapus “%{appName}”"
   there_was_an_error_deleting_name_aa3050e5: "Terjadi kesalahan saat menghapus \"%{name}\"."
   there_was_an_error_deleting_the_exception_if_the_e_fc8af08d: "Terjadi kesalahan saat menghapus pengecualian. Jika kesalahan berlanjut, silakan hubungi bagian dukungan."
@@ -29244,10 +28939,6 @@ id:
   this_endpoint_only_works_for_differentiation_tags_befab24e: "Titik akhir ini hanya berfungsi untuk Tag Diferensiasi"
   this_endpoint_requires_a_post_request_7007a8dd: "Titik akhir ini memerlukan permintaan POST"
   this_environment_is_currently_being_updated_with_a_235f1875: "Lingkungan ini sedang diperbarui dengan salinan data produksi terbaru. Silakan periksa lagi nanti."
-  this_eportfolio_has_been_flagged_as_possible_spam__d1285994: "ePortofolio ini telah ditandai sebagai kemungkinan spam. Sebelum ditinjau oleh administrator, hanya dapat dilihat oleh Anda. Silakan hubungi administrator jika Anda memiliki pertanyaan."
-  this_eportfolio_has_been_identified_as_possible_sp_b5eb6605: "ePortofolio ini telah diidentifikasi sebagai kemungkinan spam. Saat ini hanya dapat dilihat oleh administrator dan penulis. Jika Anda yakin konten ini bukan spam, Anda dapat menandainya sebagai aman. Jika tidak, Anda dapat mengonfirmasinya sebagai spam."
-  this_eportfolio_has_been_identified_as_spam_and_is_8430467: "ePortofolio elektronik ini telah diidentifikasi sebagai spam dan hanya dapat dilihat oleh Anda. Silakan hubungi administrator jika Anda memiliki pertanyaan."
-  this_eportfolio_has_been_identified_as_spam_it_is__f927947b: "ePortofolio ini telah diidentifikasi sebagai spam. Saat ini hanya dapat dilihat oleh administrator dan penulis. Jika Anda yakin konten ini bukan spam, Anda dapat menandainya sebagai aman."
   this_event_b437db90: "Acara ini"
   this_exception_inherits_the_parent_s_availability__f0c9426: "Pengecualian ini mewarisi ketersediaan induk dan tidak memiliki efek."
   this_feature_adds_the_start_end_and_close_dates_of_221c79cc: "Fitur ini menambah tanggal awal, akhir, dan tutup dari periode penilaian ke filter periode penilaian."
@@ -29518,7 +29209,6 @@ id:
   this_report_gives_information_about_api_requests_t_6d59d572: "Laporan ini memberikan informasi tentang permintaan API yang tidak memiliki header User-Agent. Permintaan ini saat ini diblokir dalam versi Beta, dan penerapan dalam versi Uji dan Produksi akan segera dilakukan - silakan lihat *Log Perubahan API* untuk tanggal pastinya."
   this_report_outlines_a_detailed_service_request_ds_10f35d01: "Laporan ini mengurai Permintaan Layanan (DSR) terperinci mengenai Canvas LMS. Tujuan dokumen ini adalah untuk memberi gambaran umum yang komprehensif tentang permintaan tersebut serta memastikan bahwa semua pemangku kepentingan yang relevan memiliki pemahaman yang jelas tentang artefak dan cakupan laporan."
   this_report_provides_a_list_of_all_developer_keys__dd2bfadf: "Laporan ini menyediakan daftar semua Kunci Pengembang yang tersedia untuk institusi ini. Kunci ini dapat diinstal langsung di akun root tempat laporan dijalankan atau dapat diwariskan dari akun root induk. Kunci Pengembang dapat berupa API atau kunci LTI."
-  this_report_provides_all_active_eportfolios_for_th_f7432621: "Laporan ini menyediakan semua ePortofolio aktif untuk institusi saat ini. Secara opsional, pilih 'Hanya sertakan ePortofolio dari pengguna yang tidak memiliki pendaftaran' untuk mengurangi cakupan hasil ePortofolio hanya untuk pengguna yang tidak memiliki pendaftaran. Anda juga dapat menjalankan laporan dengan 'Sertakan Objek yang Dihapus' untuk hanya menyertakan ePortofolio yang telah dihapus."
   this_report_provides_transparency_regarding_instru_6f9e227e: "Laporan ini menyediakan transparansi tentang akses karyawan Instructure ke akun. Pemberian akses memungkinkan seorang karyawan Instructure mengakses akun selama durasi terbatas (mis. ketika mendukung akun atau merespons insiden). Jika diberikan, karyawan harus memperbaruinya sebelum mengakses akun melalui antarmuka pengguna atau API."
   this_report_shows_all_learning_outcomes_that_exist_e77bd04b: "Laporan ini menunjukkan seluruh hasil pembelajaran yang ada dalam akun ini. File csv yang dihasilkan akan memiliki satu baris per hasil, dan akan menampilkan detail semua atribut terkait dengan setiap hasil."
   this_report_shows_all_the_activity_from_users_enro_46394fa6: |-
@@ -30914,7 +30604,6 @@ id:
   update_rating_6d29c2ef: "Perbarui Peringkat"
   update_report_7623967f: "Perbarui laporan"
   update_settings_9b422d0f: "Perbarui Pengaturan"
-  update_settings_for_portfolioname_1e2d7e97: "Perbarui Pembaruan untuk %{portfolioName}"
   update_summary_d6b180ff: "Ringkasan Pembaruan"
   update_the_assignment_submission_type_launch_butto_bf130d86: "Perbarui tombol peluncuran jenis penyerahan tugas"
   update_the_look_of_all_tools_using_the_submission__368b06c: |-
@@ -30948,7 +30637,6 @@ id:
   updating_app_9d772fe4: "Memperbarui Aplikasi"
   updating_avatar_5c194b5c: "Memperbarui avatar"
   updating_discussion_failed_aadb2d35: "Gagal memperbarui diskusi"
-  updating_eportfolio_settings_e0bf211f: "Pengaturan ePortfolio Diperbarui"
   updating_page_a12b22e9: "Memperbarui halaman"
   updating_password_82362751: "Memperbarui Kata Sandi..."
   updating_publication_date_62cc1622: "Memperbarui tanggal penerbitan"

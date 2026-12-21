@@ -39,10 +39,6 @@ describe Types::CourseType do
     expect(course_type.resolve("courseNickname")).to be_nil
   end
 
-  it "works for root_outcome_group" do
-    expect(course_type.resolve("rootOutcomeGroup { _id }")).to eq course.root_outcome_group.id.to_s
-  end
-
   context "top-level permissions" do
     it "needs read permission" do
       course_with_student
@@ -784,56 +780,6 @@ describe Types::CourseType do
       end.to change {
         course_type.resolve("gradeStatuses", current_user: @teacher).include?("extended")
       }.from(true).to(false)
-    end
-  end
-
-  describe "outcomeProficiency" do
-    it "resolves to the account proficiency" do
-      outcome_proficiency_model(course.account)
-      expect(
-        course_type.resolve("outcomeProficiency { _id }", current_user: @teacher)
-      ).to eq course.account.outcome_proficiency.id.to_s
-    end
-  end
-
-  describe "outcomeCalculationMethod" do
-    it "resolves to the account calculation method" do
-      outcome_calculation_method_model(course.account)
-      expect(
-        course_type.resolve("outcomeCalculationMethod { _id }", current_user: @teacher)
-      ).to eq course.account.outcome_calculation_method.id.to_s
-    end
-  end
-
-  context "outcomeAlignmentStats" do
-    before do
-      account_admin_user
-      outcome_alignment_stats_model
-      course_with_student(course: @course)
-      @course.account.enable_feature!(:improved_outcomes_management)
-    end
-
-    context "for users with Admin role" do
-      it "resolves outcome alignment stats" do
-        course_type = GraphQLTypeTester.new(@course, { current_user: @admin })
-        expect(course_type.resolve("outcomeAlignmentStats { totalOutcomes }")).to eq 2
-        expect(course_type.resolve("outcomeAlignmentStats { alignedOutcomes }")).to eq 1
-      end
-    end
-
-    context "for users with Teacher role" do
-      it "resolves outcome alignment stats" do
-        course_type = GraphQLTypeTester.new(@course, { current_user: @teacher })
-        expect(course_type.resolve("outcomeAlignmentStats { totalOutcomes }")).to eq 2
-        expect(course_type.resolve("outcomeAlignmentStats { alignedOutcomes }")).to eq 1
-      end
-    end
-
-    context "for users with Student role" do
-      it "does not resolve outcome alignment stats" do
-        course_type = GraphQLTypeTester.new(@course, { current_user: @student })
-        expect(course_type.resolve("outcomeAlignmentStats { totalOutcomes }")).to be_nil
-      end
     end
   end
 

@@ -2684,11 +2684,6 @@
     "@instructure/shared-types" "11.6.0"
     "@instructure/ui-themes" "11.6.0"
 
-"@instructure/console@10.30.0":
-  version "10.30.0"
-  resolved "https://registry.yarnpkg.com/@instructure/console/-/console-10.30.0.tgz#d7f98f662591634867fd4447544539ad705c1c05"
-  integrity sha512-CVIrU2H7YoRobxLnOjhpWiA3+LaZMKbVV25YBalrHb/lUkix73s5eVQr+FgQ0MvU9UShKvbTdmYov0wXKMn1fA==
-
 "@instructure/console@11.6.0":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/console/-/console-11.6.0.tgz#897c6834d44e9e400aa9c1d6d6d529fe5331143c"
@@ -2701,7 +2696,7 @@
   dependencies:
     "@babel/runtime" "^7.27.6"
 
-"@instructure/emotion@10.30.0", "@instructure/emotion@11.6.0", "@instructure/emotion@^11":
+"@instructure/emotion@11.6.0", "@instructure/emotion@^11":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/emotion/-/emotion-11.6.0.tgz#653b0f7b81f53d9495f7b1549f19ba0cff54e26a"
   integrity sha512-cpCV7Kls4amDY7Ilw9WPR6V/1S8Lx5l9mIh9yZSofD0AswlHmHfxGUqXXVD5JqogrLQeLQQhP25mwmDBVlG+xA==
@@ -2790,82 +2785,6 @@
     redux "^4.1.2"
     redux-thunk "^2.4.2"
     ts-ebml "^2.0.2"
-
-"@instructure/outcomes-ui@4.1.4":
-  version "4.1.4"
-  resolved "https://registry.yarnpkg.com/@instructure/outcomes-ui/-/outcomes-ui-4.1.4.tgz#49988a5ffc88b32edc77dc492f276aecbdb6b16b"
-  integrity sha512-BbIpWigjss4BLvbZFDBLtM7WH2AJwTPObDKdjjoghEasHujz6A+BmxeunFcaF1KGuwoiyCIldof69D4DOljzxQ==
-  dependencies:
-    "@instructure/canvas-media" "^4.1.0"
-    "@instructure/redux-service-middleware" "^1.0.0"
-    "@instructure/ui-a11y-content" "^10"
-    "@instructure/ui-a11y-utils" "^10"
-    "@instructure/ui-avatar" "^10"
-    "@instructure/ui-badge" "^10"
-    "@instructure/ui-billboard" "^10"
-    "@instructure/ui-buttons" "^10"
-    "@instructure/ui-checkbox" "^10"
-    "@instructure/ui-color-utils" "^10"
-    "@instructure/ui-flex" "^10"
-    "@instructure/ui-focusable" "^10"
-    "@instructure/ui-form-field" "^10"
-    "@instructure/ui-heading" "^10"
-    "@instructure/ui-icons" "^10"
-    "@instructure/ui-img" "^10"
-    "@instructure/ui-link" "^10"
-    "@instructure/ui-list" "^10"
-    "@instructure/ui-menu" "^10"
-    "@instructure/ui-modal" "^10"
-    "@instructure/ui-motion" "^10"
-    "@instructure/ui-overlays" "^10"
-    "@instructure/ui-pagination" "^10"
-    "@instructure/ui-pill" "^10"
-    "@instructure/ui-popover" "^10"
-    "@instructure/ui-progress" "^10"
-    "@instructure/ui-radio-input" "^10"
-    "@instructure/ui-react-utils" "^10"
-    "@instructure/ui-select" "^10"
-    "@instructure/ui-spinner" "^10"
-    "@instructure/ui-svg-images" "10.15.0"
-    "@instructure/ui-table" "^10"
-    "@instructure/ui-tag" "^10"
-    "@instructure/ui-text" "^10"
-    "@instructure/ui-text-area" "^10"
-    "@instructure/ui-text-input" "^10"
-    "@instructure/ui-themes" "^10"
-    "@instructure/ui-tooltip" "^10"
-    "@instructure/ui-tray" "^10"
-    "@instructure/ui-tree-browser" "^10"
-    "@instructure/ui-truncate-text" "^10"
-    "@instructure/ui-view" "^10"
-    "@tanstack/react-query" "^5.90.20"
-    classnames "^2.2.5"
-    core-js "^3.2.1"
-    es-toolkit "^1.44.0"
-    format-message "^6.2.1"
-    format-message-generate-id "^6.2.1"
-    ignore-styles "^5.0.1"
-    immutable "^3.8.3"
-    isomorphic-fetch "^2.2.1"
-    lodash "^4.17.5"
-    lodash.frompairs "^4.0.1"
-    multireducer "^3.1.0"
-    prop-types "^15.5.8"
-    query-string "^7.1.3"
-    re-reselect "^3.4.0"
-    react-csv "^2.2.2"
-    react-dnd "6.0"
-    react-dnd-html5-backend "6.0"
-    react-redux "^8.1.3"
-    redux "^4.2.1"
-    redux-actions "^1.2.0"
-    redux-immutable "^3.0.9"
-    redux-logger "^3.0.6"
-    redux-thunk "^2.1.0"
-    regenerator-runtime "^0.13.3"
-    reselect "^4.0.0"
-    sanitize-html "2.7.3"
-    shortid "^2.2.8"
 
 "@instructure/platform-alerts@0.2.0":
   version "0.2.0"
@@ -2990,18 +2909,6 @@
     scroll-smooth "1.1.0"
     scrollparent "2.0.1"
 
-"@instructure/redux-service-middleware@^1.0.0":
-  version "1.0.0"
-  resolved "https://registry.yarnpkg.com/@instructure/redux-service-middleware/-/redux-service-middleware-1.0.0.tgz#16e18ad18d28a24e8f6f8e5eae66c0e638dd75d5"
-  integrity sha512-Bb/GzXhgWXnCI5UPjEwsVHHsTKIq1PwU8GXVH9dqkkp+0vzQzpFLsVUy2AUasxdMIHphe1bKq/+aR34/x7/PEw==
-
-"@instructure/shared-types@10.30.0":
-  version "10.30.0"
-  resolved "https://registry.yarnpkg.com/@instructure/shared-types/-/shared-types-10.30.0.tgz#9d65a4e94c9c2ada7ed44d0d372680a770a4a924"
-  integrity sha512-yBf+3pL5cPzo8T6Rn3/Q7IOaKHEHftcwWDioWfYuXmlUK48UFvBUWltqfkfj2bEEHxzzVcWj7k3SEdy8TLZqKw==
-  dependencies:
-    prop-types "^15.8.1"
-
 "@instructure/shared-types@11.6.0":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/shared-types/-/shared-types-11.6.0.tgz#b1ae3b7986ffe394911aa1487272f7f7a60e4429"
@@ -3024,7 +2931,7 @@
     react-dom "^18.3.1"
     react-i18next "^15.4.0"
 
-"@instructure/ui-a11y-content@11.6.0", "@instructure/ui-a11y-content@^10", "@instructure/ui-a11y-content@^11":
+"@instructure/ui-a11y-content@11.6.0", "@instructure/ui-a11y-content@^11":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-a11y-content/-/ui-a11y-content-11.6.0.tgz#5f033e768072a2897ccaa91bd81b9da5c97bfb2b"
   integrity sha512-5Btc+quQPOsvPUNEgd6l+RS7uJ9xDcAmi9DoVh+xXAmjzS9qfP4Exax3+MvsrWjzYknTGoWv0HQL3XNG8Lm2lw==
@@ -3034,7 +2941,7 @@
     "@instructure/shared-types" "11.6.0"
     "@instructure/ui-react-utils" "11.6.0"
 
-"@instructure/ui-a11y-utils@11.6.0", "@instructure/ui-a11y-utils@^10", "@instructure/ui-a11y-utils@^11":
+"@instructure/ui-a11y-utils@11.6.0", "@instructure/ui-a11y-utils@^11":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-a11y-utils/-/ui-a11y-utils-11.6.0.tgz#ce553264dcee4347f8d8335be5296c073a05e0b9"
   integrity sha512-WJmZAi/l/cxrzUaJ8P1RZKKAAk7idB+QxcxjQoPhpY7r2EqAUF2obXHJCprvdx32vMF88rJho6tFYNEpuZ36vQ==
@@ -3066,7 +2973,7 @@
     "@instructure/ui-view" "11.6.0"
     keycode "^2"
 
-"@instructure/ui-avatar@11.6.0", "@instructure/ui-avatar@^10":
+"@instructure/ui-avatar@11.6.0":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-avatar/-/ui-avatar-11.6.0.tgz#c018113d36307ef2629e3dd40136db6b5a2f6b72"
   integrity sha512-/jrNKk218p8DvVJ3+H7vAhzEJEciQsoutVWFhlqoRyPtSmJK2KTvjGrOQHP2h4Afg9MXZXHEgBTtmc1wILSwuQ==
@@ -3078,7 +2985,7 @@
     "@instructure/ui-react-utils" "11.6.0"
     "@instructure/ui-view" "11.6.0"
 
-"@instructure/ui-badge@11.6.0", "@instructure/ui-badge@^10":
+"@instructure/ui-badge@11.6.0":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-badge/-/ui-badge-11.6.0.tgz#9c2b3dc4f0011c7bde1954d86da09629f356c84d"
   integrity sha512-qe/czhS13iBq1Ro/uzW+grJFZ95BoGoK09ZabtEsrqNc5J9GRDsagPzOpKxPR8YZkDFNTdk8Qy5hk3dyo9Q8Pw==
@@ -3091,7 +2998,7 @@
     "@instructure/ui-react-utils" "11.6.0"
     "@instructure/ui-view" "11.6.0"
 
-"@instructure/ui-billboard@11.6.0", "@instructure/ui-billboard@^10":
+"@instructure/ui-billboard@11.6.0":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-billboard/-/ui-billboard-11.6.0.tgz#c6655c2b1a7f4cac715b4da261de31ce6d349586"
   integrity sha512-Jz2aFlSzOnYOz5FURQn4jIVS2b3qiRYY/crmZye9GlCm+uZ5rdg5JYQXNzk6EJ3U6fXYm24y0KbWKxRKEdq0vQ==
@@ -3120,7 +3027,7 @@
     "@instructure/ui-utils" "11.6.0"
     "@instructure/ui-view" "11.6.0"
 
-"@instructure/ui-buttons@11.6.0", "@instructure/ui-buttons@^10", "@instructure/ui-buttons@^11":
+"@instructure/ui-buttons@11.6.0", "@instructure/ui-buttons@^11":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-buttons/-/ui-buttons-11.6.0.tgz#ac9420fd56f66672fdbf6d89a262e0179af0cfec"
   integrity sha512-lYrMBti6Hw66JUlPHnkPhjwAqwKZK4iffdkFxrSMupAWUFpYA8WSxWQ+ArRLPav+xC108mT1YK0GMoMCGxuTng==
@@ -3160,7 +3067,7 @@
     "@instructure/ui-view" "11.6.0"
     "@instructure/uid" "11.6.0"
 
-"@instructure/ui-checkbox@11.6.0", "@instructure/ui-checkbox@^10", "@instructure/ui-checkbox@^11":
+"@instructure/ui-checkbox@11.6.0", "@instructure/ui-checkbox@^11":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-checkbox/-/ui-checkbox-11.6.0.tgz#a87af57ef4e93ecadd9421bc408c7abd09b72e74"
   integrity sha512-suh6KtSqMPMzTfjrqIBlrjsS+lCZcgwl3YoO0Lw+c4+NTv9LDBBdJN6PhLzda+ccNSQeZdTP8NQlmxxXDDsV0Q==
@@ -3206,7 +3113,7 @@
     "@instructure/ui-utils" "11.6.0"
     "@instructure/ui-view" "11.6.0"
 
-"@instructure/ui-color-utils@10.30.0", "@instructure/ui-color-utils@11.6.0", "@instructure/ui-color-utils@^10", "@instructure/ui-color-utils@^11":
+"@instructure/ui-color-utils@11.6.0", "@instructure/ui-color-utils@^11":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-color-utils/-/ui-color-utils-11.6.0.tgz#56a506c8b6e3fe68c860d1846689a30eb4b55712"
   integrity sha512-bi7192EvLwuJv08WXe7yjbbmAS19A8LeEpcmI/LCuU+VpugEkwknM6O14VmfGKN4vwNl1P3orAMaV+Nn7qjk3A==
@@ -3253,13 +3160,6 @@
     "@instructure/ui-time-select" "11.6.0"
     "@instructure/ui-utils" "11.6.0"
 
-"@instructure/ui-decorator@10.30.0":
-  version "10.30.0"
-  resolved "https://registry.yarnpkg.com/@instructure/ui-decorator/-/ui-decorator-10.30.0.tgz#2ae87778e12f3fad3ef9f53f8f0865626e664569"
-  integrity sha512-Zh9ROXSpFPAS01o56fEWzhLL3SfPCgfNAUbsXZ6gGjzz5Z7YCrH7dYC0dQK24DwFkFhYx/jmctlSDz7dUHJx/A==
-  dependencies:
-    "@babel/runtime" "^7.27.6"
-
 "@instructure/ui-decorator@11.6.0":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-decorator/-/ui-decorator-11.6.0.tgz#f41e11662b7f63b414352a04c45e06e6ec8b8bf6"
@@ -3278,7 +3178,7 @@
     "@instructure/ui-dom-utils" "11.6.0"
     "@instructure/ui-react-utils" "11.6.0"
 
-"@instructure/ui-dom-utils@10.30.0", "@instructure/ui-dom-utils@11.6.0", "@instructure/ui-dom-utils@^11":
+"@instructure/ui-dom-utils@11.6.0", "@instructure/ui-dom-utils@^11":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-dom-utils/-/ui-dom-utils-11.6.0.tgz#84c1bf325427794be43db88904f807c58bc86b66"
   integrity sha512-GS2LZTI/G/KhwrwrhvztYbHAz4k9bkQKdqU5XU9Upcxf7jLeRVvYC8k94WYzW/PBFCkGyJdvlSgbhUa0zbD4Rw==
@@ -3374,7 +3274,7 @@
     "@instructure/uid" "11.6.0"
     keycode "^2"
 
-"@instructure/ui-flex@11.6.0", "@instructure/ui-flex@^10":
+"@instructure/ui-flex@11.6.0":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-flex/-/ui-flex-11.6.0.tgz#cb0c51bb65ac2e0c19ccdbe882d9a9722ca3ba90"
   integrity sha512-zzwippX/Ys2AnLYlUR2tBcisbxABO6lq1YH9l+3yAbt5nXuJ7JwAkWGcmN2IwDvlnMbfW7QIKTuvvA+K0+cw8A==
@@ -3386,7 +3286,7 @@
     "@instructure/ui-react-utils" "11.6.0"
     "@instructure/ui-view" "11.6.0"
 
-"@instructure/ui-focusable@11.6.0", "@instructure/ui-focusable@^10":
+"@instructure/ui-focusable@11.6.0":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-focusable/-/ui-focusable-11.6.0.tgz#6cef80af8219c11dce474c1210b4ec3cfae5b3df"
   integrity sha512-7/ERuKOcbxgTfOOxfn7wzD4zUPpN1YaUf0kvWFQI4p88OETM0M/iVwvs8WkL6zmrBJse3T2AlAyNs+0RodnEXg==
@@ -3399,7 +3299,7 @@
     "@instructure/ui-utils" "11.6.0"
     "@instructure/ui-view" "11.6.0"
 
-"@instructure/ui-form-field@11.6.0", "@instructure/ui-form-field@^10":
+"@instructure/ui-form-field@11.6.0":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-form-field/-/ui-form-field-11.6.0.tgz#379ed50c95b58f16a5b148616c5f94009a9e41b0"
   integrity sha512-AXrRK/DViyutpcG3gJskxonBUrneyRh7gXWwKSiz8frQop6e4hddlvtTu999LZirmiI6PGTw1drmzBZv6W77NA==
@@ -3429,7 +3329,7 @@
     "@instructure/ui-react-utils" "11.6.0"
     "@instructure/ui-utils" "11.6.0"
 
-"@instructure/ui-heading@11.6.0", "@instructure/ui-heading@^10", "@instructure/ui-heading@^11":
+"@instructure/ui-heading@11.6.0", "@instructure/ui-heading@^11":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-heading/-/ui-heading-11.6.0.tgz#31bc7532d320a93d3a7fca8d49f16bcbbad4d33d"
   integrity sha512-C8AvVKHBXXrCCYblEYyeFFZ89g678DqAU6P51f+UFotX/mhfc+4cVYRrItm7l14iQ+o4ttvZQAf9CAhrrce4Ew==
@@ -3456,7 +3356,7 @@
     hoist-non-react-statics "^3.3.2"
     moment-timezone "^0.6.0"
 
-"@instructure/ui-icons@10.30.0", "@instructure/ui-icons@11.6.0", "@instructure/ui-icons@^10", "@instructure/ui-icons@^11":
+"@instructure/ui-icons@11.6.0", "@instructure/ui-icons@^11":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-icons/-/ui-icons-11.6.0.tgz#6307df69f385c6ec1303706ca94834987413bed9"
   integrity sha512-wpZgh0bW7Cm6s3xdH26xfGF4N2vOqFRDkUpR/zUGuVQCisoyj9MeUfiKi2vmJBbVJ4ZE7rXrvEQpmhqdG167YA==
@@ -3464,7 +3364,7 @@
     "@babel/runtime" "^7.27.6"
     "@instructure/ui-svg-images" "11.6.0"
 
-"@instructure/ui-img@11.6.0", "@instructure/ui-img@^10":
+"@instructure/ui-img@11.6.0":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-img/-/ui-img-11.6.0.tgz#f2a252aae086e591e2a81125141d10cac1382529"
   integrity sha512-1v1/DQGSd68Id2bcIZIgTN9pFU3xBRC2mljIWpLBwzxdxYveHnxMR+qF6BBufo+E7gWOtajAxL8/F9/NHS/7iQ==
@@ -3495,7 +3395,7 @@
     "@instructure/ui-text" "11.6.0"
     "@instructure/ui-view" "11.6.0"
 
-"@instructure/ui-link@11.6.0", "@instructure/ui-link@^10", "@instructure/ui-link@^11":
+"@instructure/ui-link@11.6.0", "@instructure/ui-link@^11":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-link/-/ui-link-11.6.0.tgz#0884f971b2b79905298c42fb87fb0ce274d13a53"
   integrity sha512-Ew1c494+u7cLMBewaJX31U3PgP2mrLIiollocfag/HzQfXY5bAwYjDUSvgP03sj/uqQBSdcs7k/U+fBdXhWRYQ==
@@ -3512,7 +3412,7 @@
     "@instructure/ui-utils" "11.6.0"
     "@instructure/ui-view" "11.6.0"
 
-"@instructure/ui-list@11.6.0", "@instructure/ui-list@^10":
+"@instructure/ui-list@11.6.0":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-list/-/ui-list-11.6.0.tgz#aa05f0bc90fe8edb43e2b4f99de76e3e1fdbaa42"
   integrity sha512-XzH7dQ6/h2IdkS535J7bcMQPv3Ca558IG7ndP7rRRUvSUTM9VF8xRCQbX+unuyOIPkW7crbvk0T5jfzcoyuj7g==
@@ -3554,7 +3454,7 @@
     subtitle "4.2.1"
     ua-parser-js "^1.0.37"
 
-"@instructure/ui-menu@11.6.0", "@instructure/ui-menu@^10", "@instructure/ui-menu@^11":
+"@instructure/ui-menu@11.6.0", "@instructure/ui-menu@^11":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-menu/-/ui-menu-11.6.0.tgz#1a2fb3acb03d11a1f8458af11be24008882b520a"
   integrity sha512-fRmJLvKXDMjtFq8MzdFXS+xoSW02RjXp8Y2wLWsCwJwC2CmVzaHbtGoiNsS3+Z6IEvK6STdcv9HPdPaPMQyHEw==
@@ -3584,7 +3484,7 @@
     "@instructure/shared-types" "11.6.0"
     "@instructure/ui-react-utils" "11.6.0"
 
-"@instructure/ui-modal@11.6.0", "@instructure/ui-modal@^10", "@instructure/ui-modal@^11":
+"@instructure/ui-modal@11.6.0", "@instructure/ui-modal@^11":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-modal/-/ui-modal-11.6.0.tgz#62a2a470261f05ef3b16ef13c9903f1b27ef26a7"
   integrity sha512-HRuMDaiTkRRtBaemdXoI++SLSnGlTl+LIOeslHh1XqkDSOOm2KnuUBfsvqfxKME7xPQqz+h+OmIrivrIPqMYNQ==
@@ -3603,7 +3503,7 @@
     "@instructure/ui-utils" "11.6.0"
     "@instructure/ui-view" "11.6.0"
 
-"@instructure/ui-motion@11.6.0", "@instructure/ui-motion@^10":
+"@instructure/ui-motion@11.6.0":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-motion/-/ui-motion-11.6.0.tgz#603c73b3c9318d11396b755c61f51696534fcc51"
   integrity sha512-8f+No4cRDTBdID3Po96n6H7r/a1wANbOdbbB5jPo27JgZbcNGBEPwQwdCp7G60dT7M1WJ+aPS5TjnaUeZ3CwdA==
@@ -3667,7 +3567,7 @@
     "@instructure/ui-utils" "11.6.0"
     "@instructure/ui-view" "11.6.0"
 
-"@instructure/ui-overlays@11.6.0", "@instructure/ui-overlays@^10":
+"@instructure/ui-overlays@11.6.0":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-overlays/-/ui-overlays-11.6.0.tgz#cf716b70936c21a35c56692cdea32a8b1c0bc993"
   integrity sha512-F40B04IR7ZJREiaelg5brrlRkZQ/5doeqYmYW3LBe5EWpvXpC37lcpoMLO48X7B+IRuSEJGaM2Ut3Z28AR8vdA==
@@ -3692,7 +3592,7 @@
     "@instructure/uid" "11.6.0"
     no-scroll "^2.1.1"
 
-"@instructure/ui-pagination@11.6.0", "@instructure/ui-pagination@^10":
+"@instructure/ui-pagination@11.6.0":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-pagination/-/ui-pagination-11.6.0.tgz#3f9e27d21c87fef07350f82d15caf7b47f6c6591"
   integrity sha512-VIj3TvCyRvRkhq69LAd3/H9pj/fs0b2kETQxE9zIot88sVgr/RdPeR+OAcL4uS8acE0T7lCfnht15/3QpSo6TA==
@@ -3714,7 +3614,7 @@
     "@instructure/ui-view" "11.6.0"
     "@instructure/uid" "11.6.0"
 
-"@instructure/ui-pill@11.6.0", "@instructure/ui-pill@^10":
+"@instructure/ui-pill@11.6.0":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-pill/-/ui-pill-11.6.0.tgz#9f9c4b1068896a20823fb1e9440fbece9c210554"
   integrity sha512-bLQwL3IxTExIPWLLrzClSRsKLe9waKtuoX6HhMX9L9tC/PcCCAusuqczizRJSEXTBE0b48oYXdV8cmF4NAjhVA==
@@ -3729,7 +3629,7 @@
     "@instructure/ui-utils" "11.6.0"
     "@instructure/ui-view" "11.6.0"
 
-"@instructure/ui-popover@11.6.0", "@instructure/ui-popover@^10", "@instructure/ui-popover@^11":
+"@instructure/ui-popover@11.6.0", "@instructure/ui-popover@^11":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-popover/-/ui-popover-11.6.0.tgz#26dfc50ed0b6eb08c16b579373035e79e4f23028"
   integrity sha512-T8KOkf9f1VyOpfr42+W8yNAh7l91J62xsFRn1M4xVCRoYL03XjPEgF4Eg0kkfPNgJt4wDnlr3LfkPlXqaIfHLQ==
@@ -3775,7 +3675,7 @@
     "@instructure/ui-utils" "11.6.0"
     "@instructure/uid" "11.6.0"
 
-"@instructure/ui-progress@11.6.0", "@instructure/ui-progress@^10":
+"@instructure/ui-progress@11.6.0":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-progress/-/ui-progress-11.6.0.tgz#7e9bb98ac074ace0be46eb4295ec250915402294"
   integrity sha512-QIu5LFQKZLLG04KtWTwhiHWyXgNM+AbuhUtSHWqZFY2165lwahUWsNSqDBktw8o6yO+hLek1dTNTuyFQ1teuuw==
@@ -3789,7 +3689,7 @@
     "@instructure/ui-react-utils" "11.6.0"
     "@instructure/ui-view" "11.6.0"
 
-"@instructure/ui-radio-input@11.6.0", "@instructure/ui-radio-input@^10":
+"@instructure/ui-radio-input@11.6.0":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-radio-input/-/ui-radio-input-11.6.0.tgz#9b942dddceb4e2e454107dcf0a2ff5db88e10ca0"
   integrity sha512-eCm36QAkXlXEpkN+9ejNujzQ2kaHxCt9QCItGzkrIDbESppCNR0pqNIOzqTfbZtw/2jY5Zd/esSC8xFhlZRt4Q==
@@ -3836,7 +3736,7 @@
     "@instructure/ui-react-utils" "11.6.0"
     "@instructure/ui-view" "11.6.0"
 
-"@instructure/ui-react-utils@10.30.0", "@instructure/ui-react-utils@11.6.0", "@instructure/ui-react-utils@^10", "@instructure/ui-react-utils@^11":
+"@instructure/ui-react-utils@11.6.0", "@instructure/ui-react-utils@^11":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-react-utils/-/ui-react-utils-11.6.0.tgz#c35f23e879d56fe511d6fa9c50bf313c50f8e26d"
   integrity sha512-Rnctq0fLQkczdXkqv/d0UJcn9ylv+d1ZaxDbG9UQk6MF5mxtzLgrkmeSu6gENx3KsTREJLo2FC7z9QSbPfXRTw==
@@ -3863,7 +3763,7 @@
     "@instructure/ui-react-utils" "11.6.0"
     "@instructure/ui-utils" "11.6.0"
 
-"@instructure/ui-select@11.6.0", "@instructure/ui-select@^10":
+"@instructure/ui-select@11.6.0":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-select/-/ui-select-11.6.0.tgz#793fa9b93fa7750acdf003e0fa98bddc67cafc27"
   integrity sha512-7Fe++cmX08hFaKDS9CHVfSykuh504U5+V/J4AzYjyKkq12cAmELgCZ76PKYIV17luMnjUGPPESKmDn2k694OBg==
@@ -3958,7 +3858,7 @@
     "@instructure/ui-utils" "11.6.0"
     "@lezer/highlight" "1.2.1"
 
-"@instructure/ui-spinner@11.6.0", "@instructure/ui-spinner@^10", "@instructure/ui-spinner@^11":
+"@instructure/ui-spinner@11.6.0", "@instructure/ui-spinner@^11":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-spinner/-/ui-spinner-11.6.0.tgz#f9cd895f98b2bb0e1bec984d2bebabbf29713e39"
   integrity sha512-MO6AmjlRfs+ggXPRSIRKOEkwIE3eM0jjjz6L85DIC8Lmk0hBN9NUN1eZ3iKAMjLb3p/S9TAsYzl/gwt6PFb/2w==
@@ -3973,7 +3873,7 @@
     "@instructure/ui-view" "11.6.0"
     "@instructure/uid" "11.6.0"
 
-"@instructure/ui-svg-images@10.15.0", "@instructure/ui-svg-images@11.6.0":
+"@instructure/ui-svg-images@11.6.0":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-svg-images/-/ui-svg-images-11.6.0.tgz#94c8535d3c00e8275fec7702d6bd7e3db19e3916"
   integrity sha512-l6T3Jtm/P/xAHonE9GWMKZ/ijrDRGU5pLTzImOTxIom4PfIctaHNo7EX5j6FNMdS/ETYjZpYI0ski/7z82YJQA==
@@ -3985,7 +3885,7 @@
     "@instructure/ui-utils" "11.6.0"
     "@instructure/uid" "11.6.0"
 
-"@instructure/ui-table@11.6.0", "@instructure/ui-table@^10":
+"@instructure/ui-table@11.6.0":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-table/-/ui-table-11.6.0.tgz#141b9c9ca34baa82478f68585e20c8b45580a10f"
   integrity sha512-Q+wPlkSddWlyl8IUxm1OQT6PzR0vbAIAU9HGDOf6Cl1YrmPEvXQPsNt4PHXYx7xYT4ZLbHTNnXjYB8izxiXD9A==
@@ -4036,33 +3936,7 @@
     "@instructure/ui-react-utils" "11.6.0"
     "@instructure/ui-view" "11.6.0"
 
-"@instructure/ui-tag@^10":
-  version "10.30.0"
-  resolved "https://registry.yarnpkg.com/@instructure/ui-tag/-/ui-tag-10.30.0.tgz#6835621a2c75249860206a6ab96cf97edfb836d3"
-  integrity sha512-QlPK8MmPm1exeQDSwNVZIA1n7FxhfwBcnfwhx9aN9ZbU9hN0Z+v9ZsO+ppeufaaPkyI9T1Nb3iqjRs1zQIZtUg==
-  dependencies:
-    "@babel/runtime" "^7.27.6"
-    "@instructure/console" "10.30.0"
-    "@instructure/emotion" "10.30.0"
-    "@instructure/shared-types" "10.30.0"
-    "@instructure/ui-color-utils" "10.30.0"
-    "@instructure/ui-dom-utils" "10.30.0"
-    "@instructure/ui-icons" "10.30.0"
-    "@instructure/ui-react-utils" "10.30.0"
-    "@instructure/ui-testable" "10.30.0"
-    "@instructure/ui-view" "10.30.0"
-    prop-types "^15.8.1"
-
-"@instructure/ui-testable@10.30.0":
-  version "10.30.0"
-  resolved "https://registry.yarnpkg.com/@instructure/ui-testable/-/ui-testable-10.30.0.tgz#88d729808b033c9234c138489e3ea5a2f1aad377"
-  integrity sha512-n455KJ1k/PKTpzx+4KspQ45X1cv6EynznODjgPAVOi0/iTbpdaVgAD8GSv10djzBwLAm43yHZc4PC3DENVCtfw==
-  dependencies:
-    "@babel/runtime" "^7.27.6"
-    "@instructure/ui-decorator" "10.30.0"
-    "@instructure/ui-dom-utils" "10.30.0"
-
-"@instructure/ui-text-area@11.6.0", "@instructure/ui-text-area@^10":
+"@instructure/ui-text-area@11.6.0":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-text-area/-/ui-text-area-11.6.0.tgz#0127da71a2b7df4def501aaffe103d9d1ce9948d"
   integrity sha512-9fA40kBj6O2sdI9R6R7NaJlNFMtJ2rbYsg/YHae7/bVjWsQhAnmf9MzWoA7a2zHuHH6otVvQqzF6MFCTN3TBmw==
@@ -4078,7 +3952,7 @@
     "@instructure/ui-utils" "11.6.0"
     "@instructure/uid" "11.6.0"
 
-"@instructure/ui-text-input@11.6.0", "@instructure/ui-text-input@^10", "@instructure/ui-text-input@^11":
+"@instructure/ui-text-input@11.6.0", "@instructure/ui-text-input@^11":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-text-input/-/ui-text-input-11.6.0.tgz#c0dfb8666b3c9a4d2087b2801eb358a81cec3c33"
   integrity sha512-+yXdn4A67Sy1Io1/UR3WzYBE1unz0LNl62G0uazLTU8oHBz9VVSiWmPzVoZbKor7NRiWFC9W6mxeNg15fRSb0g==
@@ -4093,7 +3967,7 @@
     "@instructure/ui-react-utils" "11.6.0"
     "@instructure/ui-tag" "11.6.0"
 
-"@instructure/ui-text@11.6.0", "@instructure/ui-text@^10":
+"@instructure/ui-text@11.6.0":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-text/-/ui-text-11.6.0.tgz#2984b33d7862d907991895cf6de374242ed2900c"
   integrity sha512-yINXOXcVh/GtQLRc3VxMOP8t6bwcjsjCN8QH/6yLju94R7CqE1/osKyyYV/nk3G6OrDK9Wag2t6BswjuFrZ+iA==
@@ -4105,7 +3979,7 @@
     "@instructure/ui-color-utils" "11.6.0"
     "@instructure/ui-react-utils" "11.6.0"
 
-"@instructure/ui-themes@11.6.0", "@instructure/ui-themes@^10":
+"@instructure/ui-themes@11.6.0":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-themes/-/ui-themes-11.6.0.tgz#7c9d0d1e4a9a27f2ebf38f0f2db9222e112cb274"
   integrity sha512-QH3LOX5IwZgaE6J2oOOeWX2D8tk/ngMGo7KV4LSu9+3B05+WPYuzciCJlsWIoY/gXquKu43V4ASmb+qW8ScY1g==
@@ -4145,7 +4019,7 @@
     "@instructure/ui-view" "11.6.0"
     "@instructure/uid" "11.6.0"
 
-"@instructure/ui-tooltip@11.6.0", "@instructure/ui-tooltip@^10", "@instructure/ui-tooltip@^11":
+"@instructure/ui-tooltip@11.6.0", "@instructure/ui-tooltip@^11":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-tooltip/-/ui-tooltip-11.6.0.tgz#f61b17e9235f65e1d88d4b74d8ff67c8977369e5"
   integrity sha512-4nVYSgJ+242bCd8E0U5xbtfwby9EfcDNZFlXfJTiEK5+dHRg4d7sAAsqyw+y69z19RYrug5xXnCdO8JZZAA08A==
@@ -4185,7 +4059,7 @@
     "@instructure/ui-utils" "11.6.0"
     "@instructure/ui-view" "11.6.0"
 
-"@instructure/ui-tray@11.6.0", "@instructure/ui-tray@^10":
+"@instructure/ui-tray@11.6.0":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-tray/-/ui-tray-11.6.0.tgz#2feba763d41b14f5b44680e92dab7a1434085c0a"
   integrity sha512-vPLLeTtR70s4za/k7ds5Ojh4eLdAqicVp+y744YQdfDsyexit1mqITZ5So+T0d1JsHMcxh5OptGiOpvnYJBdmA==
@@ -4203,7 +4077,7 @@
     "@instructure/ui-react-utils" "11.6.0"
     "@instructure/ui-utils" "11.6.0"
 
-"@instructure/ui-tree-browser@11.6.0", "@instructure/ui-tree-browser@^10":
+"@instructure/ui-tree-browser@11.6.0":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-tree-browser/-/ui-tree-browser-11.6.0.tgz#4f292108faac623687c6d5642725e5562ed70d85"
   integrity sha512-LYgGZ264B51+KFbzSrLtE2a03tFDuuwboA8KtKD1PSPD5ciwYfBOAkIMyle0qYv6LsHEeyuTDJnLuDJUpNURyA==
@@ -4231,7 +4105,7 @@
     "@instructure/ui-react-utils" "11.6.0"
     "@instructure/ui-utils" "11.6.0"
 
-"@instructure/ui-truncate-text@11.6.0", "@instructure/ui-truncate-text@^10", "@instructure/ui-truncate-text@^11":
+"@instructure/ui-truncate-text@11.6.0", "@instructure/ui-truncate-text@^11":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-truncate-text/-/ui-truncate-text-11.6.0.tgz#9ebcbbc7936e0b12bc4aebb4ef804d814947b2d3"
   integrity sha512-QS5H0O10KcJXPeHhHmNgWZtk4zfpZkatwpBxcC2Rd4gIVJ0zFSZkAeihTK1/weELLBH7ezsu3NrUijAnkqY53g==
@@ -4260,7 +4134,7 @@
     json-stable-stringify "^1.3.0"
     ua-parser-js "^1.0.39"
 
-"@instructure/ui-view@10.30.0", "@instructure/ui-view@11.6.0", "@instructure/ui-view@^10", "@instructure/ui-view@^11":
+"@instructure/ui-view@11.6.0", "@instructure/ui-view@^11":
   version "11.6.0"
   resolved "https://registry.yarnpkg.com/@instructure/ui-view/-/ui-view-11.6.0.tgz#a6f1149bc96a16d8f7cc9e0f37da64e530bb4ae4"
   integrity sha512-An/dg4ay2qeymZooMq01l4MZnTJdTmtZ8IDeqiVwuSKrFfiDH85RwoJVGzp+Ni7a280l1hmcRuynKy5FgGzr+w==
@@ -6368,7 +6242,7 @@
     "@tanstack/pacer" "0.11.0"
     "@tanstack/react-store" "^0.7.3"
 
-"@tanstack/react-query@^5.74.4", "@tanstack/react-query@^5.90.20":
+"@tanstack/react-query@^5.74.4":
   version "5.96.1"
   resolved "https://registry.yarnpkg.com/@tanstack/react-query/-/react-query-5.96.1.tgz#4eb55ba7e11265dc5cc843710cf66ae749706fb5"
   integrity sha512-2X7KYK5KKWUKGeWCVcqxXAkYefJtrKB7tSKWgeG++b0H6BRHxQaLSSi8AxcgjmUnnosHuh9WsFZqvE16P1WCzA==
@@ -10100,7 +9974,7 @@ core-js@^2.4.0, core-js@^2.5.0:
   resolved "https://registry.yarnpkg.com/core-js/-/core-js-2.6.12.tgz#d9333dfa7b065e347cc5682219d6f690859cc2ec"
   integrity sha512-Kb2wC0fvsWfQrgk8HU5lW6U/Lcs8+9aaYcy4ZFc6DDlo4nZ7n70dEgE5rtR0oG6ufKDUnrwfWL1mXR5ljDatrQ==
 
-core-js@^3.0.0, core-js@^3.2.1, core-js@^3.20.3:
+core-js@^3.0.0, core-js@^3.20.3:
   version "3.39.0"
   resolved "https://registry.yarnpkg.com/core-js/-/core-js-3.39.0.tgz#57f7647f4d2d030c32a72ea23a0555b2eaa30f83"
   integrity sha512-raM0ew0/jJUqkJ0E6e8UDtl+y/7ktFivgWvqw8dNSQeNWoSDLvQ1H/RN3aPXB9tBd4/FhyR4RDPGhsNIMsAn7g==
@@ -10671,7 +10545,7 @@ decimal.js@^10.4.3:
   resolved "https://registry.yarnpkg.com/decimal.js/-/decimal.js-10.4.3.tgz#1044092884d245d1b7f65725fa4ad4c6f781cc23"
   integrity sha512-VBBaLc1MgL5XpzgIP7ny5Z6Nx3UrRkIViUkPUdtl9aya5amy3De1gsUUSB1g3+3sExYNjCAsAznmukyxCb1GRA==
 
-decode-uri-component@0.2.1, decode-uri-component@0.2.2, decode-uri-component@^0.2.0, decode-uri-component@^0.2.2:
+decode-uri-component@0.2.1, decode-uri-component@0.2.2, decode-uri-component@^0.2.0:
   version "0.2.2"
   resolved "https://registry.yarnpkg.com/decode-uri-component/-/decode-uri-component-0.2.2.tgz#e69dbe25d37941171dd540e024c444cd5188e1e9"
   integrity sha512-FqUYQ+8o158GyGTrMFJms9qh3CqTKvAqgqsTnkLI8sKu0028orqBhxNMFkFen0zGyg6epACD32pjVk58ngIErQ==
@@ -11031,15 +10905,6 @@ dom-serializer@0:
     domelementtype "^2.0.1"
     entities "^2.0.0"
 
-dom-serializer@^1.0.1:
-  version "1.3.2"
-  resolved "https://registry.yarnpkg.com/dom-serializer/-/dom-serializer-1.3.2.tgz#6206437d32ceefaec7161803230c7a20bc1b4d91"
-  integrity sha512-5c54Bk5Dw4qAxNOI1pFEizPSjVsx5+bpJKmL2kPn8JhBUq2q09tTCa3mjijun2NfK78NMouDYNMBkOrPZiS+ig==
-  dependencies:
-    domelementtype "^2.0.1"
-    domhandler "^4.2.0"
-    entities "^2.0.0"
-
 dom-serializer@^2.0.0:
   version "2.0.0"
   resolved "https://registry.yarnpkg.com/dom-serializer/-/dom-serializer-2.0.0.tgz#e41b802e1eedf9f6cae183ce5e622d789d7d8e53"
@@ -11059,7 +10924,7 @@ domelementtype@1, domelementtype@^1.3.1:
   resolved "https://registry.yarnpkg.com/domelementtype/-/domelementtype-1.3.1.tgz#d048c44b37b0d10a7f2a3d5fee3f4333d790481f"
   integrity sha512-BSKB+TSpMpFI/HOxCNr1O8aMOTZ8hT3pM3GQ0w/mWRmkhEDSFJkkyzz4XQsBV44BChwGkrDfMyjVD0eA2aFV3w==
 
-domelementtype@^2.0.1, domelementtype@^2.2.0, domelementtype@^2.3.0:
+domelementtype@^2.0.1, domelementtype@^2.3.0:
   version "2.3.0"
   resolved "https://registry.yarnpkg.com/domelementtype/-/domelementtype-2.3.0.tgz#5c45e8e869952626331d7aab326d01daf65d589d"
   integrity sha512-OLETBj6w0OsagBwdXnPdN0cnMfF9opN69co+7ZrbfPGrdpPVNBUj02spi6B1N7wChLQiPn4CSH/zJvXw56gmHw==
@@ -11070,13 +10935,6 @@ domhandler@^2.3.0:
   integrity sha512-JiK04h0Ht5u/80fdLMCEmV4zkNh2BcoMFBmZ/91WtYZ8qVXSKjiw7fXMgFPnHcSZgOo3XdinHvmnDUeMf5R4wA==
   dependencies:
     domelementtype "1"
-
-domhandler@^4.0.0, domhandler@^4.2.0:
-  version "4.2.0"
-  resolved "https://registry.yarnpkg.com/domhandler/-/domhandler-4.2.0.tgz#f9768a5f034be60a89a27c2e4d0f74eba0d8b059"
-  integrity sha512-zk7sgt970kzPks2Bf+dwT/PLzghLnsivb9CcxkvR8Mzr66Olr0Ofd8neSbglHJHaHa2MadfoSdNlKYAaafmWfA==
-  dependencies:
-    domelementtype "^2.2.0"
 
 domhandler@^5.0.2, domhandler@^5.0.3:
   version "5.0.3"
@@ -11092,15 +10950,6 @@ domutils@^1.5.1:
   dependencies:
     dom-serializer "0"
     domelementtype "1"
-
-domutils@^2.5.2:
-  version "2.7.0"
-  resolved "https://registry.yarnpkg.com/domutils/-/domutils-2.7.0.tgz#8ebaf0c41ebafcf55b0b72ec31c56323712c5442"
-  integrity sha512-8eaHa17IwJUPAiB+SoTYBo5mCdeMgdcAoXJ59m6DT1vw+5iLS3gNoqYaRowaBKtGVrOF1Jz4yDTgYKLK2kvfJg==
-  dependencies:
-    dom-serializer "^1.0.1"
-    domelementtype "^2.2.0"
-    domhandler "^4.2.0"
 
 domutils@^3.0.1:
   version "3.2.2"
@@ -11512,7 +11361,7 @@ es-to-primitive@^1.3.0:
     is-date-object "^1.0.5"
     is-symbol "^1.0.4"
 
-es-toolkit@^1.42.0, es-toolkit@^1.44.0:
+es-toolkit@^1.42.0:
   version "1.45.1"
   resolved "https://registry.yarnpkg.com/es-toolkit/-/es-toolkit-1.45.1.tgz#21b28b2bd43178fd4c9c937c445d5bcaccce907b"
   integrity sha512-/jhoOj/Fx+A+IIyDNOvO3TItGmlMKhtX8ISAHKE90c4b/k1tqaqEZ+uUqfpU8DMnW5cgNJv606zS55jGvza0Xw==
@@ -12533,11 +12382,6 @@ filter-console@^0.1.1:
   resolved "https://registry.yarnpkg.com/filter-console/-/filter-console-0.1.1.tgz#6242be28982bba7415bcc6db74a79f4a294fa67c"
   integrity sha512-zrXoV1Uaz52DqPs+qEwNJWJFAWZpYJ47UNmpN9q4j+/EYsz85uV0DC9k8tRND5kYmoVzL0W+Y75q4Rg8sRJCdg==
 
-filter-obj@^1.1.0:
-  version "1.1.0"
-  resolved "https://registry.yarnpkg.com/filter-obj/-/filter-obj-1.1.0.tgz#9b311112bc6c6127a16e016c6c5d7f19e0805c5b"
-  integrity sha512-8rXg1ZnX7xzy2NGDVkBVaAy+lSlPNwad13BtgSlLuxfIslyt5Vg64U7tFcCt4WS1R0hvtnQybT/IyCkGZ3DpXQ==
-
 final-form@^4.20.2:
   version "4.20.2"
   resolved "https://registry.yarnpkg.com/final-form/-/final-form-4.20.2.tgz#c820b37d7ebb73d71169480256a36c7e6e6c9155"
@@ -12857,7 +12701,7 @@ format-message-formats@^6.2.0:
   resolved "https://registry.yarnpkg.com/format-message-formats/-/format-message-formats-6.2.0.tgz#231c2a3d2806e3200331c7aa06430cb403f58792"
   integrity sha512-QP0dl1O9P3fDCG5klj101nfizgiWiv0T+DMNBqwi25FvB1LIenQQW4PpULk5zO5PiOSvmMu5pW4HS542kJRAww==
 
-format-message-generate-id@^6, format-message-generate-id@^6.2.1, format-message-generate-id@^6.2.3:
+format-message-generate-id@^6, format-message-generate-id@^6.2.3:
   version "6.2.4"
   resolved "https://registry.yarnpkg.com/format-message-generate-id/-/format-message-generate-id-6.2.4.tgz#d3322719efa35ce4ff0ae0b16ad752204bf2a535"
   integrity sha512-yx+sq5Thn0u5bMyy1qNkNA45nJSCskfOPXHx7KoDu/WCF/qudmXqvmuuS8ntz9qikH37ggAfiLM8Zrm0Fh+H7A==
@@ -12884,7 +12728,7 @@ format-message-print@^6.2.3, format-message-print@^6.2.4:
   resolved "https://registry.yarnpkg.com/format-message-print/-/format-message-print-6.2.4.tgz#5f5d880d3a45f91d44ff0ee266fcef53d1ad8a98"
   integrity sha512-72j+ATEN13NFJ1hYaPcDVJEE37BD1P29plLIdCqEMwezVa1c7VSPgRB1eZnkoWxm4YKFgS770pJlE1ZczACqgQ==
 
-format-message@^6, format-message@^6.2.1, format-message@^6.2.3:
+format-message@^6, format-message@^6.2.3:
   version "6.2.3"
   resolved "https://registry.yarnpkg.com/format-message/-/format-message-6.2.3.tgz#5cb50a664180299c562f5a75083c8476b4157cb4"
   integrity sha512-vtPM3hSLXtmPxRLWo4/FX2ylBMOTpV5wGNIq3OYv3ZyK7F+AWkftrAVsJ36gvY8Gw4Yp33xP2Ak+22Pm7sOV/A==
@@ -13932,16 +13776,6 @@ htmlparser2@^3.10.0:
     inherits "^2.0.1"
     readable-stream "^3.1.1"
 
-htmlparser2@^6.0.0:
-  version "6.1.0"
-  resolved "https://registry.yarnpkg.com/htmlparser2/-/htmlparser2-6.1.0.tgz#c4d762b6c3371a05dbe65e94ae43a9f845fb8fb7"
-  integrity sha512-gyyPk6rgonLFEDGoeRgQNaEUvdJ4ktTmmUh/h2t7s+M8oPpIPxgNACWa+6ESR57kXstwqPiCut0V8NRpcwgU7A==
-  dependencies:
-    domelementtype "^2.0.1"
-    domhandler "^4.0.0"
-    domutils "^2.5.2"
-    entities "^2.0.0"
-
 htmlparser2@^8.0.0:
   version "8.0.2"
   resolved "https://registry.yarnpkg.com/htmlparser2/-/htmlparser2-8.0.2.tgz#f002151705b383e62433b5cf466f5b716edaec21"
@@ -14135,11 +13969,6 @@ iferr@^0.1.5:
   resolved "https://registry.yarnpkg.com/iferr/-/iferr-0.1.5.tgz#c60eed69e6d8fdb6b3104a1fcbca1c192dc5b501"
   integrity sha1-xg7taebY/bazEEofy8ocGS3FtQE=
 
-ignore-styles@^5.0.1:
-  version "5.0.1"
-  resolved "https://registry.yarnpkg.com/ignore-styles/-/ignore-styles-5.0.1.tgz#b49ef2274bdafcd8a4880a966bfe38d1a0bf4671"
-  integrity sha1-tJ7yJ0va/NikiAqWa/440aC/RnE=
-
 ignore@^3.2.0:
   version "3.3.10"
   resolved "https://registry.yarnpkg.com/ignore/-/ignore-3.3.10.tgz#0a97fb876986e8081c631160f8f9f389157f0043"
@@ -14180,7 +14009,7 @@ immutability-helper@^3:
   resolved "https://registry.yarnpkg.com/immutability-helper/-/immutability-helper-3.1.1.tgz#2b86b2286ed3b1241c9e23b7b21e0444f52f77b7"
   integrity sha512-Q0QaXjPjwIju/28TsugCHNEASwoCcJSyJV3uO1sOIQGI0jKgm9f41Lvz0DZj3n46cNCyAZTsEYoY4C2bVRUzyQ==
 
-immutable@^3.8.1, immutable@^3.8.3:
+immutable@^3.8.3:
   version "3.8.3"
   resolved "https://registry.yarnpkg.com/immutable/-/immutable-3.8.3.tgz#0a8d2494a94d4b2d4f0e99986e74dd25d1e9a859"
   integrity sha512-AUY/VyX0E5XlibOmWt10uabJzam1zlYjwiEgQSDc5+UIkFNaF9WM0JxXKaNMGf+F/ffUF+7kRKXM9A7C0xXqMg==
@@ -14391,7 +14220,7 @@ invariant@2.2.3:
   dependencies:
     loose-envify "^1.0.0"
 
-invariant@^2.1.0, invariant@^2.2.1, invariant@^2.2.2, invariant@^2.2.4:
+invariant@^2.1.0, invariant@^2.2.2, invariant@^2.2.4:
   version "2.2.4"
   resolved "https://registry.yarnpkg.com/invariant/-/invariant-2.2.4.tgz#610f3c92c9359ce1db616e538008d23ff35158e6"
   integrity sha512-phJfQVBuaJM5raOpJjSfkiD6BpbCE4Ns//LaXl6wGYtUBY83nWS6Rf9tXm2e8VaK60JEjYldbPif/A2B1C2gNA==
@@ -15083,7 +14912,7 @@ isobject@^3.0.0, isobject@^3.0.1:
   resolved "https://registry.yarnpkg.com/isobject/-/isobject-3.0.1.tgz#4e431e92b11a9731636aa1f9c8d1ccbcfdab78df"
   integrity sha512-WhB9zCku7EGTj/HQQRz5aUQEUeoQZH2bWcltRErOpymJ4boYE6wL9Tbr23krRPSZ+C5zqNSrSw+Cc7sZZ4b7vg==
 
-isomorphic-fetch@2.2.1, isomorphic-fetch@^2.1.1, isomorphic-fetch@^2.2.1:
+isomorphic-fetch@2.2.1, isomorphic-fetch@^2.1.1:
   version "2.2.1"
   resolved "https://registry.yarnpkg.com/isomorphic-fetch/-/isomorphic-fetch-2.2.1.tgz#611ae1acf14f5e81f729507472819fe9733558a9"
   integrity sha512-9c4TNAKYXM5PRyVcwUZrF3W09nQ+sO7+jydgs4ZGW9dhsLG2VOlISJABombdQqQRXCwuYG3sYV/puGf5rp0qmA==
@@ -16940,11 +16769,6 @@ lodash.flattendeep@^4.4.0:
   resolved "https://registry.yarnpkg.com/lodash.flattendeep/-/lodash.flattendeep-4.4.0.tgz#fb030917f86a3134e5bc9bec0d69e0013ddfedb2"
   integrity sha1-+wMJF/hqMTTlvJvsDWngAT3f7bI=
 
-lodash.frompairs@^4.0.1:
-  version "4.0.1"
-  resolved "https://registry.yarnpkg.com/lodash.frompairs/-/lodash.frompairs-4.0.1.tgz#bc4e5207fa2757c136e573614e9664506b2b1bd2"
-  integrity sha1-vE5SB/onV8E25XNhTpZkUGsrG9I=
-
 lodash.isequal@^4.5.0:
   version "4.5.0"
   resolved "https://registry.yarnpkg.com/lodash.isequal/-/lodash.isequal-4.5.0.tgz#415c4478f2bcc30120c22ce10ed3226f7d3e18e0"
@@ -16970,7 +16794,7 @@ lodash.sortby@^4.7.0:
   resolved "https://registry.yarnpkg.com/lodash.sortby/-/lodash.sortby-4.7.0.tgz#edd14c824e2cc9c1e0b0a1b42bb5210516a42438"
   integrity sha1-7dFMgk4sycHgsKG0K7UhBRakJDg=
 
-lodash@^4, lodash@^4.0.0, lodash@^4.0.1, lodash@^4.10, lodash@^4.13.1, lodash@^4.17.11, lodash@^4.17.14, lodash@^4.17.15, lodash@^4.17.20, lodash@^4.17.21, lodash@^4.17.23, lodash@^4.17.4, lodash@^4.17.5, lodash@^4.3.0:
+lodash@^4, lodash@^4.0.0, lodash@^4.0.1, lodash@^4.10, lodash@^4.17.11, lodash@^4.17.14, lodash@^4.17.15, lodash@^4.17.20, lodash@^4.17.21, lodash@^4.17.23, lodash@^4.17.4, lodash@^4.3.0:
   version "4.18.1"
   resolved "https://registry.yarnpkg.com/lodash/-/lodash-4.18.1.tgz#ff2b66c1f6326d59513de2407bf881439812771c"
   integrity sha512-dMInicTPVE8d1e5otfwmmjlxkZoUpiVLwyeTdUsi/Caj/gfzzblBcCE5sRHV/AsjuCmxWrte2TNGSYuCeCq+0Q==
@@ -17808,11 +17632,6 @@ multipipe@^4.0.0:
     duplexer2 "^0.1.2"
     object-assign "^4.1.0"
 
-multireducer@^3.1.0:
-  version "3.1.2"
-  resolved "https://registry.yarnpkg.com/multireducer/-/multireducer-3.1.2.tgz#faf15ebb21267103b9e6f5a0021dfe18c1025baa"
-  integrity sha512-dvg6WZKnKaLMFB4MVB2B70fa2SGlL2SxidwJ8GXAi7TRo3P9RaytWFLZoz4f62ev6I56F7ua5pMVgMNkZbPyZQ==
-
 mute-stdout@^1.0.0:
   version "1.0.1"
   resolved "https://registry.yarnpkg.com/mute-stdout/-/mute-stdout-1.0.1.tgz#acb0300eb4de23a7ddeec014e3e96044b3472331"
@@ -17856,11 +17675,6 @@ nanoid@3.3.8, nanoid@^3.1.23, nanoid@^3.1.3, nanoid@^3.3.8:
   version "3.3.8"
   resolved "https://registry.yarnpkg.com/nanoid/-/nanoid-3.3.8.tgz#b1be3030bee36aaff18bacb375e5cce521684baf"
   integrity sha512-WNLf5Sd8oZxOm+TzppcYk8gVOgP+l58xNy58D0nbUnOxOWRWvlcCV4kUF7ltmI6PsrLl/BgKEyS4mqsGChFN0w==
-
-nanoid@^2.1.0:
-  version "2.1.11"
-  resolved "https://registry.yarnpkg.com/nanoid/-/nanoid-2.1.11.tgz#ec24b8a758d591561531b4176a01e3ab4f0f0280"
-  integrity sha512-s/snB+WGm6uwi0WjsZdaVcuf3KJXlfGl2LcxgwkEwJF0D/BWzVWAZW/XY4bFaiR7s0Jk3FPvlnepg1H1b1UwlA==
 
 nanomatch@^1.2.9:
   version "1.2.13"
@@ -19485,12 +19299,7 @@ punycode.js@^2.3.1:
   resolved "https://registry.yarnpkg.com/punycode.js/-/punycode.js-2.3.1.tgz#6b53e56ad75588234e79f4affa90972c7dd8cdb7"
   integrity sha512-uxFIHU0YlHYhDQtV4R9J6a52SLx28BCjT+4ieh7IGbgwVJWO+km431c4yRlREUAsAmt/uMjQUyQHNEPf0M39CA==
 
-punycode2@1.0.1:
-  version "1.0.1"
-  resolved "https://registry.yarnpkg.com/punycode2/-/punycode2-1.0.1.tgz#7190290a2f672a97c18bda38ad9f402787b4eded"
-  integrity sha512-+TXpd9YRW4YUZZPoRHJ3DILtWwootGc2DsgvfHmklQ8It1skINAuqSdqizt5nlTaBmwrYACHkHApCXjc9gHk2Q==
-
-punycode@1.3.2, punycode@1.4.1, punycode@^1.2.4, punycode@^2.1.0, punycode@^2.1.1, punycode@^2.3.1, "punycode@npm:punycode2@1.0.1":
+punycode2@1.0.1, punycode@1.3.2, punycode@1.4.1, punycode@^1.2.4, punycode@^2.1.0, punycode@^2.1.1, punycode@^2.3.1, "punycode@npm:punycode2@1.0.1":
   version "1.0.1"
   resolved "https://registry.yarnpkg.com/punycode2/-/punycode2-1.0.1.tgz#7190290a2f672a97c18bda38ad9f402787b4eded"
   integrity sha512-+TXpd9YRW4YUZZPoRHJ3DILtWwootGc2DsgvfHmklQ8It1skINAuqSdqizt5nlTaBmwrYACHkHApCXjc9gHk2Q==
@@ -19530,16 +19339,6 @@ qs@6.15.0:
   integrity sha512-mAZTtNCeetKMH+pSjrb76NAM8V9a05I9aBZOHztWy/UqcJdQYNsf59vrRKWnojAT9Y+GbIvoTBC++CPHqpDBhQ==
   dependencies:
     side-channel "^1.1.0"
-
-query-string@^7.1.3:
-  version "7.1.3"
-  resolved "https://registry.yarnpkg.com/query-string/-/query-string-7.1.3.tgz#a1cf90e994abb113a325804a972d98276fe02328"
-  integrity sha512-hh2WYhq4fi8+b+/2Kg9CEge4fDPvHS534aOOvOZeQ3+Vf2mCFsaFBYj0i+iXcAq6I9Vzp5fjMFBlONvayDC1qg==
-  dependencies:
-    decode-uri-component "^0.2.2"
-    filter-obj "^1.1.0"
-    split-on-first "^1.0.0"
-    strict-uri-encode "^2.0.0"
 
 querystring-es3@^0.2.0:
   version "0.2.1"
@@ -19623,11 +19422,6 @@ raw-body@2.5.2:
     iconv-lite "0.4.24"
     unpipe "1.0.0"
 
-re-reselect@^3.4.0:
-  version "3.4.0"
-  resolved "https://registry.yarnpkg.com/re-reselect/-/re-reselect-3.4.0.tgz#0f2303f3c84394f57f0cd31fea08a1ca4840a7cd"
-  integrity sha512-JsecfN+JlckncVXTWFWjn0Vk6uInl8GSf4eEd9tTk5qXHlgqkPdILpnYpgZcISXNYAzvfvsCZviaDk8AxyS5sg==
-
 re-resizable@6.9.16:
   version "6.9.16"
   resolved "https://registry.yarnpkg.com/re-resizable/-/re-resizable-6.9.16.tgz#d040a3ba9ccb25a3cc85b7622d4eafdee48cf2c2"
@@ -19701,11 +19495,6 @@ react-css-styled@^1.1.9:
   dependencies:
     css-styled "~1.0.8"
     framework-utils "^1.1.0"
-
-react-csv@^2.2.2:
-  version "2.2.2"
-  resolved "https://registry.yarnpkg.com/react-csv/-/react-csv-2.2.2.tgz#5bbf0d72a846412221a14880f294da9d6def9bfb"
-  integrity sha512-RG5hOcZKZFigIGE8LxIEV/OgS1vigFQT4EkaHeKgyuCbUAu9Nbd/1RYq++bJcJJ9VOqO/n9TZRADsXNDR4VEpw==
 
 react-display-name@^0.2.4:
   version "0.2.5"
@@ -20275,24 +20064,10 @@ redent@^4.0.0:
     indent-string "^5.0.0"
     strip-indent "^4.0.0"
 
-reduce-reducers@^0.1.0:
-  version "0.1.5"
-  resolved "https://registry.yarnpkg.com/reduce-reducers/-/reduce-reducers-0.1.5.tgz#ff77ca8068ff41007319b8b4b91533c7e0e54576"
-  integrity sha512-uoVmQnZQ+BtKKDKpBdbBri5SLNyIK9ULZGOA504++VbHcwouWE+fJDIo8AuESPF9/EYSkI0v05LDEQK6stCbTA==
-
 reduce-reducers@^0.4.3:
   version "0.4.3"
   resolved "https://registry.yarnpkg.com/reduce-reducers/-/reduce-reducers-0.4.3.tgz#8e052618801cd8fc2714b4915adaa8937eb6d66c"
   integrity sha512-+CNMnI8QhgVMtAt54uQs3kUxC3Sybpa7Y63HR14uGLgI9/QR5ggHvpxwhGGe3wmx5V91YwqQIblN9k5lspAmGw==
-
-redux-actions@^1.2.0:
-  version "1.2.2"
-  resolved "https://registry.yarnpkg.com/redux-actions/-/redux-actions-1.2.2.tgz#31f15ba494fe130f05c4a9f486c99cc8725f80cd"
-  integrity sha1-MfFbpJT+Ew8FxKn0hsmcyHJfgM0=
-  dependencies:
-    invariant "^2.2.1"
-    lodash "^4.13.1"
-    reduce-reducers "^0.1.0"
 
 redux-actions@^2.6.4:
   version "2.6.5"
@@ -20315,13 +20090,6 @@ redux-devtools-extension@^2.13.2:
   resolved "https://registry.yarnpkg.com/redux-devtools-extension/-/redux-devtools-extension-2.13.9.tgz#6b764e8028b507adcb75a1cae790f71e6be08ae7"
   integrity sha512-cNJ8Q/EtjhQaZ71c8I9+BPySIBVEKssbPpskBfsXqb8HJ002A3KRVHfeRzwRo6mGPqsm7XuHTqNSNeS1Khig0A==
 
-redux-immutable@^3.0.9:
-  version "3.1.0"
-  resolved "https://registry.yarnpkg.com/redux-immutable/-/redux-immutable-3.1.0.tgz#cafbd686e0711261119b9c28960935dc47a49d0a"
-  integrity sha1-yvvWhuBxEmERm5wolgk13EeknQo=
-  dependencies:
-    immutable "^3.8.1"
-
 redux-logger@^3.0.6:
   version "3.0.6"
   resolved "https://registry.yarnpkg.com/redux-logger/-/redux-logger-3.0.6.tgz#f7555966f3098f3c88604c449cf0baf5778274bf"
@@ -20342,7 +20110,7 @@ redux-saga@^0.16.0:
   resolved "https://registry.yarnpkg.com/redux-saga/-/redux-saga-0.16.2.tgz#993662e86bc945d8509ac2b8daba3a8c615cc971"
   integrity sha512-iIjKnRThI5sKPEASpUvySemjzwqwI13e3qP7oLub+FycCRDysLSAOwt958niZW6LhxfmS6Qm1BzbU70w/Koc4w==
 
-redux-thunk@^2.1.0, redux-thunk@^2.4.2:
+redux-thunk@^2.4.2:
   version "2.4.2"
   resolved "https://registry.yarnpkg.com/redux-thunk/-/redux-thunk-2.4.2.tgz#b9d05d11994b99f7a91ea223e8b04cf0afa5ef3b"
   integrity sha512-+P3TjtnP0k/FEjcBL5FZpoovtvrTNT/UXd4/sluaSyrURlSlhLSzEdfsTBW7WsKB6yPvgd7q/iZPICFjW4o57Q==
@@ -20352,7 +20120,7 @@ redux-thunk@^3.1.0:
   resolved "https://registry.yarnpkg.com/redux-thunk/-/redux-thunk-3.1.0.tgz#94aa6e04977c30e14e892eae84978c1af6058ff3"
   integrity sha512-NW2r5T6ksUKXCabzhL9z+h206HQw/NJkcLm1GPImRQ8IzfXwRGqjVhKJGauHirT0DAuyy6hjdnMZaRoAcy0Klw==
 
-redux@^4, redux@^4.0.0, redux@^4.0.1, redux@^4.0.4, redux@^4.1.2, redux@^4.2.1:
+redux@^4, redux@^4.0.0, redux@^4.0.1, redux@^4.0.4, redux@^4.1.2:
   version "4.2.1"
   resolved "https://registry.yarnpkg.com/redux/-/redux-4.2.1.tgz#c08f4306826c49b5e9dc901dee0452ea8fce6197"
   integrity sha512-LAUYz4lc+Do8/g7aeRa8JkyDErK6ekstQaqWQrNRW//MY1TvCEpMtpTWvlQ+FPbWCx+Xixu/6SHt5N0HR+SB4w==
@@ -20399,11 +20167,6 @@ regenerator-runtime@^0.11.0:
   version "0.11.1"
   resolved "https://registry.yarnpkg.com/regenerator-runtime/-/regenerator-runtime-0.11.1.tgz#be05ad7f9bf7d22e056f9726cee5017fbf19e2e9"
   integrity sha512-MguG95oij0fC3QV3URf4V2SDYGJhJnJGqvIIgdECeODCT98wSWDAJ94SSuVpYQUoTcGUIL6L4yNB7j1DFFHSBg==
-
-regenerator-runtime@^0.13.3:
-  version "0.13.11"
-  resolved "https://registry.yarnpkg.com/regenerator-runtime/-/regenerator-runtime-0.13.11.tgz#f6dca3e7ceec20590d07ada785636a90cdca17f9"
-  integrity sha512-kY1AZVr2Ra+t+piVaJ4gxaFaReZVH40AKNo7UCX6W+dEwBo/2oZJzqfuN1qLq1oL45o56cPaTXELwrTh8Fpggg==
 
 regenerator-transform@^0.15.0:
   version "0.15.0"
@@ -20976,18 +20739,6 @@ safe-regex@^2.1.1:
   resolved "https://registry.yarnpkg.com/safer-buffer/-/safer-buffer-2.1.2.tgz#44fa161b0187b9549dd84bb91802f9bd8385cd6a"
   integrity sha512-YZo3K82SD7Riyi0E1EQPojLz7kpepnSQI9IyPbHHg1XXXevb5dJI7tpyN2ADxGcQbHG7vcyRHk0cbwqcQriUtg==
 
-sanitize-html@2.7.3:
-  version "2.7.3"
-  resolved "https://registry.yarnpkg.com/sanitize-html/-/sanitize-html-2.7.3.tgz#166c868444ee4f9fd7352ac8c63fa86c343fc2bd"
-  integrity sha512-jMaHG29ak4miiJ8wgqA1849iInqORgNv7SLfSw9LtfOhEUQ1C0YHKH73R+hgyufBW9ZFeJrb057k9hjlfBCVlw==
-  dependencies:
-    deepmerge "^4.2.2"
-    escape-string-regexp "^4.0.0"
-    htmlparser2 "^6.0.0"
-    is-plain-object "^5.0.0"
-    parse-srcset "^1.0.2"
-    postcss "^8.3.11"
-
 sanitize-html@^2.0.0:
   version "2.17.1"
   resolved "https://registry.yarnpkg.com/sanitize-html/-/sanitize-html-2.17.1.tgz#3b8073f9b2bf5b47bed045e09a0e428b1fe38bf3"
@@ -21385,13 +21136,6 @@ shelljs@^0.8.3, shelljs@^0.8.4:
     interpret "^1.0.0"
     rechoir "^0.6.2"
 
-shortid@^2.2.8:
-  version "2.2.16"
-  resolved "https://registry.yarnpkg.com/shortid/-/shortid-2.2.16.tgz#b742b8f0cb96406fd391c76bfc18a67a57fe5608"
-  integrity sha512-Ugt+GIZqvGXCIItnsL+lvFJOiN7RYqlGy7QE41O3YC1xbNSeDGIRO7xg2JJXIAj1cAGnOeC1r7/T9pgrtQbv4g==
-  dependencies:
-    nanoid "^2.1.0"
-
 side-channel-list@^1.0.0:
   version "1.0.0"
   resolved "https://registry.yarnpkg.com/side-channel-list/-/side-channel-list-1.0.0.tgz#10cb5984263115d3b7a0e336591e290a830af8ad"
@@ -21748,11 +21492,6 @@ spin.js@2.3.2:
   resolved "https://registry.yarnpkg.com/spin.js/-/spin.js-2.3.2.tgz#6caa56d520673450fd5cfbc6971e6d0772c37a1a"
   integrity sha1-bKpW1SBnNFD9XPvGlx5tB3LDeho=
 
-split-on-first@^1.0.0:
-  version "1.1.0"
-  resolved "https://registry.yarnpkg.com/split-on-first/-/split-on-first-1.1.0.tgz#f610afeee3b12bce1d0c30425e76398b78249a5f"
-  integrity sha512-43ZssAJaMusuKWL8sKUBQXHWOpq8d6CfN/u1p4gUzfJkM05C8rxTmYrkIPTXapZpORA6LkkzcUulJ8FqA7Uudw==
-
 split-string@^3.0.1, split-string@^3.0.2:
   version "3.1.0"
   resolved "https://registry.yarnpkg.com/split-string/-/split-string-3.1.0.tgz#7cb09dda3a86585705c64b39a6466038682e8fe2"
@@ -21948,11 +21687,6 @@ strict-event-emitter@^0.5.1:
   resolved "https://registry.yarnpkg.com/strict-event-emitter/-/strict-event-emitter-0.5.1.tgz#1602ece81c51574ca39c6815e09f1a3e8550bd93"
   integrity sha512-vMgjE/GGEPEFnhFub6pa4FmJBRBVOLpIII2hvCZ8Kzb7K0hlHo7mQv6xYrBvCL2LtAIBwFUK8wvuJgTVSQ5MFQ==
 
-strict-uri-encode@^2.0.0:
-  version "2.0.0"
-  resolved "https://registry.yarnpkg.com/strict-uri-encode/-/strict-uri-encode-2.0.0.tgz#b9c7330c7042862f6b142dc274bbcc5866ce3546"
-  integrity sha512-QwiXZgpRcKkhTj2Scnn++4PKtWsH0kpzZ62L2R6c/LUVYv7hVnZqcg2+sMuT6R7Jusu1vviK/MFsu6kNJfWlEQ==
-
 string-argv@^0.3.0:
   version "0.3.1"
   resolved "https://registry.yarnpkg.com/string-argv/-/string-argv-0.3.1.tgz#95e2fbec0427ae19184935f816d74aaa4c5c19da"
@@ -21981,7 +21715,7 @@ string-length@^4.0.1:
     char-regex "^1.0.2"
     strip-ansi "^6.0.0"
 
-"string-width-cjs@npm:string-width@^4.2.0":
+"string-width-cjs@npm:string-width@^4.2.0", string-width@^4.1.0, string-width@^4.2.0, string-width@^4.2.3:
   version "4.2.3"
   resolved "https://registry.yarnpkg.com/string-width/-/string-width-4.2.3.tgz#269c7117d27b05ad2e536830a8ec895ef9c6d010"
   integrity sha512-wKyQRQpjJ0sIp62ErSZdGsjMJWsap5oRNihHhu6G7JVO/9jIB6UyevL+tXuOqrng8j/cxKTWyWUwvSTriiZz/g==
@@ -22015,15 +21749,6 @@ string-width@^3.0.0, string-width@^3.1.0:
     emoji-regex "^7.0.1"
     is-fullwidth-code-point "^2.0.0"
     strip-ansi "^5.1.0"
-
-string-width@^4.1.0, string-width@^4.2.0, string-width@^4.2.3:
-  version "4.2.3"
-  resolved "https://registry.yarnpkg.com/string-width/-/string-width-4.2.3.tgz#269c7117d27b05ad2e536830a8ec895ef9c6d010"
-  integrity sha512-wKyQRQpjJ0sIp62ErSZdGsjMJWsap5oRNihHhu6G7JVO/9jIB6UyevL+tXuOqrng8j/cxKTWyWUwvSTriiZz/g==
-  dependencies:
-    emoji-regex "^8.0.0"
-    is-fullwidth-code-point "^3.0.0"
-    strip-ansi "^6.0.1"
 
 string-width@^5.0.1, string-width@^5.1.2:
   version "5.1.2"
@@ -22139,7 +21864,7 @@ stringify-object@^3.3.0:
     is-obj "^1.0.1"
     is-regexp "^1.0.0"
 
-"strip-ansi-cjs@npm:strip-ansi@^6.0.1":
+"strip-ansi-cjs@npm:strip-ansi@^6.0.1", strip-ansi@^6.0.0, strip-ansi@^6.0.1:
   version "6.0.1"
   resolved "https://registry.yarnpkg.com/strip-ansi/-/strip-ansi-6.0.1.tgz#9e26c63d30f53443e9489495b2105d37b67a85d9"
   integrity sha512-Y38VPSHcqkFrCpFnQ9vuSXmquuv5oXOKpGeT6aGrr3o3Gc9AlVa6JBfUSOCnbxGGZF+/0ooI7KrPuUSztUdU5A==
@@ -22166,13 +21891,6 @@ strip-ansi@^5.0.0, strip-ansi@^5.1.0, strip-ansi@^5.2.0:
   integrity sha512-DuRs1gKbBqsMKIZlrffwlug8MHkcnpjs5VPmL1PAh+mA30U0DTotfDZ0d2UUsXpPmPmMMJ6W773MaA3J+lbiWA==
   dependencies:
     ansi-regex "^4.1.0"
-
-strip-ansi@^6.0.0, strip-ansi@^6.0.1:
-  version "6.0.1"
-  resolved "https://registry.yarnpkg.com/strip-ansi/-/strip-ansi-6.0.1.tgz#9e26c63d30f53443e9489495b2105d37b67a85d9"
-  integrity sha512-Y38VPSHcqkFrCpFnQ9vuSXmquuv5oXOKpGeT6aGrr3o3Gc9AlVa6JBfUSOCnbxGGZF+/0ooI7KrPuUSztUdU5A==
-  dependencies:
-    ansi-regex "^5.0.1"
 
 strip-ansi@^7.0.1:
   version "7.1.0"
@@ -24397,7 +24115,7 @@ worker-farm@^1.7.0:
   dependencies:
     errno "~0.1.7"
 
-"wrap-ansi-cjs@npm:wrap-ansi@^7.0.0":
+"wrap-ansi-cjs@npm:wrap-ansi@^7.0.0", wrap-ansi@^7.0.0:
   version "7.0.0"
   resolved "https://registry.yarnpkg.com/wrap-ansi/-/wrap-ansi-7.0.0.tgz#67e145cff510a6a6984bdf1152911d69d2eb9e43"
   integrity sha512-YVGIj2kamLSTxw6NsZjoBxfSwsn0ycdesmc4p+Q21c5zPuZ1pl+NfxVdxPtdHvmNVOQ6XSYG4AUtyt/Fi7D16Q==
@@ -24435,15 +24153,6 @@ wrap-ansi@^6.0.1, wrap-ansi@^6.2.0:
   version "6.2.0"
   resolved "https://registry.yarnpkg.com/wrap-ansi/-/wrap-ansi-6.2.0.tgz#e9393ba07102e6c91a3b221478f0257cd2856e53"
   integrity sha512-r6lPcBGxZXlIcymEu7InxDMhdW0KDxpLgoFLcguasxCaJ/SOIZwINatK9KY/tf+ZrlywOKU0UDj3ATXUBfxJXA==
-  dependencies:
-    ansi-styles "^4.0.0"
-    string-width "^4.1.0"
-    strip-ansi "^6.0.0"
-
-wrap-ansi@^7.0.0:
-  version "7.0.0"
-  resolved "https://registry.yarnpkg.com/wrap-ansi/-/wrap-ansi-7.0.0.tgz#67e145cff510a6a6984bdf1152911d69d2eb9e43"
-  integrity sha512-YVGIj2kamLSTxw6NsZjoBxfSwsn0ycdesmc4p+Q21c5zPuZ1pl+NfxVdxPtdHvmNVOQ6XSYG4AUtyt/Fi7D16Q==
   dependencies:
     ansi-styles "^4.0.0"
     string-width "^4.1.0"

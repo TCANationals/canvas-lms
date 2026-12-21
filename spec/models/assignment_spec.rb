@@ -2417,40 +2417,10 @@ describe Assignment do
     end
 
     describe ".finish_duplicating" do
-      it "update to published" do
+      it "finishes unpublished without an original assignment" do
         expect(duplicating_assignment.workflow_state).to eq "duplicating"
         duplicating_assignment.finish_duplicating
         expect(duplicating_assignment.workflow_state).to eq "unpublished"
-      end
-
-      context "with course_copy_alignments feature flag enabled" do
-        before do
-          @course.root_account.enable_feature!(:course_copy_alignments)
-        end
-
-        it "sets workflow_state to outcome_alignment_cloning" do
-          expect(duplicating_assignment.workflow_state).to eq "duplicating"
-          expect(duplicating_assignment).to receive(:start_outcome_alignment_service_clone)
-          duplicating_assignment.finish_duplicating
-          expect(duplicating_assignment.workflow_state).to eq "outcome_alignment_cloning"
-        end
-
-        it "calls start_outcome_alignment_service_clone" do
-          expect(duplicating_assignment).to receive(:start_outcome_alignment_service_clone)
-          duplicating_assignment.finish_duplicating
-        end
-      end
-
-      context "with course_copy_alignments feature flag disabled" do
-        before do
-          @course.root_account.disable_feature!(:course_copy_alignments)
-        end
-
-        it "sets workflow_state to unpublished without calling outcomes service" do
-          expect(duplicating_assignment).not_to receive(:start_outcome_alignment_service_clone)
-          duplicating_assignment.finish_duplicating
-          expect(duplicating_assignment.workflow_state).to eq "unpublished"
-        end
       end
     end
 
@@ -2470,164 +2440,6 @@ describe Assignment do
         duplicating_assignment.finish_duplicating
         expect(duplicating_assignment.workflow_state).to eq "unpublished"
       end
-    end
-  end
-
-  describe "#start_outcome_alignment_service_clone" do
-    let(:original_course) { course_factory }
-    let(:original_assignment) { original_course.assignments.create!(assignment_valid_attributes) }
-    let(:new_course) { course_factory }
-    let(:duplicated_assignment) do
-      new_course.assignments.create!(
-        workflow_state: "outcome_alignment_cloning",
-        duplicate_of: original_assignment,
-        **assignment_valid_attributes
-      )
-    end
-
-    before do
-      allow(OutcomesService::Service).to receive(:start_outcome_alignment_service_clone)
-    end
-
-    context "when duplicate_of and context are present" do
-      it "calls delay_if_production with LOW_PRIORITY and call_outcome_alignment_service_clone" do
-        expect(duplicated_assignment).to receive(:delay_if_production).with(priority: Delayed::LOW_PRIORITY).and_call_original
-        allow(duplicated_assignment).to receive(:__calculate_sender_for_delay).and_return(duplicated_assignment)
-        expect(duplicated_assignment).to receive(:call_outcome_alignment_service_clone)
-        duplicated_assignment.send(:start_outcome_alignment_service_clone)
-      end
-
-      it "logs error and sets failed state when exception occurs" do
-        allow(duplicated_assignment).to receive(:delay_if_production).and_raise(StandardError.new("API Error"))
-        expect(Rails.logger).to receive(:error).with("Failed to start outcome alignment service clone: API Error")
-        expect(duplicated_assignment).to receive(:save)
-
-        duplicated_assignment.send(:start_outcome_alignment_service_clone)
-        expect(duplicated_assignment.workflow_state).to eq "failed_to_clone_outcome_alignment"
-      end
-    end
-
-    context "when duplicate_of is missing" do
-      let(:assignment_without_duplicate) { new_course.assignments.create!(assignment_valid_attributes) }
-
-      it "does not call outcomes service" do
-        expect(assignment_without_duplicate).not_to receive(:delay_if_production)
-        assignment_without_duplicate.send(:start_outcome_alignment_service_clone)
-      end
-    end
-
-    context "when context is missing" do
-      let(:assignment_without_context) do
-        Assignment.new(duplicate_of: original_assignment, **assignment_valid_attributes)
-      end
-
-      it "does not call outcomes service" do
-        expect(assignment_without_context).not_to receive(:delay_if_production)
-        assignment_without_context.send(:start_outcome_alignment_service_clone)
-      end
-    end
-  end
-
-  describe "#call_outcome_alignment_service_clone" do
-    let(:original_course) { course_factory }
-    let(:original_assignment) { original_course.assignments.create!(assignment_valid_attributes) }
-    let(:new_course) { course_factory }
-    let(:duplicated_assignment) do
-      new_course.assignments.create!(
-        workflow_state: "outcome_alignment_cloning",
-        duplicate_of: original_assignment,
-        **assignment_valid_attributes
-      )
-    end
-
-    it "calls OutcomesService::Service.start_outcome_alignment_service_clone with correct parameters" do
-      expect(OutcomesService::Service).to receive(:start_outcome_alignment_service_clone).with(
-        duplicated_assignment.context,
-        original_assignment_id: original_assignment.id,
-        copied_assignment_id: duplicated_assignment.id,
-        new_context_id: new_course.id,
-        original_context_id: original_course.id
-      )
-
-      duplicated_assignment.send(:call_outcome_alignment_service_clone)
-    end
-  end
-
-  describe "event: failed_to_clone_outcome_alignment" do
-    subject { described_class }
-
-    let(:target_assignment) do
-      @course.assignments.create!(workflow_state: "outcome_alignment_cloning", **assignment_valid_attributes)
-    end
-
-    describe ".finish_alignment_cloning" do
-      it "updates to unpublished" do
-        expect(target_assignment.workflow_state).to eq "outcome_alignment_cloning"
-        target_assignment.finish_alignment_cloning
-        expect(target_assignment.workflow_state).to eq "unpublished"
-      end
-    end
-
-    describe ".fail_to_clone_alignment" do
-      it "updates to failed_to_clone_outcome_alignment" do
-        expect(target_assignment.workflow_state).to eq "outcome_alignment_cloning"
-        target_assignment.fail_to_clone_alignment
-        expect(target_assignment.workflow_state).to eq "failed_to_clone_outcome_alignment"
-      end
-    end
-
-    describe ".fail_to_clone_alignment and .finish_alignment_cloning" do
-      it "updates to failed_to_clone_outcome_alignment and then to unpublished" do
-        expect(target_assignment.workflow_state).to eq "outcome_alignment_cloning"
-        target_assignment.fail_to_clone_alignment
-        expect(target_assignment.workflow_state).to eq "failed_to_clone_outcome_alignment"
-        target_assignment.finish_alignment_cloning
-        expect(target_assignment.workflow_state).to eq "unpublished"
-      end
-    end
-  end
-
-  describe "scope: cloning_alignments_for_too_long" do
-    subject { described_class.cloning_alignments_for_too_long }
-
-    let_once(:unpublished_assignment) do
-      @course.assignments.create!(workflow_state: "unpublished", **assignment_valid_attributes)
-    end
-    let_once(:new_target_assignment) do
-      @course.assignments.create!(
-        workflow_state: "outcome_alignment_cloning",
-        duplication_started_at: 5.seconds.ago,
-        **assignment_valid_attributes
-      )
-    end
-    let_once(:old_assignment) do
-      @course.assignments.create!(
-        workflow_state: "outcome_alignment_cloning",
-        duplication_started_at: 40.minutes.ago,
-        **assignment_valid_attributes
-      )
-    end
-
-    it { is_expected.to eq([old_assignment]) }
-  end
-
-  describe ".clean_up_cloning_alignments" do
-    before do
-      cloning_alignments_for_too_long_result = instance_double(ActiveRecord::Relation)
-      @in_batches_result = instance_double(ActiveRecord::Batches::BatchEnumerator)
-      allow(described_class).to receive(:cloning_alignments_for_too_long).and_return(cloning_alignments_for_too_long_result)
-      allow(cloning_alignments_for_too_long_result).to receive(:in_batches).and_return(@in_batches_result)
-    end
-
-    it "marks all assignments that have been in the status cloning assignment for too long as failed_to_clone_outcome_alignment" do
-      now = instance_double(ActiveSupport::TimeWithZone)
-      expect(Time.zone).to receive(:now).and_return(now)
-      expect(@in_batches_result).to receive(:update_all).with(
-        duplication_started_at: nil,
-        workflow_state: "failed_to_clone_outcome_alignment",
-        updated_at: now
-      )
-      described_class.clean_up_cloning_alignments
     end
   end
 
@@ -7170,48 +6982,6 @@ describe Assignment do
     end
   end
 
-  describe "scope: exclude_muted_associations_for_user" do
-    before do
-      @assignment = assignment_model(course: @course)
-    end
-
-    context "includes assignment" do
-      it "posted submission" do
-        @assignment.submission_for_student(@student).update!(posted_at: Time.zone.now)
-        expect(Assignment.exclude_muted_associations_for_user(@student).count).to eq 1
-      end
-
-      it "unposted submissions with default posting policy" do
-        # By default, an automatic post policy (post_manually: false) is associated to
-        # an assignment.  Now that post policy is included in exclude_muted_associations
-        # the outcome result will appear in LMGB/SLMGB.  It will not appear for manual
-        # post policy assignment until the submission is posted.  See "manual posting
-        # policy" test cases below.
-        expect(Assignment.exclude_muted_associations_for_user(@student).count).to eq 1
-      end
-
-      it "not graded assignment with unposted submissions with default posting policy" do
-        @assignment.update!(grading_type: "not_graded")
-        expect(Assignment.exclude_muted_associations_for_user(@student).count).to eq 1
-      end
-
-      it "not graded assignment with unposted submissions with manual posting policy" do
-        @assignment.post_policy.update!(post_manually: true)
-        @assignment.update!(grading_type: "not_graded")
-        expect(Assignment.exclude_muted_associations_for_user(@student).count).to eq 1
-      end
-    end
-
-    context "excludes assignment" do
-      it "graded assignment with unposted submissions with manual posting policy" do
-        submission = Submission.find_by(user_id: @user.id, assignment_id: @assignment.id)
-        expect(submission.posted?).to be false
-        @assignment.post_policy.update!(post_manually: true)
-        expect(Assignment.exclude_muted_associations_for_user(@student).count).to eq 0
-      end
-    end
-  end
-
   describe "linked submissions" do
     shared_examples_for "submittable" do
       before :once do
@@ -7828,15 +7598,19 @@ describe Assignment do
       expect(comments[0].group_comment_id).to be_nil
     end
 
-    it "associates attachments with all submissions" do
+    it "shares the uploaded file but keeps an individual override off the other member's grade" do
       @a.update_attribute :submission_types, "online_upload"
       f = @u1.attachments.create! uploaded_data: StringIO.new("blah"),
                                   context: @u1,
                                   filename: "blah.txt"
       @a.submit_homework(@u1, attachments: [f])
-      @a.submissions.reload.not_placeholder.each do |s|
-        expect(s.attachments).to eq [f]
-      end
+      @a.grade_student(@u1, score: 8, grader: @teacher)
+      @a.update!(grade_group_students_individually: true)
+      @a.grade_student(@u2, score: 9, grader: @teacher)
+
+      submissions = @a.submissions.reload.not_placeholder.index_by(&:user_id)
+      expect(submissions.transform_values(&:score)).to eq(@u1.id => 8, @u2.id => 9)
+      submissions.each_value { |submission| expect(submission.attachments).to eq [f] }
     end
   end
 

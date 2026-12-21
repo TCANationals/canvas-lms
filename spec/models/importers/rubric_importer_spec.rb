@@ -150,17 +150,15 @@ describe "Importing Rubrics" do
     end
   end
 
-  it "preserves contest ratings instead of applying the destination mastery scale" do
+  it "converts legacy linked criteria to standalone ratings without changing scoring" do
     data = get_import_data("vista", "rubric")
     context = get_import_context("vista")
-    context.root_account.enable_feature!(:account_level_mastery_scales)
-    outcome_proficiency_model(context.root_account)
-    outcome_with_rubric({ mastery_points: 3, context: })
-    data[:data] = [{ learning_outcome_id: @outcome.id, mastery_points: 3, ignore_for_scoring: true,
-                     points: 5, ratings: [{ description: "Ready", points: 5 }] }]
+    data[:data] = [{ learning_outcome_id: 42, mastery_points: 3, ignore_for_scoring: true,
+                     id: "accuracy", description: "Accuracy", points: 5,
+                     ratings: [{ description: "Ready", points: 5 }, { description: "Incomplete", points: 0 }] }]
     rubric = Importers::RubricImporter.import_from_migration(data, context.content_migrations.create!)
     criterion = rubric.reload.data.first
-    expect(criterion[:ratings].pluck(:description)).to eq ["Ready"]
+    expect(criterion[:ratings].pluck(:description, :points)).to eq [["Ready", 5], ["Incomplete", 0]]
     expect(criterion[:ignore_for_scoring]).to be true
     expect(criterion[:learning_outcome_id]).to be_nil
     expect(criterion[:mastery_points]).to be_nil

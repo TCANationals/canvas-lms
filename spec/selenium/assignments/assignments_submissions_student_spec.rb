@@ -346,20 +346,15 @@ describe "submissions" do
       expect(f("#content")).not_to contain_css(".submit_assignment_link")
     end
 
-    it "shows not graded anonymously" do
-      @teacher = User.create!
-      @course.enroll_teacher(@teacher)
-      @assignment.grade_student(@student, grade: "0", grader: @teacher, graded_anonymously: false)
-      get "/courses/#{@course.id}/assignments/#{@assignment.id}"
-      expect(f("#sidebar_content .details")).to include_text "Graded Anonymously: no"
-    end
-
-    it "shows graded anonymously" do
-      @teacher = User.create!
-      @course.enroll_teacher(@teacher)
-      @assignment.grade_student(@student, grade: "0", grader: @teacher, graded_anonymously: true)
-      get "/courses/#{@course.id}/assignments/#{@assignment.id}"
-      expect(f("#sidebar_content .details")).to include_text "Graded Anonymously: yes"
+    [false, true].each do |masked|
+      it "shows the posted grade without disclosing the judge's masking setting (#{masked})" do
+        @teacher = User.create!
+        @course.enroll_teacher(@teacher)
+        @assignment.grade_student(@student, grade: "0", grader: @teacher, graded_anonymously: masked)
+        get "/courses/#{@course.id}/assignments/#{@assignment.id}"
+        expect(f("#sidebar_content .details")).to include_text "Grade: 0"
+        expect(f("#sidebar_content .details")).not_to include_text "Graded Anonymously"
+      end
     end
 
     it "does not allow blank submissions for text entry", priority: "1" do

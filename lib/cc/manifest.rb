@@ -51,6 +51,7 @@ module CC
       @file = File.new(File.join(export_dir, MANIFEST), "w")
       @document = Builder::XmlMarkup.new(target: @file, indent: 2)
       @document.instruct!
+      @document.comment!(CartridgeIntegrity::MARKER) if @exporter.portable?
       @document.manifest({ "identifier" => create_key(course, "common_cartridge_") }.merge(namespace_hash)) do |manifest_node|
         manifest_node.metadata do |md|
           create_metadata(md)

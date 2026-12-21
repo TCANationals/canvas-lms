@@ -66,11 +66,7 @@ class Types::MutationType < Types::ApplicationObjectType
   field :create_institutional_tag,                         mutation: Mutations::CreateInstitutionalTag
   field :create_institutional_tag_category,                mutation: Mutations::CreateInstitutionalTagCategory
   field :create_internal_setting, mutation: Mutations::CreateInternalSetting
-  field :create_learning_outcome, mutation: Mutations::CreateLearningOutcome
-  field :create_learning_outcome_group, mutation: Mutations::CreateLearningOutcomeGroup
   field :create_module, mutation: Mutations::CreateModule
-  field :create_outcome_calculation_method, mutation: Mutations::CreateOutcomeCalculationMethod
-  field :create_outcome_proficiency, mutation: Mutations::CreateOutcomeProficiency
   field :create_submission_comment, mutation: Mutations::CreateSubmissionComment
   field :create_submission_draft, mutation: Mutations::CreateSubmissionDraft
   field :create_user_inbox_label, mutation: Mutations::CreateUserInboxLabel
@@ -82,23 +78,17 @@ class Types::MutationType < Types::ApplicationObjectType
   field :delete_discussion_entry, mutation: Mutations::DeleteDiscussionEntry
   field :delete_discussion_topic, mutation: Mutations::DeleteDiscussionTopic
   field :delete_internal_setting, mutation: Mutations::DeleteInternalSetting
-  field :delete_outcome_calculation_method, mutation: Mutations::DeleteOutcomeCalculationMethod
-  field :delete_outcome_links, mutation: Mutations::DeleteOutcomeLinks
-  field :delete_outcome_proficiency, mutation: Mutations::DeleteOutcomeProficiency
   field :delete_submission_comment, mutation: Mutations::DeleteSubmissionComment
   field :delete_submission_draft, mutation: Mutations::DeleteSubmissionDraft
   field :delete_user_inbox_label, mutation: Mutations::DeleteUserInboxLabel
   field :dismiss_account_notification, mutation: Mutations::DismissAccountNotification
-  field :import_outcomes, mutation: Mutations::ImportOutcomes
   field :mark_submission_comments_read, mutation: Mutations::MarkSubmissionCommentsRead
-  field :move_outcome_links, mutation: Mutations::MoveOutcomeLinks
   field :post_draft_submission_comment, mutation: Mutations::PostDraftSubmissionComment
   field :reject_enrollment_invitation, mutation: Mutations::RejectEnrollmentInvitation
   field :remove_institutional_tag, mutation: Mutations::RemoveInstitutionalTag
   field :restore_deleted_discussion_entry, mutation: Mutations::RestoreDeletedDiscussionEntry
   field :save_rubric_assessment, mutation: Mutations::SaveRubricAssessment
   field :select_provisional_grade, mutation: Mutations::SelectProvisionalGrade
-  field :set_friendly_description, mutation: Mutations::SetFriendlyDescription
   field :set_module_item_completion, mutation: Mutations::SetModuleItemCompletion
   field :set_override_status, mutation: Mutations::SetOverrideStatus
   field :set_rubric_self_assessment, mutation: Mutations::SetRubricSelfAssessment
@@ -120,12 +110,8 @@ class Types::MutationType < Types::ApplicationObjectType
   field :update_institutional_tag_category_archived_state, mutation: Mutations::UpdateInstitutionalTagCategoryArchivedState
   field :update_internal_setting, mutation: Mutations::UpdateInternalSetting
   field :update_learner_dashboard_tab_selection, mutation: Mutations::UpdateLearnerDashboardTabSelection
-  field :update_learning_outcome, mutation: Mutations::UpdateLearningOutcome
-  field :update_learning_outcome_group, mutation: Mutations::UpdateLearningOutcomeGroup
   field :update_my_inbox_settings, mutation: Mutations::UpdateMyInboxSettings
   field :update_notification_preferences, mutation: Mutations::UpdateNotificationPreferences
-  field :update_outcome_calculation_method, mutation: Mutations::UpdateOutcomeCalculationMethod
-  field :update_outcome_proficiency, mutation: Mutations::UpdateOutcomeProficiency
   field :update_rubric_assessment_read_state, mutation: Mutations::UpdateRubricAssessmentReadState
   field :update_speed_grader_settings, mutation: Mutations::UpdateSpeedGraderSettings
   field :update_split_screen_view_deeply_nested_alert, mutation: Mutations::UpdateSplitScreenViewDeeplyNestedAlert

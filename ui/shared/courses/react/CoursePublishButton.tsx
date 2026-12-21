@@ -20,7 +20,7 @@ import HomePagePromptContainer from '@canvas/course-homepage/react/Prompt'
 import React from 'react'
 import {render} from '@canvas/react'
 import createStore from '@canvas/backbone/createStore'
-import useBoolean from '@canvas/outcomes/react/hooks/useBoolean'
+import useBoolean from '@canvas/util/react/hooks/useBoolean'
 import {Button} from '@instructure/ui-buttons'
 import {Flex} from '@instructure/ui-flex'
 import {

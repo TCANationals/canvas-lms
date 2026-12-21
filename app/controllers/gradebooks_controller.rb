@@ -19,6 +19,7 @@
 #
 
 class GradebooksController < ApplicationController
+  include GradingRevisionGuard
   include ActionView::Helpers::NumberHelper
   include GradebooksHelper
   include SubmissionCommentsHelper
@@ -194,12 +195,8 @@ class GradebooksController < ApplicationController
       rubric_assessments: rubric_assessments_json(@presenter.rubric_assessments, @current_user, session, style: "full"),
       rubrics: rubrics_json(@presenter.rubrics, @current_user, session, style: "full"),
       save_assignment_order_url: course_save_assignment_order_url(@context),
-      student_outcome_gradebook_enabled: @context.feature_enabled?(:student_outcome_gradebook),
-      default_student_grade_summary_tab:,
       student_id: @presenter.student_id,
-      students: @presenter.students.as_json(include_root: false),
-      outcome_proficiency:,
-      outcome_service_results_to_canvas: outcome_service_results_to_canvas_enabled?
+      students: @presenter.students.as_json(include_root: false)
     }
 
     course_active_grading_standard = if @context.grading_standard_id.nil?
@@ -729,9 +726,9 @@ class GradebooksController < ApplicationController
       error = nil
       @submissions = []
       submissions.each do |submission|
-        submission_record = submission_records.find { |sub| sub.user_id == submission[:user_id].to_i }
         @assignment = assignments[submission[:assignment_id].to_i]
         @user = users[submission[:user_id].to_i]
+        submission_record = submission_records.find { |sub| sub.user_id == @user.id && sub.assignment_id == @assignment.id }
 
         submission = submission.permit(:grade,
                                        :score,
@@ -750,20 +747,22 @@ class GradebooksController < ApplicationController
 
         submission[:grader] = @current_user unless is_default_grade_for_missing
         submission.delete(:provisional) unless @assignment.moderated_grading?
-        if params[:attachments]
-          submission[:comment_attachments] = params[:attachments].keys.map do |idx|
-            attachment_json = params[:attachments][idx].permit(Attachment.permitted_attributes)
-            attachment_json[:user] = @current_user
-            attachment = @assignment.attachments.new(attachment_json.except(:uploaded_data))
-            Attachments::Storage.store_for_attachment(attachment, attachment_json[:uploaded_data])
-            attachment.save!
-            attachment
+        grade_write = %i[grade score excuse excused].any? { |k| submission.key? k }
+        revision = expected_grading_revision if grade_write || params.key?(:grading_revision)
+        with_gradebook_revision(submission_record, revision) do
+          if params[:attachments]
+            submission[:comment_attachments] = params[:attachments].keys.map do |idx|
+              attachment_json = params[:attachments][idx].permit(Attachment.permitted_attributes)
+              attachment_json[:user] = @current_user
+              attachment = @assignment.attachments.new(attachment_json.except(:uploaded_data))
+              Attachments::Storage.store_for_attachment(attachment, attachment_json[:uploaded_data])
+              attachment.save!
+              attachment
+            end
           end
-        end
-        begin
           track_update_metrics(params, submission_record)
           dont_overwrite_grade = value_to_boolean(params[:dont_overwrite_grades])
-          if %i[grade score excuse excused].any? { |k| submission.key? k }
+          if grade_write
             # if it's a percentage graded assignment, we need to ensure there's a
             # percent sign on the end. eventually this will probably be done in
             # the javascript.
@@ -779,7 +778,7 @@ class GradebooksController < ApplicationController
 
             opts = submission.merge(
               skip_grader_check: is_default_grade_for_missing,
-              async_grade_group: value_to_boolean(params.fetch(:async_grade_group, false))
+              async_grade_group: !revision && value_to_boolean(params.fetch(:async_grade_group, false))
             )
             subs = @assignment.grade_student(@user, opts)
             apply_provisional_grade_filters!(submissions: subs, final: submission[:final]) if submission[:provisional]
@@ -800,10 +799,10 @@ class GradebooksController < ApplicationController
               @submissions << submission_record
             end
           end
-        rescue Assignment::GradeError => e
-          logger.info "GRADES: grade_student failed because '#{e.message}'"
-          error = e
         end
+      rescue Assignment::GradeError => e
+        logger.info "GRADES: grade_student failed because '#{e.message}'"
+        error = e
       end
       @submissions = @submissions.reverse.uniq.reverse
       @submissions = nil if submissions.empty? # no valid submissions
@@ -838,6 +837,17 @@ class GradebooksController < ApplicationController
     end
   end
 
+  def with_gradebook_revision(record, revision)
+    return yield unless revision
+
+    record ||= @assignment.find_or_create_submission(@user)
+    record.with_grading_revision(revision) do
+      yield
+      response.set_header("X-Grading-Revision", record.reload.grading_revision)
+    end
+  end
+  private :with_gradebook_revision
+
   def submissions_json(submissions:, assignments:)
     submissions.map do |submission|
       assignment = assignments[submission[:assignment_id].to_i]
@@ -851,6 +861,7 @@ class GradebooksController < ApplicationController
 
       json[:submission].tap do |submission_json|
         submission_json[:assignment_visible] = submission.assignment_visible_to_user?(submission.user)
+        submission_json[:grading_revision] = submission.grading_revision
         submission_json[:provisional_grade_id] = submission.provisional_grade_id if submission.provisional_grade_id
         submission_json[:submission_comments] = anonymous_moderated_submission_comments_json(
           assignment: submission.assignment,
@@ -1078,8 +1089,6 @@ class GradebooksController < ApplicationController
           assignment_title: @assignment.title,
           rubric: rubric ? rubric_json(rubric, @current_user, session, style: "full") : nil,
           nonScoringRubrics: @domain_root_account.feature_enabled?(:non_scoring_rubrics),
-          outcome_extra_credit_enabled: @context.feature_enabled?(:outcome_extra_credit), # for outcome-based rubrics
-          outcome_proficiency:, # for outcome-based rubrics
           group_comments_per_attempt: @assignment.a2_enabled?,
           can_comment_on_submission: @can_comment_on_submission,
           show_help_menu_item: true,
@@ -1090,7 +1099,6 @@ class GradebooksController < ApplicationController
           late_policy: @context.late_policy&.as_json(include_root: false),
           assignment_missing_shortcut: Account.site_admin.feature_enabled?(:assignment_missing_shortcut),
           enhanced_rubrics_enabled:,
-          rubric_outcome_data: enhanced_rubrics_enabled ? rubric&.outcome_data : [],
           multiselect_filters_enabled: multiselect_filters_enabled?,
         }
         if grading_role_for_user == :moderator
@@ -1518,16 +1526,6 @@ class GradebooksController < ApplicationController
     !!params[:submissions_zip] && !params[:submissions_zip].is_a?(String)
   end
 
-  def outcome_proficiency
-    if @context.root_account.feature_enabled?(:non_scoring_rubrics)
-      if @context.root_account.feature_enabled?(:account_level_mastery_scales)
-        @context.resolved_outcome_proficiency&.as_json
-      else
-        @context.account.resolved_outcome_proficiency&.as_json
-      end
-    end
-  end
-
   def gradebook_version
     # params[:version] is a development-only convenience for engineers.
     # This param should never be used outside of development.
@@ -1535,22 +1533,6 @@ class GradebooksController < ApplicationController
       params[:version]
     else
       @current_user.preferred_gradebook_version
-    end
-  end
-
-  def course_default_student_gradebook_view
-    @context.settings[:default_student_gradebook_view]
-  end
-
-  def default_student_grade_summary_tab
-    course_default = course_default_student_gradebook_view
-    default_lmgb_enabled = @context.feature_enabled?(:default_to_learning_mastery_gradebook)
-    student_og_enabled = @context.feature_enabled?(:student_outcome_gradebook)
-
-    if default_lmgb_enabled && student_og_enabled && course_default
-      "outcomes"
-    else
-      nil # Let frontend decide
     end
   end
 
@@ -1780,10 +1762,6 @@ class GradebooksController < ApplicationController
 
   def allow_apply_score_to_ungraded?
     @context.account.feature_enabled?(:apply_score_to_ungraded)
-  end
-
-  def outcome_service_results_to_canvas_enabled?
-    @context.feature_enabled?(:outcome_service_results_to_canvas)
   end
 
   def track_update_metrics(params, submission)

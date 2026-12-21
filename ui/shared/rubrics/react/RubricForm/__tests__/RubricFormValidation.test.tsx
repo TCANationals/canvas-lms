@@ -238,7 +238,6 @@ describe.skip('RubricForm Title Validation Tests', () => {
           rubricAssociation: {
             hidePoints: false,
             hideScoreTotal: false,
-            hideOutcomeResults: false,
             id: '1',
             useForGrading: false,
             associationType: 'Account',
@@ -330,7 +329,6 @@ describe.skip('RubricForm Title Validation Tests', () => {
           rubricAssociation: {
             hidePoints: false,
             hideScoreTotal: false,
-            hideOutcomeResults: false,
             id: '1',
             useForGrading: false,
             associationType: 'Account',

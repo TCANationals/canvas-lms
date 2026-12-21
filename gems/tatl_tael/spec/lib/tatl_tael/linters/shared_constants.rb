@@ -12,7 +12,7 @@ module Consts
   APP_ERB_PATH = "app/views/announcements/index.html.erb"
   OTHER_ERB_PATH = "spec/formatters/error_context/html_page_formatter/template.html.erb"
   PUBLIC_JS_PATH = "public/javascripts/account_statistics.js"
-  PUBLIC_JS_SPEC_PATH = "spec/javascripts/jsx/eportfolios/eportfolioSectionSpec.jsx"
+  PUBLIC_JS_SPEC_PATH = "spec/javascripts/jsx/files/fileListSpec.jsx"
 
   PUBLIC_VENDOR_JS_PATH = "public/javascripts/vendor/bootstrap/bootstrap-dropdown.js"
   SELENIUM_SPEC_PATH = "spec/selenium/announcements/announcements_student_spec.rb"

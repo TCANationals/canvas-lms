@@ -385,13 +385,6 @@ class ContextExternalTool < ApplicationRecord
     "#{id}:#{Lti::V1p1::Asset.opaque_identifier_for(context)}"[0..254]
   end
 
-  def content_migration_configured?
-    settings.key?("content_migration") &&
-      settings["content_migration"].is_a?(Hash) &&
-      settings["content_migration"].key?("export_start_url") &&
-      settings["content_migration"].key?("import_start_url")
-  end
-
   def extension_setting(type, property = nil)
     val = calculate_extension_setting(type, property)
 

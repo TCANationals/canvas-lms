@@ -507,93 +507,12 @@ describe ContentZipper do
     end
   end
 
-  describe "zip_eportfolio" do
-    it "processes page entries with no content" do
-      user = User.create!
-      eportfolio = user.eportfolios.create!(name: "an name")
-      eportfolio.ensure_defaults
-      attachment = eportfolio.attachments.create!(
-        display_name: "an_attachment",
-        user:,
-        workflow_state: "to_be_zipped"
-      )
-      expect do
-        ContentZipper.new.zip_eportfolio(attachment, eportfolio)
-      end.not_to raise_error
-    end
-
-    context "with restricted permissions" do
-      before do
-        course_with_student(active_all: true)
-        folder = Folder.root_folders(@course).first
-        attachment_model(uploaded_data: stub_png_data("hidden.png"),
-                         content_type: "image/png",
-                         folder:,
-                         display_name: "hidden.png")
+  describe "make_zip_tmpdir" do
+    it "removes traversal components from the archive name" do
+      ContentZipper.new.make_zip_tmpdir("/../../etc/passwd") do |path|
+        expect(File.basename(path)).to eq "etcpasswd.zip"
+        expect(Pathname.new(path).each_filename).not_to include("..")
       end
-
-      let(:eportfolio) do
-        eportfolio = @user.eportfolios.create!(name: "an name")
-        eportfolio.ensure_defaults
-        entry = eportfolio.eportfolio_entries.first
-        entry.parse_content({ section_count: 1, section_1: { section_type: "rich_text", content: "/files/#{@attachment.id}/download" } })
-        entry.save!
-        eportfolio
-      end
-
-      let(:zipped_file) do
-        eportfolio.attachments.create do |attachment|
-          attachment.display_name = "an_attachment"
-          attachment.user = @user
-          attachment.workflow_state = "to_be_zipped"
-        end
-      end
-
-      let(:zipped_filenames) { Zip::File.new(zipped_file.full_filename).entries.map(&:name) }
-
-      it "does not process attachments that user cannot see" do
-        @user = User.create!
-        ContentZipper.new.zip_eportfolio(zipped_file, eportfolio)
-        expect(zipped_filenames).not_to include a_string_matching(/hidden.png/)
-      end
-
-      it "does not process attachments that user cannot download" do
-        @user = @student
-        @attachment.update! locked: true
-        ContentZipper.new.zip_eportfolio(zipped_file, eportfolio)
-        expect(zipped_filenames).not_to include a_string_matching(/hidden.png/)
-      end
-
-      it "does process attachments that user can download" do
-        @user = @student
-        ContentZipper.new.zip_eportfolio(zipped_file, eportfolio)
-        expect(zipped_filenames).to include a_string_matching(/hidden.png/)
-      end
-    end
-
-    it "processes the zip file name" do
-      user = User.create!
-      eportfolio = user.eportfolios.create!(name: "/../../etc/passwd")
-
-      attachment = Attachment.new(display_name: "my_download.zip")
-      attachment.user = user
-      attachment.workflow_state = "to_be_zipped"
-      attachment.context = eportfolio
-      attachment.save!
-      expect(Dir).to receive(:mktmpdir).once.and_yield("/tmp")
-      expect(Zip::File).to receive(:open).once.with("/tmp/etcpasswd.zip", create: true)
-      ContentZipper.process_attachment(attachment, user)
-    end
-  end
-
-  describe "render_eportfolio_page_content" do
-    it "returns the text of the file contents" do
-      user = User.create!
-      eportfolio = user.eportfolios.create!(name: "bestest_eportfolio_eva")
-      eportfolio.ensure_defaults
-
-      contents = ContentZipper.new.render_eportfolio_page_content(eportfolio.eportfolio_entries.first, eportfolio, nil, {})
-      expect(contents).to match("bestest_eportfolio_eva") # really just testing that this method doesn't throw an error
     end
   end
 

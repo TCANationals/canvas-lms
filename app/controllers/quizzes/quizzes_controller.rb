@@ -328,7 +328,7 @@ class Quizzes::QuizzesController < ApplicationController
 
           log_asset_access(@quiz, "quizzes", "quizzes")
           js_bundle :quiz_show
-          css_bundle :quizzes, :learning_outcomes
+          css_bundle :quizzes
           if params[:take] && @quiz_eligibility && @quiz_eligibility.declined_reason_renders
             return render @quiz_eligibility.declined_reason_renders
           end

@@ -350,12 +350,12 @@ module ActiveRecord
     describe "update_all with limit" do
       it "does the right thing with a join and a limit" do
         u1 = User.create!(name: "u1")
-        e1 = u1.eportfolios.create!(name: "e1")
+        u1.communication_channels.create!(path: "first@example.com")
         u2 = User.create!(name: "u2")
-        e2 = u2.eportfolios.create!(name: "e2")
-        Eportfolio.joins(:user).order(:id).limit(1).update_all(name: "changed")
-        expect(e1.reload.name).to eq "changed"
-        expect(e2.reload.name).not_to eq "changed"
+        u2.communication_channels.create!(path: "second@example.com")
+        User.where(id: [u1, u2]).joins(:communication_channel).order(:id).limit(1).update_all(name: "changed")
+        expect(u1.reload.name).to eq "changed"
+        expect(u2.reload.name).to eq "u2"
       end
 
       context "with shard_value" do

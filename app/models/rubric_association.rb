@@ -50,10 +50,8 @@ class RubricAssociation < ApplicationRecord
   after_create :update_rubric
   before_save :update_old_rubric
   after_destroy :update_rubric
-  after_destroy :update_alignments
   after_save :assert_uniqueness
   after_save :link_to_assessments
-  after_save :update_alignments
 
   before_create :touch_association
   before_update :touch_association, if: :will_save_change_to_rubric_id? # apparently we change the rubric sometimes
@@ -122,7 +120,6 @@ class RubricAssociation < ApplicationRecord
 
         ra.rubric_assessments.update_all(rubric_association_id: nil)
         ra.assessment_requests.update_all(rubric_association_id: nil)
-        LearningOutcomeResult.where(association_object: ra).destroy_all
         ra.destroy_permanently!
       end
     end
@@ -152,14 +149,6 @@ class RubricAssociation < ApplicationRecord
     else
       nil
     end
-  end
-
-  def update_alignments
-    return unless assignment
-
-    outcome_ids = deleted? ? [] : rubric.learning_outcome_alignments.map(&:learning_outcome_id)
-    LearningOutcome.update_alignments(assignment, context, outcome_ids)
-    true
   end
 
   def touch_association
@@ -292,16 +281,22 @@ class RubricAssociation < ApplicationRecord
     association_object.is_a?(Assignment) && purpose == "grading" && assessment_type == "grading"
   end
 
-  def assessment_points(criterion, data)
-    if criterion.learning_outcome_id && !context.feature_enabled?(:outcome_extra_credit)
-      [criterion.points, data[:points].to_f].min
+  def assess(opts = {})
+    artifact = opts[:artifact]
+    if artifact.is_a?(Submission) && assessments_unique_per_asset?(opts.dig(:assessment, :assessment_type))
+      # Serialize even legacy first writes so they cannot create duplicate
+      # grading assessments while another grader is checking the same asset.
+      artifact.with_grading_revision(opts[:grading_revision], serialize_creation: true) do
+        assessment = perform_assessment(opts)
+        artifact.reload
+        assessment
+      end
     else
-      data[:points].to_f
+      perform_assessment(opts)
     end
   end
-  protected :assessment_points
 
-  def assess(opts = {})
+  def perform_assessment(opts)
     # TODO: what if this is for a group assignment?  Seems like it should
     # give all students for the group assignment the same rubric assessment
     # results.
@@ -333,7 +328,6 @@ class RubricAssociation < ApplicationRecord
     ratings = []
     score = nil
     replace_ratings = false
-    has_score = false
     rubric.criteria_object.each do |criterion|
       data = params[:"criterion_#{criterion.id}"]
       rating = {}
@@ -342,14 +336,13 @@ class RubricAssociation < ApplicationRecord
       replace_ratings = true
       has_score = data[:points].present?
       rating[:id] = data[:rating_id]
-      rating[:points] = assessment_points(criterion, data) if has_score
+      rating[:points] = data[:points].to_f if has_score
 
       if !has_score && opts[:get_score_from_rating] && !association.hide_points
         rating[:points] = criterion.ratings.find { |r| r.description == data[:description] }&.points
       end
 
       rating[:criterion_id] = criterion.id
-      rating[:learning_outcome_id] = criterion.learning_outcome_id
       if criterion.ignore_for_scoring
         rating[:ignore_for_scoring] = true
       elsif has_score
@@ -359,7 +352,6 @@ class RubricAssociation < ApplicationRecord
       rating[:description] = data[:description]
       rating[:comments_enabled] = true
       rating[:comments] = data[:comments]
-      rating[:above_threshold] = rating[:points] > criterion.mastery_points if criterion.mastery_points && rating[:points]
       criterion.ratings.each_with_index do |r, index|
         next unless ((r.points.to_f - rating[:points].to_f).abs < Float::EPSILON) ||
                     (criterion.criterion_use_range && r.points.to_f > rating[:points].to_f && criterion.ratings[index + 1].try(:points).to_f < rating[:points].to_f)
@@ -407,6 +399,7 @@ class RubricAssociation < ApplicationRecord
     end
     assessment_to_return
   end
+  private :perform_assessment
 
   def auditable?
     assignment&.auditable?

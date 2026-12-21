@@ -148,8 +148,6 @@ module Lti
 
     def placement_params(placement, assignment: nil)
       case placement
-      when "migration_selection"
-        migration_selection_params
       when "editor_button"
         editor_button_params
       when "resource_selection", "link_selection", "assignment_selection", "submission_type_selection"
@@ -161,28 +159,8 @@ module Lti
       when *INDEX_MENU_TOOL_TYPES
         {}
       else
-        # TODO: we _could_, if configured, have any other placements return to the content migration page...
         raise ::Lti::Errors::UnsupportedPlacement, "Content-Item not supported at this placement"
       end
-    end
-
-    def migration_selection_params
-      accept_media_types = %w[
-        application/vnd.ims.imsccv1p1
-        application/vnd.ims.imsccv1p2
-        application/vnd.ims.imsccv1p3
-        application/zip
-        application/xml
-      ]
-
-      {
-        accept_media_types: accept_media_types.join(","),
-        accept_presentation_document_targets: "download",
-        accept_copy_advice: true,
-        ext_content_file_extensions: %w[zip imscc mbz xml].join(","),
-        accept_unsigned: true,
-        auto_create: false
-      }
     end
 
     def editor_button_params

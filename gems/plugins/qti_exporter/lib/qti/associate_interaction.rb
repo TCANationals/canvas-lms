@@ -27,7 +27,6 @@ module Qti
       super
       @question[:matches] = []
       @question[:question_type] = "matching_question"
-      # to mark whether it's bb8/vista/respondus_matching if needed
       @custom_type = opts[:custom_type]
     end
 

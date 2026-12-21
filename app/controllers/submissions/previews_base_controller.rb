@@ -46,8 +46,7 @@ module Submissions
         @body_classes.push("full-width", "student-annotation-container")
       end
 
-      @anonymous_instructor_annotations = @context.grants_right?(@current_user, :manage_grades) &&
-                                          @assignment.anonymous_instructor_annotations
+      @anonymous_instructor_annotations = !@assignment.user_can_read_grades?(@current_user, session)
 
       unless @assignment.visible_to_user?(@current_user)
         flash_message = t("This assignment will no longer count towards your grade.")

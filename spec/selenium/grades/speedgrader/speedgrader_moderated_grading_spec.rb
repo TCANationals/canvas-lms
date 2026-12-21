@@ -27,7 +27,7 @@ describe "SpeedGrader" do
 
   before(:once) do
     @course = course_factory(active_all: true)
-    outcome_with_rubric(course: @course)
+    scored_rubric_model
     @assignment = @course.assignments.create!(
       name: "assignment with rubric",
       points_possible: 10,

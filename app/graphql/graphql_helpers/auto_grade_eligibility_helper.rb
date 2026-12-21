@@ -52,10 +52,7 @@ module GraphQLHelpers::AutoGradeEligibilityHelper
     return false unless rubric
 
     rubric.data.any? do |criterion|
-      criterion[:ratings].any? do |rating|
-        effective_description = GradeService.rating_description_for(criterion, rating)
-        effective_description.blank?
-      end
+      criterion[:ratings].any? { |rating| rating[:long_description].blank? }
     end
   end
 

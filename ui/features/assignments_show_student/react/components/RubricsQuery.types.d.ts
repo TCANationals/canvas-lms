@@ -111,7 +111,6 @@ export type Submission = {
   body?: string
   deductedPoints?: number
   enteredGrade?: string
-  gradedAnonymously?: boolean
   hideGradeFromStudent?: boolean
   extraAttempts?: number
   grade?: string

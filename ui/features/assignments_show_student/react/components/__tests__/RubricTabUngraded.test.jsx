@@ -32,13 +32,6 @@ injectGlobalAlertContainers()
 function ungradedResolvers() {
   return {
     Submission: {rubricAssessmentsConnection: () => []},
-    Course: {
-      account: {
-        outcomeProficiency: {
-          proficiencyRatingsConnection: () => null,
-        },
-      },
-    },
   }
 }
 

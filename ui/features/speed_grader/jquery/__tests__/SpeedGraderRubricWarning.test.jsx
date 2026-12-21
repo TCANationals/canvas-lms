@@ -17,6 +17,9 @@
  */
 
 import fakeENV from '@canvas/test-utils/fakeENV'
+import {act, fireEvent, screen} from '@testing-library/react'
+import userSettings from '@canvas/user-settings'
+import '@canvas/jquery/jquery.ajaxJSON'
 import $ from 'jquery'
 import SpeedGrader from '../speed_grader'
 
@@ -103,6 +106,60 @@ describe('SpeedGrader Rubric Warning', () => {
     teardownFixtures()
     fakeENV.teardown()
     delete window.jsonData
+  })
+
+  describe('another judge saved first', () => {
+    let request
+
+    beforeEach(() => {
+      vi.useFakeTimers()
+      request = vi.spyOn($, 'ajaxJSON').mockReturnValue($.Deferred())
+      fixtures.insertAdjacentHTML('beforeend', '<div id="grade_container"><input /></div>')
+      SpeedGrader.setup()
+      request.mockClear()
+      vi.clearAllTimers()
+      vi.useRealTimers()
+      ENV.force_anonymous_grading = false
+      ENV.grading_type = 'points'
+      SpeedGrader.EG.currentStudent = {id: '5', submission: {grade: '2', grading_revision: 'r1'}}
+    })
+
+    afterEach(() => {
+      const dismiss = screen.queryByRole('button', {name: 'Dismiss'})
+      if (dismiss) fireEvent.click(dismiss)
+      SpeedGrader.teardown()
+      vi.restoreAllMocks()
+    })
+
+    const conflict = async () => {
+      const [, , body, , reject] = request.mock.calls[0]
+      expect(body.grading_revision).toBe('r1')
+      act(() => reject({error: 'stale_grading_revision'}, {status: 409}))
+      const reload = (await screen.findByText('Reload in a new tab')).closest('a')
+      expect(reload).toHaveAttribute('target', '_blank')
+      expect(reload).toHaveAttribute('href', window.location.href)
+      expect(SpeedGrader.EG.currentStudent.submission.grading_revision).toBe('r1')
+      return screen.getByLabelText('Unsaved draft')
+    }
+
+    it('keeps the manual override in the grade input', async () => {
+      const input = $('#grade_container input').val('4')
+      SpeedGrader.EG.handleGradeSubmit(null, false)
+      expect(await conflict()).toHaveValue('4')
+      expect(input.val()).toBe('4')
+    })
+
+    it.each([true, false])('keeps rubric points and comments with masking %s', async masked => {
+      vi.spyOn(userSettings, 'get').mockReturnValue(masked)
+      const toggle = vi.spyOn(SpeedGrader.EG, 'toggleFullRubric')
+      SpeedGrader.EG.saveRubricAssessment({
+        'rubric_assessment[criterion_123][points]': 0,
+        'rubric_assessment[criterion_123][comments]': 'Keep this note',
+      })
+      expect(request.mock.calls[0][2].graded_anonymously).toBe(masked)
+      expect((await conflict()).value).toContain('0 — Keep this note')
+      expect(toggle).not.toHaveBeenCalled()
+    })
   })
 
   describe('hasUnsubmittedRubric', () => {

@@ -23,12 +23,15 @@ module Importers
 
     def self.process_migration(data, migration)
       AssignmentGroup.suspend_callbacks(:update_student_grades) do
-        add_groups_for_imported_assignments(data, migration)
+        archive = migration.for_common_cartridge? && migration.context.is_a?(Course)
+        add_groups_for_imported_assignments(data, migration) unless archive
         groups = data["assignment_groups"] || []
+        offset = migration.context.assignment_groups.maximum(:position).to_i if archive && groups.any?
         groups.each do |group|
           next unless migration.import_object?("assignment_groups", group["migration_id"])
 
           begin
+            group[:position] = offset + group[:position].to_i if offset&.positive? && group[:position].to_i.positive?
             import_from_migration(group, migration.context, migration)
           rescue
             migration.add_import_warning(t("#migration.assignment_group_type", "Assignment Group"), group[:title], $!)

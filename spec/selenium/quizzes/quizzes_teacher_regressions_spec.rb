@@ -78,7 +78,7 @@ describe "quizzes regressions" do
     end
 
     it "can search and select" do
-      outcome_with_rubric
+      rubric_model(context: @course)
       @rubric.associate_with(@course, @course, purpose: "grading")
 
       fj(".find_rubric_link:visible").click

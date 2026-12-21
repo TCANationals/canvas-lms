@@ -544,8 +544,6 @@ describe Api::V1::PlannerItem do
         expect(json[:submissions][:has_feedback]).to be true
         expect(json[:submissions][:feedback]).to eq({
                                                       comment: "nice work, fam",
-                                                      author_name: @teacher.name,
-                                                      author_avatar_url: @teacher.avatar_url,
                                                       is_media: false
                                                     })
       end
@@ -567,8 +565,6 @@ describe Api::V1::PlannerItem do
         expect(json[:submissions][:has_feedback]).to be true
         expect(json[:submissions][:feedback]).to eq({
                                                       comment: "nice work, fam",
-                                                      author_name: @teacher.name,
-                                                      author_avatar_url: @teacher.avatar_url,
                                                       is_media: false
                                                     })
       end
@@ -589,8 +585,6 @@ describe Api::V1::PlannerItem do
         expect(json[:submissions][:has_feedback]).to be true
         expect(json[:submissions][:feedback]).to eq({
                                                       comment: "nice work, fam",
-                                                      author_name: @teacher.name,
-                                                      author_avatar_url: @teacher.avatar_url,
                                                       is_media: false
                                                     })
       end
@@ -606,8 +600,6 @@ describe Api::V1::PlannerItem do
         expect(json[:submissions][:has_feedback]).to be true
         expect(json[:submissions][:feedback]).to eq({
                                                       comment: "nice work, fam",
-                                                      author_name: @teacher.name,
-                                                      author_avatar_url: @teacher.avatar_url,
                                                       is_media: false
                                                     })
       end
@@ -624,8 +616,6 @@ describe Api::V1::PlannerItem do
         expect(json[:submissions][:has_feedback]).to be true
         expect(json[:submissions][:feedback]).to eq({
                                                       comment: "don't let it go to your head.",
-                                                      author_name: @teacher.name,
-                                                      author_avatar_url: @teacher.avatar_url,
                                                       is_media: false
                                                     })
       end
@@ -640,8 +630,6 @@ describe Api::V1::PlannerItem do
         expect(json[:submissions][:has_feedback]).to be true
         expect(json[:submissions][:feedback]).to eq({
                                                       comment: "nice work, fam",
-                                                      author_name: @teacher.name,
-                                                      author_avatar_url: @teacher.avatar_url,
                                                       is_media: true
                                                     })
       end
@@ -694,8 +682,6 @@ describe Api::V1::PlannerItem do
           expect(json[:submissions][:has_feedback]).to be true
           expect(json[:submissions][:feedback]).to eq({
                                                         comment: "nice work",
-                                                        author_name: @teacher.name,
-                                                        author_avatar_url: @teacher.avatar_url,
                                                         is_media: false
                                                       })
         end

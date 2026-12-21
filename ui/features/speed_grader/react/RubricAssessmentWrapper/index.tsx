@@ -22,7 +22,6 @@ import type {RubricAssessmentData} from '@canvas/rubrics/react/types/rubric'
 import {
   mapRubricAssessmentDataUnderscoredKeysToCamelCase,
   mapRubricUnderscoredKeysToCamelCase,
-  type RubricOutcomeUnderscore,
   type RubricUnderscoreType,
 } from '@canvas/rubrics/react/utils'
 import {Transition} from '@instructure/ui-motion'
@@ -58,14 +57,12 @@ const convertSubmittedAssessment = (assessments: RubricAssessmentData[]): any =>
 type RubricAssessmentWrapperProps = {
   currentUserId: string
   rubric: RubricUnderscoreType
-  rubricOutcomeData?: RubricOutcomeUnderscore[]
   onDismiss: () => void
   onSave: (assessmentData: any) => void
 }
 export default ({
   currentUserId,
   rubric,
-  rubricOutcomeData,
   onDismiss,
   onSave,
 }: RubricAssessmentWrapperProps) => {
@@ -84,7 +81,7 @@ export default ({
     onSave(data)
   }
 
-  const mappedRubric = mapRubricUnderscoredKeysToCamelCase(rubric, rubricOutcomeData)
+  const mappedRubric = mapRubricUnderscoredKeysToCamelCase(rubric)
   const mappedAssessmentData = mapRubricAssessmentDataUnderscoredKeysToCamelCase(
     studentAssessment?.data ?? [],
   )

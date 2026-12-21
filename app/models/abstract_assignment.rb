@@ -114,7 +114,6 @@ class AbstractAssignment < ApplicationRecord
   belongs_to :assignment_group
   has_one :discussion_topic, -> { where(root_topic_id: nil).order(:created_at) }, inverse_of: :assignment, foreign_key: :assignment_id
   has_one :wiki_page, inverse_of: :assignment, foreign_key: :assignment_id
-  has_many :learning_outcome_alignments, -> { where("content_tags.tag_type='learning_outcome' AND content_tags.workflow_state<>'deleted'").preload(:learning_outcome) }, as: :content, inverse_of: :content, class_name: "ContentTag"
   has_one :rubric_association, -> { where(purpose: "grading").order(:created_at).preload(:rubric) }, as: :association, inverse_of: :association_object
   has_one :rubric, -> { merge(RubricAssociation.active) }, through: :rubric_association
   has_one :teacher_enrollment, -> { preload(:user).where(enrollments: { workflow_state: "active", type: "TeacherEnrollment" }) }, class_name: "TeacherEnrollment", foreign_key: "course_id", primary_key: "context_id", inverse_of: false
@@ -191,17 +190,6 @@ class AbstractAssignment < ApplicationRecord
          .where.not(id: type_quiz_lti)
   }
 
-  scope :exclude_muted_associations_for_user, lambda { |user|
-    joins("LEFT JOIN #{Submission.quoted_table_name} ON submissions.user_id = #{User.connection.quote(user.id_for_database)} AND submissions.assignment_id = assignments.id")
-      .joins("LEFT JOIN #{PostPolicy.quoted_table_name} pc on pc.assignment_id  = assignments.id")
-      .where(<<~SQL.squish)
-        assignments.id IS NULL
-             OR submissions.posted_at IS NOT NULL
-             OR assignments.grading_type = 'not_graded'
-             OR pc.id IS NULL
-             OR (pc.id IS NOT NULL AND pc.post_manually = False)
-      SQL
-  }
   scope :nondeleted, -> { where.not(workflow_state: "deleted") }
   scope :assignments_only, -> { where(type: "Assignment") }
   scope :assignment_or_peer_review, -> { where(type: ["Assignment", "PeerReviewSubAssignment"]) }
@@ -368,7 +356,7 @@ class AbstractAssignment < ApplicationRecord
 
   # The relevant associations that are copied are:
   #
-  # learning_outcome_alignments, rubric_association, wiki_page,
+  # rubric_association, wiki_page,
   # assignment_configuration_tool_lookups
   #
   # In the case of wiki_page, a new wiki_page will be created.  The underlying
@@ -497,8 +485,6 @@ class AbstractAssignment < ApplicationRecord
       ]
     end
 
-    # Learning outcome alignments seem to get copied magically, possibly
-    # through the rubric
     if active_rubric_association?
       result.rubric_association = rubric_association.clone
       result.rubric_association.skip_updating_points_possible = true
@@ -544,19 +530,7 @@ class AbstractAssignment < ApplicationRecord
   def finish_duplicating
     return unless ["duplicating", "failed_to_duplicate"].include?(workflow_state)
 
-    if root_account.feature_enabled?(:course_copy_alignments)
-      self.workflow_state = "outcome_alignment_cloning"
-      start_outcome_alignment_service_clone
-    else
-      self.workflow_state = ((duplicate_of&.workflow_state == "published" || !can_unpublish?) && !quiz_lti?) ? "published" : "unpublished"
-    end
-  end
-
-  def finish_alignment_cloning
-    return unless ["outcome_alignment_cloning", "failed_to_clone_outcome_alignment"].include?(workflow_state)
-
-    self.workflow_state =
-      (duplicate_of&.workflow_state == "published" || !can_unpublish?) ? "published" : "unpublished"
+    self.workflow_state = ((duplicate_of&.workflow_state == "published" || !can_unpublish?) && !quiz_lti?) ? "published" : "unpublished"
   end
 
   def can_duplicate?
@@ -631,14 +605,6 @@ class AbstractAssignment < ApplicationRecord
     end
   end
   private_class_method :report_failed_duplicates_to_sentry
-
-  def self.clean_up_cloning_alignments
-    cloning_alignments_for_too_long.in_batches(of: 10_000).update_all(
-      duplication_started_at: nil,
-      workflow_state: "failed_to_clone_outcome_alignment",
-      updated_at: Time.zone.now
-    )
-  end
 
   def self.clean_up_importing_assignments
     importing_for_too_long.in_batches(of: 10_000).update_all(
@@ -1000,11 +966,6 @@ class AbstractAssignment < ApplicationRecord
     if anonymous_grading_changed?(to: true)
       InstStatsd::Statsd.distributed_increment("assignment.new_quiz.anonymous.enabled")
     end
-  end
-
-  def ab_guid_through_rubric
-    # ab_guid is an academic benchmark guid - it can be saved on the assignmenmt itself, or accessed through this association
-    rubric&.learning_outcome_alignments&.filter_map { |loa| loa.learning_outcome.vendor_guid } || []
   end
 
   def update_student_submissions(updating_user)
@@ -1655,10 +1616,6 @@ class AbstractAssignment < ApplicationRecord
     end
     state :failed_to_migrate
     state :deleted
-    state :outcome_alignment_cloning do
-      event :fail_to_clone_alignment, transitions_to: :failed_to_clone_outcome_alignment
-    end
-    state :failed_to_clone_outcome_alignment
   end
 
   alias_method :destroy_permanently!, :destroy
@@ -2234,7 +2191,8 @@ class AbstractAssignment < ApplicationRecord
     end
   end
 
-  def filter_attributes_for_user(hash, user, _session)
+  def filter_attributes_for_user(hash, user, session)
+    hash.delete("final_grader_id") if hash.key?("final_grader_id") && !user_can_read_grades?(user, session)
     if (lock_info = locked_for?(user, check_policies: true))
       hash.delete("description") unless include_description?(user, lock_info)
       hash["lock_info"] = lock_info
@@ -2357,6 +2315,19 @@ class AbstractAssignment < ApplicationRecord
     raise ::Assignment::GradeError, "Cannot simultaneously grade and excuse an assignment" if opts[:excused] && (opts[:grade] || opts[:score])
     raise ::Assignment::GradeError, "Provisional grades require a grader" if opts[:provisional] && opts[:grader].nil?
 
+    revision = opts.delete(:grading_revision)
+    if revision
+      submission = find_or_create_submission(original_student)
+      return submission.with_grading_revision(revision) do
+        opts[:async_grade_group] = false
+        apply_student_grade(original_student, opts)
+      end
+    end
+
+    apply_student_grade(original_student, opts)
+  end
+
+  def apply_student_grade(original_student, opts)
     opts.delete(:id)
     group, students = group_students(original_student)
     async_grade_students = []
@@ -2399,6 +2370,7 @@ class AbstractAssignment < ApplicationRecord
 
     graded_submissions.compact
   end
+  private :apply_student_grade
 
   # exists to avoid the N+1 query problem that occurs while reconstituting
   # students when grade_students_in_group is called in a delayed job
@@ -2566,6 +2538,7 @@ class AbstractAssignment < ApplicationRecord
     end
     submission.group = group
     submission.grade_posting_in_progress = opts.fetch(:grade_posting_in_progress, false)
+    submission.grading_revision = SecureRandom.hex(16) unless opts[:provisional]
     previously_graded ? submission.with_versioning(explicit: true) { submission.save! } : submission.save!
     submission.audit_grade_changes = false
 
@@ -3532,15 +3505,6 @@ class AbstractAssignment < ApplicationRecord
     where(
       "workflow_state = 'duplicating' AND duplication_started_at < ?",
       QUIZZES_NEXT_TIMEOUT.ago
-    )
-  }
-
-  # Since we are sharing the duplication_started_at date field with the 'duplicating' workflow_state
-  # we are adding twice the timeout to give it enough time to complete.
-  scope :cloning_alignments_for_too_long, lambda {
-    where(
-      "workflow_state = 'outcome_alignment_cloning' AND duplication_started_at < ?",
-      (Setting.get("quizzes_next_timeout_minutes", "15").to_i * 2).minutes.ago
     )
   }
 
@@ -4533,7 +4497,7 @@ class AbstractAssignment < ApplicationRecord
   end
 
   def hide_on_modules_view?
-    %w[duplicating failed_to_duplicate outcome_alignment_cloning failed_to_clone_outcome_alignment].include?(workflow_state)
+    %w[duplicating failed_to_duplicate].include?(workflow_state)
   end
 
   def mark_as_ready_to_migrate_to_quiz_next
@@ -4808,27 +4772,5 @@ class AbstractAssignment < ApplicationRecord
     progressions = ContextModuleProgression.for_course(context).where(current: true)
     progressions.in_batches(of: 10_000).update_all(current: false)
     User.where(id: progressions.pluck(:user_id)).touch_all
-  end
-
-  def start_outcome_alignment_service_clone
-    return unless duplicate_of && context
-
-    begin
-      delay_if_production(priority: Delayed::LOW_PRIORITY).call_outcome_alignment_service_clone
-    rescue => e
-      Rails.logger.error("Failed to start outcome alignment service clone: #{e.message}")
-      self.workflow_state = "failed_to_clone_outcome_alignment"
-      save
-    end
-  end
-
-  def call_outcome_alignment_service_clone
-    OutcomesService::Service.start_outcome_alignment_service_clone(
-      context,
-      original_assignment_id: duplicate_of.id,
-      copied_assignment_id: id,
-      new_context_id: context.id,
-      original_context_id: duplicate_of.course.id
-    )
   end
 end

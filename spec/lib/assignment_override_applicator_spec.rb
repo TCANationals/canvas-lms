@@ -1602,7 +1602,6 @@ describe AssignmentOverrideApplicator do
     it "copies pre-loaded associations" do
       expect(@overridden.association(:context).loaded?).to eq @assignment.association(:context).loaded?
       expect(@overridden.association(:rubric).loaded?).to eq @assignment.association(:rubric).loaded?
-      @overridden.learning_outcome_alignments.loaded? == @assignment.learning_outcome_alignments.loaded?
     end
 
     it "is locked in between overrides" do

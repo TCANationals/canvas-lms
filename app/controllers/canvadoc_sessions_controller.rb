@@ -116,8 +116,6 @@ class CanvadocSessionsController < ApplicationController
         assignment = submission.assignment
         # Docviewer only cares about the enrollment type when we're doing annotations
         opts[:disable_annotation_notifications] = blob["disable_annotation_notifications"] || false
-        # We need to have another mechanism in which we can set enrollment type in the case
-        # that it's not provided in the params from a valid context i.e. ePortfolios
         opts[:enrollment_type] = blob["enrollment_type"] || user_type(assignment.context, @current_user)
         # If we STILL don't have a role, something went way wrong so let's be unauthorized.
         return render(plain: "unauthorized", status: :unauthorized) if opts[:enrollment_type].blank?
@@ -134,7 +132,6 @@ class CanvadocSessionsController < ApplicationController
         opts[:assignment_name] = assignment.name
 
         opts[:audit_url] = submission_docviewer_audit_events_url(submission_id) if assignment.auditable?
-        opts[:anonymous_instructor_annotations] = !!blob["anonymous_instructor_annotations"] if blob["anonymous_instructor_annotations"]
 
         # "annotation_context" should be present only when the assignment is a student annotation.
         if blob["annotation_context"].present?

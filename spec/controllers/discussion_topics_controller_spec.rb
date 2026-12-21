@@ -1398,7 +1398,7 @@ describe DiscussionTopicsController do
       end
 
       it "sets correct URL env vars" do
-        outcome_with_rubric
+        mixed_rubric_model
         @rubric.associate_with(@topic.assignment, @course, purpose: "grading")
         @topic.assignment.peer_reviews = true
         user_session(@teacher)
@@ -1435,7 +1435,7 @@ describe DiscussionTopicsController do
 
         context "when enhanced_rubrics feature is enabled and assignment has rubric" do
           before do
-            outcome_with_rubric
+            mixed_rubric_model
             @rubric.associate_with(@topic.assignment, @course, purpose: "grading")
             user_session(@teacher)
           end
@@ -1506,7 +1506,7 @@ describe DiscussionTopicsController do
         context "when enhanced_rubrics feature is disabled" do
           before do
             @course.disable_feature! :enhanced_rubrics
-            outcome_with_rubric
+            mixed_rubric_model
             @rubric.associate_with(@topic.assignment, @course, purpose: "grading")
             user_session(@teacher)
           end
@@ -1527,7 +1527,7 @@ describe DiscussionTopicsController do
           before do
             Account.site_admin.disable_feature! :enhanced_rubrics_assignments
             @course.enable_feature! :enhanced_rubrics
-            outcome_with_rubric
+            mixed_rubric_model
             @rubric.associate_with(@topic.assignment, @course, purpose: "grading")
             user_session(@teacher)
           end

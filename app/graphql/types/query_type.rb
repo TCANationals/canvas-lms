@@ -289,54 +289,6 @@ module Types
       Canvas::DynamoDB::DatabaseBuilder.from_config(:auditors)
     end
 
-    field :outcome_calculation_method, Types::OutcomeCalculationMethodType, null: true do
-      description "OutcomeCalculationMethod"
-      argument :id,
-               ID,
-               "a graphql or legacy id",
-               required: true,
-               prepare: GraphQLHelpers.relay_or_legacy_id_prepare_func("OutcomeCalculationMethod")
-    end
-    def outcome_calculation_method(id:)
-      GraphQLNodeLoader.load("OutcomeCalculationMethod", id, context)
-    end
-
-    field :outcome_proficiency, Types::OutcomeProficiencyType, null: true do
-      description "OutcomeProficiency"
-      argument :id,
-               ID,
-               "a graphql or legacy id",
-               required: true,
-               prepare: GraphQLHelpers.relay_or_legacy_id_prepare_func("OutcomeProficiency")
-    end
-    def outcome_proficiency(id:)
-      GraphQLNodeLoader.load("OutcomeProficiency", id, context)
-    end
-
-    field :learning_outcome_group, Types::LearningOutcomeGroupType, null: true do
-      description "LearningOutcomeGroup"
-      argument :id,
-               ID,
-               "a graphql or legacy id",
-               required: true,
-               prepare: GraphQLHelpers.relay_or_legacy_id_prepare_func("LearningOutcomeGroup")
-    end
-    def learning_outcome_group(id:)
-      GraphQLNodeLoader.load("LearningOutcomeGroup", id, context)
-    end
-
-    field :learning_outcome, Types::LearningOutcomeType, null: true do
-      description "LearningOutcome"
-      argument :id,
-               ID,
-               "a graphql or legacy id",
-               required: true,
-               prepare: GraphQLHelpers.relay_or_legacy_id_prepare_func("LearningOutcome")
-    end
-    def learning_outcome(id:)
-      GraphQLNodeLoader.load("LearningOutcome", id, context)
-    end
-
     field :internal_setting, Types::InternalSettingType, null: true do
       description "Retrieves a single internal setting by its ID or name"
       argument :id,

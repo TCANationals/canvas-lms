@@ -128,6 +128,19 @@ describe Submissions::DownloadsController do
       expect(@submission.attachments).to include assigns(:attachment)
     end
 
+    it "returns feedback file details without identifying the judge who uploaded it" do
+      attachment = attachment_model(context: @assignment, user: @teacher)
+      comment = @submission.add_comment(author: @teacher, comment: "Feedback", attachments: [attachment])
+      params = { course_id: @course.id, assignment_id: @assignment.id, id: @student.id,
+                 download: attachment.id, comment_id: comment.id }
+      get :show, params:, format: :json
+      expect(response.parsed_body.fetch("attachment")).to include("id" => attachment.id, "display_name" => attachment.display_name)
+      expect(response.parsed_body.fetch("attachment")).not_to have_key("user_id")
+      user_session(@teacher)
+      get :show, params:, format: :json
+      expect(response.parsed_body.dig("attachment", "user_id")).to eq @teacher.id
+    end
+
     context "and params[:comment_id]" do
       before do
         # our factory system is broken

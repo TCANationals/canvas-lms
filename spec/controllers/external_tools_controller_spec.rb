@@ -850,7 +850,6 @@ describe ExternalToolsController do
     context "ContentItemSelectionRequest" do
       before :once do
         @tool = new_valid_tool(@course)
-        @tool.migration_selection = { message_type: "ContentItemSelectionRequest" }
         @tool.resource_selection = { message_type: "ContentItemSelectionRequest" }
         @tool.homework_submission = { message_type: "ContentItemSelectionRequest" }
         @tool.editor_button = { message_type: "ContentItemSelectionRequest", icon_url: "http://example.com/icon.png" }
@@ -863,7 +862,7 @@ describe ExternalToolsController do
 
       it "generates launch params for a ContentItemSelectionRequest message" do
         user_session(@teacher)
-        get :show, params: { course_id: @course.id, id: @tool.id, launch_type: "migration_selection" }
+        get :show, params: { course_id: @course.id, id: @tool.id, launch_type: "resource_selection" }
         expect(response).to be_successful
 
         lti_launch = assigns[:lti_launch]
@@ -871,17 +870,6 @@ describe ExternalToolsController do
         expect(lti_launch.params["content_item_return_url"]).to eq "http://test.host/courses/#{@course.id}/external_content/success/external_tool_dialog"
         expect(lti_launch.params["accept_multiple"]).to eq "false"
         expect(lti_launch.params["context_label"]).to eq @course.course_code
-      end
-
-      it "sets proper return data for migration_selection" do
-        user_session(@teacher)
-        get :show, params: { course_id: @course.id, id: @tool.id, launch_type: "migration_selection" }
-        expect(response).to be_successful
-
-        lti_launch = assigns[:lti_launch]
-        expect(lti_launch.params["accept_copy_advice"]).to eq "true"
-        expect(lti_launch.params["accept_presentation_document_targets"]).to eq "download"
-        expect(lti_launch.params["accept_media_types"]).to eq "application/vnd.ims.imsccv1p1,application/vnd.ims.imsccv1p2,application/vnd.ims.imsccv1p3,application/zip,application/xml"
       end
 
       it "sets proper return data for resource_selection" do
@@ -1058,7 +1046,7 @@ describe ExternalToolsController do
         @tool.url = "http://www.instructure.com/test?first=rory&last=williams"
         @tool.save!
 
-        get :show, params: { course_id: @course.id, id: @tool.id, launch_type: "migration_selection" }
+        get :show, params: { course_id: @course.id, id: @tool.id, launch_type: "resource_selection" }
         expect(assigns[:lti_launch].params["first"]).to be_nil
       end
 
@@ -1069,7 +1057,7 @@ describe ExternalToolsController do
         @tool.settings[:oauth_compliant] = true
         @tool.save!
 
-        get :show, params: { course_id: @course.id, id: @tool.id, launch_type: "migration_selection" }
+        get :show, params: { course_id: @course.id, id: @tool.id, launch_type: "resource_selection" }
         expect(assigns[:lti_launch].params["first"]).to be_nil
       end
 
@@ -1088,7 +1076,7 @@ describe ExternalToolsController do
 
         it "uses override for resource_url" do
           user_session(@teacher)
-          get :show, params: { course_id: @course.id, id: @tool.id, launch_type: "migration_selection" }
+          get :show, params: { course_id: @course.id, id: @tool.id, launch_type: "resource_selection" }
 
           expect(assigns[:lti_launch].resource_url).to eq override_url
         end
@@ -1099,7 +1087,7 @@ describe ExternalToolsController do
 
           it "uses overridden launch_url for resource_url" do
             user_session(@teacher)
-            get :show, params: { course_id: @course.id, id: @tool.id, launch_url:, launch_type: "migration_selection" }
+            get :show, params: { course_id: @course.id, id: @tool.id, launch_url:, launch_type: "resource_selection" }
 
             expect(assigns[:lti_launch].resource_url).to eq override_launch_url
           end

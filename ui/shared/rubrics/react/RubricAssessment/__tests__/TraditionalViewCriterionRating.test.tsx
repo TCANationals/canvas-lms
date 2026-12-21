@@ -19,7 +19,6 @@
 import {render, screen, fireEvent} from '@testing-library/react'
 import {TraditionalViewCriterionRating} from '../TraditionalViewCriterionRating'
 import type {RubricRating} from '../../types/rubric'
-import {ProficiencyRating} from '@canvas/graphql/codegen/graphql'
 
 describe('TraditionalViewCriterionRating', () => {
   const defaultRating: RubricRating = {
@@ -31,7 +30,6 @@ describe('TraditionalViewCriterionRating', () => {
 
   const defaultProps = {
     criterionId: 'criterion-1',
-    criterionPointsPossible: 10,
     hidePoints: false,
     index: 0,
     isHovered: false,
@@ -118,116 +116,6 @@ describe('TraditionalViewCriterionRating', () => {
       )
       const dashedBorder = container.querySelector('[style*="border: 2px dashed"]')
       expect(dashedBorder).toBeInTheDocument()
-    })
-  })
-
-  describe('custom rating colors', () => {
-    const customRatings: ProficiencyRating[] = [
-      {
-        _id: '1',
-        description: 'Mastery',
-        points: 10,
-        color: '00ff00',
-        mastery: true,
-      },
-      {
-        _id: '2',
-        description: 'Proficient',
-        points: 7,
-        color: 'ffff00',
-        mastery: false,
-      },
-      {
-        _id: '3',
-        description: 'Developing',
-        points: 4,
-        color: 'ff0000',
-        mastery: false,
-      },
-    ]
-
-    it('should use custom rating color when customRatings are provided', () => {
-      render(
-        <TraditionalViewCriterionRating
-          {...defaultProps}
-          rating={{...defaultRating, points: 10}}
-          customRatings={customRatings}
-          isSelected={true}
-        />,
-      )
-      const selectedTriangle = screen.getByTestId(
-        'traditional-criterion-criterion-1-ratings-0-selected',
-      )
-      expect(selectedTriangle).toBeInTheDocument()
-      // The selection triangle should use the custom color for 10 points (green)
-      expect(selectedTriangle).toHaveStyle('border-bottom: 12px solid #00ff00')
-    })
-
-    it('should use appropriate color for mid-range points', () => {
-      render(
-        <TraditionalViewCriterionRating
-          {...defaultProps}
-          rating={{...defaultRating, points: 7}}
-          customRatings={customRatings}
-          isSelected={true}
-        />,
-      )
-      const selectedTriangle = screen.getByTestId(
-        'traditional-criterion-criterion-1-ratings-0-selected',
-      )
-      expect(selectedTriangle).toBeInTheDocument()
-      // The selection triangle should use the custom color for 7 points (yellow)
-      expect(selectedTriangle).toHaveStyle('border-bottom: 12px solid #ffff00')
-    })
-
-    it('should use appropriate color for low points', () => {
-      render(
-        <TraditionalViewCriterionRating
-          {...defaultProps}
-          rating={{...defaultRating, points: 4}}
-          customRatings={customRatings}
-          isSelected={true}
-        />,
-      )
-      const selectedTriangle = screen.getByTestId(
-        'traditional-criterion-criterion-1-ratings-0-selected',
-      )
-      expect(selectedTriangle).toBeInTheDocument()
-      // The selection triangle should use the custom color for 4 points (red)
-      expect(selectedTriangle).toHaveStyle('border-bottom: 12px solid #ff0000')
-    })
-
-    it('should fall back to lowest rating color when points are below all thresholds', () => {
-      render(
-        <TraditionalViewCriterionRating
-          {...defaultProps}
-          rating={{...defaultRating, points: 1}} // Points below the lowest custom rating
-          customRatings={customRatings}
-          isSelected={true}
-        />,
-      )
-      const selectedTriangle = screen.getByTestId(
-        'traditional-criterion-criterion-1-ratings-0-selected',
-      )
-      expect(selectedTriangle).toBeInTheDocument()
-      // Should fall back to the lowest rating color (red - Developing)
-      expect(selectedTriangle).toHaveStyle('border-bottom: 12px solid #ff0000')
-    })
-
-    it('should use default green color when no customRatings are provided', () => {
-      render(
-        <TraditionalViewCriterionRating
-          {...defaultProps}
-          rating={{...defaultRating, points: 10}}
-          isSelected={true}
-        />,
-      )
-      const selectedTriangle = screen.getByTestId(
-        'traditional-criterion-criterion-1-ratings-0-selected',
-      )
-      expect(selectedTriangle).toBeInTheDocument()
-      // Should use default Canvas green color
-      expect(selectedTriangle).toHaveStyle('border-bottom: 12px solid #03893D')
     })
   })
 

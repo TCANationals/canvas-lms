@@ -1422,10 +1422,6 @@ sv:
         bryan_engagement: 
           enrollment_term_ids: 
             field: "ID:n för terminregistreringar"
-    eportfolio_moderation: 
-      eportfolio_moderation_crumb: "Moderering av e-portfölj"
-      page_title: "Moderering av e-portfölj"
-      title: "Moderering av e-portfölj"
     excelsior_activity_report_csv_parameters: 
       account_reports: 
         excelsior: 
@@ -1832,7 +1828,6 @@ sv:
         enable_alerts: "Notiser (beta)"
         enable_content_a11y_checker: "Tillgänglighetskontroll för innehåll"
         enable_course_catalog: "Visa en sökbar lista över kurser på detta rotkonto med flaggan ”Inkludera den här kursen i offentligt kursindex” aktiverad."
-        enable_eportfolios: ePortfolios
         enable_fullstory: "Tillåt spårning med FullStory"
         enable_google_analytics: "Tillåt spårning med Google Analytics"
         enable_inbox_auto_response: "Aktivera autosvar för inkorgen"
@@ -2674,7 +2669,6 @@ sv:
   add_recipient_s_by_42f57d3a: "Lägg till mottagare av"
   add_remove_in_courses_d65aaee3: "lägg till /ta bort i kurser"
   add_remove_in_courses_fa1c9081: "Lägg till /ta bort i kurser"
-  add_remove_or_rearrange_sections_for_this_portfoli_4628320a: "Lägg till, ta bort eller arrangera om sektioner i denna portfolio"
   add_requirement_357585bc: "Lägg till krav"
   add_review_2fb1590c: "Lägg till omdöme"
   add_role_3dc4d273: "Lägg till roll"
@@ -2855,8 +2849,6 @@ sv:
   administration_nickname_f45ea9a3: "Administrationens smeknamn:"
   administrative_links_816228e2: "Administrativa länkar"
   administrator_f325c186: Admin
-  administrators_and_author_only_flagged_as_possible_42345cba: "Endast administratörer och författare (flaggad som potentiell skräppost)"
-  administrators_and_author_only_marked_as_spam_184becce: "Endast administratörer och författare (flaggad som skräppost)"
   admins_3e1dce15: Administratörer
   admins_add_remove_26811ce5: "Administratörer – lägg till/ta bort"
   advanced_36b35b8: Avancerat
@@ -3984,7 +3976,6 @@ sv:
       Gör det möjligt för användaren att visa kursdiskussioner.
   allows_user_to_view_the_discussions_link_in_course_80ab2fca: "Tillåter användare att visa länken Diskussioner i kursnavigeringen."
   allows_user_to_view_the_discussions_link_in_course_eb30f2d0: "Gör att användare kan se länken Diskussioner i kursnavigeringen. Gör att användare kan se diskussioner i kursen."
-  allows_user_to_view_the_eportfolio_moderation_page_5a6be051: "Låter användare visa modereringssidan för e-portfölj och hantera skräppostinnehåll i e-portföljen."
   allows_user_to_view_the_faculty_journal_link_in_gl_e3fd6889: "Gör det möjligt för användaren att visa länken Lärarjournal i den globala navigeringen."
   allows_user_to_view_the_group_home_pages_of_all_st_47f48a3e: "Gör att användare kan se gruppstartsidorna för alla studentgrupper. Gör att användare kan öppna andra studentgrupper inom en gruppuppsättning med en direktlänk."
   allows_user_to_view_the_group_home_pages_of_all_st_9d747525: |-
@@ -8476,7 +8467,6 @@ sv:
   collapse_threads_ef7ca000: "Dölj trådar"
   collapse_tutorial_tray_66ee7dc1: "Stäng självstudiefack"
   collapsed_510aa02a: Förminskad
-  collecting_eportfolio_resources_this_may_take_a_wh_7a3466bf: "Samlar in e-portföljsresurser. Detta kan ta en stund om du har många filer i din e-portfölj."
   collection_of_responsive_improvements_throughout_c_dedfe6dc: "Sammanfattning av dynamiska förbättringar i Canvas"
   colombia_57_c6c75620: "Colombia (+57)"
   colombia_919c87f9: Colombia
@@ -8953,7 +8943,6 @@ sv:
   configure_tool_app_3b1bb50b: "Konfigurera %{tool} app?"
   configure_toolname_app_651371be: "Konfigurera %{toolName} app"
   confirm_6556b3a6: Bekräfta
-  confirm_as_spam_2f8b7105: "Bekräfta som skräppost"
   confirm_changes_fe60b7ff: "Bekräfta ändringar"
   confirm_communication_channel_81c48d08: "Bekräfta kommunikationskanal"
   confirm_contact_method_29d6fe4b: "Bekräfta kontaktmetod"
@@ -11716,7 +11705,6 @@ sv:
   create_allocation_rules_for_peer_reviews_821e718c: "Skapa tilldelningsregler för kamratresponser"
   create_an_account_b6439234: "skapa ett konto"
   create_an_ba36d171: "Skapa en"
-  create_an_eportfolio_1841e34a: "Skapa en e-portfölj"
   create_and_administer_online_quizzes_and_surveys_b_7d2fa85f: "Skapa och administrera onlinequiz och enkäter, både bedömda och ej bedömda."
   create_and_edit_line_items_cacad0fa: "Skapa och redigera radobjekt"
   create_and_edit_scores_4177662c: "Skapa och redigera resultat"
@@ -11876,7 +11864,6 @@ sv:
   creating_a_group_is_not_yet_handled_by_the_new_ass_3360471d: "Skapande av grupper hanteras ännu inte i det nya uppgiftsflödet. Öppna den äldre versionen av sidan för att skapa grupper?"
   creating_a_submission_export_will_allow_you_to_dow_b4b1a658: "Att skapa en Inlämningsexport gör att du kan ladda ner en zipfil med alla dina uppgiftsinlämningar från alla dina nuvarande och tidigare kurser. Det kan vara en stor fil så det kan ta en stund. Du kan lämna sidan och komma tillbaka senare."
   creating_conference_95b59116: "Skapar konferensen"
-  creating_eportfolio_1df183f3: "Skapa e-portfölj"
   creating_folder_fcac662b: "Skapar mapp"
   creating_group_17bd69ce: "Skapar grupp"
   creating_key_8a026e61: "Skapar nyckel"
@@ -11932,7 +11919,6 @@ sv:
     copy_course: "Kopiera kurs"
     developer_keys: Utvecklarnycklar
     discussions: Diskussioner
-    eportfolio_welcome: "Välkommen till din ePortfolio"
     error_reports: Felrapporter
     files: Filer
     grades: Omdömen
@@ -12643,7 +12629,6 @@ sv:
       En inlämningsfil tas typiskt endast bort när en student publicerar olämpligt eller privat material.
       
       Åtgärden kan inte ångras. Vill du ta bort %{file}?
-  deleting_a_user_will_destroy_all_of_their_eportfol_7f9ff34a: "Om du raderar användare förstörs alla deras e-portföljer. E-portföljer kan antingen märkas som skräppost eller som säkra för att modifiera deras synlighet."
   deleting_allocations_4a3b4f82: "Radera allokeringar"
   deleting_app_9b50f706: "Raderar app"
   deleting_assignment_22d5851d: "tar bort uppgiften"
@@ -14859,289 +14844,6 @@ sv:
   environment_68aed6d3: Miljö
   environment_confirmation_2f5e2438: Miljöbekräftelse
   environment_confirmation_for_featureoption_839839c6: "Miljöbekräftelse för %{featureOption}"
-  eportfolio: 
-    buttons: 
-      done_editing: "Färdig med redigering"
-      manage_sections: "Hantera sektioner"
-    confirm_delete_message: "Vill du verkligen radera det här meddelandet?"
-    confirm_delete_page: "Radera den här sidan och allt innehåll?"
-    confirm_delete_section: "Radera den här sektionen och alla dess sidor?"
-    default_description: "Det här är min %{assignment} inlämning för %{course}."
-    eportfolio_settings: ePortfolio-inställningar
-    errors: 
-      compiling: "Ett fel uppstod när din ePortfolio sammanställdes.  Försök igen senare."
-      missing_file: "Välj en fil"
-      name_required: "Namn är obligatoriskt"
-      name_too_long: "Namnet är för långt"
-      section_name_invalid: "Sektionsnamnet är inte giltigt"
-      section_name_too_long: "Sektionsnamnet är för långt"
-      upload_failed: "Uppladdning misslyckades."
-    first_category: Startsida
-    first_entry: 
-      content: "Inget har angetts än"
-      title: Välkommen
-    links: 
-      manage_pages: "Klicka för att redigera, dra och omorganisera"
-    titles: 
-      add_submission: "Lägg till sida för inlämning"
-      download_eportfolio: "Ladda ner ePortfolio"
-      section_list: "Dra för att ordna, Klicka för att redigera"
-  eportfolio_3c009f9c: E-portfölj
-  eportfolio_categories: 
-    default_name: "Ny sida"
-    errors: 
-      missing_page: "Kunde inte hitta den sidan"
-  eportfolio_category: 
-    default_section: Sektionsnamn
-  eportfolio_deprecation_notice_be0d441e: "Utfasningsmeddelande för ePortfolio"
-  eportfolio_entries: 
-    errors: 
-      not_found: "Hittades inte"
-    notices: 
-      missing_page: "Kunde inte hitta den sidan"
-  eportfolio_entry: 
-    atom_author: "Inlägg i ePortfolio"
-    click_through: "Klicka för att visa sidans innehåll"
-    default_content: "Inget innehåll har lagts till"
-    default_name: Sidnamn
-  eportfolio_id_c69233c1: eportfolio_id
-  eportfolio_moderation_73848a00: "Moderering av e-portfölj"
-  eportfolio_moderation_feb0ffd3: "Moderering av e-portfölj"
-  eportfolio_moderation_legacy_8aba311: "Ändring av ePortfolio (äldre)"
-  eportfolio_name_fd4b9e13: eportfolio_name
-  eportfolio_report_140b417f: "Rapport för e-portfölj"
-  eportfolio_settings_75ba1f9a: ePortfolio-inställningar
-  eportfolios: 
-    _page_section: 
-      section_types: 
-        attachment: Bild-/filuppladdning
-        html: "HTML/Inbäddat innehåll"
-        rich_text: RTF-innehåll
-        submission: Kursinlämning
-    crumb: ePortfolios
-    edit_link_text: "%{edit_icon} Redigera den här sidan"
-    eportfolio: 
-      entry_count: 
-        one: "*1* sida"
-        other: "*%{count}* sidor"
-      updated_at: "senast uppdaterad %{updated_at}"
-    help_link_text: "%{help_icon} Hur gör jag ...?"
-    manage_pages_link_text: "Organisera/Hantera sidor"
-    manage_sections_link_text: "Organisera sektioner"
-    notices: 
-      created: "ePortfolio skapades"
-      deleted: "ePortfolio raderades"
-      updated: "ePortfolio uppdaterades"
-      zipping: "Filkomprimering pågår fortfarande ..."
-    page_list: 
-      buttons: 
-        done_editing: "Färdig med redigering"
-      default_page_name: Sidnamn
-      edit_instructions: "Klicka på ett sidnamn för att ändra det, eller klicka och dra för att omorganisera."
-      headers: 
-        page_list: "Sidor för den här sektionen"
-      links: 
-        add_page: "Lägg till en annan sida"
-      titles: 
-        delete_page: "Radera den här sidan"
-        manage_pages: "Lägg till, ta bort eller ordna om sidor för den här sektionen"
-        rename_page: "Döp om sida"
-    page_section: 
-      links: 
-        download_attachment: "Klicka här för att ladda ner *%{attachment}*"
-      rich_text: 
-        default_content: "Inget har angetts än"
-      section_types: 
-        attachment: Bild-/filuppladdning
-        html: "HTML/Inbäddat innehåll"
-        rich_text: RTF-innehåll
-        submission: Kursinlämning
-      titles: 
-        delete_section: "Radera den här sektionen"
-        move_section: "Dra för att ordna om sektioner"
-    page_section_static: 
-      headers: 
-        submission: "Studentinlämning för %{assignment}, skapades %{created_date}"
-      links: 
-        download_attachment: "Klicka här för att ladda ner *%{attachment}*"
-        submission_url: "Visa den länk som lämnades in för den här uppgiften"
-      not_rendered: "Det brukade finnas en inlämning här, men antingen kunde vi inte hitta den eller så stöds inte export av den här inlämningstypen."
-      rich_text: 
-        default_content: "Inget har angetts än"
-    private_portfolio: 
-      content: "Den är ePortfolion är inte synlig för offentligheten. Om du känner ägaren kan du be dem ge dig tillgång till portfolion. Annars finns det inget du kan göra."
-    section_list: 
-      buttons: 
-        done_editing: "Färdig med redigering"
-      default_section_name: Sektionsnamn
-      links: 
-        add_section: "Lägg till sektion"
-        settings: ePortfolio-inställningar
-      titles: 
-        manage_sections: "Lägg till, ta bort eller omordna sekioner för den här portfolion"
-        rename_section: "Döp om sektionen"
-    show: 
-      add_submission: "Skapa en ny sida för inlämningen genom att välja en sektion och därefter ange den nya sidans namn."
-      attachment_count: 
-        one: "1 bifogad fil"
-        other: "%{count} bifogade filer"
-      buttons: 
-        add_comment: "Lägg till kommentar"
-        add_page: "Lägg till sida"
-        delete: "Radera ePortfolio"
-        keep_editing: "Fortsätt att redigera"
-        preview: Förhandsgranska
-        save_page: "Spara sida"
-        select_submission: "Välj inlämning"
-        update_eportfolio: "Uppdatera ePortfolio"
-        upload_file: "Välj/ladda upp fil"
-      current_pages: "Nuvarande sida"
-      delete_confirm: 
-        one: "Du har för tillfället 1 sida i den här ePortfolion. Vill du verkligen radera hela ePortfolion?"
-        other: "Du har för tillfället %{count} sidor i den här ePortfolion. Vill du verkligen radera hela ePortfolion?"
-      headers: 
-        add_content: "Lägg till innehåll"
-        export_progress: "Hämtar ePortfolions resurser. Det kan ta en stund om du har många filer i din ePortfolio."
-        private_eportfolio: "Din ePortfolio är privat"
-        public_eportfolio: "Din ePortfolio är offentlig"
-        recent_submissions: "Nya inlämningar"
-        welcome: "Välkommen till din ePortfolio"
-      headings: 
-        page_comments: "Sidans kommentarer"
-      labels: 
-        add_comment: "Lägg till en ny kommentar"
-        allow_comments: "Tillåt kommentarer på den här sidan"
-        choose_submission: "Välj en uppgiftsinlämning att bädda in på den här sidan"
-        eportfolio_name: "ePortfolions namn"
-        file_select: "Välj en fil att inkludera på den här sidan"
-        file_upload: "Eller ladda upp en ny fil"
-        html_content: "Kopiera och klistra in din HTML-kod i fönstret nedan"
-        loading_submission: "Laddar inlämning"
-        make_public: "Gör den offentlig"
-        page_name: Sidnamn
-        section: Sektion
-        show_comments: "Gör kommentarer offentliga"
-        uploading_file: "Laddar upp"
-      links: 
-        back: "Tillbaka till portfolions översikt"
-        choose_submission: Kursinlämning
-        delete: "Radera den här ePortfolion"
-        download_eportfolio: "Ladda ner innehållet i den här ePortfolion som en zipfil"
-        download_file: "Klicka här för att ladda ner %{filename}"
-        file_uload: Bild-/filuppladdning
-        html_content: "HTML/Inbäddat innehåll"
-        portfolio: "Gå till den riktiga ePortfolion"
-        rich_content: RTF-innehåll
-        share: "Kopiera och dela den här länken för att ge andra åtkomst till din privata ePortfolio"
-        view_original: "Visa originalfilen"
-        wizard: "Kom igång-guide"
-      login_required: "Du måste vara *inloggad* för att lämna kommentarer på den här sidan."
-      new_section: "Ny sektion"
-      no_comments: "Inga kommentarer"
-      no_files: "Inga uppladdade filer"
-      no_submissions: "Inga inlämningar hittades"
-      private_comments: "Just nu kan du endast se kommentarerna för den här sidan. Om du vill kan du göra kommentarerna offentliga genom att *ändra inställningarna för den här sidan*."
-      private_eportfolio: "Det betyder att personer inte han hitta eller visa den utan behörighet. Du kan se den eftersom det är din portfölj, men m du vill låta någon annan se den måste du kopiera och dela följande speciallänk för att ge dem åtkomst till din portfölj:"
-      public_eportfolio: "Det innebär att alla som kan adressen till portfolion kan visa den. Du kan göra din portfolio privat genom att *ändra portfolio-inställningarna*."
-      recent_submissions: "Klicka på en inlämning för att lägga till den till en ny sida i din ePortfolio."
-      titles: 
-        already_used: "Den här inlämning finns redan i din portfolio"
-        feed: "ePortfolio atomflöde"
-        view_submission: "Visa inlämningen"
-      welcome: "Om det är första gången du är här kan du öppna guiden för att lära dig mer om hur du kommer igång. Annars kan du snabbt och enkelt lägga till nya inlämningar eller gå direkt till portfolion."
-      write_only_comments: "Kommentarer på den här sidan är privata. Du kan lämna kommentarer, men endast portfolions ägare kommer kunna se dem."
-    show_me: "visa mig"
-    static_page: 
-      created_with_canvas: "Skapad med Canvas"
-      headers: 
-        page_comments: "Sidans kommentarer"
-      links: 
-        skip_navigation: "Hoppa över navigering"
-      logo: logotyp
-    title: "%{portfolio_name} Flöde"
-    titles: 
-      feed: "Atomflöde för ePortfolio"
-    user_index: 
-      buttons: 
-        add_eportfolio: "Skapa ePortfolio"
-      defaults: 
-        eportfolio_name: "Min portfolio"
-      headers: 
-        add_eportfolio: "Skapa en ePortfolio"
-        eportfolios: ePortfolios
-        my_eportfolios: "Mina ePortfolios"
-        what: "Vad är en ePortfolio?"
-      labels: 
-        eportfolio_name: "ePortfolions namn"
-        make_public: "Gör den offentlig"
-      links: 
-        create: "Skapa en ePortfolio"
-      page_title: "Mina ePortfolios"
-      what: 
-        details: |-
-            ePortfolios är en plats där du kan visa och diskutera viktiga
-            inlämningar och erfarenheter under inlärningsprocessen.
-             Du kan använda en ePortfolio till att: 
-            
-            * Visa de dokument du är stolt över för andra än bara din lärare
-            * Prata om allt tankearbete som du lade ned i dina klassinlämningar
-            * Gör en översikt över din utbildningsupplevelse
-            * Dela ditt arbete med vänner, framtida arbetsgivare med mera
-            
-            E-portföljer kan göras offentliga för alla, eller privata endast för de du
-            väljer ska kunna se dem, och du kan ändra inställningen när du vill.
-            
-            Redo att komma igång?
-        details1: |-
-            ePortfolios är en plats där du kan visa och diskutera viktiga
-            inlämningar och erfarenheter under inlärningsprocessen.
-             Du kan använda en ePortfolio till att: 
-            
-            * Visa upp de uppsatser som du är stolt över för fler personer än bara läraren
-            *. Dela dina tankar och det arbete du lagt ner på dina inlämningar
-            * Får en översikt över dina inlärningsupplevelser
-            * Dela dina arbeten med vänner, framtida arbetsgivare, m.m.
-            
-            ePortfolios kan vara offentliga för alla, eller privata så att endast
-            utvalda kan se dem. Du kan ändra den inställningen när du vill.
-            
-            Är du redo att komma igång? Klicka på knappen.
-    wizard_box: 
-      finish: 
-        body: "Är du redo att sätta igång? Du kan alltid återkomma till den här guiden från vilken sida som helst genom att klicka på länken ”%{help_link_text}” som länken du ser här."
-      headers: 
-        finish: "Då kör vi"
-        getting_started: "Komma igång"
-        instructions: "Använda en ePortfolio"
-        introduction: Introduktion
-        page_content: Sidinnehåll
-        pages: Sektionssidor
-        sections: Portfolio-sektioner
-        settings: ePortfolio-inställningar
-        submissions: "Lägga till inlämningar"
-      introduction: 
-        body: "ePortfolios är en plats där du kan visa ditt arbete. De består av sektioner och sidor. Listan med sektioner är placerad till väster i fönstret (%{showme1}). Varje sektion kan ha flera sidor, sidorna visas till höger i fönstret (%{showme2})."
-      links: 
-        portfolio: "Visa portfolion"
-      page_content: 
-        body1: "Innehållet du ser på en sida är samma innehåll som alla besökare ser. Redigera innehållet genom att klicka på länken ”%{edit_link_text}”  (%{showme}) så ändras sidan till redigeringsläget."
-        body2: "Nu kan du redigera! Du kan ändra namn på sidan eller kommentarsalternativen (%{showme1}) om du vill. Du kan spara, förhandsgranska eller avbryta dina ändringar när du vill genom att klicka på knappen till höger (%{showme2})."
-        body3: "Innehållet är uppdelat i undersektioner, varje undersektion har en prickad avgränsning. Du kan radera eller redigera innehållet i alla undersektioner genom att klicka på ikonerna %{edit_icon} eller %{delete_icon} längst upp till höger."
-        body4: "För att lägga till nya undersektioner måste du hitta och klicka på det innehåll du vill lägga till. Det gör du i alternativlistan till höger på sidan (%{showme})."
-      pages: 
-        body1: "Sektioner har flera sidor. Du kan se en lista över sidorna i den nuvarande sektionen till höger i fönstret (%{showme1}). För att organisera eller redigera en sida, klicka på %{manage_pages}."
-        body2: "Du kan byta namn på valfri sektion genom att klicka på ”Byt namn”, ordna om sektioner genom att klicka på ”Flytta till …” eller radera sektioner genom att klicka på ”Radera” i popup-menyn."
-      sections: 
-        body1: "En lista med sektioner finns till vänster i fönstret (%{showme1}). Varje sektion kan ha flera sidor i sig. För att organisera eller redigera en sektion, klicka på %{manage_sections}."
-        body2: "Du kan byta namn på valfri sektion genom att klicka på ”Byt namn”, ordna om sektioner genom att klicka på ”Flytta till …” eller radera sektioner genom att klicka på ”Radera” i popup-menyn."
-      settings: 
-        body: "Ändra ePortfolions inställningar genom att klicka på länken ”ePortfolio-inställningar” (%{showme}). Du kan ändra namn på portfolion och ändra om den är privat eller offentlig. Privata portfolios är endast tillgängliga för de som du har gett åtkomst till."
-      submissions: 
-        body1: "Du har kanske märkt att det längst ner på sidan finns en lista med nya inlämningar från dina klasser (%{showme}). Från den här sidan kan du snabbt och enkelt lägga till inlämningar till nya sidor i din portfolio. Det är bara att klicka på inlämningen du vill lägga till så visas en dialogruta."
-        body2: "Toppen! För att lägga till inlämningen, måste du slutligen välja vilken sektion du vill lägga till den i och sedan ge sidan ett namn. När du klickat på ”Lägg till sida” tas du till den nya sidan så att du kan redigera den ytterligare om du vill."
-  eportfolios_f6dc4579: e-portföljer
-  eportfolios_legacy_38b70d54: "ePortfolios (äldre)"
-  eportfolios_will_be_sunset_fef453e7: "ePortfolio-portföljer kommer att fasas ut"
   eps_81bd3fbf: EPS
   epub_exporting_f5592ff2: "Export av ePub"
   epub_exports_3822c3f8: ePub-exporter
@@ -15995,8 +15697,6 @@ sv:
   failed_to_load_csp_information_try_refreshing_the__4a056997: "Det gick inte att läsa in CSP-status, försök uppdatera sidan."
   failed_to_load_discovery_page_configuration_please_fea58cbd: "Det gick inte att läsa in konfigurationen för igenkänningssidan. Stäng och försök igen."
   failed_to_load_document_processing_apps_errormsg_6014a1f6: "Det gick inte att läsa in dokumentbehandlingsappar %{errorMsg}"
-  failed_to_load_eportfolio_pages_fd6eb835: "Det gick inte att läsa in e-portföljssidorna"
-  failed_to_load_eportfolio_sections_45b98e4: "Det gick inte att läsa in e-portföljssektioner"
   failed_to_load_events_in_important_dates_2195b227: "Det gick inte att läsa in händelser i viktiga datum."
   failed_to_load_external_feeds_7ac8411d: "Det gick inte att läsa in externa flöden"
   failed_to_load_folder_data_6008cdcc: "Det gick inte att läsa in mappdata."
@@ -16128,7 +15828,6 @@ sv:
   failed_to_update_missing_submission_policy_setting_95fbc669: "Det gick inte att uppdatera inställningarna för policyn om saknade inlämningar."
   failed_to_update_page_23766e21: "Det gick inte att uppdatera sidan"
   failed_to_update_permission_33c493f: "Det gick inte att uppdatera behörighet"
-  failed_to_update_portfolio_be886af7: "Det gick inte att uppdatera e-portföljen"
   failed_to_update_publication_date_83c5b171: "Det gick inte att uppdatera publiceringsdatumet"
   failed_to_update_rate_limit_setting_84699fff: "Det gick inte att uppdatera inställningen för frekvensbegränsning"
   failed_to_update_remediation_status_4f55598f: "Det gick inte att uppdatera åtgärdsstatusen"
@@ -16618,9 +16317,7 @@ sv:
       när proxyflödet avkodar SAML-begärandeparametrar. Om detta inte åtgärdas tolkas plustecken
       i base64-kodningsdata som mellanrum, vilket orsakar SAML2::CorruptMessage-fel.
   fixes_the_missing_policy_applicator_to_insert_reco_dedabe12: "Åtgärdar den saknade policyapplikatorn för att infoga poster i betygsbokens historik för varje inlämning som markerats som saknad."
-  flagged_as_possible_spam_ebbc4683: "Flaggad som potentiell skräppost"
   flags_ce30e8e3: Flaggor
-  flags_new_eportfolio_content_matching_specific_key_a66af560: "Flaggar nytt innehåll som matchar specifika nyckelord som potentiell skräppost i e-portföljer så att administratörer kan bekräfta flaggningen av e-portföljerna eller markera dem som säkra."
   flags_tab_updates_c4c209f1: "Flaggar uppdateringar för flik"
   flash_6afbf65a: Flash
   flash_ab3ad95e: flash
@@ -21296,7 +20993,6 @@ sv:
   list_of_observers_for_student_name_807daf97: "Lista över observatörer för %{student_name}"
   list_of_pages_9ff8fb4c: "Lista över sidor"
   list_of_pseudonyms_to_get_report_for_af38e1c6: "Lista över pseudonymer att hämta rapport för"
-  list_of_sections_for_eportfolio_32b7de2e: "Lista över sektioner för %{eportfolio}"
   list_of_students_and_observers_f7f1a58a: "Lista över studenter och observatörer"
   list_of_the_currently_attainable_trophies_959b2518: "Lista över troféerna som kan erhållas för närvarande."
   list_structure_c06aa051: Liststruktur
@@ -21412,8 +21108,6 @@ sv:
   loading_document_processing_apps_9baa554e: "Läser in dokumentbehandlingsappar …"
   loading_enrollment_form_2af5d9d3: "Läser in registreringsformulär"
   loading_enrollments_4fe0d951: "Läser in registreringar"
-  loading_eportfolio_pages_2d306be2: "Läser in e-portföljssidor"
-  loading_eportfolio_sections_a273b6c0: "Läser in e-portföljssektioner"
   loading_external_tool_d839042c: "Laddar externt verktyg"
   loading_f99d93d4: "...läser in"
   loading_feature_options_82e07ee4: "Läser in funktionsalternativ"
@@ -22036,8 +21730,6 @@ sv:
   mark_as_public_3657dec: "Markera som offentlig"
   mark_as_read_47ec83dd: "Markera som läst"
   mark_as_read_e7de2ce3: "Markera som läst"
-  mark_as_safe_c01fea35: "Markera som säker"
-  mark_as_spam_9c613d87: "Markera som skräppost"
   mark_as_unread_4a413c41: "Markera som oläst"
   mark_as_unread_4ded3977: "Markera som oläst"
   mark_done_9d81bcd9: "Markera som klar"
@@ -22050,10 +21742,6 @@ sv:
   mark_title_as_incomplete_71140b5e: "Markera %{title} som ej slutförd"
   mark_title_as_read_5e567e94: "Markera %{title} som läst"
   mark_title_as_unread_6cad1599: "Markera %{title} som oläst"
-  marked_as_safe_an_administrator_has_reviewed_this__4f57f42e: "'Markerad som säker': En administratör har granskat e-portföljen och markerat den som säker. Den är synlig för de som den ursprungligen var avsedd för."
-  marked_as_safe_f7f953df: "Markerad som säker"
-  marked_as_spam_ab87846d: "Markerad som skräppost"
-  marked_as_spam_an_administrator_has_reviewed_this__9af72a8b: "'Markerad som skräppost': En administratör har granskat e-portföljen och markerat den som skräppost. Den är endast synlig för den ursprungliga författaren och administratörer."
   marked_done_8f61ebb8: "markerad som färdig"
   marked_done_9fd646f: "Markera som klar"
   marked_incomplete_1bfc7235: "Markerad som inte färdig"
@@ -25122,8 +24810,6 @@ sv:
   needs_grading_9143d47c: "Måste bedömas"
   needs_review_39ceb97a: "Behöver granskning"
   needs_review_3e62bc4c: "Behöver granskas"
-  needs_review_flagged_as_possible_spam_233657fb: "Behöver granskning: flaggad som potentiell skräppost"
-  needs_review_flagged_as_possible_spam_instructure__5fb1dd92: "'Behöver granskning: flaggad som potentiell skräppost': Instructures system har identifierat den här e-portföljen som potentiell skräppost och den behöver granskas av en administratör. Den är endast synlig för den ursprungliga författaren och administratörer."
   negative_points_fda45730: "Negativa poäng"
   nepali_911f1072: Nepalesiska
   netherlands_14ca4f6d: Nederländerna
@@ -26481,8 +26167,6 @@ sv:
   only_csv_files_are_supported_e1ad5270: "Endast CSV-filer stöds."
   only_graders_can_like_fe2a2f09: "Endast bedömare kan gilla"
   only_impact_if_enrollments_selected_676f3bf8: "(påverkar endast om registreringar har valts)"
-  only_include_eportfolios_from_users_with_no_enroll_b1e26f4c: "Ta endast med e-portföljer från användare utan registreringar"
-  only_include_eportfolios_that_have_been_removed_da40532c: "Ta endast med e-portföljer som tagits bort"
   only_most_recent_grading_period_shown_f1ad6458: "*Endast den senaste omdömesperioden visas."
   only_needed_if_enrollments_selected_ee620ce3: "Behövs endast om registrering valts"
   only_observerenrollments_may_have_an_associated_us_b2f78f8e: "endast ObserverEnrollments får ha en associated_user_id"
@@ -26503,7 +26187,6 @@ sv:
   only_tid_oid_sub_or_oid_are_supported_with_the_mic_d678f375: "Endast \"tid+oid\", \"sub\" eller \"oid\" stöds med klientorganisationen \"microsoft\""
   only_ungraded_artifacts_that_are_past_due_eab9a83a: "Endast ej bedömda artefakter som är försenade"
   only_us_mobile_numbers_are_supported_7ce4295d: "Endast USA-mobilnummer stöds."
-  only_users_with_no_enrollments_c636e6f9: "Endast användare utan registreringar"
   ontime_on_time_late_late_missing_missing_145e9e5d: "%{onTime} i tid, %{late} sen, %{missing} saknas"
   oops_something_went_wrong_importing_name_d382cac1: "Oj då! Ett fel uppstod vid import av \"%{name}\""
   oops_something_went_wrong_with_cloning_alignments__c4adcc07: "Hoppsan! Något gick fel med kloningsjustering av \"%{originalAssignmentName}\""
@@ -27001,11 +26684,6 @@ sv:
   package_export_from_d6e2b073: "Paketexport från"
   page_50c4823d: Sida
   page_bulk_deleting_74860a80: "Sida bulkradering"
-  page_comment: 
-    default_user_name: Anonym
-  page_comments: 
-    errors: 
-      create_failed: "Skapande av kommentar misslyckades"
   page_content_is_sent_to_the_model_to_generate_stud_354ea807: "Sidinnehållet skickas till modellen för att generera studiematerial."
   page_duration_7b562e65: "Varaktighet för sida"
   page_editor_9023aaa1: Sidredigerare
@@ -28365,7 +28043,6 @@ sv:
   pop_up_message_content_60c9e87c: "Innehåll i popup-meddelande"
   popover_dialog_example_f949d4ac: "Exempel på popover-dialog"
   port_75f69d1: Port
-  portfolio_name_f0750b27: "Namn på portfölj"
   portuguese_9c212cf4: Portugisiska
   portuguese_brazil_6bbcfe6e: "Portugisiska (Brasilien)"
   portuguese_portugal_36d33e6c: "Portugisiska (Portugal)"
@@ -34123,7 +33800,6 @@ sv:
   show_a_checkbox_that_optionally_lets_an_account_ad_6446ebfb: |-
       Visar en kryssruta som en kontoadministratör kan markera för att publicera kurser
       automatiskt efter koppling och synkronisering med en Blueprint-kurs
-  show_a_deprecation_notice_on_eportfolio_pages_to_u_da201a1b: "Visa ett utfasningsmeddelande på ePortfolio-sidor för användare i konton där ePortfolios är aktiverat"
   show_a_list_of_recently_visited_pages_in_the_canva_8a2a37e7: "Visar en lista över de senast besökta sidorna i Canvas globala navigering"
   show_accessibility_checker_notifications_while_edi_a7cb6449: "Visa tillgänglighetsaviseringar under redigering."
   show_account_calendar_for_name_c79359a0: "Visa kontokalender för %{name}"
@@ -35840,7 +35516,6 @@ sv:
     course_paces: Kurstakt
     course_settings: Kursinställningar
     discussions: Diskussioner
-    eportfolios: ePortfolios
     files: Filer
     grades: Omdömen
     groups: Grupper
@@ -36389,7 +36064,6 @@ sv:
   the_entry_was_successfully_marked_as_read_2b1f714: "Inlägget har markerats som läst."
   the_entry_was_successfully_marked_as_unread_177d264: "Inlägget har markerats som oläst."
   the_entry_was_successfully_updated_e6eb3b86: "Posten uppdaterades"
-  the_eportfolios_feature_is_planned_for_deprecation_e6fdc57: "ePortfolios-funktionen planeras att fasas ut. Vi rekommenderar export eller migrering av viktigt innehåll. Håll ett öga på kommande versionsinformation och alternativ."
   the_error_stack_trace_if_there_is_one_b7e008a1: "Felstackspår om sådant finns"
   the_event_was_successfully_created_31326d98: "Händelsen skapades"
   the_event_was_successfully_updated_45944cd7: "Händelsen uppdaterades"
@@ -36818,7 +36492,6 @@ sv:
   there_was_an_error_checking_plan_publishing_status_e7edfd25: "Ett fel inträffade vid kontroll av status för planpublicering"
   there_was_an_error_creating_a_new_filter_e93bb765: "Det gick inte att skapa ett nytt filter."
   there_was_an_error_creating_the_folder_please_try__64f0160d: "Ett fel inträffade när mappen skulle skapas. Försök igen."
-  there_was_an_error_creating_your_eportfolio_dd83d926: "Ett fel inträffade när din e-portfölj skulle skapas."
   there_was_an_error_deleting_appname_14c734ab: "Det gick inte att radera ”%{appName}”"
   there_was_an_error_deleting_name_aa3050e5: "Det gick inte att radera ”%{name}”."
   there_was_an_error_deleting_the_exception_if_the_e_fc8af08d: "Ett fel inträffade när undantaget skulle raderas. Kontakta supporten om felet kvarstår."
@@ -37110,10 +36783,6 @@ sv:
   this_endpoint_only_works_for_differentiation_tags_befab24e: "Den här slutpunkten fungerar endast för differentieringstaggar"
   this_endpoint_requires_a_post_request_7007a8dd: "Denna slutpunkt kräver en POST-begäran"
   this_environment_is_currently_being_updated_with_a_235f1875: "Miljön uppdateras för tillfället med en kopia av de senaste produktionsuppgifterna. Återkom senare."
-  this_eportfolio_has_been_flagged_as_possible_spam__d1285994: "Den här e-portföljen har flaggats som potentiell skräppost. Fram till att en administratör har granskat den kommer den endast att visas för dig. Kontakta en administratör om du har några frågor."
-  this_eportfolio_has_been_identified_as_possible_sp_b5eb6605: "Den här e-portföljen har identifierats som potentiell skräppost. För närvarande visas den endast för administratörer och författaren. Om du är säker på att innehållet inte är skräppost kan du markera det som säkert. I annat fall kan du markera det som skräppost."
-  this_eportfolio_has_been_identified_as_spam_and_is_8430467: "Den här e-portföljen har identifierats som skräppost och visas endast för dig. Kontakta en administratör om du har några frågor."
-  this_eportfolio_has_been_identified_as_spam_it_is__f927947b: "Den här e-portföljen har identifierats som skräppost. För närvarande visas den endast för administratörer och författaren. Om du är säker på att innehållet inte är skräppost kan du markera det som säkert."
   this_event_b437db90: "Denna händelse"
   this_exception_inherits_the_parent_s_availability__f0c9426: "Det här undantaget ärver det överordnades tillgänglighet och har ingen verkan."
   this_feature_adds_the_start_end_and_close_dates_of_221c79cc: "Med den här funktionen läggs start-, slut- och stängningsdatum för omdömesperioder i filtret för omdömesperioden."
@@ -37480,7 +37149,6 @@ sv:
   this_report_gives_information_about_api_requests_t_6d59d572: "Den här rapporten ger information om API-begäranden som inte har en rubrik för användaragenten. Dessa begäranden blockeras för närvarande i beta och implementering i test- och produktionsmiljöer kommer snart – *API-ändringslogg* för exakta datum."
   this_report_outlines_a_detailed_service_request_ds_10f35d01: "Den här rapporten ger en detaljerad beskrivning av tjänstebegäran (DSR) gällande Canvas LMS. Syftet med det här dokumentet är att tillhandahålla en omfattande översikt över begäran för att säkerställa att alla relevanta intressenter har fått en god förståelse för artefakter och rapportens omfattning."
   this_report_provides_a_list_of_all_developer_keys__dd2bfadf: "Den här rapporten ger en lista över alla utvecklarnycklar som är tillgängliga för institutionen. Dessa nycklar kan antingen installeras direkt i rotkontot som rapporten körs från eller kan ärvas från överordnade rotkonton. Utvecklarnycklar kan antingen vara API- eller LTI-nycklar."
-  this_report_provides_all_active_eportfolios_for_th_f7432621: "Den här rapporten tillhandahåller alla aktiva e-portföljer för den aktuella lärosätet. Du kan även välja ”Ta endast med e-portföljer från användare utan registreringar” för att minska omfånget för e-portföljsresultaten till endast de användare som inte har registreringar. Du kan även köra rapporten med ”Ta med borttagna objekt” för att endast ta med de e-portföljer som tagits bort."
   this_report_provides_transparency_regarding_instru_6f9e227e: "Den här rapporten tillhandahåller transparens vad gäller Instructure-anställds åtkomst till kontot. Med ett åtkomstmedgivande kan Instructure-anställda få åtkomst till kontot under en begränsad tid (t.ex. när de ger support för kontot eller utreder en incident. Om ett medgivande upphör att gälla måste de anställda förnya medgivandet innan de försöker komma åt kontot via användargränssnittet eller API:et."
   this_report_shows_all_learning_outcomes_that_exist_e77bd04b: "Denna rapport visar alla läranderesultat som finns inom detta konto. Den resulterande csv-filen kommer att ha en rad per utfall, och kommer att visa detaljerna för alla associerade attribut med varje utfall."
   this_report_shows_all_the_activity_from_users_enro_46394fa6: |-
@@ -39424,7 +39092,6 @@ sv:
   update_rating_6d29c2ef: "Uppdatera ranking"
   update_report_7623967f: Uppdateringsrapport
   update_settings_9b422d0f: "Uppdatera inställningar"
-  update_settings_for_portfolioname_1e2d7e97: "Uppdatera inställningar för %{portfolioName}"
   update_summary_d6b180ff: "Sammanfattning av uppdatering"
   update_the_assignment_submission_type_launch_butto_bf130d86: "Uppdatera startknappen för uppgiftens inlämningstyp"
   update_the_look_of_all_tools_using_the_submission__368b06c: |-
@@ -39470,7 +39137,6 @@ sv:
   updating_app_9d772fe4: "Uppdaterar app"
   updating_avatar_5c194b5c: "Uppdaterar avatar"
   updating_discussion_failed_aadb2d35: "Det gick inte att uppdatera diskussionen"
-  updating_eportfolio_settings_e0bf211f: "Uppdaterar inställningar för e-portfölj"
   updating_page_a12b22e9: "Uppdaterar sida"
   updating_password_82362751: "Uppdatera lösenord …"
   updating_publication_date_62cc1622: "Uppdaterar publiceringsdatumet"

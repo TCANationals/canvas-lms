@@ -36,7 +36,6 @@ module Canvas::Migration::Helpers
       ["calendar_events", -> { I18n.t("lib.canvas.migration.calendar_events", "Calendar Events") }],
       ["rubrics", -> { I18n.t("lib.canvas.migration.rubrics", "Rubrics") }],
       ["groups", -> { I18n.t("lib.canvas.migration.groups", "Student Groups") }],
-      ["learning_outcomes", -> { I18n.t("lib.canvas.migration.learning_outcomes", "Learning Outcomes") }],
       ["attachments", -> { I18n.t("lib.canvas.migration.attachments", "Files") }],
     ].freeze
 
@@ -47,7 +46,7 @@ module Canvas::Migration::Helpers
     end
 
     def valid_type?(type = nil)
-      type.nil? || SELECTIVE_CONTENT_TYPES.any? { |t| t[0] == type } || type.start_with?("submodules_") || type.start_with?("learning_outcome_groups_")
+      type.nil? || SELECTIVE_CONTENT_TYPES.any? { |t| t[0] == type } || type.start_with?("submodules_")
     end
 
     def get_content_list(type = nil, source = nil)
@@ -79,7 +78,6 @@ module Canvas::Migration::Helpers
         data["context_modules"] ||= data["modules"]
         data["wiki_pages"] ||= data["wikis"]
         data["context_external_tools"] ||= data["external_tools"]
-        data["learning_outcomes"] ||= data["outcomes"]
 
         # skip auto generated quiz question banks for canvas imports
         data["assessment_question_banks"]&.reject! do |item|
@@ -103,14 +101,8 @@ module Canvas::Migration::Helpers
           when "attachments"
             attachment_data(content_list, course_data)
           else
-            processed = false
-            if type == "learning_outcomes" && @migration.context.respond_to?(:root_account)
-              processed = !outcome_data(content_list, course_data).nil?
-            end
-            unless processed
-              course_data[type].each do |item|
-                content_list << item_hash(type, item)
-              end
+            course_data[type].each do |item|
+              content_list << item_hash(type, item)
             end
           end
         end
@@ -134,31 +126,6 @@ module Canvas::Migration::Helpers
       end
 
       content_list
-    end
-
-    # Build learning outcome hierarchy
-    def outcome_data(content_list, course_data)
-      # Earlier exports may not have groups in course data
-      return unless course_data["learning_outcome_groups"]
-
-      outcomes = course_data["learning_outcomes"]
-      course_data["learning_outcome_groups"].each do |group|
-        content_list << process_group(group, outcomes)
-      end
-      content_list.concat(
-        outcomes.select { |outcome| outcome["parent_migration_id"].nil? }.map { |outcome| item_hash("learning_outcomes", outcome) }
-      )
-    end
-
-    def process_group(group, outcomes)
-      item = item_hash("learning_outcome_groups", group)
-      item[:sub_items] = group["child_groups"].map do |subgroup|
-        process_group(subgroup, outcomes)
-      end
-      item[:sub_items].concat(
-        outcomes.select { |outcome| outcome["parent_migration_id"] == group["migration_id"] }.map { |outcome| item_hash("learning_outcomes", outcome) }
-      )
-      item
     end
 
     # Returns all the assignments in their assignment groups
@@ -276,11 +243,6 @@ module Canvas::Migration::Helpers
             source.discussion_topics.active.only_discussion_topics.select("id, title, user_id, assignment_id").except(:preload).each do |item|
               content_list << course_item_hash(type, item)
             end
-          when "learning_outcomes"
-            root = source.root_outcome_group(force: false)
-            if root
-              add_learning_outcome_group_content(root, content_list)
-            end
           when "tool_profiles"
             source.tool_proxies.active.select("id, name").each do |item|
               content_list << course_item_hash(type, item)
@@ -307,9 +269,6 @@ module Canvas::Migration::Helpers
               scope.each do |item|
                 content_list << course_item_hash(type, item)
               end
-            elsif (match_data = type.match(/learning_outcome_groups_(.*)/))
-              group = source.learning_outcome_groups.find(match_data[1])
-              add_learning_outcome_group_content(group, content_list)
             end
           end
         else
@@ -328,8 +287,6 @@ module Canvas::Migration::Helpers
             count = 0
             if type2 == "discussion_topics"
               count = source.discussion_topics.active.only_discussion_topics.count
-            elsif type2 == "learning_outcomes"
-              count = source.linked_learning_outcomes.count
             elsif type2 == "tool_profiles"
               count = source.tool_proxies.active.count
             elsif source.respond_to?(type2) && source.send(type2).respond_to?(:count)
@@ -357,17 +314,6 @@ module Canvas::Migration::Helpers
     def add_url!(hash, type)
       if @base_url
         hash[:sub_items_url] = @base_url + "?type=#{type}"
-      end
-    end
-
-    def add_learning_outcome_group_content(group, content_list)
-      group.child_outcome_groups.active.order_by_title.select("learning_outcome_groups.id,title").each do |item|
-        hash = course_item_hash("learning_outcome_groups", item)
-        add_url!(hash, "learning_outcome_groups_#{item.id}")
-        content_list << hash
-      end
-      group.child_outcome_links.active.order_by_outcome_title.each do |item|
-        content_list << course_item_hash("learning_outcomes", item.content)
       end
     end
 

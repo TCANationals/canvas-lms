@@ -49,7 +49,6 @@ export interface EnvGradebookCommon {
   /**
    * From GradebooksController#load_grade_summary_data
    */
-  outcome_service_results_to_canvas?: boolean
   course_active_grading_scheme?: any
 
   /**
@@ -90,10 +89,7 @@ export interface EnvGradebookSpeedGrader {
   custom_grade_statuses: any
   rubric: null | unknown
   enhanced_rubrics_enabled?: boolean
-  rubric_outcome_data: null | unknown
   nonScoringRubrics: boolean
-  outcome_extra_credit_enabled: boolean
-  outcome_proficiency: unknown
   group_comments_per_attempt: boolean
   can_comment_on_submission: boolean
   show_help_menu_item: true

@@ -52,8 +52,6 @@ const mockCriteria: RubricCriterion[] = [
     longDescription: 'Demonstrates understanding of core concepts',
     points: 5,
     criterionUseRange: true,
-    learningOutcomeId: 'outcome_1',
-    masteryPoints: 3,
     ignoreForScoring: false,
     ratings: [
       {
@@ -76,7 +74,6 @@ const mockCriteria: RubricCriterion[] = [
     longDescription: 'Applies knowledge to practical scenarios',
     points: 0,
     criterionUseRange: true,
-    masteryPoints: 0,
     ignoreForScoring: false,
     ratings: [
       {
@@ -168,14 +165,6 @@ describe('ModernView', () => {
         expect(screen.getByTestId(`rating-button-${rating.id}-${index}`)).toBeInTheDocument()
       })
     })
-  })
-
-  it('displays outcome tag for criteria with learning outcomes', () => {
-    renderModernView()
-
-    const outcomeElements = screen.getAllByText('Content Understanding')
-    expect(outcomeElements.length).toBeGreaterThan(0)
-    expect(screen.getByText('Threshold: 3 pts')).toBeInTheDocument()
   })
 
   it('shows existing assessment data', () => {

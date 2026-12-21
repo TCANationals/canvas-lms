@@ -21,10 +21,11 @@
 require_relative "../graphql_spec_helper"
 
 RSpec.describe Mutations::UpdateSubmissionGrade do
-  def mutation_str(submission_id: nil, score: nil)
+  def mutation_str(submission_id: nil, score: nil, grading_revision: nil)
     <<~GQL
       mutation {
-        updateSubmissionGrade(input: {submissionId: #{submission_id}, score: #{score}}) {
+        updateSubmissionGrade(input: {submissionId: #{submission_id}, score: #{score}, gradingRevision: #{grading_revision.to_json}}) {
+          gradingRevision
           submission {
             _id
             id
@@ -76,6 +77,16 @@ RSpec.describe Mutations::UpdateSubmissionGrade do
     )
     @student_comment = @submission.submission_comments.create!(author: @student, comment: "whats up")
     @teacher_comment = @submission.submission_comments.create!(author: @teacher, comment: "teachers whats up")
+  end
+
+  it "rejects a stale score and accepts a sequential save with the returned revision" do
+    params = { submission_id: @submission.id, score: 12, grading_revision: @submission.grading_revision }
+    first = run_mutation(params).dig(:data, :updateSubmissionGrade)
+    stale = run_mutation(params.merge(score: 6)).dig(:data, :updateSubmissionGrade)
+    expect(stale.dig(:errors, 0, :message)).to eq("stale_grading_revision")
+    expect(@submission.reload.score).to eq(12)
+    updated = run_mutation(params.merge(score: 6, grading_revision: first.fetch(:gradingRevision)))
+    expect(updated.dig(:data, :updateSubmissionGrade, :submission, :score)).to eq(6)
   end
 
   it "updates grade to 12" do

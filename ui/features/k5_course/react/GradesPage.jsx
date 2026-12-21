@@ -20,17 +20,11 @@ import React, {useState, useCallback, useEffect, useRef} from 'react'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import PropTypes from 'prop-types'
 
-import {Tabs} from '@instructure/ui-tabs'
-import {Text} from '@instructure/ui-text'
-import {ScreenReaderContent} from '@instructure/ui-a11y-content'
-
 import {showFlashError} from '@instructure/platform-alerts'
 import useFetchApi from '@canvas/use-fetch-api-hook'
 import GradingPeriodSelect from './GradingPeriodSelect'
 import GradesEmptyPage from './GradesEmptyPage'
 import GradeDetails from './GradeDetails'
-import IndividualStudentMastery from '@canvas/grade-summary'
-import {outcomeProficiencyShape} from '@canvas/grade-summary/react/IndividualStudentMastery/shapes'
 
 const I18n = createI18nScope('course_grades_page')
 
@@ -41,8 +35,6 @@ export const GradesPage = ({
   currentUser,
   userIsStudent,
   userIsCourseAdmin,
-  showLearningMasteryGradebook,
-  outcomeProficiency,
   observedUserId,
   gradingScheme,
   pointsBasedGradingScheme,
@@ -55,7 +47,6 @@ export const GradesPage = ({
   const [currentGradingPeriodId, setCurrentGradingPeriodId] = useState(null)
   const [allowTotalsForAllPeriods, setAllowTotalsForAllPeriods] = useState(true)
   const [selectedGradingPeriodId, setSelectedGradingPeriodId] = useState(null)
-  const [selectedTab, setSelectedTab] = useState('assignments')
   const [enrollments, setEnrollments] = useState([])
   const observedUserRef = useRef(null)
   const include = ['grading_periods', 'current_grading_period_scores', 'total_scores']
@@ -100,7 +91,17 @@ export const GradesPage = ({
   const allGradingPeriodsSelected = gradingPeriods?.length > 0 && selectedGradingPeriodId === null
   const showTotals = !hideFinalGrades && !(allGradingPeriodsSelected && !allowTotalsForAllPeriods)
 
-  const renderAssignments = () => (
+  if (!userIsStudent && !observedUserId) {
+    return (
+      <GradesEmptyPage
+        userIsCourseAdmin={userIsCourseAdmin}
+        courseId={courseId}
+        courseName={courseName}
+      />
+    )
+  }
+
+  return (
     <>
       {(gradingPeriods?.length > 0 || loadingGradingPeriods) && (
         <GradingPeriodSelect
@@ -127,58 +128,6 @@ export const GradesPage = ({
       />
     </>
   )
-
-  const renderOutcomes = () => (
-    <>
-      <ScreenReaderContent>
-        {I18n.t('Learning outcome gradebook for %{courseName}', {courseName})}
-      </ScreenReaderContent>
-      <div id="outcomes">
-        <IndividualStudentMastery
-          courseId={courseId}
-          studentId={observedUserId || currentUser.id}
-          outcomeProficiency={outcomeProficiency}
-        />
-      </div>
-    </>
-  )
-
-  if (!userIsStudent && !observedUserId) {
-    return (
-      <GradesEmptyPage
-        userIsCourseAdmin={userIsCourseAdmin}
-        courseId={courseId}
-        courseName={courseName}
-      />
-    )
-  } else if (showLearningMasteryGradebook) {
-    return (
-      <Tabs
-        variant="secondary"
-        onRequestTabChange={(_e, {id}) => setSelectedTab(id)}
-        margin="medium 0 0"
-      >
-        <Tabs.Panel
-          renderTitle={<Text size="small">{I18n.t('Assignments')}</Text>}
-          id="k5-assignments"
-          isSelected={selectedTab === 'k5-assignments'}
-          padding="small 0"
-        >
-          {renderAssignments()}
-        </Tabs.Panel>
-        <Tabs.Panel
-          renderTitle={<Text size="small">{I18n.t('Learning Mastery')}</Text>}
-          id="k5-outcomes"
-          isSelected={selectedTab === 'k5-outcomes'}
-          padding="small 0"
-        >
-          {renderOutcomes()}
-        </Tabs.Panel>
-      </Tabs>
-    )
-  } else {
-    return renderAssignments()
-  }
 }
 
 GradesPage.propTypes = {
@@ -188,8 +137,6 @@ GradesPage.propTypes = {
   currentUser: PropTypes.object.isRequired,
   userIsStudent: PropTypes.bool.isRequired,
   userIsCourseAdmin: PropTypes.bool.isRequired,
-  showLearningMasteryGradebook: PropTypes.bool.isRequired,
-  outcomeProficiency: outcomeProficiencyShape,
   observedUserId: PropTypes.string,
   gradingScheme: PropTypes.array,
   pointsBasedGradingScheme: PropTypes.bool,

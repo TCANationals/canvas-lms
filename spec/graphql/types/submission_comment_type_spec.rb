@@ -159,7 +159,13 @@ describe Types::SubmissionCommentType do
         "commentsConnection(filter: {allComments: true}) { nodes { author { _id }}}",
         current_user: @student1
       )
-    ).to eq [@student1.id.to_s, nil, @teacher.id.to_s]
+    ).to eq [@student1.id.to_s, nil, nil]
+  end
+
+  it "keeps the feedback text but not the judge's visible name" do
+    expect(submission_type.resolve("commentsConnection { nodes { comment }}", current_user: @student1)).to eq ["test3"]
+    expect(submission_type.resolve("commentsConnection { nodes { authorVisibleName }}", current_user: @student1)).to eq ["Anonymous User"]
+    expect(submission_type.resolve("commentsConnection { nodes { authorVisibleName }}")).to eq [@teacher.short_name]
   end
 
   describe "author_visible_name" do

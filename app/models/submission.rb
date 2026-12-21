@@ -27,6 +27,25 @@ class Submission < ApplicationRecord
   include Workflow
   include LinkedAttachmentHandler
 
+  class StaleGradingRevision < StandardError; end
+
+  # Read the revision under the same row lock as the grade, rubric and any
+  # accompanying feedback. Group grades fan out; lock members in grading order.
+  def with_grading_revision(expected, serialize_creation: false)
+    return yield if expected.nil? && !serialize_creation
+
+    transaction do
+      if assignment.grade_as_group?
+        _, members = assignment.group_students(user)
+        assignment.all_submissions.where(user_id: members).order(:user_id).lock.pluck(:id)
+      end
+      lock!
+      raise StaleGradingRevision if !expected.nil? && grading_revision != expected
+
+      yield
+    end
+  end
+
   GRADE_STATUS_MESSAGES_MAP = {
     success: {
       status: true
@@ -486,6 +505,11 @@ class Submission < ApplicationRecord
   before_save :remove_sticker, if: :will_save_change_to_attempt?
   before_save :clear_body_word_count, if: -> { body.nil? }
   before_save :set_lti_id
+  before_save do
+    if !will_save_change_to_grading_revision? && (will_save_change_to_grade? || will_save_change_to_score? || will_save_change_to_excused?)
+      self.grading_revision = SecureRandom.hex(16)
+    end
+  end
   after_save :update_body_word_count_later, if: -> { saved_change_to_body? && get_word_count_from_body? }
   after_save :extract_text_later, if: -> { need_to_extract_text? }
   after_save :touch_user
@@ -3063,6 +3087,11 @@ class Submission < ApplicationRecord
   end
 
   def filter_attributes_for_user(hash, user, session)
+    # Permission to see a posted score does not imply access to its author.
+    unless assignment.user_can_read_grades?(user, session)
+      hash.delete("grader_id")
+      hash.delete("graded_anonymously")
+    end
     unless user_can_read_grade?(user, session)
       %w[score grade published_score published_grade entered_score entered_grade].each do |secret_attr|
         hash.delete secret_attr

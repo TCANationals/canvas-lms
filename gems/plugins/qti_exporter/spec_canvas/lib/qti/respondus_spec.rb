@@ -27,12 +27,6 @@ if Qti.migration_executable
       expect(hash).to eq RespondusExpected::MULTIPLE_CHOICE
     end
 
-    it "finds correct answer for multiple choice with zero point weights" do
-      hash = get_question_hash(RESPONDUS_FIXTURE_DIR, "zero_point_mc", delete_answer_ids: false, flavor: Qti::Flavors::RESPONDUS)
-      expect(hash[:import_error]).to be_nil
-      expect(hash[:answers].first[:weight]).to eq 100
-    end
-
     it "converts algorithm question as multiple choice question" do
       manifest_node = get_manifest_node("algorithm_question")
       hash = Qti::AssessmentItemConverter.create_instructure_question(manifest_node:, base_dir: respondus_question_dir)

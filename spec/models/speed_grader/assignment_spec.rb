@@ -388,6 +388,13 @@ describe SpeedGrader::Assignment do
       allow(Canvadoc).to receive(:mime_types).and_return("image/png")
     end
 
+    it "loads the current grading revision with a manual override" do
+      @assignment.grade_student(@student_1, grader: @teacher, score: 7)
+      json = SpeedGrader::Assignment.new(@assignment, @teacher).json
+      entry = json[:submissions].find { |sub| sub["user_id"] == @student_1.id.to_s }
+      expect(entry.fetch("grading_revision")).to eq(@assignment.submissions.find_by!(user: @student_1).grading_revision)
+    end
+
     describe "has_postable_comments" do
       before do
         @assignment.ensure_post_policy(post_manually: true)

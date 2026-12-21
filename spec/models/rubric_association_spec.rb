@@ -139,45 +139,13 @@ describe RubricAssociation do
       end
     end
 
-    describe "#update_alignments" do
-      it "does nothing if it is not associated to an assignment" do
-        rubric = @course.rubrics.create!
-        ra = RubricAssociation.create!(
-          rubric:,
-          association_object: @course,
-          context: @course,
-          purpose: "bookmark"
-        )
-        expect(LearningOutcome).not_to receive(:update_alignments)
-        ra.update_alignments
-      end
-
-      it "aligns the outcome to the assignment when created and remove when destroyed" do
-        assignment = @course.assignments.create!(
-          title: "Test Assignment",
-          peer_reviews: true,
-          submission_types: "online_text_entry"
-        )
-        outcome_with_rubric
-        ra = @rubric.rubric_associations.create!(
-          association_object: assignment,
-          context: @course,
-          purpose: "grading"
-        )
-        expect(assignment.reload.learning_outcome_alignments.count).to eq 1
-
-        ra.destroy
-        expect(assignment.reload.learning_outcome_alignments.count).to eq 0
-      end
-    end
-
     it "does not delete assessments when an association is destroyed" do
       assignment = @course.assignments.create!(
         title: "Test Assignment",
         peer_reviews: true,
         submission_types: "online_text_entry"
       )
-      outcome_with_rubric
+      rubric_model(context: @course, points_possible: 10)
       ra = @rubric.rubric_associations.create!(
         association_object: assignment,
         context: @course,
@@ -197,7 +165,7 @@ describe RubricAssociation do
 
       expect(assess).not_to be_nil
       ra.destroy
-      expect(assess.reload).not_to be_nil
+      expect(assess.reload.data.first).to include(criterion_id: "crit1", points: 5)
     end
 
     it "does not delete assessment requests when an association is destroyed" do
@@ -206,7 +174,7 @@ describe RubricAssociation do
       assignment = @course.assignments.create!
       submission = assignment.find_or_create_submission(submission_student)
       assessor_submission = assignment.find_or_create_submission(review_student)
-      outcome_with_rubric
+      rubric_model(context: @course, points_possible: 10)
       ra = @rubric.rubric_associations.create!(
         association_object: assignment,
         context: @course,
@@ -220,20 +188,6 @@ describe RubricAssociation do
       expect(request).not_to be_nil
       ra.destroy
       expect(request.reload).not_to be_nil
-    end
-
-    it "softs delete learning outcome results when an association is replaced" do
-      student_in_course(active_all: true)
-      outcome_with_rubric
-      assessment = rubric_assessment_model(purpose: "grading", rubric: @rubric, user: @student)
-      expect(assessment.learning_outcome_results.length).to eq 1
-
-      result = assessment.learning_outcome_results.first
-      expect(result).to be_active
-
-      # associate copy
-      rubric_association_model(purpose: "grading", rubric: @rubric, association_object: @rubric_association.association_object)
-      expect(result.reload).to be_deleted
     end
 
     it "lets account admins without manage_courses_admin do things" do
@@ -261,7 +215,7 @@ describe RubricAssociation do
       user_session(@user)
       @account = @user.account
       @rubric = @account.rubrics.build
-      rubric_params = ActiveSupport::HashWithIndifferentAccess.new({ "title" => "Some Rubric", "criteria" => { "0" => { "learning_outcome_id" => "", "ratings" => { "0" => { "points" => "5", "id" => "blank", "description" => "Full Marks" }, "1" => { "points" => "0", "id" => "blank_2", "description" => "No Marks" } }, "points" => "5", "long_description" => "", "id" => "", "description" => "Description of criterion" } }, "points_possible" => "5", "free_form_criterion_comments" => "0" })
+      rubric_params = ActiveSupport::HashWithIndifferentAccess.new({ "title" => "Some Rubric", "criteria" => { "0" => { "ratings" => { "0" => { "points" => "5", "id" => "blank", "description" => "Full Marks" }, "1" => { "points" => "0", "id" => "blank_2", "description" => "No Marks" } }, "points" => "5", "long_description" => "", "id" => "", "description" => "Description of criterion" } }, "points_possible" => "5", "free_form_criterion_comments" => "0" })
       rubric_association_params = ActiveSupport::HashWithIndifferentAccess.new({ association_object: @account, hide_score_total: "0", use_for_grading: "0", purpose: "bookmark" })
       # 8864: the below raised a MethodNotFound error by trying to call @account.submissions
       expect { @rubric.update_with_association(@user, rubric_params, @account, rubric_association_params) }.not_to raise_error
@@ -272,7 +226,7 @@ describe RubricAssociation do
     it "does not try to link to assessments" do
       course_with_teacher(active_all: true)
       @rubric = @course.rubrics.build
-      rubric_params = ActiveSupport::HashWithIndifferentAccess.new({ "title" => "Some Rubric", "criteria" => { "0" => { "learning_outcome_id" => "", "ratings" => { "0" => { "points" => "5", "id" => "blank", "description" => "Full Marks" }, "1" => { "points" => "0", "id" => "blank_2", "description" => "No Marks" } }, "points" => "5", "long_description" => "", "id" => "", "description" => "Description of criterion" } }, "points_possible" => "5", "free_form_criterion_comments" => "0" })
+      rubric_params = ActiveSupport::HashWithIndifferentAccess.new({ "title" => "Some Rubric", "criteria" => { "0" => { "ratings" => { "0" => { "points" => "5", "id" => "blank", "description" => "Full Marks" }, "1" => { "points" => "0", "id" => "blank_2", "description" => "No Marks" } }, "points" => "5", "long_description" => "", "id" => "", "description" => "Description of criterion" } }, "points_possible" => "5", "free_form_criterion_comments" => "0" })
       rubric_association_params = ActiveSupport::HashWithIndifferentAccess.new({ association_object: @course, hide_score_total: "0", use_for_grading: "0", purpose: "bookmark" })
       expect_any_instantiation_of(@course).not_to receive(:submissions)
       @rubric.update_with_association(@user, rubric_params, @course, rubric_association_params)
@@ -367,6 +321,30 @@ describe RubricAssociation do
     end
     let(:submission) { assignment.submit_homework(student) }
     let(:assessment_params) { { assessment_type: "grading", criterion_stuff: { points: 1 } } }
+
+    it "prevents a stale manual override from replacing a new rubric grade" do
+      initial = submission.grading_revision
+      rubric_association.assess(user: student, assessor: first_teacher, artifact: submission,
+                                grading_revision: initial, assessment: assessment_params)
+      expect do
+        assignment.grade_student(student, grader: second_teacher, score: 0, grading_revision: initial)
+      end.to raise_error(Submission::StaleGradingRevision)
+      expect(submission.reload.score).to eq(1)
+      assignment.grade_student(student, grader: second_teacher, score: 0, grading_revision: submission.grading_revision)
+      expect(submission.reload.score).to eq(0)
+    end
+
+    it "checks a judge's preloaded submission against a concurrent manual override" do
+      draft = Submission.find(submission.id)
+      initial = draft.grading_revision
+      assignment.grade_student(student, score: 0, grader: first_teacher)
+      expect do
+        rubric_association.assess(user: student, assessor: second_teacher, artifact: draft,
+                                  grading_revision: initial, assessment: assessment_params)
+      end.to raise_error(Submission::StaleGradingRevision)
+      expect(submission.reload.score).to eq(0)
+      expect(rubric_association.rubric_assessments).to be_empty
+    end
 
     it "updates the assessor/grader if the second assessor is different than the first" do
       rubric_association.assess(user: student,

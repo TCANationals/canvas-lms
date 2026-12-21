@@ -19,7 +19,6 @@ import {gql} from '@apollo/client'
 
 import {Assignment} from './Assignment'
 import {ExternalTool} from './ExternalTool'
-import {ProficiencyRating} from './ProficiencyRating'
 import {Rubric} from './Rubric'
 import {RubricAssessment} from './RubricAssessment'
 import {RubricAssociation} from './RubricAssociation'
@@ -71,25 +70,6 @@ export const RUBRIC_QUERY = gql`
   ${Rubric.fragment}
   ${RubricAssessment.fragment}
   ${RubricAssociation.fragment}
-`
-
-export const COURSE_PROFICIENCY_RATINGS_QUERY = gql`
-  query GetCourseProficiencyRatings($courseID: ID!, $cursor: String) {
-    course(id: $courseID) {
-      outcomeProficiency {
-        proficiencyRatingsConnection (after: $cursor) {
-          pageInfo {
-            endCursor
-            hasNextPage
-          }
-          nodes {
-            ...ProficiencyRating
-          }
-        }
-      }
-    }
-  }
-  ${ProficiencyRating.fragment}
 `
 
 export const STUDENT_VIEW_QUERY = gql`

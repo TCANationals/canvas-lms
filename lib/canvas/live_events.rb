@@ -814,10 +814,6 @@ module Canvas::LiveEvents
     post_event_stringified("quizzes_next_migration_urls_complete", payload)
   end
 
-  def self.outcomes_retry_outcome_alignment_clone(payload)
-    post_event_stringified("outcomes.retry_outcome_alignment_clone", payload)
-  end
-
   def self.get_course_section_data(section)
     {
       course_section_id: section.id,
@@ -905,178 +901,6 @@ module Canvas::LiveEvents
     }
   end
 
-  def self.get_learning_outcome_context_uuid(outcome_id)
-    out = LearningOutcome.find_by(id: outcome_id)
-    out&.context&.uuid
-  end
-
-  def self.rubric_assessment_learning_outcome_result_associated_asset(result)
-    # By default associated_asset is nil for RubricAssessment LOR.  For what I can tell, there is no reason for this being
-    # nil and should be updated to reflect the RubricAssociation association object. This work is accounted for in OUT-6303.
-    # setting associated_asset to the Canvas assignment for Rubric Assessments
-    if result.associated_asset.nil? && result.artifact_type == "RubricAssessment" && result.association_type == "RubricAssociation"
-      rubric_association = RubricAssociation.find(result.association_id)
-      result.associated_asset_id = rubric_association.association_id
-      result.associated_asset_type = rubric_association.association_type
-    end
-  end
-
-  def self.learning_outcome_result_artifact_updated_and_created_at_data(result)
-    # Like associated_asset, learning outcome result artifact can be nil as there is nothing on a model
-    # that forces it to be present. This seems like an oversight as by definition an artifact is the
-    # the submission for the assessable content that contains the grade/score. i.e. RubricAssessment,
-    # Submission, Quizzes::QuizSubmission, or LiveAssessments::Submission.  May be there is some legacy
-    # knowledge that has been lost as to why to allow this to be nullable?  Until then, we will need to
-    # treat this as a possiblity.
-    # Since artifact can be nil, which inturn means that result.artifact_id and result.artifact_type would
-    # be nil, we need to check if artifact is nil and if so, do not include the artifact's updated_at and
-    # created_at attributes.
-    return {} if result.artifact.nil?
-
-    {
-      artifact_updated_at: result.artifact.updated_at,
-      artifact_created_at: result.artifact.created_at,
-    }
-  end
-
-  def self.get_learning_outcome_result_data(result)
-    {
-      id: result.id,
-      learning_outcome_id: result.learning_outcome_id,
-      learning_outcome_context_uuid: get_learning_outcome_context_uuid(result.learning_outcome_id),
-      result_context_id: result.context_id,
-      result_context_type: result.context_type,
-      result_context_uuid: result&.context&.uuid,
-      mastery: result.mastery,
-      score: result.score,
-      created_at: result.created_at,
-      attempt: result.attempt,
-      possible: result.possible,
-      original_score: result.original_score,
-      original_possible: result.original_possible,
-      original_mastery: result.original_mastery,
-      assessed_at: result.assessed_at,
-      percent: result.percent,
-      workflow_state: result.workflow_state,
-      user_uuid: result.user_uuid,
-      associated_asset_id: result.associated_asset_id,
-      associated_asset_type: result.associated_asset_type,
-      artifact_id: result.artifact_id,
-      artifact_type: result.artifact_type
-    }
-  end
-
-  def self.learning_outcome_result_updated(result)
-    # If the LOR's workflow_state is 'deleted' this mean the association object is deleted as well.
-    # this can happen in multiple ways, the most likely case is that the rubric was updated which causes
-    # the rubric association to be created.  After saving the new rubric association, it will call assert_uniqueness
-    # which results in permanently removing the previous association leaving only the new RubricAssociation.
-    # Given this, if the learning outcome results workflow state is deleted, do not worry about updating
-    # the associated asset information as the rubric association no longer exists.
-    rubric_assessment_learning_outcome_result_associated_asset(result) unless result.workflow_state == "deleted"
-    post_event_stringified("learning_outcome_result_updated", get_learning_outcome_result_data(result).merge(updated_at: result.updated_at).merge(learning_outcome_result_artifact_updated_and_created_at_data(result)))
-  end
-
-  def self.learning_outcome_result_created(result)
-    # If the LOR's workflow_state is 'deleted' this mean the association object is deleted as well.
-    # this can happen in multiple ways, the most likely case is that the rubric was updated which causes
-    # the rubric association to be created.  After saving the new rubric association, it will call assert_uniqueness
-    # which results in permanently removing the previous association leaving only the new RubricAssociation.
-    # Given this, if the learning outcome results workflow state is deleted, do not worry about updating
-    # the associated asset information as the rubric association no longer exists.
-    rubric_assessment_learning_outcome_result_associated_asset(result) unless result.workflow_state == "deleted"
-    post_event_stringified("learning_outcome_result_created", get_learning_outcome_result_data(result).merge(learning_outcome_result_artifact_updated_and_created_at_data(result)))
-  end
-
-  # Since outcome service canvas learning_outcome global id record won't match outcomes service shard
-  # we are also sending the root_account_uuid for the original outcome, however we only send the uuid
-  # if the record is from another shard otherwise we send nil to indicate the id is for the current shard
-  def self.get_root_account_uuid(copied_from_outcome_id)
-    _, shard = Shard.local_id_for(copied_from_outcome_id)
-    return if shard.nil?
-
-    original_outcome = LearningOutcome.find(copied_from_outcome_id)
-
-    original_outcome&.context&.root_account&.uuid
-  end
-
-  def self.get_learning_outcome_data(outcome)
-    {
-      learning_outcome_id: outcome.id,
-      context_type: outcome.context_type,
-      context_id: outcome.context_id,
-      context_uuid: outcome.context&.uuid,
-      display_name: outcome.display_name,
-      short_description: outcome.short_description,
-      description: outcome.description,
-      vendor_guid: outcome.vendor_guid,
-      calculation_method: outcome.calculation_method,
-      calculation_int: outcome.calculation_int,
-      rubric_criterion: outcome.rubric_criterion,
-      title: outcome.title,
-      workflow_state: outcome.workflow_state,
-      copied_from_outcome_id: Shard.local_id_for(outcome.copied_from_outcome_id)&.first,
-      original_outcome_root_account_uuid: get_root_account_uuid(outcome.copied_from_outcome_id)
-    }
-  end
-
-  def self.learning_outcome_updated(outcome)
-    post_event_stringified("learning_outcome_updated", get_learning_outcome_data(outcome).merge(updated_at: outcome.updated_at))
-  end
-
-  def self.learning_outcome_created(outcome)
-    post_event_stringified("learning_outcome_created", get_learning_outcome_data(outcome))
-  end
-
-  def self.get_learning_outcome_group_context_uuid(group_id)
-    group = LearningOutcomeGroup.find_by(id: group_id)
-    group&.context&.uuid
-  end
-
-  def self.get_learning_outcome_group_data(group)
-    {
-      learning_outcome_group_id: group.id,
-      context_id: group.context_id,
-      context_uuid: group.context&.uuid,
-      context_type: group.context_type,
-      title: group.title,
-      description: group.description,
-      vendor_guid: group.vendor_guid,
-      parent_outcome_group_id: group.learning_outcome_group_id,
-      parent_outcome_group_context_uuid: get_learning_outcome_group_context_uuid(group.learning_outcome_group_id),
-      workflow_state: group.workflow_state
-    }
-  end
-
-  def self.learning_outcome_group_updated(group)
-    post_event_stringified("learning_outcome_group_updated", get_learning_outcome_group_data(group).merge(updated_at: group.updated_at))
-  end
-
-  def self.learning_outcome_group_created(group)
-    post_event_stringified("learning_outcome_group_created", get_learning_outcome_group_data(group))
-  end
-
-  def self.get_learning_outcome_link_data(link)
-    {
-      learning_outcome_link_id: link.id,
-      learning_outcome_id: link.content_id,
-      learning_outcome_context_uuid: get_learning_outcome_context_uuid(link.content_id),
-      learning_outcome_group_id: link.associated_asset_id,
-      learning_outcome_group_context_uuid: get_learning_outcome_group_context_uuid(link.associated_asset_id),
-      context_id: link.context_id,
-      context_type: link.context_type,
-      workflow_state: link.workflow_state
-    }
-  end
-
-  def self.learning_outcome_link_created(link)
-    post_event_stringified("learning_outcome_link_created", get_learning_outcome_link_data(link))
-  end
-
-  def self.learning_outcome_link_updated(link)
-    post_event_stringified("learning_outcome_link_updated", get_learning_outcome_link_data(link).merge(updated_at: link.updated_at))
-  end
-
   def self.rubric_assessment_submitted_at(rubric_assessment)
     submitted_at = nil
     if rubric_assessment.artifact.is_a?(Submission)
@@ -1102,7 +926,6 @@ module Canvas::LiveEvents
 
     data = {
       id: rubric_assessment.id,
-      aligned_to_outcomes: rubric_assessment.aligned_outcome_ids.count.positive?,
       artifact_id: rubric_assessment.artifact_id,
       artifact_type: rubric_assessment.artifact_type,
       assessment_type: rubric_assessment.assessment_type,
@@ -1167,14 +990,6 @@ module Canvas::LiveEvents
     post_event_stringified("sis_batch_updated", sis_batch_payload(batch))
   end
 
-  def self.outcome_proficiency_created(proficiency)
-    post_event_stringified("outcome_proficiency_created", get_outcome_proficiency_data(proficiency))
-  end
-
-  def self.outcome_proficiency_updated(proficiency)
-    post_event_stringified("outcome_proficiency_updated", get_outcome_proficiency_data(proficiency).merge(updated_at: proficiency.updated_at))
-  end
-
   def self.final_grade_custom_status(score, old_status, enrollment, course)
     data = {
       score_id: score.id,
@@ -1207,70 +1022,6 @@ module Canvas::LiveEvents
       updated_at: submission.updated_at,
     }
     post_event_stringified("submission_custom_grade_status", data, amended_context(course))
-  end
-
-  def self.get_outcome_proficiency_data(proficiency)
-    ratings = proficiency.outcome_proficiency_ratings.map do |rating|
-      get_outcome_proficiency_rating_data(rating)
-    end
-    {
-      outcome_proficiency_id: proficiency.id,
-      context_type: proficiency.context_type,
-      context_id: proficiency.context_id,
-      workflow_state: proficiency.workflow_state,
-      outcome_proficiency_ratings: ratings
-    }
-  end
-
-  def self.get_outcome_proficiency_rating_data(rating)
-    {
-      outcome_proficiency_rating_id: rating.id,
-      description: rating.description,
-      points: rating.points,
-      mastery: rating.mastery,
-      color: rating.color,
-      workflow_state: rating.workflow_state
-    }
-  end
-
-  def self.outcome_calculation_method_created(method)
-    post_event_stringified("outcome_calculation_method_created", get_outcome_calculation_method_data(method))
-  end
-
-  def self.outcome_calculation_method_updated(method)
-    post_event_stringified("outcome_calculation_method_updated", get_outcome_calculation_method_data(method).merge(updated_at: method.updated_at))
-  end
-
-  def self.get_outcome_calculation_method_data(method)
-    {
-      outcome_calculation_method_id: method.id,
-      context_type: method.context_type,
-      context_id: method.context_id,
-      workflow_state: method.workflow_state,
-      calculation_method: method.calculation_method,
-      calculation_int: method.calculation_int
-    }
-  end
-
-  def self.outcome_friendly_description_created(description)
-    post_event_stringified("outcome_friendly_description_created", get_outcome_friendly_description_data(description))
-  end
-
-  def self.outcome_friendly_description_updated(description)
-    post_event_stringified("outcome_friendly_description_updated", get_outcome_friendly_description_data(description).merge(updated_at: description.updated_at))
-  end
-
-  def self.get_outcome_friendly_description_data(description)
-    {
-      outcome_friendly_description_id: description.id,
-      context_type: description.context_type,
-      context_id: description.context_id,
-      description: description.description,
-      workflow_state: description.workflow_state,
-      learning_outcome_id: description.learning_outcome_id,
-      learning_outcome_context_uuid: get_learning_outcome_context_uuid(description.learning_outcome_id),
-      root_account_id: description.root_account_id
-    }
   end
 
   def self.master_template_created(master_template)

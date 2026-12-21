@@ -91,14 +91,9 @@ class CanvasSchema < GraphQL::Schema
     when DiscussionTopic then Types::DiscussionType
     when DiscussionEntry then Types::DiscussionEntryType
     when Quizzes::Quiz then Types::QuizType
-    when OutcomeCalculationMethod then Types::OutcomeCalculationMethodType
-    when OutcomeProficiency then Types::OutcomeProficiencyType
     when Progress then Types::ProgressType
     when Rubric then Types::RubricType
     when MediaObject then Types::MediaObjectType
-    when LearningOutcomeGroup then Types::LearningOutcomeGroupType
-    when LearningOutcome then Types::LearningOutcomeType
-    when OutcomeFriendlyDescription then Types::OutcomeFriendlyDescriptionType
     when ContextModuleProgression then Types::ModuleProgressionType
     when ContentTag
       if abstract_type&.graphql_name == "ModuleItemInterface"

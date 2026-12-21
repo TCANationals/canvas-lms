@@ -348,11 +348,6 @@ module Api::V1::Assignment
             rating_hash["long_description"] = c[:long_description] || ""
             rating_hash
           end
-          if row[:learning_outcome_id] &&
-             (outcome = LearningOutcome.where(id: row[:learning_outcome_id]).first)
-            row_hash["outcome_id"] = outcome.id
-            row_hash["vendor_guid"] = outcome.vendor_guid
-          end
           row_hash
         end
         hash["rubric_settings"] = {
@@ -523,7 +518,7 @@ module Api::V1::Assignment
     end
 
     if opts[:include_ab_guid]
-      hash["ab_guid"] = assignment.ab_guid.presence || assignment.ab_guid_through_rubric
+      hash["ab_guid"] = assignment.ab_guid || []
     end
 
     hash["restrict_quantitative_data"] = assignment.restrict_quantitative_data?(user, check_extra_permissions: true) || false
@@ -1150,14 +1145,6 @@ module Api::V1::Assignment
         assignment.finish_duplicating
       else
         assignment.fail_to_duplicate
-      end
-    end
-
-    if assignment_params.key?("alignment_cloned_successfully") && assignment.root_account.feature_enabled?(:course_copy_alignments)
-      if value_to_boolean(assignment_params[:alignment_cloned_successfully])
-        assignment.finish_alignment_cloning
-      else
-        assignment.fail_to_clone_alignment
       end
     end
 

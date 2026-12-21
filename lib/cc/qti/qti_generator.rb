@@ -228,7 +228,7 @@ module CC
           q_node.require_lockdown_browser_for_results quiz.require_lockdown_browser_for_results unless quiz.require_lockdown_browser_for_results.nil?
           q_node.require_lockdown_browser_monitor quiz.require_lockdown_browser_monitor unless quiz.require_lockdown_browser_monitor.nil?
           q_node.lockdown_browser_monitor_data quiz.lockdown_browser_monitor_data
-          q_node.access_code quiz.access_code unless quiz.access_code.blank?
+          q_node.access_code quiz.access_code if @manifest.for_course_copy && quiz.access_code.present?
           q_node.ip_filter quiz.ip_filter unless quiz.ip_filter.blank?
           q_node.show_correct_answers quiz.show_correct_answers unless quiz.show_correct_answers.nil?
           q_node.show_correct_answers_at quiz.show_correct_answers_at unless quiz.show_correct_answers_at.nil?
@@ -253,7 +253,7 @@ module CC
           end
           if quiz.assignment_group_id
             ag = @course.assignment_groups.find(quiz.assignment_group_id)
-            q_node.assignment_group_identifierref create_key(ag)
+            q_node.assignment_group_identifierref create_key(ag) if export_object?(ag)
           end
           q_node.assignment_overrides do |ao_node|
             quiz.assignment_overrides.active.where(set_type: "Noop").each do |o|

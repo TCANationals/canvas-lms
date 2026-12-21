@@ -339,23 +339,22 @@ describe ModeratedGrading::ProvisionalGrade do
   end
 
   describe "publish_rubric_assessments!" do
-    it "publishes rubric assessments to the submission" do
-      outcome_with_rubric(course:)
+    it "publishes scored and reference feedback but only counts scored points" do
+      mixed_rubric_model(context: course)
       association = @rubric.associate_with(assignment, course, purpose: "grading", use_for_grading: true)
 
       submission = assignment.submit_homework(student, submission_type: "online_text_entry", body: "hallo")
       provisional_grade = submission.find_or_create_provisional_grade!(scorer, score: 1)
 
+      reference, scored = @rubric.criteria_object
       provisional_assessment = association.assess(
         user: student,
         assessor: scorer,
         artifact: provisional_grade,
         assessment: {
           assessment_type: "grading",
-          "criterion_#{@rubric.criteria_object.first.id}": {
-            points: 3,
-            comments: "good 4 u"
-          }
+          "criterion_#{reference.id}": { points: 3, comments: "All files present" },
+          "criterion_#{scored.id}": { points: 3, comments: "Check the last step" }
         }
       )
 
@@ -367,10 +366,11 @@ describe ModeratedGrading::ProvisionalGrade do
       expect(real_assessment.assessor).to eq scorer
       expect(real_assessment.rubric_association).to eq association
       expect(real_assessment.data).to eq provisional_assessment.data
+      expect(real_assessment.data.pluck(:comments)).to match_array(["All files present", "Check the last step"])
     end
 
     it "does not publish rubric assessments when the rubric association is soft-deleted" do
-      outcome_with_rubric(course:)
+      scored_rubric_model(context: course)
       association = @rubric.associate_with(assignment, course, purpose: "grading", use_for_grading: true)
       association.destroy
 
@@ -394,7 +394,7 @@ describe ModeratedGrading::ProvisionalGrade do
     end
 
     it "does not error when a rubric has been deleted after an assessment took place" do
-      outcome_with_rubric(course:)
+      scored_rubric_model(context: course)
       association = @rubric.associate_with(assignment, course, purpose: "grading", use_for_grading: true)
 
       submission = assignment.submit_homework(student, submission_type: "online_text_entry", body: "hallo")
@@ -417,33 +417,8 @@ describe ModeratedGrading::ProvisionalGrade do
       expect { provisional_grade.publish! }.not_to raise_error
     end
 
-    it "posts learning outcome results" do
-      outcome_with_rubric(course:)
-      association = @rubric.associate_with(assignment, course, purpose: "grading", use_for_grading: true)
-
-      submission = assignment.submit_homework(student, submission_type: "online_text_entry", body: "hallo")
-      provisional_grade = submission.find_or_create_provisional_grade!(scorer, score: 1)
-
-      expect do
-        association.assess(
-          user: student,
-          assessor: scorer,
-          artifact: provisional_grade,
-          assessment: {
-            assessment_type: "grading",
-            "criterion_#{@rubric.criteria_object.first.id}": {
-              points: 3,
-              comments: "good 4 u"
-            }
-          }
-        )
-      end.not_to change { LearningOutcomeResult.count }
-
-      expect { provisional_grade.publish! }.to change { LearningOutcomeResult.count }.by(1)
-    end
-
     it "sets grade_posting_in_progress on the rubric_assessment's submission" do
-      outcome_with_rubric(course:)
+      scored_rubric_model(context: course)
       association = @rubric.associate_with(assignment, course, purpose: "grading", use_for_grading: true)
       submission = assignment.submit_homework(student, submission_type: "online_text_entry", body: "hallo")
       provisional_grade = submission.find_or_create_provisional_grade!(scorer, score: 1)

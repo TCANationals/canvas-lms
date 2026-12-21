@@ -59,17 +59,13 @@ module Api::V1::SubmissionComment
         attachment_json(a, user, { location: submission_comment.asset_string })
       end
     end
-    if @current_user && submission_comment.grants_right?(@current_user, :read_author)
+    if submission_comment.grants_right?(user, :read_author)
       sc_hash["author"] = user_display_json(submission_comment.author, submission_comment.context)
     else
-      if sc_hash.delete("avatar_path")
-        sc_hash["avatar_path"] = User.default_avatar_fallback
-      end
-      sc_hash.merge!({
-                       author: {},
-                       author_id: nil,
-                       author_name: I18n.t("Anonymous User")
-                     })
+      sc_hash.delete("avatar_path")
+      sc_hash.delete("author_id")
+      sc_hash["author_name"] = I18n.t("Anonymous User")
+      sc_hash["author"] = {}
     end
     sc_hash
   end
@@ -78,7 +74,22 @@ module Api::V1::SubmissionComment
     submission_comments.map { |submission_comment| submission_comment_json(submission_comment, user, use_html_comment:) }
   end
 
+  def legacy_submission_comment_json(comment, user)
+    json = comment.as_json(include_root: false, only: ANONYMOUS_MODERATED_JSON_ATTRIBUTES)
+    unless comment.grants_right?(user, :read_author)
+      json.delete(:avatar_path)
+      json.delete(:author_id)
+      json[:author_name] = I18n.t("Anonymous User")
+      json[:cached_attachments] = comment.cached_attachments.map { |file| ::SubmissionComment.feedback_attachment_json(file) }
+    end
+    json
+  end
+
   def anonymous_moderated_submission_comments_json(assignment:, submissions:, submission_comments:, current_user:, course:, avatars:)
+    unless assignment.user_can_read_grades?(current_user)
+      return submission_comments.map { |comment| legacy_submission_comment_json(comment, current_user) }
+    end
+
     display_avatars = avatars && !assignment.grade_as_group?
     comment_methods = display_avatars ? [:avatar_path] : []
 

@@ -21,6 +21,7 @@ import {datetimeString} from '@canvas/datetime/date-functions'
 import iframeAllowances from '@canvas/external-apps/iframeAllowances'
 import StatusPill from '@canvas/grading-status-pill'
 import GradeFormatHelper from '@canvas/grading/GradeFormatHelper'
+import {isGradingConflict, showGradingConflict} from '@canvas/grading/GradingConflict'
 import OutlierScoreHelper from '@canvas/grading/OutlierScoreHelper'
 import {isPostable, similarityIcon} from '@canvas/grading/SubmissionHelper'
 import type {SubmissionOriginalityData} from '@canvas/grading/grading.d'
@@ -149,7 +150,6 @@ import type {GlobalEnv} from '@canvas/global/env/GlobalEnv.d'
 import type {GradeStatusUnderscore} from '@canvas/grading/accountGradingStatus'
 import type {
   RubricAssessmentUnderscore,
-  RubricOutcomeUnderscore,
   RubricUnderscoreType,
 } from '@canvas/rubrics/react/utils'
 import {containsHtmlTags, formatMessage} from '@canvas/util/TextHelper'
@@ -1350,6 +1350,29 @@ function handleSelectedRubricAssessmentChanged() {
   }
 }
 
+function rubricDraft(data: Record<string, string | boolean | number>) {
+  const rubric = ENV.rubric as RubricUnderscoreType | null
+  const criteria = rubric?.criteria ?? rubric?.data ?? []
+  return Object.keys(data)
+    .filter(key => key.startsWith('rubric_assessment[criterion_') && key.endsWith('[points]'))
+    .map(key => {
+      const prefix = key.slice(0, -'[points]'.length)
+      const id = prefix.slice('rubric_assessment[criterion_'.length, -1)
+      const label = criteria.find(criterion => criterion.id === id)?.description ?? id
+      return [label, data[key], data[`${prefix}[description]`], data[`${prefix}[comments]`]]
+        .filter(value => value != null && value !== '')
+        .join(' — ')
+    })
+    .join('\n')
+}
+
+function applyGradingSave(submission: Submission, headerRevision?: string | null) {
+  const revision = headerRevision ?? submission.grading_revision
+  const student = EG.setOrUpdateSubmission(submission)
+  if (student && revision != null) student.submission.grading_revision = revision
+  return student
+}
+
 function initRubricStuff() {
   $('#rubric_summary_container .button-container')
     .appendTo('#rubric_assessments_list_and_edit_button_holder')
@@ -1515,8 +1538,13 @@ function updateSubmissionAndPageEffects(data?: {
 }) {
   const submission = EG.currentStudent.submission
 
+  const draftUrl = window.location.href
   makeSubmissionUpdateRequest(submission, isAnonymous, ENV.course_id, data)
-    .then(() => {
+    .then(response => {
+      if (data?.excuse != null) {
+        submission.grading_revision =
+          response.headers['x-grading-revision'] ?? response.data.grading_revision
+      }
       refreshGrades(() => {
         EG.showSubmissionDetails()
         if (availableMountPointForStatusMenu()) {
@@ -1528,7 +1556,13 @@ function updateSubmissionAndPageEffects(data?: {
         }
       })
     })
-    .catch(showFlashError())
+    .catch(error => {
+      if (isGradingConflict(error.response?.status, error.response?.data)) {
+        showGradingConflict(data?.excuse ? 'EX' : I18n.t('Remove excuse'), draftUrl)
+      } else {
+        showFlashError()(error)
+      }
+    })
 }
 
 // Public Variables and Methods
@@ -2356,12 +2390,8 @@ EG = {
       <RubricAssessmentWrapper
         currentUserId={ENV.current_user_id ?? ''}
         rubric={ENV.rubric as RubricUnderscoreType}
-        rubricOutcomeData={ENV.rubric_outcome_data as RubricOutcomeUnderscore[]}
         onDismiss={() => EG.toggleFullRubric('close')}
-        onSave={data => {
-          useStore.setState({rubricAssessmentTrayOpen: false})
-          this.saveRubricAssessment(data)
-        }}
+        onSave={data => this.saveRubricAssessment(data)}
       />,
       document.getElementById('enhanced-rubric-assessment-container'),
     )
@@ -2388,23 +2418,29 @@ EG = {
     }
     const url = ENV.update_rubric_assessment_url!
     const method = 'POST'
-    EG.toggleFullRubric('close')
+    const student = EG.currentStudent
+    const draftUrl = window.location.href
+    data.originator = 'speed_grader'
+    data.grading_revision = student.submission?.grading_revision ?? '0'
 
     const promise = $.ajaxJSON(
       url,
       method,
       data,
-      ///
-      (response: {
-        id: string
-        rubric_association: unknown
-        artifact: unknown
-        related_group_submissions_and_assessments: {
-          rubric_assessments: {
-            rubric_assessment: {id: string}
+      (
+        response: {
+          id: string
+          rubric_association: unknown
+          artifact: Submission
+          related_group_submissions_and_assessments: {
+            rubric_assessments: {
+              rubric_assessment: {id: string}
+            }[]
           }[]
-        }[]
-      }) => {
+        },
+        xhr: XMLHttpRequest,
+      ) => {
+        if (student === EG.currentStudent) EG.toggleFullRubric('close')
         let found = false
         if (response && response.rubric_association) {
           if (!enhanced_rubrics_enabled) {
@@ -2420,7 +2456,10 @@ EG = {
 
         // If the student has a submission, update it with the data returned,
         // otherwise we need to create a submission for them.
-        const assessedStudent = EG.setOrUpdateSubmission(response.artifact)
+        const assessedStudent = applyGradingSave(
+          response.artifact,
+          xhr.getResponseHeader('X-Grading-Revision'),
+        )
 
         for (let i = 0; i < assessedStudent.rubric_assessments.length; i++) {
           if (response.id === assessedStudent.rubric_assessments[i].id) {
@@ -2447,10 +2486,19 @@ EG = {
           },
         )
 
-        EG.showGrade()
-        EG.showDiscussion()
-        EG.showRubric()
+        if (student === EG.currentStudent) {
+          EG.showGrade()
+          EG.showDiscussion()
+          EG.showRubric()
+        }
         EG.updateStatsInHeader()
+      },
+      (error: GradingError, xhr: XMLHttpRequest) => {
+        if (isGradingConflict(xhr.status, error)) {
+          showGradingConflict(rubricDraft(data) || I18n.t('Clear rubric assessment'), draftUrl)
+        } else {
+          EG.handleGradingError(error)
+        }
       },
     )
 
@@ -4172,7 +4220,11 @@ EG = {
       )
     }
 
+    // A comment or status refresh can return another judge's new revision without
+    // reloading the rubric. Only applyGradingSave may advance the editor's revision.
+    const revision = student.submission.grading_revision
     $.extend(true, student.submission, submission)
+    student.submission.grading_revision = revision
 
     student.submission_state = SpeedgraderHelpers.submissionState(student, ENV.grading_role)
     if (ENV.grading_role === 'moderator') {
@@ -4216,7 +4268,9 @@ EG = {
 
     const url = ENV.update_submission_grade_url
     const method = 'POST'
+    const draftUrl = window.location.href
     const formData = {
+      grading_revision: EG.currentStudent.submission?.grading_revision ?? '0',
       'submission[assignment_id]': window.jsonData.id,
       [`submission[${anonymizableUserId}]`]: EG.currentStudent[anonymizableId],
       'submission[graded_anonymously]': isAnonymous ? true : utils.shouldHideStudentNames(),
@@ -4228,11 +4282,6 @@ EG = {
       EG.currentStudent,
       $grade,
     )
-
-    const isInModeration = isModerated && !window.jsonData.grades_published_at
-    if (!isInModeration) {
-      updateSubmissionAndPageEffects()
-    }
 
     if (ENV.assignment_missing_shortcut && String(grade).toUpperCase() === 'MI') {
       if (EG.currentStudent.submission.late_policy_status !== 'missing') {
@@ -4266,6 +4315,7 @@ EG = {
         submission: Submission
         score: number | null
       }[],
+      xhr: XMLHttpRequest,
     ) => {
       const pointsPossible = window.jsonData.points_possible
       const score = submissions[0].submission.score
@@ -4284,7 +4334,10 @@ EG = {
         // setOrUpdateSubmission returns the student it just updated.
         // This is only operating on a subset of people, so it should
         // be fairly fast to call updateSelectMenuStatus for each one.
-        const student = EG.setOrUpdateSubmission(this.submission)
+        const student = applyGradingSave(
+          this.submission,
+          submissions.length === 1 ? xhr.getResponseHeader('X-Grading-Revision') : null,
+        )
         EG.updateSelectMenuStatus(student)
       })
       EG.refreshSubmissionsToView()
@@ -4317,10 +4370,14 @@ EG = {
 
     const submissionError = (
       data: GradingError,
-      _xhr: XMLHttpRequest,
+      xhr: XMLHttpRequest,
       _textStatus: string,
       _errorThrown: Error,
     ) => {
+      if (isGradingConflict(xhr.status, data)) {
+        showGradingConflict(grade, draftUrl)
+        return
+      }
       EG.handleGradingError(data)
 
       let selectedGrade

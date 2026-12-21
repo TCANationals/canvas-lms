@@ -113,8 +113,6 @@ export const PEER_REVIEW_ASSIGNMENT_QUERY = gql`
             points
           }
           ignoreForScoring
-          masteryPoints
-          learningOutcomeId
         }
         freeFormCriterionComments
         hideScoreTotal

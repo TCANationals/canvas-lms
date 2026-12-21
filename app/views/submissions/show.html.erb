@@ -69,7 +69,7 @@
       # don't leak grades if submission is not posted
       points_possible: @assignment.points_possible, # score below is useless without points possible
       submission: if @submission.user_can_read_grade?(@current_user, session)
-        @submission.attributes.merge(
+        @submission.filter_attributes_for_user(@submission.attributes, @current_user, session).merge(
           entered_grade: presenter.entered_grade,
           entered_score: @submission.entered_score
         )
@@ -87,7 +87,7 @@
   if @assignment.checkpoints_parent?
     js_env_hash[:CHECKPOINT_SUBMISSIONS] = {
       reply_to_topic: if @reply_to_topic_submission.user_can_read_grade?(@current_user, session)
-        @reply_to_topic_assignment.attributes.merge(
+        @reply_to_topic_assignment.attributes.except("final_grader_id").merge(
           entered_grade: @reply_to_topic_presenter.entered_grade,
           entered_score: @reply_to_topic_submission.entered_score,
           points_possible: @reply_to_topic_assignment.points_possible,
@@ -97,7 +97,7 @@
         {}
       end,
       reply_to_entry: if @reply_to_entry_submission.user_can_read_grade?(@current_user, session)
-        @reply_to_entry_assignment.attributes.merge(
+        @reply_to_entry_assignment.attributes.except("final_grader_id").merge(
           entered_grade: @reply_to_entry_presenter.entered_grade,
           entered_score: @reply_to_entry_submission.entered_score,
           points_possible: @reply_to_entry_assignment.points_possible,

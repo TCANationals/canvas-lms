@@ -22,26 +22,14 @@ import {reportError, canvasErrorPageTranslations} from '@canvas/error-page-utils
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {LoadingIndicator} from '@instructure/platform-loading-indicator'
 import RubricTab from './RubricTab'
-import {
-  RUBRIC_QUERY,
-  COURSE_PROFICIENCY_RATINGS_QUERY,
-} from '@canvas/assignments/graphql/student/Queries'
+import {RUBRIC_QUERY} from '@canvas/assignments/graphql/student/Queries'
 import {useQuery} from '@apollo/client'
 import {transformRubricData, transformRubricAssessmentData} from '../helpers/RubricHelpers'
 import useStore from './stores/index'
 import {fillAssessment} from '@canvas/rubrics/react/helpers'
-import {useAllPages} from '@instructure/platform-query'
-import {executeQuery} from '@canvas/graphql'
 import {Assignment, Submission} from './RubricsQuery.types'
 
 const I18n = createI18nScope('assignments_2')
-
-const queryFn = ({queryKey, pageParam}: {queryKey: string[]; pageParam: unknown}) => {
-  return executeQuery(COURSE_PROFICIENCY_RATINGS_QUERY, {
-    courseID: queryKey[1],
-    cursor: pageParam,
-  })
-}
 
 type Props = {
   assignment: Assignment
@@ -99,27 +87,11 @@ export default function RubricsQuery({
     },
   })
 
-  const {
-    data: ratingsData,
-    isError: ratingsError,
-    isLoading: ratingsLoading,
-  } = useAllPages({
-    queryKey: ['courseProficiencyRatings', assignment.env.courseId],
-    queryFn,
-    getNextPageParam: lastPage => {
-      const pageInfo =
-        // @ts-expect-error
-        lastPage?.course?.outcomeProficiency?.proficiencyRatingsConnection?.pageInfo
-      return pageInfo?.hasNextPage ? pageInfo.endCursor : null
-    },
-    initialPageParam: null,
-  })
-
-  if (loading || ratingsLoading) {
+  if (loading) {
     return <LoadingIndicator />
   }
 
-  if (error || ratingsError) {
+  if (error) {
     return (
       <GenericErrorPage
         imageUrl={errorShipUrl}
@@ -139,14 +111,6 @@ export default function RubricsQuery({
         transformRubricAssessmentData(assessment),
       )}
       key={submission.attempt}
-      // @ts-expect-error
-      proficiencyRatings={ratingsData.pages.reduce((acc, page) => {
-        const nodes = page?.course?.outcomeProficiency?.proficiencyRatingsConnection?.nodes
-        if (nodes) {
-          return acc.concat(nodes)
-        }
-        return acc
-      }, [])}
       rubric={transformRubricData(data.assignment.rubric)}
       rubricAssociation={data.assignment.rubricAssociation}
       peerReviewModeEnabled={assignment.env.peerReviewModeEnabled}

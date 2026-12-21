@@ -35,7 +35,9 @@ module CC::Importer::Standard
         if path.nil? # inline qti
           next unless (res_node = @resource_nodes_for_flat_manifest[id])
 
-          qti_node = res_node.elements.first
+          qti_node = res_node.at_xpath("questestinterop")
+          raise ::Canvas::Migration::Error, I18n.t("Missing inline cartridge quiz content.") unless qti_node
+
           path = "#{id}_qti.xml"
           full_path = get_full_path(path)
           File.open(full_path, "w") { |f| f << qti_node.to_xml } # write to file so we can convert with qti exporter
@@ -44,7 +46,7 @@ module CC::Importer::Standard
         next unless File.exist?(full_path)
 
         qti_converted_dir = File.join(conversion_dir, id)
-        next unless run_qti_converter(full_path, qti_converted_dir, id)
+        run_qti_converter(full_path, qti_converted_dir)
 
         # get quizzes/questions
         if (q_list = convert_questions(qti_converted_dir, id))
@@ -58,24 +60,17 @@ module CC::Importer::Standard
       [{ assessment_questions: questions }, { assessments: quizzes }]
     end
 
-    def run_qti_converter(qti_file, out_folder, resource_id)
-      # convert to 2.1
+    def run_qti_converter(qti_file, out_folder)
       command = Qti.get_conversion_command(out_folder, qti_file)
-      logger.debug "Running migration command: #{command}"
-      python_std_out = `#{command}`
-
-      if $?.exitstatus == 0
-        true
-      else
-        add_warning(I18n.t("lib.cc.standard.failed_to_convert_qti", "Failed to import Assessment %{file_identifier}", file_identifier: resource_id), "Output of QTI conversion tool: #{python_std_out.last(300)}")
-        false
+      unless system(command, out: File::NULL)
+        raise ::Canvas::Migration::Error, I18n.t("Unable to convert a cartridge quiz or question.")
       end
     end
 
     def convert_questions(out_folder, resource_id)
       questions = nil
       begin
-        manifest_file = File.join(out_folder, Qti::Converter::MANIFEST_FILE)
+        manifest_file = File.join(out_folder, Qti::MANIFEST_FILE)
         questions = Qti.convert_questions(manifest_file, flavor: Qti::Flavors::COMMON_CARTRIDGE)
         ::Canvas::Migration::MigratorHelper.prepend_id_to_questions(questions, resource_id)
 
@@ -91,7 +86,7 @@ module CC::Importer::Standard
           end
         end
       rescue
-        add_warning(I18n.t("lib.cc.standard.failed_to_convert_qti", "Failed to import Assessment %{file_identifier}", file_identifier: resource_id), $!)
+        raise ::Canvas::Migration::Error, I18n.t("Unable to convert a cartridge quiz or question.")
       end
       questions
     end
@@ -99,14 +94,14 @@ module CC::Importer::Standard
     def convert_assessment(out_folder, resource_id)
       quiz = nil
       begin
-        manifest_file = File.join(out_folder, Qti::Converter::MANIFEST_FILE)
+        manifest_file = File.join(out_folder, Qti::MANIFEST_FILE)
         quizzes = Qti.convert_assessments(manifest_file, flavor: Qti::Flavors::COMMON_CARTRIDGE)
         ::Canvas::Migration::MigratorHelper.prepend_id_to_assessments(quizzes, resource_id)
         if (quiz = quizzes.first)
           quiz[:migration_id] = resource_id
         end
       rescue
-        add_warning(I18n.t("lib.cc.standard.failed_to_convert_qti", "Failed to import Assessment %{file_identifier}", file_identifier: resource_id), $!)
+        raise ::Canvas::Migration::Error, I18n.t("Unable to convert a cartridge quiz or question.")
       end
       quiz
     end

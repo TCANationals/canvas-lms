@@ -64,6 +64,7 @@ export default class AssignmentRowCellPropFactory {
     const cleanSubmission = {
       assignmentId: assignment.id,
       enteredGrade: submission?.entered_grade,
+      gradingRevision: submission?.grading_revision,
       enteredScore: submission?.entered_score,
       excused: Boolean(submission?.excused),
       late_policy_status: submission?.late_policy_status,

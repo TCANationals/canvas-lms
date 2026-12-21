@@ -23,10 +23,6 @@ describe ContentMigration do
   context "course copy quizzes" do
     include_context "course copy"
 
-    before do
-      skip unless Qti.qti_enabled?
-    end
-
     it "copies a quiz when assignment is selected" do
       @quiz = @copy_from.quizzes.create!
       @quiz.did_edit

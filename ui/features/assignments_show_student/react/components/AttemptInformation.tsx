@@ -188,26 +188,6 @@ export default ({
     )
   }
 
-  function renderAnonymousLabel() {
-    return (
-      <Flex
-        as="div"
-        direction="row"
-        alignItems="end"
-        data-testid="assignment-student-anonymus-label"
-      >
-        <Flex.Item padding="0 xxx-small 0 0">
-          <Text size="small">{I18n.t('Anonymous Grading')}:</Text>
-        </Flex.Item>
-        <Flex.Item>
-          <Text size="small" weight="bold">
-            {submission?.gradedAnonymously ? I18n.t('yes') : I18n.t('no')}
-          </Text>
-        </Flex.Item>
-      </Flex>
-    )
-  }
-
   return (
     <>
       {submission && (
@@ -271,15 +251,6 @@ export default ({
           </Flex>
         </Flex.Item>
       </Flex>
-      {submission?.grade && !submission?.hideGradeFromStudent && (
-        <Flex justifyItems="end" direction="row">
-          <Flex.Item shouldShrink={true}>
-            <Flex as="div" wrap="wrap">
-              <Flex.Item margin="0 small 0 0">{renderAnonymousLabel()}</Flex.Item>
-            </Flex>
-          </Flex.Item>
-        </Flex>
-      )}
     </>
   )
 }

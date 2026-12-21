@@ -55,7 +55,6 @@ export const ALL_PLACEMENTS = {
   top_navigation: I18n.t('Top Navigation'),
   homework_submission: I18n.t('Homework Submission'),
   link_selection: I18n.t('Link Selection'),
-  migration_selection: I18n.t('Migration Selection'),
   module_group_menu: I18n.t('Modules Group Menu'),
   module_index_menu: I18n.t('Modules Index Menu (Tray)'),
   module_index_menu_modal: I18n.t('Modules Index Menu (Modal)'),

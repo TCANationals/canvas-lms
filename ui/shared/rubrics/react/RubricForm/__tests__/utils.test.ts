@@ -157,7 +157,6 @@ describe('RubricForm utils', () => {
         associationId: '789',
         useForGrading: true,
         hidePoints: false,
-        hideOutcomeResults: false,
         hideScoreTotal: false,
       }
 
@@ -189,7 +188,6 @@ describe('RubricForm utils', () => {
         associationId: '222',
         useForGrading: false,
         hidePoints: true,
-        hideOutcomeResults: true,
         hideScoreTotal: true,
       }
 
@@ -222,7 +220,6 @@ describe('RubricForm utils', () => {
         associationId: '777',
         useForGrading: false,
         hidePoints: false,
-        hideOutcomeResults: false,
         hideScoreTotal: false,
       }
 
@@ -265,7 +262,6 @@ describe('RubricForm utils', () => {
         associationId: '789',
         useForGrading: true,
         hidePoints: true,
-        hideOutcomeResults: true,
         hideScoreTotal: true,
       }
 

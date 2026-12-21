@@ -284,8 +284,6 @@ describe ContentMigration do
     end
 
     it "translates links to modules in quiz content" do
-      skip unless Qti.qti_enabled?
-
       mod1 = @copy_from.context_modules.create!(name: "some module")
       body = %(<p>Link to module: <a href="/courses/%s/modules/%s">some module</a></p>)
       quiz = @copy_from.quizzes.create!(title: "some page", description: body % [@copy_from.id, mod1.id])
@@ -366,7 +364,7 @@ describe ContentMigration do
       att2 = Attachment.create!(filename: "second.txt", uploaded_data: StringIO.new("ohai"), folder: Folder.unfiled_folder(@copy_from), context: @copy_from)
       wiki = @copy_from.wiki_pages.create!(title: "wiki", body: "ohai")
       wiki2 = @copy_from.wiki_pages.create!(title: "wiki2", body: "ohais")
-      data = [{ points: 3, description: "Outcome row", id: 1, ratings: [{ points: 3, description: "Rockin'", criterion_id: 1, id: 2 }] }]
+      data = valid_rubric_attributes[:data]
       rub1 = @copy_from.rubrics.build(title: "rub1")
       rub1.data = data
       rub1.save!
@@ -377,22 +375,6 @@ describe ContentMigration do
       rub2.associate_with(@copy_from, @copy_from)
       ef1 = @copy_from.external_feeds.create! url: "https://feed1.example.org", verbosity: "full"
       ef2 = @copy_from.external_feeds.create! url: "https://feed2.example.org", verbosity: "full"
-      default = @copy_from.root_outcome_group
-      log = @copy_from.learning_outcome_groups.new
-      log.context = @copy_from
-      log.title = "outcome group"
-      log.description = "<p>Groupage</p>"
-      log.save!
-      default.adopt_outcome_group(log)
-
-      lo = @copy_from.created_learning_outcomes.new
-      lo.context = @copy_from
-      lo.short_description = "outcome1"
-      lo.workflow_state = "active"
-      lo.data = { rubric_criterion: { mastery_points: 2, ratings: [{ description: "e", points: 50 }, { description: "me", points: 2 }, { description: "Does Not Meet Expectations", points: 0.5 }], description: "First outcome", points_possible: 5 } }
-      lo.save!
-
-      log.add_outcome(lo)
 
       # only select one of each type
       @cm.copy_options = {
@@ -424,9 +406,6 @@ describe ContentMigration do
       expect(@copy_to.rubrics.where(migration_id: mig_id(rub1)).first).not_to be_nil
       expect(@copy_to.rubrics.where(migration_id: mig_id(rub2)).first).to be_nil
 
-      expect(@copy_to.created_learning_outcomes.where(migration_id: mig_id(lo)).first).to be_nil
-      expect(@copy_to.learning_outcome_groups.where(migration_id: mig_id(log)).first).to be_nil
-
       expect(@copy_to.external_feeds.where(migration_id: mig_id(ef1)).first).not_to be_nil
       expect(@copy_to.external_feeds.where(migration_id: mig_id(ef2)).first).to be_nil
     end
@@ -436,26 +415,18 @@ describe ContentMigration do
       cm = @copy_from.context_modules.create!(name: "some module")
       att = Attachment.create!(filename: "first.txt", uploaded_data: StringIO.new("ohai"), folder: Folder.unfiled_folder(@copy_from), context: @copy_from)
       wiki = @copy_from.wiki_pages.create!(title: "wiki", body: "ohai")
-      quiz = @copy_from.quizzes.create! if Qti.qti_enabled?
+      quiz = @copy_from.quizzes.create!
       ag = @copy_from.assignment_groups.create!(name: "empty group")
       asmnt = @copy_from.assignments.create!(title: "some assignment")
       cal = @copy_from.calendar_events.create!(title: "haha", description: "oi")
       tool = @copy_from.context_external_tools.create!(name: "new tool", consumer_key: "key", shared_secret: "secret", domain: "example.com", custom_fields: { "a" => "1", "b" => "2" })
       tool.workflow_state = "public"
       tool.save
-      data = [{ points: 3, description: "Outcome row", id: 1, ratings: [{ points: 3, description: "Rockin'", criterion_id: 1, id: 2 }] }]
+      data = valid_rubric_attributes[:data]
       rub1 = @copy_from.rubrics.build(title: "rub1")
       rub1.data = data
       rub1.save!
       rub1.associate_with(@copy_from, @copy_from)
-      default = @copy_from.root_outcome_group
-      lo = @copy_from.created_learning_outcomes.new
-      lo.context = @copy_from
-      lo.short_description = "outcome1"
-      lo.workflow_state = "active"
-      lo.data = { rubric_criterion: { mastery_points: 2, ratings: [{ description: "e", points: 50 }, { description: "me", points: 2 }, { description: "Does Not Meet Expectations", points: 0.5 }], description: "First outcome", points_possible: 5 } }
-      lo.save!
-      default.add_outcome(lo)
       gs = @copy_from.grading_standards.new
       gs.title = "Standard eh"
       gs.data = [["A", 0.93], ["A-", 0.89], ["B+", 0.85], ["B", 0.83], ["B!-", 0.80], ["C+", 0.77], ["C", 0.74], ["C-", 0.70], ["D+", 0.67], ["D", 0.64], ["D-", 0.61], ["F", 0]]
@@ -468,7 +439,7 @@ describe ContentMigration do
       @copy_to.attachments.where(migration_id: mig_id(att)).first.destroy
       @copy_to.wiki_pages.where(migration_id: mig_id(wiki)).first.destroy
       @copy_to.rubrics.where(migration_id: mig_id(rub1)).first.destroy
-      @copy_to.quizzes.where(migration_id: mig_id(quiz)).first.destroy if Qti.qti_enabled?
+      @copy_to.quizzes.where(migration_id: mig_id(quiz)).first.destroy
       @copy_to.context_external_tools.where(migration_id: mig_id(tool)).first.destroy
       @copy_to.assignment_groups.where(migration_id: mig_id(ag)).first.destroy
       @copy_to.assignments.where(migration_id: mig_id(asmnt)).first.destroy
@@ -493,8 +464,7 @@ describe ContentMigration do
       rub2 = @copy_to.rubrics.where(migration_id: mig_id(rub1)).first
       expect(rub2.workflow_state).to eq "active"
       expect(rub2.rubric_associations.first.bookmarked).to be true
-      expect(@copy_to.created_learning_outcomes).to be_empty
-      expect(@copy_to.quizzes.where(migration_id: mig_id(quiz)).first.workflow_state).to eq "unpublished" if Qti.qti_enabled?
+      expect(@copy_to.quizzes.where(migration_id: mig_id(quiz)).first.workflow_state).to eq "unpublished"
       expect(@copy_to.context_external_tools.where(migration_id: mig_id(tool)).first.workflow_state).to eq "public"
       expect(@copy_to.assignment_groups.where(migration_id: mig_id(ag)).first.workflow_state).to eq "available"
       expect(@copy_to.assignments.where(migration_id: mig_id(asmnt)).first.workflow_state).to eq asmnt.workflow_state

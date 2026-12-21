@@ -260,14 +260,6 @@ describe Context do
       course_factory
     end
 
-    it "finds names for outcomes" do
-      outcome1 = @course.created_learning_outcomes.create! display_name: "blah", title: "bleh"
-      expect(Context.asset_name(outcome1)).to eq "blah"
-
-      outcome2 = @course.created_learning_outcomes.create! title: "bleh"
-      expect(Context.asset_name(outcome2)).to eq "bleh"
-    end
-
     it "finds names for calendar events" do
       event1 = @course.calendar_events.create! title: "thing"
       expect(Context.asset_name(event1)).to eq "thing"

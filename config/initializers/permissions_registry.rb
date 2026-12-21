@@ -305,8 +305,8 @@ BASE_PERMISSIONS = {
     true_for: %w[AccountAdmin],
     available_to: %w[AccountAdmin AccountMembership],
     account_details: [
-      { title: -> { I18n.t("ePortfolios") },
-        description: -> { I18n.t("Allows user to view the ePortfolio Moderation page and manage ePortfolio spam content.") } }
+      { title: -> { I18n.t("Files") },
+        description: -> { I18n.t("Allows user to retrieve file metadata on behalf of other users.") } }
     ]
   },
   view_feature_flags: {
@@ -340,12 +340,6 @@ BASE_PERMISSIONS = {
     true_for: %w[AccountAdmin],
     available_to: %w[AccountAdmin AccountMembership],
     enabled_for_plugin: :assignment_freezer
-  },
-  manage_global_outcomes: {
-    label: -> { I18n.t("permissions.manage_global_outcomes", "Manage global learning outcomes") },
-    account_only: :site_admin,
-    true_for: %w[AccountAdmin],
-    available_to: %w[AccountAdmin AccountMembership],
   },
   manage_jobs: {
     label: -> { I18n.t("permissions.managed_jobs", "Manage background jobs") },
@@ -1232,101 +1226,6 @@ BASE_PERMISSIONS = {
     course_considerations: [
       { title: -> { I18n.t("Account Settings") },
         description: -> { I18n.t("Alerts must be configured for the institution. Alerts are a seldom-used feature designed to send an alert to students, teachers or admins for specific triggers (e.g., no student-teacher interaction for 7 days). They are checked every day, and notifications will be sent to the student and/or the teacher until the triggering problem is resolved.") } }
-    ]
-  },
-  manage_outcomes: {
-    label: -> { I18n.t("Learning Outcomes - add / edit / delete") },
-    available_to: %w[StudentEnrollment
-                     TaEnrollment
-                     DesignerEnrollment
-                     TeacherEnrollment
-                     ObserverEnrollment
-                     AccountAdmin
-                     AccountMembership],
-    true_for: %w[DesignerEnrollment TeacherEnrollment AccountAdmin],
-    account_details: [
-      { title: -> { I18n.t("Outcomes") },
-        description: -> { I18n.t("Determines visibility and management of the Outcomes link in Account Navigation.") } },
-      { description: -> { I18n.t("Allows user to view the Outcomes Manage tab at the account and course levels.") } },
-      { description: -> { I18n.t("Allows user to create, edit, and delete outcomes and outcome groups at the account and course levels.") } }
-    ],
-    course_details: [
-      { title: -> { I18n.t("Outcomes") },
-        description: -> { I18n.t("Allows user to create, edit, and delete outcomes and outcome groups at the course level.") } }
-    ],
-    considerations: [
-      { title: -> { I18n.t("Feature Option") },
-        description: -> { I18n.t("If the Account and Course Level Outcome Mastery Scales feature option is enabled, the Manage tab displays an updated interface. Additionally, the Outcomes page will display two additional tabs that decouple mastery scales and proficiency calculations from outcomes management.") } },
-      { description: -> { I18n.t("Access to these tabs requires the Outcome Proficiency Calculations - add / edit and Outcome Mastery Scales - add / edit permissions.") } },
-      { title: -> { I18n.t("Outcomes") },
-        description: -> { I18n.t("To allow the Outcomes page as read-only, this permission can be disabled but Course Content - view must be enabled.") } },
-      { description: -> { I18n.t("To import learning outcomes, Learning Outcomes - import must also be enabled.") } }
-    ]
-  },
-  manage_proficiency_calculations: {
-    label: -> { I18n.t("Outcome Proficiency Calculations - add / edit") },
-    available_to: %w[DesignerEnrollment TeacherEnrollment AccountAdmin AccountMembership],
-    true_for: %w[AccountAdmin],
-    account_details: [
-      { title: -> { I18n.t("Outcomes") },
-        description: -> { I18n.t("Allows user to view the Outcomes Calculations tab and set outcome proficiency calculations at the account and course levels.") } }
-    ],
-    account_considerations: [
-      { title: -> { I18n.t("Feature Option") },
-        description: -> { I18n.t("This permission requires the Account and Course Level Outcome Mastery Scales feature option, which must be enabled by a Customer Success Manager.") } },
-      { description: -> { I18n.t("This feature affects existing data for an entire account.") } },
-      { title: -> { I18n.t("Outcomes") },
-        description: -> { I18n.t("If the feature option is enabled, and this permission is enabled, the Outcomes page includes three tabs: Manage, Mastery, and Calculation.") } },
-      { description: -> { I18n.t("To access the Mastery tab, the Outcome Mastery Scales - add / edit permission must also be enabled. To access the Manage tab, the Learning Outcomes - add / edit / delete permission must also be enabled.") } },
-      { title: -> { I18n.t("Rubrics") },
-        description: -> { I18n.t("If this permission is enabled, the Learning Mastery tab displays on the Outcomes page instead of the Rubrics page.") } }
-    ],
-    course_details: [
-      { title: -> { I18n.t("Outcomes") },
-        description: -> { I18n.t("Allows user to view the Outcomes Calculation tab and set outcome proficiency calculations at the course level.") } }
-    ],
-    course_considerations: [
-      { title: -> { I18n.t("Feature Option") },
-        description: -> { I18n.t("This permission requires the Account and Course Level Outcome Mastery Scales feature option, which can only be enabled at the account level.") } },
-      { description: -> { I18n.t("This feature affects existing data for all courses in the account.") } },
-      { title: -> { I18n.t("Outcomes") },
-        description: -> { I18n.t("If the feature option is enabled, and this permission is enabled, the Outcomes page includes three tabs: Manage, Mastery, and Calculation.") } },
-      { description: -> { I18n.t("To access the Mastery tab, the Outcome Mastery Scales - add / edit permission must also be enabled. To access the Manage tab, the Learning Outcomes - add / edit / delete permission must also be enabled.") } },
-      { title: -> { I18n.t("Rubrics") },
-        description: -> { I18n.t("If this permission is enabled, the Learning Mastery tab displays on the Outcomes page instead of the Rubrics page.") } }
-    ]
-  },
-  manage_proficiency_scales: {
-    label: -> { I18n.t("Outcome Mastery Scales - add / edit") },
-    available_to: %w[DesignerEnrollment TeacherEnrollment AccountAdmin AccountMembership],
-    true_for: %w[AccountAdmin],
-    account_details: [
-      { title: -> { I18n.t("Outcomes") },
-        description: -> { I18n.t("Allows user to view the Outcomes Mastery tab and set outcome mastery scales at the account and course levels.") } }
-    ],
-    account_considerations: [
-      { title: -> { I18n.t("Feature Option") },
-        description: -> { I18n.t("This permission requires the Account and Course Level Outcome Mastery Scales feature option, which must be enabled by a Customer Success Manager.") } },
-      { description: -> { I18n.t("This feature affects existing data for an entire account.") } },
-      { title: -> { I18n.t("Outcomes") },
-        description: -> { I18n.t("If the feature option is enabled, and this permission is enabled, the Outcomes page includes three tabs: Manage, Mastery, and Calculation.") } },
-      { description: -> { I18n.t("To access the Calculation tab, the Outcome Proficiency Calculations - add / edit permission must also be enabled. To access the Manage tab, the Learning Outcomes - add / edit / delete permission must also be enabled.") } },
-      { title: -> { I18n.t("Rubrics") },
-        description: -> { I18n.t("If this permission is enabled, the Learning Mastery tab displays on the Outcomes page instead of the Rubrics page.") } }
-    ],
-    course_details: [
-      { title: -> { I18n.t("Outcomes") },
-        description: -> { I18n.t("Allows user to view the Outcomes Mastery tab and set outcome mastery scales at the course level.") } }
-    ],
-    course_considerations: [
-      { title: -> { I18n.t("Feature Option") },
-        description: -> { I18n.t("This permission requires the Account and Course Level Outcome Mastery Scales feature option, which can only be enabled at the account level.") } },
-      { description: -> { I18n.t("This feature affects existing data for all courses in the account.") } },
-      { title: -> { I18n.t("Outcomes") },
-        description: -> { I18n.t("If the feature option is enabled, and this permission is enabled, the Outcomes page includes three tabs: Manage, Mastery, and Calculation.") } },
-      { description: -> { I18n.t("To access the Calculation tab, the Outcome Proficiency Calculations - add / edit permission must also be enabled. To access the Manage tab, the Learning Outcomes - add / edit / delete permission must also be enabled.") } },
-      { title: -> { I18n.t("Rubrics") },
-        description: -> { I18n.t("If this permission is enabled, the Learning Mastery tab displays on the Outcomes page instead of the Rubrics page.") } }
     ]
   },
   manage_sections_add: {

@@ -138,7 +138,7 @@ describe GradebooksController do
           expect(submission_comment_1).to include({
                                                     "comment" => comment_1["comment"],
                                                     "attempt" => comment_1["attempt"],
-                                                    "author_name" => comment_1["author_name"],
+                                                    "author_name" => "Anonymous User",
                                                     "display_updated_at" => datetime_string(comment_1["updated_at"]),
                                                     "is_read" => true,
                                                     "attachments" => [
@@ -155,7 +155,7 @@ describe GradebooksController do
           expect(submission_comment_2).to include({
                                                     "comment" => comment_2["comment"],
                                                     "attempt" => comment_2["attempt"],
-                                                    "author_name" => comment_2["author_name"],
+                                                    "author_name" => "Anonymous User",
                                                     "display_updated_at" => datetime_string(comment_2["updated_at"]),
                                                     "is_read" => false,
                                                     "attachments" => [
@@ -327,32 +327,6 @@ describe GradebooksController do
       @user.reload
       get "grade_summary", params: { course_id: @course.id, id: @student.id }
       assert_unauthorized
-    end
-
-    context "with default_student_gradebook_view set to true" do
-      before do
-        @course.enable_feature!(:student_outcome_gradebook)
-        @course.enable_feature!(:default_to_learning_mastery_gradebook)
-        @course.default_student_gradebook_view = true
-        @course.save!
-        user_session(@student)
-      end
-
-      it "sets default_student_grade_summary_tab to 'outcomes'" do
-        get "grade_summary", params: { course_id: @course.id, id: @student.id }
-        expect(assigns[:js_env][:default_student_grade_summary_tab]).to eq("outcomes")
-      end
-
-      context "when feature flags are disabled" do
-        before do
-          @course.disable_feature!(:default_to_learning_mastery_gradebook)
-        end
-
-        it "does not set default_student_grade_summary_tab" do
-          get "grade_summary", params: { course_id: @course.id, id: @student.id }
-          expect(assigns[:js_env][:default_student_grade_summary_tab]).to be_nil
-        end
-      end
     end
 
     it "does not allow access for an observer linked in a different course" do
@@ -973,20 +947,6 @@ describe GradebooksController do
       user_session(@teacher)
       assert_page_not_found do
         get "grade_summary", params: { course_id: @course.id, id: "lqw" }
-      end
-    end
-
-    context "js_env" do
-      before do
-        user_session(@student)
-      end
-
-      describe "outcome_service_results_to_canvas" do
-        it "is set to true if outcome_service_results_to_canvas feature flag is enabled" do
-          get "grade_summary", params: { course_id: @course.id, id: @student.id }
-          js_env = assigns[:js_env]
-          expect(js_env[:outcome_service_results_to_canvas]).to be true
-        end
       end
     end
   end
@@ -2144,6 +2104,48 @@ describe GradebooksController do
 
   describe "POST 'update_submission'" do
     let(:json) { response.parsed_body }
+
+    context "with a shared grading revision" do
+      let(:assignment) { @course.assignments.create!(title: "Final") }
+      let(:submission) { assignment.find_or_create_submission(@student) }
+      let(:other_judge) { @course.enroll_teacher(User.create!, enrollment_state: "active").user }
+
+      def save_grade(judge, revision, grade, comment)
+        user_session(judge)
+        post :update_submission, format: :json, params: {
+          course_id: @course.id, originator: "speed_grader", grading_revision: revision,
+          submission: { assignment_id: assignment.id, user_id: @student.id, grade:, comment: }
+        }
+      end
+
+      it "rejects a second judge's stale manual override and comment, then accepts a refreshed save" do
+        initial = submission.grading_revision
+        save_grade(@teacher, initial, 8, "First")
+        expect(response).to have_http_status(:created)
+        current = response.headers.fetch("X-Grading-Revision")
+        expect(json.first.dig("submission", "grading_revision")).to eq(current)
+
+        save_grade(other_judge, initial, 6, "Stale")
+        expect(response).to have_http_status(:conflict)
+        expect(response.parsed_body["error"]).to eq("stale_grading_revision")
+        expect(submission.reload.score).to eq(8)
+        expect(submission.grader).to eq(@teacher)
+        expect(submission.submission_comments.pluck(:comment)).to eq(["First"])
+
+        save_grade(other_judge, current, 7, "Revised")
+        expect(response).to have_http_status(:created)
+        expect(submission.reload.score).to eq(7)
+        expect(submission.grader).to eq(other_judge)
+        expect(submission.submission_comments.pluck(:comment)).to match_array(%w[First Revised])
+      end
+
+      it "does not treat a missing interactive revision as an unconditional save" do
+        save_grade(@teacher, nil, 9, "Unversioned")
+        expect(response).to have_http_status(:conflict)
+        expect(submission.reload.score).to be_nil
+        expect(submission.submission_comments).to be_empty
+      end
+    end
 
     describe "returned JSON" do
       before(:once) do
@@ -3487,12 +3489,6 @@ describe GradebooksController do
         expect(js_env.fetch(:assignment_comment_library_feature_enabled)).to be true
       end
 
-      it "sets outcomes keys" do
-        get "speed_grader", params: { course_id: @course, assignment_id: @assignment.id }
-        expect(js_env).to have_key :outcome_proficiency
-        expect(js_env).to have_key :outcome_extra_credit_enabled
-      end
-
       it "sets media_comment_asset_string" do
         get :speed_grader, params: { course_id: @course, assignment_id: @assignment }
         expect(js_env.fetch(:media_comment_asset_string)).to eq @teacher.asset_string
@@ -3653,40 +3649,6 @@ describe GradebooksController do
             get :speed_grader, params: { course_id: @course, assignment_id: @assignment }
             expect(js_env).not_to include(:filter_speed_grader_by_student_group)
           end
-        end
-      end
-
-      describe "rubric_outcome_data" do
-        before do
-          @course.enable_feature!(:enhanced_rubrics)
-        end
-
-        it "does not include rubric_outcome_data when the assignment does not have a rubric" do
-          rubric = Rubric.create!(context: @course, title: "testing")
-          RubricAssociation.create!(context: @course, rubric:, purpose: :grading, association_object: @assignment)
-
-          get :speed_grader, params: { course_id: @course, assignment_id: @assignment }
-          expect(js_env[:rubric_outcome_data]).to eq []
-        end
-
-        it "includes rubric_outcome_data" do
-          outcome_with_rubric({ mastery_points: 3 })
-          @outcome.display_name = "Outcome 1"
-          @outcome.save!
-          RubricAssociation.create!(context: @course, rubric: @rubric, purpose: :grading, association_object: @assignment)
-
-          get :speed_grader, params: { course_id: @course, assignment_id: @assignment }
-          expect(js_env[:rubric_outcome_data].length).to eq 1
-          expect(js_env[:rubric_outcome_data].first[:display_name]).to eq "Outcome 1"
-        end
-
-        it "does not include rubric_outcome_data when the enhanced_rubric feature is disabled" do
-          @course.disable_feature!(:enhanced_rubrics)
-          rubric = Rubric.create!(context: @course, title: "testing")
-          RubricAssociation.create!(context: @course, rubric:, purpose: :grading, association_object: @assignment)
-
-          get :speed_grader, params: { course_id: @course, assignment_id: @assignment }
-          expect(js_env[:rubric_outcome_data]).to eq []
         end
       end
 

@@ -17,7 +17,7 @@
  */
 import {clone, setWith} from 'es-toolkit/compat'
 import React from 'react'
-import {render} from '@testing-library/react'
+import {fireEvent, render} from '@testing-library/react'
 import Rubric from '../Rubric'
 import {rubric, assessments} from './fixtures'
 import fakeENV from '@canvas/test-utils/fakeENV'
@@ -140,7 +140,7 @@ describe('the Rubric component', () => {
   })
 
   it('ignores criteria scores when flagged as such', () => {
-    const ignoreOutcomeScore = setCloned(rubric, 'criteria.1.ignore_for_scoring', true)
+    const mixedRubric = setCloned(rubric, 'criteria.1.ignore_for_scoring', true)
     const onAssessmentChange = vi.fn()
     const ignored = {
       ...assessments.points.data[1],
@@ -148,16 +148,17 @@ describe('the Rubric component', () => {
       criterion_id: '_invalid',
     }
     const assessment = setCloned(assessments.points, 'data.2', ignored)
-    const {container} = render(
+    const {getByText} = render(
       <Rubric
         onAssessmentChange={onAssessmentChange}
-        rubric={ignoreOutcomeScore}
+        rubric={mixedRubric}
         rubricAssessment={assessment}
         rubricAssociation={assessment.rubric_association}
       />,
     )
 
-    expect(container.querySelector('table')).toBeInTheDocument()
+    fireEvent.click(getByText('Full Marks'))
+    expect(onAssessmentChange).toHaveBeenCalledWith(expect.objectContaining({score: 8}))
   })
 
   it('renders rubric-total and table-heading-points when restrictive quantitative data is false', () => {

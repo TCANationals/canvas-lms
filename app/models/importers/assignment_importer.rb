@@ -30,7 +30,12 @@ module Importers
 
       create_assignments(assignments, migration)
 
+      if migration.for_common_cartridge? && !migration.import_everything?
+        assignments = assignments.select { |assignment| migration.import_object?("assignments", assignment["migration_id"]) }
+      end
       migration_ids = assignments.filter_map { |m| m["assignment_id"] }
+      return if migration_ids.empty?
+
       conn = Assignment.connection
       cases = []
       max = migration.context.assignments.pluck(:position).compact.max || 0

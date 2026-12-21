@@ -1655,9 +1655,7 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.integer :position
       t.integer :indent
       t.string :migration_id, limit: 255
-      t.references :learning_outcome, foreign_key: true, index: { where: "learning_outcome_id IS NOT NULL" }
       t.string :context_code, limit: 255
-      t.float :mastery_score
       t.references :rubric_association, index: false
       t.string :workflow_state, default: "active", null: false, limit: 255
       t.references :cloned_item, foreign_key: true, index: { where: "cloned_item_id IS NOT NULL" }
@@ -2435,37 +2433,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
               name: "index_on_user_id_and_course_section_id"
     end
 
-    create_table :eportfolios do |t|
-      t.references :user, null: false, foreign_key: true
-      t.string :name, limit: 255
-      t.boolean :public
-      t.timestamps precision: nil
-      t.string :uuid, limit: 255
-      t.string :workflow_state, default: "active", null: false, limit: 255
-      t.timestamp :deleted_at
-      t.string :spam_status, index: true
-    end
-
-    create_table :eportfolio_categories do |t|
-      t.references :eportfolio, null: false, foreign_key: true
-      t.string :name, limit: 255
-      t.integer :position
-      t.string :slug, limit: 255
-      t.timestamps precision: nil
-    end
-
-    create_table :eportfolio_entries do |t|
-      t.references :eportfolio, null: false, foreign_key: true
-      t.references :eportfolio_category, null: false, foreign_key: true
-      t.integer :position
-      t.string :name, limit: 255
-      t.boolean :allow_comments
-      t.boolean :show_comments
-      t.string :slug, limit: 255
-      t.text :content, limit: 16_777_215
-      t.timestamps precision: nil
-    end
-
     create_table :epub_exports do |t|
       t.references :content_export, :course, :user, foreign_key: true
       t.string :workflow_state, default: "created", limit: 255
@@ -2834,146 +2801,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.decimal :late_submission_minimum_percent, precision: 5, scale: 2, null: false, default: 0
       t.timestamps precision: nil
       t.references :root_account, foreign_key: { to_table: :accounts }
-    end
-
-    create_table :learning_outcomes do |t|
-      t.bigint :context_id
-      t.string :context_type, limit: 255
-      t.string :short_description, null: false, limit: 255
-      t.string :context_code, limit: 255
-      t.text :description
-      t.text :data
-      t.string :workflow_state, null: false, limit: 255
-      t.timestamps precision: nil
-      t.string :migration_id, limit: 255
-      t.string :vendor_guid, limit: 255, index: true
-      t.string :low_grade, limit: 255
-      t.string :high_grade, limit: 255
-      t.string :display_name, limit: 255
-      t.string :calculation_method, limit: 255
-      t.integer :calculation_int, limit: 2
-      t.string :vendor_guid_2, limit: 255, index: true
-      t.string :migration_id_2, limit: 255
-      t.bigint :root_account_ids, array: true
-      t.references :copied_from_outcome, index: { where: "copied_from_outcome_id IS NOT NULL" }
-      t.timestamp :archived_at, precision: 6, default: nil
-
-      t.index [:context_id, :context_type]
-    end
-
-    create_table :learning_outcome_groups do |t|
-      t.bigint :context_id
-      t.string :context_type, limit: 255
-      t.string :title, null: false, limit: 255
-      t.references :learning_outcome_group, foreign_key: true, index: { where: "learning_outcome_group_id IS NOT NULL" }
-      t.references :root_learning_outcome_group,
-                   foreign_key: { to_table: :learning_outcome_groups },
-                   index: { where: "root_learning_outcome_group_id IS NOT NULL" }
-      t.string :workflow_state, null: false, limit: 255
-      t.text :description
-      t.timestamps precision: nil
-      t.string :migration_id, limit: 255
-      t.string :vendor_guid, limit: 255, index: true
-      t.string :low_grade, limit: 255
-      t.string :high_grade, limit: 255
-      t.string :vendor_guid_2, limit: 255
-      t.string :migration_id_2, limit: 255
-      t.references :root_account, foreign_key: { to_table: :accounts }
-      t.references :source_outcome_group,
-                   index: { where: "source_outcome_group_id IS NOT NULL" },
-                   foreign_key: { to_table: :learning_outcome_groups }
-      t.timestamp :archived_at, precision: 6, default: nil
-
-      t.index [:context_id, :context_type]
-      t.index %i[context_type context_id vendor_guid_2], name: "index_learning_outcome_groups_on_context_and_vendor_guid"
-    end
-
-    create_table :learning_outcome_question_results do |t|
-      t.references :learning_outcome_result, index: { name: "index_LOQR_on_learning_outcome_result_id" }
-      t.references :learning_outcome, index: false
-      t.bigint :associated_asset_id
-      t.string :associated_asset_type, limit: 255
-      t.float :score
-      t.float :possible
-      t.boolean :mastery
-      t.float :percent
-      t.integer :attempt
-      t.text :title
-      t.float :original_score
-      t.float :original_possible
-      t.boolean :original_mastery
-      t.timestamp :assessed_at
-      t.timestamps precision: nil
-      t.timestamp :submitted_at
-      t.references :root_account, foreign_key: { to_table: :accounts }
-    end
-
-    create_table :learning_outcome_results do |t|
-      t.bigint :context_id
-      t.string :context_type, limit: 255
-      t.string :context_code, limit: 255
-      t.bigint :association_id
-      t.string :association_type, limit: 255
-      t.references :content_tag, foreign_key: true
-      t.references :learning_outcome, foreign_key: true, index: { where: "learning_outcome_id IS NOT NULL" }
-      t.boolean :mastery
-      t.references :user, foreign_key: true, index: false
-      t.float :score
-      t.timestamps precision: nil
-      t.integer :attempt
-      t.float :possible
-      t.float :original_score
-      t.float :original_possible
-      t.boolean :original_mastery
-      t.bigint :artifact_id
-      t.string :artifact_type, limit: 255
-      t.timestamp :assessed_at
-      t.string :title, limit: 255
-      t.float :percent
-      t.bigint :associated_asset_id
-      t.string :associated_asset_type, limit: 255
-      t.timestamp :submitted_at
-      t.boolean :hide_points, default: false, null: false
-      t.boolean :hidden, default: false, null: false
-      t.string :user_uuid, limit: 255
-      t.references :root_account, foreign_key: { to_table: :accounts }
-      t.string :workflow_state, default: "active", null: false
-
-      t.index %i[user_id content_tag_id association_id association_type associated_asset_id associated_asset_type],
-              unique: true,
-              name: "index_learning_outcome_results_association"
-      t.index [:artifact_id, :artifact_type], name: "lor_artifact_id_idx"
-    end
-
-    create_table :live_assessments_assessments do |t|
-      t.string :key, null: false, limit: 255
-      t.string :title, null: false, limit: 255
-      t.bigint :context_id, null: false
-      t.string :context_type, null: false, limit: 255
-      t.timestamps precision: nil
-
-      t.index %i[context_id context_type key], unique: true, name: "index_live_assessments"
-    end
-
-    create_table :live_assessments_results do |t|
-      t.references :user, null: false
-      t.references :assessor, null: false, foreign_key: { to_table: :users }
-      t.references :assessment, null: false, foreign_key: { to_table: :live_assessments_assessments }, index: false
-      t.boolean :passed, null: false
-      t.timestamp :assessed_at, null: false
-
-      t.index [:assessment_id, :user_id]
-    end
-
-    create_table :live_assessments_submissions do |t|
-      t.references :user, null: false, foreign_key: true
-      t.references :assessment, null: false, foreign_key: { to_table: :live_assessments_assessments }, index: false
-      t.float :possible
-      t.float :score
-      t.timestamp :assessed_at
-      t.timestamps precision: nil
-
-      t.index [:assessment_id, :user_id], unique: true
     end
 
     create_table :llm_responses do |t|
@@ -3934,83 +3761,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.replica_identity_index
     end
 
-    create_table :outcome_calculation_methods do |t|
-      t.references :context,
-                   polymorphic: { limit: 255 },
-                   null: false,
-                   index: { unique: true, name: "index_outcome_calculation_methods_on_context" }
-      t.integer :calculation_int, limit: 2
-      t.string :calculation_method, null: false, limit: 255
-      t.string :workflow_state, null: false, default: "active"
-      t.references :root_account, null: false, foreign_key: { to_table: :accounts }
-      t.timestamps precision: nil
-    end
-
-    create_table :outcome_friendly_descriptions do |t|
-      t.references :context, polymorphic: { limit: 255 }, null: false, index: false
-      t.string :workflow_state, null: false, default: "active"
-      t.references :root_account, foreign_key: { to_table: :accounts }
-      t.text :description, null: false
-      t.timestamps precision: nil
-      t.references :learning_outcome, null: false, foreign_key: true
-
-      t.index %i[context_type context_id learning_outcome_id], unique: true, name: "index_outcome_friendly_description_on_context_and_outcome"
-    end
-
-    create_table :outcome_proficiencies do |t|
-      t.timestamps precision: nil
-      t.references :root_account, foreign_key: { to_table: :accounts }
-      t.bigint :context_id, null: false
-      t.string :context_type, limit: 255, null: false
-      t.string :workflow_state, default: "active", null: false
-
-      t.index [:context_id, :context_type],
-              unique: true,
-              where: "context_id IS NOT NULL"
-    end
-
-    create_table :outcome_proficiency_ratings do |t|
-      t.references :outcome_proficiency, null: false, foreign_key: true
-      t.string :description, null: false, limit: 255
-      t.float :points, null: false
-      t.boolean :mastery, null: false
-      t.string :color, null: false
-      t.timestamps precision: nil
-      t.references :root_account, foreign_key: { to_table: :accounts }
-      t.string :workflow_state, default: "active", null: false
-
-      t.index [:outcome_proficiency_id, :points],
-              name: "index_outcome_proficiency_ratings_on_proficiency_and_points"
-    end
-
-    create_table :outcome_rollups do |t|
-      t.references :root_account, null: false, foreign_key: { to_table: :accounts }, index: false
-      t.references :course, null: false, foreign_key: true, index: false
-      t.references :user, null: false, foreign_key: true
-      t.references :outcome, null: false, foreign_key: { to_table: :learning_outcomes }
-      t.string :calculation_method, null: false
-      t.float :aggregate_score, null: false
-      t.timestamp :last_calculated_at, null: false
-      t.string :workflow_state, default: "active", null: false
-      t.timestamps
-
-      t.check_constraint "calculation_method IN ('average', 'decaying_average', 'highest', 'latest', 'n_mastery', 'standard_decaying_average', 'weighted_average')", name: "chk_calculation_method_enum"
-      t.check_constraint "workflow_state IN ('active', 'deleted')", name: "chk_workflow_state_enum"
-
-      t.replica_identity_index
-      t.index %i[course_id user_id outcome_id], unique: true, name: "index_outcome_rollups_on_course_user_outcome"
-    end
-
-    create_table :page_comments do |t|
-      t.text :message
-      t.bigint :page_id
-      t.string :page_type, limit: 255
-      t.references :user, foreign_key: true
-      t.timestamps precision: nil
-
-      t.index [:page_id, :page_type]
-    end
-
     create_table :page_views, id: false do |t|
       t.primary_keys [:request_id]
 
@@ -4568,7 +4318,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.boolean :bookmarked, default: true
       t.string :context_code, limit: 255, index: true
       t.boolean :hide_points, default: false
-      t.boolean :hide_outcome_results, default: false
       t.references :root_account
       t.string :workflow_state, default: "active", null: false
 
@@ -4618,7 +4367,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.integer :order, null: false
       t.decimal :points, null: false
       t.boolean :criterion_use_range, null: false, default: false
-      t.references :learning_outcome, foreign_key: { to_table: :learning_outcomes }
       t.decimal :mastery_points
       t.boolean :ignore_for_scoring, null: false, default: false
       t.string :workflow_state, null: false, default: "active", limit: 255

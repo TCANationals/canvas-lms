@@ -333,12 +333,17 @@ class SubmissionComment < ApplicationRecord
 
   def can_read_author?(user, session)
     RequestCache.cache("user_can_read_author", self, user, session) do
-      return false if user.nil? || (author_id != user.id && author_id == submission.user.id && submission.assignment.anonymize_students?)
+      next false unless user
+      next true if author_id == user.id
 
-      author_id == user.id ||
-        (!anonymous? && !submission.assignment.anonymous_peer_reviews?) ||
-        submission.assignment.context.grants_right?(user, session, :view_all_grades) ||
-        submission.assignment.context.grants_right?(author, session, :view_all_grades)
+      assignment = submission.assignment
+      next false if author_id == submission.user_id && assignment.anonymize_students?
+      next true if assignment.user_can_read_grades?(user, session)
+
+      # Only identify the submitter or an explicit peer reviewer. A former
+      # judge's feedback stays private even after their enrollment is removed.
+      !anonymous? && !assignment.anonymous_peer_reviews? &&
+        (author_id == submission.user_id || (assessment_request_id.present? && assessment_request.assessor_id == author_id))
     end
   end
 
@@ -346,6 +351,10 @@ class SubmissionComment < ApplicationRecord
   def author_visible_name(viewing_user)
     return I18n.t("Someone") if author.nil?
     return author.short_name if author_id == viewing_user.id
+    if author_id != submission.user_id && !submission.assignment.user_can_read_grades?(viewing_user) &&
+       !grants_right?(viewing_user, :read_author)
+      return I18n.t("Anonymous User")
+    end
 
     if submission.assignment.moderated_grading?
       if author.id == submission.user_id
@@ -438,6 +447,12 @@ class SubmissionComment < ApplicationRecord
 
   def set_root_account_id
     self.root_account_id ||= context.root_account_id
+  end
+
+  # Feedback attachments reach the legacy UI both in cached comment rows and
+  # through the submission download endpoint. Never send raw uploader metadata.
+  def self.feedback_attachment_json(attachment)
+    attachment.slice(:id, :display_name, :filename, :content_type, :size)
   end
 
   def cached_attachments

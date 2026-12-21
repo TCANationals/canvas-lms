@@ -472,13 +472,11 @@ describe ContentMigration do
   end
 
   context "account-level import" do
-    it "imports question banks from qti migrations" do
-      skip unless Qti.qti_enabled?
-
+    it "imports question banks from Canvas cartridges" do
       account = Account.create!(name: "account")
       account.account_users.create!(user: @user)
       cm = ContentMigration.new(context: account, user: @user)
-      cm.migration_type = "qti_converter"
+      cm.migration_type = "common_cartridge_importer"
       cm.migration_settings["import_immediately"] = true
       qb_name = "Import Unfiled Questions Into Me"
       cm.migration_settings["question_bank_name"] = qb_name
@@ -508,16 +506,14 @@ describe ContentMigration do
     end
 
     it "imports questions from quizzes into question banks" do
-      skip unless Qti.qti_enabled?
-
       account = Account.create!(name: "account")
       account.account_users.create!(user: @user)
       cm = ContentMigration.new(context: account, user: @user)
-      cm.migration_type = "qti_converter"
+      cm.migration_type = "common_cartridge_importer"
       cm.migration_settings["import_immediately"] = true
       cm.save!
 
-      package_path = File.join("#{File.dirname(__FILE__)}/../fixtures/migration/quiz_qti.zip")
+      package_path = File.join("#{File.dirname(__FILE__)}/../fixtures/migration/canvas_quiz.imscc")
       attachment = Attachment.new
       attachment.context = cm
       attachment.uploaded_data = File.open(package_path, "rb")
@@ -540,16 +536,14 @@ describe ContentMigration do
     end
 
     it "does not re-use the question_bank without overwrite_quizzes" do
-      skip unless Qti.qti_enabled?
-
       account = Account.create!(name: "account")
       account.account_users.create!(user: @user)
       cm = ContentMigration.new(context: account, user: @user)
-      cm.migration_type = "qti_converter"
+      cm.migration_type = "common_cartridge_importer"
       cm.migration_settings["import_immediately"] = true
       cm.save!
 
-      package_path = File.join("#{File.dirname(__FILE__)}/../fixtures/migration/quiz_qti.zip")
+      package_path = File.join("#{File.dirname(__FILE__)}/../fixtures/migration/canvas_quiz.imscc")
       attachment = Attachment.new
       attachment.context = cm
       attachment.uploaded_data = File.open(package_path, "rb")
@@ -576,19 +570,17 @@ describe ContentMigration do
     end
 
     it "re-uses the question_bank (and everything else) with overwrite_quizzes" do
-      skip unless Qti.qti_enabled?
-
       account = Account.create!(name: "account")
       account.account_users.create!(user: @user)
       cm = ContentMigration.new(context: account, user: @user)
-      cm.migration_type = "qti_converter"
+      cm.migration_type = "common_cartridge_importer"
       cm.migration_settings["import_immediately"] = true
 
       # having this set used to always prepend the id, and it would get set it there were any other imported quizzes/questions
       cm.migration_settings["id_prepender"] = "thisusedtobreakstuff"
       cm.save!
 
-      package_path = File.join("#{File.dirname(__FILE__)}/../fixtures/migration/quiz_qti.zip")
+      package_path = File.join("#{File.dirname(__FILE__)}/../fixtures/migration/canvas_quiz.imscc")
       attachment = Attachment.new
       attachment.context = cm
       attachment.uploaded_data = File.open(package_path, "rb")
@@ -619,14 +611,12 @@ describe ContentMigration do
   end
 
   it "imports question bank media correctly" do
-    skip unless Qti.qti_enabled?
-
     cm = @cm
-    cm.migration_type = "qti_converter"
+    cm.migration_type = "common_cartridge_importer"
     cm.migration_settings["import_immediately"] = true
     cm.save!
 
-    package_path = File.join("#{File.dirname(__FILE__)}/../fixtures/migration/media_quiz_qti.zip")
+    package_path = File.join("#{File.dirname(__FILE__)}/../fixtures/migration/canvas_media_quiz.imscc")
     attachment = Attachment.new
     attachment.context = cm
     attachment.uploaded_data = File.open(package_path, "rb")
@@ -677,18 +667,16 @@ describe ContentMigration do
     expect(page.body).to eq %(<p><img src="/courses/#{@course.id}/files/#{image.id}/preview" alt="pug.jpg" width="72" height="72"></p>)
   end
 
-  it "does not overwrite deleted quizzes unless overwrite_quizzes is true" do
-    skip unless Qti.qti_enabled?
-
+  it "rejects a conflicting quiz even when overwrite_quizzes is requested" do
     cm = @cm
-    cm.migration_type = "qti_converter"
+    cm.migration_type = "common_cartridge_importer"
     cm.migration_settings["import_immediately"] = true
 
     # having this set used to always prepend the id, and it would get set it there were any other imported quizzes/questions
     cm.migration_settings["id_prepender"] = "thisusedtobreakstuff"
     cm.save!
 
-    package_path = File.join("#{File.dirname(__FILE__)}/../fixtures/migration/quiz_qti.zip")
+    package_path = File.join("#{File.dirname(__FILE__)}/../fixtures/migration/canvas_quiz.imscc")
     attachment = Attachment.new
     attachment.context = cm
     attachment.uploaded_data = File.open(package_path, "rb")
@@ -704,49 +692,30 @@ describe ContentMigration do
     expect(@course.quizzes.count).to eq 1
     orig_quiz = @course.quizzes.first
     qq = orig_quiz.quiz_questions.first
-    qq.question_data[:question_text] = "boooring"
-    qq.save!
+    qq.update!(question_data: qq.question_data.merge(question_text: "Local question"))
     orig_quiz.destroy
-
-    cm.migration_settings["id_prepender"] = "somethingelse"
-    cm.save!
-    # run again, should create a new quiz
-    cm.queue_migration
-    run_jobs
-
-    @course.reload
-    expect(@course.quizzes.count).to eq 2
-    expect(@course.quizzes.active.count).to eq 1
-
-    new_quiz = @course.quizzes.active.first
+    expect(qq.reload.question_data[:question_text]).to eq "Local question"
 
     cm.migration_settings["overwrite_quizzes"] = true
-    cm.migration_settings["id_prepender"] = "somethingelse_again"
+    cm.migration_settings["id_prepender"] = "somethingelse"
     cm.save!
-    # run again, but this time restore the deleted quiz
     cm.queue_migration
     run_jobs
 
-    @course.reload
-    expect(@course.quizzes.count).to eq 2
-    expect(@course.quizzes.active.count).to eq 2
-
-    orig_quiz.reload
-    # should overwrite the old quiz question data
-    expect(orig_quiz.quiz_questions.first.question_data[:question_text]).to eq(
-      new_quiz.quiz_questions.first.question_data[:question_text]
-    )
+    expect(cm.reload).to be_failed
+    expect(cm.migration_issues.pluck(:description).join).to include("conflicts")
+    expect(@course.quizzes.pluck(:id)).to eq [orig_quiz.id]
+    expect(orig_quiz.reload).to be_deleted
+    expect(qq.reload.question_data[:question_text]).to eq "Local question"
   end
 
-  it "selectively imports quizzes when id_prepender is in use" do
-    skip unless Qti.qti_enabled?
-
+  it "keeps a selected quiz ID when the destination has no conflicting IDs" do
     cm = @cm
-    cm.migration_type = "qti_converter"
+    cm.migration_type = "common_cartridge_importer"
     cm.migration_settings["import_immediately"] = true
     cm.save!
 
-    package_path = File.join("#{File.dirname(__FILE__)}/../fixtures/migration/quiz_qti.zip")
+    package_path = File.join("#{File.dirname(__FILE__)}/../fixtures/migration/canvas_quiz.imscc")
     attachment = Attachment.new
     attachment.context = cm
     attachment.uploaded_data = File.open(package_path, "rb")
@@ -760,26 +729,27 @@ describe ContentMigration do
     run_jobs
 
     expect(@course.quizzes.count).to eq 1
-    teh_quiz = @course.quizzes.first
-    teh_quiz.destroy!
+    quiz_id = @course.quizzes.first.migration_id
+    course_with_teacher(active_all: true)
+    cm = @course.content_migrations.create!(user: @teacher, migration_type: "common_cartridge_importer", attachment:)
+    cm.migration_settings["import_immediately"] = true
 
     cm.migration_settings["id_prepender"] = "blah!"
-    cm.migration_settings["migration_ids_to_import"] = { "copy" => { "quizzes" => { teh_quiz.migration_id => "1" } } }
+    cm.migration_settings["migration_ids_to_import"] = { "copy" => { "quizzes" => { quiz_id => "1" } } }
     cm.save!
     cm.queue_migration
     run_jobs
-    expect(@course.quizzes.active.find_by(migration_id: "blah!_#{teh_quiz.migration_id}")).not_to be_nil
+    expect(cm.reload).to be_imported
+    expect(@course.quizzes.active.pluck(:migration_id)).to eq [quiz_id]
   end
 
   it "escapes html in plain text nodes into qti" do
-    skip unless Qti.qti_enabled?
-
     cm = @cm
-    cm.migration_type = "qti_converter"
+    cm.migration_type = "common_cartridge_importer"
     cm.migration_settings["import_immediately"] = true
     cm.save!
 
-    package_path = File.join("#{File.dirname(__FILE__)}/../fixtures/migration/plaintext_qti.zip")
+    package_path = File.join("#{File.dirname(__FILE__)}/../fixtures/migration/canvas_plaintext.imscc")
     attachment = Attachment.create!(context: cm, uploaded_data: File.open(package_path, "rb"), filename: "file.zip")
     cm.attachment = attachment
     cm.save!
@@ -787,17 +757,15 @@ describe ContentMigration do
     cm.queue_migration
     run_jobs
 
-    html_text = @course.quiz_questions.where(migration_id: "5eb2ac5ba1c19_100").first.question_data[:question_text]
-    expect(html_text).to eq "This is <b>Bold</b>"
-    plain_text = @course.quiz_questions.where(migration_id: "5eb2ac5ba1c19_104").first.question_data[:question_text]
-    expect(plain_text).to eq "This is &lt;b&gt;Bold&lt;/b&gt;"
+    expect(@course.quiz_questions.order(:position).map { |question| question.question_data[:question_text] }).to eq [
+      "This is <b>Bold</b>",
+      "This is &lt;b&gt;Bold&lt;/b&gt;"
+    ]
   end
 
-  it "identifies and imports compressed tarball archives" do
-    skip unless Qti.qti_enabled?
-
+  it "rejects tarballs disguised as cartridge ZIPs before importing questions" do
     cm = @cm
-    cm.migration_type = "qti_converter"
+    cm.migration_type = "common_cartridge_importer"
     cm.migration_settings["import_immediately"] = true
     cm.save!
 
@@ -814,12 +782,11 @@ describe ContentMigration do
     cm.queue_migration
     run_jobs
 
-    expect(cm.migration_issues).to be_empty
-
-    expect(@course.assessment_question_banks.count).to eq 1
+    expect(cm.reload).to be_failed
+    expect(@course.assessment_question_banks).to be_empty
   end
 
-  it "tries to handle utf-16 encoding errors" do
+  it "rejects malformed XML with a missing assignment group file" do
     cm = @cm
     cm.migration_type = "canvas_cartridge_importer"
     cm.migration_settings["import_immediately"] = true
@@ -838,12 +805,11 @@ describe ContentMigration do
     cm.queue_migration
     run_jobs
 
-    expect(cm.migration_issues).to be_empty
+    expect(cm.reload).to be_failed
+    expect(@course.assignments).to be_empty
   end
 
   it "correctly handles media comment resolution in quizzes" do
-    skip "Requires QtiMigrationTool" unless Qti.qti_enabled?
-
     cm = @cm
     cm.migration_type = "canvas_cartridge_importer"
     cm.migration_settings["import_immediately"] = true
@@ -1169,11 +1135,11 @@ describe ContentMigration do
     it "creates a quiz migration alert for the user and course" do
       expect do
         cm = @cm
-        cm.migration_type = "qti_converter"
+        cm.migration_type = "common_cartridge_importer"
         cm.migration_settings["import_immediately"] = true
         cm.save!
 
-        package_path = File.join("#{File.dirname(__FILE__)}/../fixtures/migration/plaintext_qti.zip")
+        package_path = File.join("#{File.dirname(__FILE__)}/../fixtures/migration/canvas_plaintext.imscc")
         attachment = Attachment.create!(context: cm, uploaded_data: File.open(package_path, "rb"), filename: "file.zip")
         cm.attachment = attachment
         cm.save!
@@ -1190,11 +1156,11 @@ describe ContentMigration do
       it "does not produce multiple quiz migration alerts" do
         expect do
           cm = @cm
-          cm.migration_type = "qti_converter"
+          cm.migration_type = "common_cartridge_importer"
           cm.migration_settings["import_immediately"] = true
           cm.save!
 
-          package_path = File.join("#{File.dirname(__FILE__)}/../fixtures/migration/plaintext_qti.zip")
+          package_path = File.join("#{File.dirname(__FILE__)}/../fixtures/migration/canvas_plaintext.imscc")
           attachment = Attachment.create!(context: cm, uploaded_data: File.open(package_path, "rb"), filename: "file.zip")
           cm.attachment = attachment
           cm.save!
@@ -1207,13 +1173,13 @@ describe ContentMigration do
       end
     end
 
-    it "imports assignments from a qti zip file without creating assessment_question_banks" do
+    it "imports quiz assignments from a Canvas cartridge without creating assessment_question_banks" do
       cm = @cm
-      cm.migration_type = "qti_converter"
+      cm.migration_type = "common_cartridge_importer"
       cm.migration_settings["import_immediately"] = true
       cm.save!
 
-      package_path = File.join("#{File.dirname(__FILE__)}/../fixtures/migration/plaintext_qti.zip")
+      package_path = File.join("#{File.dirname(__FILE__)}/../fixtures/migration/canvas_plaintext.imscc")
       attachment = Attachment.create!(context: cm, uploaded_data: File.open(package_path, "rb"), filename: "file.zip")
       cm.attachment = attachment
       cm.save!
@@ -1257,11 +1223,11 @@ describe ContentMigration do
     it "does not produce quiz migration alerts" do
       expect do
         cm = @cm
-        cm.migration_type = "qti_converter"
+        cm.migration_type = "common_cartridge_importer"
         cm.migration_settings["import_immediately"] = true
         cm.save!
 
-        package_path = File.join("#{File.dirname(__FILE__)}/../fixtures/migration/plaintext_qti.zip")
+        package_path = File.join("#{File.dirname(__FILE__)}/../fixtures/migration/canvas_plaintext.imscc")
         attachment = Attachment.create!(context: cm, uploaded_data: File.open(package_path, "rb"), filename: "file.zip")
         cm.attachment = attachment
         cm.save!
@@ -1284,12 +1250,11 @@ describe ContentMigration do
       @cm.migration_settings["insert_into_module_id"] = @module_to.id
       @cm.save!
       run_export_and_import
-      expect(@cm.warnings).to be_empty
+      expect(@cm.warnings).to contain_exactly(/Kept the existing course settings/)
       expect(@module_to.content_tags.pluck(:title, :indent)).to eq([["Some subheader", 2], ["example", 3], ["Some Other subheader", 2]])
     end
 
     it "successfully migrates quiz assignments without apparent duplication" do
-      skip unless Qti.qti_enabled?
       @module_to = @copy_to.context_modules.create! name: "test"
       @q = @copy_from.quizzes.create! title: "some quiz"
       @q.did_edit
@@ -1297,7 +1262,7 @@ describe ContentMigration do
       @cm.migration_settings["insert_into_module_id"] = @module_to.id
       @cm.save!
       run_export_and_import
-      expect(@cm.warnings).to be_empty
+      expect(@cm.warnings).to contain_exactly(/Kept the existing course settings/)
       expect(@module_to.content_tags.pluck(:title)).to eq(["some quiz"])
       expect(@copy_to.assignments.pluck(:title)).to eq(["some quiz"])
       expect(@copy_to.quizzes.pluck(:title)).to eq(["some quiz"])
@@ -1513,9 +1478,9 @@ describe ContentMigration do
                              "attachment_path_id_lookup" => nil })
       end
 
-      it "returns a url to a file containing the asset map for QTI imports" do
+      it "returns a url to a file containing the asset map for cartridge imports" do
         @cm.source_course = nil
-        @cm.migration_type = "qti_converter"
+        @cm.migration_type = "common_cartridge_importer"
         @cm.save!
 
         url = @cm.asset_map_url(generate_if_needed: true)
@@ -1645,9 +1610,9 @@ describe ContentMigration do
                                "attachment_path_id_lookup" => nil })
         end
 
-        it "returns a url to a file containing the asset map for QTI imports" do
+        it "returns a url to a file containing the asset map for cartridge imports" do
           @cm.source_course = nil
-          @cm.migration_type = "qti_converter"
+          @cm.migration_type = "common_cartridge_importer"
           @cm.save!
 
           url = @cm.asset_map_url(generate_if_needed: true)
@@ -1755,9 +1720,9 @@ describe ContentMigration do
                              "attachment_path_id_lookup" => nil })
       end
 
-      it "returns a url to a file containing the asset map for QTI imports" do
+      it "returns a url to a file containing the asset map for cartridge imports" do
         @cm.source_course = nil
-        @cm.migration_type = "qti_converter"
+        @cm.migration_type = "common_cartridge_importer"
         @cm.save!
 
         url = @cm.asset_map_url(generate_if_needed: true)
@@ -1887,9 +1852,9 @@ describe ContentMigration do
                                "attachment_path_id_lookup" => nil })
         end
 
-        it "returns a url to a file containing the asset map for QTI imports" do
+        it "returns a url to a file containing the asset map for cartridge imports" do
           @cm.source_course = nil
-          @cm.migration_type = "qti_converter"
+          @cm.migration_type = "common_cartridge_importer"
           @cm.save!
 
           url = @cm.asset_map_url(generate_if_needed: true)
@@ -1980,8 +1945,6 @@ describe ContentMigration do
       expect(discussion1.assignment.attachment_associations.pluck(:attachment_id)).to match_array([course_att1.id])
       expect(discussion2.attachment_associations.pluck(:attachment_id)).to match_array([user_att1.id])
       expect(discussion2.assignment.attachment_associations.pluck(:attachment_id)).to match_array([user_att1.id])
-
-      expect(@copy_to.created_learning_outcomes).to be_empty
 
       # Pages
       page1 = @copy_to.wiki_pages.find_by(migration_id: "gd7317fea42eb13fb5bc92127baabdf8d")

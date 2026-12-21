@@ -254,9 +254,7 @@ class ContextModule < ApplicationRecord
       tag_type: original_content_tag.tag_type,
       position: original_content_tag.position,
       indent: original_content_tag.indent,
-      learning_outcome_id: original_content_tag.learning_outcome_id,
       context_code: original_content_tag.context_code,
-      mastery_score: original_content_tag.mastery_score,
       workflow_state: "unpublished"
     )
   end

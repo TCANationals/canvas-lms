@@ -28,7 +28,6 @@ describe MasterCourses::MasterMigration do
   end
 
   before do
-    skip unless Qti.qti_enabled?
     local_storage!
   end
 
@@ -1338,131 +1337,6 @@ describe MasterCourses::MasterMigration do
       expect(mod_to.reload).to be_deleted
     end
 
-    describe "outcomes and groups" do
-      before :once do
-        @copy_to = course_factory
-        @template.add_child_course!(@copy_to)
-
-        root = @copy_from.root_outcome_group
-        @og = @copy_from.learning_outcome_groups.create!({ title: "outcome group" })
-        root.adopt_outcome_group(@og)
-        @outcome = @copy_from.created_learning_outcomes.create!({ title: "new outcome" })
-        @og.add_outcome(@outcome)
-        run_master_migration
-
-        @outcome_to = @copy_to.learning_outcomes.where(migration_id: mig_id(@outcome)).first
-        @og_to = @copy_to.learning_outcome_groups.where(migration_id: mig_id(@og)).first
-      end
-
-      it "doesn't undelete learning outcomes and outcome groups that were deleted downstream" do
-        @outcome_to.destroy
-        @og_to.destroy
-
-        Timecop.freeze(3.minutes.from_now) do
-          @og.touch
-          @outcome.touch
-        end
-        run_master_migration
-
-        expect(@outcome_to.reload).to be_deleted
-        expect(@og_to.reload).to be_deleted
-      end
-
-      it "doesn't resurrect links to deleted outcomes" do
-        @outcome_to.destroy
-
-        Timecop.freeze(3.minutes.from_now) do
-          @og.touch
-          @outcome.touch
-        end
-        run_master_migration
-
-        expect(@outcome_to.reload).to be_deleted
-        expect(@og_to.child_outcome_links.not_deleted.where(content_type: "LearningOutcome", content_id: @outcome_to)).not_to be_any
-      end
-
-      it "doesn't spuriously add the outcome to the root outcome group" do
-        Timecop.freeze(3.minutes.from_now) do
-          @outcome.touch
-        end
-        run_master_migration
-
-        expect(@copy_to.learning_outcome_links.where(content: @outcome_to).count).to eq 1
-      end
-    end
-
-    it "copies links to account outcomes on rubrics" do
-      @copy_to = course_factory
-      @template.add_child_course!(@copy_to)
-
-      run_master_migration
-
-      account = @copy_from.account
-      account.root_outcome_group
-      lo = account.created_learning_outcomes.create!({ title: "new outcome" })
-
-      root = @copy_from.root_outcome_group
-      log = @copy_from.learning_outcome_groups.create!(title: "some group")
-      root.adopt_outcome_group(log)
-      tag = log.add_outcome(lo)
-
-      # don't automatically link in selective content but should still get copied because the rubric is copied
-      ContentTag.where(id: tag).update_all(updated_at: 5.minutes.ago)
-
-      rub = Rubric.new(context: @copy_from)
-      rub.data = [
-        {
-          points: 3,
-          description: "Outcome row",
-          id: 1,
-          ratings: [{ points: 3, description: "Rockin'", criterion_id: 1, id: 2 }],
-          learning_outcome_id: lo.id
-        }
-      ]
-      rub.save!
-      rub.associate_with(@copy_from, @copy_from)
-      Rubric.where(id: rub.id).update_all(updated_at: 5.minutes.from_now)
-
-      run_master_migration
-
-      rub_to = @copy_to.rubrics.first
-      expect(rub_to.data.first["learning_outcome_id"]).to eq lo.id
-    end
-
-    it "copies links to account outcomes in imported groups on rubrics" do
-      @copy_to = course_factory
-      @template.add_child_course!(@copy_to)
-
-      account = @copy_from.account
-      a_group = account.root_outcome_group
-      lo = account.created_learning_outcomes.create!({ title: "new outcome" })
-      a_group.add_outcome(lo)
-
-      root = @copy_from.root_outcome_group
-      root.add_outcome_group(a_group) # add the group - not the outcome
-
-      run_master_migration
-
-      rub = Rubric.new(context: @copy_from)
-      rub.data = [
-        {
-          points: 3,
-          description: "Outcome row",
-          id: 1,
-          ratings: [{ points: 3, description: "Rockin'", criterion_id: 1, id: 2 }],
-          learning_outcome_id: lo.id
-        }
-      ]
-      rub.save!
-      rub.associate_with(@copy_from, @copy_from)
-      Rubric.where(id: rub.id).update_all(updated_at: 5.minutes.from_now)
-
-      run_master_migration
-
-      rub_to = @copy_to.rubrics.first
-      expect(rub_to.data.first["learning_outcome_id"]).to eq lo.id
-    end
-
     it "doesn't restore deleted associated files unless relocked" do
       @copy_to = course_factory
       @template.add_child_course!(@copy_to)
@@ -2732,8 +2606,7 @@ describe MasterCourses::MasterMigration do
       assignment_to = @copy_to.assignments.where(migration_id: mig_id(@assmt)).first
       expect(assignment_to).to be_present
 
-      @course = @copy_from
-      outcome_with_rubric
+      rubric_model(context: @copy_from)
       @ra = @rubric.associate_with(@assmt, @copy_from, purpose: "grading")
 
       run_master_migration # copy the rubric
@@ -2749,7 +2622,7 @@ describe MasterCourses::MasterMigration do
       expect(assignment_to.reload.rubric).to be_nil
 
       # create another rubric - it should leave alone
-      other_rubric = outcome_with_rubric(course: @copy_to)
+      other_rubric = rubric_model(context: @copy_to, title: "Local rubric")
       other_rubric.associate_with(assignment_to, @copy_to, purpose: "grading", use_for_grading: true)
 
       Assignment.where(id: @assmt).update_all(updated_at: 10.minutes.from_now)
@@ -2762,8 +2635,7 @@ describe MasterCourses::MasterMigration do
         @copy_to = course_factory
         @template.add_child_course!(@copy_to)
         @assmt = @copy_from.assignments.create!
-        @course = @copy_from
-        @first_rubric = outcome_with_rubric
+        @first_rubric = rubric_model(context: @copy_from)
         @ra = @first_rubric.associate_with(@assmt, @copy_from, purpose: "grading")
       end
       Timecop.freeze(8.minutes.ago) do
@@ -2774,7 +2646,7 @@ describe MasterCourses::MasterMigration do
       rubric_to = @copy_to.rubrics.where(migration_id: mig_id(@first_rubric)).first
       expect(assignment_to.reload.rubric).to eq rubric_to
 
-      @second_rubric = outcome_with_rubric
+      @second_rubric = rubric_model(context: @copy_from, title: "Replacement rubric")
       @ra.rubric = @second_rubric
       @ra.save! # change the rubric but don't make a new association
 
@@ -2935,98 +2807,6 @@ describe MasterCourses::MasterMigration do
       expect(mod1_to.reload.position).to eq 2
       expect(mod_new_to.position).to eq 3
       expect(mod2_to.reload.position).to eq 4
-    end
-
-    it "copies outcomes in selective copies" do
-      @copy_to = course_factory
-      @template.add_child_course!(@copy_to)
-
-      default = @copy_from.root_outcome_group
-      log = @copy_from.learning_outcome_groups.create!(context: @copy_from, title: "outcome groupd")
-      default.adopt_outcome_group(log)
-
-      run_master_migration # get the full sync out of the way
-
-      Timecop.freeze(1.minute.from_now) do
-        @lo = @copy_from.created_learning_outcomes.new(context: @copy_from, short_description: "whee", workflow_state: "active")
-        @lo.data = { rubric_criterion: { mastery_points: 2,
-                                         ratings: [{ description: "e", points: 50 },
-                                                   { description: "me", points: 2 },
-                                                   { description: "Does Not Meet Expectations", points: 0.5 }],
-                                         description: "First outcome",
-                                         points_possible: 5 } }
-        @lo.save!
-        log.reload.add_outcome(@lo)
-      end
-
-      run_master_migration
-      expect(@migration).to be_completed
-      lo_to = @copy_to.learning_outcomes.where(migration_id: mig_id(@lo)).first
-      expect(lo_to).to be_present
-    end
-
-    it "copies a question bank alignment even if the outcome and bank have already been synced" do
-      @copy_to = course_factory
-      @template.add_child_course!(@copy_to)
-
-      default = @copy_from.root_outcome_group
-      @lo = @copy_from.created_learning_outcomes.new(context: @copy_from, short_description: "whee", workflow_state: "active")
-      @lo.data = { rubric_criterion: { mastery_points: 2,
-                                       ratings: [{ description: "e", points: 50 },
-                                                 { description: "me", points: 2 },
-                                                 { description: "Does Not Meet Expectations", points: 0.5 }],
-                                       description: "First outcome",
-                                       points_possible: 5 } }
-      @lo.save!
-      default.add_outcome(@lo)
-
-      @bank = @copy_from.assessment_question_banks.create!(title: "bank")
-      @bank.assessment_questions.create!(question_data: { "question_name" => "test question", "question_type" => "essay_question" })
-
-      run_master_migration
-
-      @lo_to = @copy_to.learning_outcomes.where(migration_id: mig_id(@lo)).first
-      expect(@lo_to).to be_present
-      @bank_to = @copy_to.assessment_question_banks.where(migration_id: mig_id(@bank)).first
-      expect(@bank_to).to be_present
-
-      Timecop.freeze(1.minute.from_now) do
-        @lo.align(@bank, @copy_from)
-      end
-
-      run_master_migration
-
-      expect(@bank_to.learning_outcome_alignments.first.learning_outcome).to eq @lo_to
-    end
-
-    it "copies a question bank alignment even if the outcome and bank have already been synced and the outcome is nested in another group" do
-      @copy_to = course_factory
-      @template.add_child_course!(@copy_to)
-
-      @og = @copy_from.learning_outcome_groups.create!({ title: "outcome group" })
-      @copy_from.root_outcome_group.adopt_outcome_group(@og)
-
-      @lo = @copy_from.account.created_learning_outcomes.new(context: @copy_from.account, short_description: "whee", workflow_state: "active")
-      @lo.data = { rubric_criterion: { mastery_points: 2,
-                                       ratings: [{ description: "e", points: 50 },
-                                                 { description: "me", points: 2 },
-                                                 { description: "Does Not Meet Expectations", points: 0.5 }],
-                                       description: "First outcome",
-                                       points_possible: 5 } }
-      @lo.save!
-      @og.add_outcome(@lo)
-
-      run_master_migration
-
-      Timecop.freeze(2.minutes.from_now) do
-        @bank = @copy_from.assessment_question_banks.create!(title: "bank")
-        @bank.assessment_questions.create!(question_data: { "question_name" => "test question", "question_type" => "essay_question" })
-        @lo.align(@bank, @copy_from)
-      end
-
-      run_master_migration
-      @bank_to = @copy_to.assessment_question_banks.where(migration_id: mig_id(@bank)).first
-      expect(@bank_to.learning_outcome_alignments.first.learning_outcome).to eq @lo
     end
 
     it "preserves account question bank references" do
@@ -3200,46 +2980,6 @@ describe MasterCourses::MasterMigration do
       expect(@copy_to.content_migrations.last.migration_issues).not_to be_exists
       att2_to = @copy_to.attachments.where(migration_id: @template2.migration_id_for(att2)).first
       expect(att2_to).to be_present
-    end
-
-    it "links to existing outcomes even when some weird migration_id thing happens" do
-      @copy_to = course_factory
-      @template.add_child_course!(@copy_to)
-
-      lo = @copy_from.created_learning_outcomes.new(context: @copy_from, short_description: "whee", workflow_state: "active")
-      lo.data = { rubric_criterion: { mastery_points: 2,
-                                      ratings: [{ description: "e", points: 50 },
-                                                { description: "me", points: 2 },
-                                                { description: "Does Not Meet Expectations", points: 0.5 }],
-                                      description: "First outcome",
-                                      points_possible: 5 } }
-      lo.save!
-      from_root = @copy_from.root_outcome_group
-      from_root.add_outcome(lo)
-
-      LearningOutcome.where(id: lo).update_all(updated_at: 1.minute.ago)
-
-      run_master_migration
-
-      lo_to = @copy_to.created_learning_outcomes.where(migration_id: mig_id(lo)).first
-
-      rub = Rubric.new(context: @copy_from)
-      rub.data = [{
-        points: 3,
-        description: "Outcome row",
-        id: 2,
-        ratings: [{ points: 3, description: "meep", criterion_id: 2, id: 3 }],
-        ignore_for_scoring: true,
-        learning_outcome_id: lo.id
-      }]
-      rub.save!
-      rub.associate_with(@copy_from, @copy_from)
-
-      run_master_migration
-
-      rub_to = @copy_to.rubrics.where(migration_id: mig_id(rub)).first
-      expect(rub_to.data.first["learning_outcome_id"]).to eq lo_to.id
-      expect(rub_to.learning_outcome_alignments.first.learning_outcome_id).to eq lo_to.id
     end
 
     it "syncs workflow states more betterisher" do
@@ -3459,23 +3199,6 @@ describe MasterCourses::MasterMigration do
 
       @new_att_copy = @copy_to.attachments.where(migration_id: mig_id(@new_att)).first
       expect(@tag_copy.reload.content).to eq @new_att_copy
-    end
-
-    it "exports account-level linked outcomes in a selective migration" do
-      Timecop.freeze(1.minute.ago) do
-        @acc_outcome = @copy_from.account.created_learning_outcomes.create!(short_description: "womp")
-      end
-
-      @copy_to = course_factory
-      @sub = @template.add_child_course!(@copy_to)
-      run_master_migration # make a full sync
-
-      Timecop.freeze(30.seconds.from_now) do
-        @copy_from.root_outcome_group.add_outcome(@acc_outcome) # link to course - note that the original outcome hasn't been updated
-      end
-
-      run_master_migration
-      expect(@copy_to.linked_learning_outcomes.to_a).to eq [@acc_outcome]
     end
 
     it "doesn't clear assignment group rules on a selective sync" do

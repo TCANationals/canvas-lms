@@ -81,7 +81,6 @@ module Lti
         global_navigation
         homework_submission
         link_selection
-        migration_selection
         module_group_menu
         module_index_menu
         module_index_menu_modal
@@ -110,7 +109,6 @@ module Lti
         editor_button
         homework_submission
         link_selection
-        migration_selection
         module_index_menu_modal
         module_menu_modal
         resource_selection

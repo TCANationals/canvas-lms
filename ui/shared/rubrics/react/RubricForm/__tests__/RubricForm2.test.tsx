@@ -92,7 +92,6 @@ describe('RubricForm Tests', () => {
           rubricAssociation: {
             hidePoints: false,
             hideScoreTotal: false,
-            hideOutcomeResults: false,
             id: '1',
             useForGrading: true,
             associationType: 'Assignment',

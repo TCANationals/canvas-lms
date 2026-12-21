@@ -43,202 +43,6 @@ describe Account do
     end
   end
 
-  context "resolved_outcome_proficiency_method" do
-    before do
-      @root_account = Account.create!
-      @subaccount = @root_account.sub_accounts.create!
-    end
-
-    it "retrieves parent account's outcome proficiency" do
-      proficiency = outcome_proficiency_model(@root_account)
-      expect(@subaccount.resolved_outcome_proficiency).to eq proficiency
-    end
-
-    it "ignores soft deleted calculation methods" do
-      proficiency = outcome_proficiency_model(@root_account)
-      subproficiency = outcome_proficiency_model(@subaccount)
-      subproficiency.update! workflow_state: :deleted
-      expect(@subaccount.outcome_proficiency).to eq subproficiency
-      expect(@subaccount.resolved_outcome_proficiency).to eq proficiency
-    end
-
-    context "cache" do
-      it "uses the cache" do
-        enable_cache do
-          proficiency = outcome_proficiency_model(@root_account)
-
-          # prime the cache
-          @root_account.resolved_outcome_proficiency
-
-          # update without callbacks
-          OutcomeProficiency.where(id: proficiency.id).update_all workflow_state: "deleted"
-
-          # verify cached version wins with new AR object
-          cached = Account.find(@root_account.id).resolved_outcome_proficiency
-          expect(cached.workflow_state).not_to eq "deleted"
-        end
-      end
-
-      it "updates when account chain is changed" do
-        enable_cache do
-          other_subaccount = @root_account.sub_accounts.create!
-          other_proficiency = outcome_proficiency_model(other_subaccount)
-
-          expect(@subaccount.resolved_outcome_proficiency).to eq @root_account.resolved_outcome_proficiency
-          @subaccount.update! parent_account: other_subaccount
-          expect(@subaccount.resolved_outcome_proficiency).to eq other_proficiency
-        end
-      end
-
-      it "updates when outcome_proficiency_id cache changed" do
-        enable_cache do
-          subsubaccount = @subaccount.sub_accounts.create!
-
-          old_proficiency = outcome_proficiency_model(@root_account)
-          expect(subsubaccount.reload.resolved_outcome_proficiency).to eq old_proficiency
-
-          new_proficiency = outcome_proficiency_model(@subaccount)
-          expect(subsubaccount.reload.resolved_outcome_proficiency).to eq new_proficiency
-
-          new_proficiency.destroy!
-          expect(subsubaccount.reload.resolved_outcome_proficiency).to eq old_proficiency
-        end
-      end
-
-      it "does not conflict with other caches" do
-        enable_cache do
-          Timecop.freeze do
-            outcome_proficiency_model(@root_account)
-            outcome_calculation_method_model(@root_account)
-
-            # cache proficiency
-            @root_account.resolved_outcome_proficiency
-
-            calc_method = @root_account.resolved_outcome_calculation_method
-            expect(calc_method.class).to eq OutcomeCalculationMethod
-          end
-        end
-      end
-    end
-
-    context "with the account_level_mastery_scales FF enabled" do
-      before do
-        @root_account.enable_feature!(:account_level_mastery_scales)
-      end
-
-      it "returns a OutcomeProficiency default at the root level if no proficiency exists" do
-        expect(@root_account.outcome_proficiency).to be_nil
-        expect(@subaccount.outcome_proficiency).to be_nil
-        expect(@subaccount.resolved_outcome_proficiency).to eq OutcomeProficiency.find_or_create_default!(@root_account)
-        expect(@root_account.resolved_outcome_proficiency).to eq OutcomeProficiency.find_or_create_default!(@root_account)
-      end
-    end
-
-    context "with the account_level_mastery_scales FF disabled" do
-      it "can be nil" do
-        @root_account.disable_feature!(:account_level_mastery_scales)
-        expect(@root_account.resolved_outcome_proficiency).to be_nil
-        expect(@subaccount.resolved_outcome_proficiency).to be_nil
-      end
-    end
-  end
-
-  context "resolved_outcome_calculation_method" do
-    before do
-      @root_account = Account.create!
-      @subaccount = @root_account.sub_accounts.create!
-    end
-
-    it "retrieves parent account's outcome calculation method" do
-      method = OutcomeCalculationMethod.create! context: @root_account, calculation_method: :highest
-      expect(@root_account.outcome_calculation_method).to eq method
-      expect(@subaccount.outcome_calculation_method).to be_nil
-      expect(@root_account.resolved_outcome_calculation_method).to eq method
-      expect(@subaccount.resolved_outcome_calculation_method).to eq method
-    end
-
-    it "can override parent account's outcome calculation method" do
-      method = OutcomeCalculationMethod.create! context: @root_account, calculation_method: :highest
-      submethod = OutcomeCalculationMethod.create! context: @subaccount, calculation_method: :latest
-      expect(@root_account.outcome_calculation_method).to eq method
-      expect(@subaccount.outcome_calculation_method).to eq submethod
-      expect(@root_account.resolved_outcome_calculation_method).to eq method
-      expect(@subaccount.resolved_outcome_calculation_method).to eq submethod
-    end
-
-    it "ignores soft deleted calculation methods" do
-      method = OutcomeCalculationMethod.create! context: @root_account, calculation_method: :highest
-      submethod = OutcomeCalculationMethod.create! context: @subaccount, calculation_method: :latest, workflow_state: :deleted
-      expect(@subaccount.outcome_calculation_method).to eq submethod
-      expect(@subaccount.resolved_outcome_calculation_method).to eq method
-    end
-
-    context "cache" do
-      it "uses the cache" do
-        enable_cache do
-          method = outcome_calculation_method_model(@root_account)
-
-          # prime the cache
-          @root_account.resolved_outcome_calculation_method
-
-          # update without callbacks
-          OutcomeCalculationMethod.where(id: method.id).update_all workflow_state: "deleted"
-
-          # verify cached version wins with new AR object
-          cached = Account.find(@root_account.id).resolved_outcome_calculation_method
-          expect(cached.workflow_state).not_to eq "deleted"
-        end
-      end
-
-      it "updates when account chain is changed" do
-        enable_cache do
-          other_subaccount = @root_account.sub_accounts.create!
-          other_method = outcome_calculation_method_model(other_subaccount)
-
-          expect(@subaccount.resolved_outcome_calculation_method).to eq @root_account.resolved_outcome_calculation_method
-          @subaccount.update! parent_account: other_subaccount
-          expect(@subaccount.resolved_outcome_calculation_method).to eq other_method
-        end
-      end
-
-      it "updates when outcome_calculation_method_id cache changed" do
-        enable_cache do
-          subsubaccount = @subaccount.sub_accounts.create!
-
-          old_method = outcome_calculation_method_model(@root_account)
-          expect(subsubaccount.reload.resolved_outcome_calculation_method).to eq old_method
-
-          new_method = outcome_calculation_method_model(@subaccount)
-          expect(subsubaccount.reload.resolved_outcome_calculation_method).to eq new_method
-
-          new_method.destroy!
-          expect(subsubaccount.reload.resolved_outcome_calculation_method).to eq old_method
-        end
-      end
-    end
-
-    context "with the account_level_mastery_scales FF enabled" do
-      before do
-        @root_account.enable_feature!(:account_level_mastery_scales)
-      end
-
-      it "returns a OutcomeCalculationMethod default if no method exists" do
-        expect(@root_account.outcome_calculation_method).to be_nil
-        expect(@subaccount.outcome_calculation_method).to be_nil
-        expect(@root_account.resolved_outcome_calculation_method).to eq OutcomeCalculationMethod.find_or_create_default!(@root_account)
-        expect(@subaccount.resolved_outcome_calculation_method).to eq OutcomeCalculationMethod.find_or_create_default!(@root_account)
-      end
-    end
-
-    context "with the account_level_mastery_scales FF disabled" do
-      it "can be nil" do
-        @root_account.disable_feature!(:account_level_mastery_scales)
-        expect(@root_account.resolved_outcome_calculation_method).to be_nil
-        expect(@subaccount.resolved_outcome_calculation_method).to be_nil
-      end
-    end
-  end
-
   it "provides a list of courses" do
     expect { Account.new.courses }.not_to raise_error
   end
@@ -559,7 +363,7 @@ describe Account do
       hash[k][:user] = user
     end
 
-    limited_access = %i[read read_as_admin manage update delete read_outcomes read_terms read_files launch_external_tool]
+    limited_access = %i[read read_as_admin manage update delete read_terms read_files launch_external_tool]
     conditional_access = RoleOverride.permissions.select { |_, v| v[:account_allows] }.map(&:first)
     conditional_access += [:view_bounced_emails, :view_account_calendar_details] # since this depends on :view_notifications
     disabled_by_default = RoleOverride.permissions.select { |_, v| v[:true_for].empty? }.map(&:first)
@@ -574,7 +378,6 @@ describe Account do
       account = v[:account]
 
       common_siteadmin_privileges = []
-      common_siteadmin_privileges += [:read_global_outcomes] if k == :site_admin
 
       admin_privileges = full_access + common_siteadmin_privileges
 
@@ -586,8 +389,8 @@ describe Account do
 
     # root admin has access to everything except site admin
     account = hash[:site_admin][:account]
-    expect(account.check_policy(hash[:root][:admin])).to match_array [:read_global_outcomes]
-    expect(account.check_policy(hash[:root][:user])).to match_array [:read_global_outcomes]
+    expect(account.check_policy(hash[:root][:admin])).to match_array []
+    expect(account.check_policy(hash[:root][:user])).to match_array []
     hash.each do |k, v|
       next if k == :site_admin
 
@@ -601,8 +404,8 @@ describe Account do
       next unless k == :site_admin || k == :root
 
       account = v[:account]
-      expect(account.check_policy(hash[:sub][:admin])).to match_array((k == :site_admin) ? [:read_global_outcomes] : %i[read_outcomes read_terms launch_external_tool])
-      expect(account.check_policy(hash[:sub][:user])).to match_array((k == :site_admin) ? [:read_global_outcomes] : %i[read_outcomes read_terms launch_external_tool])
+      expect(account.check_policy(hash[:sub][:admin])).to match_array((k == :site_admin) ? [] : %i[read_terms launch_external_tool])
+      expect(account.check_policy(hash[:sub][:user])).to match_array((k == :site_admin) ? [] : %i[read_terms launch_external_tool])
     end
     hash.each do |k, v|
       next if k == :site_admin || k == :root
@@ -629,16 +432,14 @@ describe Account do
     hash.each do |k, v|
       account = v[:account]
       admin_privileges = full_access.clone
-      admin_privileges += [:read_global_outcomes] if k == :site_admin
-      user_array = some_access + [:reset_any_mfa, :site_admin_self_token_create] +
-                   ((k == :site_admin) ? [:read_global_outcomes] : [])
+      user_array = some_access + [:reset_any_mfa, :site_admin_self_token_create]
       expect(account.check_policy(hash[:site_admin][:admin]) - conditional_access).to match_array admin_privileges
       expect(account.check_policy(hash[:site_admin][:user])).to match_array user_array
     end
 
     account = hash[:site_admin][:account]
-    expect(account.check_policy(hash[:root][:admin])).to match_array [:read_global_outcomes]
-    expect(account.check_policy(hash[:root][:user])).to match_array [:read_global_outcomes]
+    expect(account.check_policy(hash[:root][:admin])).to match_array []
+    expect(account.check_policy(hash[:root][:user])).to match_array []
     hash.each do |k, v|
       next if k == :site_admin
 
@@ -652,8 +453,8 @@ describe Account do
       next unless k == :site_admin || k == :root
 
       account = v[:account]
-      expect(account.check_policy(hash[:sub][:admin])).to match_array((k == :site_admin) ? [:read_global_outcomes] : %i[read_outcomes read_terms launch_external_tool])
-      expect(account.check_policy(hash[:sub][:user])).to match_array((k == :site_admin) ? [:read_global_outcomes] : %i[read_outcomes read_terms launch_external_tool])
+      expect(account.check_policy(hash[:sub][:admin])).to match_array((k == :site_admin) ? [] : %i[read_terms launch_external_tool])
+      expect(account.check_policy(hash[:sub][:user])).to match_array((k == :site_admin) ? [] : %i[read_terms launch_external_tool])
     end
     hash.each do |k, v|
       next if k == :site_admin || k == :root
@@ -1176,20 +977,6 @@ describe Account do
       end
     end
 
-    describe "'ePortfolio Moderation' tab" do
-      let(:tab_ids) { @account.tabs_available(@admin).pluck(:id) }
-
-      it "is shown if the user has the moderate_user_content permission" do
-        account_admin_user_with_role_changes(account: @account, role_changes: { moderate_user_content: true })
-        expect(tab_ids).to include(Account::TAB_EPORTFOLIO_MODERATION)
-      end
-
-      it "is not shown if the user lacks the moderate_user_content permission" do
-        account_admin_user_with_role_changes(account: @account, role_changes: { moderate_user_content: false })
-        expect(tab_ids).not_to include(Account::TAB_EPORTFOLIO_MODERATION)
-      end
-    end
-
     describe "rubrics permissions" do
       let(:tab_ids) { @account.tabs_available(@admin).pluck(:id) }
 
@@ -1242,14 +1029,6 @@ describe Account do
   context "permissions" do
     before(:once) { Account.default }
 
-    it "grants :read_global_outcomes to any user iff site_admin" do
-      @site_admin = Account.site_admin
-      expect(@site_admin.grants_right?(User.new, :read_global_outcomes)).to be_truthy
-
-      @subaccount = @site_admin.sub_accounts.create!
-      expect(@subaccount.grants_right?(User.new, :read_global_outcomes)).to be_falsey
-    end
-
     shared_examples_for "a permission granted to account admins and enrollees" do |perm|
       it "does not grant #{perm} to user's outside the account" do
         expect(Account.default.grants_right?(User.new, perm)).to be_falsey
@@ -1285,10 +1064,6 @@ describe Account do
         sa_user = account_admin_user account: Account.site_admin
         expect(Account.default.grants_right?(sa_user, perm)).to be_truthy
       end
-    end
-
-    describe "read_outcomes permission" do
-      it_behaves_like "a permission granted to account admins and enrollees", :read_outcomes
     end
 
     describe "launch_external_tool permission" do
@@ -2085,7 +1860,6 @@ describe Account do
     expect(Account.default.settings[:blah]).to be true
   end
 
-  it_behaves_like "a learning outcome context"
 
   describe "#default_dashboard_view" do
     before(:once) do

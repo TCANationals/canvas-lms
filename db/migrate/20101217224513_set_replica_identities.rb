@@ -93,7 +93,6 @@ class SetReplicaIdentities < ActiveRecord::Migration[7.0]
     set_replica_identity :microsoft_sync_user_mappings
     set_replica_identity :oauth_client_configs
     set_replica_identity :originality_reports
-    set_replica_identity :outcome_rollups
     set_replica_identity :pseudonyms
     set_replica_identity :role_overrides
     set_replica_identity :roles

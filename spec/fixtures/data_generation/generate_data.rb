@@ -30,7 +30,7 @@
 require_relative "../../factories/course_factory"
 require_relative "../../factories/user_factory"
 require_relative "../../factories/quiz_factory"
-require_relative "../../factories/outcome_factory"
+require_relative "../../factories/rubric_factory"
 
 require "optparse"
 
@@ -187,17 +187,6 @@ end
 
 def create_module(course, workflow_state = "active")
   course.context_modules.create!(name: "Module #{SecureRandom.alphanumeric(10)}", workflow_state:)
-end
-
-def create_outcome(course, outcome_description, outcome__short_description = "Another Outcome")
-  outcome = course.created_learning_outcomes.create!(
-    description: outcome_description,
-    short_description: outcome__short_description
-  )
-  course.root_outcome_group.add_outcome(outcome)
-  course.root_outcome_group.save!
-  course.reload
-  outcome
 end
 
 def print_student_info
@@ -390,11 +379,11 @@ def generate_sections(number_of_sections = 2)
   puts "Course ID is #{@course.id}"
 end
 
-def generate_course_with_outcome_rubric
-  puts "Generate course with assignment associated with outcome rubric"
+def generate_course_with_rubric
+  puts "Generate course with a graded rubric assignment"
   course_with_teacher_enrolled
   course_with_students_enrolled
-  rubric = outcome_with_rubric(course: @course)
+  rubric = rubric_model(context: @course)
   assignment = create_assignment(@course, "Rubric Assignment")
   rubric.associate_with(assignment, @course, purpose: "grading", use_for_grading: true)
 
@@ -754,8 +743,8 @@ def create_all_the_available_data
   generate_sections
   @course_name = save_course_name + " (course with dated assignments)"
   generate_course_with_dated_assignments
-  @course_name = save_course_name + " (course with outcome and rubric)"
-  generate_course_with_outcome_rubric
+  @course_name = save_course_name + " (course with rubric)"
+  generate_course_with_rubric
   @course_name = save_course_name + " (course with assignment groups)"
   generate_course_assignment_groups
   @course_name = save_course_name + " (course pace course)"
@@ -781,7 +770,7 @@ option_parser = OptionParser.new do |opts|
   opts.on("-m", "--mastery_path", "Mastery Path Course")
   opts.on("-n", "--num_students=NUMSTUDENTS", Integer, "Number of students in course")
   opts.on("-p", "--blueprint", "Blueprint Course and Association")
-  opts.on("-r", "--rubric", "Course with Outcome Rubric Assignment")
+  opts.on("-r", "--rubric", "Course with Rubric Assignment")
   opts.on("-s", "--submissions", "Course and Assignments and Submissions")
   opts.on("-t", "--sections", "Course with Students in Sections")
   opts.on("-o", "--mega_course=MEGACOURSE", Integer, "Mega Course with Learning Objects and Overrides (default: 200)")
@@ -846,7 +835,7 @@ options.each_key do |key|
   when :blueprint
     generate_bp_course_and_associations
   when :rubric
-    generate_course_with_outcome_rubric
+    generate_course_with_rubric
   when :submissions
     generate_course_and_submissions
   when :sections

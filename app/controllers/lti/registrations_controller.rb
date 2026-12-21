@@ -673,7 +673,6 @@
 #             "global_navigation",
 #             "homework_submission",
 #             "link_selection",
-#             "migration_selection",
 #             "module_group_menu",
 #             "module_index_menu",
 #             "module_index_menu_modal",

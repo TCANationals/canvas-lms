@@ -24,21 +24,6 @@ module AccountReports
     initializer "account_reports.canvas_plugin" do
       Rails.configuration.to_prepare do
         AccountReports.configure_account_report "Default", {
-          "eportfolio_report_csv" => {
-            title: proc { I18n.t("Eportfolio Report") },
-            description_partial: true,
-            parameters_partial: true,
-            parameters: {
-              no_enrollments: {
-                required: false,
-                description: "Only include ePortfolios from users with no enrollments"
-              },
-              include_deleted: {
-                required: false,
-                description: "Include deleted objects"
-              }
-            }
-          },
           "grade_export_csv" => {
             title: proc { I18n.t(:grade_export_title, "Grade Export") },
             description_partial: true,

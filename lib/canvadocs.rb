@@ -226,6 +226,9 @@ module Canvadocs
     assignment = submission.assignment
     enrollments = assignment.course.enrollments.index_by(&:user_id)
     session_params = current_user_session_params(submission, current_user, enrollments)
+    # Derive this from the viewer at launch, including old signed previews and
+    # launches that identify a submission through its attachment.
+    session_params[:anonymous_instructor_annotations] = !assignment.user_can_read_grades?(current_user)
 
     # Graders may not have access to other graders' annotations if the
     # assignment is set that way.
@@ -344,8 +347,7 @@ module Canvadocs
     end
 
     def anonymize_user_for_moderated_assignment?(user, current_user, submission)
-      # You never see your own annotations anonymized, and students never see anonymized annotations from anyone.
-      return false if current_user == user || current_user == submission.user
+      return false if current_user == user
 
       if user == submission.user
         submission.assignment.anonymize_students?

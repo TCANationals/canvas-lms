@@ -75,7 +75,7 @@ module CC::Importer::Canvas
       set_progress(71)
       @course[:lti_resource_links] = convert_lti_resource_links
       set_progress(72)
-      convert_quizzes if Qti.qti_enabled?
+      convert_quizzes
       set_progress(80)
 
       read_external_content

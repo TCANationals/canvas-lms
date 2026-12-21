@@ -20,23 +20,27 @@ import React from 'react'
 import DateHelper from '@canvas/datetime/dateHelper'
 import PropTypes from 'prop-types'
 
+import {useScope as createI18nScope} from '@canvas/i18n'
 import {Avatar} from '@instructure/ui-avatar'
 import {Flex} from '@instructure/ui-flex'
 import {Text} from '@instructure/ui-text'
 
+const I18n = createI18nScope('grade_summary')
+
 // @ts-expect-error
 const SubmissionComment = ({comment}) => {
+  const authorName = comment?.author?.shortName || I18n.t('Anonymous')
   return (
     <Flex as="div" direction="column">
       <Flex.Item padding="medium 0 0 0">
         <Flex>
           <Flex.Item>
-            <Avatar name={comment?.author?.shortName} margin="0 small 0 0" />
+            <Avatar name={authorName} margin="0 small 0 0" />
           </Flex.Item>
           <Flex.Item>
             <Flex direction="column">
               <Flex.Item shouldGrow={true} shouldShrink={true}>
-                <Text size="small">{comment?.author?.shortName}</Text>
+                <Text size="small">{authorName}</Text>
               </Flex.Item>
               <Flex.Item shouldGrow={true} shouldShrink={true}>
                 <Text size="small">{DateHelper.formatDatetimeForDisplay(comment?.createdAt)}</Text>

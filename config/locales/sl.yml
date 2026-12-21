@@ -1183,10 +1183,6 @@ sl:
         bryan_engagement: 
           enrollment_term_ids: 
             field: "ID-ji semestra vpisa"
-    eportfolio_moderation: 
-      eportfolio_moderation_crumb: "Sprememba ePortfelja"
-      page_title: "Sprememba ePortfelja"
-      title: "Sprememba ePortfelja"
     excelsior_activity_report_csv_parameters: 
       account_reports: 
         excelsior: 
@@ -1562,7 +1558,6 @@ sl:
         enable_alerts: "Opozorila (beta)"
         enable_content_a11y_checker: "Orodje za preverjanje dostopnosti vsebine"
         enable_course_catalog: "Prikaži seznam predmetov z omogočenim iskanjem v tem glavnem računu z omogočeno oznako »Vključi ta predmet v javni seznam predmetov«."
-        enable_eportfolios: ePortfelji
         enable_fullstory: "Dovoli sledenje s FullStory"
         enable_google_analytics: "Dovoli sledenje v storitvi Google Analytics"
         enable_inbox_auto_response: "Omogoči samodejni odgovor v mapi »Prejeto«"
@@ -2323,7 +2318,6 @@ sl:
   add_recipient_ff135ed7: "Dodaj prejemnika"
   add_recipient_s_by_42f57d3a: "Dodaj prejemnika(-e) s/z"
   add_remove_in_courses_d65aaee3: "dodaj / odstrani v predmetih"
-  add_remove_or_rearrange_sections_for_this_portfoli_4628320a: "Dodaj, odstrani ali preuredi sekcije za ta portfelj"
   add_requirement_357585bc: "Dodaj zahtevo"
   add_review_2fb1590c: "Dodaj pregled"
   add_role_3dc4d273: "Dodaj vlogo"
@@ -2489,8 +2483,6 @@ sl:
   administration_nickname_f45ea9a3: "Skrbniški vzdevek:"
   administrative_links_816228e2: "Skrbniške povezave"
   administrator_f325c186: Skrbnika
-  administrators_and_author_only_flagged_as_possible_42345cba: "Samo skrbniki in avtor (označeno kot verjetno neželeno)"
-  administrators_and_author_only_marked_as_spam_184becce: "Samo skrbniki in avtor (označeno kot neželeno)"
   admins_3e1dce15: Skrbniki
   admins_add_remove_26811ce5: "Skrbniki – dodaj/odstrani"
   advanced_36b35b8: Napredno
@@ -3450,7 +3442,6 @@ sl:
       ADovoljuje uporabniku, da si v meniju okna za prikaz predmeta ogleda povezavo »Razprave«.
       Dovoljuje uporabniku, da si ogleda razprave pri predmetu.
   allows_user_to_view_the_discussions_link_in_course_80ab2fca: "Dovoljuje uporabniku, da si v meniju okna za prikaz predmeta ogleda povezavo »Razprave«."
-  allows_user_to_view_the_eportfolio_moderation_page_5a6be051: "Dovoljuje uporabniku, da si ogleda stran za moderiranje ePortfelja in upravlja neželeno vsebino v njem."
   allows_user_to_view_the_faculty_journal_link_in_gl_e3fd6889: "Dovoljuje uporabniku, da si v glavnem meniju ogleda povezavo Dnevnik učiteljev."
   allows_user_to_view_the_group_home_pages_of_all_st_9d747525: |-
       Dovoljuje uporabniku, da si pri vseh skupinah študentov ogleda glavne strani skupine.
@@ -7363,7 +7354,6 @@ sl:
   collapse_threads_ef7ca000: "Strni pogovor"
   collapse_tutorial_tray_66ee7dc1: "Strni trak vadnice"
   collapsed_510aa02a: Strnjeno
-  collecting_eportfolio_resources_this_may_take_a_wh_7a3466bf: "Zbiranje virov ePortfelja. Če imate v svojem ePortfelju veliko datotek, to lahko traja nekaj časa."
   collection_of_responsive_improvements_throughout_c_dedfe6dc: "Zbirka izboljšav odzivnosti v celotnem sistemu Canvas"
   colombia_57_c6c75620: "Kolumbija (+57)"
   color_a363e1b0: Barva
@@ -7811,7 +7801,6 @@ sl:
   configure_tool_app_3b1bb50b: "Ali želite konfigurirati aplikacijo %{tool}?"
   configure_toolname_app_651371be: "Konfiguriraj aplikacijo %{toolName}"
   confirm_6556b3a6: Potrdi
-  confirm_as_spam_2f8b7105: "Potrdi kot neželeno"
   confirm_changes_fe60b7ff: "Potrdi spremembe"
   confirm_communication_channel_81c48d08: "Potrdi komunikacijski kanal"
   confirm_contact_method_29d6fe4b: "Potrdi način stika"
@@ -10145,7 +10134,6 @@ sl:
   create_allocation_rules_for_peer_reviews_821e718c: "Ustvari pravila dodeljevanja za ocenjevanje kolegov"
   create_an_account_b6439234: "ustvari račun."
   create_an_ba36d171: Ustvari
-  create_an_eportfolio_1841e34a: "Ustvari ePortfelj"
   create_and_administer_online_quizzes_and_surveys_b_7d2fa85f: "Ustvarite spletne kvize in ankete za oceno in brez nje ter izvajajte skrbništvo zanje."
   create_and_edit_line_items_cacad0fa: "Ustvarjanje in urejanje vrstičnih postavke"
   create_and_edit_scores_4177662c: "Ustvarjanje in urejanje rezultatov"
@@ -10271,7 +10259,6 @@ sl:
   creating_a_group_is_not_yet_handled_by_the_new_ass_3360471d: "V novem toku nalog ustvarjanje skupin še ni obravnavano. Se želite vrniti na starejšo različico strani za naloge?"
   creating_a_submission_export_will_allow_you_to_dow_b4b1a658: "Če ustvarite izvoz oddaj, boste lahko prenesli datoteko .zip vseh nalog, ki ste jih oddali v trenutnih in preteklih predmetih. Ta datoteka je lahko velika, zato bo morda nekaj časa trajalo. Stran lahko zapustite in se nato vrnete."
   creating_conference_95b59116: "Ustvarjanje konference"
-  creating_eportfolio_1df183f3: "Ustvarjanje ePortfelja"
   creating_folder_fcac662b: "Ustvarjanje mape"
   creating_key_8a026e61: "Ustvarjanje ključa"
   creating_new_course_62cd27bb: "Ustvari nov predmet ..."
@@ -10325,7 +10312,6 @@ sl:
     copy_course: "Kopiraj predmet"
     developer_keys: "Razvijalski ključi"
     discussions: Razprave
-    eportfolio_welcome: "Dobrodošli v svoj ePortfelj."
     error_reports: "Poročila o napakah"
     files: Datoteke
     grades: Ocene
@@ -11000,7 +10986,6 @@ sl:
       Datoteko iz oddaje običajno izbrišemo le, če študent objavi neprimerno ali zasebno gradivo.
       
       To dejanje je nepovratno. Ali ste prepričani, da želite izbrisati %{file}?
-  deleting_a_user_will_destroy_all_of_their_eportfol_7f9ff34a: "Če uporabnika izbrišete, uničite vse njegove ePortfelje. Namesto tega lahko ePortfelje posamezno označite kot »neželene« ali »varne«, da spremenite njihovo vidnost."
   deleting_allocations_4a3b4f82: "Brisanje dodelitev"
   deleting_app_9b50f706: "Brisanje aplikacije"
   deleting_assignment_22d5851d: "odstranjujem nalogo"
@@ -12801,269 +12786,6 @@ sl:
   environment_68aed6d3: Okolje
   environment_confirmation_2f5e2438: "Potrditev okolja"
   environment_confirmation_for_featureoption_839839c6: "Potrditev okolja za %{featureOption}"
-  eportfolio: 
-    buttons: 
-      done_editing: "Urejanje je dokončano."
-      manage_sections: "Urejaj sekcije"
-    confirm_delete_message: "Ali ste prepričani, da želite izbrisati to sporočilo?"
-    confirm_delete_page: "Ali želite izbrisati to stran in vso njeno vsebino?"
-    confirm_delete_section: "Ali želite izbrisati to sekcijo in vse njene strani?"
-    default_description: "To je oddaja moje naloge %{assignment} za predmet %{course}."
-    eportfolio_settings: "Nastavitve ePortfelja"
-    errors: 
-      compiling: "Pri sestavljanju vašega ePortfelja je prišlo do napake.  Malo počakajte in poskusite znova."
-      missing_file: "Izberite datoteko."
-      name_required: "Zahtevano je ime."
-      name_too_long: "Ime je predolgo."
-      section_name_invalid: "Ime sekcije ni veljavno."
-      section_name_too_long: "Ime sekcije je predolgo."
-      upload_failed: "Nalaganje ni uspelo."
-    first_category: "Glavna stran"
-    first_entry: 
-      content: "Nič še ni vneseno."
-      title: Dobrodošli
-    titles: 
-      add_submission: "Dodaj stran za oddajo"
-      download_eportfolio: "Prenesi ePortfelj"
-      section_list: "Povlecite za razvrščanje, kliknite za urejanje"
-  eportfolio_3c009f9c: EPortfelj
-  eportfolio_categories: 
-    default_name: "Nova stran"
-    errors: 
-      missing_page: "Te strani ni mogoče najti."
-  eportfolio_category: 
-    default_section: "Ime sekcije"
-  eportfolio_deprecation_notice_be0d441e: "Obvestilo o opustitvi ePortfelja"
-  eportfolio_entries: 
-    errors: 
-      not_found: "Ni mogoče najti."
-    notices: 
-      missing_page: "Te strani ni mogoče najti."
-  eportfolio_entry: 
-    atom_author: "Vnos v ePortfelj"
-    click_through: "Kliknite za ogled vsebine strani."
-    default_content: "Vsebina še ni dodana."
-    default_name: "Ime strani"
-  eportfolio_id_c69233c1: eportfolio_id
-  eportfolio_moderation_73848a00: "Sprememba ePortfelja"
-  eportfolio_moderation_feb0ffd3: "Sprememba ePortfelja"
-  eportfolio_moderation_legacy_8aba311: "Sprememba ePortfelja (starejša različica)"
-  eportfolio_name_fd4b9e13: eportfolio_name
-  eportfolio_report_140b417f: "Poročilo za ePortfelj"
-  eportfolio_settings_75ba1f9a: "Nastavitve ePortfelja"
-  eportfolios: 
-    _page_section: 
-      section_types: 
-        attachment: "Nalaganje slike/datoteke"
-        html: "HTML/vdelana vsebina"
-        rich_text: "Vsebina besedila"
-        submission: "Oddaja pri predmetu"
-    crumb: ePortfelji
-    edit_link_text: "%{edit_icon} Uredi to stran"
-    eportfolio: 
-      entry_count: 
-        one: "*1* stran"
-        other: "*%{count}* strani"
-      updated_at: "Nazadnje posodobljeno %{updated_at}"
-    help_link_text: "%{help_icon} Kako ...?"
-    manage_pages_link_text: "Organiziraj/urejaj strani"
-    manage_sections_link_text: "Organiziraj sekcije"
-    notices: 
-      created: "EPortfelj je uspešno ustvarjen."
-      deleted: "EPortfelj je uspešno izbrisan."
-      updated: "EPortfelj je uspešno posodobljen."
-      zipping: "Še vedno poteka stiskanje datoteke ..."
-    page_list: 
-      buttons: 
-        done_editing: "Urejanje je dokončano."
-      headers: 
-        page_list: "Strani za to sekcijo"
-      links: 
-        add_page: "Dodaj drugo stran"
-      titles: 
-        manage_pages: "Dodaj, odstrani ali preuredi strani za to sekcijo"
-    page_section: 
-      links: 
-        download_attachment: "Za prenos kliknite tukaj *%{attachment}*"
-      rich_text: 
-        default_content: "Nič še ni vneseno."
-      section_types: 
-        attachment: "Nalaganje slike/datoteke"
-        html: "HTML/vdelana vsebina"
-        rich_text: "Vsebina besedila"
-        submission: "Oddaja pri predmetu"
-      titles: 
-        delete_section: "Izbriši to sekcijo"
-        move_section: "Povlecite, da preuredite sekcije."
-    page_section_static: 
-      headers: 
-        submission: "Oddaja študenta za nalogo %{assignment}, ustvarjeno %{created_date}."
-      links: 
-        download_attachment: "Za prenos kliknite tukaj *%{attachment}*"
-        submission_url: "Ogled naslova URL, oddanega za to nalogo"
-      not_rendered: "Tu je bila oddaja, a je ni mogoče najti ali pa vrsta oddaje za izvoz ni podprta."
-      rich_text: 
-        default_content: "Nič še ni vneseno."
-    show: 
-      add_submission: "Če želite ustvariti novo stran za to oddajo, izberite sekcijo in vnesite ime za novo stran."
-      attachment_count: 
-        one: "1 priloga"
-        other: "%{count} Priloge"
-      buttons: 
-        add_comment: "Dodaj komentar"
-        add_page: "Dodaj stran"
-        delete: "Izbriši ePortfelj"
-        keep_editing: "Še najprej urejajte"
-        preview: Predogled
-        save_page: "Shrani stran"
-        select_submission: "Izberi oddajo"
-        update_eportfolio: "Posodobi ePortfelj"
-        upload_file: "Izberi/naloži datoteko"
-      current_pages: "Trenutne strani"
-      delete_confirm: 
-        one: "Trenutno imate 1 stran v tem ePortfelju. Ali ste prepričani, da želite izbrisati celoten ePortelj?"
-        other: "Trenutno imate %{count} strani v tem ePortfelju. Ali ste prepričani, da želite izbrisati celoten ePortelj?"
-      headers: 
-        add_content: "Dodaj vsebino"
-        export_progress: "Zbiranje virov ePortfelja; če imate v svojem ePortfelju veliko datotek, to lahko nekaj časa traja."
-        private_eportfolio: "Vaš ePortfelj je zaseben."
-        public_eportfolio: "Vaš ePortfelj je javen."
-        recent_submissions: "Najnovejše oddaje"
-        welcome: "Dobrodošli v svoj ePortfelj."
-      headings: 
-        page_comments: "Komentarji na strani"
-      labels: 
-        add_comment: "Dodaj nov komentar"
-        allow_comments: "Dovoli komentarje na tej strani"
-        choose_submission: "Izberite oddajo naloge, ki jo želite vdelati v to stran."
-        eportfolio_name: "Ime ePortfelja"
-        file_select: "Izberite datoteko, ki jo želite vključiti v to stran,"
-        file_upload: "ali naložite novo datoteko."
-        html_content: "V spodnji okvirček kopirajte in prilepite novo kodo HTML."
-        loading_submission: "Nalaganje oddaje"
-        make_public: "Javno objavi"
-        page_name: "Ime strani"
-        section: Sekcija
-        show_comments: "Javno objavi komentarje"
-        uploading_file: Nalaganje
-      links: 
-        back: "Nazaj na pregled portfeljev"
-        choose_submission: "Oddaja pri predmetu"
-        delete: "Izbriši ta ePortfelj"
-        download_eportfolio: "Prenesi vsebino tega ePortfelja v obliki datoteke .zip."
-        download_file: "Za prenos kliknite tukaj %{filename}"
-        file_uload: "Nalaganje slike/datoteke"
-        html_content: "HTML/vdelana vsebina"
-        portfolio: "Pojdi na dejanski ePortfelj"
-        rich_content: "Vsebina besedila"
-        share: "Če želite drugim omogočiti dostop do svojega zasebnega ePortfelja, kopirajte in delite to povezavo."
-        view_original: "Ogled izvirne datoteke"
-        wizard: "Čarovnik za pomoč pri začetkih"
-      login_required: "Za podajanje komentarjev na tej strani morate biti *prijavljeni*."
-      new_section: "Nova sekcija"
-      no_comments: "Brez komentarjev"
-      no_files: "Ni naloženih datotek."
-      no_submissions: "Ni najdenih oddaj."
-      private_comments: "Trenutno lahko komentarje za to stran vidite samo vi. Če želite, lahko komentarje javno objavite, tako da *spremenite nastavitve za to stran*."
-      private_eportfolio: "To pomeni, da ga sodelujoči brez dovoljenja ne morejo najti in da si ga ne smejo niti ogledati. Ker so v vašem portfelju, jih vi lahko vidite, če pa bi želeli ogled omogočiti še komu drugemu, boste morali kopirati in z drugimi deliti naslednjo posebno povezavo, tako da bodo imeli dostop do vašega portfelja:"
-      public_eportfolio: "To pomeni, da je ogled mogoč za vsakogar, ki pozna naslov vašega portfelja. Svoj portfelj lahko s *spremembo nastavitev portfelja* spremenite tudi v zasebnega."
-      recent_submissions: "Če želite novi strani v vašem ePortfelju dodati oddajo, kliknite katero koli oddajo."
-      titles: 
-        already_used: "Ta oddaja je v vaš portfelj že vključena."
-        feed: "Vir Atom za ePortfelj"
-        view_submission: "Ogled oddaje"
-      welcome: "Če ste prvič tu, boste morda želeli odpreti čarovnika in si ogledati, kako bi bilo najbolje začeti. Sicer pa lahko hitro dodate najnovejše oddaje ali pa se le takoj premaknete v portfelj."
-      write_only_comments: "Komentarji za to stran so zasebni. Lahko podajate komentarje, videl pa jih bo le lastnik portfelja."
-    show_me: prikaži
-    static_page: 
-      created_with_canvas: "Ustvarjeno s sistemom Canvas"
-      links: 
-        skip_navigation: "Preskoči navigacijo"
-      logo: logotip
-    title: "%{portfolio_name} Vir"
-    titles: 
-      feed: "Vir Atom za ePortfelj"
-    user_index: 
-      buttons: 
-        add_eportfolio: "Pripravi ePortfelj"
-      defaults: 
-        eportfolio_name: "Moj ePortfelj"
-      headers: 
-        add_eportfolio: "Pripravi ePortfelj"
-        eportfolios: ePortfelji
-        my_eportfolios: "Moji ePortfelji"
-        what: "Kaj je ePortfelj?"
-      labels: 
-        eportfolio_name: "Ime ePortfelja"
-        make_public: "Javno objavi"
-      links: 
-        create: "Ustvari ePortfelj"
-      page_title: "Moji ePortfelji"
-      what: 
-        details: |-
-            ePortfelji so mesto, kjer lahko prikažete pomembne izdelke in svoje izkušnje, ki jih doživljate med učnim
-            procesom, ter o njih
-            razpravljate. ePortfelj lahko uporabite za: 
-            
-            * prikaz pisnih izdelkov, na katere ste ponosni, tako da jih ne bo videl le vaš učitelj,
-            * objavo vaših razmišljanj o naporu, ki ste ga vložili v svoje izdelke,
-            * pregled svojih izobraževalnih izkušenj kot celote,
-            * deljenje svojega dela s prijatelji, bodočimi delodajalci itd.
-            
-            ePortfelji so lahko javno dostopni vsakomur ali pa zasebni, tako da jih lahko vidijo le tisti,
-            ki jim to dovolite, to nastavitev pa lahko kadar koli spremenite.
-            
-            Ali ste pripravljeni, da začnete?
-        details1: |-
-            EPortfelji so mesto, kjer lahko prikažete pomembneoddaje in svoje
-            izkušnje, ki jih doživljate med učnim procesom, ter o njih
-            razpravljate. EPortfelj lahko uporabite za: 
-            
-            * prikaz pisnih izdelkov, na katere ste ponosni, tako da jih ne bo videl le vaš učitelj,
-            * objavo vaših razmišljanj in naporu, ki ste ga vložili v svoje izdelke,
-            * pregled svojih izobraževalnih izkušenj kot celote,
-            * deljenje svojega dela s prijatelji, bodočimi delodajalci itd.
-            
-            EPortfelji so lahko javno dostopni vsakomur ali pa zasebni, tako da jih lahko vidijo le tisti,
-            ki jim to dovolite, to nastavitev pa lahko kadar koli spremenite.
-            
-            Ali ste pripravljeni, da začnete? Kliknite gumb.
-    wizard_box: 
-      finish: 
-        body: "Ali ste pripravljeni, da začnete? V tega čarovnika se lahko s katere koli strani vedno vrnete s klikom povezave »%{help_link_text}«, ki jo boste opazili na tisti strani."
-      headers: 
-        finish: "Storimo to!"
-        getting_started: Začetek
-        instructions: "Uporaba ePortfelja"
-        introduction: Uvod
-        page_content: "Vsebina strani"
-        pages: "Strani sekcije"
-        sections: "Sekcije ePortfelja"
-        settings: "Nastavitve ePortfelja"
-        submissions: "Dodajanje oddaj"
-      introduction: 
-        body: "EPortfelji so mesto, kjer lahko prikažete svoje delo. Sestavljajo jih sekcije in strani. Seznam sekcij je na levi strani okna (%{showme1}). Vsaka sekcija ima lahko več strani, ki so prikazane na desni strani okna (%{showme2})."
-      links: 
-        portfolio: "Ogled portfelja"
-      page_content: 
-        body1: "Vsebina, ki jo vidite na strani, je enaka tisti, ki jo bodo videli vsi obiskovalci. Če želite urejati to vsebino, kliknite povezavo »%{edit_link_text}« (%{showme}) in stran se bo spremenila v način urejanja."
-        body2: "Zdaj urejate. Po želji preimenujte stran ali spremenite možnosti komentiranja (%{showme1}). Spremembe lahko kadar koli shranite s klikom gumba na desni strani (%{showme2})."
-        body3: "Vsebina je razdeljena v podsekcije; vsaka podsekcija je pikčasto obrobljena. S klikom ikone %{edit_icon} ali %{delete_icon} v zgornjem desnem kotu lahko brišete ali urejate vsebino podsekcije."
-        body4: "Če želite dodati nove podsekcije, na seznamu možnosti, ki je desno na strani, poiščite vrsto vsebine, ki jo želite dodati (%{showme})."
-      pages: 
-        body1: "Sekcije imajo več strani. Seznam strani za trenutno sekcijo je na desni strani okna (%{showme1}). Če želite organizirati ali urediti stran, kliknite %{manage_pages}."
-        body2: "Poljubno sekcijo lahko preimenujete s klikom na »Preimenuj«, prerazporedite sekcije s klikom na »Premakni v ...« ali izbrišete sekcije s klikom na »Izbriši« v pojavnem meniju."
-      sections: 
-        body1: "Sekcije so navedene na levi strani okna (%{showme1}). Vsaka sekcija lahko vsebuje več strani. Če želite organizirati ali urediti sekcijo, kliknite %{manage_sections}."
-        body2: "Poljubno sekcijo lahko preimenujete s klikom na »Preimenuj«, prerazporedite sekcije s klikom na »Premakni v ...« ali izbrišete sekcije s klikom na »Izbriši« v pojavnem meniju."
-      settings: 
-        body: "Če želite spremeniti nastavitve svojega ePortfelja, kliknite povezavo »Nastavitve ePortfelja« (%{showme}). Portfelj lahko preimenujete in ga nastavite na javnega ali zasebnega. Zasebni portfelji so vidni le tistim, ki jim dovolite dostop."
-      submissions: 
-        body1: "Morda ste na dnu te strani opazili seznam najnovejših oddaj iz vaših razredov (%{showme}). S te strani lahko hitro dodajate oddaje novim stranem v portfelju. Oddajo, ki jo želite dodati, le kliknite in pojavilo se bo enostavno pogovorno okno."
-        body2: "Odlično! Če želite dokončati dodajanje oddaje, boste morali izbrati sekcijo, h kateri želite oddajo dodati, in poimenovati stran. Ko boste kliknili »Dodaj stran«, boste preusmerjeni na novo stran, da jo boste lahko podrobneje urejali po želji."
-  eportfolios_f6dc4579: ePortfelji
-  eportfolios_legacy_38b70d54: "ePortfelji (starejša različica)"
-  eportfolios_will_be_sunset_fef453e7: "ePortfelji bodo prenehali veljati"
   eps_81bd3fbf: EPS
   epub_exporting_f5592ff2: "Izvoz datoteke ePub"
   epub_exports_3822c3f8: "Izvozi datoteke ePub"
@@ -13781,8 +13503,6 @@ sl:
   failed_to_load_csp_information_try_refreshing_the__4a056997: "Informacij o CSP ni bilo mogoče naložiti; poskusite osvežiti stran."
   failed_to_load_discovery_page_configuration_please_fea58cbd: "Nalaganje konfiguracije strani za odkrivanje ni uspelo. Zaprite in poskusite znova."
   failed_to_load_document_processing_apps_errormsg_6014a1f6: "Nalaganje aplikacij za obdelavo dokumentov ni uspelo: %{errorMsg}"
-  failed_to_load_eportfolio_pages_fd6eb835: "Nalaganje strani ePortfelja ni uspelo"
-  failed_to_load_eportfolio_sections_45b98e4: "Nalaganje sekcij ePortfelja ni uspelo"
   failed_to_load_events_in_important_dates_2195b227: "Nalaganje dogodkov v pomembnih datumih ni uspelo."
   failed_to_load_external_feeds_7ac8411d: "Neuspelo nalaganje zunanjih virov."
   failed_to_load_folder_data_6008cdcc: "Nalaganje podatkov o mapi ni uspelo."
@@ -13908,7 +13628,6 @@ sl:
   failed_to_update_missing_submission_policy_setting_95fbc669: "Posodobitev nastavitev politike glede manjkajočih oddaj ni uspela."
   failed_to_update_page_23766e21: "Posodobitev strani ni uspela"
   failed_to_update_permission_33c493f: "Neuspela posodobitev dovoljenja."
-  failed_to_update_portfolio_be886af7: "Posodobitev portfelja ni uspela"
   failed_to_update_publication_date_83c5b171: "Datuma objave ni bilo mogoče posodobiti"
   failed_to_update_rate_limit_setting_84699fff: "Nastavitve omejitve hitrosti ni bilo mogoče posodobiti"
   failed_to_update_remediation_status_4f55598f: "Posodobitev statusa popravka ni uspela"
@@ -14314,7 +14033,6 @@ sl:
       ko tok posredniškega strežnika dekodira parametre SAMLRequest. Brez tega popravka se znaki plus
       v podatkih, kodiranih v base64, interpretirajo kot presledki, kar povzroča napake SAML2::CorruptMessage.
   fixes_the_missing_policy_applicator_to_insert_reco_dedabe12: "Popravi uveljavitelja manjkajočih pravil za vnos zapisov v zgodovino redovalnice za vsako oddajo, označeno kot manjkajočo."
-  flagged_as_possible_spam_ebbc4683: "Označeno kot verjetno neželeno"
   flags_ce30e8e3: Zastavice
   flags_tab_updates_c4c209f1: "Označi posodobitve zavihka"
   flash_6afbf65a: Flash
@@ -18137,7 +17855,6 @@ sl:
   list_of_observers_for_student_name_807daf97: "Seznam skritih bralcev za %{student_name}"
   list_of_pages_9ff8fb4c: "Seznam strani"
   list_of_pseudonyms_to_get_report_for_af38e1c6: "Seznam psevdonimov za pridobitev poročila za"
-  list_of_sections_for_eportfolio_32b7de2e: "Seznam sekcij za %{eportfolio}"
   list_of_students_and_observers_f7f1a58a: "Seznam študentov in skritih bralcev"
   list_structure_c06aa051: "Struktura seznama"
   list_structure_fixed_b600f264: "Struktura seznama popravljena"
@@ -18246,8 +17963,6 @@ sl:
   loading_document_processing_apps_9baa554e: "Nalaganje aplikacij za obdelavo dokumentov ..."
   loading_enrollment_form_2af5d9d3: "Nalaganje obrazca za vpis"
   loading_enrollments_4fe0d951: "Nalaganje vpisov"
-  loading_eportfolio_pages_2d306be2: "Nalaganje strani ePortfelja"
-  loading_eportfolio_sections_a273b6c0: "Nalaganje sekcij ePortfelja"
   loading_external_tool_d839042c: "Nalaganje zunanjega orodja"
   loading_f99d93d4: "... Nalagam"
   loading_feature_options_82e07ee4: "Nalagam dodatne funkcionalnosti"
@@ -18821,8 +18536,6 @@ sl:
   mark_as_public_3657dec: "Označi kot javno"
   mark_as_read_47ec83dd: "Označi kot prebrano"
   mark_as_read_e7de2ce3: "Označi kot prebrano"
-  mark_as_safe_c01fea35: "Označeno kot varno"
-  mark_as_spam_9c613d87: "Označi kot neželeno"
   mark_as_unread_4a413c41: "Označi kot neprebrano"
   mark_as_unread_4ded3977: "Označi kot neprebrano"
   mark_done_9d81bcd9: "Označi kot dokončano"
@@ -18833,10 +18546,6 @@ sl:
   mark_title_as_incomplete_71140b5e: "Označi %{title} kot nedokončano"
   mark_title_as_read_5e567e94: "Označi %{title} kot prebrano"
   mark_title_as_unread_6cad1599: "Označi %{title} kot neprebrano"
-  marked_as_safe_an_administrator_has_reviewed_this__4f57f42e: "'Označeno kot varno': Skrbnik je ta ePortfelj pregledal in ga označil kot varnega. Viden je prvotni ciljni publiki."
-  marked_as_safe_f7f953df: "Označeno kot varno"
-  marked_as_spam_ab87846d: "Označeno kot neželeno"
-  marked_as_spam_an_administrator_has_reviewed_this__9af72a8b: "'Označeno kot neželeno': Skrbnik je ta ePortfelj pregledal in ga označil kot neželenega. Viden je samo prvotnemu avtorju in skrbnikom."
   marked_done_9fd646f: "Označeno kot dokončano"
   marked_incomplete_1bfc7235: "Označeno kot nedokončano"
   master_lock_590266b6: "Glavni zaklep"
@@ -21514,8 +21223,6 @@ sl:
   needs_grading_9143d47c: "Je treba oceniti."
   needs_review_39ceb97a: "Potrebuje pregled"
   needs_review_3e62bc4c: "Potrebuje pregled"
-  needs_review_flagged_as_possible_spam_233657fb: "Potreben je pregled: označeno kot verjetno neželeno"
-  needs_review_flagged_as_possible_spam_instructure__5fb1dd92: "'Potreben je pregled: označeno kot verjetno neželeno': Sistemi Instructure so ta ePortfelj zaznali kot verjetno neželenega, zato je potreben takojšen pregled skrbnika. Viden je samo prvotnemu avtorju in skrbnikom."
   negative_points_fda45730: "Negativne točke"
   nepali_911f1072: nepalščina
   netherlands_31_63e4f1b9: "Nizozemska (+31)"
@@ -22778,8 +22485,6 @@ sl:
   only_csv_files_are_supported_e1ad5270: "Podprte so samo datoteke CSV."
   only_graders_can_like_fe2a2f09: "Samo ocenjevalci lahko všečkajo."
   only_impact_if_enrollments_selected_676f3bf8: "(učinkuje samo, če so izbrani vpisi)"
-  only_include_eportfolios_from_users_with_no_enroll_b1e26f4c: "Vključi le ePortfelje uporabnikov brez vpisov"
-  only_include_eportfolios_that_have_been_removed_da40532c: "Vključi le ePortfelje, ki so bili odstranjeni"
   only_most_recent_grading_period_shown_f1ad6458: "*Prikazano je le najnovejše ocenjevalno obdobje."
   only_needed_if_enrollments_selected_ee620ce3: "To je potrebno samo, če so izbrani vpisi"
   only_observerenrollments_may_have_an_associated_us_b2f78f8e: "samo ObserverEnrollments lahko ima associated_user_id"
@@ -22799,7 +22504,6 @@ sl:
   only_tid_oid_sub_or_oid_are_supported_with_the_mic_d678f375: "Samo »tid+oid«, »sub« ali »oid« so podprti z najemnikom »microsoft«"
   only_ungraded_artifacts_that_are_past_due_eab9a83a: "Samo neocenjeni izdelki, rok katerih je zapadel"
   only_us_mobile_numbers_are_supported_7ce4295d: "Podprte so samo mobilne številke v ZDA."
-  only_users_with_no_enrollments_c636e6f9: "Samo uporabniki brez vpisov"
   oops_something_went_wrong_importing_name_d382cac1: "Opa! Pri uvozu »%{name}« je prišlo do težav."
   oops_something_went_wrong_with_cloning_alignments__c4adcc07: "Ojoj! Pri kloniranju poravnav »%{originalAssignmentName}« je prišlo do težav"
   oops_something_went_wrong_with_cloning_alignments__e9e242ea: "Ojoj! Pri kloniranju poravnav »%{original_assignment_name}« je prišlo do težav"
@@ -23240,11 +22944,6 @@ sl:
   package_error: "Napaka pri prepoznavanju vrste paketa: %{error}"
   package_export_from_d6e2b073: "Izvoz paketa iz:"
   page_50c4823d: Stran
-  page_comment: 
-    default_user_name: "Anonimni uporabnik"
-  page_comments: 
-    errors: 
-      create_failed: "Ustvarjanje komentarja ni uspelo."
   page_content_is_sent_to_the_model_to_generate_stud_354ea807: "Vsebina strani se pošlje modelu za ustvarjanje študijskih gradiv."
   page_duration_7b562e65: "Trajanje strani"
   page_editor_9023aaa1: "Urejevalnik strani"
@@ -24517,7 +24216,6 @@ sl:
   pop_up_message_content_60c9e87c: "Vsebina pojavnega sporočila"
   popover_dialog_example_f949d4ac: "Primer pojavnega pogovornega okna"
   port_75f69d1: Vrata
-  portfolio_name_f0750b27: "Ime portfelja"
   portuguese_9c212cf4: portugalščina
   portuguese_brazil_6bbcfe6e: "portugalščina (Brazilija)"
   portuguese_portugal_36d33e6c: "portugalščina (Portugalska)"
@@ -29544,7 +29242,6 @@ sl:
   should_review_b76862c3: "Mmora pregledati"
   should_review_subject_a2a0f405: "Mora pregledati %{subject}"
   show_76c0ed1c: Prikaži
-  show_a_deprecation_notice_on_eportfolio_pages_to_u_da201a1b: "Prikaži obvestilo o zastaranju na straneh ePortfelja uporabnikom v računih, kjer so ePortfelji omogočeni"
   show_accessibility_checker_notifications_while_edi_a7cb6449: "Med urejanjem prikaži obvestila preverjevalnika dostopnosti."
   show_account_calendar_for_name_c79359a0: "Prikaži koledar računa za %{name}"
   show_account_navigation_menu_d97270a9: "Prikaži meni navigacije po računu"
@@ -31089,7 +30786,6 @@ sl:
     conferences: Konference
     course_paces: "Hitrost napredovanja pri predmetu"
     discussions: Razprave
-    eportfolios: ePortfelji
     files: Datoteke
     grades: Ocene
     groups: Skupine
@@ -31599,7 +31295,6 @@ sl:
   the_ending_date_range_for_the_courses_to_report_on_99e0ea8f: "Razpon datuma konca za poročanje o predmetih"
   the_enrollment_code_is_invalid_9ed796ab: "Koda za vpis je neveljavna."
   the_enrollment_type_to_include_in_the_report_accep_46835059: "Vrsta vpisa, ki jo želite vključiti v poročilo. Sprejete vrednosti so »StudentEnrollment«, »TeacherEnrollment«, »TaEnrollment«, »DesignerEnrollment« in »ObserverEnrollment«. Če je vrednost izpuščena, bodo prikazane vse vrste vpisa."
-  the_eportfolios_feature_is_planned_for_deprecation_e6fdc57: "Funkcija ePortfelji je načrtovana za zastaranje. Priporočamo, da izvozite ali migrirate vso pomembno vsebino. Za časovnice in alternative si oglejte opombe ob prihajajočih izdajah."
   the_error_stack_trace_if_there_is_one_b7e008a1: "Sled sklada napake"
   the_event_was_successfully_created_31326d98: "Dogodek je bil uspešno ustvarjen"
   the_event_was_successfully_updated_45944cd7: "Dogodek je bil uspešno posodobljen"
@@ -31988,7 +31683,6 @@ sl:
   there_was_an_error_checking_plan_publishing_status_e7edfd25: "Pri preverjanju statusa objave načrta za preverjanje je prišlo do napake."
   there_was_an_error_creating_a_new_filter_e93bb765: "Pri ustvarjanju novega filtra je prišlo do napake."
   there_was_an_error_creating_the_folder_please_try__64f0160d: "Pri ustvarjanju mape je prišlo do napake. Poskusite znova."
-  there_was_an_error_creating_your_eportfolio_dd83d926: "Pri ustvarjanju vašega ePortfelja je prišlo do napake."
   there_was_an_error_deleting_appname_14c734ab: "Pri odstranjevanju »%{appName}« je prišlo do napake"
   there_was_an_error_deleting_name_aa3050e5: "Pri odstranjevanju »%{name}« je prišlo do napake."
   there_was_an_error_deleting_the_exception_if_the_e_fc8af08d: "Pri brisanju izjeme je prišlo do napake. Če se napaka ponovi, se obrnite na podporo."
@@ -32247,10 +31941,6 @@ sl:
   this_endpoint_only_works_for_differentiation_tags_befab24e: "Ta končna točka deluje samo za diferenciacijske oznake"
   this_endpoint_requires_a_post_request_7007a8dd: "Ta naslov storitve zahteva zahtevo POST"
   this_environment_is_currently_being_updated_with_a_235f1875: "To okolje je trenutno posodabljano s kopijo najnovejših podatkov produkcijskega okolja. Preverite pozneje."
-  this_eportfolio_has_been_flagged_as_possible_spam__d1285994: "Ta ePortfelj je bil označen kot verjetno neželen. Dokler ga ne pregleda skrbnik, bo viden samo vam. Če imate vprašanja, se obrnite na skrbnika."
-  this_eportfolio_has_been_identified_as_possible_sp_b5eb6605: "Ta ePortfelj je bil prepoznan kot verjetno neželen. Trenutno je na voljo samo skrbnikom in avtorju. Če ste prepričani, da ta vsebina ni neželena, jo lahko označite kot varno. Sicer jo lahko potrdite kot neželeno."
-  this_eportfolio_has_been_identified_as_spam_and_is_8430467: "Ta ePortfelj je bil prepoznan kot neželen in je viden samo vam. Če imate vprašanja, se obrnite na skrbnika."
-  this_eportfolio_has_been_identified_as_spam_it_is__f927947b: "Ta ePortfelj je bil prepoznan kot neželen. Trenutno je na voljo samo skrbnikom in avtorju. Če ste prepričani, da ta vsebina ni neželena, jo lahko označite kot varno."
   this_event_b437db90: "Ta dogodek"
   this_exception_inherits_the_parent_s_availability__f0c9426: "Ta izjema podeduje razpoložljivost nadrejenega elementa in nima nobenega učinka."
   this_feature_adds_the_start_end_and_close_dates_of_221c79cc: "Ta funkcija doda začetni, končni in zaključni datum obdobij ocenjevanja v filtru ocenjevalnih obdobij."
@@ -32557,7 +32247,6 @@ sl:
   this_report_gives_information_about_api_requests_t_6d59d572: "To poročilo vsebuje informacije o zahtevah API, ki nimajo glave uporabniškega agenta. Te zahteve so trenutno blokirane v beta različici, uveljavljanje v testni in produkcijski različici pa bo kmalu na voljo – za točne datume glejte *dnevnik sprememb API* ."
   this_report_outlines_a_detailed_service_request_ds_10f35d01: "To poročilo opisuje podrobno zahtevo za storitev (DSR) v zvezi s Canvas LMS. Namen tega dokumenta je zagotoviti celovit pregled zahteve in zagotoviti, da vse ustrezne zainteresirane strani jasno razumejo izdelke in obseg poročila."
   this_report_provides_a_list_of_all_developer_keys__dd2bfadf: "To poročilo vsebuje seznam vseh razvijalskih ključev, ki so na voljo ustanovi. Te ključe je mogoče namestiti neposredno v korenski račun, iz katerega se izvaja poročilo, ali pa jih je mogoče podedovati od nadrejenih korenskih računov. Razvijalski ključi so lahko ključi API ali LTI."
-  this_report_provides_all_active_eportfolios_for_th_f7432621: "To poročilo vsebuje vse aktivne ePortfelje za trenutno ustanovo. Neobvezno lahko izberete »Vključi samo e-portfelje uporabnikov brez vpisov«, da obseg rezultatov za ePortfelje omejite samo na uporabnike brez vpisov. Poročilo lahko zaženete tudi z možnostjo »Vključi izbrisane predmete«, da vključite samo odstranjene ePortfelje."
   this_report_provides_transparency_regarding_instru_6f9e227e: "To poročilo zagotavlja preglednost glede dostopa zaposlenih družbe Instructure do računa. Odobritev dostopa zaposlenemu družbe Instructure omogoča dostop do računa za omejen čas (npr. ko nudi podporo za račun ali se odzove na dogodek). Če dodelitev dostopa poteče, mora zaposleni svojo dodelitev obnoviti, preden lahko dostopa do računa prek uporabniškega vmesnika ali API."
   this_report_shows_all_learning_outcomes_that_exist_e77bd04b: "V tem poročilu so prikazani vsi učni cilji, ki obstajajo v tem računu. V izhodni datoteki .csv bodo po ena vrstica na izid, prikazane pa bodo podrobnosti o vseh lastnostih, povezanih z vsakim izidom."
   this_report_shows_all_the_activity_from_users_enro_46394fa6: |-
@@ -34202,7 +33891,6 @@ sl:
   update_rating_6d29c2ef: "Posodobi vrednotenje"
   update_report_7623967f: "Posodobi poročilo"
   update_settings_9b422d0f: "Posodobi nastavitve"
-  update_settings_for_portfolioname_1e2d7e97: "Posodobi nastavitve za %{portfolioName}"
   update_summary_d6b180ff: "Povzetek posodobitev"
   update_the_assignment_submission_type_launch_butto_bf130d86: "Posodobi gumb za zagon vrste oddaje naloge"
   update_the_look_of_all_tools_using_the_submission__368b06c: |-
@@ -34238,7 +33926,6 @@ sl:
   updating_app_9d772fe4: "Posodobitev aplikacije"
   updating_avatar_5c194b5c: "Posodabljanje avatarja"
   updating_discussion_failed_aadb2d35: "Posodabljanje razprave ni uspelo."
-  updating_eportfolio_settings_e0bf211f: "Posodabljanje nastavitev ePortfelja"
   updating_page_a12b22e9: "Posodabljam stran"
   updating_password_82362751: "Posodabljam geslo"
   updating_publication_date_62cc1622: "Posodabljanje datuma objave"

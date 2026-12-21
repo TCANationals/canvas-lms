@@ -1933,8 +1933,7 @@ class CoursesController < ApplicationController
       :conditional_release,
       :show_student_only_module_id,
       :show_teacher_only_module_id,
-      :horizon_course,
-      :default_student_gradebook_view
+      :horizon_course
     )
     changes = changed_settings(@course.changes, @course.settings, old_settings)
 
@@ -2736,8 +2735,6 @@ class CoursesController < ApplicationController
                                           canEdit: @context.wiki&.front_page&.grants_any_right?(@current_user, session, :update, :update_content) && !@context.wiki&.front_page&.editing_restricted?(:content)
                                         },
                                         hide_final_grades: @context.hide_final_grades?,
-                                        student_outcome_gradebook_enabled: @context.feature_enabled?(:student_outcome_gradebook),
-                                        outcome_proficiency: @context.root_account.feature_enabled?(:account_level_mastery_scales) ? @context.resolved_outcome_proficiency&.as_json : @context.account.resolved_outcome_proficiency&.as_json,
                                         show_student_view: can_do(@context, @current_user, :use_student_view),
                                         student_view_path: course_student_view_path(course_id: @context, redirect_to_referer: 1),
                                         settings_path: course_settings_path(@context.id),
@@ -4087,8 +4084,6 @@ class CoursesController < ApplicationController
       @fake_student.all_submissions.preload(:all_submission_comments, :submission_drafts, :lti_result, :versions).destroy_all
       @fake_student.quiz_submissions.each { |qs| qs.events.destroy_all }
       @fake_student.quiz_submissions.destroy_all
-      @fake_student.learning_outcome_results.preload(:artifact).each { |lor| lor.artifact.destroy }
-      @fake_student.learning_outcome_results.destroy_all
 
       flash[:notice] = t("notices.reset_test_student", "The test student has been reset successfully.")
       enter_student_view
@@ -4752,8 +4747,7 @@ class CoursesController < ApplicationController
       :post_manually,
       :horizon_course,
       :career_learning_library_only,
-      :disable_csp,
-      :default_student_gradebook_view
+      :disable_csp
     )
   end
 

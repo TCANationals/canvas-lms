@@ -30,7 +30,6 @@ export const RUBRIC_DATA: Pick<Rubric, 'title' | 'ratingOrder' | 'pointsPossible
       criterionUseRange: true,
       ignoreForScoring: false,
       longDescription: '',
-      masteryPoints: 0,
       points: 4,
       ratings: [
         {
@@ -71,7 +70,6 @@ export const RUBRIC_DATA: Pick<Rubric, 'title' | 'ratingOrder' | 'pointsPossible
       criterionUseRange: false,
       ignoreForScoring: false,
       longDescription: '',
-      masteryPoints: 0,
       points: 10,
       ratings: [
         {
@@ -121,14 +119,3 @@ export const TEACHER_ASSESSMENT_DATA: RubricAssessmentData[] = [
     commentsEnabled: true,
   },
 ]
-
-export const OUTCOME_DATA = {
-  id: '1',
-  calculationInt: 65,
-  calculationMethod: 'standard_decaying_average',
-  displayName: 'Test Outcome',
-  description:
-    'Choose from a range of methods, philosophies, and materials to create original works of art.',
-  masteryPoints: 3,
-  title: 'Test Outcome',
-}

@@ -75,7 +75,7 @@ describe "assignment rubrics" do
 
     it "searches for and selects a rubric" do
       create_assignment_with_points(2)
-      outcome_with_rubric
+      scored_rubric_model
       @rubric.associate_with(@course, @course, purpose: "grading")
       get "/courses/#{@course.id}/assignments/#{@assignment.id}"
 
@@ -107,7 +107,7 @@ describe "assignment rubrics" do
     end
 
     it "verifies existing rubrics", priority: "2" do
-      outcome_with_rubric(title: "Course Rubric")
+      scored_rubric_model(title: "Course Rubric")
       @rubric.associate_with(@course, @course, purpose: "grading")
       assignment_with_rubric(10, "Assignment Rubric ")
       get "/courses/#{@course.id}/rubrics"
@@ -118,7 +118,7 @@ describe "assignment rubrics" do
     it "uses an existing rubric to use for grading", priority: "2" do
       skip_if_safari(:alert)
       assignment_with_rubric(10)
-      course_rubric = outcome_with_rubric
+      course_rubric = scored_rubric_model
       course_rubric.associate_with(@course, @course, purpose: "grading")
       get "/courses/#{@course.id}/assignments/#{@assignment.id}"
       f(" .rubric_title .icon-edit").click
@@ -165,7 +165,7 @@ describe "assignment rubrics" do
     it "imports rubric to assignment", priority: "1" do
       create_assignment_with_points(2)
 
-      outcome_with_rubric
+      scored_rubric_model
       @rubric.associate_with(@course, @course, purpose: "grading")
 
       get "/courses/#{@course.id}/assignments/#{@assignment.id}"
@@ -237,7 +237,7 @@ describe "assignment rubrics" do
 
     it "properly manages rubric focus on submission preview page", priority: "2" do
       student_in_course(active_all: true)
-      outcome_with_rubric
+      scored_rubric_model
       @assignment = @course.assignments.create(name: "assignment with rubric")
       @association = @rubric.associate_with(@assignment, @course, purpose: "grading", use_for_grading: true)
       @submission = @assignment.submit_homework(@student, { url: "http://www.instructure.com/" })
@@ -253,7 +253,7 @@ describe "assignment rubrics" do
 
     it "blocks rubric submission if comment is empty", priority: "2" do
       student_in_course(active_all: true)
-      outcome_with_rubric
+      scored_rubric_model
       @assignment = @course.assignments.create(name: "assignment with rubric")
       @association = @rubric.associate_with(@assignment, @course, purpose: "grading", use_for_grading: true)
       @submission = @assignment.submit_homework(@student, { url: "http://www.instructure.com/" })
@@ -267,7 +267,7 @@ describe "assignment rubrics" do
     end
 
     it "allows multiple rubric associations for grading", priority: "1" do
-      outcome_with_rubric
+      scored_rubric_model
       @assignment1 = @course.assignments.create!(name: "assign 1", points_possible: @rubric.points_possible)
       @assignment2 = @course.assignments.create!(name: "assign 2", points_possible: @rubric.points_possible)
 
@@ -287,7 +287,7 @@ describe "assignment rubrics" do
     end
 
     it "shows status of 'use_for_grading' properly", priority: "1" do
-      outcome_with_rubric
+      scored_rubric_model
       @assignment1 = @course.assignments.create!(
         name: "assign 1",
         points_possible: @rubric.points_possible
@@ -349,7 +349,7 @@ describe "assignment rubrics" do
       before do
         @course.account.root_account.enable_feature!(:rubric_criterion_range)
         @assignment = @course.assignments.create(name: "assignment with rubric")
-        outcome_with_rubric
+        scored_rubric_model
         @rubric.associate_with(@assignment, @course, purpose: "grading")
       end
 
@@ -419,8 +419,8 @@ describe "assignment rubrics" do
             "0" => {
               criterion_use_range: true,
               points: 100,
-              description: "no outcome row",
-              long_description: "non outcome criterion",
+              description: "Accuracy",
+              long_description: "Check the work for errors.",
               ratings: {
                 "0" => {
                   points: 100,
@@ -508,7 +508,7 @@ describe "assignment rubrics" do
     context "non-scoring rubrics" do
       before do
         @assignment = @course.assignments.create(name: "NSR assignment")
-        outcome_with_rubric
+        scored_rubric_model
         @rubric.associate_with(@assignment, @course, purpose: "grading")
       end
 
@@ -563,7 +563,7 @@ describe "assignment rubrics" do
       before do
         @course.account.root_account.enable_feature!(:rubric_criterion_range)
         @assignment = @course.assignments.create(name: "assignment with rubric")
-        outcome_with_rubric
+        scored_rubric_model
         @rubric.associate_with(@assignment, @course, purpose: "grading")
       end
 
@@ -580,11 +580,10 @@ describe "assignment rubrics" do
 
         wait_for_ajaximations
 
-        expect(ffj(".criterion:visible .description_title")[2]).to include_text "no outcome row"
+        expect(ffj(".criterion:visible .description_title")[2]).to include_text "Accuracy"
       end
 
       it "copies a reference criterion without making it scored", priority: "1" do
-        @rubric.data[0].delete(:learning_outcome_id)
         @rubric.data[0][:ignore_for_scoring] = true
         @rubric.save!
         get "/courses/#{@course.id}/assignments/#{@assignment.id}"
@@ -597,7 +596,7 @@ describe "assignment rubrics" do
         f(".ui-dialog-buttonset .save_button").click
         wait_for_ajaximations
 
-        expect(ffj(".criterion:visible .description_title")[2]).to include_text "Outcome row"
+        expect(ffj(".criterion:visible .description_title")[2]).to include_text "Clarity"
         expect(ffj(".criterion.ignore_criterion_for_scoring:visible").count).to eq 2
       end
     end
@@ -608,17 +607,17 @@ describe "assignment rubrics" do
       course_with_student_logged_in
     end
 
-    it "properly shows rubric criterion details for learning outcomes", priority: "2" do
+    it "shows the criterion description and details to students", priority: "2" do
       @assignment = @course.assignments.create(name: "assignment with rubric")
-      outcome_with_rubric
+      scored_rubric_model
 
       @rubric.associate_with(@assignment, @course, purpose: "grading")
 
       get "/courses/#{@course.id}/assignments/#{@assignment.id}"
 
       expect(f("#rubrics .rubric_title").text).to eq "My Rubric"
-      expect(f(".criterion_description .description_title").text).to eq "Outcome row"
-      expect(f(".criterion_description .long_description").text).to eq "This is awesome."
+      expect(f(".criterion_description .description_title").text).to eq "Clarity"
+      expect(f(".criterion_description .long_description").text).to eq "Explain each step clearly."
     end
 
     it "shows criterion comments and only render when necessary", priority: "2" do
@@ -626,7 +625,7 @@ describe "assignment rubrics" do
       comment = "a comment"
       teacher_in_course(course: @course)
       assignment = @course.assignments.create(name: "assignment with rubric")
-      outcome_with_rubric
+      scored_rubric_model
       association = @rubric.associate_with(assignment, @course, purpose: "grading")
       association.assess(user: @student,
                          assessor: @teacher,

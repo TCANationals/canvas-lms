@@ -42,10 +42,6 @@ module Courses
         collaborations_validator = HorizonValidators::CollaborationsValidator.new
         validate_entities(course, course.collaborations, collaborations_validator, errors, link_transformer, :collaborations)
 
-        # check outcomes
-        outcomes_validator = HorizonValidators::OutcomesValidator.new
-        validate_entities(course, course.learning_outcomes, outcomes_validator, errors, link_transformer, :outcomes)
-
         errors
       end
 
@@ -94,9 +90,7 @@ module Courses
 
         post_errors = validate_course_contents(context)
 
-        if post_errors.empty? || post_errors.except(:collaborations, :outcomes).empty?
-          context.update!(horizon_course: true)
-        end
+        context.update!(horizon_course: true) if post_errors.each_key.all? { |key| key == :collaborations }
       end
 
       private
@@ -116,8 +110,7 @@ module Courses
             discussions: :context_discussion_topic_url,
             quizzes: :context_quiz_url,
             groups: :context_groups_url,
-            collaborations: :context_collaboration_url,
-            outcomes: :context_outcome_url
+            collaborations: :context_collaboration_url
           }
           link = link_transformer&.call(context, link_mapping[error_key], entity.id)
           errors[error_key] ||= []

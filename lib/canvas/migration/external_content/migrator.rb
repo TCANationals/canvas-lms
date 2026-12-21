@@ -35,7 +35,6 @@ module Canvas::Migration::ExternalContent
       # should return the info we need to go retrieve the exported data later (e.g. a status url)
       def begin_exports(course, content_export = nil, opts = {})
         pending_exports = {}
-        pending_exports.merge!(Lti::ContentMigrationService.begin_exports(course, opts)) if Lti::ContentMigrationService.enabled?
         registered_services.each do |key, service|
           next unless service.applies_to_course?(course)
 
@@ -87,8 +86,9 @@ module Canvas::Migration::ExternalContent
         retry_block_for_each(pending_exports.keys) do |key|
           pending_export = pending_exports[key]
 
-          if export_completed?(pending_export, key)
-            service_data = retrieve_export_data(pending_export, key)
+          service = registered_services.fetch(key)
+          if service.export_completed?(pending_export)
+            service_data = service.retrieve_export(pending_export)
             exported_content[key] = Canvas::Migration::ExternalContent::Translator.new(content_export:).translate_data(service_data, :export) if service_data
             true
           end
@@ -97,32 +97,13 @@ module Canvas::Migration::ExternalContent
         exported_content
       end
 
-      # check if the export is completed, will send the message directly to the
-      # export object if it can answer the question, otherwise has the source
-      # service answer the question.
-      def export_completed?(pending_export, key)
-        if pending_export.respond_to?(:export_completed?)
-          pending_export.export_completed?
-        else
-          registered_services[key].export_completed?(pending_export)
-        end
-      end
-
-      def retrieve_export_data(pending_export, key)
-        if pending_export.respond_to?(:retrieve_export)
-          pending_export.retrieve_export
-        else
-          registered_services[key].retrieve_export(pending_export)
-        end
-      end
-
       # sends back the imported content to the external services
       def send_imported_content(migration, imported_content)
         imported_content = Canvas::Migration::ExternalContent::Translator.new(content_migration: migration).translate_data(imported_content, :import)
 
         pending_imports = {}
         imported_content.each do |key, content|
-          service = import_service_for(key)
+          service = registered_services[key]
           next unless service
 
           begin
@@ -139,24 +120,11 @@ module Canvas::Migration::ExternalContent
       def ensure_imports_completed(pending_imports)
         # keep pinging until they're all finished
         retry_block_for_each(pending_imports.keys) do |key|
-          import_data = pending_imports[key]
-          if import_data.respond_to?(:import_completed?)
-            import_data.import_completed?
-          else
-            registered_services[key].import_completed?(import_data)
-          end
+          registered_services.fetch(key).import_completed?(pending_imports[key])
         end
       end
 
       private
-
-      def import_service_for(key)
-        if Lti::ContentMigrationService::KEY_REGEX.match?(key)
-          Lti::ContentMigrationService.importer_for(key)
-        else
-          registered_services[key]
-        end
-      end
 
       def should_load_new_quizzes_export?(content_export)
         content_export&.contains_new_quizzes? && content_export.common_cartridge?

@@ -82,14 +82,12 @@ describe "Standard Common Cartridge importing" do
     expect(tag.migration_id).to eq "I_00002"
     expect(tag.indent).to eq 0
     index = 2
-    if Qti.qti_enabled?
-      tag = mod1.content_tags[index]
-      expect(tag.title).to eq "Pretest"
-      expect(tag.content_type).to eq "Quizzes::Quiz"
-      expect(tag.content_id).to eq @course.quizzes.where(migration_id: "I_00003_R").first.id
-      expect(tag.indent).to eq 1
-      index += 1
-    end
+    tag = mod1.content_tags[index]
+    expect(tag.title).to eq "Pretest"
+    expect(tag.content_type).to eq "Quizzes::Quiz"
+    expect(tag.content_id).to eq @course.quizzes.where(migration_id: "I_00003_R").first.id
+    expect(tag.indent).to eq 1
+    index += 1
     tag = mod1.content_tags[index]
     expect(tag.content_type).to eq "ExternalUrl"
     expect(tag.title).to eq "Wikipedia - Your Mom"
@@ -170,56 +168,44 @@ describe "Standard Common Cartridge importing" do
   end
 
   it "imports assessment data" do
-    if Qti.qti_enabled?
-      quiz = @course.quizzes.where(migration_id: "I_00003_R").first
-      expect(quiz.active_quiz_questions.size).to eq 11
-      expect(quiz.title).to eq "Pretest"
-      expect(quiz.quiz_type).to eq "assignment"
-      expect(quiz.allowed_attempts).to eq 2
-      expect(quiz.time_limit).to eq 120
+    quiz = @course.quizzes.where(migration_id: "I_00003_R").first
+    expect(quiz.active_quiz_questions.size).to eq 11
+    expect(quiz.title).to eq "Pretest"
+    expect(quiz.quiz_type).to eq "assignment"
+    expect(quiz.allowed_attempts).to eq 2
+    expect(quiz.time_limit).to eq 120
 
-      question = quiz.active_quiz_questions.first
-      expect(question.question_data[:points_possible]).to eq 2
+    question = quiz.active_quiz_questions.first
+    expect(question.question_data[:points_possible]).to eq 2
 
-      bank = @course.assessment_question_banks.where(migration_id: "I_00004_R_QDB_1").first
-      expect(bank.assessment_questions.count).to eq 11
-      expect(bank.title).to eq "QDB_1"
-    else
-      skip("Can't import assessment data with python QTI tool.")
-    end
+    bank = @course.assessment_question_banks.where(migration_id: "I_00004_R_QDB_1").first
+    expect(bank.assessment_questions.count).to eq 11
+    expect(bank.title).to eq "QDB_1"
   end
 
   it "imports assessment data into an active question bank" do
-    if Qti.qti_enabled?
-      bank = @course.assessment_question_banks.where(migration_id: "I_00004_R_QDB_1").first
-      expect(bank.assessment_questions.count).to eq 11
-      bank.destroy
-      bank.reload
-      expect(bank.workflow_state).to eq "deleted"
+    bank = @course.assessment_question_banks.where(migration_id: "I_00004_R_QDB_1").first
+    expect(bank.assessment_questions.count).to eq 11
+    bank.destroy
+    bank.reload
+    expect(bank.workflow_state).to eq "deleted"
 
-      @migration = ContentMigration.create(context: @course)
-      @migration.migration_settings[:migration_ids_to_import] = { copy: {} }
-      Importers::CourseContentImporter.import_content(@course, @course_data, nil, @migration)
+    @migration = ContentMigration.create(context: @course)
+    @migration.migration_settings[:migration_ids_to_import] = { copy: {} }
+    Importers::CourseContentImporter.import_content(@course, @course_data, nil, @migration)
 
-      bank = @course.assessment_question_banks.active.where(migration_id: "I_00004_R_QDB_1").first
-      expect(bank).not_to be_nil
+    bank = @course.assessment_question_banks.active.where(migration_id: "I_00004_R_QDB_1").first
+    expect(bank).not_to be_nil
 
-      expect(bank.assessment_questions.count).to eq 11
-    else
-      skip("Can't import assessment data with python QTI tool.")
-    end
+    expect(bank.assessment_questions.count).to eq 11
   end
 
   it "finds update urls in questions" do
-    if Qti.qti_enabled?
-      q = @course.assessment_questions.where(migration_id: "I_00003_R_QUE_104045").first
+    q = @course.assessment_questions.where(migration_id: "I_00003_R_QUE_104045").first
 
-      expect(q.question_data[:question_text]).to match %r{/assessment_questions/#{q.id}/files/\d+/}
-      expect(q.question_data[:answers].first[:html]).to match %r{/assessment_questions/#{q.id}/files/\d+/}
-      expect(q.question_data[:answers].first[:comments_html]).to match %r{/assessment_questions/#{q.id}/files/\d+/}
-    else
-      skip("Can't import assessment data with python QTI tool.")
-    end
+    expect(q.question_data[:question_text]).to match %r{/assessment_questions/#{q.id}/files/\d+/}
+    expect(q.question_data[:answers].first[:html]).to match %r{/assessment_questions/#{q.id}/files/\d+/}
+    expect(q.question_data[:answers].first[:comments_html]).to match %r{/assessment_questions/#{q.id}/files/\d+/}
   end
 
   context "re-importing the cartridge" do
@@ -243,7 +229,7 @@ describe "Standard Common Cartridge importing" do
       expect(@course.context_modules.count).to eq 3
 
       mod1 = @course.context_modules.where(migration_id: "I_00000").first
-      expect(mod1.content_tags.count).to eq(Qti.qti_enabled? ? 9 : 7)
+      expect(mod1.content_tags.count).to eq(9)
       expect(mod1.name).to eq "Your Mom, Research, & You"
       tag = mod1.content_tags[0]
       expect(tag.content_type).to eq "Attachment"
@@ -708,8 +694,6 @@ describe "other cc files" do
 
   describe "cc pattern match questions" do
     it "produces a warning" do
-      next unless Qti.qti_enabled?
-
       import_cc_file("cc_pattern_match.zip")
       expect(@migration.migration_issues.first.description).to include("This package includes the question type, Pattern Match")
     end
@@ -717,8 +701,6 @@ describe "other cc files" do
 
   describe "cc unsupported resource types" do
     it "produces warnings" do
-      next unless Qti.qti_enabled?
-
       import_cc_file("cc_unsupported_resources.zip")
       issues = @migration.migration_issues.pluck(:description)
       expect(issues.any? { |i| i.include?("This package includes APIP file(s)") }).to be_truthy

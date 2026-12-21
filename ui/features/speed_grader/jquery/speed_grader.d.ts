@@ -73,7 +73,6 @@ export const ZRubricAssessmentData = z.object({
   id: z.string(),
   points: z.number(),
   criterion_id: z.string(),
-  learning_outcome_id: z.string(),
   comments: z.string(),
   comments_enabled: z.boolean(),
   description: z.string(),
@@ -118,6 +117,7 @@ export type GradingType = z.infer<typeof ZGradingType>
 
 // lacks submission_history
 const ZBaseSubmission = z.object({
+  grading_revision: z.string().optional(),
   anonymous_id: z.string().optional(),
   assignment_id: z.string(),
   attachments: z.array(ZAttachment).optional(),
@@ -568,6 +568,7 @@ export type SpeedGrader = {
   ) => JQuery
   updateStatsInHeader: () => void
   setOrUpdateSubmission: (submission: any) => {
+    submission: Submission
     rubric_assessments: {
       id: string
     }[]

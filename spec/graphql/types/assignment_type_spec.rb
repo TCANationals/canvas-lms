@@ -256,7 +256,9 @@ describe Types::AssignmentType do
     assignment.save!
     assignment.update final_grader_id: teacher.id
     expect(assignment_type.resolve("moderatedGrading { enabled }")).to eq assignment.moderated_grading
-    expect(assignment_type.resolve("moderatedGrading { finalGrader { _id } }")).to eq teacher.id.to_s
+    expect(assignment_type.resolve("moderatedGrading { finalGrader { _id } }")).to be_nil
+    expect(assignment_type.resolve("moderatedGrading { finalGraderAnonymousId }")).to be_nil
+    expect(teacher_assignment_type.resolve("moderatedGrading { finalGrader { _id } }")).to eq teacher.id.to_s
     expect(assignment_type.resolve("moderatedGrading { gradersAnonymousToGraders }")).to eq assignment.graders_anonymous_to_graders
     expect(assignment_type.resolve("moderatedGrading { graderCount }")).to eq assignment.grader_count
     expect(assignment_type.resolve("moderatedGrading { graderCommentsVisibleToGraders }")).to eq assignment.grader_comments_visible_to_graders

@@ -55,10 +55,6 @@ module Api::V1::MasterCourses
             course_external_tool_url(course_id: asset.context.id, id: asset.id)
           when "CoursePace"
             course_course_pacing_url(course_id: @course.id)
-          when "LearningOutcome"
-            course_outcome_url(course_id: asset.context&.id || @course.id, id: asset.id)
-          when "LearningOutcomeGroup"
-            course_outcome_group_url(course_id: asset.context.id, id: asset.id)
           when "MediaTrack"
             asset_name = Context.asset_name(asset.attachment)
             show_media_attachment_tracks_url(attachment_id: asset.attachment, id: asset.id)

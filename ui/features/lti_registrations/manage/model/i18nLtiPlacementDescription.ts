@@ -80,9 +80,6 @@ export const LtiPlacementDescriptionTranslations: Record<LtiPlacement, string> =
   link_selection: I18n.t(
     'From the Modules page when the plus icon is selected from a module header and External Tool is selected, a tool can be launched.',
   ),
-  migration_selection: I18n.t(
-    'When importing content to a course, the tool can be selected from the content type dropdown and the Find a Course button will launch the tool',
-  ),
   module_group_menu: I18n.t(
     'On the modules page this placement is available from the dropdown next to a module header and opens a panel on the right side of the screen',
   ),

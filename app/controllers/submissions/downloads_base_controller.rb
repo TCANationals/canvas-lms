@@ -32,7 +32,13 @@ module Submissions
       ).attachment
       respond_to do |format|
         format.html { redirect_to redirect_path }
-        format.json { render json: @attachment.as_json(permissions: { user: @current_user }) }
+        format.json do
+          if params[:comment_id].present? && !@submission.assignment.user_can_read_grades?(@current_user, session)
+            render json: { attachment: SubmissionComment.feedback_attachment_json(@attachment) }
+          else
+            render json: @attachment.as_json(permissions: { user: @current_user })
+          end
+        end
       end
     end
 

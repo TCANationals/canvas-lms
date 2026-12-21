@@ -362,12 +362,12 @@ describe PlannerNotesController do
           end
 
           it "returns 400 when attempting to link to an unsupported type" do
-            outcome = @course_1.learning_outcomes.create!(title: "eh")
+            course_module = @course_1.context_modules.create!(name: "Module")
             post :create, params: { course_id: @course_1.to_param,
                                     details: "quuux",
                                     todo_date: 1.day.from_now,
-                                    linked_object_type: "learning_outcome",
-                                    linked_object_id: outcome.id }
+                                    linked_object_type: "context_module",
+                                    linked_object_id: course_module.id }
             expect(response).to have_http_status(:bad_request)
           end
 

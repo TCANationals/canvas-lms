@@ -34,7 +34,6 @@ class RubricAssessment < ApplicationRecord
              touch: true,
              polymorphic: [:submission, :assignment, { provisional_grade: "ModeratedGrading::ProvisionalGrade" }]
   has_many :assessment_requests, dependent: :destroy
-  has_many :learning_outcome_results, as: :artifact, dependent: :destroy
   serialize :data
 
   simply_versioned
@@ -46,93 +45,16 @@ class RubricAssessment < ApplicationRecord
   before_save :mark_unread_assessments
   before_create :set_root_account_id
   after_save :update_assessment_requests, :update_artifact
-  after_save :track_outcomes
+  after_save :advance_grading_revision
+  after_destroy :advance_grading_revision
 
-  def track_outcomes
-    outcome_ids = aligned_outcome_ids
-    peer_review = assessment_type == "peer_review"
-    self_assessment = assessment_type == "self_assessment"
-    provisional_grade = artifact_type == "ModeratedGrading::ProvisionalGrade"
-    update_outcomes = outcome_ids.present? && !peer_review && !provisional_grade && !self_assessment
-    delay_if_production.update_outcomes_for_assessment(outcome_ids) if update_outcomes
+  # Criterion comments and ratings can change without changing the score.
+  def advance_grading_revision
+    return unless assessment_type == "grading" && artifact_type == "Submission"
+
+    artifact&.update_column(:grading_revision, SecureRandom.hex(16))
   end
-
-  def aligned_outcome_ids
-    (data || []).filter_map { |r| r[:learning_outcome_id] }.uniq
-  end
-
-  def update_outcomes_for_assessment(outcome_ids = [])
-    return if outcome_ids.empty?
-
-    alignments = if active_rubric_association?
-                   rubric_association.association_object.learning_outcome_alignments.where({
-                                                                                             learning_outcome_id: outcome_ids
-                                                                                           })
-                 else
-                   []
-                 end
-
-    (data || []).each do |rating|
-      next unless rating[:learning_outcome_id]
-
-      alignments.each do |alignment|
-        if alignment.learning_outcome_id == rating[:learning_outcome_id]
-          create_outcome_result(alignment)
-        end
-      end
-    end
-  end
-
-  def create_outcome_result(alignment)
-    # find or create the user's unique LearningOutcomeResult for this alignment
-    # of the assessment's associated object.
-    result = alignment.learning_outcome_results
-                      .for_association(rubric_association)
-                      .where(user_id: user.id)
-                      .first_or_initialize
-
-    result.workflow_state = :active
-    result.user_uuid = user.uuid
-
-    # force the context and artifact
-    result.artifact = self
-    result.context = alignment.context
-
-    # mastery
-    criterion = rubric_association.rubric.data.find { |c| c[:learning_outcome_id] == alignment.learning_outcome_id }
-    criterion_result = data.find { |c| c[:criterion_id] == criterion[:id] }
-    if criterion
-      result.possible = criterion[:points]
-      result.score = criterion_result && criterion_result[:points]
-      result.mastery = result.score && (criterion[:mastery_points] || result.possible) && result.score >= (criterion[:mastery_points] || result.possible)
-    else
-      result.possible = nil
-      result.score = nil
-      result.mastery = nil
-    end
-
-    # attempt
-    if artifact.is_a?(Submission)
-      result.attempt = artifact.attempt || 1
-      result.submitted_at = artifact.submitted_at
-    else
-      result.attempt = version_number
-    end
-
-    # title
-    result.title = CanvasTextHelper.truncate_text(
-      "#{user.name}, #{rubric_association.title}",
-      { max_length: 250 }
-    )
-
-    # non-scoring rubrics
-    result.hide_points = hide_points
-    result.hidden = rubric_association.hide_outcome_results
-
-    result.assessed_at = Time.zone.now
-    result.save_to_version(result.attempt)
-    result
-  end
+  private :advance_grading_revision
 
   def update_artifact_parameters
     if artifact_type == "Submission" && artifact
@@ -295,12 +217,20 @@ class RubricAssessment < ApplicationRecord
   end
 
   def can_read_assessor_name?(user, session)
+    return false unless user
     return true if assessor_id == user.id
     return false if provisional_grader_names_hidden?
-    return true if assessment_type == "grading"
-    return true unless considered_anonymous?
+    return true if assessment_type == "peer_review" && !considered_anonymous?
 
-    rubric_association.association_object.context.grants_right?(user, session, :view_all_grades)
+    !!rubric_association&.context&.grants_any_right?(user, session, :manage_grades, :view_all_grades)
+  end
+
+  def filter_attributes_for_user(hash, user, session)
+    return if can_read_assessor_name?(user, session)
+
+    hash.delete("assessor")
+    hash.delete("assessor_id")
+    hash.delete("assessor_name")
   end
 
   def considered_anonymous?

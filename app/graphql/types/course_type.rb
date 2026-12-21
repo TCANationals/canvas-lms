@@ -215,34 +215,6 @@ module Types
       load_association(:account)
     end
 
-    field :outcome_proficiency, OutcomeProficiencyType, null: true
-    def outcome_proficiency
-      # This does a recursive lookup of parent accounts, not sure how we could
-      # batch load it in a reasonable way.
-      course.resolved_outcome_proficiency
-    end
-
-    # field :proficiency_ratings_connection, ProficiencyRatingType.connection_type, null: true
-    # def proficiency_ratings_connection
-    #   # This does a recursive lookup of parent accounts, not sure how we could
-    #   # batch load it in a reasonable way.
-    #   outcome_proficiency&.outcome_proficiency_ratings
-    # end
-
-    field :outcome_calculation_method, OutcomeCalculationMethodType, null: true
-    def outcome_calculation_method
-      # This does a recursive lookup of parent accounts, not sure how we could
-      # batch load it in a reasonable way.
-      course.resolved_outcome_calculation_method
-    end
-
-    field :outcome_alignment_stats, CourseOutcomeAlignmentStatsType, null: true
-    def outcome_alignment_stats
-      preload_course_permissions.then do
-        Loaders::CourseOutcomeAlignmentStatsLoader.load(course) if course&.grants_right?(current_user, session, :manage_outcomes)
-      end
-    end
-
     field :sections_connection, SectionType.connection_type, null: false do
       argument :filter, CourseSectionsFilterInputType, required: false
     end
@@ -666,8 +638,6 @@ module Types
     def allow_final_grade_override
       course.allow_final_grade_override?
     end
-
-    field :root_outcome_group, LearningOutcomeGroupType, null: false
 
     field :grade_statuses, [CourseGradeStatus], null: false
 

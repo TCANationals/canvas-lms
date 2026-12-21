@@ -764,11 +764,6 @@
                   <%= settings.label :canvadocs_prefer_office_online, :en => "Prefer Office 365 file viewer" %>
                 </div> -->
                 <% unless @account.site_admin? %>
-                  <div>
-                    <%= settings.check_box :enable_eportfolios, :checked => @account.settings[:enable_eportfolios] != false %>
-                    <%= settings.label :enable_eportfolios, :en => "ePortfolios" %>
-                  </div>
-
                   <% if !@account.feature_enabled?(:new_sis_integrations) %>
                     <div id="old_sis_integrations">
                       <%= f.check_box :allow_sis_import, :checked => @account.allow_sis_import %>

@@ -578,7 +578,6 @@ class ApplicationController < ActionController::Base
   ].freeze
   JS_ENV_ROOT_ACCOUNT_FEATURES = %i[
     accessibility_automatic_scanning
-    account_level_mastery_scales
     ams_root_account_integration
     ams_advanced_content_organization
     buttons_and_icons_root_account
@@ -1055,8 +1054,7 @@ class ApplicationController < ActionController::Base
   # Let's just not use the new math handling there.
   def use_new_math_equation_handling?
     !(params[:controller] == "quizzes/quizzes" && params[:action] == "edit") &&
-      params[:controller] != "question_banks" &&
-      params[:controller] != "eportfolio_entries"
+      params[:controller] != "question_banks"
   end
 
   def user_url(*opts)
@@ -2869,11 +2867,9 @@ class ApplicationController < ActionController::Base
   end
   helper_method :page_views_enabled?
 
-  def verified_file_download_url(attachment, context = nil, permission_map_id = nil, *opts)
-    verifier = Attachments::Verification.new(attachment).verifier_for_user(@current_user,
-                                                                           context: context.try(:asset_string),
-                                                                           permission_map_id:)
-    file_download_url(attachment, { verifier: }, *opts)
+  def verified_file_download_url(attachment, context = nil)
+    verifier = Attachments::Verification.new(attachment).verifier_for_user(@current_user, context: context&.asset_string)
+    file_download_url(attachment, { verifier: })
   end
   helper_method :verified_file_download_url
 
@@ -3602,7 +3598,6 @@ class ApplicationController < ActionController::Base
     "files#react_files" => Course::TAB_FILES,
     "files#show" => nil,
     "assignments#syllabus" => Course::TAB_SYLLABUS,
-    "outcomes#index" => Course::TAB_OUTCOMES,
     "quizzes/quizzes#index" => Course::TAB_QUIZZES,
     "quizzes/quizzes#show" => nil
   }.freeze

@@ -45,7 +45,6 @@ const assessmentObject: Assessment = {
       criterion_id: '_9802',
       description: 'Full Marks',
       id: 'blank',
-      learning_outcome_id: null,
       points: 5,
       __typename: 'RubricAssessmentRating',
       _id: 'blank',

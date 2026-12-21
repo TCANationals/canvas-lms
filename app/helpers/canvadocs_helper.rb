@@ -27,7 +27,7 @@ module CanvadocsHelper
     assignment = submission.assignment
     opts = {
       annotation_context: annotation_context.launch_id,
-      anonymous_instructor_annotations: assignment.anonymous_instructor_annotations,
+      anonymous_instructor_annotations: !assignment.user_can_read_grades?(user),
       enable_annotations:,
       enrollment_type: canvadocs_user_role(assignment.course, user),
       submission_id: submission.id,

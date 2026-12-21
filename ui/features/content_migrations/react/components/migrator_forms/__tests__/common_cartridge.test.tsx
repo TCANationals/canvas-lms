@@ -22,6 +22,7 @@ import {
   sharedDateParsingTests,
   sharedFormTests,
   sharedImportAsNQTests,
+  sharedMatchingAssessmentCheckboxTests,
 } from './shared_form_cases'
 import CommonCartridgeImporter from '../common_cartridge'
 
@@ -30,5 +31,6 @@ describe('CommonCartridgeImporter', () => {
   sharedContentTests(CommonCartridgeImporter)
   sharedBankTests(CommonCartridgeImporter)
   sharedImportAsNQTests(CommonCartridgeImporter)
+  sharedMatchingAssessmentCheckboxTests(CommonCartridgeImporter)
   sharedDateParsingTests(CommonCartridgeImporter)
 })

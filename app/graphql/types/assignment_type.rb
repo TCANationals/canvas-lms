@@ -46,8 +46,6 @@ module Types
       value "fail_to_import"
       value "migrating"
       value "failed_to_migrate"
-      value "outcome_alignment_cloning"
-      value "failed_to_clone_outcome_alignment"
     end
 
     class AssignmentGradingType < Types::BaseEnum
@@ -159,11 +157,15 @@ module Types
             "The user of the grader responsible for choosing final grades for this assignment.",
             null: true
       def final_grader
+        return unless object.user_can_read_grades?(current_user, session)
+
         Loaders::IDLoader.for(User).load(object.final_grader_id)
       end
 
       field :final_grader_anonymous_id, String, "The anonymous ID of the final grader", null: true
       def final_grader_anonymous_id
+        return unless object.user_can_read_grades?(current_user, session)
+
         Loaders::AssignmentLoaders::FinalGraderAnonymousIdLoader.load(object.id)
       end
     end

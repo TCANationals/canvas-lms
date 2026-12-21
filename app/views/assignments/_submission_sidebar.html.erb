@@ -105,9 +105,6 @@
             :wrapper => '<span style="font-size: 0.8em;">\1</span>'
           } %></div>
         <% end %>
-          <div><%= t 'labels.graded_anonymously', "Graded Anonymously: %{value}", {
-            :value => @current_user_submission.graded_anonymously ? t('labels.yes', "yes") : t('labels.no', "no")
-          } %></div>
         <% end %>
       <% end %>
 

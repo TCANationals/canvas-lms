@@ -42,19 +42,7 @@ module Qti
 
     def process_response_conditions
       fib_map = {}
-      if @question[:is_vista_fib]
-        # TODO: refactor Blackboard FIB stuff into FillInTheBlank class
-        # if it's a vista fill in the blank we need to change the FIB01 labels to the blank name in the question text
-        regex = /\[([^\]]*)\]/
-        count = 0
-        match_data = regex.match(@question[:question_text])
-        while match_data
-          count += 1
-          fib_map["FIB%02i" % count] = match_data[1]
-          match_data = regex.match(match_data.post_match)
-        end
-        @question.delete :is_vista_fib
-      elsif @question[:question_type] == "fill_in_multiple_blanks_question"
+      if @question[:question_type] == "fill_in_multiple_blanks_question"
         # the python tool "fixes" IDs that aren't quite legal QTI (e.g., "1a" becomes "RESPONSE_1a")
         # but does not update the question text, breaking fill-in-multiple-blanks questions.
         # fortunately it records what it does in an XML comment at the top of the doc, so we can undo it.

@@ -52,8 +52,6 @@ const HiddenTableRow = ({children}) => <tr style={{visibility: 'collapse'}}>{chi
 HiddenTableRow.displayName = 'Row'
 
 const Rubric = ({
-  allowExtraCredit = false,
-  customRatings = [],
   onAssessmentChange = null,
   rubric,
   rubricAssessment = null,
@@ -109,12 +107,10 @@ const Rubric = ({
     const assessment = byCriteria[criterion.id]
     return (
       <Criterion
-        allowExtraCredit={allowExtraCredit}
         allowSavedComments={!peerReview}
         key={criterion.id}
         assessment={assessment}
         criterion={criterion}
-        customRatings={customRatings}
         freeForm={freeForm}
         isSummary={isSummary}
         onAssessmentChange={assessing ? onCriteriaChange(criterion.id) : undefined}
@@ -223,8 +219,6 @@ const Rubric = ({
 }
 
 Rubric.propTypes = {
-  allowExtraCredit: PropTypes.bool,
-  customRatings: PropTypes.arrayOf(PropTypes.object),
   onAssessmentChange: PropTypes.func,
   rubric: PropTypes.shape(rubricShape).isRequired,
   rubricAssessment: props => {

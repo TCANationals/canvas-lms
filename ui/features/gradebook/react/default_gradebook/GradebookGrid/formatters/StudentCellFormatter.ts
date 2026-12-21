@@ -46,7 +46,7 @@ export default class StudentCellFormatter {
       enrollmentLabel: getEnrollmentLabel(student),
       secondaryInfo: getSecondaryDisplayInfo(student, secondaryInfo, this.options),
       studentId: student.id,
-      url: `${student.enrollments[0].grades.html_url}#tab-assignments`,
+      url: student.enrollments[0].grades.html_url,
     }
 
     return renderCell(options)

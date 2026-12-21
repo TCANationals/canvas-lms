@@ -154,20 +154,6 @@ describe Lti::Messages::DeepLinkingRequest do
       end
     end
 
-    context 'when resource type is "migration_selection"' do
-      let(:opts) { { resource_type: "migration_selection" } }
-
-      it_behaves_like "sets deep linking attributes" do
-        let(:accept_types) { %w[file] }
-        let(:accept_presentation_document_targets) { %w[iframe] }
-        let(:accept_media_types) do
-          "application/vnd.ims.imsccv1p1,application/vnd.ims.imsccv1p2,application/vnd.ims.imsccv1p3,application/zip,application/xml"
-        end
-        let(:auto_create) { false }
-        let(:accept_multiple) { false }
-      end
-    end
-
     context 'when resource type is "editor_button"' do
       it_behaves_like "sets deep linking attributes" do
         let(:accept_types) { %w[link file html ltiResourceLink image] }

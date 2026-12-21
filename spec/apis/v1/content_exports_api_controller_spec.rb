@@ -621,8 +621,8 @@ describe ContentExportsApiController, type: :request do
         expect(export.job_progress).to be_completed
         expect(export.attachment).not_to be_nil
 
-        course_factory
-        cm = @course.content_migrations.new
+        course_with_teacher(active_all: true)
+        cm = @course.content_migrations.new(user: @teacher)
         cm.attachment = export.attachment
         cm.migration_type = "canvas_cartridge_importer"
         cm.migration_settings[:import_immediately] = true
@@ -663,8 +663,8 @@ describe ContentExportsApiController, type: :request do
         expect(export.job_progress).to be_completed
         expect(export.attachment).not_to be_nil
 
-        course_factory
-        cm = @course.content_migrations.new
+        course_with_teacher(active_all: true)
+        cm = @course.content_migrations.new(user: @teacher)
         cm.attachment = export.attachment
         cm.migration_type = "canvas_cartridge_importer"
         cm.migration_settings[:import_immediately] = true
@@ -708,8 +708,8 @@ describe ContentExportsApiController, type: :request do
           expect(export.job_progress).to be_completed
           expect(export.attachment).not_to be_nil
 
-          course_factory
-          cm = @course.content_migrations.new
+          course_with_teacher(active_all: true)
+          cm = @course.content_migrations.new(user: @teacher)
           cm.attachment = export.attachment
           cm.migration_type = "canvas_cartridge_importer"
           cm.migration_settings[:import_immediately] = true
@@ -750,8 +750,8 @@ describe ContentExportsApiController, type: :request do
           expect(export.job_progress).to be_completed
           expect(export.attachment).not_to be_nil
 
-          course_factory
-          cm = @course.content_migrations.new
+          course_with_teacher(active_all: true)
+          cm = @course.content_migrations.new(user: @teacher)
           cm.attachment = export.attachment
           cm.migration_type = "canvas_cartridge_importer"
           cm.migration_settings[:import_immediately] = true
@@ -808,8 +808,8 @@ describe ContentExportsApiController, type: :request do
         run_jobs
 
         export.reload
-        course_factory
-        cm = @course.content_migrations.new
+        course_with_teacher(active_all: true)
+        cm = @course.content_migrations.new(user: @teacher)
         cm.attachment = export.attachment
         cm.migration_type = "canvas_cartridge_importer"
         cm.migration_settings[:import_immediately] = true
@@ -879,8 +879,8 @@ describe ContentExportsApiController, type: :request do
         run_jobs
 
         export.reload
-        course_factory
-        cm = @course.content_migrations.new
+        course_with_teacher(active_all: true)
+        cm = @course.content_migrations.new(user: @teacher)
         cm.attachment = export.attachment
         cm.migration_type = "canvas_cartridge_importer"
         cm.migration_settings[:import_immediately] = true
@@ -896,7 +896,7 @@ describe ContentExportsApiController, type: :request do
 
       it "exports rubrics attached to discussions" do
         @course = t_course
-        outcome_with_rubric
+        mixed_rubric_model
         assignment_model(course: @course, submission_types: "discussion_topic", title: "graded discussion")
         @rubric.associate_with(@assignment, @course, purpose: "grading")
 
@@ -911,8 +911,8 @@ describe ContentExportsApiController, type: :request do
         run_jobs
 
         export.reload
-        course_factory
-        cm = @course.content_migrations.new
+        course_with_teacher(active_all: true)
+        cm = @course.content_migrations.new(user: @teacher)
         cm.attachment = export.attachment
         cm.migration_type = "canvas_cartridge_importer"
         cm.migration_settings[:import_immediately] = true
@@ -922,8 +922,11 @@ describe ContentExportsApiController, type: :request do
         run_jobs
 
         to_assign = @course.assignments.first
-        to_outcomes = to_assign.rubric.learning_outcome_alignments.map { |a| a.learning_outcome.migration_id }
-        expect(to_outcomes).to eql [export.create_key(@outcome)]
+        expect(to_assign.rubric.data).to match([
+          hash_including(description: "Checklist", ignore_for_scoring: true),
+          hash_including(description: "Accuracy", points: 5)
+        ])
+        expect(to_assign.rubric.points_possible).to eq 5
       end
     end
 

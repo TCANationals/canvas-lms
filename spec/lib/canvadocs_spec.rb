@@ -425,7 +425,8 @@ describe Canvadocs do
               assignment.update!(grades_published_at: Time.zone.now)
               assignment.post_submissions
               submission.reload
-              expect(user_filter).to include(provisional_grader_real_data)
+              expect(user_filter).to include(provisional_grader_anonymous_data)
+              expect(user_filter).not_to include(provisional_grader_real_data)
             end
 
             it "excludes graders that were not selected if the submission is posted" do
@@ -532,6 +533,11 @@ describe Canvadocs do
 
     context "when passed a submission" do
       let(:session_params) { Canvadocs.user_session_params(@current_user, submission:) }
+
+      it "masks instructor annotations for students but preserves staff attribution" do
+        expect(session_params[:anonymous_instructor_annotations]).to be true
+        expect(Canvadocs.user_session_params(teacher, submission:)[:anonymous_instructor_annotations]).to be false
+      end
 
       describe "parameters describing the current user" do
         it "includes the short name of the current user with commas removed" do
@@ -720,7 +726,8 @@ describe Canvadocs do
               assignment.update!(grades_published_at: Time.zone.now)
               assignment.post_submissions
               submission.reload
-              expect(user_filter).to include(provisional_grader_real_data)
+              expect(user_filter).to include(provisional_grader_anonymous_data)
+              expect(user_filter).not_to include(provisional_grader_real_data)
             end
 
             it "excludes graders that were not selected if the submission is posted" do

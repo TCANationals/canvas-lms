@@ -30,8 +30,6 @@ class CanvasImportedHtmlConverter < CanvasLinkMigrator::ImportedHtmlConverter
     calendar_event: CalendarEvent,
     discussion_topic: DiscussionTopic,
     quiz: Quizzes::Quiz,
-    learning_outcome: LearningOutcome,
-    learning_outcome_group: LearningOutcomeGroup,
     wiki_page: WikiPage
   }.freeze
 

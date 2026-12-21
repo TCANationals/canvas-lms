@@ -150,8 +150,6 @@ describe "Standard Common Cartridge importing" do
 
   context "flat manifest with qti" do
     before(:once) do
-      skip unless Qti.qti_enabled?
-
       archive_file_path = File.join(File.dirname(__FILE__) + "/../../../fixtures/migration/cc_inline_qti.zip")
       unzipped_file_path = create_temp_dir!
       converter = CC::Importer::Standard::Converter.new(export_archive_path: archive_file_path, course_name: "oi", base_download_dir: unzipped_file_path)

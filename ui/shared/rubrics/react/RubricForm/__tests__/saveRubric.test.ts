@@ -56,7 +56,6 @@ describe('saveRubric API', () => {
       association_type: 'Assignment',
       use_for_grading: true,
       hide_points: false,
-      hide_outcome_results: false,
       hide_score_total: false,
     },
   }

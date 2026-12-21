@@ -45,10 +45,8 @@ type RubricUnderscoreCriteria = {
   criterion_use_range: boolean
   description: string
   id: string
-  learning_outcome_id?: string
   long_description: string
   ignore_for_scoring?: boolean
-  mastery_points?: number
   points: number
   ratings: {
     criterion_id: string
@@ -59,11 +57,6 @@ type RubricUnderscoreCriteria = {
   }[]
 }
 
-export type RubricOutcomeUnderscore = {
-  id: string
-  display_name: string
-}
-
 export type RubricAssessmentUnderscore = RubricAssessment & {
   data: RubricAssessmentDataUnderscore[]
 }
@@ -72,45 +65,23 @@ export type RubricAssessmentDataUnderscore = {
   id: string
   points: number
   criterion_id: string
-  learning_outcome_id?: string
   comments: string
   comments_enabled: boolean
   description: string
 }
-export const mapRubricUnderscoredKeysToCamelCase = (
-  rubric: RubricUnderscoreType,
-  rubricOutcomeData: RubricOutcomeUnderscore[] = [],
-): Rubric => {
-  const rubricOutcomeMap = rubricOutcomeData.reduce(
-    (prev, curr) => {
-      prev[curr.id] = curr.display_name
-      return prev
-    },
-    {} as Record<string, string>,
-  )
-
+export const mapRubricUnderscoredKeysToCamelCase = (rubric: RubricUnderscoreType): Rubric => {
   const criteria = rubric.criteria ?? rubric.data ?? []
 
   return {
     title: rubric.title,
     criteria: criteria.map(criterion => {
-      const {learning_outcome_id} = criterion
-
       return {
         criterionUseRange: criterion.criterion_use_range,
         description: criterion.description,
         id: criterion.id,
         longDescription: criterion.long_description,
-        learningOutcomeId: criterion.learning_outcome_id,
         ignoreForScoring: criterion.ignore_for_scoring,
         points: criterion.points,
-        masteryPoints: criterion.mastery_points,
-        outcome: learning_outcome_id
-          ? {
-              displayName: rubricOutcomeMap[learning_outcome_id],
-              title: criterion.description,
-            }
-          : undefined,
         ratings: criterion.ratings.map(rating => {
           return {
             criterionId: rating.criterion_id,
@@ -172,7 +143,6 @@ export const mapRubricAssessmentDataUnderscoredKeysToCamelCase = (
       id: assessment.id,
       points: assessment.points,
       criterionId: assessment.criterion_id,
-      learningOutcomeId: assessment.learning_outcome_id,
       comments: assessment.comments,
       commentsEnabled: assessment.comments_enabled,
       description: assessment.description,
@@ -188,7 +158,6 @@ export type RubricAssociationUnderscore = {
   use_for_grading: boolean
   hide_points: boolean
   hide_score_total: boolean
-  hide_outcome_results: boolean
   can_update?: boolean
   can_delete?: boolean
 }
@@ -199,7 +168,6 @@ export const mapRubricAssociationUnderscoredKeysToCamelCase = (
     associationType: underscoreAssociation.association_type,
     associationId: underscoreAssociation.association_id,
     id: underscoreAssociation.id,
-    hideOutcomeResults: underscoreAssociation.hide_outcome_results,
     hidePoints: underscoreAssociation.hide_points,
     hideScoreTotal: underscoreAssociation.hide_score_total,
     useForGrading: underscoreAssociation.use_for_grading,

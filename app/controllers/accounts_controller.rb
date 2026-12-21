@@ -325,7 +325,6 @@ class AccountsController < ApplicationController
 
   INTEGER_REGEX = /\A[+-]?\d+\z/
   SIS_ASSINGMENT_NAME_LENGTH_DEFAULT = 255
-  EPORTFOLIO_MODERATION_PER_PAGE = 100
   HORIZON_MAX_ACCOUNTS = 100
 
   # @API List accounts
@@ -1408,18 +1407,6 @@ class AccountsController < ApplicationController
   #   Default is true. If false, any fields containing “sticky” changes will not be updated.
   #   See SIS CSV Format documentation for information on which fields can have SIS stickiness
   #
-  # @argument account[settings][lock_outcome_proficiency][value] [Boolean]
-  #   [DEPRECATED] Restrict instructors from changing mastery scale
-  #
-  # @argument account[lock_outcome_proficiency][locked] [Boolean]
-  #   [DEPRECATED] Lock this setting for sub-accounts and courses
-  #
-  # @argument account[settings][lock_proficiency_calculation][value] [Boolean]
-  #   [DEPRECATED] Restrict instructors from changing proficiency calculation method
-  #
-  # @argument account[lock_proficiency_calculation][locked] [Boolean]
-  #   [DEPRECATED] Lock this setting for sub-accounts and courses
-  #
   # @argument account[services] [Hash]
   #   Give this a set of keys and boolean values to enable or disable services matching the keys
   #
@@ -1515,7 +1502,6 @@ class AccountsController < ApplicationController
           if @account.site_admin? && params[:account][:settings]
             # these shouldn't get set for the site admin account
             params[:account][:settings].delete(:enable_alerts)
-            params[:account][:settings].delete(:enable_eportfolios)
             params[:account][:settings].delete(:include_integration_ids_in_gradebook_exports)
           end
         else
@@ -1523,7 +1509,6 @@ class AccountsController < ApplicationController
           %i[admins_can_change_passwords
              admins_can_view_notifications
              enable_alerts
-             enable_eportfolios
              enable_profiles
              enable_turnitin
              suppress_assignments
@@ -1975,25 +1960,6 @@ class AccountsController < ApplicationController
     render json: user_json(user, @current_user, session, [], @account)
   end
 
-  def eportfolio_moderation
-    if authorized_action(@account, @current_user, :moderate_user_content)
-
-      @page_title = t("Eportfolio Moderation")
-      add_crumb @page_title
-      page_has_instui_topnav
-
-      spam_status_order = "CASE spam_status WHEN 'flagged_as_possible_spam' THEN 0 WHEN 'marked_as_spam' THEN 1 WHEN 'marked_as_safe' THEN 2 ELSE 3 END"
-      @eportfolios = Eportfolio.active.preload(:user)
-                               .joins(:user)
-                               .joins("JOIN #{UserAccountAssociation.quoted_table_name} ON eportfolios.user_id = user_account_associations.user_id AND user_account_associations.account_id = #{@account.id}")
-                               .where(spam_status: %w[flagged_as_possible_spam marked_as_spam marked_as_safe])
-                               .where(Eportfolio.where("user_id = users.id").where(spam_status: ["flagged_as_possible_spam", "marked_as_spam"]).arel.exists)
-                               .merge(User.active)
-                               .order(Arel.sql(spam_status_order), Arel.sql("eportfolios.public DESC NULLS LAST"), updated_at: :desc)
-                               .paginate(per_page: EPORTFOLIO_MODERATION_PER_PAGE, page: params[:page])
-    end
-  end
-
   def turnitin_confirmation
     if authorized_action(@account, @current_user, :manage_account_settings)
       host = validated_turnitin_host(params[:turnitin_host])
@@ -2419,7 +2385,6 @@ class AccountsController < ApplicationController
                                    :disable_post_to_sis_when_grading_period_closed,
                                    :edit_institution_email,
                                    :enable_alerts,
-                                   :enable_eportfolios,
                                    :enable_course_catalog,
                                    :limit_parent_app_web_access,
                                    :limit_personal_access_tokens,

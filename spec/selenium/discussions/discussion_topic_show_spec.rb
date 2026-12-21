@@ -183,7 +183,7 @@ describe "Discussion Topic Show" do
     expect(fj("span:contains('This topic is part of the module #{module1.name}, which is locked')")).to be_present
   end
 
-  it "open Find Outcome dialog when adding a rubric" do
+  it "opens the rubric editor for a graded discussion" do
     assignment = @course.assignments.create!(
       name: "Assignment",
       submission_types: ["online_text_entry"],
@@ -202,9 +202,7 @@ describe "Discussion Topic Show" do
     f("button[data-testid='discussion-post-menu-trigger']").click
     fj("span[role='menuitem']:contains('Add Rubric')").click
     fj("a.add_rubric_link:contains('Add Rubric')").click
-    f("a#add_learning_outcome_link").click
-
-    expect(fj("span.ui-dialog-title:contains('Find Outcomes')")).to be_present
+    expect(fj("#edit_rubric_form .criterion_points:visible")).to be_displayed
   end
 
   it "Able to reply to a group discussion" do

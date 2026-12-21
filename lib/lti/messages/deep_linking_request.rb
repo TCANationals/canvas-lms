@@ -96,13 +96,6 @@ module Lti::Messages
         document_targets: %w[iframe window].freeze,
         media_types: %w[application/vnd.ims.lti.v1.ltilink].freeze
       }.freeze,
-      "migration_selection" => {
-        accept_multiple: false,
-        accept_types: %w[file].freeze,
-        auto_create: false,
-        document_targets: %w[iframe].freeze,
-        media_types: %w[application/vnd.ims.imsccv1p1 application/vnd.ims.imsccv1p2 application/vnd.ims.imsccv1p3 application/zip application/xml].freeze
-      }.freeze,
       "module_index_menu_modal" => {
         accept_multiple: true,
         accept_types: %w[ltiResourceLink].freeze,
@@ -126,7 +119,7 @@ module Lti::Messages
       }.freeze
     }.freeze
 
-    MODAL_PLACEMENTS = %w[editor_button assignment_selection link_selection migration_selection course_assignments_menu module_index_menu_modal module_menu_modal].freeze
+    MODAL_PLACEMENTS = %w[editor_button assignment_selection link_selection course_assignments_menu module_index_menu_modal module_menu_modal].freeze
 
     def initialize(tool:, context:, user:, expander:, return_url:, opts: {})
       super

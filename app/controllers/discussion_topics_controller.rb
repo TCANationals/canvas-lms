@@ -763,7 +763,7 @@ class DiscussionTopicsController < ApplicationController
       @page_title = topic_page_title(@topic)
 
       js_bundle :discussion_topic_edit_v2
-      css_bundle :discussions_index, :learning_outcomes, :conditional_release_editor
+      css_bundle :discussions_index, :conditional_release_editor
       format.html do
         render html: "", layout: (params[:embed] == "true") ? "mobile_embed" : true
       end
@@ -968,7 +968,7 @@ class DiscussionTopicsController < ApplicationController
     enhanced_rubrics_assignments_js_env(@topic.assignment) if @topic.assignment.present? && @context.is_a?(Course) && @context.feature_enabled?(:enhanced_rubrics)
 
     js_bundle :discussion_topics_post
-    css_bundle :discussions_index, :learning_outcomes, :enhanced_rubrics
+    css_bundle :discussions_index, :enhanced_rubrics
 
     respond_to do |format|
       format.html do

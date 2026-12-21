@@ -46,7 +46,6 @@ describe Course do
       end
     end
 
-    it_behaves_like "a learning outcome context"
 
     describe "accessibility_course_statistic association" do
       it "has one accessibility course statistic" do
@@ -884,24 +883,6 @@ describe Course do
         expect(new_course).to be_valid
       end
 
-      describe "default_student_gradebook_view validation" do
-        before do
-          @course = course_factory
-          @course.enable_feature!(:student_outcome_gradebook)
-          @course.enable_feature!(:default_to_learning_mastery_gradebook)
-        end
-
-        it "allows setting to true when all feature flags are enabled" do
-          @course.default_student_gradebook_view = true
-          expect(@course).to be_valid
-        end
-
-        it "allows setting to false" do
-          @course.default_student_gradebook_view = false
-          expect(@course).to be_valid
-        end
-      end
-
       it "validates the license" do
         course = course_factory
         course.license = "blah"
@@ -1158,10 +1139,6 @@ describe Course do
           expect(c.grants_right?(@teacher, :read_rubrics)).to be_truthy
         end
 
-        it "grants :read_outcomes to teachers in the course" do
-          expect(c.grants_right?(@teacher, :read_outcomes)).to be_truthy
-        end
-
         it "grants :read_rubric to teachers in the course" do
           expect(c.grants_right?(@teacher, :read_rubrics)).to be_truthy
         end
@@ -1289,18 +1266,9 @@ describe Course do
           expect(c.grants_right?(@student, :read)).to be_falsey
         end
 
-        it "grants :read_outcomes to students in the course" do
-          c.offer!
-          expect(c.grants_right?(@student, :read_outcomes)).to be_truthy
-        end
       end
 
       context "as an admin" do
-        it "grants :read_outcomes to account admins" do
-          course_factory(active_all: true)
-          account_admin_user(account: @course.account)
-          expect(@course.grants_right?(@admin, :read_outcomes)).to be_truthy
-        end
       end
     end
 
@@ -1896,119 +1864,6 @@ describe Course do
     it "returns none for a user with no visibility" do
       user_with_no_visibility = User.create(name: "Sans Connexion")
       expect(@course.course_section_visibility(user_with_no_visibility)).to eq []
-    end
-  end
-
-  context "resolved_outcome_proficiency" do
-    it "retrieves account's outcome proficiency" do
-      course_model
-      method = outcome_proficiency_model(@course.root_account)
-      expect(@course.resolved_outcome_proficiency).to eq method
-    end
-
-    it "can retrieve own proficiency" do
-      root_account = Account.create!
-      outcome_proficiency_model(root_account)
-      course = course_model(account: root_account)
-      course_method = outcome_proficiency_model(course)
-      expect(course.outcome_proficiency).to eq course_method
-      expect(course.resolved_outcome_proficiency).to eq course_method
-    end
-
-    it "can retrieve ancestor account's proficiency" do
-      root_account = Account.create!
-      root_method = outcome_proficiency_model(root_account)
-      subaccount = root_account.sub_accounts.create!
-      course = course_model(account: subaccount)
-      expect(course.outcome_proficiency).to be_nil
-      expect(course.resolved_outcome_proficiency).to eq root_method
-    end
-
-    it "ignores soft deleted proficiencies" do
-      root_account = Account.create!
-      account_method = outcome_proficiency_model(root_account)
-      course = course_model(account: root_account)
-      course_method = outcome_proficiency_model(course)
-      course_method.destroy
-      expect(course.outcome_proficiency).to eq course_method
-      expect(course.resolved_outcome_proficiency).to eq account_method
-    end
-
-    context "with the account_level_mastery_scales FF enabled" do
-      it "returns the account default if no record exists" do
-        root_account = Account.create!
-        root_account.enable_feature!(:account_level_mastery_scales)
-        course = course_model(account: root_account)
-        expect(course.outcome_proficiency).to be_nil
-        expect(course.resolved_outcome_proficiency).to eq OutcomeProficiency.find_or_create_default!(root_account)
-      end
-    end
-
-    context "with the account_level_mastery_scales FF disabled" do
-      it "returns nil if no record exists" do
-        root_account = Account.create!
-        root_account.disable_feature!(:account_level_mastery_scales)
-        course = course_model(account: root_account)
-        expect(course.outcome_proficiency).to be_nil
-        expect(course.resolved_outcome_proficiency).to be_nil
-      end
-    end
-  end
-
-  context "resolved_outcome_calculation_method" do
-    it "retrieves account's outcome calculation method" do
-      root_account = Account.create!
-      method = OutcomeCalculationMethod.create! context: root_account, calculation_method: :highest
-      course = course_model(account: root_account)
-      expect(course.outcome_calculation_method).to be_nil
-      expect(course.resolved_outcome_calculation_method).to eq method
-    end
-
-    it "can retrieve ancestor account's outcome calculation method" do
-      root_account = Account.create!
-      subaccount = root_account.sub_accounts.create!
-      method = OutcomeCalculationMethod.create! context: root_account, calculation_method: :highest
-      course = course_model(account: subaccount)
-      expect(course.outcome_calculation_method).to be_nil
-      expect(course.resolved_outcome_calculation_method).to eq method
-    end
-
-    it "can retrieve own outcome calculation method" do
-      root_account = Account.create!
-      OutcomeCalculationMethod.create! context: root_account, calculation_method: :highest
-      course = course_model(account: root_account)
-      course_method = OutcomeCalculationMethod.create! context: course, calculation_method: :latest
-      expect(course.outcome_calculation_method).to eq course_method
-      expect(course.resolved_outcome_calculation_method).to eq course_method
-    end
-
-    it "ignores soft deleted calculation methods" do
-      root_account = Account.create!
-      account_method = OutcomeCalculationMethod.create! context: root_account, calculation_method: :highest
-      course = course_model(account: root_account)
-      course_method = OutcomeCalculationMethod.create! context: course, calculation_method: :latest, workflow_state: :deleted
-      expect(course.outcome_calculation_method).to eq course_method
-      expect(course.resolved_outcome_calculation_method).to eq account_method
-    end
-
-    context "with the account_level_mastery_scales FF enabled" do
-      it "returns the account default if no record exists" do
-        root_account = Account.create!
-        root_account.enable_feature!(:account_level_mastery_scales)
-        course = course_model(account: root_account)
-        expect(course.outcome_calculation_method).to be_nil
-        expect(course.resolved_outcome_calculation_method).to eq OutcomeCalculationMethod.find_or_create_default!(root_account)
-      end
-    end
-
-    context "with the account_level_mastery_scales FF disabled" do
-      it "returns nil if no record exists" do
-        root_account = Account.create!
-        root_account.disable_feature!(:account_level_mastery_scales)
-        course = course_model(account: root_account)
-        expect(course.outcome_calculation_method).to be_nil
-        expect(course.resolved_outcome_calculation_method).to be_nil
-      end
     end
   end
 
@@ -3097,7 +2952,6 @@ describe Course do
             { id: Course::TAB_PAGES },
             { id: Course::TAB_FILES },
             { id: Course::TAB_SYLLABUS },
-            { id: Course::TAB_OUTCOMES },
             { id: Course::TAB_QUIZZES },
             { id: Course::TAB_MODULES }
           ]
@@ -3156,7 +3010,6 @@ describe Course do
             { id: Course::TAB_PAGES },
             { id: Course::TAB_FILES },
             { id: Course::TAB_SYLLABUS },
-            { id: Course::TAB_OUTCOMES },
             { id: Course::TAB_QUIZZES },
             { id: Course::TAB_MODULES }
           ]
@@ -4111,9 +3964,6 @@ describe Course do
       before :once do
         course_factory(active_all: true).update(is_public: true, indexed: true)
         @course.announcements.create!(title: "Title", message: "Message")
-        default_group = @course.root_outcome_group
-        outcome = @course.created_learning_outcomes.create!(title: "outcome")
-        default_group.add_outcome(outcome)
       end
 
       it "does not show announcements tabs without a current user" do
@@ -4133,22 +3983,6 @@ describe Course do
         expect(tab_ids).to include(Course::TAB_ANNOUNCEMENTS)
       end
 
-      it "does not show outcomes tabs without a current user" do
-        tab_ids = @course.tabs_available(nil).pluck(:id)
-        expect(tab_ids).not_to include(Course::TAB_OUTCOMES)
-      end
-
-      it "does not show outcomes to a user not enrolled in the class" do
-        user_factory
-        tab_ids = @course.tabs_available(@user).pluck(:id)
-        expect(tab_ids).not_to include(Course::TAB_OUTCOMES)
-      end
-
-      it "shows the outcomes tab to an enrolled user" do
-        @course.enroll_student(user_factory).accept!
-        tab_ids = @course.tabs_available(@user).pluck(:id)
-        expect(tab_ids).to include(Course::TAB_OUTCOMES)
-      end
     end
   end
 
@@ -6853,7 +6687,7 @@ describe Course do
     end
 
     it "can be read by a nil user if public and available" do
-      expect(@course.check_policy(nil)).to eq %i[read read_outcomes read_syllabus read_files]
+      expect(@course.check_policy(nil)).to eq %i[read read_syllabus read_files]
     end
 
     it "cannot be read by a nil user if public but not available" do
@@ -6897,7 +6731,7 @@ describe Course do
 
       it "can be read by a prior user" do
         user.student_enrollments.create!(workflow_state: "completed", course: @course)
-        expect(@course.check_policy(user).sort).to eq %i[read read_announcements read_as_member read_files read_forum read_grades read_outcomes read_syllabus]
+        expect(@course.check_policy(user).sort).to eq %i[read read_announcements read_as_member read_files read_forum read_grades read_syllabus]
       end
 
       it "can have its forum read by an observer" do

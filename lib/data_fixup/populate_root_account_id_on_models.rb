@@ -33,13 +33,13 @@ module DataFixup::PopulateRootAccountIdOnModels
   # the association you don't want
   # Ex: migration_tables = {Attachment => :context} would turn in to
   # Attachment => [:account, :assessment_question, :assignment, :attachment, :content_export,
-  #   :content_migration, :course, :eportfolio, :epub_export, :gradebook_upload, :group, :submission,
+  #   :content_migration, :course, :epub_export, :gradebook_upload, :group, :submission,
   #   :purgatory, {:context_folder=>"Folder", :context_sis_batch=>"SisBatch",
   #   :context_user=>"User", :quiz=>"Quizzes::Quiz",
   #   :quiz_statistics=>"Quizzes::QuizStatistics", :quiz_submission=>"Quizzes::QuizSubmission"}] normally, but
   # if we want to avoid the users association, we could put it in the hash as
   # Attachment => [:account, :assessment_question, :assignment, :attachment, :content_export,
-  #   :content_migration, :course, :eportfolio, :epub_export, :gradebook_upload, :group, :submission,
+  #   :content_migration, :course, :epub_export, :gradebook_upload, :group, :submission,
   #   :purgatory, {:context_folder=>"Folder", :context_sis_batch=>"SisBatch",
   #   :quiz=>"Quizzes::Quiz",
   #   :quiz_statistics=>"Quizzes::QuizStatistics", :quiz_submission=>"Quizzes::QuizSubmission"}]
@@ -96,10 +96,6 @@ module DataFixup::PopulateRootAccountIdOnModels
       GroupCategory => :context,
       GroupMembership => :group,
       LatePolicy => :course,
-      LearningOutcome => [], # no associations, only dependencies
-      LearningOutcomeGroup => :context,
-      LearningOutcomeQuestionResult => :learning_outcome_result,
-      LearningOutcomeResult => :context,
       Lti::LineItem => :assignment,
       Lti::ResourceLink => :context_external_tool,
       Lti::Result => :line_item,
@@ -110,8 +106,6 @@ module DataFixup::PopulateRootAccountIdOnModels
       MasterCourses::MasterTemplate => :course,
       MasterCourses::MigrationResult => :master_migration,
       OriginalityReport => :submission,
-      OutcomeProficiency => :account,
-      OutcomeProficiencyRating => :outcome_proficiency,
       PostPolicy => :course,
       Quizzes::Quiz => :course,
       Quizzes::QuizGroup => :quiz,
@@ -143,7 +137,6 @@ module DataFixup::PopulateRootAccountIdOnModels
       AssetUserAccess => [:attachment, :calendar_event],
       Attachment => %i[account assessment_question assignment course group submission],
       CommunicationChannel => :user,
-      LearningOutcome => :content_tag,
       User => :user_account_association,
     }.freeze
   end
@@ -162,7 +155,6 @@ module DataFixup::PopulateRootAccountIdOnModels
     {
       AssetUserAccess => DataFixup::PopulateRootAccountIdOnAssetUserAccesses,
       CommunicationChannel => DataFixup::PopulateRootAccountIdsOnCommunicationChannels,
-      LearningOutcome => DataFixup::PopulateRootAccountIdsOnLearningOutcomes,
       User => DataFixup::PopulateRootAccountIdsOnUsers,
     }.freeze
   end
@@ -172,7 +164,6 @@ module DataFixup::PopulateRootAccountIdOnModels
   def self.multiple_root_account_ids_tables
     [
       CommunicationChannel,
-      LearningOutcome,
       User
     ].freeze
   end
@@ -196,7 +187,6 @@ module DataFixup::PopulateRootAccountIdOnModels
     # Arguments to where()
     @fill_with_zeros_criteria ||= {
       CalendarEvent => { context_type: "User", effective_context_code: nil },
-      LearningOutcomeGroup => "context_id IS NULL",
       ContentMigration => { context_type: "User" },
     }.transform_values { |criteria| [criteria].flatten(1) }.freeze
   end
@@ -329,7 +319,6 @@ module DataFixup::PopulateRootAccountIdOnModels
   # Eg: ContentTag with association of {context: :root_account_id} becomes
   # {
   #   :course=>:root_account_id,
-  #   :learning_outcome_group=>:root_account_id,
   #   :assignment=>:root_account_id,
   #   :account=>[:root_account_id, :id],
   #   :quiz=>:root_account_id
@@ -339,10 +328,11 @@ module DataFixup::PopulateRootAccountIdOnModels
   # Eg: CalendarEvent with association of {context: :root_account_id} becomes
   # {
   #   :context_course=>:root_account_id,
-  #   :context_learning_outcome_group=>:root_account_id,
-  #   :context_assignment=>:root_account_id,
-  #   :context_account=>[:root_account_id, :id],
-  #   :context_quiz=>:root_account_id
+  #   :context_user=>:root_account_id,
+  #   :context_group=>:root_account_id,
+  #   :context_appointment_group=>:root_account_id,
+  #   :context_course_section=>:root_account_id,
+  #   :context_account=>Account.resolved_root_account_id_sql
   # }
   # Accounts are a special case, since subaccounts will have a root_account_id but root accounts
   # have a 0 root_account_id and will just use their id instead

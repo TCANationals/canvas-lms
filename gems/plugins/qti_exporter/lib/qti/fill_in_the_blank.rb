@@ -30,16 +30,14 @@ module Qti
     end
 
     def parse_question_data
-      if @type == "angel"
-        process_angel
-      elsif @type == "fillinmultiple"
+      if @type == "fillinmultiple"
         process_respondus
       elsif @type == "text_entry_interaction"
         process_text_entry
       elsif @type == "inline_choice"
         process_inline
       elsif @doc.at_css("itemBody extendedTextInteraction")
-        process_d2l
+        process_extended_text
       else
         process_canvas
       end
@@ -49,34 +47,6 @@ module Qti
     end
 
     private
-
-    def process_angel
-      create_xml_doc
-      body = ""
-      @doc.at_css("itemBody").children.each do |child|
-        body += if child.name == "textEntryInteraction"
-                  " [#{child["responseIdentifier"]}] "
-                else
-                  child.text.gsub("]]>", "").gsub("<div></div>", "").strip
-                end
-      end
-      @question[:question_text] = body
-
-      @doc.search("responseProcessing responseCondition").each do |cond|
-        cond.css("stringMatch,substring,equalRounded,equal").each do |match|
-          answer = {}
-          node = match.at_css("baseValue[baseType=string],baseValue[baseType=integer],baseValue[baseType=float]")
-          answer[:text] = node.text.strip if node
-          next if answer[:text].blank?
-
-          @question[:answers] << answer
-          answer[:weight] = AssessmentItemConverter::DEFAULT_CORRECT_WEIGHT
-          answer[:comments] = ""
-          answer[:id] = unique_local_id
-          answer[:blank_id] = get_node_att(match, "variable", "identifier")
-        end
-      end
-    end
 
     def process_canvas
       answer_hash = {}
@@ -150,7 +120,7 @@ module Qti
       end
     end
 
-    def process_d2l
+    def process_extended_text
       @question[:question_text] = ""
       if (body = @doc.at_css("itemBody"))
         body.children.each do |node|

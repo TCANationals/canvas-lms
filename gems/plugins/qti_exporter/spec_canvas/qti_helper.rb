@@ -20,14 +20,12 @@
 unless defined? BASE_FIXTURE_DIR
   BASE_FIXTURE_DIR = __dir__ + "/fixtures/"
   CANVAS_FIXTURE_DIR = BASE_FIXTURE_DIR + "canvas/"
-  VISTA_FIXTURE_DIR = BASE_FIXTURE_DIR + "bb_vista/"
   BB8_FIXTURE_DIR = BASE_FIXTURE_DIR + "bb8/"
   BB9_FIXTURE_DIR = BASE_FIXTURE_DIR + "bb9/"
   BBULTRA_FIXTURE_DIR = BASE_FIXTURE_DIR + "bbultra/"
   RESPONDUS_FIXTURE_DIR = BASE_FIXTURE_DIR + "respondus/"
   ANGEL_FIXTURE_DIR = BASE_FIXTURE_DIR + "angel/"
   CENGAGE_FIXTURE_DIR = BASE_FIXTURE_DIR + "cengage/"
-  D2L_FIXTURE_DIR = BASE_FIXTURE_DIR + "d2l/"
   HTML_SANITIZATION_FIXTURE_DIR = BASE_FIXTURE_DIR + "html_sanitization/"
 end
 
@@ -95,10 +93,6 @@ def file_as_string(*args)
   File.read File.join(args)
 end
 
-def vista_question_dir
-  File.join(VISTA_FIXTURE_DIR, "questions")
-end
-
 def bb8_question_dir
   File.join(BB8_FIXTURE_DIR, "questions")
 end
@@ -121,10 +115,6 @@ end
 
 def cengage_question_dir
   File.join(CENGAGE_FIXTURE_DIR, "questions")
-end
-
-def d2l_question_dir
-  D2L_FIXTURE_DIR
 end
 
 def html_sanitization_question_dir(type)

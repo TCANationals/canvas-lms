@@ -41,11 +41,6 @@ describe RubricsController do
         expect(response).to be_successful
       end
 
-      it "does not create an outcome group just to list rubrics" do
-        expect { get "index", params: { course_id: @course.id } }.not_to change(LearningOutcomeGroup, :count)
-        expect(response).to be_successful
-      end
-
       it "includes manage_rubrics permission" do
         get "index", params: { course_id: @course.id }
         expect(assigns[:js_env][:PERMISSIONS][:manage_rubrics]).to be true
@@ -166,72 +161,6 @@ describe RubricsController do
       expect(response).to be_successful
     end
 
-    it "associates outcomes correctly" do
-      course_with_teacher_logged_in(active_all: true)
-      assignment = @course.assignments.create!(assignment_valid_attributes)
-      outcome_group = @course.root_outcome_group
-      outcome = @course.created_learning_outcomes.create!(
-        description: "hi",
-        short_description: "hi"
-      )
-      outcome_group.add_outcome(outcome)
-      outcome_group.save!
-
-      create_params = {
-        "course_id" => @course.id,
-        "points_possible" => "5",
-        "rubric" => {
-          "criteria" => {
-            "0" => {
-              "description" => "hi",
-              "id" => "",
-              "learning_outcome_id" => outcome.id,
-              "long_description" => "",
-              "mastery_points" => "3",
-              "points" => "5",
-              "ratings" => {
-                "0" => {
-                  "description" => "Exceeds Expectations",
-                  "id" => "blank",
-                  "points" => "5"
-                },
-                "1" => {
-                  "description" => "Meets Expectations",
-                  "id" => "blank",
-                  "points" => "3"
-                },
-                "2" => {
-                  "description" => "Does Not Meet Expectations",
-                  "id" => "blank_2",
-                  "points" => "0"
-                }
-              }
-            }
-          },
-          "free_form_criterion_comments" => "0",
-          "points_possible" => "5",
-          "title" => "Some Rubric"
-        },
-        "rubric_association" => {
-          "association_id" => assignment.id,
-          "association_type" => "Assignment",
-          "hide_score_total" => "0",
-          "id" => "",
-          "purpose" => "grading",
-          "use_for_grading" => "1"
-        },
-        "rubric_association_id" => "",
-        "rubric_id" => "new",
-        "skip_updating_points_possible" => "false",
-        "title" => "Some Rubric"
-      }
-
-      post "create", params: create_params
-
-      expect(assignment.reload.learning_outcome_alignments.count).to eq 1
-      expect(Rubric.last.learning_outcome_alignments.count).to eq 1
-    end
-
     it "generates criterion record if enhanced_rubrics is turned on" do
       course_with_teacher_logged_in(active_all: true)
       @course.enable_feature!(:enhanced_rubrics)
@@ -244,7 +173,7 @@ describe RubricsController do
             "0" => {
               "description" => "hi",
               "long_description" => "even longer version of hi",
-              "mastery_points" => "3",
+              "ignore_for_scoring" => "1",
               "points" => "5",
               "ratings" => {
                 "0" => {
@@ -283,6 +212,7 @@ describe RubricsController do
         "title" => "Some Rubric"
       }
       expect { post("create", params: create_params) }.to change { RubricCriterion.count }.by(1)
+      expect(assignment.reload.rubric.rubric_criteria.first).to have_attributes(ignore_for_scoring: true, points: 5)
     end
   end
 
@@ -496,7 +426,6 @@ describe RubricsController do
             "0" => {
               "description" => "hi",
               "long_description" => "even longer version of hi",
-              "mastery_points" => "3",
               "points" => "5",
               "ratings" => {
                 "0" => {
@@ -519,7 +448,6 @@ describe RubricsController do
             "1" => {
               "description" => "another one",
               "long_description" => "the second criterion on the rubric",
-              "mastery_points" => "3",
               "points" => "5",
               "ratings" => {
                 "0" => {
@@ -616,298 +544,13 @@ describe RubricsController do
           association_id: @rubric_association.association_object.id,
           id: @rubric_association.id,
           hide_points: "1",
-          hide_score_total: "1",
-          hide_outcome_results: "1"
+          hide_score_total: "1"
         }
       }
       put "update", params: update_params
       @rubric_association.reload
       expect(@rubric_association.hide_points).to be true
       expect(@rubric_association.hide_score_total).to be false
-      expect(@rubric_association.hide_outcome_results).to be true
-    end
-
-    it "adds an outcome association if one is linked" do
-      course_with_teacher_logged_in(active_all: true)
-      assignment = @course.assignments.create!(assignment_valid_attributes)
-      rubric_association_model(user: @user, context: @course)
-      outcome_group = @course.root_outcome_group
-      outcome = @course.created_learning_outcomes.create!(
-        description: "hi",
-        short_description: "hi"
-      )
-      outcome_group.add_outcome(outcome)
-      outcome_group.save!
-
-      update_params = {
-        "course_id" => @course.id,
-        "id" => @rubric.id,
-        "points_possible" => "5",
-        "rubric" => {
-          "criteria" => {
-            "0" => {
-              "description" => "hi",
-              "id" => "",
-              "learning_outcome_id" => outcome.id,
-              "long_description" => "",
-              "points" => "5",
-              "ratings" => {
-                "0" => {
-                  "description" => "Exceeds Expectations",
-                  "id" => "blank",
-                  "points" => "5"
-                },
-                "1" => {
-                  "description" => "Meets Expectations",
-                  "id" => "blank",
-                  "points" => "3"
-                },
-                "2" => {
-                  "description" => "Does Not Meet Expectations",
-                  "id" => "blank_2",
-                  "points" => "0"
-                }
-              }
-            }
-          },
-          "free_form_criterion_comments" => "0",
-          "points_possible" => "5",
-          "title" => "Some Rubric"
-        },
-        "rubric_association" => {
-          "association_id" => assignment.id,
-          "association_type" => "Assignment",
-          "hide_score_total" => "0",
-          "id" => @rubric_association.id,
-          "purpose" => "grading",
-          "use_for_grading" => "1"
-        },
-        "rubric_association_id" => @rubric_association.id,
-        "rubric_id" => @rubric.id,
-        "skip_updating_points_possible" => "false",
-        "title" => "Some Rubric"
-      }
-
-      expect(assignment.reload.learning_outcome_alignments.count).to eq 0
-      expect(@rubric.reload.learning_outcome_alignments.count).to eq 0
-
-      put "update", params: update_params
-
-      expect(assignment.reload.learning_outcome_alignments.count).to eq 1
-      expect(@rubric.reload.learning_outcome_alignments.count).to eq 1
-    end
-
-    it "returns an error if an outcome is aligned more than once" do
-      # TODO: refactor copy-pasted updated_params
-      course_with_teacher_logged_in(active_all: true)
-      assignment = @course.assignments.create!(assignment_valid_attributes)
-      rubric_association_model(user: @user, context: @course)
-      outcome_group = @course.root_outcome_group
-      outcome = @course.created_learning_outcomes.create!(
-        description: "hi",
-        short_description: "hi"
-      )
-      outcome_group.add_outcome(outcome)
-      outcome_group.save!
-
-      update_params = {
-        "course_id" => @course.id,
-        "id" => @rubric.id,
-        "points_possible" => "5",
-        "rubric" => {
-          "criteria" => {
-            "0" => {
-              "description" => "hi",
-              "id" => "",
-              "learning_outcome_id" => outcome.id,
-              "long_description" => "",
-              "points" => "5",
-              "ratings" => {
-                "0" => {
-                  "description" => "Exceeds Expectations",
-                  "id" => "blank",
-                  "points" => "5"
-                },
-                "1" => {
-                  "description" => "Meets Expectations",
-                  "id" => "blank",
-                  "points" => "3"
-                },
-                "2" => {
-                  "description" => "Does Not Meet Expectations",
-                  "id" => "blank_2",
-                  "points" => "0"
-                }
-              }
-            },
-            "1" => {
-              "description" => "hi",
-              "id" => "",
-              "learning_outcome_id" => outcome.id,
-              "long_description" => "",
-              "points" => "5",
-              "ratings" => {
-                "0" => {
-                  "description" => "Exceeds Expectations",
-                  "id" => "blank",
-                  "points" => "5"
-                },
-                "1" => {
-                  "description" => "Meets Expectations",
-                  "id" => "blank",
-                  "points" => "3"
-                },
-                "2" => {
-                  "description" => "Does Not Meet Expectations",
-                  "id" => "blank_2",
-                  "points" => "0"
-                }
-              }
-            }
-          },
-          "free_form_criterion_comments" => "0",
-          "points_possible" => "5",
-          "title" => "Some Rubric"
-        },
-        "rubric_association" => {
-          "association_id" => assignment.id,
-          "association_type" => "Assignment",
-          "hide_score_total" => "0",
-          "id" => @rubric_association.id,
-          "purpose" => "grading",
-          "use_for_grading" => "1"
-        },
-        "rubric_association_id" => @rubric_association.id,
-        "rubric_id" => @rubric.id,
-        "skip_updating_points_possible" => "false",
-        "title" => "Some Rubric"
-      }
-
-      expect(assignment.reload.learning_outcome_alignments.count).to eq 0
-      expect(@rubric.reload.learning_outcome_alignments.count).to eq 0
-
-      response = JSON.parse(put("update", params: update_params).body).symbolize_keys
-
-      expect(response[:error]).to be_truthy
-      expect(response[:messages]).to include I18n.t("rubric.alignments.duplicated_outcome", "This rubric has Outcomes aligned more than once")
-    end
-
-    it "removes an outcome association if one is removed" do
-      course_with_teacher_logged_in(active_all: true)
-      outcome_with_rubric
-      assignment = @course.assignments.create!(assignment_valid_attributes)
-      association = @rubric.associate_with(assignment, @course, purpose: "grading")
-
-      update_params = {
-        "course_id" => @course.id,
-        "id" => @rubric.id,
-        "points_possible" => "5",
-        "rubric" => {
-          "criteria" => {
-            "0" => {
-              "description" => "Description of criterion",
-              "id" => "",
-              "learning_outcome_id" => "",
-              "long_description" => "",
-              "points" => "5",
-              "ratings" => {
-                "0" => {
-                  "description" => "Full Marks",
-                  "id" => "blank",
-                  "points" => "5"
-                },
-                "1" => {
-                  "description" => "No Marks",
-                  "id" => "blank_2",
-                  "points" => "0"
-                }
-              }
-            }
-          },
-          "free_form_criterion_comments" => "0",
-          "points_possible" => "5",
-          "title" => "Some Rubric"
-        },
-        "rubric_association" => {
-          "association_id" => assignment.id,
-          "association_type" => "Assignment",
-          "hide_score_total" => "0",
-          "id" => association.id,
-          "purpose" => "grading",
-          "use_for_grading" => "1"
-        },
-        "rubric_association_id" => association.id,
-        "rubric_id" => @rubric.id,
-        "skip_updating_points_possible" => "false",
-        "title" => "Some Rubric"
-      }
-
-      expect(assignment.reload.learning_outcome_alignments.count).to eq 1
-      expect(@rubric.reload.learning_outcome_alignments.count).to eq 1
-
-      put "update", params: update_params
-
-      expect(assignment.reload.learning_outcome_alignments.count).to eq 0
-      expect(@rubric.reload.learning_outcome_alignments.count).to eq 0
-    end
-
-    it "removes an outcome association for all associations" do
-      course_with_teacher_logged_in(active_all: true)
-      outcome_with_rubric
-      assignment = @course.assignments.create!(assignment_valid_attributes)
-      @rubric.associate_with(assignment, @course, purpose: "grading")
-
-      update_params = {
-        "course_id" => @course.id,
-        "id" => @rubric.id,
-        "points_possible" => "5",
-        "rubric" => {
-          "criteria" => {
-            "0" => {
-              "description" => "Description of criterion",
-              "id" => "",
-              "learning_outcome_id" => "",
-              "long_description" => "",
-              "points" => "5",
-              "ratings" => {
-                "0" => {
-                  "description" => "Full Marks",
-                  "id" => "blank",
-                  "points" => "5"
-                },
-                "1" => {
-                  "description" => "No Marks",
-                  "id" => "blank_2",
-                  "points" => "0"
-                }
-              }
-            }
-          },
-          "free_form_criterion_comments" => "0",
-          "points_possible" => "5",
-          "title" => "Some Rubric"
-        },
-        "rubric_association" => {
-          "association_id" => @course.id,
-          "association_type" => "Course",
-          "hide_score_total" => "0",
-          "id" => "",
-          "purpose" => "bookmark",
-          "use_for_grading" => "0"
-        },
-        "rubric_association_id" => "",
-        "rubric_id" => @rubric.id,
-        "skip_updating_points_possible" => "false",
-        "title" => "Some Rubric"
-      }
-
-      expect(assignment.reload.learning_outcome_alignments.count).to eq 1
-      expect(@rubric.reload.learning_outcome_alignments.count).to eq 1
-
-      put "update", params: update_params
-
-      expect(assignment.reload.learning_outcome_alignments.count).to eq 0
-      expect(@rubric.reload.learning_outcome_alignments.count).to eq 0
     end
   end
 
@@ -1105,7 +748,6 @@ describe RubricsController do
                 "description" => "hi",
                 "id" => "",
                 "long_description" => "",
-                "mastery_points" => "3",
                 "points" => "5",
                 "ratings" => {
                   "0" => {
@@ -1192,24 +834,6 @@ describe RubricsController do
 
           rubric_association_model(user: @user, context: @course)
           put "update", params: { course_id: @course.id, id: @rubric.id, rubric: { title: "new title" } }
-        end
-
-        it "track rubric aligned with outcome" do
-          allow(InstStatsd::Statsd).to receive(:distributed_increment).and_call_original
-          expect(InstStatsd::Statsd).to receive(:distributed_increment)
-            .with("rubrics_management.rubric_criterion.aligned_with_outcome_used_for_scoring")
-            .at_least(:once)
-          outcome_group = @course.root_outcome_group
-          outcome = @course.created_learning_outcomes.create!(
-            description: "hi",
-            short_description: "hi"
-          )
-          outcome_group.add_outcome(outcome)
-          outcome_group.save!
-
-          create_params["rubric"]["criteria"]["0"]["learning_outcome_id"] = outcome.id
-
-          post "create", params: create_params
         end
       end
     end

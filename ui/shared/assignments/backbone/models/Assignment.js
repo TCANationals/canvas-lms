@@ -34,7 +34,6 @@ import PandaPubPoller from '@canvas/panda-pub-poller'
 import {getUrlWithHorizonParams} from '@canvas/horizon/utils'
 import {matchingToolUrls} from './LtiAssignmentHelpers'
 
-const default_interval = 3000
 const I18n = createI18nScope('models_Assignment')
 
 const hasProp = {}.hasOwnProperty
@@ -68,7 +67,6 @@ function Assignment() {
   this.acceptsOnlineTextEntries = this.acceptsOnlineTextEntries.bind(this)
   this.acceptsOnlineUpload = this.acceptsOnlineUpload.bind(this)
   this.acceptsOnlineURL = this.acceptsOnlineURL.bind(this)
-  this.alignment_clone_failed = this.alignment_clone_failed.bind(this)
   this.allDates = this.allDates.bind(this)
   this.allowedExtensions = this.allowedExtensions.bind(this)
   this.allowedToSubmit = this.allowedToSubmit.bind(this)
@@ -106,7 +104,6 @@ function Assignment() {
   this.externalToolIframeWidth = this.externalToolIframeWidth.bind(this)
   this.externalToolNewTab = this.externalToolNewTab.bind(this)
   this.externalToolUrl = this.externalToolUrl.bind(this)
-  this.failedToCloneAlignment = this.failedToCloneAlignment.bind(this)
   this.failedToDuplicate = this.failedToDuplicate.bind(this)
   this.failedToImport = this.failedToImport.bind(this)
   this.failedToMigrate = this.failedToMigrate.bind(this)
@@ -135,7 +132,6 @@ function Assignment() {
   this.inClosedGradingPeriod = this.inClosedGradingPeriod.bind(this)
   this.inPacedCourse = this.inPacedCourse.bind(this)
   this.is_quiz_assignment = this.is_quiz_assignment.bind(this)
-  this.isCloningAlignment = this.isCloningAlignment.bind(this)
   this.isDefaultTool = this.isDefaultTool.bind(this)
   this.isDiscussionTopic = this.isDiscussionTopic.bind(this)
   this.isDuplicating = this.isDuplicating.bind(this)
@@ -184,7 +180,6 @@ function Assignment() {
   this.hasPeerReviewSubmissions = this.hasPeerReviewSubmissions.bind(this)
   this.pointsPossible = this.pointsPossible.bind(this)
   this.pollUntilFinished = this.pollUntilFinished.bind(this)
-  this.pollUntilFinishedCloningAlignment = this.pollUntilFinishedCloningAlignment.bind(this)
   this.pollUntilFinishedDuplicating = this.pollUntilFinishedDuplicating.bind(this)
   this.pollUntilFinishedImporting = this.pollUntilFinishedImporting.bind(this)
   this.pollUntilFinishedLoading = this.pollUntilFinishedLoading.bind(this)
@@ -1279,10 +1274,6 @@ Assignment.prototype.isDuplicating = function () {
   return this.get('workflow_state') === 'duplicating'
 }
 
-Assignment.prototype.isCloningAlignment = function () {
-  return this.get('workflow_state') === 'outcome_alignment_cloning'
-}
-
 Assignment.prototype.isMigrating = function () {
   return this.get('workflow_state') === 'migrating'
 }
@@ -1293,10 +1284,6 @@ Assignment.prototype.isMasterCourseChildContent = function () {
 
 Assignment.prototype.failedToDuplicate = function () {
   return this.get('workflow_state') === 'failed_to_duplicate'
-}
-
-Assignment.prototype.failedToCloneAlignment = function () {
-  return this.get('workflow_state') === 'failed_to_clone_outcome_alignment'
 }
 
 Assignment.prototype.failedToMigrate = function () {
@@ -1379,7 +1366,6 @@ Assignment.prototype.toView = function () {
     'externalToolLineItemStringified',
     'externalToolNewTab',
     'externalToolUrl',
-    'failedToCloneAlignment',
     'failedToDuplicate',
     'failedToImport',
     'failedToMigrate',
@@ -1405,7 +1391,6 @@ Assignment.prototype.toView = function () {
     'importantDates',
     'inClosedGradingPeriod',
     'is_quiz_assignment',
-    'isCloningAlignment',
     'isDefaultTool',
     'isDuplicating',
     'isExternalTool',
@@ -1666,29 +1651,6 @@ Assignment.prototype.duplicate_failed = function (callback) {
   )
 }
 
-Assignment.prototype.alignment_clone_failed = function (callback) {
-  let query_string
-  const target_course_id = this.courseID()
-  const target_assignment_id = this.id
-  const original_course_id = this.originalCourseID()
-  const original_assignment_id = this.originalAssignmentID()
-  query_string = '?target_assignment_id=' + target_assignment_id
-  if (original_course_id !== target_course_id) {
-    query_string += '&target_course_id=' + target_course_id
-  }
-  return $.ajaxJSON(
-    '/api/v1/courses/' +
-      original_course_id +
-      '/assignments/' +
-      original_assignment_id +
-      '/retry_alignment_clone' +
-      query_string,
-    'POST',
-    {},
-    callback,
-  )
-}
-
 // caller is failed migrated assignment
 Assignment.prototype.retry_migration = function (callback) {
   const course_id = this.courseID()
@@ -1715,13 +1677,6 @@ Assignment.prototype.pollUntilFinishedDuplicating = function (interval) {
   return this.pollUntilFinished(interval, this.isDuplicating)
 }
 
-Assignment.prototype.pollUntilFinishedCloningAlignment = function (interval) {
-  if (interval == null) {
-    interval = default_interval
-  }
-  return this.pollUntilFinished(interval, this.isCloningAlignment)
-}
-
 Assignment.prototype.pollUntilFinishedImporting = function (interval) {
   if (interval == null) {
     interval = 3000
@@ -1746,8 +1701,6 @@ Assignment.prototype.pollUntilFinishedLoading = function (interval) {
     return this.pollUntilFinishedImporting(interval)
   } else if (this.isMigrating()) {
     return this.pollUntilFinishedMigrating(interval)
-  } else if (this.isCloningAlignment()) {
-    return this.pollUntilFinishedCloningAlignment(interval)
   }
 }
 

@@ -115,16 +115,6 @@
 #           "example": "crit1",
 #           "type": "string"
 #         },
-#         "learning_outcome_id": {
-#           "description": "(Optional) The id of the learning outcome this criteria uses, if any.",
-#           "example": "1234",
-#           "type": "string"
-#         },
-#         "vendor_guid": {
-#           "description": "(Optional) The 3rd party vendor's GUID for the outcome this criteria references, if any.",
-#           "example": "abdsfjasdfne3jsdfn2",
-#           "type": "string"
-#         },
 #         "description": {
 #           "example": "Criterion 1",
 #           "type": "string"
@@ -662,7 +652,7 @@
 #           "type": "boolean"
 #         },
 #         "ab_guid": {
-#           "description": "(Optional) The academic benchmark(s) associated with the assignment or the assignment's rubric. Only included if 'ab_guid' is included in the 'include' parameter.",
+#           "description": "(Optional) The academic benchmark(s) associated with the assignment. Only included if 'ab_guid' is included in the 'include' parameter.",
 #           "example": ["ABCD","EFGH"],
 #           "type": "array",
 #           "items": {"type": "string"}
@@ -961,41 +951,6 @@ class AssignmentsApiController < ApplicationController
     end
   end
 
-  def retry_alignment_clone
-    old_assignment = old_assignment_for_duplicate
-    target_assignment = target_assignment_for_duplicate
-    target_course = target_course_for_duplicate
-    unless target_assignment.workflow_state == "failed_to_clone_outcome_alignment"
-      render json: { error: t("invalid status") }, status: :bad_request
-      return
-    end
-    target_assignment.workflow_state = "outcome_alignment_cloning"
-    target_assignment.duplication_started_at = Time.zone.now
-    target_assignment.save!
-
-    begin
-      OutcomesService::Service.start_outcome_alignment_service_clone(
-        target_course,
-        original_assignment_id: old_assignment.id,
-        copied_assignment_id: target_assignment.id,
-        new_context_id: target_course.id,
-        original_context_id: old_assignment.context.id
-      )
-    rescue => e
-      Rails.logger.error("Failed to retry outcome alignment service clone: #{e.message}")
-      target_assignment.workflow_state = "failed_to_clone_outcome_alignment"
-      target_assignment.save!
-    end
-
-    result_json = if use_quiz_json?
-                    quiz_json(target_assignment, @context, @current_user, session, {}, QuizzesNext::QuizSerializer)
-                  else
-                    assignment_json(target_assignment, @current_user, session)
-                  end
-    result_json["new_positions"] = { target_assignment.id => target_assignment.position }
-    render json: result_json
-  end
-
   def get_assignments(user)
     if authorized_action(@context, user, :read)
       log_api_asset_access(["assignments", @context], "assignments", "other")
@@ -1099,10 +1054,6 @@ class AssignmentsApiController < ApplicationController
 
       if include_params.include?("score_statistics")
         ActiveRecord::Associations.preload(assignments, :score_statistic)
-      end
-
-      if include_params.include?("ab_guid")
-        ActiveRecord::Associations.preload(assignments, rubric: { learning_outcome_alignments: :learning_outcome })
       end
 
       if include_params.include?("checkpoints")

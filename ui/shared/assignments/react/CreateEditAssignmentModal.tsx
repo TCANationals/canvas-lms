@@ -32,7 +32,7 @@ import {View} from '@instructure/ui-view'
 import type {FormMessage} from '@instructure/ui-form-field'
 import DateValidator from '@canvas/grading/DateValidator'
 import GradingPeriodsAPI from '@canvas/grading/jquery/gradingPeriodsApi'
-import useInputFocus from '@canvas/outcomes/react/hooks/useInputFocus'
+import useInputFocus from '@canvas/util/react/hooks/useInputFocus'
 
 const I18n = createI18nScope('CreateEditAssignmentModal')
 

@@ -25,6 +25,7 @@
 class RubricAssessmentsController < ApplicationController
   before_action :require_context
   include Api::V1::SubmissionComment
+  include GradingRevisionGuard
 
   # @API Create a single rubric assessment
   #
@@ -137,21 +138,31 @@ class RubricAssessmentsController < ApplicationController
             user: @user,
             artifact: @asset,
             assessment: params[:rubric_assessment],
+            grading_revision: expected_grading_revision,
             graded_anonymously: value_to_boolean(params[:graded_anonymously])
           )
-          @asset.reload
+          if @asset.is_a?(Submission) && @association.assessments_unique_per_asset?(assessment_type)
+            response.set_header("X-Grading-Revision", @asset.grading_revision)
+          else
+            @asset.reload
+          end
 
+          staff = @association_object.user_can_read_grades?(@current_user, session)
+          assessment_methods = %i[ratings assessor_name]
+          assessment_methods << :related_group_submissions_and_assessments if staff
           artifact_includes =
             case @asset
             when Submission
-              { artifact: Submission.json_serialization_full_parameters(except: [:submission_comments]), rubric_association: {} }
+              excluded = [:submission_comments]
+              excluded << :submission_history unless staff
+              { artifact: Submission.json_serialization_full_parameters(except: excluded), rubric_association: {} }
             when ModeratedGrading::ProvisionalGrade
               { rubric_association: {} }
             else
               [:artifact, :rubric_association]
             end
           json = @assessment.as_json(
-            methods: %i[ratings assessor_name related_group_submissions_and_assessments],
+            methods: assessment_methods,
             include: artifact_includes,
             include_root: false
           )
@@ -159,6 +170,7 @@ class RubricAssessmentsController < ApplicationController
           case @asset
           when Submission
             submission = @asset
+            submission.filter_attributes_for_user(json[:artifact], @current_user, session)
           when ModeratedGrading::ProvisionalGrade
             submission = @asset.submission
             json[:artifact] = @asset.submission
@@ -172,6 +184,7 @@ class RubricAssessmentsController < ApplicationController
           end
 
           if submission.present?
+            json[:artifact][:grading_revision] = submission.grading_revision if assessment_type == "grading"
             json[:artifact][:submission_comments] = anonymous_moderated_submission_comments_json(
               assignment: submission.assignment,
               course: submission.assignment.course,
@@ -212,7 +225,7 @@ class RubricAssessmentsController < ApplicationController
   def export
     return unless authorized_action(@context, @current_user, [:manage_grades, :view_all_grades])
 
-    assignment = Assignment.find(params[:assignment_id])
+    assignment = @context.assignments.find(params[:assignment_id])
 
     if !assignment || !assignment.rubric_association
       return render json: { message: I18n.t("Assignment not found or does not have a rubric association") }, status: :bad_request

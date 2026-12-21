@@ -29,7 +29,6 @@ class ContentImportsController < ApplicationController
   COPY_TYPES = %w[assignment_groups
                   assignments
                   context_modules
-                  learning_outcomes
                   quizzes
                   assessment_question_banks
                   folders
@@ -38,7 +37,6 @@ class ContentImportsController < ApplicationController
                   discussion_topics
                   calendar_events
                   context_external_tools
-                  learning_outcome_groups
                   rubrics].freeze
 
   # these are deprecated, but leaving them for a while so existing links get redirected
@@ -106,11 +104,11 @@ class ContentImportsController < ApplicationController
   # @argument source_course [String]
   #   ID or SIS-ID of the course to copy the content from
   #
-  # @argument except[] [String, "course_settings"|"assignments"|"external_tools"|"files"|"topics"|"calendar_events"|"quizzes"|"wiki_pages"|"modules"|"outcomes"]
+  # @argument except[] [String, "course_settings"|"assignments"|"external_tools"|"files"|"topics"|"calendar_events"|"quizzes"|"wiki_pages"|"modules"]
   #   A list of the course content types to exclude, all areas not listed will
   #   be copied.
   #
-  # @argument only[] [String, "course_settings"|"assignments"|"external_tools"|"files"|"topics"|"calendar_events"|"quizzes"|"wiki_pages"|"modules"|"outcomes"]
+  # @argument only[] [String, "course_settings"|"assignments"|"external_tools"|"files"|"topics"|"calendar_events"|"quizzes"|"wiki_pages"|"modules"]
   #   A list of the course content types to copy, all areas not listed will not
   #   be copied.
   #
@@ -181,8 +179,7 @@ class ContentImportsController < ApplicationController
     "external_tools" => "context_external_tools",
     "files" => "attachments",
     "topics" => "discussion_topics",
-    "modules" => "context_modules",
-    "outcomes" => "learning_outcomes"
+    "modules" => "context_modules"
   }.freeze
   private_constant :SELECTION_CONVERSIONS
 

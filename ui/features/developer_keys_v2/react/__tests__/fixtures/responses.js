@@ -264,16 +264,6 @@ const successfulLtiKeySaveResponse = {
                   text: 'lti 13 test tool w all scopes',
                   enabled: true,
                   icon_url: 'https://static.thenounproject.com/png/131630-200.png',
-                  placement: 'migration_selection',
-                  message_type: 'LtiDeepLinkingRequest',
-                  target_link_uri:
-                    'http://lti13testtool.docker/launch?placement=migration_selection',
-                  canvas_icon_class: 'icon-lti',
-                },
-                {
-                  text: 'lti 13 test tool w all scopes',
-                  enabled: true,
-                  icon_url: 'https://static.thenounproject.com/png/131630-200.png',
                   placement: 'module_menu',
                   message_type: 'LtiResourceLinkRequest',
                   target_link_uri: 'http://lti13testtool.docker/launch?placement=module_menu',

@@ -69,7 +69,6 @@ describe "safe_yaml" do
         registry:
         scheme: https
         user:
-      qt: !ruby/object:Class Qti::Converter
       verbose_symbol: !ruby/symbol blah
       oo: !ruby/object:OpenObject
         table:
@@ -144,8 +143,6 @@ describe "safe_yaml" do
 
     https = verify(result, "https", URI::HTTPS)
     expect(https.host).to eq "example.com"
-
-    expect(result["qt"]).to eq Qti::Converter
 
     expect(result["verbose_symbol"]).to eq :blah
 

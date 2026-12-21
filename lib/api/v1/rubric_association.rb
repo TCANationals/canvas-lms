@@ -32,7 +32,6 @@ module Api::V1::RubricAssociation
       purpose
       hide_score_total
       hide_points
-      hide_outcome_results
     ]
   }.freeze
 

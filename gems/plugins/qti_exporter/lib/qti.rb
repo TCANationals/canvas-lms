@@ -21,36 +21,22 @@ require "nokogiri"
 require "shellwords"
 
 module Qti
+  MANIFEST_FILE = "imsmanifest.xml"
+  QTI_2_1_URL = "http://www.imsglobal.org/xsd/imsqti_v2p1"
+  QTI_2_0_URL = "http://www.imsglobal.org/xsd/imsqti_v2p0"
+  QTI_2_0_ITEM_URL = "http://www.imsglobal.org/xsd/imsqti_item_v2p0"
+  QTI_2_1_ITEM_URL = "http://www.imsglobal.org/xsd/imsqti_item_v2p1"
+  IMS_MD = "http://www.imsglobal.org/xsd/imsmd_v1p2"
+
   def self.migration_executable
     Rails.root.join("vendor/qti_migration_tool/migrate.py").to_s
   end
 
-  def self.qti_enabled?
-    if (plugin = Canvas::Plugin.find(:qti_converter))
-      return plugin.settings[:enabled].to_s == "true"
-    end
-
-    false
-  end
-
-  # Does a JSON export of the courses
-  def self.save_to_file(hash, file_name = nil)
-    file_name ||= File.join("log", "qti_export.json")
-    File.open(file_name, "w") { |file| file << hash.to_json }
-    file_name
-  end
-
   def self.convert_questions(manifest_path, opts = {})
-    sorted_paths = if (path_map = opts[:file_path_map])
-                     # used when searching for matching file paths to help find the best matching path
-                     path_map.keys.sort_by(&:length)
-                   else
-                     []
-                   end
     questions = []
     doc = Nokogiri::XML(File.open(manifest_path))
     doc.css("manifest resources resource[type^=imsqti_item_xmlv2p]").each do |item|
-      q = AssessmentItemConverter.create_instructure_question(opts.merge(manifest_node: item, base_dir: File.dirname(manifest_path), sorted_file_paths: sorted_paths))
+      q = AssessmentItemConverter.create_instructure_question(opts.merge(manifest_node: item, base_dir: File.dirname(manifest_path)))
       questions << q if q
     end
     questions
@@ -60,7 +46,7 @@ module Qti
     assessments = []
     doc = Nokogiri::XML(File.open(manifest_path))
     doc.css("manifest resources resource[type=imsqti_assessment_xmlv2p1], manifest resources resource[type=imsqti_test_xmlv2p1]").each do |item|
-      a = AssessmentTestConverter.new(item, File.dirname(manifest_path), opts).create_instructure_quiz
+      a = AssessmentTestConverter.new(item, File.dirname(manifest_path)).create_instructure_quiz
       if Account.site_admin.feature_enabled?(:common_cartridge_qti_new_quizzes_import) && a && a[:migration_id] && opts && opts[:package_root]
         nq_assessment_path = opts[:package_root].item_path("non_cc_assessments/#{a[:migration_id]}.xml.qti")
         if File.exist?(nq_assessment_path)
@@ -87,7 +73,7 @@ module Qti
       output = `#{command}`
 
       if $?.exitstatus == 0
-        manifest = File.join(dest_dir_2_1, "imsmanifest.xml")
+        manifest = File.join(dest_dir_2_1, MANIFEST_FILE)
         questions = convert_questions(manifest, opts)
         assessments = convert_assessments(manifest, opts)
       else
@@ -95,20 +81,6 @@ module Qti
       end
     end
     [questions, assessments]
-  end
-
-  def self.convert_files(manifest_path)
-    attachments = []
-    doc = Nokogiri::XML(File.open(manifest_path))
-    resource_nodes = doc.css("resource")
-    doc.css("file").each do |file|
-      # skip resource nodes, which are things like xml metadata and other sorts
-      next if resource_nodes.any? { |node| node["href"] == file["href"] }
-
-      # anything left is a file that needs to become an attachment on the context
-      attachments << CGI.unescape(file["href"])
-    end
-    attachments
   end
 
   def self.get_conversion_command(out_dir, manifest_file, file_path_prepend = nil)

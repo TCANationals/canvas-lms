@@ -941,7 +941,6 @@ describe ExternalToolsController, type: :request do
     et.editor_button = { url: "http://www.example.com/ims/lti/editor", icon_url: "/images/delete.png", selection_width: 50, selection_height: 50, text: "editor button" }
     et.homework_submission = { url: "http://www.example.com/ims/lti/editor", selection_width: 50, selection_height: 50, text: "homework submission" }
     et.resource_selection = { url: "http://www.example.com/ims/lti/resource", text: "", selection_width: 50, selection_height: 50 }
-    et.migration_selection = { url: "http://www.example.com/ims/lti/resource", text: "migration selection", selection_width: 42, selection_height: 24 }
     et.course_home_sub_navigation = { url: "http://www.example.com/ims/lti/resource", text: "course home sub navigation", display_type: "full_width", visibility: "admins" }
     et.course_settings_sub_navigation = { url: "http://www.example.com/ims/lti/resource", text: "course settings sub navigation", display_type: "full_width", visibility: "admins" }
     et.global_navigation = { url: "http://www.example.com/ims/lti/resource", text: "global navigation", display_type: "full_width", visibility: "admins" }
@@ -1126,14 +1125,6 @@ describe ExternalToolsController, type: :request do
         "display_type" => "full_width",
         "selection_height" => 400,
         "selection_width" => 800
-      },
-      "migration_selection" => {
-        "enabled" => true,
-        "text" => "migration selection",
-        "label" => "migration selection",
-        "url" => "http://www.example.com/ims/lti/resource",
-        "selection_height" => 24,
-        "selection_width" => 42
       },
       "course_home_sub_navigation" => {
         "enabled" => true,

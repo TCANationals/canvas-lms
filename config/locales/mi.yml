@@ -1425,10 +1425,6 @@ mi:
         bryan_engagement: 
           enrollment_term_ids: 
             field: "Whakaurunga Wā Ids"
-    eportfolio_moderation: 
-      eportfolio_moderation_crumb: "eKōpaki Whakahekenga"
-      page_title: "eKōpaki Whakahekenga"
-      title: "eKōpaki Whakahekenga"
     excelsior_activity_report_csv_parameters: 
       account_reports: 
         excelsior: 
@@ -1835,7 +1831,6 @@ mi:
         enable_alerts: "Matohi (peta)"
         enable_content_a11y_checker: "Kaitaki Whakaaetanga Ihirangi"
         enable_course_catalog: "Whakātuhia he rārangi o ngā kaupapa i raro i tēnei pae pūtake, ēngari me tohua te huarahi \"Whakaurua tēnei kaupapa ki te rārangi mokamoka kaupapa tūmatanui\"."
-        enable_eportfolios: "e ngā pūkete"
         enable_fullstory: "Tukua whai me Fullstory"
         enable_google_analytics: "Tukua whai me Google Tātaritanga"
         enable_inbox_auto_response: "Whakahohehia te Whakautu Aunoa Pouakauru"
@@ -2673,7 +2668,6 @@ mi:
   add_recipient_s_by_42f57d3a: "Tāpirihia te (ngā) kaiwhiwhi mā"
   add_remove_in_courses_d65aaee3: "tāpiri / tango i roto i ngā akoranga"
   add_remove_in_courses_fa1c9081: "Tāpiri/Tango i roto i ngā akoranga"
-  add_remove_or_rearrange_sections_for_this_portfoli_4628320a: "Tāpiri, te tango rānei whakatikatika wāhanga mō tēnei kōpaki"
   add_requirement_357585bc: "Tāpiri Hiahiatanga"
   add_review_2fb1590c: "Tāpiri Arotake"
   add_role_3dc4d273: "Tāpiri Tūnga"
@@ -2854,8 +2848,6 @@ mi:
   administration_nickname_f45ea9a3: "Ingoa Ingoa Whakahaere:"
   administrative_links_816228e2: "Hononga Whakahaere"
   administrator_f325c186: Kaiwhakahaere
-  administrators_and_author_only_flagged_as_possible_42345cba: "Ngā kaiwhakahaere me kaituhi anake (whakamōhia he pame pea)"
-  administrators_and_author_only_marked_as_spam_184becce: "Ngā kaiwhakahaere me kaituhi anake (tohua hei pame)"
   admins_3e1dce15: Kaiwhakahaere
   admins_add_remove_26811ce5: "Whakahaere - tāpiri / muku"
   advanced_36b35b8: "Arā atu"
@@ -3985,7 +3977,6 @@ mi:
       Ka whakāetia te kaiwhakamahi ki te tirongā akoranga kōrerorero.
   allows_user_to_view_the_discussions_link_in_course_80ab2fca: "Ka whakāetia te kaiwhakamahi ki te tiro te Kōrerorero hono i roto i Akoranga Whakatere."
   allows_user_to_view_the_discussions_link_in_course_eb30f2d0: "Ka whakāetia te kaiwhakamahi ki te tiro te Kōrerorero hono i roto i Akoranga Whakatere. Ka whakāetia te kaiwhakamahi ki te tirongā akoranga kōrerorero."
-  allows_user_to_view_the_eportfolio_moderation_page_5a6be051: "Ka whakāetia te kaiwhakamahi ki te kite i te eKōpaki Whakahekenga whārangi me te whakahaere eKōpaki Whakahekenga ihirangi kino."
   allows_user_to_view_the_faculty_journal_link_in_gl_e3fd6889: "Ka whakāetia te kaiwhakamahi te tiro i te Manga Rīpoata hono i roto i te Whakatere O te Ao."
   allows_user_to_view_the_group_home_pages_of_all_st_47f48a3e: "Ka whakāetia te kaiwhakamahi ki te tiro ngā rōpū kainga whārangi o ngā rōpū ākonga katoa. Allows students to access other student groups within a group set with a direct link."
   allows_user_to_view_the_group_home_pages_of_all_st_9d747525: |-
@@ -8467,7 +8458,6 @@ mi:
   collapse_threads_ef7ca000: "Tiango Miro"
   collapse_tutorial_tray_66ee7dc1: "Hinga Paepae Ako"
   collapsed_510aa02a: hinga
-  collecting_eportfolio_resources_this_may_take_a_wh_7a3466bf: "Te kohikohi rauemi ePortfolio. Ka roa pea tenei mena he maha nga konae kei roto i to ePortfolio."
   collection_of_responsive_improvements_throughout_c_dedfe6dc: "Kohikohinga o ngā whakautu whakapiki i roto o Canvas"
   colombia_57_c6c75620: "Colombia (+57)"
   colombia_919c87f9: Colombia
@@ -8944,7 +8934,6 @@ mi:
   configure_tool_app_3b1bb50b: "Whirihoratia %{tool}Taupānga?"
   configure_toolname_app_651371be: "Whirihoratia %{toolName} Taupānga"
   confirm_6556b3a6: Whakaū
-  confirm_as_spam_2f8b7105: "Tautoko he Pame"
   confirm_changes_fe60b7ff: "Whakaū Huringa"
   confirm_communication_channel_81c48d08: "Whakaū Kōrerorero Whakawhiti"
   confirm_contact_method_29d6fe4b: "Whakaū tikanga whakapā"
@@ -11677,7 +11666,6 @@ mi:
   create_allocation_rules_for_peer_reviews_821e718c: "Waihanga Ture Toha mo nga Arotake Hoa"
   create_an_account_b6439234: "hanga he kaute."
   create_an_ba36d171: "Hanga he"
-  create_an_eportfolio_1841e34a: "Waihanga i tētahi ePortfolio"
   create_and_administer_online_quizzes_and_surveys_b_7d2fa85f: "Waihanga me te whakahaere ngā quizzes ipurangi me ngā rangahau, e rua kōekehia me tē kore i kōekehia"
   create_and_edit_line_items_cacad0fa: "Waihanga me te Whakatika Tuemi Raina"
   create_and_edit_scores_4177662c: "Waihanga me te Whakatika Nga kaute"
@@ -11833,7 +11821,6 @@ mi:
   creating_a_group_is_not_yet_handled_by_the_new_ass_3360471d: "Kaore te hanga i te rōpū e mahia i roto i te whakataunga hou whakahaere. Haere ki te waihotanga hanga quiz whārangi?"
   creating_a_submission_export_will_allow_you_to_dow_b4b1a658: "Te hanga i tētahi Tāpaetanga Kaweake e tukua ki a koe te tiki i te kōnae kōtui o tō whakataunga tāpaetanga i roto i ō akoranga katoa o nāianei me muri. He kōnae nui pea tēnei, ka roa pea te mahi. Ka taea e koe te whakatere atu i te whārangi, me te haere mai hoki i muri."
   creating_conference_95b59116: "Hanga ana i te huinga"
-  creating_eportfolio_1df183f3: "Te hanga ePortfolio"
   creating_folder_fcac662b: "Waihanga kōpaki"
   creating_group_17bd69ce: "E hanga Rōpū ana"
   creating_key_8a026e61: "E hanga kī ana"
@@ -11889,7 +11876,6 @@ mi:
     copy_course: "Tārua akoranga"
     developer_keys: "Ngā Whakawhanake Kī"
     discussions: "Ngā Kōrerorero"
-    eportfolio_welcome: "Nau mai ki tou ePortfolio"
     error_reports: "pūrongo Hapa"
     files: "Ngā Kōnae"
     grades: "Ngā Kōeke"
@@ -12589,7 +12575,6 @@ mi:
       Muku ana he tāpaetanga kōnae ka mahia i te wā e whakairi ai te ākonga kaore e tika rauemi ara rauemi tūmataiti rānei.
       
       Kaore e taea te huri tēnei mahi. E tino hiahia ana koe ki te muku %{file}?
-  deleting_a_user_will_destroy_all_of_their_eportfol_7f9ff34a: "Te whakakore he kaiwhakamahi ka wāwāhi katoa a rātou e Kōpaki. Hei whakāro, eKōpaki ka taea te māka kotahi hei 'pame' ara 'haumaru' rānei hei whakarereke i tō rātou kitenga."
   deleting_allocations_4a3b4f82: "Te Mukua o ngā Tohatoha"
   deleting_app_9b50f706: "Te whakakore i te Taupānga"
   deleting_assignment_22d5851d: "e muku ana i te whakataunga"
@@ -14803,289 +14788,6 @@ mi:
   environment_68aed6d3: Taiao
   environment_confirmation_2f5e2438: "Te Whakaaetanga Taiao"
   environment_confirmation_for_featureoption_839839c6: "Te Whakaaetanga Taiao mo %{featureOption}"
-  eportfolio: 
-    buttons: 
-      done_editing: "Mutu Whakatika"
-      manage_sections: "Whakahaere Wāhanga"
-    confirm_delete_message: "E tino hiahia ana koe ki te muku i tēnei karere?"
-    confirm_delete_page: "Mukua tēnei whārangi, me tona ihirangi katoa?"
-    confirm_delete_section: "Mukua tēnei wāhanga, me ona whārangi katoa?"
-    default_description: "Ko toku %{assignment} tāpaetanga mō te %{course} tēnei."
-    eportfolio_settings: "Tautuhinga ePortfolio"
-    errors: 
-      compiling: "I hapa te whakahiato koutou eportfolio. Ngana anō i roto i te iti, ia."
-      missing_file: "Tīpako koa i tētahi kōnae"
-      name_required: "Hiahiatia Ingoa te"
-      name_too_long: "Maha Rā Nā"
-      section_name_invalid: "E kore he tika te ingoa Wāhanga"
-      section_name_too_long: "Ko te ingoa Wāhanga roa rawa"
-      upload_failed: "Tukuake rahua."
-    first_category: Kāinga
-    first_entry: 
-      content: "Kahore tomo ano"
-      title: Nau
-    links: 
-      manage_pages: "Pāwhiritia ki te whakatika, ki te rou raupapa anō"
-    titles: 
-      add_submission: "Tāpiri Whārangi hoki Tāpaetanga"
-      download_eportfolio: "Tikiake ePortfolio"
-      section_list: "Tōia ki te Raunaha, Pāwhiritia ki Whakatika"
-  eportfolio_3c009f9c: eKōpaki
-  eportfolio_categories: 
-    default_name: "Whārangi Hōu"
-    errors: 
-      missing_page: "Kāore i kitea tērā whārangi"
-  eportfolio_category: 
-    default_section: "ingoa Wāhanga"
-  eportfolio_deprecation_notice_be0d441e: "Pānui Whakakorenga o te ePortfolio"
-  eportfolio_entries: 
-    errors: 
-      not_found: "Kaore i kitea"
-    notices: 
-      missing_page: "Kāore i kitea tērā whārangi"
-  eportfolio_entry: 
-    atom_author: "Tāurunga ePortfolio"
-    click_through: "Pāwhiritia ki tiro ihirangi whārangi"
-    default_content: "Kua tāpirihia No Ihirangi Otiia"
-    default_name: "ingoa whārangi"
-  eportfolio_id_c69233c1: eportfolio_id
-  eportfolio_moderation_73848a00: "eKōpaki Whakahekenga"
-  eportfolio_moderation_feb0ffd3: "eKōpaki Whakahekenga"
-  eportfolio_moderation_legacy_8aba311: "Te Whakaōrite i te Pūkete Ipurangi (Taonga Tuku Iho)"
-  eportfolio_name_fd4b9e13: eportfolio_name
-  eportfolio_report_140b417f: "Ngā īKōpaki Rīpoata"
-  eportfolio_settings_75ba1f9a: "Tautuhinga ePortfolio"
-  eportfolios: 
-    _page_section: 
-      section_types: 
-        attachment: "āhua / Kōnae Tukuake"
-        html: "HTML Ihirangi / Tāmau"
-        rich_text: "Ihirangi Kupu Taunaki"
-        submission: "tāpaetanga akoranga"
-    crumb: "e ngā pūkete"
-    edit_link_text: "%{edit_icon} Whakatika tēnei Whārangi"
-    eportfolio: 
-      entry_count: 
-        one: "*1* whārangi"
-        other: "*%{count}* ngā whārangi"
-      updated_at: "whakamutunga whakahoutia %{updated_at}"
-    help_link_text: "%{help_icon} me pehea ahau anei ...?"
-    manage_pages_link_text: "Whakarite / Whakahaere Whārangi"
-    manage_sections_link_text: "whakarite Wāhanga"
-    notices: 
-      created: "pai te hanga ePortfolio"
-      deleted: "momoho te muku i ePortfolio"
-      updated: "momoho te whakahōu ePortfolio"
-      zipping: "Kakati tonu Kōnae i roto i te tukanga ..."
-    page_list: 
-      buttons: 
-        done_editing: "Mutu Whakatika"
-      default_page_name: "ingoa whārangi"
-      edit_instructions: "Pāwhiritia tetahi ingoa whārangi ki te whakaingoa anō i te reira, e aore pāwhiri ka toia ki te raupapa anō."
-      headers: 
-        page_list: "Ngā whārangi mō tēnei wāhanga"
-      links: 
-        add_page: "Tāpiri tētahi atu Whārangi"
-      titles: 
-        delete_page: "Mukua tenei Whārangi"
-        manage_pages: "Tāpiri, te tango rānei whakatikatika whārangi mō tēnei wāhanga"
-        rename_page: "Whārangi Whakaingoa"
-    page_section: 
-      links: 
-        download_attachment: "Pāwhiri ki konei kia Tikiake *%{attachment}*"
-      rich_text: 
-        default_content: "Kahore tāuruhia Otiia"
-      section_types: 
-        attachment: "Āhua / Kōnae Tukuake"
-        html: "HTML Ihirangi / Tāmau"
-        rich_text: "Ihirangi Kupu Taunaki"
-        submission: "tukunga akoranga"
-      titles: 
-        delete_section: "Mukua tēnei wāhanga"
-        move_section: "Tōia ki te whakatikatika i ngā wāhanga"
-    page_section_static: 
-      headers: 
-        submission: "Ākonga tāpaetanga mo %{assignment}, i hanga %{created_date}"
-      links: 
-        download_attachment: "Pāwhiri ki konei kia Tikiake *%{attachment}*"
-        submission_url: "Tirohia te URL i tukuna mo tēnei whakataunga"
-      not_rendered: "He whakamahia ki te waiho i te tāpaetanga i konei, ēngari e kore e taea e matou kitea te reira rānei kihai i tautoko i te momo tāpaetanga mō te kaweake."
-      rich_text: 
-        default_content: "Kahore tāuruhia Otiia"
-    private_portfolio: 
-      content: "E kore te mea e kitea nuitia tenei ePortfolio. Ki te matau koutou rangatira o te kōpaki, ka taea e koe te tono ia ratou ki te tukua mai te uru koutou ki te kōpaki. Kore, kei a koutou i roto i te waimarie."
-    section_list: 
-      buttons: 
-        done_editing: "Mutu Whakatika"
-      default_section_name: "ingoa Wāhanga"
-      links: 
-        add_section: "Section akoranga"
-        settings: "Tautuhinga ePortfolio"
-      titles: 
-        manage_sections: "Tāpiri, te tango ranei whakatikatika wāhanga mō tēnei kōpaki"
-        rename_section: "Whakaingoa anō i tēnei Wāhanga"
-    show: 
-      add_submission: "Ki te hanga i tētahi whārangi hōu mō tēnei tāpaetanga, tīpako i te wāhanga me te tomo i te ingoa mo te whārangi hou"
-      attachment_count: 
-        one: "1 Āpitihanga"
-        other: "%{count} Āpitihanga"
-      buttons: 
-        add_comment: "Tāpiri Tākupu"
-        add_page: "Tāpiri Whārangi"
-        delete: "Mukua ePortfolio"
-        keep_editing: "Kia mau ki te Whakatika"
-        preview: Arokite
-        save_page: "Tiaki Whārangi"
-        select_submission: "Tīpako Tāpaetanga"
-        update_eportfolio: "Whakahōu ePortfolio"
-        upload_file: "Tīpakohia / Kōnae Tukuake"
-      current_pages: "Ngā whārangi o nāianei"
-      delete_confirm: 
-        one: "I tēnei wā koe 1 whārangi i roto i tēnei ePortfolio. Kei te tino hiahia koe ki te muku i te ePortfolio katoa?"
-        other: "I tēnei wā koe %{count} whārangi i roto i tēnei ePortfolio. Kei te tino hiahia koe ki te muku i te ePortfolio katoa?"
-      headers: 
-        add_content: "Tāpiri Ihirangi"
-        export_progress: "Kohikohi rauemi ePortfolio. kia tango i tēnei he ia ki te whai koe i te rota o te kōnae i roto i to koutou ePortfolio"
-        private_eportfolio: "Ko Tūmataiti tō ePortfolio"
-        public_eportfolio: "Ko Public tō ePortfolio"
-        recent_submissions: "tāpaetanga Tata"
-        welcome: "Nau mai ki tou ePortfolio"
-      headings: 
-        page_comments: "Kōreorero whārangi"
-      labels: 
-        add_comment: "Tāpiri i te Tākupu Hou"
-        allow_comments: "Tukua ngā kōrero i runga i tēnei Whārangi"
-        choose_submission: "Tīpakohia i tētahi tāpaetanga whakataunga ki te whakaū i roto i tēnei whārangi"
-        eportfolio_name: "ingoa ePortfolio"
-        file_select: "Tīpakohia te kōnae ki te whakauru i runga i tēnei whārangi"
-        file_upload: "Tukuake he kōnae hou rānei"
-        html_content: "Tārua me te whakapiri koutou waehere HTML ki te pouaka i raro nei"
-        loading_submission: "Uta tāpaetanga"
-        make_public: "Hanga Tūmatanui reira"
-        page_name: "ingoa whārangi"
-        section: Wāhanga
-        show_comments: "Hanga Kōrerorero Tūmatanui"
-        uploading_file: Tukuake
-      links: 
-        back: "Hoki ki Kōpaki Papatohu"
-        choose_submission: "tāpaetanga akoranga"
-        delete: "Mukua tēnei ePortfolio"
-        download_eportfolio: "Tikiake nga ihirangi o tēnei ePortfolio rite ki te kōnae kōtui"
-        download_file: "Pāwhiri ki konei ki te tiki %{filename}"
-        file_uload: "Āhua / Kōnae Tukuake"
-        html_content: "HTML Ihirangi / Tāmau"
-        portfolio: "Haere ki te ePortfolio pau"
-        rich_content: "Ihirangi Kupu Taunaki"
-        share: "Tāruatia ka tuari i tēnei hononga ki te hoatu ia ētahi te uru ki tō ePortfolio tūmataiti:"
-        view_original: "Tirohia te Kōnae Taketake"
-        wizard: "Whakareri ki te timata Ruānuku"
-      login_required: "Me te * koe kia takiuru * ki te hanga kōrero i runga i tēnei whārangi."
-      new_section: "Wāhanga Hou"
-      no_comments: "Kaore he kōrero"
-      no_files: "Kāore he kōnae i tukuna"
-      no_submissions: "Kāore he tāpaetanga kitea"
-      private_comments: "ināianei ko koe anake ka taea te kite i te kōrero mō tēnei whārangi. Ka taea te hanga e koe te kōrero tūmatanui ki te rite ia koe e * te huri i te tautuhinga mō tēnei whārangi *."
-      private_eportfolio: "Ko te tikanga kaore e kitea e te tangata, ka tiro ranei me te kore whakaaetanga. Ka taea e koe te kite i te mea ko to putea, engari ki te hiahia koe kia kite tetahi atu, ka hiahia koe ki te kape me te tiri i nga mea e whai ake nei hono motuhake kia taea e ratou te uru ki to putea:"
-      public_eportfolio: "Ko te tikanga o te tangata e mōhio ana te wāhitau o tō kōpaki e taea te tiro. Ka taea te hanga e koe tou kōpaki tūmataiti i * te huri i tō tautuhinga kōpaki *."
-      recent_submissions: "Pāwhiri tētahi tāpaetanga ki te tāpiri i te reira ki te whārangi hou i roto i to koutou ePortfolio."
-      titles: 
-        already_used: "Kua oti kē whakaurua tēnei tāpaetanga i roto i tō kōpaki"
-        feed: "Eportfolio Ngota Whāngai"
-        view_submission: "Tirohia te tāpaetanga"
-      welcome: "Mehemea koinei tō wāhanga tuatahi ki konei , e hiahia ana kia koe ki te pakū ake te ruānuku, ka kite i te aha pai ki te tīmata. Te kore e taea e hohoro koe te tāpiri i ngā tāpaetanga tata peke tika tonu ki te kōpaki rānei."
-      write_only_comments: "He tūmataiti kōrero mō tēnei whārangi. Ka taea e hanga e koe kōrero, ēngari ka taea ki te kite ia ratou rangatira o te kōpaki anake."
-    show_me: "whakātu ahau"
-    static_page: 
-      created_with_canvas: "I waihangatia ki te Canvas"
-      headers: 
-        page_comments: "Comments whārangi"
-      links: 
-        skip_navigation: "Hūpeke Whakatere"
-      logo: Moko
-    title: "Ngongo %{portfolio_name}"
-    titles: 
-      feed: "Eportfolio Ngota Whāngai"
-    user_index: 
-      buttons: 
-        add_eportfolio: "Hanga ePortfolio"
-      defaults: 
-        eportfolio_name: "toku Kōpaki"
-      headers: 
-        add_eportfolio: "Hanga he ePortfolio"
-        eportfolios: "e ngā pūkete"
-        my_eportfolios: "toku ePortfolios"
-        what: "He aha te he ePortfolio?"
-      labels: 
-        eportfolio_name: "ingoa ePortfolio"
-        make_public: "Hanga Public reira"
-      links: 
-        create: "Waihanga i tētahi ePortfolio"
-      page_title: "toku ePortfolios"
-      what: 
-        details: |-
-            Ko ePortfolios he waahi ka taea e koe te whakaatu me te matapaki i nga mea nui
-            nga tukunga me nga wheako e mahia ana i a koe ako
-            tukanga. Ka taea e koe te whakamahi ePortfolio ki: 
-            
-            * Whakaatuhia nga pepa e whakahīhītia ana e koe kia nui ake i to kaiako anake te kite
-            * Korerohia mo nga whakaaro me nga mahi katoa i uru ki roto i nga tukunga o to akomanga
-            * Kohikohia he tirohanga whanui mo to wheako matauranga katoa
-            * Tuhia to mahi ki o hoa, ki nga kaituku mahi a muri ake nei, etc.
-            
-            Ka taea e te ePortfolios te noho whanui mo te katoa kia kite, mo koe anake ranei
-            tukua ka kite, ka taea e koe te whakarereke i taua tautuhinga i nga wa katoa.
-            
-            Kua reri ki te timata?
-        details1: |-
-            Ko te wahi ka taea e koe te whakātu me te kōreroi i te nui ePortfolios
-            ngā tāpaetanga me ngā wheako e tupu i roto i to  ako
-            tukanga. Ka taea e koe te whakamahi i tētahi ePortfolio ki: 
-            
-            * Whakātu i ngā pepa kei whakakake o mo ake atu i te tika tou kaitohutohu kia kite koe
-            * Kōrero e pā ana te whakāro katoa me te mahi i haere ki roto ki to  tāpaetanga o te piha kāraihe
-            * Kohikohia he tirohanga whānui o to wheako mātauranga rite te katoa
-            * Tuari i to  mahi ki te hoa, kaitukumahi e heke mai nei etc.
-            
-            Ka taea e ePortfolios e tūmatanui hoki ki te kite i te katoa, tūmataiti rānei kia anake te hunga o koutou
-            tukua taea e kite, a ka taea e koe te huri i taua tautuhinga i tētahi wā.
-            
-            Rite ki te tīmata? Pāwhiritia te pātene.
-    wizard_box: 
-      finish: 
-        body: "Rite ki te tīmata? Hoki ki tēnei ruānuku e koe te tiki e taea nga wa katoa i tētahi whārangi mā te pāwhiri i te \"%{help_link_text}\" hono ka kite koutou i reira."
-      headers: 
-        finish: "Me mahitia"
-        getting_started: "Whakarei ki te timata"
-        instructions: "Mahi ana i te ePortfolio"
-        introduction: "Kupu Whakataki"
-        page_content: "Ihirangi whārangi"
-        pages: "Ngā Whārangi Wāhanga"
-        sections: "Wāhanga Portfolio"
-        settings: "Tautuhinga ePortfolio"
-        submissions: "Tāpiri tāpaetanga"
-      introduction: 
-        body: "Ko te wahi ki te whakātu i to mahi ePortfolios. Kua hanga e ratou ngā wāhanga me ngā whārangi. Ko te rārangi o ngā wāhanga e haere te taha maui o te matapihi (%{showme1}). Ka taea e ia wāhanga e whai whārangi maha, whakāturia i runga i te taha matau o te matapihi (%{showme2})."
-      links: 
-        portfolio: "Tirohia te Kōpaki"
-      page_content: 
-        body1: "Ko te ihirangi kite koe i runga i te whārangi Ko te taua ihirangi, ka kite i tētahi manuhiri. Hei whakatika i tēnei ihirangi, pāwhiri i te \"%{edit_link_text}\" hono (%{showme}) a ka huri i te whārangi ki te aratau whakatika."
-        body2: "Na e whakatika koe! Whakaingoa te whārangi huri i ngā kōwhiringa kōrero (%{showme1}) ki te rite ia koe rānei. Ka taea e koe te tiaki, arokite whakakore rānei i tō huringa i tētahi wā i te pāwhiri i te pātene i runga i te taha ki matau (%{showme2})."
-        body3: "Kei te wehea Ihirangi ki roto i ngā tekihana, e whai ia he rohe iraira. Ka taea e koe te muku whakatika ngā ihirangi o te wāhanga-tekihana mā te pāwhiri i te %{edit_icon} rānei %{delete_icon} ata i te kokonga matau runga o te wāhanga-tekihāna rānei."
-        body4: "Hei tāpiri tekihana hou, kitea ka pāwhiri i te momo o te ihirangi e hiahia ana koe ki te tāpiri i roto i te rārangi kōwhiringa i runga i te taha ki matau o te whārangi (%{showme})."
-      pages: 
-        body1: "He maha nga wharangi o nga waahanga. Ka taea e koe te kite i te rarangi o nga wharangi mo te waahanga o naianei kei te taha matau o te matapihi (%{showme1}). Hei whakarite, hei whakatika ranei i tetahi wharangi, pawhiria te %{manage_pages}."
-        body2: "Ka taea e koe te whakaingoa ano i tetahi waahanga ma te panui \"Whakaingoa ano\", whakatikahia nga waahanga ma te panui \"Nuku ki...\", te whakakore ranei i nga waahanga ma te panui \"Muku\" i te tahua pakūake."
-      sections: 
-        body1: "Kua whakarārangihia nga waahanga ki te taha maui o te matapihi (%{showme1}). He maha nga wharangi kei roto i ia waahanga. Hei whakarite, hei whakatika ranei i tetahi waahanga, pawhiria te %{manage_sections}."
-        body2: "Ka taea e koe te whakaingoa ano i tetahi waahanga ma te panui \"Whakaingoa ano\", whakatikahia nga waahanga ma te panui \"Move To...\", te whakakore ranei i nga waahanga ma te panui \"Muku\" i te tahua pakūake."
-      settings: 
-        body: "Hei huri i te tautuhinga mo koutou ePortfolio, pāwhiritia te hono \"ePortfolio Tautuhinga\" (%{showme}). Ka taea e koe te whakaingoa i te kōpaki me te huri i hoki rānei he mea tūmatanui, tūmataiti rānei. He kitea anake ki te hunga nei tukua mai e koe te uru Tūmataiti pūkete."
-      submissions: 
-        body1: "Tēnā pea i kite koe i raro o tēnei whārangi ko te rārangi o ngā tāpaetanga tata i tou akomanga (%{showme}). Hohoro taea e koe te tāpiri i ngā tāpaetanga ki ngā whārangi hou i roto i to kōpaki i tēnei whārangi. Pāwhiri noa i te tāpaetanga e hiahia ana koe ki te tāpiri me te ka pakū ake he kōrero māmā."
-        body2: "He nui! Na ki te whakaoti tāpiri i te tāpaetanga, e hiahia ana koe ki te whiriwhiri i te wāhanga rite koe ki te tāpiri i te reira ki a hoatu i te whārangi he ingoa hiahia. I muri pāwhiri koe \"Tāpiri Whārangi\" ka kia tangohia e koe ki te whārangi hou kia taea e koe te whakatika i te reira i roto i te kōrero atu ki te rite ia koutou."
-  eportfolios_f6dc4579: "e ngā pūkete"
-  eportfolios_legacy_38b70d54: "Ngā Pūkete Ipurangi (Taonga Tuku Iho)"
-  eportfolios_will_be_sunset_fef453e7: "Ka Taea te Torengitanga o ngā ePortfolio"
   eps_81bd3fbf: EPS
   epub_exporting_f5592ff2: "ePub te Kawemai"
   epub_exports_3822c3f8: "Ngā ePub Kaweake"
@@ -15938,8 +15640,6 @@ mi:
   failed_to_load_csp_information_try_refreshing_the__4a056997: "I hapa i te wā e uta ana CSP pūrongo, ngana ki te whakahou te whārangi"
   failed_to_load_discovery_page_configuration_please_fea58cbd: "I rahua te uta i te whirihoranga whārangi kimi. Tēnā kati, ka ngana anō."
   failed_to_load_document_processing_apps_errormsg_6014a1f6: "I rahua te uta i nga taupānga tukatuka tuhinga: %{errorMsg}"
-  failed_to_load_eportfolio_pages_fd6eb835: "I rahua te uta i nga wharangi ePortfolio"
-  failed_to_load_eportfolio_sections_45b98e4: "I rahua te uta i nga waahanga ePortfolio"
   failed_to_load_events_in_important_dates_2195b227: "I rahua te tukuake  tauwhāinga i roto i ngā rā nui."
   failed_to_load_external_feeds_7ac8411d: "I hapa te uta ngā whāngai"
   failed_to_load_folder_data_6008cdcc: "I rahua te uta raraunga kōpaki."
@@ -16071,7 +15771,6 @@ mi:
   failed_to_update_missing_submission_policy_setting_95fbc669: "Kāore i taea te whakahou i ngā tautuhinga kaupapa here tukunga ngaro."
   failed_to_update_page_23766e21: "I rahua te whakahōu whārangi"
   failed_to_update_permission_33c493f: "I rahua te whakahou whakāetanga"
-  failed_to_update_portfolio_be886af7: "I rahua te whakahōu kōpaki"
   failed_to_update_publication_date_83c5b171: "I rahua te whakahōu i te rā whakaputanga"
   failed_to_update_rate_limit_setting_84699fff: "Kāore i taea te whakahou i te tautuhinga herenga reiti"
   failed_to_update_remediation_status_4f55598f: "Kāore i taea te whakahou i te tūnga whakatikatika"
@@ -16540,9 +16239,7 @@ mi:
       ina wetewetehia e te rere o te māngai ngā tawhā Tono SAML. Ki te kore tēnei whakatikatika, me ngā tohu anō hoki
       i roto i ngā raraunga kua whakamāoritia ki te base64 ka whakamāramatia hei mokowā, ka puta ai ngā hapa SAML2::CorruptMessage.
   fixes_the_missing_policy_applicator_to_insert_reco_dedabe12: "Whakatikatika i te kaitaunaki kaupapa here e ngaro ana ki te whakauru i nga rekoata ki te hitori o te pukapuka maeke mo ia tukunga kua tohua kua ngaro."
-  flagged_as_possible_spam_ebbc4683: "Whakamōhiotia hei pame pea"
   flags_ce30e8e3: Kara
-  flags_new_eportfolio_content_matching_specific_key_a66af560: "Whakamōhio eKōpaki ihirangi hou orite kupu matua motuhake he pame pea me te tukui ngā kaiwhakahaere ki te tautoko whakamōhio eKōpaki ara tohu kei te pai rānei."
   flags_tab_updates_c4c209f1: "Whakakara ripanga whakahou"
   flash_6afbf65a: Flash
   flash_ab3ad95e: flash
@@ -21238,7 +20935,6 @@ mi:
   list_of_observers_for_student_name_807daf97: "Rarangi o nga kaitirotiro mo %{student_name}"
   list_of_pages_9ff8fb4c: "Rarangi o nga wharangi"
   list_of_pseudonyms_to_get_report_for_af38e1c6: "Rārangi o ngā Pseudonyms ki te tiki ngā rīpoata mō"
-  list_of_sections_for_eportfolio_32b7de2e: "Te rarangi o nga waahanga mo %{eportfolio}"
   list_of_students_and_observers_f7f1a58a: "Rārangi o ngā ākonga me ngā kaimātakitaki"
   list_of_the_currently_attainable_trophies_959b2518: "Rārangi o ngā paraihe ka taea ināianei"
   list_structure_c06aa051: "Hanganga ingoa ingoa"
@@ -21354,8 +21050,6 @@ mi:
   loading_document_processing_apps_9baa554e: "Uta ana i nga taupānga tukatuka tuhinga..."
   loading_enrollment_form_2af5d9d3: "Uta ana te puka whakauru"
   loading_enrollments_4fe0d951: "E uta ana i nga whakaurunga"
-  loading_eportfolio_pages_2d306be2: "Uta ana i nga wharangi ePortfolio"
-  loading_eportfolio_sections_a273b6c0: "Te uta i nga waahanga Rorohiko Pūkenga"
   loading_external_tool_d839042c: "Uta ana Taputapu Waho"
   loading_f99d93d4: ".....E tukuake ana"
   loading_feature_options_82e07ee4: "Uta āhuatanga kōwhiringa"
@@ -21966,8 +21660,6 @@ mi:
   mark_as_public_3657dec: "Tohua hei Tumatanui"
   mark_as_read_47ec83dd: "Tohua kua pānuitia"
   mark_as_read_e7de2ce3: "Mākā kua pānuitia"
-  mark_as_safe_c01fea35: "Tohua hei Pai"
-  mark_as_spam_9c613d87: "Tohua hei Pame"
   mark_as_unread_4a413c41: "Mākā kua Pānuitia"
   mark_as_unread_4ded3977: "Tohu rite kaore i Pānuitia"
   mark_done_9d81bcd9: "tohu mahia"
@@ -21980,10 +21672,6 @@ mi:
   mark_title_as_incomplete_71140b5e: "Tohua te %{title} hei kore oti"
   mark_title_as_read_5e567e94: "Tohu %{title} i panuitia"
   mark_title_as_unread_6cad1599: "Tohu %{title} i te mea kaore ano kia panuitia"
-  marked_as_safe_an_administrator_has_reviewed_this__4f57f42e: "'Kua tohua hei pai': Kua arokitetia e te kaiwhakahaere tēnei eKōpaki me te tohu hei pai. E kitea e te rōpu taketake kua hiahiatia."
-  marked_as_safe_f7f953df: "Kua tohua hei pai"
-  marked_as_spam_ab87846d: "Kua tohua hei pame"
-  marked_as_spam_an_administrator_has_reviewed_this__9af72a8b: "'Kua tohua hei pame': Kua arokitetia e te kaiwhakahaere tēnei eKōpaki me te tohu hei pame. E kitea ana e te kaituhi taketake me ngā kaiwhakahaere."
   marked_done_9fd646f: "Kua tohua mea ai"
   marked_incomplete_1bfc7235: "Tohua kua kaore e oti"
   masquerade_as_name_8bb004c5: "Poupou pakoko he %{name}"
@@ -25038,8 +24726,6 @@ mi:
   needs_grading_9143d47c: "E hiahiatia ana mo te kōeke"
   needs_review_39ceb97a: "Me Arotake"
   needs_review_3e62bc4c: "Me arotake"
-  needs_review_flagged_as_possible_spam_233657fb: "E hiahia te arokite whakamōhiotia hei pame"
-  needs_review_flagged_as_possible_spam_instructure__5fb1dd92: "'E hiahia te arokite whakamōhiotia hei pame': Ngā pūnaha whakaako kua kitea e tēnei eKōpaki hei pame me te hiahia kaiwhakahaere arokite. E kitea ana e te kaituhi taketake me ngā kaiwhakahaere."
   negative_points_fda45730: "Ngā take kino"
   nepali_911f1072: Nepali
   netherlands_14ca4f6d: Netherlands
@@ -26395,8 +26081,6 @@ mi:
   only_csv_files_are_supported_e1ad5270: "Ko ngā CSV konae kei te tautokotia"
   only_graders_can_like_fe2a2f09: "Ka taea e ngā kōeke anake rite"
   only_impact_if_enrollments_selected_676f3bf8: "(mehemea ka tohua nga rehitatanga)"
-  only_include_eportfolios_from_users_with_no_enroll_b1e26f4c: "Whakauru anake īKōpaki mai i ngā kaore he whakaurunga"
-  only_include_eportfolios_that_have_been_removed_da40532c: "Whakauru anake īKōpaki kua tangohia"
   only_most_recent_grading_period_shown_f1ad6458: "*Ko te wa māka tata anake kua whakaatuhia."
   only_needed_if_enrollments_selected_ee620ce3: "E hiahiatia anake mehemea ka tīpakohia whakaurunga"
   only_observerenrollments_may_have_an_associated_us_b2f78f8e: "ObserverEnrollments anake ka taea he associated_user_id"
@@ -26417,7 +26101,6 @@ mi:
   only_tid_oid_sub_or_oid_are_supported_with_the_mic_d678f375: "Anake \"tid+oid\", \"iti\", ranei \"oid\" e tautokohia ana e te \"microsoft\" kairëti"
   only_ungraded_artifacts_that_are_past_due_eab9a83a: "Ko ngā taonga kaore anō i kōeketia kua neke atu i te rā tika"
   only_us_mobile_numbers_are_supported_7ce4295d: "Ko nga nama waea US anake e tautokohia ana."
-  only_users_with_no_enrollments_c636e6f9: "Whakauru kaiwhakahaere kaore he whakaurunga"
   ontime_on_time_late_late_missing_missing_145e9e5d: "% {onTime} i runga i te wā, {mutunga} te mutunga, {ngaro}%% ngaro"
   oops_something_went_wrong_importing_name_d382cac1: "Aue I hē tētahi mea i te wa o te kawemai \"%{name}\""
   oops_something_went_wrong_with_cloning_alignments__c4adcc07: "Aue! I he te mahi ki te whakakao i te tirohanga o \"%{originalAssignmentName}\""
@@ -26914,11 +26597,6 @@ mi:
   package_export_from_d6e2b073: "Mōkihi kaweake i"
   page_50c4823d: Whārangi
   page_bulk_deleting_74860a80: "Whārangi nui e muku ana"
-  page_comment: 
-    default_user_name: "Kore ingoa"
-  page_comments: 
-    errors: 
-      create_failed: "I rahua te hanganga kōrero"
   page_content_is_sent_to_the_model_to_generate_stud_354ea807: "Ka tukuna ngā ihirangi o te whārangi ki te tauira hei whakaputa rauemi ako."
   page_duration_7b562e65: "Te Roa Whārangi"
   page_editor_9023aaa1: "Kaiwhakatika Whārangi"
@@ -28274,7 +27952,6 @@ mi:
   pop_up_message_content_60c9e87c: "Ihirangi Karere Pahū-ake"
   popover_dialog_example_f949d4ac: "Popover korero Tauira"
   port_75f69d1: tauranga
-  portfolio_name_f0750b27: "Ingoa kōpaki"
   portuguese_9c212cf4: Potukara
   portuguese_brazil_6bbcfe6e: "Potukara (Brazil)"
   portuguese_portugal_36d33e6c: "Potiti (Potukara)"
@@ -34045,7 +33722,6 @@ mi:
   show_76c0ed1c: Whakātuhia
   show_a_checkbox_that_optionally_lets_an_account_ad_6446ebfb: "Whakātu he pouaka tīpako e whakāe aunoa ana he pūkete whakahaere whakaputa ngā akoranga\n\
       aunoa i muri o te whakahoahoa e te tukutahi me te mahere akoranga  "
-  show_a_deprecation_notice_on_eportfolio_pages_to_u_da201a1b: "Whakaatuhia he pānui whakakore i runga i ngā whārangi ePortfolio ki ngā kaiwhakamahi i roto i ngā pūkete kei reira ngā ePortfolio e whakahohea ana"
   show_a_list_of_recently_visited_pages_in_the_canva_8a2a37e7: "Whakātu he rārangi o ngā whārangi kua haere koe i nāianei i roto i te Canvas whakatere o te ao"
   show_accessibility_checker_notifications_while_edi_a7cb6449: "Whakaatu kaitirotiro te whakaurutanga ngā whakamōhiotanga i te wā o te whakatika."
   show_account_calendar_for_name_c79359a0: "Whakaatuhia te maramataka kaute mo %{name}"
@@ -35761,7 +35437,6 @@ mi:
     course_paces: "Akoranga Pacing"
     course_settings: "Ngā Tautuhinga akoranga"
     discussions: "Ngā Kōrerorero"
-    eportfolios: "e ngā pūkete"
     files: "Ngā Kōnae"
     grades: "Ngā Kōeke"
     groups: Rōpū
@@ -36310,7 +35985,6 @@ mi:
   the_entry_was_successfully_marked_as_read_2b1f714: "Te whakauru i pai te maaka kua pānuitia."
   the_entry_was_successfully_marked_as_unread_177d264: "Te whakauru i pai te maaka kaore i pānuitia."
   the_entry_was_successfully_updated_e6eb3b86: "I whakahou pai te whakauru"
-  the_eportfolios_feature_is_planned_for_deprecation_e6fdc57: "Kua whakamaheretia kia mutu te whakamahi i te āhuatanga ePortfolios. Ka tūtohu mātou kia kaweake, kia heke rānei i ngā ihirangi nui. Tirohia ngā tuhipoka tuku e haere ake nei mō ngā rārangi wā me ngā kōwhiringa kē atu."
   the_error_stack_trace_if_there_is_one_b7e008a1: "Ko te tāpū kete arā hapa, ki te mea he kotahi"
   the_event_was_successfully_created_31326d98: "I hanga pai tia te tauwhāinga"
   the_event_was_successfully_updated_45944cd7: "I whakahou pai tia te tauwhāinga"
@@ -36739,7 +36413,6 @@ mi:
   there_was_an_error_checking_plan_publishing_status_e7edfd25: "He hapa te wā tīpako mahere whakaputa tūnga."
   there_was_an_error_creating_a_new_filter_e93bb765: "I hapa te hanga tātari hou."
   there_was_an_error_creating_the_folder_please_try__64f0160d: "I hapa te hanga i te kōpaki. Me ngana ano."
-  there_was_an_error_creating_your_eportfolio_dd83d926: "I hapa te hanga i to ePortfolio."
   there_was_an_error_deleting_appname_14c734ab: "I hapa te muku “%{appName}”"
   there_was_an_error_deleting_name_aa3050e5: "He hapa te muku \"%{name}\"."
   there_was_an_error_deleting_the_exception_if_the_e_fc8af08d: "He hapa te muku i te okotahi. Mena kei te haere tonu te hapa, whakapā atu ki te tautoko."
@@ -37031,10 +36704,6 @@ mi:
   this_endpoint_only_works_for_differentiation_tags_befab24e: "Ka mahi noa tenei pito mutunga mo nga Tohu Rerekētanga"
   this_endpoint_requires_a_post_request_7007a8dd: "Me tono POST tēnei pito mutunga"
   this_environment_is_currently_being_updated_with_a_235f1875: "Kei te whakahoutia tēnei taiao me te tārua o ngā raraunga whakaputa hou. Tēnā koa hoki mai ki te tiro a muri iho."
-  this_eportfolio_has_been_flagged_as_possible_spam__d1285994: "Ko tēnei eKōpaki kua whakamōhiotia hei pame pea. Kia arokitetia e te kaiwhakahaere, ka kitea noaiho e koe. Tēnā koa whakapāki te kaiwhakahaere mehemea he pātai āu."
-  this_eportfolio_has_been_identified_as_possible_sp_b5eb6605: "Ko tēnei eKōpaki kua tohua hei pame pea. Kei te kitea e ngā kaiwhakahaere me te kaituhi i tēnei wā. Mehemea kai te pono koe kaore tēnei ihirangi i te pame, ka taea e koe te tohu kei te pai. Heoi anō, ka taea e koe te tautoko he pame."
-  this_eportfolio_has_been_identified_as_spam_and_is_8430467: "Tēnei eKōpaki kua whakamōhiotia he pame, ana ka kitea e koe anake. Tēnā koa whakapāki te kaiwhakahaere mehemea he pātai āu."
-  this_eportfolio_has_been_identified_as_spam_it_is__f927947b: "Ko tēnei eKōpaki kua tohua hei pame pea. Kei te kitea e ngā kaiwhakahaere me te kaituhi i tēnei wā. Mehemea kai te pono koe kaore tēnei ihirangi i te pame, ka taea e koe te tohu kei te pai."
   this_event_b437db90: "Ko tenei huihuinga"
   this_exception_inherits_the_parent_s_availability__f0c9426: "Ko tenei tuunga ka whakawhiwhia ki te waatea o te matua, kare he painga."
   this_feature_adds_the_start_end_and_close_dates_of_221c79cc: "Ka taapirihia e tenei ahuatanga te tiimata, te mutunga, me nga ra kati o nga wa māka ki te tātari wā māka."
@@ -37402,7 +37071,6 @@ mi:
   this_report_gives_information_about_api_requests_t_6d59d572: "Kei roto i tēnei pūrongo ngā mōhiohio mō ngā tono API kāore he pane Kaiwhakamahi-Kaihoko. Kei te āraihia ēnei tono i roto i te Beta, ā, kei te haere mai te whakatinanatanga i roto i te Whakamātautau me te Whakaputa - tirohia te *Raka Huringa API* mō ngā rā tika."
   this_report_outlines_a_detailed_service_request_ds_10f35d01: "Ko tenei ripoata e whakaatu ana i tetahi Tono Ratonga (DSR) mo te Canvas LMS. Ko te kaupapa o tenei tuhinga ko te whakarato i te tirohanga whanui mo te tono, me te whakarite kia marama te maarama o nga tangata whai paanga ki nga taonga me te whanui o te ripoata."
   this_report_provides_a_list_of_all_developer_keys__dd2bfadf: "Ka whakaratohia e tenei ripoata he rarangi o nga taviri kaiwhakawhanake katoa e waatea ana ki te umanga. Ka taea te whakauru tika i enei taviri ki roto i te putea pakiaka e whakahaerea ai te ripoata, ka taea ranei te tuku mai i nga kaute pakiaka matua. Ko nga taviri kaiwhakawhanake ka taea te API, te LTI ranei."
-  this_report_provides_all_active_eportfolios_for_th_f7432621: "Ko tēnei rīpoata hoatu ai i ngā īKōpaki e mahi ana mo te whakanōhanga o ināianei. Kōwhiri tīpako anake whakauru īkōpaki mai i ngā kaiwhakamahi kaore he whakaurunga hei whakaiti i te wāhanga o te īkōpaki putanga ki ngā kaiwhakamahi anake kaore he whakaurunga. Ka taea e koe te whakahaere te rīpoata ki te whakaurua Ahanoa Mukua; ki te whakaurua aua īkōpaki kua tangohia."
   this_report_provides_transparency_regarding_instru_6f9e227e: "Mā tēnei pūrongo e tuku pūataata e pā ana ki te āheitanga kaimahi Tohutohu ki te pūkete. Ma te karaati uru ka taea e tetahi kaimahi Whakaakoranga te uru ki te kaute mo te wa poto (hei tauira: i te wa e tautoko ana i te kaute, e whakautu ana ranei ki tetahi aitua). Ki te pau tētahi tukunga, me whakahōu e ngā kaimahi tā rātou tukunga i mua i te uru ki te pūkete mā te atanga kaiwhakamahi, API rānei."
   this_report_shows_all_learning_outcomes_that_exist_e77bd04b: "E whakātu ana tēnei ripoata i ngā hua ako katoa kei roto i tēnei pūkete. Ko te kōnae csv hua kotahi te rārangi i ia hua, ā ka whakātu i ngā taipitopito o ngā huanga katoa e whai ana ki ia hua."
   this_report_shows_all_the_activity_from_users_enro_46394fa6: |-
@@ -39347,7 +39015,6 @@ mi:
   update_rating_6d29c2ef: "Whakahou Whakatauranga"
   update_report_7623967f: "Whakahōu pūrongo"
   update_settings_9b422d0f: "Whakahou Tautuhinga"
-  update_settings_for_portfolioname_1e2d7e97: "Whakahou Tautuhinga mo %{portfolioName}"
   update_summary_d6b180ff: "Whakarāpopototanga Whakahōu"
   update_the_assignment_submission_type_launch_butto_bf130d86: "Whakahōutia te pātene whakarewa momo tukunga tautapa"
   update_the_look_of_all_tools_using_the_submission__368b06c: |-
@@ -39393,7 +39060,6 @@ mi:
   updating_app_9d772fe4: "Whakahōu App"
   updating_avatar_5c194b5c: "Te whakahou avatar"
   updating_discussion_failed_aadb2d35: "I hapa te whakahou i te kōrerorero"
-  updating_eportfolio_settings_e0bf211f: "Te whakahou i nga tautuhinga Rorohiko Pūkenga"
   updating_page_a12b22e9: "Whakahōu whārangi"
   updating_password_82362751: "Whakahōu Kupuhipa..."
   updating_publication_date_62cc1622: "Kei te whakahou i te ra whakaputanga"

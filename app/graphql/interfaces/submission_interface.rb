@@ -128,6 +128,11 @@ module Interfaces::SubmissionInterface
   end
 
   field :graded_anonymously, Boolean, null: true
+  def graded_anonymously
+    load_association(:assignment).then do |assignment|
+      submission.graded_anonymously if assignment.user_can_read_grades?(current_user, session)
+    end
+  end
 
   field :hide_grade_from_student,
         Boolean,
@@ -256,6 +261,11 @@ module Interfaces::SubmissionInterface
   field :score, Float, null: true
   def score
     protect_submission_grades(:score)
+  end
+
+  field :grading_revision, String, null: true
+  def grading_revision
+    submission.grading_revision if submission.grants_right?(current_user, session, :grade)
   end
 
   field :grade, String, null: true
@@ -744,7 +754,9 @@ module Interfaces::SubmissionInterface
 
   field :submission_comment_download_url, String, null: true
   def submission_comment_download_url
-    "/submissions/#{object.id}/comments.pdf"
+    load_association(:assignment).then do |assignment|
+      "/submissions/#{object.id}/comments.pdf" if assignment.user_can_read_grades?(current_user, session)
+    end
   end
 
   field :word_count, Float, null: true

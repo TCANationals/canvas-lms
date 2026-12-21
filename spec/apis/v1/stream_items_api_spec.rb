@@ -634,7 +634,6 @@ describe UsersController, type: :request do
       "entered_grade" => "12",
       "grading_period_id" => @sub.grading_period_id,
       "excused" => false,
-      "grader_id" => @teacher.id,
       "graded_at" => @sub.graded_at.as_json,
       "posted_at" => @sub.posted_at.as_json,
       "score" => 12.0,
@@ -665,16 +664,8 @@ describe UsersController, type: :request do
           "attempt" => nil,
           "body" => "c1",
           "comment" => "c1",
-          "author" => {
-            "id" => @teacher.id,
-            "anonymous_id" => @teacher.id.to_s(36),
-            "display_name" => "teacher",
-            "pronouns" => nil,
-            "html_url" => "http://www.example.com/courses/#{@course.id}/users/#{@teacher.id}",
-            "avatar_image_url" => User.avatar_fallback_url(nil, request)
-          },
-          "author_name" => "teacher",
-          "author_id" => @teacher.id,
+          "author" => {},
+          "author_name" => "Anonymous User",
           "created_at" => @sub.submission_comments[0].created_at.as_json,
           "edited_at" => nil,
           "id" => @sub.submission_comments[0].id
@@ -780,7 +771,6 @@ describe UsersController, type: :request do
       "entered_grade" => nil,
       "grading_period_id" => @sub.grading_period_id,
       "excused" => false,
-      "grader_id" => @teacher.id,
       "graded_at" => nil,
       "posted_at" => @sub.posted_at.as_json,
       "redo_request" => false,
@@ -811,16 +801,8 @@ describe UsersController, type: :request do
           "attempt" => nil,
           "body" => "c1",
           "comment" => "c1",
-          "author" => {
-            "id" => @teacher.id,
-            "anonymous_id" => @teacher.id.to_s(36),
-            "display_name" => "teacher",
-            "html_url" => "http://www.example.com/courses/#{@course.id}/users/#{@teacher.id}",
-            "avatar_image_url" => User.avatar_fallback_url(nil, request),
-            "pronouns" => nil
-          },
-          "author_name" => "teacher",
-          "author_id" => @teacher.id,
+          "author" => {},
+          "author_name" => "Anonymous User",
           "created_at" => @sub.submission_comments[0].created_at.as_json,
           "edited_at" => nil,
           "id" => @sub.submission_comments[0].id

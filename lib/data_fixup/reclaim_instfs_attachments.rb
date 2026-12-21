@@ -46,7 +46,6 @@ module DataFixup::ReclaimInstfsAttachments
     # between all the subqueries below, we have all the enumerated context
     # types for an attachment from attachment.rb lines 51-59 except:
     #   * other attachments (recursive)
-    #   * eportfolios
     #   * purgatory
     #   * users
     #   * specific instances of other context types (e.g. folders) that are

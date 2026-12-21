@@ -116,40 +116,6 @@ module FeatureFlags
       transitions["off"]["reload_page"] = true
     end
 
-    def self.mastery_scales_after_change_hook(_user, context, _old_state, new_state)
-      if context.is_a?(Account) && OutcomesService::Service.enabled_in_context?(context)
-        OutcomesService::Service.delay_if_production(priority: Delayed::LOW_PRIORITY,
-                                                     n_strand: [
-                                                       "outcomes_service_toggle_context_proficiencies_feature_flag",
-                                                       context.global_root_account_id
-                                                     ])
-                                .toggle_feature_flag(
-                                  context.root_account,
-                                  "context_proficiencies",
-                                  new_state == "on"
-                                )
-      end
-    end
-
-    def self.archive_outcomes_after_change_hook(_user, context, _old_state, new_state)
-      # Get all root accounts that isn't the site admin account
-      root_accounts = Account.active.excluding(context).where(parent_account_id: nil)
-      # Filter out root accounts that aren't OS enabled
-      os_enabled_ras = root_accounts.select { |ra| OutcomesService::Service.enabled_in_context?(ra) }
-      os_enabled_ras.each do |account|
-        OutcomesService::Service.delay_if_production(priority: Delayed::LOW_PRIORITY,
-                                                     n_strand: [
-                                                       "outcomes_service_toggle_archive_outcomes_feature_flag",
-                                                       account.global_root_account_id
-                                                     ])
-                                .toggle_feature_flag(
-                                  account,
-                                  "archive_outcomes",
-                                  new_state == "on"
-                                )
-      end
-    end
-
     def self.provision_ai_experience_after_change_hook(_user, context, _old_state, _new_state)
       AiExperiences::Jobs::AiExperienceProvisionJob.delay(
         run_at: 10.seconds.from_now,
@@ -175,20 +141,6 @@ module FeatureFlags
               end
       cxt = context.is_a?(Course) ? "course" : "account"
       InstStatsd::Statsd.distributed_increment("speedgrader.modernized.flag.#{state}.#{cxt}")
-    end
-
-    def self.rollback_assignments_state(_user, context, _old_state, new_state)
-      if new_state == "off"
-        affected_states = ["outcome_alignment_cloning", "failed_to_clone_outcome_alignment"]
-        context.delay_if_production(
-          priority: Delayed::LOW_PRIORITY,
-          n_strand: ["rollback_assignment_states", context.global_id]
-        ).all_courses.find_ids_in_ranges do |start_id, end_id|
-          Assignment.where(workflow_state: affected_states, context_type: "Course")
-                    .where(context_id: start_id..end_id)
-                    .update_all(workflow_state: "unpublished")
-        end
-      end
     end
 
     def self.only_admins_can_enable_block_content_editor_during_eap(user, context, from_state, transitions)

@@ -30,7 +30,6 @@ import {
 } from '@canvas/rubrics/react/utils'
 
 type ENVType = {
-  ACCOUNT_LEVEL_MASTERY_SCALES: boolean
   ASSIGNMENT_ID: string
   ASSIGNMENT_POINTS?: number
   COURSE_ID: string

@@ -333,8 +333,6 @@ class Quizzes::QuizQuestionsController < ApplicationController
                                           .preload(assessment_question: :assessment_question_bank)
       end
 
-      bank_outcome_ids = @bank.learning_outcome_alignments.select(:learning_outcome_id)
-      LearningOutcome.ensure_presence_in_context(bank_outcome_ids, @context)
       render json: questions_json(@questions, @current_user, session, context: @context, includes: [:assessment_question])
     end
   end

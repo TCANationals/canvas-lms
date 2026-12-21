@@ -58,14 +58,8 @@ module Importers
           valid_paths:,
           callback:,
           logger:,
-          rename_files: migration.migration_settings[:files_import_allow_rename],
           migration_id_map: migration.attachment_path_id_lookup,
         }
-        if (root_path = migration.migration_settings[:files_import_root_path])
-          unzip_opts[:root_directory] = Folder.assert_path(
-            root_path, migration.context
-          )
-        end
         unzipper = UnzipAttachment.new(unzip_opts)
         migration.update_import_progress(1.0)
         unzipper.process
@@ -100,6 +94,10 @@ module Importers
             migration.find_source_course_for_import if migration.canvas_import?
             Importers::ContextModuleImporter.select_all_linked_module_items(data, migration)
             Importers::GradingStandardImporter.select_course_grading_standard(data, migration)
+            if migration.for_common_cartridge?
+              preserve_settings = ArchivePreflight.new(course, data, migration).check!
+              Lti::V1p1::Asset.opaque_identifier_for(course)
+            end
             # These only need to be processed once
             Attachment.skip_media_object_creation do
               process_migration_files(data, migration)
@@ -116,7 +114,7 @@ module Importers
               end
             end
           end
-          if data[:course] && data[:course][:conditional_release]
+          if !preserve_settings && data[:course] && data[:course][:conditional_release]
             migration.context.conditional_release = data[:course][:conditional_release]
           end
 
@@ -187,7 +185,8 @@ module Importers
 
           everything_selected = !migration.copy_options || migration.is_set?(migration.copy_options[:everything])
 
-          if (everything_selected || migration.is_set?(migration.copy_options[:all_course_settings])) && !(migration.should_skip_import? "all_course_settings")
+          settings_selected = everything_selected || migration.is_set?(migration.copy_options[:all_course_settings])
+          if settings_selected && !migration.should_skip_import?("all_course_settings") && !preserve_settings
             import_settings_from_migration(course, data, migration)
             Importers::LatePolicyImporter.process_migration(data, migration) unless migration.should_skip_import? "LatePolicy"
           end
@@ -202,7 +201,7 @@ module Importers
           course.wiki.unset_front_page! if front_page.nil? || front_page.new_record?
 
           syllabus_should_be_added = everything_selected || migration.copy_options[:syllabus_body] || migration.copy_options[:all_syllabus_body]
-          if syllabus_should_be_added
+          if syllabus_should_be_added && !(preserve_settings && course.syllabus_body.present?)
             syllabus_body = data[:course][:syllabus_body] if data[:course]
             import_syllabus_from_migration(course, syllabus_body, migration) if syllabus_body
           end

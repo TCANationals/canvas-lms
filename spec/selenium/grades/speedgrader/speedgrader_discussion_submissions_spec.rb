@@ -25,7 +25,6 @@ describe "SpeedGrader - discussion submissions", :ignore_js_errors do
 
   before do
     course_with_teacher_logged_in
-    outcome_with_rubric
     @assignment = @course.assignments.create(
       name: "some topic",
       points_possible: 10,

@@ -76,11 +76,11 @@ describe Extensions::ActiveRecord::PolymorphicAssociations do
     end
 
     it "prefixes specific associations with an explicit name" do
-      expect(LearningOutcomeResult.reflections.keys).to include("association_assignment")
+      expect(RubricAssociation.reflections.keys).to include("association_assignment")
     end
 
     it "passes the correct foreign key down to specific associations" do
-      expect(LearningOutcomeResult.reflections["association_assignment"].foreign_key.to_sym).to eq :association_id
+      expect(RubricAssociation.reflections["association_assignment"].foreign_key.to_sym).to eq :association_id
     end
 
     it "handles class resolution that doesn't match the association name" do

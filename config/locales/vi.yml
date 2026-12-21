@@ -1119,10 +1119,6 @@ vi:
         bryan_engagement: 
           enrollment_term_ids: 
             field: "Id Thời Hạn Ghi Danh"
-    eportfolio_moderation: 
-      eportfolio_moderation_crumb: "Giảm Mức Độ Khó Hồ Sơ Điện Tử"
-      page_title: "Giảm Mức Độ Khó Hồ Sơ Điện Tử"
-      title: "Giảm Mức Độ Khó Hồ Sơ Điện Tử"
     excelsior_activity_report_csv_parameters: 
       account_reports: 
         excelsior: 
@@ -1493,7 +1489,6 @@ vi:
         enable_alerts: "Cảnh báo (bản beta)"
         enable_content_a11y_checker: "Trình Kiểm Tra Khả Năng Tiếp Cận Nội Dung"
         enable_course_catalog: "Hiển thị danh sách khóa học có thể tìm kiếm trong tài khoản gốc này với cờ \"Bao gồm khóa học này trong chỉ mục khóa học công khai\" được bật."
-        enable_eportfolios: "Hồ Sơ Điện Tử"
         enable_fullstory: "Cho phép theo dõi với FullStory"
         enable_google_analytics: "Cho phép theo dõi với Google Analytics"
         enable_inbox_auto_response: "Bật Tự Động Trả Lời Hộp Thư Đến"
@@ -2229,7 +2224,6 @@ vi:
   add_recipient_ff135ed7: "Thêm Người Nhận"
   add_recipient_s_by_42f57d3a: "Thêm (các) người nhận theo"
   add_remove_in_courses_d65aaee3: "thêm / gỡ trong các khóa học"
-  add_remove_or_rearrange_sections_for_this_portfoli_4628320a: "Thêm, gỡ hoặc sắp xếp lại các phần cho danh mục này"
   add_requirement_357585bc: "Thêm Yêu Cầu"
   add_role_3dc4d273: "Thêm Vai Trò"
   add_row_action_a84eadc1: "Thêm thao tác hàng"
@@ -2389,8 +2383,6 @@ vi:
   administration_nickname_f45ea9a3: "Biệt Danh của Quản Trị Viên:"
   administrative_links_816228e2: "Liên Kết Quản Trị"
   administrator_f325c186: "Quản Trị Viên"
-  administrators_and_author_only_flagged_as_possible_42345cba: "Chỉ quản trị viên và tác giả (bị gắn cờ có thể là spam)"
-  administrators_and_author_only_marked_as_spam_184becce: "Chỉ quản trị viên và tác giả (bị đánh dấu là spam)"
   admins_3e1dce15: "Quản trị viên"
   admins_add_remove_26811ce5: "Quản trị viên - thêm / gỡ"
   advanced_36b35b8: "Nâng cao"
@@ -3172,7 +3164,6 @@ vi:
   allows_user_to_view_the_course_statistics_button_i_f44b2c7a: "Cho phép người dùng xem nút Thống Kê Khóa Học trong Cài Đặt Khóa Học."
   allows_user_to_view_the_delete_this_course_button_92a4c832: "Cho phép người dùng xem nút Xóa Khóa Học này."
   allows_user_to_view_the_discussions_link_in_course_80ab2fca: "Cho phép người dùng xem liên kết Thảo Luận trong Điều Hướng Khóa Học."
-  allows_user_to_view_the_eportfolio_moderation_page_5a6be051: "Cho phép người dùng xem trang Giảm Mức Độ Khó Hồ Sơ Điện Tử và quản lý nội dung spam của Hồ Sơ Điện Tử."
   allows_user_to_view_the_faculty_journal_link_in_gl_e3fd6889: "Cho phép người dùng xem liên kết Nhật Ký Khoa trong Điều Hướng Toàn Cầu."
   allows_user_to_view_the_group_home_pages_of_all_st_b463b0f9: "Cho phép người dùng xem các trang chủ nhóm của tất cả các nhóm sinh viên."
   allows_user_to_view_the_new_announcement_button_in_4f1a0a2b: "Cho phép người dùng xem nút Thông Báo Mới trong Trang Chủ."
@@ -6825,7 +6816,6 @@ vi:
   collapse_threads_ef7ca000: "Thu Gọn Chủ Đề"
   collapse_tutorial_tray_66ee7dc1: "Thu gọn khay hướng dẫn"
   collapsed_510aa02a: "Đã thu gọn"
-  collecting_eportfolio_resources_this_may_take_a_wh_7a3466bf: "Đang thu thập nguồn lực Hồ Sơ Điện Tử. Việc này có thể mất một lúc nếu bạn có nhiều tập tin trong Hồ Sơ Điện Tử của mình."
   collection_of_responsive_improvements_throughout_c_dedfe6dc: "Bộ sưu tập các cải tiến đáp ứng trong Canvas"
   colombia_57_c6c75620: "Colombia (+57)"
   color_a363e1b0: "Màu sắc"
@@ -7262,7 +7252,6 @@ vi:
   configure_tool_app_3b1bb50b: "Cấu Hình %{tool} Ứng Dụng?"
   configure_toolname_app_651371be: "Cấu Hình %{toolName} Ứng Dụng"
   confirm_6556b3a6: "Xác Nhận"
-  confirm_as_spam_2f8b7105: "Xác Nhận là Spam"
   confirm_changes_fe60b7ff: "Xác Nhận Các Thay Đổi"
   confirm_communication_channel_81c48d08: "Xác Nhận Kênh Liên Lạc"
   confirm_contact_method_29d6fe4b: "Xác nhận phương thức liên hệ"
@@ -9451,7 +9440,6 @@ vi:
   create_allocation_rules_for_peer_reviews_821e718c: "Tạo Quy Tắc Phân Bổ cho Bình Duyệt"
   create_an_account_b6439234: "tạo một tài khoản."
   create_an_ba36d171: "Tạo một"
-  create_an_eportfolio_1841e34a: "Tạo một hồ sơ điện tử"
   create_and_edit_line_items_cacad0fa: "Tạo và Chỉnh Sửa Các Mục Riêng"
   create_and_edit_scores_4177662c: "Tạo và Chỉnh Sửa Điểm"
   create_announcement_668ed3bd: "Tạo thông báo"
@@ -9563,7 +9551,6 @@ vi:
   creating_a_group_is_not_yet_handled_by_the_new_ass_3360471d: "Dòng bài tập mới chưa xử lý việc tạo nhóm. Đi đến trang bài tập kế thừa?"
   creating_a_submission_export_will_allow_you_to_dow_b4b1a658: "Tạo một Xuất Nộp Bài sẽ cho phép bạn tải xuống một tập tin zip của tất cả các bài nộp bài tập của bạn trong tất cả các khóa học hiện tại và trước đây của bạn. Đây có thể là một tập tin lớn, vì vậy có thể mất một lúc. Bạn có thể điều hướng khỏi trang và quay lại sau."
   creating_conference_95b59116: "Tạo hội nghị"
-  creating_eportfolio_1df183f3: "Tạo hồ sơ điện tử"
   creating_folder_fcac662b: "Đang tạo thư mục"
   creating_key_8a026e61: "Tạo Khóa"
   creating_new_course_62cd27bb: "Đang tạo khóa học mới..."
@@ -9617,7 +9604,6 @@ vi:
     copy_course: "Sao Chép Khóa Học"
     developer_keys: "Mã ID Của Nhà Phát Triển"
     discussions: "Thảo Luận"
-    eportfolio_welcome: "Chào Mừng Bạn đến với Hồ Sơ Điện Tử"
     error_reports: "Báo Cáo Lỗi"
     files: "Tập Tin"
     grades: Điểm
@@ -10287,7 +10273,6 @@ vi:
       Việc xóa tập tin bài nộp thường chỉ được thực hiện khi sinh viên đăng tài liệu không phù hợp hoặc riêng tư.
       
       Hành động này là không thể thay đổi. Bạn có chắc chắn muốn xóa %{file} không?
-  deleting_a_user_will_destroy_all_of_their_eportfol_7f9ff34a: "Xóa người dùng sẽ hủy tất cả Hồ Sơ Điện Tử của họ. Ngoài ra, Hồ Sơ Điện Tử có thể được đánh dấu riêng là 'spam' hoặc 'an toàn' để sửa đổi khả năng hiển thị của chúng."
   deleting_allocations_4a3b4f82: "Đang xóa phân bổ"
   deleting_app_9b50f706: "Đang Xóa Ứng Dụng"
   deleting_assignment_22d5851d: "xóa bài tập"
@@ -11997,268 +11982,6 @@ vi:
   environment_68aed6d3: "Môi trường"
   environment_confirmation_2f5e2438: "Xác Nhận Môi Trường"
   environment_confirmation_for_featureoption_839839c6: "Xác Nhận Môi Trường cho %{featureOption}"
-  eportfolio: 
-    buttons: 
-      done_editing: "Đã Chỉnh Sửa Xong"
-      manage_sections: "Quản Lý Các Phần"
-    confirm_delete_message: "Bạn có chắc chắn muốn xóa tin nhắn này không?"
-    confirm_delete_page: "Xóa trang này và tất cả nội dung của trang này?"
-    confirm_delete_section: "Xóa phần này và tất cả các trang của phần này?"
-    default_description: "Đây là bài nộp %{assignment} của tôi cho %{course}."
-    eportfolio_settings: "Cài Đặt Hồ Sơ Điện Tử"
-    errors: 
-      compiling: "Đã xảy ra lỗi khi thu thập hồ sơ điện tử của bạn.  Vui lòng thử lại sau một thời gian ngắn."
-      missing_file: "Vui lòng chọn một tập tin"
-      name_required: "Bắt buộc phải có tên"
-      name_too_long: "Tên quá dài"
-      section_name_invalid: "Tên phần không hợp lệ"
-      section_name_too_long: "Tên phần quá dài"
-      upload_failed: "Tải Lên Không Thành Công."
-    first_category: "Trang chủ"
-    first_entry: 
-      content: "Chưa có gì được nhập"
-      title: "Chào mừng"
-    titles: 
-      add_submission: "Thêm Trang cho Bài Nộp"
-      download_eportfolio: "Tải xuống Hồ Sơ Điện Tử"
-      section_list: "Kéo để Sắp Xếp, Nhấp vào để Chỉnh Sửa"
-  eportfolio_3c009f9c: "Hồ Sơ Điện Tử"
-  eportfolio_categories: 
-    default_name: "Trang Mới"
-    errors: 
-      missing_page: "Không thể tìm thấy trang đó"
-  eportfolio_category: 
-    default_section: "Tên Phần"
-  eportfolio_deprecation_notice_be0d441e: "Thông Báo Ngừng Hỗ Trợ ePortfolio"
-  eportfolio_entries: 
-    errors: 
-      not_found: "Không Tìm Thấy"
-    notices: 
-      missing_page: "Không thể tìm thấy trang đó"
-  eportfolio_entry: 
-    atom_author: "Mục Nhập Hồ Sơ Điện Tử"
-    click_through: "Nhấp vào để xem nội dung trang"
-    default_content: "Chưa Có Nội Dung Nào Được Thêm Vào"
-    default_name: "Tên Trang"
-  eportfolio_id_c69233c1: eportfolio_id
-  eportfolio_moderation_73848a00: "Giảm Mức Độ Khó Hồ Sơ Điện Tử"
-  eportfolio_moderation_feb0ffd3: "Kiểm Duyệt Hồ Sơ Điện Tử"
-  eportfolio_moderation_legacy_8aba311: "Kiểm Duyệt Hồ Sơ Điện Tử (Cũ)"
-  eportfolio_name_fd4b9e13: eportfolio_name
-  eportfolio_report_140b417f: "Báo Cáo Hồ Sơ Điện Tử"
-  eportfolio_settings_75ba1f9a: "Cài Đặt Hồ Sơ Điện Tử"
-  eportfolios: 
-    _page_section: 
-      section_types: 
-        attachment: "Tải Lên Hình Ảnh/Tập Tin"
-        html: "HTML/Nội Dung Được Nhúng"
-        rich_text: "Nội Dung Văn Bản Phong Phú"
-        submission: "Bài Nộp Khóa Học"
-    crumb: "Hồ Sơ Điện Tử"
-    edit_link_text: "%{edit_icon} Chỉnh Sửa Trang Này"
-    eportfolio: 
-      entry_count: 
-        one: "*1* trang"
-        other: "*%{count}* trang"
-      updated_at: "đã cập nhật lần gần nhất %{updated_at}"
-    help_link_text: "%{help_icon} Làm Cách Nào Để...?"
-    manage_pages_link_text: "Tổ Chức/Quản Lý Các Trang"
-    manage_sections_link_text: "Tổ Chức Các Phần"
-    notices: 
-      created: "Hồ sơ điện tử đã được tạo thành công"
-      deleted: "Hồ sơ điện tử đã được xóa thành công"
-      updated: "Hồ sơ điện tử đã được cập nhật hành công"
-      zipping: "Vẫn đang nén tập tin..."
-    page_list: 
-      buttons: 
-        done_editing: "Đã Chỉnh Sửa Xong"
-      headers: 
-        page_list: "Các trang cho phần này"
-      links: 
-        add_page: "Thêm Một Trang Khác"
-      titles: 
-        manage_pages: "Thêm, gỡ hoặc sắp xếp lại các trang cho phần này"
-    page_section: 
-      links: 
-        download_attachment: "Nhấp vào đây để Tải Xuống *%{attachment}*"
-      rich_text: 
-        default_content: "Chưa Có Gì Được Nhập"
-      section_types: 
-        attachment: "Tải Lên Hình Ảnh/Tập Tin"
-        html: "HTML/Nội Dung Được Nhúng"
-        rich_text: "Nội Dung Văn Bản Phong Phú"
-        submission: "Bài Nộp Khóa Học"
-      titles: 
-        delete_section: "Xóa phần này"
-        move_section: "Kéo để sắp xếp lại các phần"
-    page_section_static: 
-      headers: 
-        submission: "Bài Nộp của Sinh Viên cho %{assignment}, đã tạo %{created_date}"
-      links: 
-        download_attachment: "Nhấp vào đây để Tải Xuống *%{attachment}*"
-        submission_url: "Xem URL được gửi cho bài tập này"
-      not_rendered: "Đã từng có một bài nộp ở đây, nhưng chúng tôi không thể tìm thấy hoặc không hỗ trợ loại bài nộp để xuất."
-      rich_text: 
-        default_content: "Chưa Có Gì Được Nhập"
-    show: 
-      add_submission: "Để tạo một trang mới cho bài nộp này, hãy chọn một phần và nhập tên cho trang mới."
-      attachment_count: 
-        one: "1 Tệp Đính Kèm"
-        other: "%{count} Tệp Đính Kèm"
-      buttons: 
-        add_comment: "Thêm Bình Luận"
-        add_page: "Thêm Trang"
-        delete: "Xóa Hồ Sơ Điện Tử"
-        keep_editing: "Tiếp Tục Chỉnh Sửa"
-        preview: "Xem trước"
-        save_page: "Lưu Trang"
-        select_submission: "Chọn Bài Nộp"
-        update_eportfolio: "Cập Nhật Hồ Sơ Điện Tử"
-        upload_file: "Chọn/Tải Lên Tập Tin"
-      current_pages: "Các Trang Hiện Tại"
-      delete_confirm: 
-        one: "Bạn hiện có 1 trang trong Hồ Sơ Điện Tử này. Bạn có chắc chắn muốn xóa toàn bộ hồ sơ điện tử này không?"
-        other: "Bạn hiện có %{count} trang trong Hồ Sơ Điện Tử này. Bạn có chắc chắn muốn xóa toàn bộ hồ sơ điện tử này không?"
-      headers: 
-        add_content: "Thêm Nội Dung"
-        export_progress: "Thu thập tài nguyên Hồ Sơ Điện Tử. việc này có thể mất một lúc nếu bạn có nhiều tập tin trong Hồ Sơ Điện Tử của mình."
-        private_eportfolio: "Hồ Sơ Điện Tử của bạn là Riêng Tư"
-        public_eportfolio: "Hồ Sơ Điện Tử của bạn là Công Khai"
-        recent_submissions: "Các Bài Nộp Gần Đây"
-        welcome: "Chào Mừng Bạn đến với Hồ Sơ Điện Tử"
-      headings: 
-        page_comments: "Các Bình Luận Trang"
-      labels: 
-        add_comment: "Thêm một Bình Luận Mới"
-        allow_comments: "Cho phép Bình Luận trên Trang này"
-        choose_submission: "Chọn một bài nộp bài tập để nhúng vào trang này"
-        eportfolio_name: "Tên Hồ Sơ Điện Tử"
-        file_select: "Chọn một tập tin để đưa vào trang này"
-        file_upload: "Hoặc tải lên một tập tin mới"
-        html_content: "Sao chép và dán mã HTML của bạn vào ô bên dưới"
-        loading_submission: "Đang Tải Bài Nộp"
-        make_public: "Đặt ở Chế Độ Công Khai"
-        page_name: "Tên Trang"
-        section: Phần
-        show_comments: "Đặt Bình Luận ở Chế Độ Công Khai"
-        uploading_file: "Đang tải lên"
-      links: 
-        back: "Quay lại Bảng Điều Khiển Hồ Sơ"
-        choose_submission: "Bài Nộp Khóa Học"
-        delete: "Xóa Hồ Sơ Điện Tử này"
-        download_eportfolio: "Tải xuống nội dung Hồ Sơ Điện Tử này dưới dạng tập tin zip"
-        download_file: "Nhấp vào đây để tải %{filename}"
-        file_uload: "Tải Lên Hình Ảnh/Tập Tin"
-        html_content: "HTML/Nội Dung Được Nhúng"
-        portfolio: "Đi tới Hồ Sơ Điện Tử Thực Tế"
-        rich_content: "Nội Dung Văn Bản Phong Phú"
-        share: "Sao chép và chia sẻ liên kết này để cấp cho người khác quyền truy cập vào Hồ Sơ Điện Tử riêng tư của bạn:"
-        view_original: "Xem Tập Tin Gốc"
-        wizard: "Bắt Đầu Trình Hướng Dẫn"
-      login_required: "Bạn phải *đăng nhập* để bình luận trên trang này."
-      new_section: "Phần Mới"
-      no_comments: "Không Nhận Xét"
-      no_files: "Không Có Tập Tin Được Tải Lên"
-      no_submissions: "Không Tìm Thấy Bài Nộp Nào"
-      private_comments: "Ngay bây giờ chỉ có bạn mới có thể xem các bình luận cho trang này. Bạn có thể công khai bình luận nếu muốn bằng cách *thay đổi cài đặt cho trang này*."
-      private_eportfolio: "Điều đó có nghĩa là mọi người không thể tìm thấy hoặc thậm chí xem mà không được phép. Bạn có thể xem vì đó là hồ sơ của bạn, nhưng nếu bạn muốn cho người khác xem, bạn sẽ cần sao chép và chia sẻ liên kết đặc biệt sau đây để họ có thể truy cập vào hồ sơ của bạn:"
-      public_eportfolio: "Điều đó có nghĩa là bất kỳ ai biết địa chỉ hồ sơ của bạn đều có thể xem được. Bạn có thể đặt hồ sơ của mình ở chế độ riêng tư bằng cách *thay đổi cài đặt hồ sơ của bạn*."
-      recent_submissions: "Nhấp vào bất kỳ bài nộp nào để thêm vào một trang mới trong Hồ Sơ Điện Tử của bạn."
-      titles: 
-        already_used: "Bài nộp này đã được đưa vào hồ sơ của bạn"
-        view_submission: "Xem Bài Nộp"
-      welcome: "Nếu đây là lần đầu tiên bạn đến đây, bạn có thể muốn bật trình hướng dẫn và xem cách tốt nhất để bắt đầu. Nếu không, bạn có thể nhanh chóng thêm các bài nộp gần đây hoặc chỉ cần chuyển thẳng đến hồ sơ."
-      write_only_comments: "Bình luận cho trang này là riêng tư. Bạn có thể đưa ra bình luận, nhưng chỉ chủ sở hữu của hồ sơ mới có thể nhìn thấy chúng."
-    show_me: "hiển thị với tôi"
-    static_page: 
-      created_with_canvas: "Được tạo bằng Canvas"
-      links: 
-        skip_navigation: "Bỏ Qua Điều Hướng"
-      logo: logo
-    title: "Nguồn Cấp Dữ Liệu %{portfolio_name}"
-    titles: 
-      feed: "Nguồn Cấp Dữ Liệu Atom Hồ Sơ Điện Tử"
-    user_index: 
-      buttons: 
-        add_eportfolio: "Tạo Hồ Sơ Điện Tử"
-      defaults: 
-        eportfolio_name: "Hồ Sơ của Tôi"
-      headers: 
-        add_eportfolio: "Tạo một Hồ Sơ Điện Tử"
-        eportfolios: "Hồ Sơ Điện Tử"
-        my_eportfolios: "Hồ Sơ Điện Tử Của Tôi"
-        what: "Hồ Sơ Điện Tử là gì?"
-      labels: 
-        eportfolio_name: "Tên Hồ Sơ Điện Tử"
-        make_public: "Đặt ở Chế Độ Công Khai"
-      links: 
-        create: "Tạo một Hồ Sơ Điện Tử"
-      page_title: "Hồ Sơ Điện Tử Của Tôi"
-      what: 
-        details: |-
-            Hồ Sơ Điện Tử là nơi bạn có thể cho hiển thị và thảo luận về
-            những trải nghiệm và bài nộp quan trọng diễn ra trong quá trình học tập
-            của mình. Bạn có thể sử dụng Hồ Sơ Điện Tử để: 
-            
-            * Hiển thị các giấy tờ mà bạn thấy tự hào hơn là chỉ cho người hướng dẫn của bạn xem
-            * Nói về tất cả suy nghĩ và công việc đã đạt được trong các bài nộp trong lớp của bạn
-            * Thu thập thông tin tổng quan về toàn bộ trải nghiệm giáo dục của bạn
-            * Chia sẻ công việc của bạn với bạn bè, nhà tuyển dụng tương lai, v.v.
-            
-            Hồ Sơ Điện Tử có thể ở chế độ công khai cho mọi người xem hoặc riêng tư để chỉ những người mà bạn
-            cho phép mới có thể xem và bạn có thể thay đổi cài đặt đó bất cứ lúc nào.
-            
-            Sẵn sàng để bắt đầu chưa?
-        details1: |-
-            Hồ Sơ Điện Tử là nơi bạn có thể cho hiển thị và thảo luận về
-            những trải nghiệm và bài nộp quan trọng diễn ra trong quá trình học tập của mình
-            . Bạn có thể sử dụng Hồ Sơ Điện Tử để: 
-            
-            * Hiển thị các giấy tờ mà bạn thấy tự hào hơn là chỉ cho người hướng dẫn của bạn xem
-            * Nói về tất cả suy nghĩ và công việc đã đạt được trong các bài nộp trong lớp của bạn
-            * Thu thập thông tin tổng quan về toàn bộ trải nghiệm giáo dục của bạn
-            * Chia sẻ công việc của bạn với bạn bè, nhà tuyển dụng tương lai, v.v.
-            
-            Hồ Sơ Điện Tử có thể ở chế độ công khai cho mọi người xem hoặc riêng tư để chỉ những người mà bạn
-            cho phép mới có thể xem và bạn có thể thay đổi cài đặt đó bất cứ lúc nào.
-            
-            Sẵn sàng để bắt đầu? Nhấp vào nút.
-    wizard_box: 
-      finish: 
-        body: "Sẵn sàng để bắt đầu? Bạn luôn có thể quay lại trình hướng dẫn này từ bất kỳ trang nào bằng cách nhấp vào liên kết \"%{help_link_text}\" bạn sẽ thấy ở đó."
-      headers: 
-        finish: "Tiến Hành Thôi"
-        getting_started: "Bắt Đầu"
-        instructions: "Đang sử dụng Hồ Sơ Điện Tử"
-        introduction: "Giới thiệu"
-        page_content: "Nội Dung Trang"
-        pages: "Các Trang Phần"
-        sections: "Phần Hồ Sơ"
-        settings: "Cài Đặt Hồ Sơ Điện Tử"
-        submissions: "Thêm Bài Nộp"
-      introduction: 
-        body: "Hồ Sơ Điện Tử là nơi để hiển thị công việc của bạn. Chúng được tạo ra từ các phần và các trang. Danh sách các phần nằm dọc theo bên trái của cửa sổ (%{showme1}). Mỗi phần có thể có nhiều trang, được hiển thị ở phía bên phải của cửa sổ (%{showme2})."
-      links: 
-        portfolio: "Xem Hồ Sơ"
-      page_content: 
-        body1: "Nội dung bạn nhìn thấy trên một trang cũng giống như nội dung mà bất kỳ khách truy cập nào cũng sẽ thấy. Để chỉnh sửa nội dung này, hãy nhấp vào liên kết \"%{edit_link_text}\" (%{showme}) và trang sẽ chuyển sang chế độ chỉnh sửa."
-        body2: "Bạn hiện đang chỉnh sửa! Đổi tên trang hoặc thay đổi các tùy chọn bình luận (%{showme1}) nếu bạn thích. Bạn có thể lưu, xem trước hoặc hủy các thay đổi của mình bất kỳ lúc nào bằng cách nhấp vào nút ở bên phải (%{showme2})."
-        body3: "Nội dung được chia thành các phần phụ, mỗi phần có một đường viền nét đứt. Bạn có thể xóa hoặc chỉnh sửa nội dung của một phần phụ bằng cách nhấp vào các biểu tượng %{edit_icon} hoặc %{delete_icon} ở góc trên cùng bên phải của phần phụ."
-        body4: "Để thêm các phần phụ mới, hãy tìm và nhấp vào loại nội dung bạn muốn thêm vào danh sách tùy chọn ở phía bên phải của trang (%{showme})."
-      pages: 
-        body1: "Các phần có nhiều trang. Bạn có thể xem danh sách các trang cho phần hiện tại ở phía bên phải của cửa sổ (%{showme1}). Để tổ chức hoặc chỉnh sửa một trang, nhấp vào %{manage_pages}."
-        body2: "Bạn có thể đổi tên bất kỳ phần nào bằng cách nhấp vào \"Đổi Tên\", sắp xếp lại các phần bằng cách nhấp vào \"Di Chuyển Đến...\", hoặc xóa các phần bằng cách nhấp vào \"Xóa\" trong menu bật lên."
-      sections: 
-        body1: "Các phần được liệt kê dọc theo bên trái của cửa sổ (%{showme1}). Mỗi phần có thể có nhiều trang bên trong. Để tổ chức hoặc chỉnh sửa một phần, nhấp vào %{manage_sections}."
-        body2: "Bạn có thể đổi tên bất kỳ phần nào bằng cách nhấp vào \"Đổi Tên\", sắp xếp lại các phần bằng cách nhấp vào \"Di Chuyển Đến...\", hoặc xóa các phần bằng cách nhấp vào \"Xóa\" trong menu bật lên."
-      settings: 
-        body: "Để thay đổi cài đặt cho Hồ Sơ Điện Tử của bạn, hãy nhấp vào liên kết \"Cài Đặt Hồ Sơ Điện Tử\" (%{showme}). Bạn có thể đổi tên hồ sơ và cũng có thể thay đổi hồ sơ là công khai hoặc riêng tư. Hồ sơ cá nhân chỉ hiển thị với những người mà bạn cấp quyền truy cập."
-      submissions: 
-        body1: "Bạn có thể thấy ở cuối trang này là danh sách các bài nộp gần đây từ các lớp của bạn (%{showme}). Bạn có thể nhanh chóng thêm các bài nộp vào các trang mới trong hồ sơ của mình từ trang này. Chỉ cần nhấp vào bài nộp bạn muốn thêm và một hộp thoại đơn giản sẽ hiện lên."
-        body2: "Rất tuyệt! Bây giờ để hoàn tất việc thêm bài nộp, bạn cần chọn phần bạn muốn thêm vào và đặt tên cho trang. Sau khi nhấp vào \"Thêm Trang\", bạn sẽ được đưa đến trang mới để có thể chỉnh sửa chi tiết hơn nếu muốn."
-  eportfolios_f6dc4579: "Hồ Sơ Điện Tử"
-  eportfolios_legacy_38b70d54: "Hồ Sơ Điện Tử (Cũ)"
-  eportfolios_will_be_sunset_fef453e7: "Hồ Sơ Điện Tử Sẽ Bị Ngừng Hoạt Động"
   eps_81bd3fbf: EPS
   epub_exporting_f5592ff2: "Xuất ePub"
   epub_exports_3822c3f8: "Xuất ePub"
@@ -12969,8 +12692,6 @@ vi:
   failed_to_load_csp_information_try_refreshing_the__4a056997: "Không tải được thông tin CSP, hãy thử làm mới trang."
   failed_to_load_discovery_page_configuration_please_fea58cbd: "Tải cấu hình trang khám phá không thành công. Vui lòng đóng và thử lại."
   failed_to_load_document_processing_apps_errormsg_6014a1f6: "Không tải được các ứng dụng xử lý tài liệu: %{errorMsg}"
-  failed_to_load_eportfolio_pages_fd6eb835: "Không tải được các trang Hồ Sơ Điện Tử"
-  failed_to_load_eportfolio_sections_45b98e4: "Tải các phần Hồ Sơ Điện Tử không thành công"
   failed_to_load_events_in_important_dates_2195b227: "Không tải được các sự kiện trong những ngày quan trọng."
   failed_to_load_external_feeds_7ac8411d: "Không Tải Được Nguồn Cấp Dữ Liệu Ngoài"
   failed_to_load_folder_data_6008cdcc: "Không tải được dữ liệu thư mục."
@@ -13096,7 +12817,6 @@ vi:
   failed_to_update_missing_submission_policy_setting_95fbc669: "Không cập nhật được cài đặt chính sách về bài nộp thiếu."
   failed_to_update_page_23766e21: "Không cập nhật được trang"
   failed_to_update_permission_33c493f: "Không cập nhật được quyền"
-  failed_to_update_portfolio_be886af7: "Cập nhật hồ sơ không thành công"
   failed_to_update_publication_date_83c5b171: "Cập nhật ngày công bố không thành công"
   failed_to_update_rate_limit_setting_84699fff: "Không cập nhật được cài đặt giới hạn tốc độ"
   failed_to_update_remediation_status_4f55598f: "Cập nhật trạng thái khắc phục không thành công"
@@ -13480,7 +13200,6 @@ vi:
       khi luồng proxy giải mã các tham số SAMLRequest. Nếu không có bản sửa này, dấu cộng
       trong dữ liệu mã hóa base64 sẽ bị hiểu thành dấu cách, gây lỗi SAML2::CorruptMessage.
   fixes_the_missing_policy_applicator_to_insert_reco_dedabe12: "Sửa lỗi thiếu trình áp dụng chính sách để chèn bản ghi vào Lịch Sử Sổ Điểm cho mỗi bài nộp bị đánh dấu là thiếu."
-  flagged_as_possible_spam_ebbc4683: "Bị gắn cờ có thể là spam"
   flags_ce30e8e3: Cờ
   flags_tab_updates_c4c209f1: "Các Cập Nhật tab Cờ"
   flash_6afbf65a: Flash
@@ -17009,7 +16728,6 @@ vi:
   list_of_observers_for_student_name_807daf97: "Danh sách người quan sát cho %{student_name}"
   list_of_pages_9ff8fb4c: "Danh sách các trang"
   list_of_pseudonyms_to_get_report_for_af38e1c6: "Danh sách các Bút Danh để nhận báo cáo"
-  list_of_sections_for_eportfolio_32b7de2e: "Danh sách các phần cho %{eportfolio}"
   list_of_students_and_observers_f7f1a58a: "Danh sách các sinh viên và người quan sát"
   list_structure_c06aa051: "Cấu trúc danh sách"
   list_structure_fixed_b600f264: "Cấu trúc danh sách đã được sửa"
@@ -17117,8 +16835,6 @@ vi:
   loading_document_processing_apps_9baa554e: "Đang tải các ứng dụng xử lý tài liệu..."
   loading_enrollment_form_2af5d9d3: "Đang tải biểu mẫu ghi danh"
   loading_enrollments_4fe0d951: "Đang tải ghi danh"
-  loading_eportfolio_pages_2d306be2: "Đang tải các trang Hồ Sơ Điện Tử"
-  loading_eportfolio_sections_a273b6c0: "Đang tải các phần Hồ Sơ Điện Tử"
   loading_external_tool_d839042c: "Đang Tải Công Cụ Bên Ngoài"
   loading_f99d93d4: "...Đang tải"
   loading_feature_options_82e07ee4: "Đang tải tùy chọn đặc tính"
@@ -17676,8 +17392,6 @@ vi:
   mark_as_public_3657dec: "Đánh dấu là Công Khai"
   mark_as_read_47ec83dd: "Đánh Dấu là Đã Đọc"
   mark_as_read_e7de2ce3: "Đánh dấu là đã đọc"
-  mark_as_safe_c01fea35: "Đánh dấu là An Toàn"
-  mark_as_spam_9c613d87: "Đánh dấu là Spam"
   mark_as_unread_4a413c41: "Đánh dấu là chưa đọc"
   mark_as_unread_4ded3977: "Đánh Dấu là Chưa Đọc"
   mark_done_9d81bcd9: "Đánh dấu xong"
@@ -17688,10 +17402,6 @@ vi:
   mark_title_as_incomplete_71140b5e: "Đánh dấu %{title} là chưa hoàn thành"
   mark_title_as_read_5e567e94: "Đánh dấu %{title} là đã đọc"
   mark_title_as_unread_6cad1599: "Đánh dấu %{title} là chưa đọc"
-  marked_as_safe_an_administrator_has_reviewed_this__4f57f42e: "'Được đánh dấu là an toàn': Một quản trị viên đã xem xét Hồ Sơ Điện Tử này và đánh dấu là an toàn. Hồ sơ này được hiển thị cho khán giả dự định ban đầu."
-  marked_as_safe_f7f953df: "Được đánh dấu là an toàn"
-  marked_as_spam_ab87846d: "Bị đánh dấu là spam"
-  marked_as_spam_an_administrator_has_reviewed_this__9af72a8b: "'Bị đánh dấu là spam': Một quản trị viên đã xem xét Hồ Sơ Điện Tử này và đánh dấu hồ sơ này là spam. Bản sao này chỉ hiển thị với tác giả và quản trị viên ban đầu."
   marked_done_9fd646f: "Đã đánh dấu xong"
   marked_incomplete_1bfc7235: "Đã đánh dấu chưa hoàn thành"
   master_lock_590266b6: "Khóa Chính"
@@ -20242,8 +19952,6 @@ vi:
   needs_grading_9143d47c: "Cần Chấm Điểm"
   needs_review_39ceb97a: "Cần Xem Xét"
   needs_review_3e62bc4c: "Cần đánh giá"
-  needs_review_flagged_as_possible_spam_233657fb: "Cần xem xét: bị gắn cờ có thể là spam"
-  needs_review_flagged_as_possible_spam_instructure__5fb1dd92: "'Cần xem xét: bị gắn cờ có thể là spam': Hệ thống Instructure đã xác định Hồ Sơ Điện Tử này có thể là spam và cần quản trị viên xem lại. Bản sao này chỉ hiển thị với tác giả và quản trị viên ban đầu."
   negative_points_fda45730: "Điểm âm"
   nepali_911f1072: "Tiếng Nepal"
   netherlands_31_63e4f1b9: "Hà Lan (+31)"
@@ -21456,8 +21164,6 @@ vi:
   only_csv_files_are_supported_e1ad5270: "Chỉ hỗ trợ các tập tin CSV."
   only_graders_can_like_fe2a2f09: "Chỉ người chấm điểm mới được thích"
   only_impact_if_enrollments_selected_676f3bf8: "(Chỉ tác động nếu ghi danh được chọn)"
-  only_include_eportfolios_from_users_with_no_enroll_b1e26f4c: "Chỉ thêm Hồ Sơ Điện Tử từ người dùng không ghi danh"
-  only_include_eportfolios_that_have_been_removed_da40532c: "Chỉ thêm Hồ Sơ Điện Tử đã bị gỡ bỏ"
   only_most_recent_grading_period_shown_f1ad6458: "*Chỉ hiển thị các thời gian cho điểm gần nhất."
   only_needed_if_enrollments_selected_ee620ce3: "Chỉ cần thiết nếu ghi danh được chọn"
   only_observerenrollments_may_have_an_associated_us_b2f78f8e: "chỉ ObserverEnrollments có thể có một associated_user_id"
@@ -21477,7 +21183,6 @@ vi:
   only_tid_oid_sub_or_oid_are_supported_with_the_mic_d678f375: "Chỉ \"tid+oid\", \"sub\", hoặc \"oid\" được hỗ trợ với người thuê \"microsoft\""
   only_ungraded_artifacts_that_are_past_due_eab9a83a: "Chỉ các tạo tác chưa được chấm điểm đã quá hạn"
   only_us_mobile_numbers_are_supported_7ce4295d: "Chỉ hỗ trợ số di động Hoa Kỳ."
-  only_users_with_no_enrollments_c636e6f9: "Chỉ dành cho người dùng không ghi danh"
   oops_something_went_wrong_importing_name_d382cac1: "Rất tiếc! Đã xảy ra sự cố khi nhập \"%{name}\""
   oops_something_went_wrong_with_cloning_alignments__c4adcc07: "Rất tiếc! Đã xảy ra lỗi khi nhân bản căn chỉnh của \"%{originalAssignmentName}\""
   oops_something_went_wrong_with_cloning_alignments__e9e242ea: "Rất tiếc! Đã xảy ra lỗi khi nhân bản căn chỉnh của \"%{original_assignment_name}\""
@@ -21873,11 +21578,6 @@ vi:
   package_error: "Lỗi xác định loại gói: %{error}"
   package_export_from_d6e2b073: "Gói xuất từ"
   page_50c4823d: Trang
-  page_comment: 
-    default_user_name: "Ẩn Danh"
-  page_comments: 
-    errors: 
-      create_failed: "Tạo bình luận không thành công"
   page_content_is_sent_to_the_model_to_generate_stud_354ea807: "Nội dung trang được gửi đến mô hình để tạo tài liệu học tập."
   page_duration_7b562e65: "Thời Lượng Trang"
   page_editor_9023aaa1: "Trình Chỉnh Sửa Trang"
@@ -23128,7 +22828,6 @@ vi:
   pop_up_message_content_60c9e87c: "Nội Dung Tin Nhắn Bật Lên"
   popover_dialog_example_f949d4ac: "Ví Dụ về Hộp Thoại Bật Lên"
   port_75f69d1: Cổng
-  portfolio_name_f0750b27: "Tên hồ sơ"
   portuguese_9c212cf4: "Tiếng Bồ Đào Nha"
   portuguese_brazil_6bbcfe6e: "Tiếng Bồ Đào Nha (Brazil)"
   portuguese_portugal_36d33e6c: "Tiếng Bồ Đào Nha (Bồ Đào Nha)"
@@ -27781,7 +27480,6 @@ vi:
   should_review_b76862c3: "Nên đánh giá"
   should_review_subject_a2a0f405: "Nên đánh giá %{subject}"
   show_76c0ed1c: "Hiển thị"
-  show_a_deprecation_notice_on_eportfolio_pages_to_u_da201a1b: "Hiển thị thông báo ngừng sử dụng trên các trang Hồ Sơ Điện Tử cho người dùng ở các tài khoản đã bật Hồ Sơ Điện Tử"
   show_accessibility_checker_notifications_while_edi_a7cb6449: "Hiển thị thông báo đánh giá truy cập khi đang chỉnh sửa."
   show_account_calendar_for_name_c79359a0: "Hiển thị lịch tài khoản của %{name}"
   show_account_navigation_menu_d97270a9: "Hiển Thị Menu Điều Hướng Tài Khoản"
@@ -29296,7 +28994,6 @@ vi:
     conferences: "Các hội nghị"
     course_paces: "Thiết Kế Tiến Độ Khóa Học"
     discussions: "Thảo Luận"
-    eportfolios: "Hồ Sơ Điện Tử"
     files: "Tập Tin"
     grades: Điểm
     groups: "Các nhóm"
@@ -29798,7 +29495,6 @@ vi:
   the_ending_date_range_for_the_courses_to_report_on_99e0ea8f: "Phạm vi ngày kết thúc của khóa học để báo cáo"
   the_enrollment_code_is_invalid_9ed796ab: "Mã ghi danh không hợp lệ."
   the_enrollment_type_to_include_in_the_report_accep_46835059: "Loại ghi danh để thêm vào báo cáo. Giá trị được chấp nhận là ‘StudentEnrollment’, ‘TeacherEnrollment’, ‘TaEnrollment’, ‘DesignerEnrollment’ và 'ObserverEnrollment.' Nếu bỏ qua, tất cả các loại ghi danh sẽ được trả về."
-  the_eportfolios_feature_is_planned_for_deprecation_e6fdc57: "Tính năng Hồ Sơ Điện Tử đang được lên kế hoạch ngừng sử dụng. Chúng tôi khuyên bạn nên xuất hoặc di chuyển bất kỳ nội dung quan trọng nào. Vui lòng xem các ghi chú phát hành sắp tới để biết mốc thời gian và các lựa chọn thay thế."
   the_error_stack_trace_if_there_is_one_b7e008a1: "Lỗi dò ngăn xếp, nếu có"
   the_event_was_successfully_created_31326d98: "Đã tạo thành công sự kiện"
   the_event_was_successfully_updated_45944cd7: "Sự kiện đã được cập nhật thành công"
@@ -30171,7 +29867,6 @@ vi:
   there_was_an_error_checking_plan_publishing_status_e7edfd25: "Đã xảy ra lỗi khi kiểm tra trạng thái phát hành kế hoạch."
   there_was_an_error_creating_a_new_filter_e93bb765: "Đã xảy ra lỗi khi tạo bộ lọc mới."
   there_was_an_error_creating_the_folder_please_try__64f0160d: "Đã xảy ra lỗi khi tạo thư mục. Vui lòng thử lại."
-  there_was_an_error_creating_your_eportfolio_dd83d926: "Đã xảy ra lỗi khi tạo hồ sơ điện tử của bạn."
   there_was_an_error_deleting_appname_14c734ab: "Đã xảy ra lỗi khi xóa “%{appName}”"
   there_was_an_error_deleting_name_aa3050e5: "Đã xảy ra lỗi khi xóa \"%{name}\"."
   there_was_an_error_deleting_the_exception_if_the_e_fc8af08d: "Đã xảy ra lỗi khi xóa ngoại lệ. Nếu lỗi vẫn tiếp diễn, vui lòng liên hệ với bộ phận hỗ trợ."
@@ -30427,10 +30122,6 @@ vi:
   this_endpoint_only_works_for_differentiation_tags_befab24e: "Điểm cuối này chỉ hoạt động đối với Thẻ Phân Biệt"
   this_endpoint_requires_a_post_request_7007a8dd: "Điểm cuối này yêu cầu yêu cầu POST"
   this_environment_is_currently_being_updated_with_a_235f1875: "Môi trường này hiện đang được cập nhật với một bản sao của dữ liệu sản xuất mới nhất. Vui lòng quay lại kiểm tra sau."
-  this_eportfolio_has_been_flagged_as_possible_spam__d1285994: "Hồ Sơ Điện Tử này đã được gắn cờ có thể là thư rác. Cho đến khi được quản trị viên xem xét, thư đó sẽ chỉ hiển thị với bạn. Vui lòng liên hệ với một quản trị viên nếu bạn có bất kỳ thắc mắc nào."
-  this_eportfolio_has_been_identified_as_possible_sp_b5eb6605: "Hồ Sơ Điện Tử này đã được xác định có thể là thư rác. Hiện tại thư này chỉ được hiển thị với quản trị viên và tác giả. Nếu bạn chắc chắn rằng đây không phải là thư rác, bạn có thể đánh dấu là an toàn. Nếu không, bạn có thể xác nhận đây là thư rác."
-  this_eportfolio_has_been_identified_as_spam_and_is_8430467: "Hồ Sơ Điện Tử này đã được xác định là thư rác và chỉ hiển thị với bạn. Vui lòng liên hệ với một quản trị viên nếu bạn có bất kỳ thắc mắc nào."
-  this_eportfolio_has_been_identified_as_spam_it_is__f927947b: "Hồ Sơ Điện Tử này đã được xác định là thư rác. Hiện tại thư này chỉ được hiển thị với quản trị viên và tác giả. Nếu bạn chắc chắn rằng đây không phải là thư rác, bạn có thể đánh dấu là an toàn."
   this_event_b437db90: "Sự kiện này"
   this_exception_inherits_the_parent_s_availability__f0c9426: "Ngoại lệ này kế thừa thời gian khả dụng từ mục chính và không có hiệu lực riêng."
   this_feature_adds_the_start_end_and_close_dates_of_221c79cc: "Tính năng này thêm ngày bắt đầu, ngày kết thúc và ngày đóng của thời gian phân loại điểm cho bộ lọc thời gian phân loại điểm."
@@ -30722,7 +30413,6 @@ vi:
   this_report_gives_information_about_api_requests_t_6d59d572: "Báo cáo này cho biết thông tin về các yêu cầu API không có tiêu đề Người Dùng-Tác Tử. Những yêu cầu này hiện đang bị chặn trong Beta, và sẽ sớm bắt buộc trong Test và Production - vui lòng xem *Nhật Ký Thay Đổi API* để biết ngày chính xác."
   this_report_outlines_a_detailed_service_request_ds_10f35d01: "Báo cáo này phác thảo Yêu Cầu Dịch Vụ (DSR) chi tiết liên quan đến Canvas LMS. Mục đích của tài liệu này là cung cấp tổng quan toàn diện về yêu cầu, đảm bảo rằng tất cả các bên liên quan có hiểu biết rõ ràng về các tạo tác và phạm vi của báo cáo."
   this_report_provides_a_list_of_all_developer_keys__dd2bfadf: "Báo cáo này cung cấp danh sánh tất cả Mã Khóa của Nhà Phát Triển có sẵn cho tổ chức. Các mã khóa này có thể được cài đặt trực tiếp trong tài khoản gốc mà báo cáo được chạy từ đó hoặc có thể được kế thừa từ tài khoản gốc phụ huynh. Mã Khóa của Nhà Phát Triển có thể là khóa API hoặc LTI."
-  this_report_provides_all_active_eportfolios_for_th_f7432621: "Báo cáo này cung cấp tất cả Hồ Sơ Điện Tử hoạt động cho tổ chức hiện tại. Tùy ý chọn ‘Chỉ bao gồm Hồ Sơ Điện Tử từ những người dùng không ghi danh’ để giảm phạm vi kết quả Hồ Sơ Điện Tử xuống thành chỉ những người dùng không ghi danh. Bạn cũng có thể chạy báo cáo với ‘Bao Gồm Đối Tượng Đã Xóa’ để chỉ bao gồm những Hồ Sơ Điện Tử đã bị gỡ."
   this_report_provides_transparency_regarding_instru_6f9e227e: "Báo cáo này cung cấp sự minh bạch về quyền truy cập vào tài khoản của nhân viên Instructure. Quyền truy cập cho phép nhân viên Instructure truy cập vào tài khoản trong một khoảng thời gian giới hạn (ví dụ: khi hỗ trợ tài khoản hoặc ứng phó với sự cố). Nếu quyền truy cập hết hạn, nhân viên phải gia hạn quyền truy cập của họ trước khi truy cập tài khoản thông qua giao diện người dùng hoặc API."
   this_report_shows_all_learning_outcomes_that_exist_e77bd04b: "Báo cáo này hiện thị tất cả kết quả học tập tồn tại trong tài khoản này. Tập tin csv kết quả sẽ có một hàng cho mỗi kết quả và sẽ hiển thị thông tin chi tiết của tất cả các thuộc tính liên quan với mỗi kết quả."
   this_report_shows_all_the_activity_from_users_enro_46394fa6: |-
@@ -32159,7 +31849,6 @@ vi:
   update_rating_6d29c2ef: "Cập Nhật Xếp Hạng"
   update_report_7623967f: "Cập nhật báo cáo"
   update_settings_9b422d0f: "Cài Đặt Cập Nhật"
-  update_settings_for_portfolioname_1e2d7e97: "Cập Nhật Cài Đặt cho %{portfolioName}"
   update_summary_d6b180ff: "Tóm Tắt Cập Nhật"
   update_the_assignment_submission_type_launch_butto_bf130d86: "Cập nhật nút khởi chạy loại nộp bài tập"
   update_the_look_of_all_tools_using_the_submission__368b06c: |-
@@ -32194,7 +31883,6 @@ vi:
   updating_app_9d772fe4: "Đang Cập Nhật Ứng Dụng"
   updating_avatar_5c194b5c: "Đang cập nhật hình đại diện"
   updating_discussion_failed_aadb2d35: "Cập nhật thảo luận không thành công"
-  updating_eportfolio_settings_e0bf211f: "Đang cập nhật cài đặt Hồ Sơ Điện Tử"
   updating_page_a12b22e9: "Đang cập nhật trang"
   updating_password_82362751: "Đang Cập Nhật Mật Khẩu..."
   updating_publication_date_62cc1622: "Đang cập nhật ngày công bố"

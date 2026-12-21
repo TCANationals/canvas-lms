@@ -22,7 +22,6 @@ class QuestionBanksController < ApplicationController
   before_action :require_context, except: :bookmark
   add_crumb(proc { t("#crumbs.question_banks", "Question Banks") }, except: :bookmark) { |c| c.send :named_context_url, c.instance_variable_get(:@context), :context_question_banks_url }
 
-  include Api::V1::Outcome
   include QuizMathDataFixup
 
   def index
@@ -62,12 +61,7 @@ class QuestionBanksController < ApplicationController
 
   def show
     @bank = @context.assessment_question_banks.find(params[:id])
-    js_env({
-             CONTEXT_URL_ROOT: polymorphic_path([@context]),
-             ROOT_OUTCOME_GROUP: outcome_group_json(@context.root_outcome_group, @current_user, session),
-             OUTCOMES_NEW_DECAYING_AVERAGE_CALCULATION: @context.root_account.feature_enabled?(:outcomes_new_decaying_average_calculation)
-           })
-    mastery_scales_js_env
+    js_env({ CONTEXT_URL_ROOT: polymorphic_path([@context]) })
     rce_js_env
 
     add_crumb(@bank.title)
@@ -78,12 +72,11 @@ class QuestionBanksController < ApplicationController
     end
 
     if authorized_action(@bank, @current_user, :read)
-      @alignments = Canvas::ICU.collate_by(@bank.learning_outcome_alignments) { |a| a.learning_outcome.short_description }
       @questions = @bank.assessment_questions.active.paginate(per_page: 50, page: 1)
     end
 
     js_bundle :quizzes, :question_bank
-    css_bundle :quizzes, :learning_outcomes, :tinymce, :question_bank
+    css_bundle :quizzes, :tinymce, :question_bank
     @page_title = @bank.title
   end
 
@@ -148,8 +141,7 @@ class QuestionBanksController < ApplicationController
     @bank = @context.assessment_question_banks.find(params[:id])
     if authorized_action(@bank, @current_user, :update)
       if @bank.update(bank_params)
-        @bank.reload
-        render json: @bank.as_json(include: { learning_outcome_alignments: { include: { learning_outcome: { include_root: false } } } })
+        render json: @bank
       else
         render json: @bank.errors, status: :bad_request
       end
@@ -167,6 +159,6 @@ class QuestionBanksController < ApplicationController
   private
 
   def bank_params
-    params.require(:assessment_question_bank).permit(:title, alignments: strong_anything)
+    params.require(:assessment_question_bank).permit(:title)
   end
 end

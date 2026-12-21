@@ -250,10 +250,6 @@
 #         "hide_points": {
 #           "example": "true",
 #           "type": "boolean"
-#         },
-#         "hide_outcome_results": {
-#           "example": "true",
-#           "type": "boolean"
 #         }
 #       }
 #     }

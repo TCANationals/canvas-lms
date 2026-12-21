@@ -23,26 +23,6 @@ require_relative "../../helpers/color_common"
 module K5DashboardCommonPageObject
   include ColorCommon
 
-  def add_and_assess_rubric_assignment
-    rubric = outcome_with_rubric(course: @subject_course)
-    assignment = create_assignment(@course, "Rubric Assignment", "Description of Rubric", 10)
-    association = rubric.associate_with(assignment, @subject_course, purpose: "grading", use_for_grading: true)
-    submission = assignment.submit_homework(@student, { submission_type: "online_text_entry", body: "Here it is" })
-    association.assess(
-      user: @student,
-      assessor: @teacher,
-      artifact: submission,
-      assessment: {
-        assessment_type: "grading",
-        "criterion_#{@rubric.criteria_object.first.id}": {
-          points: 3,
-          comments: "a comment",
-        }
-      }
-    )
-    assignment
-  end
-
   def admin_setup
     feature_setup
     teacher_setup
@@ -204,9 +184,5 @@ module K5DashboardCommonPageObject
       course_name: @subject_course_title
     )
     @subject_course = @course
-  end
-
-  def turn_on_learning_mastery_gradebook
-    @subject_course.enable_feature!(:student_outcome_gradebook)
   end
 end

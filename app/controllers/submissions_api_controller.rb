@@ -211,6 +211,7 @@
 #     }
 #
 class SubmissionsApiController < ApplicationController
+  include GradingRevisionGuard
   before_action :get_course_from_section, :require_context, :require_user
   batch_jobs_in_actions only: [:update, :update_anonymous], batch: { priority: Delayed::LOW_PRIORITY }
   before_action :ensure_submission, only: %i[show
@@ -902,7 +903,12 @@ class SubmissionsApiController < ApplicationController
                    authorized_action(@submission, @current_user, :comment)
                  end
 
-    if authorized
+    return unless authorized
+
+    grade_write = params[:rubric_assessment] || (params[:submission].is_a?(ActionController::Parameters) &&
+      (params[:submission].key?(:posted_grade) || params[:submission].key?(:excuse)))
+    revision = expected_grading_revision if grade_write || params.key?(:grading_revision)
+    @submission.with_grading_revision(revision) do
       track_update_metrics(@submission, params)
 
       submission = { grader: @current_user }
@@ -1045,6 +1051,7 @@ class SubmissionsApiController < ApplicationController
       # submission without going through the model instance -- it'd be nice to
       # fix this at some point.
       @submission.reload
+      response.set_header("X-Grading-Revision", @submission.grading_revision) if revision
       Submission.bulk_load_attachments_and_previews([@submission])
 
       includes = %w[submission_comments]

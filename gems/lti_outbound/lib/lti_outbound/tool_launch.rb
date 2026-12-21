@@ -191,11 +191,6 @@ module LtiOutbound
       when "homework_submission"
         hash["ext_content_intended_use"] = "homework"
         hash["ext_content_return_url"] = return_url
-      when "migration_selection"
-        hash["ext_content_intended_use"] = "content_package"
-        hash["ext_content_return_types"] = "file"
-        hash["ext_content_file_extensions"] = "zip,imscc"
-        hash["ext_content_return_url"] = return_url
       end
     end
 

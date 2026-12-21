@@ -44,7 +44,6 @@ class Lti::IMS::Registration < ApplicationRecord
   LAUNCH_HEIGHT_EXTENSION = "#{CANVAS_EXTENSION_PREFIX}/launch_height".freeze
   TOOL_ID_EXTENSION = "#{CANVAS_EXTENSION_PREFIX}/tool_id".freeze
   VENDOR_EXTENSION = "#{CANVAS_EXTENSION_PREFIX}/vendor".freeze
-  CONTENT_MIGRATION_EXTENSION = "#{CANVAS_EXTENSION_PREFIX}/content_migration".freeze
   DISABLE_REINSTALL_EXTENSION = "#{CANVAS_EXTENSION_PREFIX}/disable_reinstall".freeze
 
   validates :redirect_uris,
@@ -169,7 +168,6 @@ class Lti::IMS::Registration < ApplicationRecord
       launch_settings: {
         icon_url: normalized[:logo_uri],
         text: normalized[:client_name],
-        content_migration: normalized.dig(:config, CONTENT_MIGRATION_EXTENSION),
         message_settings: normalized[:message_settings],
       }.compact
     }.compact.with_indifferent_access

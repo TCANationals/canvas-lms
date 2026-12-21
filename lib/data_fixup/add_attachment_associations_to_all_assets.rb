@@ -26,10 +26,8 @@ module DataFixup::AddAttachmentAssociationsToAllAssets
     Submission => [:body],
     WikiPage => [:body],
     TermsOfServiceContent => [:content],
-    LearningOutcome => [:description],
     CalendarEvent => [:description],
     AccountNotification => [:message],
-    LearningOutcomeGroup => [:description],
     Quizzes::Quiz => [:description],
     Quizzes::QuizQuestion => [:question_data],
     Quizzes::QuizSubmission => [:submission_data]

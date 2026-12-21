@@ -52,28 +52,12 @@ function gradedResolvers() {
         ],
       }),
     },
-    Course: {
-      account: {
-        outcomeProficiency: {
-          proficiencyRatingsConnection: () => ({
-            nodes: [{}],
-          }),
-        },
-      },
-    },
   }
 }
 
 function ungradedResolvers() {
   return {
     Submission: {rubricAssessmentsConnection: () => []},
-    Course: {
-      account: {
-        outcomeProficiency: {
-          proficiencyRatingsConnection: () => null,
-        },
-      },
-    },
   }
 }
 

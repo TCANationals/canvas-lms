@@ -414,7 +414,7 @@ describe('Gradebook#renderSubmissionTray', () => {
       submissionStateMapStub.mockReturnValue({locked: false})
       gradebook.setSubmissionTrayState(true, '1101', '2301')
       const props = gradebook.getSubmissionTrayProps(gradebook.student('1101'))
-      expect(props.student.gradesUrl).toBe('http://gradesUrl/#tab-assignments')
+      expect(props.student.gradesUrl).toBe('http://gradesUrl/')
     })
 
     it('student has html decoded name', () => {

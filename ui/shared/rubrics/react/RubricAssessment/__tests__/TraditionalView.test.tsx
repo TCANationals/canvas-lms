@@ -37,8 +37,6 @@ const defaultCriteria: RubricCriterion[] = [
     description: 'First Criterion',
     longDescription: 'Detailed description of first criterion',
     points: 5,
-    learningOutcomeId: undefined,
-    masteryPoints: undefined,
     ignoreForScoring: false,
     criterionUseRange: false,
     ratings: [
@@ -62,7 +60,6 @@ const defaultCriteria: RubricCriterion[] = [
     longDescription: 'Applies knowledge to practical scenarios',
     points: 0,
     criterionUseRange: true,
-    masteryPoints: 0,
     ignoreForScoring: false,
     ratings: [
       {

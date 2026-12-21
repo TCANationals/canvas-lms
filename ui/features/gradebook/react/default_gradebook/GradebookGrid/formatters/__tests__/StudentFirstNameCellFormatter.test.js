@@ -104,7 +104,7 @@ describe('GradebookGrid StudentFirstNameCellFormatter', () => {
 
   describe('#render() with an active student', () => {
     it('includes a link to the student grades', () => {
-      const expectedUrl = 'http://example.com/grades/1101#tab-assignments'
+      const expectedUrl = 'http://example.com/grades/1101'
       expect(studentGradesLink().href).toBe(expectedUrl)
     })
 

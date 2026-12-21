@@ -29,7 +29,10 @@ module Canvas::Migration::Worker
   end
 
   def self.get_converter(settings)
-    Canvas::Migration::Archive.new(settings).get_converter
+    archive = CC::CartridgeArchive.new(settings)
+    archive.prepare!.get_converter
+  ensure
+    archive&.close
   end
 
   def self.upload_overview_file(file, content_migration)

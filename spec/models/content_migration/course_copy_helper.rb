@@ -107,21 +107,6 @@ shared_context "course copy" do
     CC::CCHelper.create_key(obj, global: true)
   end
 
-  def create_outcome(context, group = nil)
-    lo = LearningOutcome.new
-    lo.context = context
-    lo.short_description = "haha_#{rand(10_000)}"
-    lo.data = { rubric_criterion: { mastery_points: 3, ratings: [{ description: "Exceeds Expectations", points: 5 }], description: "First outcome", points_possible: 5 } }
-    lo.save!
-    if group
-      group.add_outcome(lo)
-    elsif context
-      context.root_outcome_group.add_outcome(lo)
-    end
-
-    lo
-  end
-
   def create_rubric_asmnt(rubric_context = nil)
     rubric_context ||= @copy_from
     @rubric = rubric_context.rubrics.new

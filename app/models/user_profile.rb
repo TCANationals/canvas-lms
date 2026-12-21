@@ -41,16 +41,14 @@ class UserProfile < ApplicationRecord
             },
             allow_blank: true
 
-  TAB_PROFILE,
-  TAB_COMMUNICATION_PREFERENCES,
-  TAB_FILES,
-  TAB_EPORTFOLIOS,
-  TAB_PROFILE_SETTINGS,
-  TAB_OBSERVEES,
-  TAB_QR_MOBILE_LOGIN,
-  TAB_PAST_GLOBAL_ANNOUNCEMENTS,
-  TAB_CONTENT_SHARES =
-    *0..10
+  TAB_PROFILE = 0
+  TAB_COMMUNICATION_PREFERENCES = 1
+  TAB_FILES = 2
+  TAB_PROFILE_SETTINGS = 4
+  TAB_OBSERVEES = 5
+  TAB_QR_MOBILE_LOGIN = 6
+  TAB_PAST_GLOBAL_ANNOUNCEMENTS = 7
+  TAB_CONTENT_SHARES = 8
 
   BASE_TABS = [
     {
@@ -96,7 +94,6 @@ class UserProfile < ApplicationRecord
             new_tab
           end
         insert_profile_tab(tabs, user, opts)
-        insert_eportfolios_tab(tabs, user, opts)
         insert_content_shares_tab(tabs, user, opts)
         insert_lti_tool_tabs(tabs, user, opts) if user && opts[:root_account]
         tabs = tabs.slice(0, 2) if user&.fake_student?
@@ -120,20 +117,6 @@ class UserProfile < ApplicationRecord
                     href: :profile_path,
                     no_args: true
                   }
-    end
-  end
-
-  def insert_eportfolios_tab(tabs, user, opts)
-    if user.eportfolios_enabled?
-      deprecated = opts[:root_account]&.feature_enabled?(:eportfolio_deprecation_notice)
-      tabs <<
-        {
-          id: TAB_EPORTFOLIOS,
-          label: deprecated ? I18n.t("ePortfolios (Legacy)") : I18n.t("ePortfolios"),
-          css_class: "eportfolios",
-          href: :dashboard_eportfolios_path,
-          no_args: true
-        }
     end
   end
 

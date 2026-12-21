@@ -39,7 +39,8 @@ describe "annotation_notification" do
         msg = generate_message(notification_name, path_type, asset, data)
 
         expect(msg.subject).to match("A new annotation has been made to your submission document")
-        expect(msg.body).to match(/A new annotation has been made by User 1 on the assignment/)
+        expect(msg.body).to include("A new annotation has been made on the assignment")
+        expect(msg.body).not_to include("User 1")
         expect(msg.body).to match(%r{#{HostUrl.protocol}://})
       end
     end

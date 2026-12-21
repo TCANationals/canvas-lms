@@ -80,35 +80,5 @@ describe Canvas::Migration::MigratorHelper do
         expect(helper.overview[:tool_profiles]).to be_empty
       end
     end
-
-    context "learning outcomes" do
-      let(:course) do
-        {
-          learning_outcomes: [{
-            type: "learning_outcome_group",
-            migration_id: "group_1",
-            title: "course outcomes",
-            outcomes: [{
-              type: "learning_outcome",
-              migration_id: "outcome_1",
-              title: "standard"
-            }]
-          }]
-        }
-      end
-      let(:content_migration) { ContentMigration.create!(context: course_model) }
-
-      it "generates learning_outcome_groups overview section" do
-        helper = subject.new
-        helper.course = course
-        helper.settings = { content_migration: }
-        overview = helper.overview
-        groups = overview[:learning_outcome_groups]
-        outcomes = overview[:learning_outcomes]
-        expect(groups.length).to eq 1
-        expect(outcomes.length).to eq 1
-        expect(groups.first[:migration_id]).to eq outcomes.first[:parent_migration_id]
-      end
-    end
   end
 end

@@ -184,7 +184,7 @@ class RubricsController < ApplicationController
   #   An indexed Hash of RubricCriteria objects where the keys are integer ids and the values are the RubricCriteria objects
   def update
     association_params = if params[:rubric_association]
-                           params[:rubric_association].permit(:use_for_grading, :title, :purpose, :url, :hide_score_total, :hide_points, :hide_outcome_results, :bookmarked)
+                           params[:rubric_association].permit(:use_for_grading, :title, :purpose, :url, :hide_score_total, :hide_points, :bookmarked)
                          else
                            {}
                          end

@@ -108,23 +108,6 @@ describe HorizonController do
       )
     end
 
-    it "returns error when course has outcomes associated" do
-      course_factory(active_all: true)
-      outcome = @course.learning_outcomes.create!(title: "Outcome 1")
-
-      account_admin_user
-      user_session(@admin)
-
-      get "validate_course", format: :json, params: { course_id: @course.id }
-
-      json = json_parse(response.body)
-      expect(json["errors"]).to have_key("outcomes")
-      expect(json["errors"]["outcomes"].first).to include(
-        "id" => outcome.id,
-        "name" => "Outcome 1"
-      )
-    end
-
     it "returns error when course has collaborations tools added" do
       course_factory(active_all: true)
       collab = @course.collaborations.create!(title: "Collaboration 1")
@@ -204,7 +187,6 @@ describe HorizonController do
       @course.groups.create!(name: "Group 1")
       @course.groups.create!(name: "Group 2")
       @course.groups.create!(name: "Group 3")
-      @course.learning_outcomes.create!(title: "Outcome 1")
       @course.collaborations.create!(title: "Collaboration 1")
 
       account_admin_user
@@ -271,7 +253,7 @@ describe HorizonController do
       a4 = assignment_model(name: "Assignment 3", points_possible: 10, submission_types: "online_text_entry", course: @course, workflow_state: "published")
       a1.context_module_tags.create!(context_module: module1, context: a1.course, tag_type: "context_module", workflow_state: "active")
       a2.context_module_tags.create!(context_module: module2, context: a2.course, tag_type: "context_module", workflow_state: "active")
-      a3.context_module_tags.create!(context_module: module1, context: a2.course, tag_type: "learning_outcome", workflow_state: "active")
+      a3.context_module_tags.create!(context_module: module1, context: a3.course, tag_type: "assignment", workflow_state: "active")
 
       get "validate_course", params: { course_id: @course.id }
 

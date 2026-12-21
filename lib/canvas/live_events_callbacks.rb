@@ -75,26 +75,9 @@ module Canvas::LiveEventsCallbacks
     when ContextModule
       Canvas::LiveEvents.module_created(obj)
     when ContentTag
-      case obj.tag_type
-      when "context_module"
-        Canvas::LiveEvents.module_item_created(obj)
-      when "learning_outcome_association"
-        Canvas::LiveEvents.learning_outcome_link_created(obj)
-      end
-    when LearningOutcomeResult
-      Canvas::LiveEvents.learning_outcome_result_created(obj)
-    when LearningOutcome
-      Canvas::LiveEvents.learning_outcome_created(obj)
-    when LearningOutcomeGroup
-      Canvas::LiveEvents.learning_outcome_group_created(obj)
+      Canvas::LiveEvents.module_item_created(obj) if obj.tag_type == "context_module"
     when SisBatch
       Canvas::LiveEvents.sis_batch_created(obj)
-    when OutcomeProficiency
-      Canvas::LiveEvents.outcome_proficiency_created(obj)
-    when OutcomeCalculationMethod
-      Canvas::LiveEvents.outcome_calculation_method_created(obj)
-    when OutcomeFriendlyDescription
-      Canvas::LiveEvents.outcome_friendly_description_created(obj)
     when MasterCourses::MasterTemplate
       Canvas::LiveEvents.master_template_created(obj)
     when MasterCourses::ChildSubscription
@@ -189,28 +172,11 @@ module Canvas::LiveEventsCallbacks
         ).dispatch_live_event(obj)
       end
     when ContentTag
-      case obj.tag_type
-      when "context_module"
-        Canvas::LiveEvents.module_item_updated(obj)
-      when "learning_outcome_association"
-        Canvas::LiveEvents.learning_outcome_link_updated(obj)
-      end
-    when LearningOutcomeResult
-      Canvas::LiveEvents.learning_outcome_result_updated(obj)
-    when LearningOutcome
-      Canvas::LiveEvents.learning_outcome_updated(obj)
-    when LearningOutcomeGroup
-      Canvas::LiveEvents.learning_outcome_group_updated(obj)
+      Canvas::LiveEvents.module_item_updated(obj) if obj.tag_type == "context_module"
     when SisBatch
       if changes[:workflow_state].present?
         Canvas::LiveEvents.sis_batch_updated(obj)
       end
-    when OutcomeProficiency
-      Canvas::LiveEvents.outcome_proficiency_updated(obj)
-    when OutcomeCalculationMethod
-      Canvas::LiveEvents.outcome_calculation_method_updated(obj)
-    when OutcomeFriendlyDescription
-      Canvas::LiveEvents.outcome_friendly_description_updated(obj)
     when MasterCourses::MasterMigration
       if changes["workflow_state"] && obj.workflow_state == "completed"
         Canvas::LiveEvents.master_migration_completed(obj)

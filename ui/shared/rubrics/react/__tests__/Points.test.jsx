@@ -77,7 +77,6 @@ describe('The Points component', () => {
   const renderWithPoints = points =>
     render(
       <Points
-        allowExtraCredit={false}
         assessing={true}
         assessment={{
           ...id,
@@ -92,11 +91,6 @@ describe('The Points component', () => {
     expect(getByText('Invalid score')).toBeInTheDocument()
   })
 
-  it('renders an error when extra credit cannot be given', () => {
-    const {getByText} = renderWithPoints({text: '30', valid: true, value: 30})
-    expect(getByText('Cannot give outcomes extra credit')).toBeInTheDocument()
-  })
-
   it('renders no error when valid is true', () => {
     const testCases = [
       ['', undefined],
@@ -104,6 +98,7 @@ describe('The Points component', () => {
       [undefined, undefined],
       ['0', 0],
       ['2.2', 2.2],
+      ['30', 30],
     ]
 
     testCases.forEach(([text, value]) => {

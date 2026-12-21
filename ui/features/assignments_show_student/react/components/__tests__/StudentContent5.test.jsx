@@ -289,81 +289,14 @@ describe('Assignment Student Content View', () => {
     })
   })
 
-  describe('render AnonymousLabel with ungraded submission', () => {
-    let props
-    beforeAll(async () => {
-      props = await mockAssignmentAndSubmission()
-      props.submission = {
-        ...props.submission,
-        hideGradeFromStudent: false,
-        grade: null,
-      }
-    })
-
-    it('not renders the anonymous label', () => {
-      const {queryByTestId} = render(
-        <MockedQueryProvider>
-          <StudentContent {...props} />
-        </MockedQueryProvider>,
-      )
-      expect(queryByTestId('assignment-student-anonymous-label')).not.toBeInTheDocument()
-    })
-  })
-
-  describe('render AnonymousLabel hiding grade from student submission', () => {
-    let props
-    beforeAll(async () => {
-      props = await mockAssignmentAndSubmission()
-      props.submission = {
-        ...props.submission,
-        hideGradeFromStudent: true,
-        grade: 10,
-      }
-    })
-
-    it('not renders the anonymous label', () => {
-      const {queryByTestId} = render(
-        <MockedQueryProvider>
-          <StudentContent {...props} />
-        </MockedQueryProvider>,
-      )
-      expect(queryByTestId('assignment-student-anonymous-label')).not.toBeInTheDocument()
-    })
-  })
-
-  describe('renderAnonymousLabel with graded submission', () => {
-    let props
-    beforeAll(async () => {
-      props = await mockAssignmentAndSubmission()
-      props.submission = {
-        ...props.submission,
-        hideGradeFromStudent: false,
-        grade: 10,
-      }
-    })
-
-    it('renders a label graded anonymously', () => {
-      props.submission.gradedAnonymously = true
-      const {queryByTestId} = render(
-        <MockedQueryProvider>
-          <StudentContent {...props} />
-        </MockedQueryProvider>,
-      )
-      expect(queryByTestId('assignment-student-anonymus-label')).toHaveTextContent(
-        'Anonymous Grading:yes',
-      )
-    })
-
-    it('renders a label graded visibly', () => {
-      props.submission.gradedAnonymously = false
-      const {queryByTestId} = render(
-        <MockedQueryProvider>
-          <StudentContent {...props} />
-        </MockedQueryProvider>,
-      )
-      expect(queryByTestId('assignment-student-anonymus-label')).toHaveTextContent(
-        'Anonymous Grading:no',
-      )
-    })
+  it('keeps the judge masking preference out of posted grade details', async () => {
+    const props = await mockAssignmentAndSubmission()
+    props.submission = {...props.submission, hideGradeFromStudent: false, grade: '10'}
+    const {queryByText} = render(
+      <MockedQueryProvider>
+        <StudentContent {...props} />
+      </MockedQueryProvider>,
+    )
+    expect(queryByText(/Anonymous Grading/)).not.toBeInTheDocument()
   })
 })

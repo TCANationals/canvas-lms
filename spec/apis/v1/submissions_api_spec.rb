@@ -1106,6 +1106,37 @@ describe "Submissions API", type: :request do
     @assignment.update_submission(@student, comment: "i am a comment")
   end
 
+  it "keeps judge attribution out of student attempts, history and feedback in either grading mode" do
+    course_with_teacher(active_all: true)
+    student = student_in_course(course: @course, active_all: true).user
+    judge = @teacher
+    assignment = @course.assignments.create!(title: "Entry", points_possible: 10, submission_types: "online_text_entry")
+    assignment.submit_homework(student, body: "entry")
+    submission = assignment.grade_student(student, score: 8, grader: judge).first
+    submission.add_comment(author: judge, comment: "Review this.")
+    path = "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}/submissions/#{student.id}.json"
+    route = { controller: "submissions_api", action: "show", format: "json", course_id: @course.to_param,
+              assignment_id: assignment.to_param, user_id: student.to_param }
+    options = { include: %w[submission_history submission_comments submission_html_comments assignment] }
+    [false, true].each do |masked|
+      submission.update!(graded_anonymously: masked)
+      json = api_call_as_user(student, :get, path, route, options)
+      expect(json["score"]).to eq 8
+      expect(json).not_to have_key("grader_id")
+      expect(json.fetch("assignment")).not_to have_key("final_grader_id")
+      expect(json.fetch("submission_history")).not_to be_empty
+      json["submission_history"].each { |attempt| expect(attempt).not_to have_key("grader_id") }
+      %w[submission_comments submission_html_comments].each do |field|
+        feedback = json.fetch(field).first
+        expect(feedback).to include("comment" => "Review this.", "author" => {}, "author_name" => "Anonymous User")
+        expect(feedback.keys).not_to include("author_id", "avatar_path")
+      end
+      staff = api_call_as_user(judge, :get, path, route, options)
+      expect(staff["grader_id"]).to eq judge.id
+      expect(staff.dig("submission_comments", 0, "author_id")).to eq judge.id
+    end
+  end
+
   it "returns user display info along with submission comments" do
     submission_with_comment
 
@@ -2939,6 +2970,7 @@ describe "Submissions API", type: :request do
           rubric_assessment_model({ purpose: "grading",
                                     association_object: @assignment2,
                                     user: @student,
+                                    assessor: @teacher,
                                     assessment_type: "grading" })
         end
 
@@ -2970,7 +3002,8 @@ describe "Submissions API", type: :request do
                                     assignment_id: @assignment2.id.to_s,
                                     user_id: @student.id.to_s },
                                   { include: %w[full_rubric_assessment] })
-          expect(json["full_rubric_assessment"]).not_to be_nil
+          expect(json["full_rubric_assessment"]).to have_key("data")
+          expect(json["full_rubric_assessment"].keys).not_to include("assessor_id", "assessor_name", "assessor_avatar_url")
         end
 
         it "is not visible to students that are not the owner of the assignment" do
@@ -3940,6 +3973,26 @@ describe "Submissions API", type: :request do
         grading_type: "letter_grade",
         points_possible: 15
       )
+    end
+
+    it "rejects a stale gradebook write including its comment after a legacy API grade" do
+      path = "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student.id}.json"
+      route = { controller: "submissions_api", action: "update", format: "json",
+                course_id: @course.id.to_s, assignment_id: @assignment.id.to_s, user_id: @student.id.to_s }
+      submission = @assignment.find_or_create_submission(@student)
+      initial = submission.grading_revision
+      saved = api_call(:put, path, route, { submission: { posted_grade: "B" } })
+      revision = saved.fetch("grading_revision")
+      params = { originator: "gradebook", grading_revision: initial,
+                 submission: { posted_grade: "A" }, comment: { text_comment: "Override" } }
+
+      api_call(:put, path, route, params, {}, { expected_status: 409 })
+      expect(submission.reload.grade).to eq("B")
+      expect(submission.submission_comments).to be_empty
+
+      updated = api_call(:put, path, route, params.merge(grading_revision: revision))
+      expect(updated["grade"]).to eq("A")
+      expect(submission.submission_comments.reload.pluck(:comment)).to eq(["Override"])
     end
 
     it "allows grading a student that has not submitted" do
@@ -5823,14 +5876,12 @@ describe "Submissions API", type: :request do
            criterion_id: "crit1",
            comments_enabled: true,
            points: 7,
-           learning_outcome_id: nil,
            id: "rat2",
            comments: nil },
          { description: "Pass",
            criterion_id: "crit2",
            comments_enabled: true,
            points: 2,
-           learning_outcome_id: nil,
            id: "rat1",
            comments: "Rock on",
            comments_html: "Rock on" }]
@@ -7407,14 +7458,12 @@ describe "Submissions API", type: :request do
            criterion_id: "crit1",
            comments_enabled: true,
            points: 7,
-           learning_outcome_id: nil,
            id: "rat2",
            comments: nil },
          { description: "Pass",
            criterion_id: "crit2",
            comments_enabled: true,
            points: 2,
-           learning_outcome_id: nil,
            id: "rat1",
            comments: "Rock on",
            comments_html: "Rock on" }]

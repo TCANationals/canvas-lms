@@ -172,7 +172,6 @@ class UserMerge
          context_module_progressions
          group_memberships
          ignores
-         page_comments
          Polling::Poll
          rubric_assessments
          user_services

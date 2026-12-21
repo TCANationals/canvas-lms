@@ -207,18 +207,6 @@ describe ContentMigration do
       expect(tool.course_settings_sub_navigation[:message_type]).to eq "ContentItemSelectionResponse"
     end
 
-    it "copies content_migration settings" do
-      @tool_from.settings[:content_migration] = {
-        "export_start_url" => "https://example.com/export",
-        "import_start_url" => "https://example.com/import"
-      }
-      @tool_from.save!
-
-      run_course_copy
-      tool = @copy_to.context_external_tools.where(migration_id: mig_id(@tool_from)).first
-      expect(tool.settings[:content_migration]).to eq @tool_from.settings[:content_migration]
-    end
-
     context "user external tool launch links" do
       it "preserves user external tool launch links in wiki pages during course copy" do
         # Create a wiki page with user external tool launch link

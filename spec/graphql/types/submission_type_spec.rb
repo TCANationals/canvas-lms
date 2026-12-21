@@ -43,6 +43,14 @@ describe Types::SubmissionType do
     expect(submission_type.resolve("submissionCommentDownloadUrl")).to eq "/submissions/#{@submission.id}/comments.pdf"
   end
 
+  it "keeps the SpeedGrader setting and attributed comment export private" do
+    @submission.update!(graded_anonymously: true)
+    expect(submission_type.resolve("gradedAnonymously")).to be true
+    expect(submission_type_for_student.resolve("gradedAnonymously")).to be_nil
+    expect(submission_type_for_student.resolve("submissionCommentDownloadUrl")).to be_nil
+    expect(submission_type_for_student.resolve("auditEventsConnection { nodes { __typename } }")).to be_nil
+  end
+
   it "requires read permission" do
     other_student = student_in_course(active_all: true).user
     expect(submission_type.resolve("_id", current_user: other_student)).to be_nil

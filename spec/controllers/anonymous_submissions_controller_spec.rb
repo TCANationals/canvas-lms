@@ -118,7 +118,7 @@ RSpec.describe AnonymousSubmissionsController do
     it "shows rubric assessments to peer reviewers" do
       @course.account.enable_service(:avatars)
       @assessor = @student
-      outcome_with_rubric
+      mixed_rubric_model
       @association = @rubric.associate_with @assignment, @context, purpose: "grading"
       @assignment.peer_reviews = true
       @assignment.save!

@@ -31,8 +31,6 @@ class AttachmentAssociation < ApplicationRecord
     :discussion_entry,
     :discussion_topic,
     :group,
-    :learning_outcome,
-    :learning_outcome_group,
     :submission,
     :wiki_page,
     {

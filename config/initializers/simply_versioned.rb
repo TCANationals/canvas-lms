@@ -24,8 +24,6 @@ Rails.configuration.to_prepare do
                                                                            :assessment_question,
                                                                            :assignment,
                                                                            :assignment_override,
-                                                                           :learning_outcome_question_result,
-                                                                           :learning_outcome_result,
                                                                            :rubric,
                                                                            :rubric_assessment,
                                                                            :submission,

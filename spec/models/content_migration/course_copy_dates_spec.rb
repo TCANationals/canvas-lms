@@ -81,7 +81,6 @@ describe ContentMigration do
         end
 
         it "shifts dates" do
-          skip unless Qti.qti_enabled?
           options = {
             everything: true,
             shift_dates: true,
@@ -141,7 +140,6 @@ describe ContentMigration do
         end
 
         it "removes dates" do
-          skip unless Qti.qti_enabled?
           options = {
             everything: true,
             remove_dates: true,
@@ -207,7 +205,6 @@ describe ContentMigration do
 
       context "when source or target course have missing end dates" do
         subject do
-          skip unless Qti.qti_enabled?
           @cm.copy_options = options
           @cm.save!
 
@@ -484,7 +481,6 @@ describe ContentMigration do
     end
 
     it "performs day substitutions" do
-      skip unless Qti.qti_enabled?
       @copy_from.require_assignment_group
       today = Time.now.utc
       asmnt = @copy_from.assignments.build
@@ -555,8 +551,6 @@ describe ContentMigration do
     end
 
     it "does not break link resolution in quiz_data" do
-      skip "Requires QtiMigrationTool" unless Qti.qti_enabled?
-
       topic = @copy_from.discussion_topics.create!(title: "some topic", message: "<p>some text</p>")
 
       html = "<a href='/courses/#{@copy_from.id}/discussion_topics/#{topic.id}'>link</a>"

@@ -28,13 +28,11 @@ module Qti
 
     attr_reader :package_root, :identifier, :href, :interaction_type, :title, :quiz
 
-    def initialize(manifest_node, base_dir, opts = {})
+    def initialize(manifest_node, base_dir)
       @log = Canvas::Migration.logger
       @manifest_node = manifest_node
       @package_root = PackageRoot.new(base_dir)
       @href = @package_root.item_path(@manifest_node["href"])
-      @converted_questions = opts[:converted_questions]
-      @opts = opts
 
       @quiz = {
         questions: [],
@@ -103,17 +101,6 @@ module Qti
         if (id = get_node_att(meta, "instructureField[name=assignment_identifierref]", "value"))
           @quiz[:assignment_migration_id] = id
         end
-
-        if @opts[:flavor] == Qti::Flavors::D2L
-          if (intro = get_node_att(meta, "instructureField[name=d2l_intro_message]", "value"))
-            @quiz[:questions].unshift({ question_type: "text_only_question", question_text: intro, migration_id: unique_local_id })
-          end
-          if (html = get_node_att(meta, "instructureField[name=assessment_rubric_html]", "value")) &&
-             (node = Nokogiri::HTML5.fragment(html))
-            description = sanitize_html_string(node.text)
-            @quiz[:description] = description if description.present?
-          end
-        end
       end
     end
 
@@ -177,7 +164,7 @@ module Qti
       if (select = AssessmentTestConverter.parse_pick_count(section))
         group = { questions: [], pick_count: select, question_type: "question_group", title: section["title"] }
         if (weight = get_node_att(section, "weight", "value"))
-          group[:question_points] = convert_weight_to_points(weight)
+          group[:question_points] = weight.to_f
         end
         if (val = get_float_val(section, "points_per_item"))
           group[:question_points] = val
@@ -185,9 +172,9 @@ module Qti
         bank_refs = section.css("sourcebank_ref")
         if bank_refs.count > 1
           # multiple source banks for one section - duplicate the groups (see below)
-          group[:question_bank_migration_ids] = bank_refs.map { |br| translate_bank_id(br.text) }
+          group[:question_bank_migration_ids] = bank_refs.map(&:text)
         elsif bank_refs.count == 1
-          group[:question_bank_migration_id] = translate_bank_id(bank_refs.first.text)
+          group[:question_bank_migration_id] = bank_refs.first.text
         end
         if (val = get_node_val(section, "sourcebank_context"))
           group[:question_bank_context] = val
@@ -212,18 +199,6 @@ module Qti
         end
       end
 
-      # if we didn't get a question weight, and all the questions have the same
-      # points possible, use that as the group points possible per question
-      if @converted_questions && select && select > 0 && group[:question_points].blank? && group[:questions].present?
-        migration_ids = group[:questions].pluck(:migration_id)
-        questions = @converted_questions.find_all { |q| migration_ids.include?(q[:migration_id]) }
-
-        points = questions.first ? (questions.first[:points_possible] || 0) : 0
-        if points > 0 && questions.size == group[:questions].size && questions.all? { |q| q[:points_possible] == points }
-          group[:question_points] = points
-        end
-      end
-
       group && group[:question_points] ||= DEFAULT_POINTS_POSSIBLE
 
       if group
@@ -243,42 +218,15 @@ module Qti
       questions_list
     end
 
-    def translate_bank_id(bank_id)
-      if @opts[:alt_bank_id_map]
-        @opts[:alt_bank_id_map][bank_id] || bank_id
-      else
-        bank_id
-      end
-    end
-
     def process_question(item_ref, questions_list)
       question = { question_type: "question_reference" }
       questions_list << question
       @quiz[:question_count] += 1
       # The colons are replaced with dashes in the conversion from QTI 1.2
       question[:migration_id] = item_ref["identifier"].tr(":", "-")
-      # D2L references questions by label instead of ident
-      if @opts[:flavor] == Qti::Flavors::D2L && item_ref["label"].present?
-        question[:migration_id] = item_ref["label"]
-      end
       if (weight = get_node_att(item_ref, "weight", "value"))
-        question[:points_possible] = convert_weight_to_points(weight)
+        question[:points_possible] = weight.to_f
       end
-    end
-
-    # the weight from a webct system is represented as a float like 0.05,
-    # but the point value for that float is actually 5. So if it's from
-    # webct multiply it by 100
-    def convert_weight_to_points(weight)
-      begin
-        weight = weight.to_f
-        if @opts[:flavor] == Qti::Flavors::WEBCT
-          weight *= 100
-        end
-      rescue
-        weight = DEFAULT_POINTS_POSSIBLE
-      end
-      weight
     end
 
     def unique_local_id

@@ -41,27 +41,6 @@ describe Types::AccountType do
     expect(account_type.resolve(:name, current_user: @student)).to be_nil
   end
 
-  it "works for field outcome_proficiency" do
-    outcome_proficiency_model(account)
-    expect(account_type.resolve("outcomeProficiency { _id }")).to eq account.outcome_proficiency.id.to_s
-  end
-
-  it "works for field proficiency_ratings_connection" do
-    outcome_proficiency_model(account)
-    expect(
-      account_type.resolve("proficiencyRatingsConnection { nodes { _id } }").sort
-    ).to eq OutcomeProficiencyRating.all.map { |r| r.id.to_s }.sort
-  end
-
-  context "outcome_calculation_method field" do
-    it "works" do
-      outcome_calculation_method_model(account)
-      expect(
-        account_type.resolve("outcomeCalculationMethod { _id }")
-      ).to eq account.outcome_calculation_method.id.to_s
-    end
-  end
-
   it "works for courses" do
     expect(account_type.resolve("coursesConnection { nodes { _id } }", current_user: @admin)).to eq [@course.id.to_s]
   end
@@ -78,10 +57,6 @@ describe Types::AccountType do
     @sub_account.destroy
     account_type = GraphQLTypeTester.new(@sub_account, current_user: @admin)
     expect(account_type.resolve(:workflowState)).to eq "deleted"
-  end
-
-  it "works for root_outcome_group" do
-    expect(account_type.resolve("rootOutcomeGroup { _id }")).to eq account.root_outcome_group.id.to_s
   end
 
   context "parent_accounts_connection field" do

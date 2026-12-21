@@ -339,19 +339,6 @@ describe "Canvas Cartridge importing" do
     expect(gs_2.data).to eq [["A", 0.93], ["A-", 0.89], ["B+", 0.85], ["B", 0.83], ["B!-", 0.80], ["C+", 0.77], ["C", 0.74], ["C-", 0.70], ["D+", 0.67], ["D", 0.64], ["D-", 0.61], ["F", 0]]
   end
 
-  def create_learning_outcome
-    lo = @copy_from.created_learning_outcomes.new
-    lo.context = @copy_from
-    lo.short_description = "Lone outcome"
-    lo.description = "<p>Descriptions are boring</p>"
-    lo.workflow_state = "active"
-    lo.data = { rubric_criterion: { mastery_points: 3, ratings: [{ description: "Exceeds Expectations", points: 5 }, { description: "Meets Expectations", points: 3 }, { description: "Does Not Meet Expectations", points: 0 }], description: "First outcome", points_possible: 5 } }
-    lo.save!
-    default = @copy_from.root_outcome_group
-    default.add_outcome(lo)
-    lo
-  end
-
   it "keeps reference ratings independent of destination outcomes" do
     doc = Nokogiri::XML(<<~XML)
       <rubrics><rubric identifier="contest"><points_possible>0</points_possible><criteria>
@@ -373,23 +360,10 @@ describe "Canvas Cartridge importing" do
   end
 
   it "imports rubrics" do
-    # create an outcome to reference
-    lo = create_learning_outcome
-
-    rubric = @copy_from.rubrics.new
-    rubric.title = "Rubric"
-    rubric.rating_order = "ascending"
-    rubric.data = [{ ratings: [{ criterion_id: "309_6312", points: 5, description: "Full Marks", id: "blank", long_description: "" }, { criterion_id: "309_6312", points: 0, description: "No Marks", id: "blank_2", long_description: "" }], points: 5, description: "Description of criterion", id: "309_6312", long_description: "" }, { ignore_for_scoring: false, mastery_points: 3, learning_outcome_id: lo.id, ratings: [{ criterion_id: "309_343", points: 5, description: "Exceeds Expectations", id: "309_6516", long_description: "" }, { criterion_id: "309_343", points: 0, description: "Does Not Meet Expectations", id: "309_9962", long_description: "" }], points: 5, description: "Learning Outcome", id: "309_343", long_description: "<p>Outcome</p>" }]
-    rubric.save!
+    rubric = scored_rubric_model(context: @copy_from, title: "Rubric")
+    rubric.update!(rating_order: "ascending")
     rubric.associate_with(@copy_from, @copy_from)
-    rubric.associate_with(@copy_from, @copy_from)
-
-    # create a rubric in a different course to associate with
-    new_course = course_model
-    rubric2 = new_course.rubrics.build
-    rubric2.title = "Rubric from different course"
-    rubric2.data = [{ ratings: [{ criterion_id: "309_6312", points: 5, description: "Full Marks", id: "blank", long_description: "" }, { criterion_id: "309_6312", points: 0, description: "No Marks", id: "blank_2", long_description: "" }], points: 5, description: "Description of criterion", id: "309_6312", long_description: "" }, { ignore_for_scoring: false, mastery_points: 3, learning_outcome_id: lo.id, ratings: [{ criterion_id: "309_343", points: 5, description: "Exceeds Expectations", id: "309_6516", long_description: "" }, { criterion_id: "309_343", points: 0, description: "Does Not Meet Expectations", id: "309_9962", long_description: "" }], points: 5, description: "Learning Outcome", id: "309_343", long_description: "<p>Outcome</p>" }]
-    rubric2.save!
+    rubric2 = scored_rubric_model(context: course_model, title: "Rubric from different course")
 
     RubricAssociation.create!(context: @copy_from, rubric: rubric2, association_object: @copy_from, title: rubric2.title, purpose: "bookmark")
 
@@ -406,13 +380,12 @@ describe "Canvas Cartridge importing" do
     @copy_to.save!
 
     expect(@copy_to.rubric_associations.count).to eq 2
-    expect(@copy_to.created_learning_outcomes).to be_empty
     rubric_2 = @copy_to.rubrics.where(migration_id: CC::CCHelper.create_key(rubric)).first
     expect(rubric_2.title).to eq rubric.title
     expect(rubric_2.rating_order).to eq "ascending"
     expect(rubric_2.data[1][:learning_outcome_id]).to be_nil
-    expect(rubric_2.data[1][:ignore_for_scoring]).to be false
-    expect(rubric_2.data[1][:ratings].pluck(:points)).to eq [5, 0]
+    expect(rubric_2.data[1][:description]).to eq "Accuracy"
+    expect(rubric_2.data[1][:ratings].pluck(:points)).to eq [5, 3, 0]
 
     rubric2_2 = @copy_to.rubrics.where(migration_id: CC::CCHelper.create_key(rubric2)).first
     expect(rubric2_2.title).to eq rubric2.title
@@ -1730,7 +1703,6 @@ describe "Canvas Cartridge importing" do
 
   describe "matching question reordering" do
     before(:once) do
-      skip unless Qti.qti_enabled?
       archive_file_path = File.join(File.dirname(__FILE__) + "/../../../fixtures/migration/canvas_matching_reorder.zip")
       unzipped_file_path = create_temp_dir!
       converter = CC::Importer::Canvas::Converter.new(export_archive_path: archive_file_path, course_name: "oi", base_download_dir: unzipped_file_path)

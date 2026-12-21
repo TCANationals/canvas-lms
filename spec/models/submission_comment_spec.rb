@@ -478,8 +478,8 @@ RSpec.describe SubmissionComment do
         expect(@reviewer_comment.grants_right?(@teacher, :read_author)).to be_truthy
       end
 
-      it "allows reviewed to see a teacher comment" do
-        expect(@teacher_comment.grants_right?(@student1, :read_author)).to be_truthy
+      it "hides the teacher's identity from the reviewed student" do
+        expect(@teacher_comment.grants_right?(@student1, :read_author)).to be_falsey
       end
     end
   end
@@ -1062,19 +1062,12 @@ RSpec.describe SubmissionComment do
     end
 
     context "without moderated grading" do
-      it "returns author short_name when user has read_author permission" do
+      it "identifies the judge only to other grading staff" do
         comment = @submission.submission_comments.create!(valid_attributes.merge(author: @teacher))
-        expect(comment.author_visible_name(@student)).to eq(@teacher.short_name)
-      end
-
-      it "calls get_anonymous_student_name when user does not have read_author permission" do
-        comment = @submission.submission_comments.create!(valid_attributes.merge(author: @teacher))
-        # Stub grants_right? to return false for read_author
-        allow(comment).to receive(:grants_right?).with(@observer, :read_author).and_return(false)
-
-        # Should call get_anonymous_student_name in this case
-        expect(comment).to receive(:get_anonymous_student_name).with(@teacher, @assignment).and_call_original
-        comment.author_visible_name(@observer)
+        colleague = teacher_in_course(course: @course, active_all: true).user
+        expect(comment.author_visible_name(@student)).to eq("Anonymous User")
+        expect(comment.author_visible_name(@observer)).to eq("Anonymous User")
+        expect(comment.author_visible_name(colleague)).to eq(comment.author.short_name)
       end
     end
 

@@ -52,15 +52,6 @@ function gradedResolvers() {
         ],
       }),
     },
-    Course: {
-      account: {
-        outcomeProficiency: {
-          proficiencyRatingsConnection: () => ({
-            nodes: [{}],
-          }),
-        },
-      },
-    },
   }
 }
 

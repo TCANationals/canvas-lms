@@ -28,9 +28,6 @@ export const RubricAssessmentRating = {
       comments
       comments_html: commentsHtml
       description
-      outcome {
-        _id
-      }
       points
       artifactAttempt
       rubricAssessmentId
@@ -46,7 +43,6 @@ export const RubricAssessmentRating = {
     }),
     criterion_id: string,
     description: string,
-    learning_outcome_id: string,
     points: number,
     artifactAttempt: number,
     rubricAssessmentId: string,
@@ -78,7 +74,6 @@ export const RubricAssessmentRating = {
 export const DefaultMocks = {
   RubricAssessmentRating: () => ({
     _id: '1',
-    outcome: null,
     points: 6,
     artifactAttempt: '1',
   }),

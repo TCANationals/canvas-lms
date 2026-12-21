@@ -164,7 +164,7 @@ class SubmissionCommentsApiController < ApplicationController
                                 .select("users.id, associated_user_id").group_by(&:associated_user_id)
         submissions_by_user_id.each_value do |sub|
           to_list = Array(observers_by_user[sub.user_id]) + ["user_#{sub.user_id}"] - ["user_#{author.id}"]
-          broadcast_annotation_notification(submission: sub, to_list:, data: broadcast_data(author), teacher: false)
+          broadcast_annotation_notification(submission: sub, to_list:, data: @context.broadcast_data, teacher: false)
         end
 
         render json: {}, status: :ok

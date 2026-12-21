@@ -17,7 +17,7 @@
  */
 
 import React, {useState, useEffect, useRef} from 'react'
-import useBoolean from '@canvas/outcomes/react/hooks/useBoolean'
+import useBoolean from '@canvas/util/react/hooks/useBoolean'
 import {Button} from '@instructure/ui-buttons'
 import {Flex} from '@instructure/ui-flex'
 import {

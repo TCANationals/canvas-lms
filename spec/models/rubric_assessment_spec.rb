@@ -78,7 +78,6 @@ describe RubricAssessment do
           title: "Some Rubric1",
           criteria: {
             "0": {
-              learning_outcome_id: "",
               ratings: {
                 "0": {
                   points: "5",
@@ -408,112 +407,15 @@ describe RubricAssessment do
       end
     end
 
-    context "aligned_outcome_ids" do
-      it "returns ids if rubric is aligned with outcomes" do
-        assignment_model
-        outcome_with_rubric
-        @association = @rubric.associate_with(@assignment, @course, purpose: "grading", use_for_grading: true)
-        @course.enroll_student(@student, enrollment_state: :active)
-        criterion_id = :"criterion_#{@rubric.data[0][:id]}"
-        assessment = @association.assess({
-                                           user: @student,
-                                           assessor: @teacher,
-                                           artifact: @assignment.find_or_create_submission(@student),
-                                           assessment: {
-                                             :assessment_type => "grading",
-                                             criterion_id => {
-                                               points: "3"
-                                             }
-                                           }
-                                         })
-        expect(assessment.aligned_outcome_ids).to eq [@rubric.data[0][:learning_outcome_id]]
-      end
-
-      it "returns emptry array if rubric is aligned with outcomes" do
-        assignment_model
-        rubric_model
-        @association = @rubric.associate_with(@assignment, @course, purpose: "grading", use_for_grading: true)
-        @course.enroll_student(@student, enrollment_state: :active)
-        criterion_id = :"criterion_#{@rubric.data[0][:id]}"
-        assessment = @association.assess({
-                                           user: @student,
-                                           assessor: @teacher,
-                                           artifact: @assignment.find_or_create_submission(@student),
-                                           assessment: {
-                                             :assessment_type => "grading",
-                                             criterion_id => {
-                                               points: "3"
-                                             }
-                                           }
-                                         })
-        expect(assessment.aligned_outcome_ids).to eq []
-      end
-    end
-
-    context "outcome criterion" do
+    context "standalone criterion" do
       before :once do
         assignment_model
-        outcome_with_rubric
+        rubric_model(context: @course, points_possible: 10)
         @association = @rubric.associate_with(@assignment, @course, purpose: "grading", use_for_grading: true)
         @course.enroll_student(@student, enrollment_state: :active)
       end
 
-      it "assessing a rubric with outcome criterion should increment datadog counter" do
-        allow(InstStatsd::Statsd).to receive(:distributed_increment)
-        @outcome.update!(data: nil)
-        criterion_id = :"criterion_#{@rubric.data[0][:id]}"
-        @association.assess({
-                              user: @student,
-                              assessor: @teacher,
-                              artifact: @assignment.find_or_create_submission(@student),
-                              assessment: {
-                                :assessment_type => "grading",
-                                criterion_id => {
-                                  points: "3"
-                                }
-                              }
-                            })
-        expect(InstStatsd::Statsd).to have_received(:distributed_increment).with("feature_flag_check", any_args).at_least(:once)
-        expect(InstStatsd::Statsd).to have_received(:distributed_increment).with("learning_outcome_result.create")
-      end
-
-      it "uses default ratings for scoring" do
-        @outcome.update!(data: nil)
-        criterion_id = :"criterion_#{@rubric.data[0][:id]}"
-        assessment = @association.assess({
-                                           user: @student,
-                                           assessor: @teacher,
-                                           artifact: @assignment.find_or_create_submission(@student),
-                                           assessment: {
-                                             :assessment_type => "grading",
-                                             criterion_id => {
-                                               points: "3"
-                                             }
-                                           }
-                                         })
-        expect(assessment.score).to be 3.0
-        expect(assessment.artifact.score).to be 3.0
-      end
-
-      it "does not allow points to exceed max points possible" do
-        criterion_id = :"criterion_#{@rubric.data[0][:id]}"
-        assessment = @association.assess({
-                                           user: @student,
-                                           assessor: @teacher,
-                                           artifact: @assignment.find_or_create_submission(@student),
-                                           assessment: {
-                                             :assessment_type => "grading",
-                                             criterion_id => {
-                                               points: "5"
-                                             }
-                                           }
-                                         })
-        expect(assessment.score).to be 3.0
-        expect(assessment.artifact.score).to be 3.0
-      end
-
-      it "allows points to exceed max points possible if Allow Outcome Extra Credit feature is enabled" do
-        @course.enable_feature!(:outcome_extra_credit)
+      it "uses the selected rating for scoring" do
         criterion_id = :"criterion_#{@rubric.data[0][:id]}"
         assessment = @association.assess({
                                            user: @student,
@@ -528,6 +430,23 @@ describe RubricAssessment do
                                          })
         expect(assessment.score).to be 5.0
         expect(assessment.artifact.score).to be 5.0
+      end
+
+      it "respects a manual override above the rating maximum" do
+        criterion_id = :"criterion_#{@rubric.data[0][:id]}"
+        assessment = @association.assess({
+                                           user: @student,
+                                           assessor: @teacher,
+                                           artifact: @assignment.find_or_create_submission(@student),
+                                           assessment: {
+                                             :assessment_type => "grading",
+                                             criterion_id => {
+                                               points: "12"
+                                             }
+                                           }
+                                         })
+        expect(assessment.score).to be 12.0
+        expect(assessment.artifact.score).to be 12.0
       end
 
       it "propagates hide_points value" do
@@ -545,107 +464,6 @@ describe RubricAssessment do
                                            }
                                          })
         expect(assessment.hide_points).to be true
-        expect(LearningOutcomeResult.last.hide_points).to be true
-      end
-
-      it "truncates the learning outcome result title to 250 characters" do
-        @association.update!(title: "a" * 255)
-        criterion_id = :"criterion_#{@rubric.data[0][:id]}"
-        @association.assess({
-                              user: @student,
-                              assessor: @teacher,
-                              artifact: @assignment.find_or_create_submission(@student),
-                              assessment: {
-                                :assessment_type => "grading",
-                                criterion_id => {
-                                  points: "5"
-                                }
-                              }
-                            })
-        expect(LearningOutcomeResult.last.title.length).to eq 250
-      end
-
-      it "propagates hide_outcome_results value" do
-        @association.update!(hide_outcome_results: true)
-        criterion_id = :"criterion_#{@rubric.data[0][:id]}"
-        @association.assess({
-                              user: @student,
-                              assessor: @teacher,
-                              artifact: @assignment.find_or_create_submission(@student),
-                              assessment: {
-                                :assessment_type => "grading",
-                                criterion_id => {
-                                  points: "3"
-                                }
-                              }
-                            })
-        expect(LearningOutcomeResult.last.hidden).to be true
-      end
-
-      it "restores a deleted result" do
-        criterion_id = :"criterion_#{@rubric.data[0][:id]}"
-        @association.assess({
-                              user: @student,
-                              assessor: @teacher,
-                              artifact: @assignment.find_or_create_submission(@student),
-                              assessment: {
-                                :assessment_type => "grading",
-                                criterion_id => {
-                                  points: "3"
-                                }
-                              }
-                            })
-        result = LearningOutcomeResult.last
-        result.destroy
-
-        @association.assess({
-                              user: @student,
-                              assessor: @teacher,
-                              artifact: @assignment.find_or_create_submission(@student),
-                              assessment: {
-                                :assessment_type => "grading",
-                                criterion_id => {
-                                  points: "3"
-                                }
-                              }
-                            })
-        expect(result.reload).to be_active
-      end
-
-      it "does not update outcomes on a peer assessment" do
-        criterion_id = :"criterion_#{@rubric.data[0][:id]}"
-        expect do
-          @association.assess({
-                                user: @student,
-                                assessor: @student,
-                                artifact: @assignment.find_or_create_submission(@student),
-                                assessment: {
-                                  :assessment_type => "peer_review",
-                                  criterion_id => {
-                                    points: "3"
-                                  }
-                                }
-                              })
-        end.not_to change { LearningOutcomeResult.count }
-      end
-
-      it "does not update outcomes on a provisional grade" do
-        criterion_id = :"criterion_#{@rubric.data[0][:id]}"
-        expect do
-          submission = @assignment.find_or_create_submission(@student)
-          provisional_grade = submission.find_or_create_provisional_grade!(@teacher, grade: 3)
-          @association.assess({
-                                user: @student,
-                                assessor: @student,
-                                artifact: provisional_grade,
-                                assessment: {
-                                  :assessment_type => "grading",
-                                  criterion_id => {
-                                    points: "3"
-                                  }
-                                }
-                              })
-        end.not_to change { LearningOutcomeResult.count }
       end
     end
 
@@ -801,8 +619,8 @@ describe RubricAssessment do
         expect(@assessment.grants_right?(@teacher, :read_assessor)).to be_truthy
       end
 
-      it "allows reviewed to see reviewer's name if reviewer is teacher" do
-        expect(@teacher_assessment.grants_right?(@reviewed, :read_assessor)).to be_truthy
+      it "hides the grading assessment's author from the reviewed student" do
+        expect(@teacher_assessment.grants_right?(@reviewed, :read_assessor)).to be_falsey
       end
     end
 
@@ -1102,8 +920,10 @@ describe RubricAssessment do
     end
 
     context "when assessment type is grading" do
-      it "returns true" do
-        expect(@assessment.can_read_assessor_name?(@student, nil)).to be true
+      it "hides attribution from students but preserves it for other teachers" do
+        colleague = teacher_in_course(course: @assignment.context, active_all: true).user
+        expect(@assessment.can_read_assessor_name?(@student, nil)).to be false
+        expect(@assessment.can_read_assessor_name?(colleague, nil)).to be true
       end
     end
 

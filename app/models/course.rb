@@ -190,7 +190,6 @@ class Course < ApplicationRecord
   has_many :student_view_students, through: :student_view_enrollments, source: :user
   has_many :custom_gradebook_columns, -> { order("custom_gradebook_columns.position, custom_gradebook_columns.title") }, dependent: :destroy
 
-  include LearningOutcomeContext
   include RubricContext
 
   has_many :course_account_associations
@@ -316,8 +315,6 @@ class Course < ApplicationRecord
            dependent: :destroy
 
   has_many :conditional_release_rules, inverse_of: :course, class_name: "ConditionalRelease::Rule", dependent: :destroy
-  has_one :outcome_proficiency, -> { preload(:outcome_proficiency_ratings) }, as: :context, inverse_of: :context, dependent: :destroy
-  has_one :outcome_calculation_method, as: :context, inverse_of: :context, dependent: :destroy
 
   has_one :microsoft_sync_group, class_name: "MicrosoftSync::Group", dependent: :destroy, inverse_of: :course
   has_many :microsoft_sync_partial_sync_changes, class_name: "MicrosoftSync::PartialSyncChange", dependent: :destroy, inverse_of: :course
@@ -2098,7 +2095,7 @@ class Course < ApplicationRecord
 
   set_policy do
     given { |user| unenrolled_user_can_read?(user, course_visibility) }
-    can :read and can :read_outcomes and can :read_syllabus
+    can :read and can :read_syllabus
 
     CUSTOMIZABLE_PERMISSIONS.each_key do |type|
       given do |user|
@@ -2116,16 +2113,16 @@ class Course < ApplicationRecord
     end
 
     given { |_user, session| session && session[:enrollment_uuid] && (hash = Enrollment.course_user_state(self, session[:enrollment_uuid]) || {}) && (hash[:enrollment_state] == "invited" || (hash[:enrollment_state] == "active" && hash[:user_state].to_s == "pre_registered")) && (available? || completed? || (claimed? && hash[:is_admin])) }
-    can :read, :read_outcomes, :read_as_member
+    can :read, :read_as_member
 
     given { |user| (available? || completed?) && user && fetch_on_enrollments("has_not_inactive_enrollment", user) { enrollments.for_user(user).not_inactive_by_date.exists? } }
-    can :read, :read_outcomes, :read_as_member
+    can :read, :read_as_member
 
     # Active students
     given do |user|
       available? && user && fetch_on_enrollments("has_active_student_enrollment", user) { enrollments.for_user(user).active_by_date.of_student_type.exists? }
     end
-    can :read, :participate_as_student, :read_grades, :read_outcomes, :read_as_member, :reset_what_if_grades
+    can :read, :participate_as_student, :read_grades, :read_as_member, :reset_what_if_grades
 
     given do |user|
       (available? || completed?) && user &&
@@ -2146,7 +2143,6 @@ class Course < ApplicationRecord
       read_as_member
       manage
       update
-      read_outcomes
       view_unpublished_items
       view_feature_flags
       read_rubrics
@@ -2179,21 +2175,21 @@ class Course < ApplicationRecord
 
     # Student view student
     given { |user| user&.fake_student? && current_enrollments.for_user(user).exists? }
-    can %i[read participate_as_student read_grades read_outcomes read_as_member]
+    can %i[read participate_as_student read_grades read_as_member]
 
     # Prior users
     given do |user|
       (available? || completed?) && user &&
         fetch_on_enrollments("has_completed_enrollment", user) { enrollments.for_user(user).completed_by_date.exists? }
     end
-    can :read, :read_outcomes, :read_as_member
+    can :read, :read_as_member
 
     # Admin (Teacher/TA/Designer) of a concluded course
     given do |user|
       !deleted? && user &&
         fetch_on_enrollments("has_completed_admin_enrollment", user) { enrollments.for_user(user).of_admin_type.completed_by_date.exists? }
     end
-    can %i[read read_as_admin use_student_view read_outcomes view_unpublished_items read_rubrics read_as_member]
+    can %i[read read_as_admin use_student_view view_unpublished_items read_rubrics read_as_member]
 
     # overrideable permissions for concluded users
     RoleOverride.concluded_permission_types.each do |permission, details|
@@ -2223,7 +2219,7 @@ class Course < ApplicationRecord
                      .where("enrollments.type = ? OR (enrollments.type = ? AND enrollments.associated_user_id IS NOT NULL)", "StudentEnrollment", "ObserverEnrollment").exists?
         end
     end
-    can :read, :read_grades, :read_outcomes, :read_as_member
+    can :read, :read_grades, :read_as_member
 
     # Admin
     given { |user| account_membership_allows(user) }
@@ -2254,7 +2250,7 @@ class Course < ApplicationRecord
     can :delete
 
     given { |user| account_membership_allows(user, :read_course_content) }
-    can %i[read read_outcomes read_as_member]
+    can %i[read read_as_member]
 
     # Admins with read_roster can see prior enrollments (can't just check read_roster directly,
     # because students can't see prior enrollments)
@@ -3521,7 +3517,6 @@ class Course < ApplicationRecord
   TAB_CONFERENCES = 12
   TAB_SETTINGS = 13
   TAB_ANNOUNCEMENTS = 14
-  TAB_OUTCOMES = 15
   TAB_COLLABORATIONS = 16
   TAB_COLLABORATIONS_NEW = 17
   TAB_RUBRICS = 18
@@ -3536,7 +3531,7 @@ class Course < ApplicationRecord
 
   CANVAS_K6_TAB_IDS = [TAB_HOME, TAB_ANNOUNCEMENTS, TAB_GRADES, TAB_MODULES].freeze
   COURSE_SUBJECT_TAB_IDS = [TAB_HOME, TAB_SCHEDULE, TAB_MODULES, TAB_GRADES, TAB_GROUPS].freeze
-  HORIZON_HIDDEN_TABS = [TAB_HOME, TAB_RUBRICS, TAB_OUTCOMES, TAB_COLLABORATIONS, TAB_COLLABORATIONS_NEW, TAB_DISCUSSIONS].freeze
+  HORIZON_HIDDEN_TABS = [TAB_HOME, TAB_RUBRICS, TAB_COLLABORATIONS, TAB_COLLABORATIONS_NEW, TAB_DISCUSSIONS].freeze
 
   def self.default_tabs
     [{
@@ -3596,12 +3591,6 @@ class Course < ApplicationRecord
        label: t("#tabs.syllabus", "Syllabus"),
        css_class: "syllabus",
        href: :syllabus_course_assignments_path
-     },
-     {
-       id: TAB_OUTCOMES,
-       label: t("#tabs.outcomes", "Outcomes"),
-       css_class: "outcomes",
-       href: :course_outcomes_path
      },
      {
        id: TAB_RUBRICS,
@@ -3918,7 +3907,6 @@ class Course < ApplicationRecord
         { id: TAB_QUIZZES, relation: :quizzes },
         { id: TAB_ASSIGNMENTS, relation: :assignments },
         { id: TAB_ANNOUNCEMENTS, relation: :announcements },
-        { id: TAB_OUTCOMES, relation: :outcomes },
         { id: TAB_PAGES, relation: :pages, additional_check: -> { allow_student_wiki_edits } },
         { id: TAB_CONFERENCES, relation: :conferences, additional_check: -> { check_for_permission.call(:create_conferences) } },
         { id: TAB_DISCUSSIONS, relation: :discussions, additional_check: -> { allow_student_discussion_topics } }
@@ -3950,7 +3938,7 @@ class Course < ApplicationRecord
 
       # remove tabs that the user doesn't have access to
       unless opts[:for_reordering]
-        delete_unless.call([TAB_HOME, TAB_ANNOUNCEMENTS, TAB_PAGES, TAB_OUTCOMES, TAB_CONFERENCES, TAB_COLLABORATIONS, TAB_MODULES], :read, *RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS)
+        delete_unless.call([TAB_HOME, TAB_ANNOUNCEMENTS, TAB_PAGES, TAB_CONFERENCES, TAB_COLLABORATIONS, TAB_MODULES], :read, *RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS)
 
         member_only_tabs = tabs.select { |t| t[:visibility] == "members" }
         tabs -= member_only_tabs if member_only_tabs.present? && !check_for_permission.call(:participate_as_student, :read_as_admin)
@@ -3997,10 +3985,6 @@ class Course < ApplicationRecord
            !check_for_permission.call(*RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS, *RoleOverride::GRANULAR_MANAGE_ASSIGNMENT_PERMISSIONS)
           tabs.reject! { |tab| tab[:id] == item_banks_tab[:id] }
         end
-        # remove outcomes tab for logged-out users or non-students
-        outcome_tab = tabs.detect { |t| t[:id] == TAB_OUTCOMES }
-        tabs.delete(outcome_tab) if outcome_tab && (!user || !check_for_permission.call(*RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS, :participate_as_student, :read_as_admin))
-
         # remove hidden tabs from students
         additional_checks = {
           TAB_ASSIGNMENTS => [*RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS, *RoleOverride::GRANULAR_MANAGE_ASSIGNMENT_PERMISSIONS],
@@ -4122,7 +4106,6 @@ class Course < ApplicationRecord
   add_setting :default_discussion_settings, arbitrary: true
   add_setting :show_total_grade_as_points, boolean: true, default: false
   add_setting :filter_speed_grader_by_student_group, boolean: true, default: false
-  add_setting :default_student_gradebook_view, boolean: true, default: false
   add_setting :lock_all_announcements, boolean: true, default: false, inherited: true
   add_setting :large_roster, boolean: true, default: ->(c) { c.root_account.large_course_rosters? }
   add_setting :course_format
@@ -4856,14 +4839,6 @@ class Course < ApplicationRecord
       hide_sections_on_course_users_page? &&
       !current_user.enrollments.active.where(course: self).empty? &&
       current_user.enrollments.active.where(course: self).all?(&:student?)
-  end
-
-  def resolved_outcome_proficiency
-    outcome_proficiency&.active? ? outcome_proficiency : account&.resolved_outcome_proficiency
-  end
-
-  def resolved_outcome_calculation_method
-    outcome_calculation_method&.active? ? outcome_calculation_method : account&.resolved_outcome_calculation_method
   end
 
   def can_become_template?

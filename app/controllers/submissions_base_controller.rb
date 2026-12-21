@@ -53,10 +53,8 @@ class SubmissionsBaseController < ApplicationController
         rubric = rubric_association&.rubric
         js_env({
                  nonScoringRubrics: @domain_root_account.feature_enabled?(:non_scoring_rubrics),
-                 outcome_extra_credit_enabled: @context.feature_enabled?(:outcome_extra_credit),
                  rubric: rubric ? rubric_json(rubric, @current_user, session, style: "full") : nil,
                  rubricAssociation: rubric_association_json ? rubric_association_json["rubric_association"] : nil,
-                 outcome_proficiency:,
                  media_comment_asset_string: @current_user.asset_string,
                  EMOJIS_ENABLED: @context.feature_enabled?(:submission_comment_emojis),
                  EMOJI_DENY_LIST: @context.root_account.settings[:emoji_deny_list]
@@ -84,20 +82,10 @@ class SubmissionsBaseController < ApplicationController
           submission_json_exclusions << :body
         end
 
-        @submission.limit_comments(@current_user, session)
-
-        render json: @submission.as_json(
-          Submission.json_serialization_full_parameters(
-            except: %i[quiz_submission submission_history]
-          ).merge({
-                    except: submission_json_exclusions,
-                    permissions: {
-                      user: @current_user,
-                      session:,
-                      include_permissions: false
-                    }
-                  })
+        options = Submission.json_serialization_full_parameters(
+          except: %i[quiz_submission submission_history submission_comments]
         )
+        render json: submission_with_comments_json(**options, except: submission_json_exclusions)
       end
     end
   end
@@ -263,12 +251,6 @@ class SubmissionsBaseController < ApplicationController
     @submission.update_column(:student_entered_score, new_score)
   end
 
-  def outcome_proficiency
-    if @context.root_account.feature_enabled?(:non_scoring_rubrics)
-      @context.account.resolved_outcome_proficiency&.as_json
-    end
-  end
-
   def legacy_plagiarism_report(submission, asset_string, type)
     plag_data = (type == "vericite") ? submission.vericite_data : submission.turnitin_data
 
@@ -294,6 +276,16 @@ class SubmissionsBaseController < ApplicationController
   end
 
   protected
+
+  # Nested Active Record serialization does not propagate viewer permissions.
+  def submission_with_comments_json(**options)
+    permissions = { user: @current_user, session:, include_permissions: false }
+    json = @submission.as_json(**options, permissions:)
+    json[:submission][:submission_comments] = @submission.visible_submission_comments_for(@current_user).map do |comment|
+      { submission_comment: legacy_submission_comment_json(comment, @current_user) }
+    end
+    json
+  end
 
   def plagiarism_report(type)
     return head(:bad_request) if @submission.blank?

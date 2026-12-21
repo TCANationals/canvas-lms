@@ -425,7 +425,7 @@ describe Types::FileType do
         allow(Canvadocs).to receive(:enabled?).and_return true
       end
 
-      it "teacher can anonymize annotations" do
+      it "retains attribution for teachers" do
         resp = @resolver.resolve(
           'submissionPreviewUrl(submissionId: "' + @submission.id.to_s + '")',
           current_user: @teacher
@@ -433,10 +433,10 @@ describe Types::FileType do
 
         expect(resp).not_to be_nil
         blob_json = get_blob_json_from_url(resp)
-        expect(blob_json).to include("anonymous_instructor_annotations" => true)
+        expect(blob_json).to include("anonymous_instructor_annotations" => false)
       end
 
-      it "teacher without :manage_grades permission can't anonymize annotations" do
+      it "retains attribution for staff with view_all_grades" do
         ta = ta_in_course(course: @course).user
         @course.account.role_overrides.create!(permission: "manage_grades", role: ta_role, enabled: false)
         resp = @resolver.resolve(
@@ -449,12 +449,13 @@ describe Types::FileType do
         expect(blob_json).to include("anonymous_instructor_annotations" => false)
       end
 
-      it "student can't anonymize annotations" do
+      it "masks instructor annotations for students regardless of assignment settings" do
+        @assignment.update!(anonymous_instructor_annotations: false)
         resp = @resolver.resolve('submissionPreviewUrl(submissionId: "' + @submission.id.to_s + '")')
 
         expect(resp).not_to be_nil
         blob_json = get_blob_json_from_url(resp)
-        expect(blob_json).to include("anonymous_instructor_annotations" => false)
+        expect(blob_json).to include("anonymous_instructor_annotations" => true)
       end
     end
   end

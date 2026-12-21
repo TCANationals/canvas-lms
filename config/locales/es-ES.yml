@@ -1122,10 +1122,6 @@ es-ES:
         bryan_engagement: 
           enrollment_term_ids: 
             field: "Identificación del período de inscripción"
-    eportfolio_moderation: 
-      eportfolio_moderation_crumb: "Moderación del ePortfolio"
-      page_title: "Moderación del ePortfolio"
-      title: "Moderación del ePortfolio"
     excelsior_activity_report_csv_parameters: 
       account_reports: 
         excelsior: 
@@ -1496,7 +1492,6 @@ es-ES:
         enable_alerts: "Alertas (beta)"
         enable_content_a11y_checker: "Verificador de accesibilidad de contenido"
         enable_course_catalog: "Muestra una lista de asignaturas en la que se puede buscar para esta cuenta raíz con el marcador “Incluir esta asignatura en el índice de asignaturas públicos” habilitado."
-        enable_eportfolios: ePortfolios
         enable_fullstory: "Permitir hacer un seguimiento con FullStory"
         enable_google_analytics: "Permitir hacer un seguimiento con Google Analytics"
         enable_inbox_auto_response: "Habilitar respuesta automática en la bandeja de entrada"
@@ -2233,7 +2228,6 @@ es-ES:
   add_recipient_ff135ed7: "Añadir destinatario"
   add_recipient_s_by_42f57d3a: "Añadir destinatario(s) por"
   add_remove_in_courses_d65aaee3: "añadir/eliminar en asignaturas"
-  add_remove_or_rearrange_sections_for_this_portfoli_4628320a: "Añadir, eliminar o reorganizar las secciones para este portafolio"
   add_requirement_357585bc: "Añadir requisito"
   add_role_3dc4d273: "Añadir rol"
   add_row_action_a84eadc1: "Añadir una acción a la fila"
@@ -2394,8 +2388,6 @@ es-ES:
   administration_nickname_f45ea9a3: "Apodo de administración:"
   administrative_links_816228e2: "Enlaces administrativos"
   administrator_f325c186: Administrador
-  administrators_and_author_only_flagged_as_possible_42345cba: "Solo administradores y autor (marcado como posible correo no deseado)"
-  administrators_and_author_only_marked_as_spam_184becce: "Solo administradores y autor (marcado como correo no deseado)"
   admins_3e1dce15: Administradores
   admins_add_remove_26811ce5: "Administradores: añadir/eliminar"
   advanced_36b35b8: Avanzada
@@ -3189,7 +3181,6 @@ es-ES:
   allows_user_to_view_the_course_statistics_button_i_f44b2c7a: "Permite al usuario ver el botón Estadísticas de la asignatura en las Configuraciones de la asignatura."
   allows_user_to_view_the_delete_this_course_button_92a4c832: "Permite al usuario ver el botón Eliminar esta asignatura."
   allows_user_to_view_the_discussions_link_in_course_80ab2fca: "Permite al usuario ver el enlace de Foros en la navegación de la asignatura."
-  allows_user_to_view_the_eportfolio_moderation_page_5a6be051: "Permite al usuario ver la página de Moderación del ePortfolio y administrar el contenido no deseado del ePortfolio."
   allows_user_to_view_the_faculty_journal_link_in_gl_e3fd6889: "Permite al usuario ver el vínculo Diario del profesor en la Navegación global."
   allows_user_to_view_the_group_home_pages_of_all_st_b463b0f9: "Permite al usuario ver las páginas de inicio de todos los grupos de estudiantes."
   allows_user_to_view_the_new_announcement_button_in_4f1a0a2b: "Permite al usuario ver el botón Nuevo anuncio en la página de Inicio."
@@ -6875,7 +6866,6 @@ es-ES:
   collapse_threads_ef7ca000: "Colapsar hilos"
   collapse_tutorial_tray_66ee7dc1: "Colapsar bandeja de tutoriales"
   collapsed_510aa02a: Colapsado
-  collecting_eportfolio_resources_this_may_take_a_wh_7a3466bf: "Recopilación de recursos de ePortfolio. Puede tardar un poco si tienes muchos archivos en tu ePortfolio."
   collection_of_responsive_improvements_throughout_c_dedfe6dc: "Recopilación de las mejoras de respuesta en todo Canvas"
   colombia_57_c6c75620: "Colombia (+57)"
   color_a363e1b0: Color
@@ -7313,7 +7303,6 @@ es-ES:
   configure_tool_app_3b1bb50b: "¿Configurar la aplicación %{tool}?"
   configure_toolname_app_651371be: "Configurar la aplicación %{toolName}"
   confirm_6556b3a6: Confirmar
-  confirm_as_spam_2f8b7105: "Confirmar como correo no deseado"
   confirm_changes_fe60b7ff: "Confirmar cambios"
   confirm_communication_channel_81c48d08: "Confirmar canal de comunicación"
   confirm_contact_method_29d6fe4b: "Confirmar el método de contacto"
@@ -9533,7 +9522,6 @@ es-ES:
   create_allocation_rules_for_peer_reviews_821e718c: "Crear reglas de asignación para revisiones entre compañeros"
   create_an_account_b6439234: "crear una cuenta."
   create_an_ba36d171: Crear
-  create_an_eportfolio_1841e34a: "Crear un ePortfolio"
   create_and_edit_line_items_cacad0fa: "Crear y modificar los ítems de la línea"
   create_and_edit_scores_4177662c: "Crear y modificar las puntuaciones"
   create_announcement_668ed3bd: "Crear anuncio"
@@ -9646,7 +9634,6 @@ es-ES:
   creating_a_group_is_not_yet_handled_by_the_new_ass_3360471d: "El nuevo flujo de actividades aún no gestiona la creación de grupos. ¿Quieres dirigirte a la página anterior de actividades?"
   creating_a_submission_export_will_allow_you_to_dow_b4b1a658: "La creación de una exportación de entrega te permitirá descargar un archivo zip de todas tus entregas de actividad en todas tus asignaturas actuales y pasadas. Podría ser un archivo de gran tamaño, por lo que puede tardar un tiempo. Puedes navegar fuera de la página y volver más tarde."
   creating_conference_95b59116: "Creando conferencia"
-  creating_eportfolio_1df183f3: "Crear ePortfolio"
   creating_folder_fcac662b: "Creando carpeta"
   creating_key_8a026e61: "Creando clave"
   creating_new_course_62cd27bb: "Creando nueva asignatura..."
@@ -9700,7 +9687,6 @@ es-ES:
     copy_course: "Copiar la asignatura"
     developer_keys: "Claves del desarrollador"
     discussions: "Foros de discusión"
-    eportfolio_welcome: "Bienvenido a tu ePortfolio"
     error_reports: "Informes del error"
     files: Archivos
     grades: Notas
@@ -10372,7 +10358,6 @@ es-ES:
       Por lo general, los archivos de entrega únicamente se eliminan cuando un estudiante publica material privado o inapropiado.
       
       Esta acción no se puede deshacer. ¿Estás seguro de que quieres eliminar %{file}?
-  deleting_a_user_will_destroy_all_of_their_eportfol_7f9ff34a: "Eliminar un usuario destruirá todos su ePortfolios. Alternativamente, los ePortfolios se pueden marcar individualmente como “correo no deseado“ o “seguros” para modificar su visibilidad."
   deleting_allocations_4a3b4f82: "Eliminando asignaciones"
   deleting_app_9b50f706: "Eliminando aplicación"
   deleting_assignment_22d5851d: "eliminando actividad"
@@ -12104,268 +12089,6 @@ es-ES:
   environment_68aed6d3: Entorno
   environment_confirmation_2f5e2438: "Confirmación del entorno"
   environment_confirmation_for_featureoption_839839c6: "Confirmación del entorno para %{featureOption}"
-  eportfolio: 
-    buttons: 
-      done_editing: "Edición completa"
-      manage_sections: "Gestionar las secciones"
-    confirm_delete_message: "¿Estás seguro de que quieres eliminar este mensaje?"
-    confirm_delete_page: "¿Eliminar esta página y todo su contenido?"
-    confirm_delete_section: "¿Eliminar esta sección y todas sus páginas?"
-    default_description: "Esta es mi entrega de %{assignment} para %{course}."
-    eportfolio_settings: "Configuraciones del ePortfolio"
-    errors: 
-      compiling: "Ha habido un error en la compilación de tu ePortfolio.  Vuelve a intentarlo en un momento."
-      missing_file: "Selecciona un archivo"
-      name_required: "El nombre es obligatorio"
-      name_too_long: "El nombre es demasiado largo"
-      section_name_invalid: "El nombre de la sección no es correcto"
-      section_name_too_long: "El nombre de la sección es demasiado largo"
-      upload_failed: "Ha habido un error al cargar."
-    first_category: "Página de inicio"
-    first_entry: 
-      content: "No se ha introducido nada todavía"
-      title: Bienvenido
-    titles: 
-      add_submission: "Añade la página para la entrega"
-      download_eportfolio: "Descargar ePortfolio"
-      section_list: "Arrastra para ordenar, haz clic para editar"
-  eportfolio_3c009f9c: Eportfolio
-  eportfolio_categories: 
-    default_name: "Página nueva"
-    errors: 
-      missing_page: "No se ha podido encontrar esa página"
-  eportfolio_category: 
-    default_section: "Nombre de sección"
-  eportfolio_deprecation_notice_be0d441e: "Aviso de obsolescencia de ePortfolio"
-  eportfolio_entries: 
-    errors: 
-      not_found: "No se ha encontrado"
-    notices: 
-      missing_page: "No se ha podido encontrar esa página"
-  eportfolio_entry: 
-    atom_author: "Entrada en el ePortfolio"
-    click_through: "Haz clic para ver el contenido de la página"
-    default_content: "Aún no se ha añadido contenido"
-    default_name: "Nombre de la página"
-  eportfolio_id_c69233c1: eportfolio_id
-  eportfolio_moderation_73848a00: "Moderación del ePortfolio"
-  eportfolio_moderation_feb0ffd3: "Moderación del ePortfolio"
-  eportfolio_moderation_legacy_8aba311: "Moderación del ePortfolio (antiguo)"
-  eportfolio_name_fd4b9e13: eportfolio_name
-  eportfolio_report_140b417f: "Informe del ePortfolio"
-  eportfolio_settings_75ba1f9a: "Configuraciones del ePortfolio"
-  eportfolios: 
-    _page_section: 
-      section_types: 
-        attachment: "Cargar imagen/archivo"
-        html: "Contenido HTML/integrado"
-        rich_text: "Editor de contenido enriquecido"
-        submission: "Entrega de la asignatura"
-    crumb: ePortfolios
-    edit_link_text: "%{edit_icon} Editar esta página"
-    eportfolio: 
-      entry_count: 
-        one: "*1* página"
-        other: "*%{count}* páginas"
-      updated_at: "última actualización en %{updated_at}"
-    help_link_text: "¿%{help_icon} Cómo lo hago...?"
-    manage_pages_link_text: "Organizar/Gestionar páginas"
-    manage_sections_link_text: "Organizar secciones"
-    notices: 
-      created: "Se ha creado el ePortfolio"
-      deleted: "Se ha eliminado el ePortfolio"
-      updated: "Se ha actualizado el ePortfolio"
-      zipping: "Compresión del archivo en proceso..."
-    page_list: 
-      buttons: 
-        done_editing: "Edición completa"
-      headers: 
-        page_list: "Páginas para esta sección"
-      links: 
-        add_page: "Añadir otra página"
-      titles: 
-        manage_pages: "Añadir, eliminar u ordenar páginas para esta sección"
-    page_section: 
-      links: 
-        download_attachment: "Haz clic aquí para descargar *%{attachment}*"
-      rich_text: 
-        default_content: "No se ha introducido nada todavía"
-      section_types: 
-        attachment: "Cargar imagen/archivo"
-        html: "Contenido HTML/integrado"
-        rich_text: "Editor de contenido enriquecido"
-        submission: "Entrega de la asignatura"
-      titles: 
-        delete_section: "Eliminar esta sección"
-        move_section: "Arrastrar para reordenar las secciones"
-    page_section_static: 
-      headers: 
-        submission: "Entrega de estudiante para %{assignment}, creado %{created_date}"
-      links: 
-        download_attachment: "Haz clic aquí para descargar *%{attachment}*"
-        submission_url: "Ver la URL entregada para esta actividad"
-      not_rendered: "Había una entrega aquí, pero no hemos podido encontrarla o el tipo de entrega no era compatible para la exportación."
-      rich_text: 
-        default_content: "No se ha introducido nada todavía"
-    show: 
-      add_submission: "Para crear una página nueva para esta entrega, selecciona una sección e introduce un nombre para la página nueva."
-      attachment_count: 
-        one: "1 ítem adjunto"
-        other: "%{count} archivos adjuntos"
-      buttons: 
-        add_comment: "Añadir comentario"
-        add_page: "Añadir página"
-        delete: "Eliminar el ePortfolio"
-        keep_editing: "Seguir editando"
-        preview: "Vista previa"
-        save_page: "Guardar la página"
-        select_submission: "Seleccionar la entrega"
-        update_eportfolio: "Actualizar el ePortfolio"
-        upload_file: "Seleccionar/Cargar archivo"
-      current_pages: "Páginas actuales"
-      delete_confirm: 
-        one: "En este momento tienes 1 página en este ePortfolio. ¿Estás seguro de que quieres eliminar todo tu ePortfolio?"
-        other: "Actualmente tiene %{count} páginas en este ePortfolio. ¿Estás seguro de que quieres eliminar todo tu ePortfolio?"
-      headers: 
-        add_content: "Añadir contenido"
-        export_progress: "Recolectando recursos para el ePortfolio. Puede tardar algo de tiempo si tienes muchos archivos en tu ePortfolio."
-        private_eportfolio: "Tu ePortfolio es privado"
-        public_eportfolio: "Tu ePortfolio es público"
-        recent_submissions: "Entregas recientes"
-        welcome: "Bienvenido a tu ePortfolio"
-      headings: 
-        page_comments: "Comentarios de la página"
-      labels: 
-        add_comment: "Añadir un nuevo comentario"
-        allow_comments: "Permitir comentarios en esta página"
-        choose_submission: "Selecciona la entrega de una actividad para integrarla en esta página"
-        eportfolio_name: "Nombre del ePortfolio"
-        file_select: "Selecciona un archivo para incluir en esta página"
-        file_upload: "O carga un archivo nuevo"
-        html_content: "Copia y pega tu código HTML en el cuadro siguiente"
-        loading_submission: "Cargando la entrega"
-        make_public: "Hacerlo público"
-        page_name: "Nombre de la página"
-        section: Sección
-        show_comments: "Hacer públicos los comentarios"
-        uploading_file: Cargando
-      links: 
-        back: "Volver al panel de control del portafolio"
-        choose_submission: "Entrega de la asignatura"
-        delete: "Eliminar este ePortfolio"
-        download_eportfolio: "Descargar el contenido de este ePortfolio como un archivo ZIP"
-        download_file: "Haz clic aquí para descargar %{filename}"
-        file_uload: "Cargar imagen/archivo"
-        html_content: "Contenido HTML/integrado"
-        portfolio: "Ir al ePortfolio presente"
-        rich_content: "Editor de contenido enriquecido"
-        share: "Copiar y compartir este vínculo para proporcionar acceso a los demás a tu ePortfolio:"
-        view_original: "Ver el archivo original"
-        wizard: "Asistente de introducción"
-      login_required: "Debes estar *conectado* para hacer comentarios en esta página."
-      new_section: "Nueva sección"
-      no_comments: "No hay comentarios"
-      no_files: "No se han cargado archivos"
-      no_submissions: "No se han encontrado entregas"
-      private_comments: "En este momento solo tú puedes ver los comentarios para esta página. Puedes hacer comentarios públicos si quieres al *cambiar las configuraciones para esta página*."
-      private_eportfolio: "Eso significa que la persona no puede encontrarlo o verlo sin permiso. Lo puedes ver porque es tu portafolio, pero si quieres que sea público, deberás copiarlo y compartir el siguiente enlace para que puedan tener acceso a tu portafolio:"
-      public_eportfolio: "Eso significa que cualquiera que conozca la dirección de tu portafolio puede verlo. Puedes hacer tu portafolio privado *cambiando las configuraciones de tu portafolio*."
-      recent_submissions: "Haz clic en cualquier entrega para añadirla en tu ePortfolio."
-      titles: 
-        already_used: "Esta entrega ya está incluida en tu portafolio"
-        view_submission: "Ver la entrega"
-      welcome: "Si esta es la primera vez que nos visitas, puede que necesites la ayuda del asistente para ver cómo comenzar. De lo contrario, puedes añadir entregas recientes o simplemente acceder al portafolio."
-      write_only_comments: "Los comentarios para esta página son privados. Puedes hacer comentarios, pero solo el propietario del portafolio podrá verlos."
-    show_me: mostrarme
-    static_page: 
-      created_with_canvas: "Creado con Canvas"
-      links: 
-        skip_navigation: "Omitir navegación"
-      logo: logotipo
-    title: "Actividad de %{portfolio_name}"
-    titles: 
-      feed: "Canal Atom del ePortfolio"
-    user_index: 
-      buttons: 
-        add_eportfolio: "Crear un ePortfolio"
-      defaults: 
-        eportfolio_name: "Mi portafolio"
-      headers: 
-        add_eportfolio: "Crear un ePortfolio"
-        eportfolios: ePortfolios
-        my_eportfolios: "Mis ePortfolios"
-        what: "¿Qué es un ePortfolio?"
-      labels: 
-        eportfolio_name: "Nombre del ePortfolio"
-        make_public: "Hacerlo público"
-      links: 
-        create: "Crear un ePortfolio"
-      page_title: "Mis ePortfolios"
-      what: 
-        details: |-
-            Los ePortfolios son un lugar donde se pueden mostrar y discutir las presentaciones
-            significativas y experiencias que estén sucediendo durante tu proceso de aprendizaje.
-             Puedes usar un ePortfolio para lo siguiente: 
-            
-            * Mostrar los trabajos de los que te sientes orgulloso para que todos los vean
-            * Hablar acerca de lo que te ha costado completar tus entregas en clase
-            * Recopilar un resumen de tu experiencia educativa
-            * Compartir tu trabajo con tus amigos, futuros empleadores, etc.
-            
-            Los ePortfolios pueden ser públicos o privados, para aquellos a los que autorizas,
-            y puedes cambiar esa configuración en cualquier momento.
-            
-            ¿Estás listo para comenzar?
-        details1: |-
-            Los ePortfolios son un lugar donde se pueden mostrar y discutir las presentaciones
-            significativas y experiencias que estén sucediendo durante tu proceso de aprendizaje.
-             Puedes usar un ePortfolio para lo siguiente: 
-            
-            * Mostrar los trabajos de los que te sientes orgulloso para que todos los vean
-            * Hablar acerca de lo que te ha costado completar tus entregas en clase
-            * Recopilar un resumen de tu experiencia educativa
-            * Compartir tu trabajo con tus amigos, futuros empleados, etc.
-            
-            Los ePortfolios pueden ser públicos o privados, para aquellos a los que autorizas,
-            y puedes cambiar esa configuración en cualquier momento.
-            
-            ¿Estás listo para comenzar? Haz clic en el botón.
-    wizard_box: 
-      finish: 
-        body: "¿Estás listo para comenzar? Puedes volver a este asistente desde cualquier página en cualquier momento haciendo clic en el enlace “%{help_link_text}” que encontrarás."
-      headers: 
-        finish: Hagámoslo
-        getting_started: Introducción
-        instructions: "Cómo usar un ePortfolio"
-        introduction: Introducción
-        page_content: "Contenido de la página"
-        pages: "Páginas de las secciones"
-        sections: "Secciones del portafolio"
-        settings: "Configuraciones del ePortfolio"
-        submissions: "Añadiendo presentaciones"
-      introduction: 
-        body: "Los ePortfolios son un lugar para demonstrar tu trabajo. Están compuestos por secciones y páginas. La lista de secciones está en el lado izquierdo de la ventana (%{showme1}). Cada sección puede tener varias páginas, que están en el lado derecho de la ventana (%{showme2})."
-      links: 
-        portfolio: "Ver el portafolio"
-      page_content: 
-        body1: "El contenido que puedes ver en una página es el mismo que los visitantes pueden ver. Para editar este contenido, haz clic en el enlace “%{edit_link_text}” (%{showme}) y la página pasará al modo de edición."
-        body2: "En estos momentos estás editando Renombra la página o cambia las opciones de comentarios (%{showme1}) si quieres. Puedes guardar, realizar una vista previa o cancelar tus cambios en cualquier momento haciendo clic en el botón del lado derecho (%{showme2})."
-        body3: "El contenido está dividido en subsecciones, y cada una tiene un margen punteado. Puedes eliminar o editar el contenido de una subsección haciendo clic en los iconos %{edit_icon} o %{delete_icon} en la parte superior derecha de la subsección."
-        body4: "Para añadir subsecciones nuevas, encuentra y haz clic en el tipo de contenido que quieres añadir en la lista de opciones en la parte derecha de la página (%{showme})."
-      pages: 
-        body1: "Las secciones tienen varias páginas. Puedes ver la lista de páginas para la sección actual en el lado derecho de la ventana (%{showme1}). Para organizar o editar una página, haz clic en %{manage_pages}."
-        body2: "Puedes cambiar de nombre cualquier sección haciendo clic en \"Renombrar\", reorganizarlas haciendo clic en \"Mover a...\" o eliminarlas haciendo clic en \"Eliminar\" en el menú emergente."
-      sections: 
-        body1: "Las secciones están enumeradas en la parte izquierda de la ventana (%{showme1}). Cada sección puede contener varias páginas. Para organizar o editar una sección, haz clic en %{manage_sections}."
-        body2: "Puedes cambiar de nombre cualquier sección haciendo clic en \"Renombrar\", reorganizarlas haciendo clic en \"Mover a...\" o eliminarlas haciendo clic en \"Eliminar\" en el menú emergente."
-      settings: 
-        body: "Para cambiar las configuraciones de tu ePortfolio, haz clic en el enlace “Configuraciones del ePortfolio” (%{showme}). Puedes renombrar el portafolio y también establecer tu privacidad. Los portafolios privados solo los pueden ver aquellos a quienes se les ha dado acceso."
-      submissions: 
-        body1: "Puedes haber notado en el fondo de esta página una lista de entregas recientes de tus clases (%{showme}). Puedes añadir entregas rápidamente a páginas nuevas en tu portafolio desde esta página. Haz clic en la entrega que quieres añadir y aparecerá un cuadro de diálogo simple."
-        body2: "¡Estupendo! Ahora para terminar de añadir la entrega, debes elegir qué sección quieres añadir y darle un nombre a la página. Después de hacer clic en “Añadir página” irás a la página nueva para poder editarla y añadir detalles."
-  eportfolios_f6dc4579: ePortfolios
-  eportfolios_legacy_38b70d54: "ePortfolios (antiguo)"
-  eportfolios_will_be_sunset_fef453e7: "Los ePortfolios van a desaparecer"
   eps_81bd3fbf: EPS
   epub_exporting_f5592ff2: "Exportación de ePub"
   epub_exports_3822c3f8: "Exportación de ePub"
@@ -13080,8 +12803,6 @@ es-ES:
   failed_to_load_csp_information_try_refreshing_the__4a056997: "Ha habido un error al cargar la información de la CSP; intenta actualizar la página."
   failed_to_load_discovery_page_configuration_please_fea58cbd: "No se ha podido cargar la configuración de la página de descubrimiento. Cierra e inténtalo de nuevo."
   failed_to_load_document_processing_apps_errormsg_6014a1f6: "No se han podido cargar las aplicaciones de procesamiento de documentos: %{errorMsg}"
-  failed_to_load_eportfolio_pages_fd6eb835: "No se han podido cargar las páginas de ePortfolio"
-  failed_to_load_eportfolio_sections_45b98e4: "No se han podido cargar las secciones de ePortfolio"
   failed_to_load_events_in_important_dates_2195b227: "Ha habido un error al cargar los eventos en las fechas importantes."
   failed_to_load_external_feeds_7ac8411d: "Ha habido un error al cargar los canales externos"
   failed_to_load_folder_data_6008cdcc: "No se ha podido cargar la información de carpetas."
@@ -13207,7 +12928,6 @@ es-ES:
   failed_to_update_missing_submission_policy_setting_95fbc669: "No se ha podido actualizar la configuración de la política de entregas no presentadas."
   failed_to_update_page_23766e21: "No se ha podido actualizar la página"
   failed_to_update_permission_33c493f: "Ha habido un error al actualizar el permiso"
-  failed_to_update_portfolio_be886af7: "No se ha podido actualizar el portafolio"
   failed_to_update_publication_date_83c5b171: "Ha habido un error al actualizar la fecha de publicación"
   failed_to_update_rate_limit_setting_84699fff: "No se ha podido actualizar la configuración de límite de uso"
   failed_to_update_remediation_status_4f55598f: "No se ha podido actualizar el estado de la corrección"
@@ -13591,7 +13311,6 @@ es-ES:
       cuando el flujo de proxy decodifica los parámetros de la solicitud SAML. Sin esta corrección, los signos más
       en los datos codificados en base64 se interpretan como espacios, lo que provoca errores SAML2::CorruptMessage.
   fixes_the_missing_policy_applicator_to_insert_reco_dedabe12: "Arregla el aplicador de políticas faltante para introducir los informes en el historial del libro de notas para cada entrega que se marque como no presentada."
-  flagged_as_possible_spam_ebbc4683: "Marcado como posible correo no deseado"
   flags_ce30e8e3: Banderas
   flags_tab_updates_c4c209f1: "Actualizaciones de pestaña de indicadores"
   flash_6afbf65a: Flash
@@ -17135,7 +16854,6 @@ es-ES:
   list_of_observers_for_student_name_807daf97: "Lista de observadores para %{student_name}"
   list_of_pages_9ff8fb4c: "Lista de páginas"
   list_of_pseudonyms_to_get_report_for_af38e1c6: "Lista de seudónimos para obtener el informe para"
-  list_of_sections_for_eportfolio_32b7de2e: "Lista de secciones para %{eportfolio}"
   list_of_students_and_observers_f7f1a58a: "Lista de estudiantes y observadores"
   list_of_the_currently_attainable_trophies_959b2518: "Lista de los trofeos que se pueden obtener actualmente"
   list_structure_c06aa051: "Estructura de listas"
@@ -17244,8 +16962,6 @@ es-ES:
   loading_document_processing_apps_9baa554e: "Cargando aplicaciones de procesamiento de documentos..."
   loading_enrollment_form_2af5d9d3: "Cargando formulario de inscripción"
   loading_enrollments_4fe0d951: "Cargando inscripciones"
-  loading_eportfolio_pages_2d306be2: "Cargando páginas de ePortfolio"
-  loading_eportfolio_sections_a273b6c0: "Cargando secciones de ePortfolio"
   loading_external_tool_d839042c: "Cargando herramienta externa"
   loading_f99d93d4: "...cargando"
   loading_feature_options_82e07ee4: "Cargando opciones de funcionalidad"
@@ -17804,8 +17520,6 @@ es-ES:
   mark_as_public_3657dec: "Marcar como público"
   mark_as_read_47ec83dd: "Marcar como leído"
   mark_as_read_e7de2ce3: "Marcar como leído"
-  mark_as_safe_c01fea35: "Marcar como seguro"
-  mark_as_spam_9c613d87: "Marcar como correo no deseado"
   mark_as_unread_4a413c41: "Marcar como no leído"
   mark_as_unread_4ded3977: "Marcar como no leído"
   mark_done_9d81bcd9: "Marcar como hecho"
@@ -17816,10 +17530,6 @@ es-ES:
   mark_title_as_incomplete_71140b5e: "Marcar %{title} como incompleto"
   mark_title_as_read_5e567e94: "Marcar %{title} como leído"
   mark_title_as_unread_6cad1599: "Marcar %{title} como no leído"
-  marked_as_safe_an_administrator_has_reviewed_this__4f57f42e: "'Marcado como seguro”: Un administrador ha revisado este ePortfolio y lo ha marcado como seguro. Es visible para tu audiencia de destino original."
-  marked_as_safe_f7f953df: "Marcado como seguro"
-  marked_as_spam_ab87846d: "Marcado como correo no deseado"
-  marked_as_spam_an_administrator_has_reviewed_this__9af72a8b: "'Marcado como “correo no deseado”: Un administrador ha revisado este ePortfolio y lo ha marcado como correo no deseado. Solo lo podrá ver el autor original y los administradores."
   marked_done_9fd646f: "Marcado como hecho"
   marked_incomplete_1bfc7235: "Marcar como no completado"
   master_lock_590266b6: "Bloqueo maestro"
@@ -20370,8 +20080,6 @@ es-ES:
   needs_grading_9143d47c: "Necesita evaluación"
   needs_review_39ceb97a: "Necesita revisión"
   needs_review_3e62bc4c: "Necesita revisión"
-  needs_review_flagged_as_possible_spam_233657fb: "Necesita revisión: marcado como posible correo no deseado"
-  needs_review_flagged_as_possible_spam_instructure__5fb1dd92: "'Necesita revisión: marcado como posible “correo no deseado”: Los sistemas de Instructure han identificado que este ePortfolio es un posible correo no deseado y necesita revisión del administrador. Solo lo podrá ver el autor original y los administradores."
   negative_points_fda45730: "Puntos negativos"
   nepali_911f1072: Nepalí
   netherlands_31_63e4f1b9: "Países Bajos (+31)"
@@ -21586,8 +21294,6 @@ es-ES:
   only_csv_files_are_supported_e1ad5270: "Solo se admiten archivos CSV."
   only_graders_can_like_fe2a2f09: "Solo los evaluadores pueden darle a Me gusta"
   only_impact_if_enrollments_selected_676f3bf8: "(Solo afecta si se seleccionan las inscripciones)"
-  only_include_eportfolios_from_users_with_no_enroll_b1e26f4c: "Solo incluir ePortfolios de usuarios sin inscripciones"
-  only_include_eportfolios_that_have_been_removed_da40532c: "Solo incluir ePortfolios que hayan sido eliminados"
   only_most_recent_grading_period_shown_f1ad6458: "*Solo se muestra el período de evaluación más reciente."
   only_needed_if_enrollments_selected_ee620ce3: "Solo es necesario si se seleccionan las inscripciones"
   only_observerenrollments_may_have_an_associated_us_b2f78f8e: "solo ObserverEnrollments puede tener un associated_user_id"
@@ -21607,7 +21313,6 @@ es-ES:
   only_tid_oid_sub_or_oid_are_supported_with_the_mic_d678f375: "Solo está permitido \"tid+oid\", \"sub\" o \"oid\" con el inquilino \"microsoft\""
   only_ungraded_artifacts_that_are_past_due_eab9a83a: "Solo objetos sin evaluar que han vencido"
   only_us_mobile_numbers_are_supported_7ce4295d: "Solo se admiten números de móviles de EE. UU."
-  only_users_with_no_enrollments_c636e6f9: "Solo usuarios sin inscripciones"
   oops_something_went_wrong_importing_name_d382cac1: "¡Vaya! Algo ha salido mal durante la importación de \"%{name}\""
   oops_something_went_wrong_with_cloning_alignments__c4adcc07: "¡Vaya! Ha habido un error al clonar las coincidencias de \"%{originalAssignmentName}\""
   oops_something_went_wrong_with_cloning_alignments__e9e242ea: "¡Vaya! Ha habido un error al clonar las coincidencias de \"%{original_assignment_name}\""
@@ -22010,11 +21715,6 @@ es-ES:
   package_error: "Error al identificar el tipo de paquete: %{error}"
   package_export_from_d6e2b073: "Paquete exportado de"
   page_50c4823d: Página
-  page_comment: 
-    default_user_name: Anónimo
-  page_comments: 
-    errors: 
-      create_failed: "Ha habido un error al crear el comentario"
   page_content_is_sent_to_the_model_to_generate_stud_354ea807: "El contenido de la página se envía al modelo para generar materiales de estudio."
   page_duration_7b562e65: "Duración de la página"
   page_editor_9023aaa1: "Editor de páginas"
@@ -23269,7 +22969,6 @@ es-ES:
   pop_up_message_content_60c9e87c: "Contenido del mensaje emergente"
   popover_dialog_example_f949d4ac: "Ejemplo de globo informativo"
   port_75f69d1: Puerto
-  portfolio_name_f0750b27: "Nombre del portafolio"
   portuguese_9c212cf4: Portugués
   portuguese_brazil_6bbcfe6e: "Portugués (Brasil)"
   portuguese_portugal_36d33e6c: "Portugués (Portugal)"
@@ -27932,7 +27631,6 @@ es-ES:
   should_review_b76862c3: "Se debería revisar"
   should_review_subject_a2a0f405: "Se debería revisar %{subject}"
   show_76c0ed1c: Mostrar
-  show_a_deprecation_notice_on_eportfolio_pages_to_u_da201a1b: "Mostrar un aviso de obsolescencia en las páginas de ePortfolio a los usuarios de las cuentas donde estén habilitados los ePortfolios"
   show_accessibility_checker_notifications_while_edi_a7cb6449: "Mostrar notificaciones del verificador de accesibilidad mientras se edita."
   show_account_calendar_for_name_c79359a0: "Mostrar el calendario de la cuenta para %{name}"
   show_account_navigation_menu_d97270a9: "Mostrar menú de navegación de cuenta"
@@ -29453,7 +29151,6 @@ es-ES:
     conferences: Conferencias
     course_paces: "Ritmo de avance de la asignatura"
     discussions: "Foros de discusión"
-    eportfolios: ePortfolios
     files: Archivos
     grades: Notas
     groups: Grupos
@@ -29956,7 +29653,6 @@ es-ES:
   the_ending_date_range_for_the_courses_to_report_on_99e0ea8f: "El intervalo de la fecha de finalización para las asignaturas sobre las que se va a informar"
   the_enrollment_code_is_invalid_9ed796ab: "El código de inscripción no es válido."
   the_enrollment_type_to_include_in_the_report_accep_46835059: "El tipo de inscripción que se va a incluir en el informe. Los valores aceptados son “StudentEnrollment”, “TeacherEnrollment”, “TaEnrollment”, “DesignerEnrollment” y “ObserverEnrollment”. Si se omite, se muestran todos los tipos de inscripción."
-  the_eportfolios_feature_is_planned_for_deprecation_e6fdc57: "Está prevista la retirada de la funcionalidad de ePortfolios. Recomendamos exportar o migrar cualquier contenido importante. Consulta las próximas notas de la versión para conocer los plazos y las alternativas."
   the_error_stack_trace_if_there_is_one_b7e008a1: "El seguimiento de la pila de errores, en caso de haberlo"
   the_event_was_successfully_created_31326d98: "El evento se creó correctamente"
   the_event_was_successfully_updated_45944cd7: "El evento se actualizó correctamente"
@@ -30335,7 +30031,6 @@ es-ES:
   there_was_an_error_checking_plan_publishing_status_e7edfd25: "Ha habido un error al comprobar el plan del estado de publicación."
   there_was_an_error_creating_a_new_filter_e93bb765: "Ha ocurrido un error al crear un nuevo filtro."
   there_was_an_error_creating_the_folder_please_try__64f0160d: "Se ha producido un error al crear la carpeta. Inténtalo de nuevo."
-  there_was_an_error_creating_your_eportfolio_dd83d926: "Se ha producido un error al crear tu ePortfolio."
   there_was_an_error_deleting_appname_14c734ab: "Ha ocurrido un error al eliminar \"%{appName}\""
   there_was_an_error_deleting_name_aa3050e5: "Ha ocurrido un error al eliminar \"%{name}\"."
   there_was_an_error_deleting_the_exception_if_the_e_fc8af08d: "Se ha producido un error al eliminar la excepción. Si el error persiste, ponte en contacto con el servicio de asistencia."
@@ -30592,10 +30287,6 @@ es-ES:
   this_endpoint_only_works_for_differentiation_tags_befab24e: "Este punto final solo vale para etiquetas de diferenciación"
   this_endpoint_requires_a_post_request_7007a8dd: "Este punto final requiere una solicitud POST"
   this_environment_is_currently_being_updated_with_a_235f1875: "Este entorno se está actualizando con una copia de los últimos datos de producción. Vuelve más tarde."
-  this_eportfolio_has_been_flagged_as_possible_spam__d1285994: "Este ePortfolio se ha marcado como posible correo no deseado. Hasta que lo revise un administrador, solo lo podrás ver tú. Ponte en contacto con un administrador si tienes alguna pregunta."
-  this_eportfolio_has_been_identified_as_possible_sp_b5eb6605: "Este ePortfolio se ha identificado como posible correo no deseado. Actualmente solo lo pueden ver los administradores y el autor. Si estás seguro de que este contenido no es correo no deseado, puedes marcarlo como seguro. De lo contrario, puedes confirmarlo como correo no deseado."
-  this_eportfolio_has_been_identified_as_spam_and_is_8430467: "Este ePortfolio ha sido identificado como correo no deseado, solo lo puedes ver tú. Ponte en contacto con un administrador si tienes alguna pregunta."
-  this_eportfolio_has_been_identified_as_spam_it_is__f927947b: "Este ePortfolio se ha identificado como correo no deseado. Actualmente solo lo pueden ver los administradores y el autor. Si estás seguro de que este contenido no es correo no deseado, puedes marcarlo como seguro."
   this_event_b437db90: "Este evento"
   this_exception_inherits_the_parent_s_availability__f0c9426: "Esta excepción hereda la disponibilidad de su principal y no tiene ningún efecto."
   this_feature_adds_the_start_end_and_close_dates_of_221c79cc: "Esta función añade las fechas de inicio, finalización y cierre de los periodos de evaluación al filtro de periodos de evaluación."
@@ -30896,7 +30587,6 @@ es-ES:
   this_report_gives_information_about_api_requests_t_6d59d572: "Este informe proporciona información sobre las solicitudes API que no tienen encabezado User-Agent. Estas solicitudes están actualmente bloqueadas en beta, y se impondrá la restricción en Prueba y Producción. Para conocer las fechas exactas, consulta el *Registro de cambios de la API*."
   this_report_outlines_a_detailed_service_request_ds_10f35d01: "Este informe describe una solicitud de servicio detallada relacionada con Canvas LMS. El propósito de este documento es proporcionar una completa descripción general de la solicitud que garantice que todos los interesados comprendan claramente los objetos y el alcance del informe."
   this_report_provides_a_list_of_all_developer_keys__dd2bfadf: "Este informe proporciona una lista de todas las claves del desarrollador disponibles para la empresa. Pueden instalarse estas claves directamente en la cuenta principal en la que se ejecuta el informe o también pueden utilizarse las de cuentas principales superiores. Las claves del desarrollador pueden ser de tipo API o LTI."
-  this_report_provides_all_active_eportfolios_for_th_f7432621: "Este informe brinda todos los ePortfolios activos de la institución actual. De manera opcional, selecciona “Solo incluir ePortfolios de usuarios sin inscripciones” para reducir el alcance de los resultados de ePortfolio a solo aquellos usuarios que no tengan inscripciones. También puedes ejecutar el informe con “Incluir objetos eliminados” para incluir solo aquellos ePortfolios que hayan sido eliminados."
   this_report_provides_transparency_regarding_instru_6f9e227e: "Este informe proporciona transparencia sobre el acceso de los empleados de Instructure a la cuenta. Una concesión de acceso permite a un empleado de Instructure acceder a la cuenta por tiempo limitado (p.ej.: cuando se proporciona asistencia a la cuenta o se responde a un incidente). Si una concesión caduca, los empleados deben renovarla accediendo a la cuenta a través de la interfaz de usuario o API."
   this_report_shows_all_learning_outcomes_that_exist_e77bd04b: "Este informe muestra todas las competencias de aprendizaje que existen en esta cuenta. El archivo CSV resultante tendrá una fila por competencia, y mostrará los detalles de todos los atributos asociados con cada competencia."
   this_report_shows_all_the_activity_from_users_enro_46394fa6: |-
@@ -32447,7 +32137,6 @@ es-ES:
   update_rating_6d29c2ef: "Actualizar notas"
   update_report_7623967f: "Actualizar informe"
   update_settings_9b422d0f: "Actualizar configuraciones"
-  update_settings_for_portfolioname_1e2d7e97: "Actualizar la configuración de %{portfolioName}"
   update_summary_d6b180ff: "Actualizar resumen"
   update_the_assignment_submission_type_launch_butto_bf130d86: "Actualizar el botón de inicio del tipo de envío de actividades"
   update_the_look_of_all_tools_using_the_submission__368b06c: |-
@@ -32482,7 +32171,6 @@ es-ES:
   updating_app_9d772fe4: "Actualizando la aplicación"
   updating_avatar_5c194b5c: "Actualizando avatar"
   updating_discussion_failed_aadb2d35: "No se ha podido actualizar el foro de discusión"
-  updating_eportfolio_settings_e0bf211f: "Actualizando las configuraciones de ePortfolio"
   updating_page_a12b22e9: "Actualizando página"
   updating_password_82362751: "Actualizando contraseña..."
   updating_publication_date_62cc1622: "Actualizando la fecha de publicación"

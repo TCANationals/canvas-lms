@@ -178,6 +178,7 @@ export type GradebookUserSubSubmissionDetails = {
 }
 
 export type GradebookUserSubmissionDetails = {
+  gradingRevision?: string
   assignmentId: string
   cachedDueDate: string | null
   customGradeStatus?: string | null

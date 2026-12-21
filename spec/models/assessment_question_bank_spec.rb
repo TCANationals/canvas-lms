@@ -90,25 +90,6 @@ describe AssessmentQuestionBank do
     expect(@bank.grants_right?(@user, :read)).to be_truthy
   end
 
-  it "removes outcome alignments when deleted" do
-    outcome_model(context: @course)
-    @bank.alignments = { @outcome.id => 0.5 }
-
-    @bank.reload
-    expect(@bank.learning_outcome_alignments).to be_present
-    expect(@bank.learning_outcome_alignments.first.learning_outcome_id).to eq @outcome.id
-
-    # regular save shouldn't mess with alignments
-    @bank.save!
-    @bank.reload
-    expect(@bank.learning_outcome_alignments).to be_present
-    expect(@bank.learning_outcome_alignments.first.learning_outcome_id).to eq @outcome.id
-
-    @bank.destroy
-    @bank.reload
-    expect(@bank.learning_outcome_alignments).to be_empty
-  end
-
   context "root_account_id" do
     it "uses root_account value from account" do
       expect(@bank.root_account_id).to eq Account.default.id

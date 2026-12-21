@@ -17,7 +17,7 @@
  */
 
 import {useState, useEffect} from 'react'
-import useInputFocus from '../../../../shared/outcomes/react/hooks/useInputFocus'
+import useInputFocus from '@canvas/util/react/hooks/useInputFocus'
 
 type validateFormParams = {
   firstDateError: boolean

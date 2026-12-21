@@ -37,8 +37,6 @@ class MasterCourses::ChildContentTag < ApplicationRecord
                                      :course,
                                      :course_pace,
                                      :discussion_topic,
-                                     :learning_outcome,
-                                     :learning_outcome_group,
                                      :media_track,
                                      :rubric,
                                      :sub_assignment,

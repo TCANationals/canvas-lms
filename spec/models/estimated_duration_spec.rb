@@ -97,9 +97,9 @@ describe EstimatedDuration do
       end
 
       it "is valid with content_tag present" do
-        account = Account.default
-        outcome = account.created_learning_outcomes.create!(title: "outcome", description: "<p>This is <b>awesome</b>.</p>")
-        content_tag = ContentTag.create!(content: outcome, context: account)
+        assignment = course.assignments.create!(title: "Module assignment")
+        course_module = course.context_modules.create!(name: "Module")
+        content_tag = course_module.add_item(id: assignment.id, type: "assignment")
         estimated_duration = EstimatedDuration.create!(content_tag_id: content_tag.id, duration: 1.hour + 30.minutes)
         expect(estimated_duration).to be_valid
         expect(content_tag.estimated_duration.duration.iso8601).to eq("PT1H30M")

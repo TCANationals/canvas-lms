@@ -743,8 +743,6 @@ class Quizzes::QuizSubmission < ApplicationRecord
   end
 
   def update_scores(params)
-    original_score = score
-    original_workflow_state = workflow_state
     params = (params || {}).with_indifferent_access
     self.manually_scored = false
     self.grader_id = params[:grader_id]
@@ -832,10 +830,6 @@ class Quizzes::QuizSubmission < ApplicationRecord
     without_versioning(&:save)
 
     reload
-    grader = Quizzes::SubmissionGrader.new(self)
-    if grader.outcomes_require_update(self, original_score, original_workflow_state)
-      grader.track_outcomes(version.model.attempt)
-    end
     true
   end
 

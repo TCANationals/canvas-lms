@@ -605,7 +605,7 @@ describe LiveEventsObserver do
         content_tag = ContentTag.create!(
           title: "content",
           context: course,
-          tag_type: "learning_outcome",
+          tag_type: "other",
           context_module:
         )
         content_tag.update_attribute(:position, 11)
@@ -613,120 +613,9 @@ describe LiveEventsObserver do
     end
   end
 
-  describe "learning_outcomes" do
-    before do
-      @context = course_model
-    end
-
-    it "posts create events" do
-      expect(Canvas::LiveEvents).to receive(:learning_outcome_created).with(anything)
-      outcome_model
-    end
-
-    it "posts update events" do
-      outcome = outcome_model
-      expect(Canvas::LiveEvents).to receive(:learning_outcome_updated).with(outcome)
-      outcome.update_attribute(:short_description, "this is new")
-    end
-  end
-
-  describe "learning_outcome_groups" do
-    before do
-      @context = course_model
-      @context.root_outcome_group
-    end
-
-    it "posts create events" do
-      expect(Canvas::LiveEvents).to receive(:learning_outcome_group_created).with(anything)
-      outcome_group_model
-    end
-
-    it "posts update events" do
-      group = outcome_group_model
-      expect(Canvas::LiveEvents).to receive(:learning_outcome_group_updated).with(group)
-      group.update_attribute(:description, "this is new")
-    end
-  end
-
-  describe "learning_outcome_links" do
-    before do
-      @context = course_model
-    end
-
-    it "posts create events" do
-      outcome = outcome_model
-      group = outcome_group_model
-      expect(Canvas::LiveEvents).to receive(:learning_outcome_link_created).with(anything)
-      group.add_outcome(outcome)
-    end
-
-    it "posts updated events" do
-      outcome = outcome_model
-      group = outcome_group_model
-      link = group.add_outcome(outcome)
-      expect(Canvas::LiveEvents).to receive(:learning_outcome_link_updated).with(link)
-      link.destroy!
-    end
-  end
-
-  describe "outcome_proficiency" do
-    it "posts create events" do
-      expect(Canvas::LiveEvents).to receive(:outcome_proficiency_created).once
-      outcome_proficiency_model(account_model)
-    end
-
-    it "posts updated events when ratings are changed" do
-      proficiency = outcome_proficiency_model(account_model)
-      expect(Canvas::LiveEvents).to receive(:outcome_proficiency_updated).once
-      rating = OutcomeProficiencyRating.new(description: "new_rating", points: 5, mastery: true, color: "ff0000")
-      proficiency.outcome_proficiency_ratings = [rating]
-      proficiency.save!
-    end
-
-    it "posts updated events when proficiencies are destroyed" do
-      proficiency = outcome_proficiency_model(account_model)
-      expect(Canvas::LiveEvents).to receive(:outcome_proficiency_updated).once
-      proficiency.destroy
-    end
-  end
-
-  describe "calculation_method" do
-    it "posts create events" do
-      expect(Canvas::LiveEvents).to receive(:outcome_calculation_method_created).once
-      outcome_calculation_method_model(account_model)
-    end
-
-    it "posts updated events" do
-      calculation_method = outcome_calculation_method_model(account_model)
-      expect(Canvas::LiveEvents).to receive(:outcome_calculation_method_updated).once
-      calculation_method.destroy
-    end
-  end
-
-  describe "friendly_description" do
-    it "posts create events" do
-      expect(Canvas::LiveEvents).to receive(:outcome_friendly_description_created).once
-      outcome_friendly_description_model(account_model)
-    end
-
-    it "posts updated events when friendly description is changed" do
-      friendly_description = outcome_friendly_description_model(account_model)
-      expect(Canvas::LiveEvents).to receive(:outcome_friendly_description_updated).once
-      friendly_description.description = "A new friendly description"
-      friendly_description.save!
-    end
-
-    it "posts updated events when proficiencies are destroyed" do
-      friendly_description = outcome_friendly_description_model(account_model)
-      expect(Canvas::LiveEvents).to receive(:outcome_friendly_description_updated).once
-      friendly_description.destroy
-    end
-  end
-
   describe "RubricAssessment" do
     before(:once) do
-      outcome_model
-      outcome_with_rubric(outcome: @outcome, context: Account.default)
+      rubric_model
       course_with_student
     end
 

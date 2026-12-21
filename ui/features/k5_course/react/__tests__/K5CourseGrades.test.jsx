@@ -94,17 +94,6 @@ describe('K-5 Subject Course', () => {
       const {findByText} = render(<K5Course {...defaultProps} defaultTab={TAB_IDS.GRADES} />)
       expect(await findByText('Total: 89.39%')).toBeInTheDocument()
     })
-
-    it('shows tab for LMGB if enabled', () => {
-      const {getByRole} = render(
-        <K5Course
-          {...defaultProps}
-          showLearningMasteryGradebook={true}
-          defaultTab={TAB_IDS.GRADES}
-        />,
-      )
-      expect(getByRole('tab', {name: 'Learning Mastery'})).toBeInTheDocument()
-    })
   })
 
   describe('Observer Support', () => {

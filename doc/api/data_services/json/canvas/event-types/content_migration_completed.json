@@ -11,7 +11,7 @@
     "lti_context_id": "The lti context id of the context associated with the content migration.",
     "source_course_lti_id": "The lti context id of the the source course, if applicable.",
     "destination_course_lti_id": "Alias for lti_context_id.",
-    "migration_type": "The migration type. Examples include: academic_benchmark_importer, angel_exporter, blackboard_exporter, canvas_cartridge_importer, common_cartridge_importer, course_copy_importer, d2l_exporter, master_course_import, moodle_converter, qti_converter, webct_scraper, zip_file_importer, context_external_tool_1234.",
+    "migration_type": "The migration type. Examples include: canvas_cartridge_importer, common_cartridge_importer, course_copy_importer, master_course_import, zip_file_importer.",
     "domain": "The default hostname for the Canvas root account."
   },
   "examples": [

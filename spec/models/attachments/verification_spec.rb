@@ -136,48 +136,10 @@ describe Attachments::Verification do
       expect(InstStatsd::Statsd).to have_received(:distributed_increment).with("attachments.token_verifier_success").twice
     end
 
-    it "follows custom permissions" do
-      att2 = attachment_model(context: student)
-      eportfolio = student.eportfolios.create! public: true
-      v2 = Attachments::Verification.new(att2)
-      other_user = user_model
-      token = v2.verifier_for_user(other_user, context: eportfolio.asset_string, permission_map_id: :r_rd)
-      expect(v2.valid_verifier_for_permission?(token, :read, root_account)).to be(true)
-      expect(v2.valid_verifier_for_permission?(token, :download, root_account)).to be(true)
-      # revoke :read on the eportfolio, and the verifier should no longer work
-      Timecop.travel(2.seconds) do # allow the eportfolio's updated_at to change to invalidate the permissions cache
-        eportfolio.public = false
-        eportfolio.save!
-        expect(v2.valid_verifier_for_permission?(token, :read, root_account)).to be(false)
-        expect(v2.valid_verifier_for_permission?(token, :download, root_account)).to be(false)
-      end
-    end
-
-    it "supports session-based permissions" do
-      att2 = attachment_model(context: student)
-      eportfolio = student.eportfolios.create! public: false
-      v2 = Attachments::Verification.new(att2)
-      other_user = user_model
-      token = v2.verifier_for_user(other_user, context: eportfolio.asset_string, permission_map_id: :r_rd)
-      expect(v2.valid_verifier_for_permission?(token, :read, root_account)).to be(false)
-      expect(v2.valid_verifier_for_permission?(token, :download, root_account)).to be(false)
-
-      mock_session = { eportfolio_ids: [eportfolio.id], permissions_key: SecureRandom.uuid }
-      expect(v2.valid_verifier_for_permission?(token, :read, root_account, mock_session)).to be(true)
-      expect(v2.valid_verifier_for_permission?(token, :download, root_account, mock_session)).to be(true)
-    end
-
-    it "supports custom permissions checks on nil (public) user" do
-      att2 = attachment_model(context: student)
-      eportfolio = student.eportfolios.create! public: false
-      v2 = Attachments::Verification.new(att2)
-      token = v2.verifier_for_user(nil, context: eportfolio.asset_string, permission_map_id: :r_rd)
-
-      expect(v2.valid_verifier_for_permission?(token, :read, root_account)).to be(false)
-      expect(v2.valid_verifier_for_permission?(token, :download, root_account)).to be(false)
-      mock_session = { eportfolio_ids: [eportfolio.id], permissions_key: SecureRandom.uuid }
-      expect(v2.valid_verifier_for_permission?(token, :read, root_account, mock_session)).to be(true)
-      expect(v2.valid_verifier_for_permission?(token, :download, root_account, mock_session)).to be(true)
+    it "rejects a retired delegated file grant even without a user" do
+      token = CanvasSecurity.create_jwt({ id: attachment.global_id, ctx: course.asset_string, pm: "r_rd" }, nil)
+      expect(v.valid_verifier_for_permission?(token, :read, root_account)).to be(false)
+      expect(v.valid_verifier_for_permission?(token, :download, root_account)).to be(false)
     end
   end
 

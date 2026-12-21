@@ -600,16 +600,8 @@ class Speedgrader
       ff("#rubric_summary_container .rating-description")
     end
 
-    def learning_outcome_points
-      f('td[data-testid="criterion-points"] input')
-    end
-
     def enter_rubric_points(points)
-      replace_content(learning_outcome_points, points)
-    end
-
-    def rubric_criterion_points(index = 0)
-      ff('td[data-testid="criterion-points"]')[index]
+      replace_content(f('td[data-testid="criterion-points"] input'), points)
     end
 
     def rubric_grade_input(criteria_id)

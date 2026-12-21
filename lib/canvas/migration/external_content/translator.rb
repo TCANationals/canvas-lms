@@ -69,7 +69,6 @@ module Canvas::Migration::ExternalContent
       "context_module_tag" => ContentTag,
       "discussion_topic" => DiscussionTopic,
       "grading_standard" => GradingStandard,
-      "learning_outcome" => LearningOutcome,
       "quiz" => Quizzes::Quiz,
       "rubric" => Rubric,
       "wiki_page" => WikiPage

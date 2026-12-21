@@ -1106,7 +1106,6 @@ el:
         edit_institution_email: "Οι χρήστες μπορούν να διαγράψουν την επίσημη ηλεκτρονική διεύθυνση που τους έχει δώσει το πανεπιστήμιο"
         enable_alerts: "Συναργερμοί (beta)"
         enable_course_catalog: "Εμφάνισης λίστας με δυνατότητα αναζήτησης μαθημάτων σε αυτόν τον λογαριασμό ρίζας με ενεργοποιημένη την ένδειξη «Συμπεριλάβετε αυτό το μάθημα στο ευρετήριο κοινοποιημένων μαθημάτων»."
-        enable_eportfolios: ePortofolios
         enable_profiles: "Ενεργοποίηση Προφίλ Χρηστών"
         enable_turnitin: "Υπηρεσία Turnitin"
         enable_user_notes: "Ιστορικό Καθηγητή/ας"
@@ -1661,7 +1660,6 @@ el:
   add_quiz_cebfa28b: "Προσθήκη Κουίζ"
   add_quiz_ip_filter_c7b37dc5: "Πρόσθεση φίλτου IP Διεύθυνσης για Κουίζ"
   add_recipient_ff135ed7: "Προσθήκη Παραλήπτη"
-  add_remove_or_rearrange_sections_for_this_portfoli_4628320a: "Προσθήκη, αφαίρεση η ανακατάταξη των ενοτήτων για αυτό το portfolio"
   add_review_2fb1590c: "Προσθήκη Κριτικής"
   add_role_3dc4d273: "Προσθέστε Ρόλο"
   add_rubric_3636d9a6: "Πρόσθεση Ρουπρίκας"
@@ -5177,7 +5175,6 @@ el:
   create_132b3be1: Δημιουργία
   create_a_new_account_4cf7c0f9: "Δημιουργία Νέου Λογαριασμού"
   create_account_263ec6: "Δημιουργία Λογαριασμού"
-  create_an_eportfolio_1841e34a: "Δημιουργία ePortfolio"
   create_assignment_68532ceb: "Δημιουργία Εργασίας"
   create_course_9a69b32c: "Δημιουργία Μαθήματος"
   create_course_9dc5b61a: "Δημιουργία Μαθήματος"
@@ -5213,7 +5210,6 @@ el:
     copy_course: "Αντιγραφή μαθήματος"
     developer_keys: "Developer Keys"
     discussions: Συζητήσεις
-    eportfolio_welcome: "Καλωσήλθατε στο ePortofolio σας"
     error_reports: "Αναφορές Σφαλμάτων"
     files: Αρχεία
     grades: Βαθμοί
@@ -6202,244 +6198,6 @@ el:
   enter_your_question_specifying_where_each_dropdown_b428a9ff: "Εισαγάγετε την ερώτησή σας, προσδιορίζοντας πού θα τοποθετηθεί κάθε αναπτυσσόμενη λίστα. Μετά, ορίστε πιθανές απαντήσεις για κάθε επιλογή της αναπτυσσόμενης λίστας."
   enter_your_question_text_4729b886: "Εισάγετε το κείμενο της ερώτησης σας"
   enter_your_question_text_students_will_see_the_que_f19af9e9: "<mrk mid=\"1531\" mtype=\"seg\">Εισάγετε το κείμενο της ερώτησής σας.</mrk> <mrk mid=\"1532\" mtype=\"seg\">Οι σπουδαστές θα δουν την ερώτηση μαζί με ένα μικρό πλαίσιο κειμένου για να πληκτρολογήσουν την απάντησή τους.</mrk>"
-  eportfolio: 
-    buttons: 
-      done_editing: "Ολοκληρώθηκε η επεξεργασία"
-      manage_sections: "Διαχείριση Τομέων"
-    confirm_delete_message: "Είστε σίγουρος/η ότι επιθυμείτε να διαγράψετε αυτό το μήνυμα;"
-    confirm_delete_page: "Θέλετε να διαγράψετε αυτή τη σελίδα και όλο της το περιεχόμενο;"
-    confirm_delete_section: "Θέλετε να διαγράψετε αυτόν τον τομέα και όλες του τις σελίδες;"
-    default_description: "Αυτή είναι η υποβολή της εργασίας μου %{assignment} για το μάθημα %{course}."
-    eportfolio_settings: "Ρυθμίσεις ePortfolio "
-    errors: 
-      compiling: "Υπήρξε σφάλμα κατά την σύνταξη του ePortofolio σας. Παρακαλώ ξαναδοκιμάστε σε λίγο."
-      missing_file: "Παρακαλώ επιλέξτε ένα αρχείο"
-      name_required: "Απαιτείται όνομα"
-      name_too_long: "Το Όνομα είναι πολύ μακρύ"
-      section_name_invalid: "Το όνομα του Τμήματος δεν είναι έγκυρο"
-      section_name_too_long: "Το Όνομα του Τμήματος είναι πολύ μακρύ"
-      upload_failed: "Απέτυχε η φόρτωση"
-    first_category: "Αρχική Σελίδα"
-    first_entry: 
-      content: "Δεν έχει καταχωριθεί τίποτα ακόμη"
-      title: Καλωσήλθατε
-    titles: 
-      add_submission: "Πρόσθεση Σελίδας για Υποβολή"
-      download_eportfolio: "Μεταφόρτωση του ePortofolio"
-      section_list: "Σύρετε για Τακτοποίηση, κάντε Κλικ για Επεξεργασία"
-  eportfolio_categories: 
-    default_name: "Νέα Σελίδα"
-    errors: 
-      missing_page: "Αδύνατη η εύρεση της σελίδας"
-  eportfolio_category: 
-    default_section: "Όνομα Τομέα"
-  eportfolio_entries: 
-    errors: 
-      not_found: "Δεν βρέθηκε"
-    notices: 
-      missing_page: "Αδύνατη η εύρεση αυτής της σελίδας"
-  eportfolio_entry: 
-    atom_author: "Καταχώριση ePortofolio"
-    click_through: "Κάντε κλικ για να δείτε το περιεχόμενο της σελίδας"
-    default_content: "Δεν έχει προστεθεί περιεχόμενο"
-    default_name: "Όνομα Σελίδας"
-  eportfolio_settings_75ba1f9a: "Ρυθμίσεις ePortofolio"
-  eportfolios: 
-    _page_section: 
-      section_types: 
-        attachment: "Φόρτωση Εικόνας/Αρχείου"
-        html: "Περιεχόμενο HTML/Ενσωματωμένο"
-        rich_text: "Περιεχόμενο τύπου Rich Text"
-        submission: "Υποβολή Μαθήματος"
-    crumb: ePortofolios
-    edit_link_text: "%{edit_icon} Τροποποίηση Αυτής της Σελίδας"
-    eportfolio: 
-      entry_count: 
-        one: "*1* σελίδα"
-        other: "*%{count}* σελίδες"
-      updated_at: "τελευταία ενημέρωση %{updated_at}"
-    help_link_text: "%{help_icon} Πως μπορώ να..."
-    manage_pages_link_text: "Οργάνωση/Διαχείριση Σελίδων"
-    manage_sections_link_text: "Οργάνωση Τομέων"
-    notices: 
-      created: "Το ePortfolio δημιουργήθηκε επιτυχώς"
-      deleted: "Το ePortfolio διαγράφηκε επιτυχώς"
-      updated: "Το ePortfolio ενημερώθηκε επιτυχώς"
-      zipping: "Συμπίεση αρχείου σε εξέλιξη..."
-    page_list: 
-      buttons: 
-        done_editing: "Η επεξεργασία ολοκληρώθηκε"
-      headers: 
-        page_list: "Σελίδες για αυτών τον τομέα"
-      links: 
-        add_page: "Προσθήκη άλλης σελίδας"
-      titles: 
-        manage_pages: "Προσθήκη, αφαίρεση η ανακατάταξη των σελίδων για αυτό τον τομέα"
-    page_section: 
-      links: 
-        download_attachment: "Κάνετε κλικ εδώ για Λήψη του *%{attachment}*"
-      rich_text: 
-        default_content: "Δεν έχει καταχωριθεί τίποτα ακόμη"
-      section_types: 
-        attachment: "Φόρτωση Εικόνας/Αρχείου"
-        html: "Περιεχόμενο HTML/Ενσωματωμένο"
-        rich_text: "Περιεχόμενο τύπου Rich Text"
-        submission: "Υποβολή Μαθήματος"
-      titles: 
-        delete_section: "Διαγραφή αυτού του τομέα"
-        move_section: "Σύρετε για αναδιάταξη των τομέων"
-    page_section_static: 
-      headers: 
-        submission: "Υποβολή Σπουδαστή για την εργασία %{assignment}, δημιουργήθηκε στις %{created_date}"
-      links: 
-        download_attachment: "Κάνετε κλικ εδώ για Λήψη του *%{attachment}*"
-        submission_url: "Δείτε το URL που υποβλήθηκε για αυτή την εργασία"
-      not_rendered: "Εδώ υπήρχε μια δημοσίευση, αλλά δεν μπορέσαμε να τη βρούμε ή δεν υποστηριζόταν ο τύπος της υποβολής για εξαγωγή."
-      rich_text: 
-        default_content: "Δεν έχει καταχωριθεί τίποτα ακόμη"
-    show: 
-      add_submission: "Για να δημιουργήσετε μια νέα σελίδα για την υποβολή, επιλέξτε έναν τομέα και εισαγάγετε το όνομα της νέας σελίδας."
-      attachment_count: 
-        one: "1 Επισύναψη"
-        other: "%{count} Επισυνάψεις"
-      buttons: 
-        add_comment: "Προσθήκη Σχολίου"
-        add_page: "Προσθήκη Σελίδας"
-        delete: "Διαγραφή ePortofolio"
-        keep_editing: "Συνέχεια Τροποποίησης"
-        preview: Προεπισκόπηση
-        save_page: "Αποθήκευση Σελίδας"
-        select_submission: "Επιλέξτε Υποβολή"
-        update_eportfolio: "Ενημέρωση του ePortfolio"
-        upload_file: "Επιλογή/Φόρτωση Αρχείου"
-      current_pages: "Τρέχουσες Σελίδες"
-      delete_confirm: 
-        one: "<mrk mid=\"8237\" mtype=\"seg\">Προς το παρόν έχετε 1 σελίδα σε αυτό το ePortfolio.</mrk> <mrk mid=\"8238\" mtype=\"seg\">Είστε σίγουρος/η ότι θέλετε να διαγράψετε όλο το ePortfolio;</mrk>"
-        other: "<mrk mid=\"8239\" mtype=\"seg\">Προς το παρόν έχετε %{count} σελίδες σε αυτό το ePortfolio.</mrk> <mrk mid=\"8240\" mtype=\"seg\">Είστε σίγουρος/η ότι θέλετε να διαγράψετε όλο το ePortfolio;</mrk>"
-      headers: 
-        add_content: "Προσθέστε περιεχόμενο"
-        export_progress: "Γίνεται συλλογή των πηγών του ePortfolio, αυτό μπορεί να πάρει λίγη ώρα αν έχετε πολλά αρχεία στο ePortfolio σας."
-        private_eportfolio: "Το ePortfolio σας είναι Ιδιωτικό"
-        public_eportfolio: "Το ePortfolio σας είναι Δημόσιο"
-        recent_submissions: "Πρόσφατες Υποβολές"
-        welcome: "Καλωσήλθατε στο ePortofolio σας"
-      headings: 
-        page_comments: "Σχολια σελίδας"
-      labels: 
-        add_comment: "Προσθήκη νέου σχολίου"
-        allow_comments: "Επιτρέψτε τα σχόλια σε αυτή τη σελίδα"
-        choose_submission: "Επιλέξτε μια υποβολή εργασίας για να την ενσωματώσετε σε αυτήν την σελίδα"
-        eportfolio_name: "Όνομα ePortfolio "
-        file_select: "Επιλέξτε ένα αρχείο για να το συμπεριλάβετε σε αυτή τη σελίδα"
-        file_upload: "Ή φορτώστε ένα νέο αρχείο"
-        html_content: "Αντιγράψετε και επικολήσετε τον κώδικα HTML στο κουτι-πλαίσιο παρακάτω"
-        loading_submission: "Φόρτωση Υποβολής"
-        make_public: Δημοσίευση
-        page_name: "Όνομα σελίδας"
-        section: Τομέας
-        show_comments: "Δημοσίευση Σχολίων"
-        uploading_file: "Γίνεται φόρτωση..."
-      links: 
-        back: "Πίσω στην Εργαλειοθήκη του Portfolio"
-        choose_submission: "Υποβολή Μαθήματος"
-        delete: "Διαγραφή αυτού του ePortofolio"
-        download_eportfolio: "Λήψη των περιεχομένων αυτού του ePortfolio ως αρχείο zip"
-        download_file: "Κάνετε κλικ εδώ για την μεταφόρτωση του %{filename}"
-        file_uload: "Φόρτωση εικόνας/αρχείου"
-        html_content: "Περιεχόμενο HTML/Ενσωματωμένο"
-        portfolio: "Μετάβαση στο Πραγματικό ePortfolio"
-        rich_content: "Περιεχόμενο τύπου Rich Text"
-        share: "Αντιγράψτε και μοιραστείτε αυτόν τον σύνδεσμο για να δώσετε πρόσβαση και σε άλλους στο προσωπικό σας ePortfolio:"
-        view_original: "Εμφάνιση Αρχικού Αρχείου"
-        wizard: "Οδηγός «Ξεκινώντας»"
-      login_required: "Θα πρέπει να έχετε *συνδεθεί* για να αφήσετε σχόλια σε αυτή τη σελίδα."
-      new_section: "Νέος Τομέας"
-      no_comments: "Κανένα Σχόλιο"
-      no_files: "Δεν έχουν μεταφορτωθεί αρχεία"
-      no_submissions: "Δεν βρέθηκαν υποβολές"
-      private_comments: "<mrk mid=\"4174\" mtype=\"seg\">Αυτή τη στιγμή μόνο εσείς μπορείτε να δείτε τα σχόλια για αυτή τη σελίδα.</mrk> <mrk mid=\"4175\" mtype=\"seg\">Μπορείτε αν θέλετε να κάνετε τα σχόλια δημόσια αν θέλετε *αλλάζοντας τις ρυθμίσεις για αυτή τη σελίδα*.</mrk>"
-      private_eportfolio: "<mrk mid=\"4176\" mtype=\"seg\">Αυτό σημαίνει ότι οι άλλοι δεν θα μπορούν να το βρουν ή ακόμη και να το δουν χωρίς άδεια.</mrk> <mrk mid=\"4177\" mtype=\"seg\">Μπορείτε να δείτε εσείς εφόσον είναι το δικό σας portfolio, αλλά αν θέλετε να επιτρέψετε και σε άλλους να το δουν θα πρέπει να αντιγράψετε και να μοιραστείτε τον παρακάτω ειδικό σύνδεσμο ώστε να μπορούν να έχουν πρόσβαση στο portfolio σας:</mrk>"
-      public_eportfolio: "<mrk mid=\"4178\" mtype=\"seg\">Αυτό σημαίνει ότι όποιος γνωρίζει τη διεύθυνση του portfolio σας θα μπορεί να το δει.</mrk> <mrk mid=\"4179\" mtype=\"seg\">Μπορείτε να κάνετε το portfolio σας ιδιωτικό *αλλάζοντας τις ρυθμίσεις του portfolio σας*.</mrk>"
-      recent_submissions: "Κάντε κλικ σε οποιαδήποτε υποβολή για να προσθέσετε νέα σελίδα στο ePortfolio σας."
-      titles: 
-        already_used: "Αυτή η υποβολή έχει ήδη συμπεριληφθεί στο δικό σας χαρτοφυλάκιο/portofolio"
-        feed: "Τροφοδοσία Atom ePortfolio"
-        view_submission: "Δείτε την υποβολή"
-      welcome: "<mrk mid=\"4182\" mtype=\"seg\">Αν αυτή είναι η πρώτη φορά που βρίσκεστε εδώ, ίσως θέλετε να εμφανίσετε τον οδηγό και να δείτε τον καλύτερο τρόπο για να ξεκινήσετε.</mrk> <mrk mid=\"4183\" mtype=\"seg\">Αλλιώς, μπορείτε να προσθέσετε γρήγορα πρόσφατες υποβολές ή απλώς να μεταβείτε απευθείας στο portfolio.</mrk>"
-      write_only_comments: "<mrk mid=\"4184\" mtype=\"seg\">Τα σχόλια για αυτή τη σελίδα είναι ιδιωτικά.</mrk> <mrk mid=\"4185\" mtype=\"seg\">Μπορείτε να κάνετε σχόλια, αλλά μόνο ο ιδιοκτήτης του portfolio θα μπορεί να τα δει.</mrk>"
-    show_me: "δείξε μου"
-    static_page: 
-      created_with_canvas: "Δημιουργήθηκε με το Canvas"
-      headers: 
-        page_comments: "Σχολια σελίδας"
-      links: 
-        skip_navigation: "Παράλειψη Πλοήγησης"
-      logo: λογότυπο
-    title: "Τροφοδότηση %{portfolio_name}"
-    titles: 
-      feed: "Τροφοδοσία Atom ePortfolio"
-    user_index: 
-      buttons: 
-        add_eportfolio: "Δημιουργία ePortfolio"
-      defaults: 
-        eportfolio_name: "Το Portfolio Μου"
-      headers: 
-        add_eportfolio: "Δημιουργία ePortfolio"
-        eportfolios: ePortofolios
-        my_eportfolios: "Τα ePortofolios μου"
-        what: "Τί είναι το ePortofolio;"
-      labels: 
-        eportfolio_name: "Όνομα ePortfolio "
-        make_public: "Δημοσίευσέ το"
-      links: 
-        create: "Δημιουργία ePortfolio"
-      page_title: "Τα ePortofolios μου"
-      what: 
-        details1: |-
-            <mrk mid="927" mtype="seg">Τα ePortofolios είναι το μέρος στο οποίο μπορείτε να εμφανίσετε και να συζητήσετε τις σημαντικές υποβολές και εμπειρίες σας που έλαβαν χώρα καθ’ όλη τη διάρκεια της εκπαιδευτικής σας διαδικασίας.</mrk> <mrk mid="928" mtype="seg">Μπορείτε να χρησιμοποιήσετε το ePortfolio για να:</mrk>
-            
-            <mrk mid="929" mtype="seg">* Εμφανίσετε τις εργασίες για τις οποίες είστε περήφανοι και θέλετε να τις δουν και άλλοι πέρα από τον εκπαιδευτή σας
-            * Όλη τη σκέψη και τη δουλειά που έγινε στις υποβολές της τάξης σας
-            * Έχετε μια επισκόπηση της εκπαιδευτικής σας εμπειρίας συνολικά
-            * Μοιραστείτε τη δουλειά σας με φίλους, μελλοντικούς εργοδότες, κ.λπ.
-            
-            Τα ePortfolios μπορούν να είναι δημόσια και ορατά σε όλους ή ιδιωτικά ώστε μόνο εσείς να μπορείτε να τα βλέπετε. Μπορείτε να αλλάξετε οποτεδήποτε αυτές τις ρυθμίσεις.</mrk>
-            
-            <mrk mid="930" mtype="seg">Έτοιμος/η να ξεκινήσετε;</mrk> <mrk mid="931" mtype="seg">Πατήστε το κουμπί.</mrk>
-    wizard_box: 
-      finish: 
-        body: "<mrk mid=\"932\" mtype=\"seg\">Έτοιμος/η να ξεκινήσετε;</mrk> <mrk mid=\"933\" mtype=\"seg\">Μπορείτε πάντα να επιστρέψετε σε αυτόν τον οδηγό από οποιαδήποτε σελίδα κάνοντας κλικ στον σύνδεσμο «%{help_link_text}» που θα βρείτε εκεί.</mrk>"
-      headers: 
-        finish: "Ας το κάνουμε"
-        getting_started: Ξεκινώντας
-        instructions: "Χρήση ePortofolio"
-        introduction: Εισαγωγή
-        page_content: "Περιεχόμενο σελίδας"
-        pages: "Σελίδες Τμήματος"
-        sections: "Τομείς Portofolio"
-        settings: "Ρυθμίσεις ePortofolio"
-        submissions: "Προσθήκη Υποβολών"
-      introduction: 
-        body: "<mrk mid=\"4194\" mtype=\"seg\">Μέσω των ePortfolio έχετε την ευκαιρία να δείξετε τη δουλειά σας.</mrk> <mrk mid=\"4195\" mtype=\"seg\">Αποτελούνται από τομείς και σελίδες.</mrk> <mrk mid=\"4196\" mtype=\"seg\">Η λίστα με τους τομείς εμφανίζεται στην αριστερή πλευρά του παραθύρου (%{showme1}).</mrk> <mrk mid=\"4197\" mtype=\"seg\">Κάθε τομέας μπορεί να έχει πολλαπλές σελίδες, οι οποίες εμφανίζονται στη δεξιά πλευρά του παραθύρου (%{showme2}).</mrk>"
-      links: 
-        portfolio: "Εμφάνιση του Χαρτοφυλακίου"
-      page_content: 
-        body1: "<mrk mid=\"4198\" mtype=\"seg\">Το περιεχόμενο που βλέπετε σε κάποια σελίδα είναι το ίδιο περιεχόμενο που βλέπουν όλοι οι επισκέπτες. </mrk> <mrk mid=\"4199\" mtype=\"seg\">Για να επεξεργαστείτε αυτό το περιεχόμενο, κάντε κλικ στον σύνδεσμο «%{edit_link_text}» (%{showme}) και η σελίδα θα είναι διαθέσιμη προς επεξεργασία.</mrk>"
-        body2: "<mrk mid=\"4200\" mtype=\"seg\">Τώρα μπορείτε να την επεξεργαστείτε!</mrk> <mrk mid=\"4201\" mtype=\"seg\">Αν θέλετε, μπορείτε να μετονομάσετε τη σελίδα ή να αλλάξετε τις επιλογές σχολίων (%{showme1}).</mrk> <mrk mid=\"4202\" mtype=\"seg\">Μπορείτε να αποθηκεύσετε, να κάνετε προεπισκόπηση ή να ακυρώσετε όποτε θέλετε κάνοντας κλικ στο κουμπί στη δεξιά πλευρά (%{showme2}).</mrk>"
-        body3: "<mrk mid=\"4203\" mtype=\"seg\">Το περιεχόμενο είναι κατανεμημένο σε υποτομείς, καθένας εκ των οποίων έχει διάστικτο πλαίσιο.</mrk> <mrk mid=\"4204\" mtype=\"seg\">Μπορείτε να διαγράψετε ή να επεξεργαστείτε τα περιεχόμενα κάποιου υποτομέα κάνοντας κλικ στο εικονίδιο %{edit_icon} ή %{delete_icon} επάνω δεξιά στον υποτομέα.</mrk>"
-        body4: "Για να προσθέσετε νέους υποτομείς, βρείτε και κάντε κλικ στον τύπο περιεχομένου που θέλετε να προσθέσετε στη λίστα με τις επιλογές στη δεξιά πλευρά της σελίδας (%{showme})."
-      pages: 
-        body1: "<mrk mid=\"951\" mtype=\"seg\">Οι τομείς έχουν πολλαπλές σελίδες.</mrk> <mrk mid=\"952\" mtype=\"seg\">Μπορείτε να προβάλετε τη λίστα των σελίδων για τον τρέχοντα τομέα στη δεξιά πλευρά του παραθύρου (%{showme1}).</mrk> <mrk mid=\"953\" mtype=\"seg\">Για να οργανώσετε ή να προσθέσετε σελίδες, κάντε κλικ στον σύνδεσμο «%{manage_pages}» (%{showme2}).</mrk>"
-        body2: "Μπορείτε να μετονομάσετε οποιαδήποτε σελίδα, κάνοντας κλικ στο %{edit_icon} εικόνίδιο που εμφανίζεται, να διαγράψετε μια σελίδα κάνοντας κλικ στο %{delete_icon} εικονίδιο ή να αναδιατάξετε τη σειρά των σελίδων κάνοντας κλικ ή σέρνοντάς τα."
-      sections: 
-        body1: "<mrk mid=\"954\" mtype=\"seg\">Οι τομείς εμφανίζονται σε λίστα στην αριστερή πλευρά του παραθύρου (%{showme1}).</mrk> <mrk mid=\"955\" mtype=\"seg\">Κάθε τομέας μπορεί να περιλαμβάνει πολλαπλές σελίδες.</mrk> <mrk mid=\"956\" mtype=\"seg\">Για να οργανώσετε ή να προσθέσετε τομείς, κάντε κλικ στον σύνδεσμο «%{manage_sections}» (%{showme2}).</mrk>"
-        body2: "Μπορείτε να μετονομάσετε οποιονδήποτε τομέα κάνοντας κλικ στον εικονίδιο %{edit_icon} που εμφανίζεται, να αναδιατάξετε τομείς κάνοντας κλικ και σύροντάς τους ή να διαγράψετε τομείς κάνοντας κλικ στο εικονίδιο %{delete_icon}."
-      settings: 
-        body: "<mrk mid=\"958\" mtype=\"seg\">Για να αλλάξετε τις ρυθμίσεις του ePortfolio σας, κάντε κλικ στον σύνδεσμο «Ρυθμίσεις ePortfolio» (%{showme}).</mrk> <mrk mid=\"959\" mtype=\"seg\">Μπορείτε να μετονομάσετε το portfolio και να αλλάξετε την κατάστασή του από δημόσιο σε ιδιωτικό και το αντίστροφο.</mrk> <mrk mid=\"960\" mtype=\"seg\">Τα ιδιωτικά portfolios είναι ορατά σε εκείνους στους οποίους έχει παρασχεθεί πρόσβαση.</mrk>"
-      submissions: 
-        body1: "<mrk mid=\"961\" mtype=\"seg\">Όπως ίσως έχετε δει, στο κάτω μέρος της σελίδας υπάρχει μια λίστα με τις πρόσφατες υποβολές από τις τάξεις σας (%{showme}).</mrk> <mrk mid=\"962\" mtype=\"seg\">Μπορείτε να προσθέσετε γρήγορα υποβολές σε νέες σελίδες στο portfolio σας από αυτή τη σελίδα.</mrk> <mrk mid=\"963\" mtype=\"seg\">Απλώς κάντε κλικ στην υποβολή που θέλετε να προσθέσετε και θα εμφανιστεί ένας απλός αναδυόμενος διάλογος.</mrk>"
-        body2: "<mrk mid=\"964\" mtype=\"seg\">Εξαιρετικά!</mrk> <mrk mid=\"965\" mtype=\"seg\">Τώρα για να ολοκληρώσετε την προσθήκη της υποβολής, θα πρέπει να επιλέξετε σε ποιον τομέα θα θέλατε να την προσθέσετε και να ονομάσετε τη σελίδα.</mrk> <mrk mid=\"966\" mtype=\"seg\">Μόλις κάνετε κλικ στην επιλογή «Προσθήκη Σελίδας» θα μεταφερθείτε στη νέα σελίδα για να μπορέσετε να την επεξεργαστείτε λεπτομερέστερα αν το επιθυμείτε.</mrk>"
-  eportfolios_f6dc4579: ePortofolios
   epub_exporting_f5592ff2: "Εξαγωγή ePub"
   error_59293a2c: σφάλμα
   error_98e81528: Σφάλμα
@@ -10860,11 +10618,6 @@ el:
   own_copyright_cc59db55: "Κατοχή Πνευματικών Δικαιωμάτων"
   owner_email_4d02f795: "Email Ιδιοκτήτη:"
   package_error: "<mrk mid=\"7501\" mtype=\"seg\">Σφάλμα κατά τον προσδιορισμό του τύπου πακέτου:</mrk> <mrk mid=\"7502\" mtype=\"seg\">%{error}</mrk>"
-  page_comment: 
-    default_user_name: Ανώνυμο
-  page_comments: 
-    errors: 
-      create_failed: "Αποτυχία δημιουργίας σχολίου"
   page_name_21defa75: "Όνομα Σελίδας"
   page_not_found_2b0d05f5: "Η Σελίδα δεν βρέθηκε"
   page_title: 
@@ -14976,7 +14729,6 @@ el:
     collaborations: Συνεργασίες
     conferences: Συνέδρια
     discussions: Συζητήσεις
-    eportfolios: ePortofolios
     files: Αρχεία
     grades: Βαθμοί
     groups: Ομάδες

@@ -22,6 +22,37 @@ require "nokogiri"
 require "rotp"
 
 describe "security" do
+  describe "retired ePortfolio endpoints" do
+    it "does not expose private pages, feeds or API listings to anonymous visitors" do
+      %w[/eportfolios/1 /feeds/eportfolios/1.atom /api/v1/users/1/eportfolios].each do |path|
+        get path
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+
+    it "does not expose the dashboard, moderation or exports even to account admins" do
+      user_session(account_admin_user(account: Account.default))
+      ["/dashboard/eportfolios", "/accounts/#{Account.default.id}/eportfolio_moderation", "/eportfolios/1/export.json?compile=1"].each do |path|
+        get path
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+
+    it "does not route portfolio writes, comment creation or API moderation" do
+      routes = CanvasRails::Application.routes
+      {
+        post: %w[/eportfolios /eportfolios/1/entries/2/comments /eportfolios/1/reorder_categories],
+        patch: %w[/eportfolios/1 /eportfolios/1/categories/2 /eportfolios/1/entries/2],
+        put: %w[/api/v1/eportfolios/1/moderate /api/v1/eportfolios/1/restore /api/v1/users/1/eportfolios],
+        delete: %w[/api/v1/eportfolios/1 /eportfolios/1/entries/2/comments/3]
+      }.each do |method, paths|
+        paths.each do |path|
+          expect { routes.recognize_path(path, method:) }.to raise_error(ActionController::RoutingError)
+        end
+      end
+    end
+  end
+
   describe "session fixation" do
     it "changes the cookie session id after logging in" do
       u = user_with_pseudonym active_user: true,

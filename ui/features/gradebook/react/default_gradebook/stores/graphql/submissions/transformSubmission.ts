@@ -58,6 +58,7 @@ export const transformSubmission = (it: Submission): ApiSubmission => {
     gradingType: undefined as unknown as GradingType,
     grade_matches_current_submission: it.gradeMatchesCurrentSubmission !== false,
     grading_period_id: it.gradingPeriodId,
+    grading_revision: it.gradingRevision,
     has_postable_comments: it.hasPostableComments,
     late: it.late,
     late_policy_status: it.latePolicyStatus === 'none' ? null : it.latePolicyStatus,

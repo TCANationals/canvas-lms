@@ -268,11 +268,6 @@
 #           "example": {"type": "ContextExternalToolPlacement"},
 #           "$ref": "ContextExternalToolPlacement"
 #         },
-#         "migration_selection": {
-#           "description": "Configuration for migration selection placement. Null if not configured for this placement.",
-#           "example": {"type": "ContextExternalToolPlacement"},
-#           "$ref": "ContextExternalToolPlacement"
-#         },
 #         "module_group_menu": {
 #           "description": "Configuration for module group menu placement. Null if not configured for this placement.",
 #           "example": {"type": "ContextExternalToolPlacement"},

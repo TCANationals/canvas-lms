@@ -17,6 +17,8 @@
  */
 
 import {executeApiRequest} from '@canvas/do-fetch-api-effect/apiRequest'
+import {FetchApiError} from '@canvas/do-fetch-api-effect'
+import {isGradingConflict, showGradingConflict} from '@canvas/grading/GradingConflict'
 import GradeFormatHelper from '@canvas/grading/GradeFormatHelper'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import numberHelper from '@canvas/i18n/numberHelper'
@@ -33,12 +35,24 @@ import type {Submission} from '../../../../api.d'
 const I18n = createI18nScope('enhanced_individual_gradebook_submit_score')
 
 type SubmitScoreRequestBody = {
-  originator?: string
+  originator: 'individual_gradebook'
+  grading_revision: string
   sub_assignment_tag?: string
   submission: {
     posted_grade?: string
     excuse?: boolean | string
   }
+}
+
+async function saveError(error: unknown, draft: string) {
+  if (error instanceof FetchApiError && error.response.status === 409) {
+    const data = await error.response.json()
+    if (isGradingConflict(error.response.status, data)) {
+      showGradingConflict(draft)
+      return I18n.t('Another judge saved changes. Reload to compare your draft.')
+    }
+  }
+  return I18n.t('Something went wrong')
 }
 
 export const useSubmitScore = () => {
@@ -90,6 +104,7 @@ export const useSubmitScore = () => {
 
       const requestBody: SubmitScoreRequestBody = {
         originator: 'individual_gradebook',
+        grading_revision: submission.gradingRevision ?? '0',
         submission: {},
       }
 
@@ -116,7 +131,7 @@ export const useSubmitScore = () => {
           throw new Error()
         }
       } catch (error) {
-        setSubmitScoreError(I18n.t('Something went wrong'))
+        setSubmitScoreError(await saveError(error, gradeInput))
         setSubmitScoreStatus(ApiCallStatus.FAILED)
       }
     },
@@ -124,7 +139,12 @@ export const useSubmitScore = () => {
   )
 
   const submitExcused = useCallback(
-    async (excused: boolean, submitScoreUrl?: string | null, subAssignmentTag?: string | null) => {
+    async (
+      excused: boolean,
+      gradingRevision: string | undefined,
+      submitScoreUrl?: string | null,
+      subAssignmentTag?: string | null,
+    ) => {
       if (!submitScoreUrl) {
         setSubmitScoreError(I18n.t('Unable to submit score'))
         setSubmitScoreStatus(ApiCallStatus.FAILED)
@@ -132,6 +152,8 @@ export const useSubmitScore = () => {
       }
 
       const requestBody: SubmitScoreRequestBody = {
+        originator: 'individual_gradebook',
+        grading_revision: gradingRevision ?? '0',
         ...(subAssignmentTag ? {sub_assignment_tag: subAssignmentTag} : {}),
         submission: {
           excuse: excused.toString(),
@@ -152,7 +174,7 @@ export const useSubmitScore = () => {
           throw new Error()
         }
       } catch (error) {
-        setSubmitScoreError(I18n.t('Something went wrong'))
+        setSubmitScoreError(await saveError(error, excused ? 'EX' : I18n.t('Remove excuse')))
         setSubmitScoreStatus(ApiCallStatus.FAILED)
       }
     },

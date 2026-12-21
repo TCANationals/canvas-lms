@@ -34,6 +34,12 @@ export const responsiveQuerySizes = ({mobile = false, tablet = false, desktop = 
   return querySizes
 }
 
+const ANONYMOUS_COMMENT_AUTHOR = {
+  _id: null,
+  name: I18n.t('Anonymous'),
+  shortName: I18n.t('Anonymous'),
+}
+
 const DEFAULT_USER_PROPERTIES = {
   _id: null,
   name: I18n.t('DELETED USER'),
@@ -125,8 +131,7 @@ export const inboxMessagesWrapper = (data, isSubmissionComments = false) => {
         inboxMessage._id = message?._id
         inboxMessage.contextName = message?.contextName
         inboxMessage.createdAt = message?.createdAt
-        inboxMessage.author =
-          decodeHTMLAuthor(message?.author) || User.mock(DEFAULT_USER_PROPERTIES)
+        inboxMessage.author = decodeHTMLAuthor(message?.author) || ANONYMOUS_COMMENT_AUTHOR
         inboxMessage.recipients = []
         inboxMessage.body = message?.comment
         inboxMessage.htmlBody = message?.htmlComment
@@ -160,7 +165,7 @@ export const inboxMessagesWrapper = (data, isSubmissionComments = false) => {
 const getSubmissionCommentsParticipantString = messages => {
   const uniqueParticipants = []
   messages.forEach(message => {
-    const messageAuthor = message.author || User.mock(DEFAULT_USER_PROPERTIES)
+    const messageAuthor = message.author || ANONYMOUS_COMMENT_AUTHOR
     if (!uniqueParticipants.some(x => x._id === messageAuthor._id)) {
       uniqueParticipants.push({_id: messageAuthor._id, authorName: messageAuthor.name})
     }

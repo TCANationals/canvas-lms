@@ -20,27 +20,5 @@
 module QtiExporter
   class Engine < Rails::Engine
     config.paths["lib"].eager_load!
-
-    config.to_prepare do
-      Canvas::Plugin.register :qti_converter, :export_system, {
-        name: proc { I18n.t(:qti_name, "QTI Converter") },
-        display_name: proc { I18n.t(:qti_display, "QTI") },
-        author: "Instructure",
-        description: "This enables converting QTI .zip files to Canvas quiz json.",
-        version: "1.0.0",
-        settings_partial: "plugins/qti_converter_settings",
-        select_text: proc { I18n.t(:qti_file_description, "QTI .zip file") },
-        settings: {
-          enabled: true,
-          migration_partial: "qti_config",
-          worker: "QtiWorker",
-          requires_file_upload: true,
-          provides: { qti: Qti::Converter,
-                      webct: Qti::Converter, }, # It can import WebCT Quizzes
-          valid_contexts: %w[Account Course]
-        },
-        validator: "QtiPluginValidator"
-      }
-    end
   end
 end

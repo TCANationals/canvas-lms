@@ -83,7 +83,7 @@ class RubricAssociationsController < ApplicationController
     association_params = if params[:rubric_association] && !enhanced_rubric_assignments_enabled
                            params[:rubric_association].permit(:use_for_grading, :title, :purpose, :url, :hide_score_total, :bookmarked, :rubric_id)
                          elsif params[:rubric_association] && enhanced_rubric_assignments_enabled
-                           params[:rubric_association].permit(:use_for_grading, :title, :purpose, :url, :hide_score_total, :bookmarked, :rubric_id, :hide_points, :hide_outcome_results, :use_for_grading)
+                           params[:rubric_association].permit(:use_for_grading, :title, :purpose, :url, :hide_score_total, :bookmarked, :rubric_id, :hide_points)
                          else
                            {}
                          end
@@ -107,7 +107,6 @@ class RubricAssociationsController < ApplicationController
       @rubric.update_criteria(params[:rubric]) if params[:rubric]
       @rubric.user = @current_user
       @rubric.context = @context
-      @rubric.update_mastery_scales(save: false)
       @rubric.shard = @context.shard if from_different_shard
       @rubric.save!
     elsif params[:rubric] && @rubric.grants_right?(@current_user, session, :update)

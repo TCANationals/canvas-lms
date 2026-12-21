@@ -19,9 +19,7 @@
 
 inline_plugins = %w[
   account_reports
-  moodle_importer
   qti_exporter
-  respondus_soap_endpoint
   simply_versioned
 ].freeze
 

@@ -87,7 +87,6 @@ class Attachment < ApplicationRecord
        :content_migration,
        :course,
        :course_report,
-       :eportfolio,
        :epub_export,
        :gradebook_upload,
        :group,

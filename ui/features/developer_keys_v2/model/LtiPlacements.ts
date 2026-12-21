@@ -110,7 +110,6 @@ export const LtiPlacements = {
    */
   HomeworkSubmission: 'homework_submission',
   LinkSelection: 'link_selection',
-  MigrationSelection: 'migration_selection',
   ModuleGroupMenu: 'module_group_menu',
   ModuleIndexMenu: 'module_index_menu',
   ModuleIndexMenuModal: 'module_index_menu_modal',
@@ -158,7 +157,6 @@ export const i18nLtiPlacement = (placement: LtiPlacement): string =>
     global_navigation: I18n.t('Global Navigation'),
     homework_submission: I18n.t('Homework Submission'),
     link_selection: I18n.t('Link Selection'),
-    migration_selection: I18n.t('Migration Selection'),
     module_group_menu: I18n.t('Modules Group Menu'),
     module_index_menu: I18n.t('Modules Index Menu (Tray)'),
     module_index_menu_modal: I18n.t('Modules Index Menu (Modal)'),

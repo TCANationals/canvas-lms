@@ -27,7 +27,6 @@ For placement settings, go to the <a href="file.lti_dev_key_config.html#placemen
 - [Global Navigation](#global-navigation)
 - [Homework Submission](#homework-submission)
 - [Link Selection](#link-selection)
-- [Migration Selection](#migration-selection)
 - [Module Group Menu](#module-group-menu)
 - [Module Index Menu (Modal)](#module-index-menu-modal)
 - [Module Index Menu (Tray)](#module-index-menu-tray)
@@ -170,12 +169,6 @@ name: homework_submission
 name: link_selection
 
 <img class="lti-placement-image" src="./images/placements/link_selection.png" alt="Link Selection Screenshot">
-
-# Migration Selection
-
-name: migration_selection
-
-<img class="lti-placement-image" src="./images/placements/migration_selection.png" alt="Migration Selection Screenshot">
 
 # Module Group Menu
 

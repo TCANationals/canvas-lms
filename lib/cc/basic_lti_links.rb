@@ -106,14 +106,6 @@ module CC
             ext_node.lticm :property, tool.shared_secret, "name" => "shared_secret"
           end
 
-          if (cm_settings = tool.settings[:content_migration]&.with_indifferent_access)
-            ext_node.lticm(:options, "name" => "content_migration") do |cm_node|
-              %i[export_start_url import_start_url export_format import_format].each do |key|
-                cm_node.lticm(:property, cm_settings[key], "name" => key.to_s) if cm_settings[key].present?
-              end
-            end
-          end
-
           extension_exclusions = %i[
             custom_fields
             vendor_extensions

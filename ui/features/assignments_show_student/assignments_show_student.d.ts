@@ -45,7 +45,6 @@ export type AssessmentData = {
   description: string
   editComments?: boolean
   id: string
-  learning_outcome_id: string | null
   points: Points | number | null
   __typename: string
   _id: string
@@ -147,7 +146,6 @@ export type Submission = {
   feedbackForCurrentAttempt: boolean
   grade: string | null
   gradeHidden: boolean
-  gradedAnonymously: boolean | null
   gradingStatus: string | null
   hideGradeFromStudent: boolean
   id: string

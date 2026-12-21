@@ -63,17 +63,14 @@ describe MasterCourses::MasterTemplatesController do
           MasterCourses::MasterTemplate.preload_index_data([@template])
         end
 
-        it "when an account level outcome is deleted" do
-          out = LearningOutcome.create!(title: "account level outcome", context: @course.account)
-          @template.create_content_tag_for!(out)
-          out_content_tag = ContentTag.create!(content: out, context: @course)
-          out_content_tag.workflow_state = "deleted"
-          out_content_tag.save!
+        it "reports a deleted assignment" do
+          assignment = @course.assignments.create!(title: "Contest task")
+          @template.create_content_tag_for!(assignment)
+          assignment.destroy!
 
-          json = parse_response(get_unsynced_changes({}))[0]
-          expect(json["asset_id"]).to eq(out.id)
-          expect(json["asset_name"]).to eq(out.title)
-          expect(json["asset_type"]).to eq("learning_outcome")
+          json = parse_response(get_unsynced_changes({})).find { |item| item["asset_type"] == "assignment" }
+          expect(json["asset_id"]).to eq(assignment.id)
+          expect(json["asset_name"]).to eq(assignment.title)
           expect(json["change_type"]).to eq("deleted")
         end
 

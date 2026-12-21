@@ -8,9 +8,9 @@ Gem::Specification.new do |spec|
   spec.authors       = ["Cody Cutrer"]
   spec.email         = ["cody@instructure.com"]
   spec.homepage      = "http://www.instructure.com"
-  spec.summary       = "QTI Exporter"
+  spec.summary       = "Question and assessment parsing for Common Cartridge imports"
 
-  spec.files = Dir["{app,lib}/**/*"]
+  spec.files = Dir["{config,lib}/**/*"]
 
   spec.add_dependency "rails", ">= 3.2"
 end

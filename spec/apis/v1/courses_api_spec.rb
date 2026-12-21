@@ -44,8 +44,7 @@ def each_copy_option(&)
    [:topics, :discussion_topics],
    [:calendar_events, :calendar_events],
    [:quizzes, :quizzes],
-   [:modules, :context_modules],
-   [:outcomes, :created_learning_outcomes]].each(&)
+   [:modules, :context_modules]].each(&)
 end
 
 describe Api::V1::Course do
@@ -5062,7 +5061,6 @@ describe CoursesController, type: :request do
           pages
           files
           syllabus
-          outcomes
           quizzes
           modules
           ai_experiences
@@ -5347,7 +5345,6 @@ describe CoursesController, type: :request do
                                "image_id" => nil,
                                "image" => nil,
                                "default_due_time" => "23:59:59",
-                               "default_student_gradebook_view" => false,
                                "conditional_release" => false,
                                "use_default_discussion_settings" => false,
                                "default_discussion_settings" => {}
@@ -5430,7 +5427,6 @@ describe CoursesController, type: :request do
                                "image_id" => nil,
                                "image" => nil,
                                "default_due_time" => "09:00:00",
-                               "default_student_gradebook_view" => false,
                                "conditional_release" => false,
                                "use_default_discussion_settings" => false,
                                "default_discussion_settings" => {}
@@ -5488,44 +5484,6 @@ describe CoursesController, type: :request do
           expect(json["conditional_release"]).to be true
           expect(@course.reload.conditional_release?).to be true
         end
-
-        it "updates default_student_gradebook_view when all feature flags are enabled" do
-          @course.enable_feature!(:student_outcome_gradebook)
-          @course.enable_feature!(:default_to_learning_mastery_gradebook)
-
-          json = api_call(:put,
-                          "/api/v1/courses/#{@course.id}/settings",
-                          {
-                            controller: "courses",
-                            action: "update_settings",
-                            course_id: @course.to_param,
-                            format: "json"
-                          },
-                          { default_student_gradebook_view: true })
-
-          expect(json["default_student_gradebook_view"]).to be true
-          expect(@course.reload.default_student_gradebook_view).to be true
-        end
-
-        it "clears default_student_gradebook_view when set to false" do
-          @course.enable_feature!(:student_outcome_gradebook)
-          @course.enable_feature!(:default_to_learning_mastery_gradebook)
-          @course.default_student_gradebook_view = true
-          @course.save!
-
-          json = api_call(:put,
-                          "/api/v1/courses/#{@course.id}/settings",
-                          {
-                            controller: "courses",
-                            action: "update_settings",
-                            course_id: @course.to_param,
-                            format: "json"
-                          },
-                          { default_student_gradebook_view: false })
-
-          expect(json["default_student_gradebook_view"]).to be false
-          expect(@course.reload.default_student_gradebook_view).to be false
-        end
       end
 
       context "as student" do
@@ -5573,7 +5531,6 @@ describe CoursesController, type: :request do
                                "image_id" => nil,
                                "image" => nil,
                                "default_due_time" => "23:59:59",
-                               "default_student_gradebook_view" => false,
                                "conditional_release" => false,
                                "use_default_discussion_settings" => false,
                                "default_discussion_settings" => {}
@@ -5800,7 +5757,6 @@ describe CoursesController, type: :request do
       @copy_from.calendar_events.create!(title: "event", description: "hi", start_at: 1.day.from_now)
       @copy_from.context_modules.create!(name: "a module")
       @copy_from.quizzes.create!(title: "quiz")
-      @copy_from.root_outcome_group.add_outcome(@copy_from.created_learning_outcomes.create!(short_description: "oi", context: @copy_from))
       @copy_from.save!
 
       course_with_teacher(active_all: true, name: "whatever", user: @user)
@@ -5873,8 +5829,6 @@ describe CoursesController, type: :request do
     def check_counts(expected_count, skip = nil)
       each_copy_option do |option, association|
         next if skip && option == skip
-        next if !Qti.qti_enabled? && association == :quizzes
-
         expect(@copy_to.send(association).count).to eq expected_count
       end
     end
@@ -5946,7 +5900,6 @@ describe CoursesController, type: :request do
 
     each_copy_option do |option, association|
       it "only copies #{option}" do
-        skip if !Qti.qti_enabled? && association == :quizzes
         run_only_copy(option)
         expect(@copy_to.send(association).count).to eq 1
         check_counts(0, option)

@@ -364,7 +364,7 @@ class SubmissionsController < SubmissionsBaseController
                    status: :created,
                    location: api_v1_course_assignment_submission_url(@context, @assignment, @current_user)
           else
-            render json: @submission.as_json(include: :submission_comments, methods: :late),
+            render json: submission_with_comments_json(methods: :late),
                    status: :created,
                    location: course_gradebook_url(@submission.assignment.context)
           end
@@ -399,7 +399,7 @@ class SubmissionsController < SubmissionsBaseController
   def audit_events
     return unless authorized_action(@context, @current_user, :view_audit_trail)
 
-    submission = Submission.find(params[:submission_id])
+    submission = @context.submissions.find(params[:submission_id])
 
     respond_to do |format|
       format.json do

@@ -34,7 +34,6 @@ describe('The Ratings component', () => {
       {id: '2', description: 'Meh', long_description: 'More Verbosity', points: 5},
       {id: '3', description: 'Subpar', points: 1},
     ],
-    defaultMasteryThreshold: 10,
     selectedRatingId: '2',
     points: 5,
     pointsPossible: 10,
@@ -174,14 +173,14 @@ describe('The Ratings component', () => {
     expect(flashMock).toHaveBeenCalledTimes(1)
   })
 
-  it('uses the right default mastery level colors', () => {
-    const masteryTests = [
+  it('colors the selected rating relative to the possible points', () => {
+    const ratingTests = [
       {points: 10, selectedRatingId: '1', expectedShaders: ['meetsMasteryShader', null, null]},
       {points: 5, selectedRatingId: '2', expectedShaders: [null, 'nearMasteryShader', null]},
       {points: 1, selectedRatingId: '3', expectedShaders: [null, null, 'wellBelowMasteryShader']},
     ]
 
-    masteryTests.forEach(({points, selectedRatingId, expectedShaders}) => {
+    ratingTests.forEach(({points, selectedRatingId, expectedShaders}) => {
       const {container} = render(
         <Ratings {...defaultProps} points={points} selectedRatingId={selectedRatingId} />,
       )
@@ -192,86 +191,6 @@ describe('The Ratings component', () => {
           expect(shaders[index]).toHaveClass(expectedClass)
         }
       })
-    })
-  })
-
-  it('uses the right custom rating colors', () => {
-    const customRatings = [
-      {points: 10, color: '09BCD3'},
-      {points: 5, color: '65499D'},
-      {points: 1, color: 'F8971C'},
-    ]
-
-    const colorTests = [
-      {points: 10, selectedRatingId: '1', useRange: false, expectedColor: '#09BCD3'},
-      {points: 5, selectedRatingId: '2', useRange: false, expectedColor: '#65499D'},
-      {points: 1, selectedRatingId: '3', useRange: false, expectedColor: '#F8971C'},
-      {points: 0, selectedRatingId: '3', useRange: true, expectedColor: '#F8971C'},
-    ]
-
-    colorTests.forEach(({points, selectedRatingId, useRange, expectedColor}) => {
-      const {container} = render(
-        <Ratings
-          {...defaultProps}
-          points={points}
-          selectedRatingId={selectedRatingId}
-          useRange={useRange}
-          customRatings={customRatings}
-        />,
-      )
-      const selectedShader = container.querySelector('.selected .shader')
-      expect(selectedShader).toHaveStyle(`border-bottom: 0.3em solid ${expectedColor}`)
-    })
-  })
-
-  describe('custom ratings', () => {
-    const customRatings = [
-      {points: 100, color: '100100'},
-      {points: 60, color: '606060'},
-      {points: 10, color: '101010'},
-      {points: 1, color: '111111'},
-    ]
-
-    it('scales points to custom ratings', () => {
-      const scalingTests = [
-        {points: 10, selectedRatingId: '1', expectedColor: '#100100'},
-        {points: 6, selectedRatingId: '1', expectedColor: '#606060'},
-        {points: 5, selectedRatingId: '2', expectedColor: '#101010'},
-        {points: 4.4, selectedRatingId: '2', expectedColor: '#101010'},
-        {points: 1, selectedRatingId: '3', expectedColor: '#101010'},
-        {points: 0.1, selectedRatingId: '3', expectedColor: '#111111'},
-        {points: 0, selectedRatingId: '3', expectedColor: '#111111'},
-      ]
-
-      scalingTests.forEach(({points, selectedRatingId, expectedColor}) => {
-        const {container} = render(
-          <Ratings
-            {...defaultProps}
-            points={points}
-            selectedRatingId={selectedRatingId}
-            pointsPossible={10}
-            customRatings={customRatings}
-            useRange={true}
-          />,
-        )
-        const selectedShader = container.querySelector('.selected .shader')
-        expect(selectedShader).toHaveStyle(`border-bottom: 0.3em solid ${expectedColor}`)
-      })
-    })
-
-    it('does not scale points if pointsPossible is 0', () => {
-      const {container} = render(
-        <Ratings
-          {...defaultProps}
-          points={10}
-          selectedRatingId="1"
-          pointsPossible={0}
-          customRatings={customRatings}
-          useRange={true}
-        />,
-      )
-      const selectedShader = container.querySelector('.selected .shader')
-      expect(selectedShader).toHaveStyle('border-bottom: 0.3em solid #101010')
     })
   })
 

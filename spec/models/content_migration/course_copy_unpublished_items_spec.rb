@@ -104,7 +104,6 @@ describe ContentMigration do
     end
 
     it "copies unpublished quiz assignments" do
-      skip unless Qti.qti_enabled?
       @quiz = @copy_from.quizzes.create!
       @quiz.did_edit
       @quiz.offer!
@@ -127,8 +126,6 @@ describe ContentMigration do
     end
 
     it "does not re-unpublish module items on re-copy" do
-      skip "Requires QtiMigrationTool" unless Qti.qti_enabled?
-
       mod = @copy_from.context_modules.create!(name: "some module")
       tags = []
 

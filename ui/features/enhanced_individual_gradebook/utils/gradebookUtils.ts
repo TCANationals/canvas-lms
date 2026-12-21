@@ -285,6 +285,7 @@ export function mapUnderscoreSubmission(submission: Submission): GradebookUserSu
     cachedDueDate: submission.cached_due_date,
     deductedPoints: submission.points_deducted,
     enteredGrade: submission.entered_grade,
+    gradingRevision: submission.grading_revision,
     gradeMatchesCurrentSubmission: submission.grade_matches_current_submission,
     subAssignmentSubmissions: submission.sub_assignment_submissions
       ? submission.sub_assignment_submissions.map(subAssignmentSubmission => ({

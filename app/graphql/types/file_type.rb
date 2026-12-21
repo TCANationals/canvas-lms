@@ -211,7 +211,7 @@ module Types
 
     def get_canvadoc_url(course, assignment, submission)
       opts = {
-        anonymous_instructor_annotations: assignment.anonymous_instructor_annotations && course.grants_right?(current_user, :manage_grades),
+        anonymous_instructor_annotations: !assignment.user_can_read_grades?(current_user, session),
         submission_id: submission.id,
         enable_annotations: true,
         enrollment_type: CoursesHelper.user_type(course, current_user)

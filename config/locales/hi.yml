@@ -1057,10 +1057,6 @@ hi:
         bryan_engagement: 
           enrollment_term_ids: 
             field: "नामांकन अवधि आईडी"
-    eportfolio_moderation: 
-      eportfolio_moderation_crumb: "ePortfolio मॉडरेशन"
-      page_title: "ePortfolio मॉडरेशन"
-      title: "ePortfolio मॉडरेशन"
     excelsior_activity_report_csv_parameters: 
       account_reports: 
         excelsior: 
@@ -1430,7 +1426,6 @@ hi:
         enable_alerts: "चेतावनियां (बीटा)"
         enable_content_a11y_checker: "सामग्री अभिगम्यता जांचकर्ता"
         enable_course_catalog: "इस मूल खाते में \"सार्वजनिक पाठ्यक्रम सूचकांक में इस पाठ्यक्रम को शामिल करें\" फ़्लैग सक्षम करके पाठ्यक्रमों की खोज योग्य सूची दिखाएं।"
-        enable_eportfolios: ePortfolios
         enable_fullstory: "FullStory के साथ ट्रैक करने की अनुमति दें"
         enable_inbox_auto_response: "इनबॉक्स ऑटो रिस्पॉन्स सक्षम करें"
         enable_inbox_signature_block: "इनबॉक्स सिग्नेचर ब्लॉक सक्षम करें"
@@ -2147,7 +2142,6 @@ hi:
   add_recipient_ff135ed7: "प्राप्तकर्ता जोड़ें"
   add_recipient_s_by_42f57d3a: "इसके अनुसार प्राप्तकर्ता जोड़ें: "
   add_remove_in_courses_d65aaee3: "पाठ्यक्रमों में जोड़ें / निकालें"
-  add_remove_or_rearrange_sections_for_this_portfoli_4628320a: "इस पोर्टफ़ोलियो के लिए अनुभाग जोड़ें, निकालें या पुनर्व्यवस्थित करें"
   add_requirement_357585bc: "आवश्यकता जोड़ें"
   add_role_3dc4d273: "भूमिका जोड़ें"
   add_rubric_3636d9a6: "रुब्रिक जोड़ें"
@@ -2289,8 +2283,6 @@ hi:
   administration_nickname_f45ea9a3: "व्यवस्थापन उपनाम:"
   administrative_links_816228e2: "प्रशासनिक लिंक"
   administrator_f325c186: व्यवस्थापक
-  administrators_and_author_only_flagged_as_possible_42345cba: "केवल व्यवस्थापक और लेखक (संभावित स्पैम के रूप में फ़्लैग किया गया)"
-  administrators_and_author_only_marked_as_spam_184becce: "केवल व्यवस्थापक और लेखक (स्पैम के रूप में चिह्नित किया गया)"
   admins_3e1dce15: व्यवस्थापक
   admins_add_remove_26811ce5: "व्यवस्थापक - जोड़ें / निकालें"
   advanced_36b35b8: उन्नत
@@ -3040,7 +3032,6 @@ hi:
   allows_user_to_view_the_course_statistics_button_i_f44b2c7a: "उपयोगकर्ता को पाठ्यक्रम सेटिंग्स में पाठ्यक्रम सांख्यिकी बटन देखने की अनुमति देता है।"
   allows_user_to_view_the_delete_this_course_button_92a4c832: "उपयोगकर्ता को इस पाठ्यक्रम को मिटाएं बटन देखने की अनुमति देता है।"
   allows_user_to_view_the_discussions_link_in_course_80ab2fca: "उपयोगकर्ता को पाठ्यक्रम नेविगेशन में चर्चाएं लिंक देखने की अनुमति देता है।"
-  allows_user_to_view_the_eportfolio_moderation_page_5a6be051: "उपयोगकर्ता को ePortfolio मॉडरेशन पेज देखने और ePortfolio स्पैम सामग्री प्रबंधित करने की अनुमति देता है।"
   allows_user_to_view_the_faculty_journal_link_in_gl_e3fd6889: "उपयोगकर्ता को वैश्विक नेविगेशन में संकाय पत्रिका लिंक देखने की अनुमति देता है।"
   allows_user_to_view_the_group_home_pages_of_all_st_b463b0f9: "उपयोगकर्ता को सभी छात्र ग्रुप्स के ग्रुप मुख्य पेज देखने की अनुमति देता है।"
   allows_user_to_view_the_new_announcement_button_in_4f1a0a2b: "उपयोगकर्ता को मुख्य पेज में नई घोषणा बटन देखने की अनुमति देता है।"
@@ -6544,7 +6535,6 @@ hi:
   collapse_threads_ef7ca000: "थ्रेड संक्षिप्त करें"
   collapse_tutorial_tray_66ee7dc1: "ट्यूटोरियल ट्रे संक्षिप्त करें"
   collapsed_510aa02a: "संक्षिप्त करें"
-  collecting_eportfolio_resources_this_may_take_a_wh_7a3466bf: "ePortfolio संसाधन एकत्रित करना। यदि आपके ePortfolio में बहुत सारी फ़ाइलें हैं, तो इसमें कुछ समय लग सकता है।"
   colombia_57_c6c75620: "कोलंबिया (+57)"
   color_a363e1b0: रंग
   color_changed_2eeff43f: "रंग बदल गया"
@@ -6973,7 +6963,6 @@ hi:
   configure_tool_app_3b1bb50b: "%{tool} ऐप को कॉन्फ़िगर करना है?"
   configure_toolname_app_651371be: "%{toolName} ऐप कॉन्फ़िगर करें"
   confirm_6556b3a6: "पुष्टि करें"
-  confirm_as_spam_2f8b7105: "स्पैम के रूप में पुष्टि करें"
   confirm_changes_fe60b7ff: "बदलावों की पुष्टि करें"
   confirm_communication_channel_81c48d08: "संचार चैनल की पुष्टि करें"
   confirm_contact_method_29d6fe4b: "संपर्क विधि की पुष्टि करें"
@@ -9100,7 +9089,6 @@ hi:
   create_allocation_rules_for_peer_reviews_821e718c: "सहकर्मी समीक्षाओं के लिए आवंटन नियम बनाएं"
   create_an_account_b6439234: "खाता बनाएं।"
   create_an_ba36d171: "इसे बनाएं: "
-  create_an_eportfolio_1841e34a: "ePortfolio बनाएं"
   create_and_edit_line_items_cacad0fa: "लाइन आइटमें बनाएं और संपादित करें"
   create_and_edit_scores_4177662c: "अंक बनाएं और संपादित करें"
   create_announcement_668ed3bd: "घोषणा बनाएं"
@@ -9204,7 +9192,6 @@ hi:
   creating_a_group_is_not_yet_handled_by_the_new_ass_3360471d: "ग्रुप बनाना अभी तक नए असाइनमेंट प्रवाह द्वारा नियंत्रित नहीं किया गया है। लीगेसी असाइनमेंट पेज पर जाएं?"
   creating_a_submission_export_will_allow_you_to_dow_b4b1a658: "सबमिशन निर्यात बनाने से आप अपने सभी वर्तमान और पिछले पाठ्यक्रमों में अपने सभी असाइनमेंट सबमिशन की एक ज़िप फ़ाइल डाउनलोड कर सकेंगे। यह एक बड़ी फ़ाइल हो सकती है, इसलिए इसमें कुछ समय लग सकता है। आप पेज से दूर जा सकते हैं और बाद में वापस आ सकते हैं।"
   creating_conference_95b59116: "कॉन्फ़्रेंस बनाई जा रही है"
-  creating_eportfolio_1df183f3: "ePortfolios बनाना"
   creating_folder_fcac662b: "फ़ोल्डर बनाना"
   creating_key_8a026e61: "कुंजी बनाई जा रही है"
   creating_new_course_62cd27bb: "नया पाठ्यक्रम बनाया जा रहा है..."
@@ -9257,7 +9244,6 @@ hi:
     copy_course: "पाठ्यक्रम की प्रति बनाएं"
     developer_keys: "डेवलपर कुंजियां"
     discussions: चर्चाएं
-    eportfolio_welcome: "अपने ePortfolio में आपका स्वागत है"
     error_reports: "त्रुटि रिपोर्ट"
     files: फ़ाइलें
     grades: ग्रेड
@@ -9906,7 +9892,6 @@ hi:
       सबमिशन फ़ाइल को मिटाना आम तौर पर तभी किया जाता है जब कोई छात्र अनुचित या निजी सामग्री पोस्ट करता है।
       
       यह कार्रवाई अपरिवर्तनीय है। क्या आप सच में %{file}मिटाना चाहते हैं?
-  deleting_a_user_will_destroy_all_of_their_eportfol_7f9ff34a: "किसी उपयोगकर्ता को मिटाने से उनके सभी ePortfolios नष्ट हो जाएंगे। वैकल्पिक रूप से, ePortfolios को उनकी दृश्यता को संशोधित करने के लिए व्यक्तिगत रूप से 'स्पैम' या 'सुरक्षित' के रूप में चिह्नित किया जा सकता है।"
   deleting_allocations_4a3b4f82: "आवंटन मिटाना"
   deleting_app_9b50f706: "ऐप मिटाई जा रही है"
   deleting_assignment_22d5851d: "असाइनमेंट मिटाई जा रही है"
@@ -11516,268 +11501,6 @@ hi:
   environment_68aed6d3: पर्यावरण
   environment_confirmation_2f5e2438: "पर्यावरण की पुष्टि"
   environment_confirmation_for_featureoption_839839c6: "%{featureOption} के लिए पर्यावरण की पुष्टि"
-  eportfolio: 
-    buttons: 
-      done_editing: "संपादन हो गया"
-      manage_sections: "अनुभाग प्रबंधित करें"
-    confirm_delete_message: "क्या आप सच में इस संदेश को मिटाना चाहते हैं?"
-    confirm_delete_page: "क्या यह पेज और इसकी सभी सामग्री मिटा दें?"
-    confirm_delete_section: "क्या यह अनुभाग और इसके सभी पेज मिटा दें?"
-    default_description: "यह %{course} के लिए मेरा %{assignment} सबमिशन है।"
-    eportfolio_settings: "ePortfolio सेटिंग्स"
-    errors: 
-      compiling: "आपके eportfolio को संकलित करने में त्रुटि हुई।  कृपया थोड़ी देर में फिर से कोशिश करें।"
-      missing_file: "कृपया कोई फ़ाइल चुनें"
-      name_required: "नाम ज़रूरी है"
-      name_too_long: "नाम बहुत बड़ा है"
-      section_name_invalid: "अनुभाग नाम मान्य नहीं है"
-      section_name_too_long: "अनुभाग नाम बहुत बड़ा है"
-      upload_failed: "अपलोड करना विफल रहा।"
-    first_category: होम
-    first_entry: 
-      content: "अभी तक कुछ भी दर्ज नहीं किया गया है"
-      title: "आपका स्वागत है"
-    titles: 
-      add_submission: "सबमिशन के लिए पेज जोड़ें"
-      download_eportfolio: "ePortfolio डाउनलोड करें"
-      section_list: "व्यवस्थित करने के लिए खींचें, संपादित करने के लिए क्लिक करें"
-  eportfolio_3c009f9c: ePortfolio
-  eportfolio_categories: 
-    default_name: "नया पेज"
-    errors: 
-      missing_page: "वह पेज नहीं मिल सका"
-  eportfolio_category: 
-    default_section: "अनुभाग का नाम"
-  eportfolio_deprecation_notice_be0d441e: "ePortfolio अवमूल्यन नोटिस"
-  eportfolio_entries: 
-    errors: 
-      not_found: "नहीं मिला"
-    notices: 
-      missing_page: "वह पेज नहीं मिल सका"
-  eportfolio_entry: 
-    atom_author: "ePortfolio प्रविष्टि"
-    click_through: "पेज की सामग्री देखने के लिए क्लिक करें"
-    default_content: "अभी तक कोई सामग्री नहीं जोड़ी गई"
-    default_name: "पेज का नाम"
-  eportfolio_id_c69233c1: eportfolio_id
-  eportfolio_moderation_73848a00: "ePortfolio मॉडरेशन"
-  eportfolio_moderation_feb0ffd3: "ePortfolio मॉडरेशन"
-  eportfolio_moderation_legacy_8aba311: "ePortfolio मॉडरेशन (लीगसी)"
-  eportfolio_name_fd4b9e13: eportfolio_name
-  eportfolio_report_140b417f: "ePortfolio रिपोर्ट"
-  eportfolio_settings_75ba1f9a: "ePortfolio सेटिंग्स"
-  eportfolios: 
-    _page_section: 
-      section_types: 
-        attachment: "छवि/फ़ाइल अपलोड"
-        html: "HTML/एम्बेड की गई सामग्री"
-        rich_text: "रिच टेक्स्ट कॉन्टेंट"
-        submission: "पाठ्यक्रम सबमिशन"
-    crumb: ePortfolios
-    edit_link_text: "%{edit_icon} इस पेज को संपादित करें"
-    eportfolio: 
-      entry_count: 
-        one: "*1* पेज"
-        other: "*%{count}* पेज"
-      updated_at: "अंतिम बार %{updated_at} को अपडेट किया गया"
-    help_link_text: "%{help_icon} कैसे किया जाए...?"
-    manage_pages_link_text: "पेज व्यवस्थित/प्रबंधित करें"
-    manage_sections_link_text: "अनुभाग व्यवस्थित करें"
-    notices: 
-      created: "ePortfolio सफलतापूर्वक बनाया गया"
-      deleted: "ePortfolio सफलतापूर्वक मिटाया गया"
-      updated: "ePortfolio सफलतापूर्वक अपडेट किया गया"
-      zipping: "फ़ाइल ज़िप करने की प्रक्रिया अभी भी जारी है..."
-    page_list: 
-      buttons: 
-        done_editing: "संपादन हो गया"
-      headers: 
-        page_list: "इस अनुभाग के लिए पेज"
-      links: 
-        add_page: "अन्य पेज जोड़ें"
-      titles: 
-        manage_pages: "इस अनुभाग के लिए पेज जोड़ें, निकालें या पुनर्व्यवस्थित करें"
-    page_section: 
-      links: 
-        download_attachment: "*%{attachment}* डाउनलोड करने के लिए यहां क्लिक करें"
-      rich_text: 
-        default_content: "अभी तक कुछ भी दर्ज नहीं किया गया है"
-      section_types: 
-        attachment: "छवि/फ़ाइल अपलोड"
-        html: "HTML/एम्बेड की गई सामग्री"
-        rich_text: "रिच टेक्स्ट कॉन्टेंट"
-        submission: "पाठ्यक्रम सबमिशन"
-      titles: 
-        delete_section: "यह अनुभाग मिटाएं"
-        move_section: "अनुभागों को पुनर्व्यवस्थित करने के लिए खींचें"
-    page_section_static: 
-      headers: 
-        submission: "%{assignment} के लिए छात्र सबमिशन, %{created_date} को बनाया गया"
-      links: 
-        download_attachment: "*%{attachment}* डाउनलोड करने के लिए यहां क्लिक करें"
-        submission_url: "इस असाइनमेंट के लिए सबमिट किया गया URL देखें"
-      not_rendered: "यहां एक सबमिशन हुआ करता था, लेकिन हम उसे ढूंढ नहीं सके या निर्यात के लिए सबमिशन प्रकार का समर्थन नहीं करते थे।"
-      rich_text: 
-        default_content: "अभी तक कुछ भी दर्ज नहीं किया गया है"
-    show: 
-      add_submission: "इस सबमिशन के लिए एक नया पेज बनाने के लिए अनुभाग चुनें और नए पेज के लिए नाम दर्ज करें।"
-      attachment_count: 
-        one: "1 संलग्नक"
-        other: "%{count} संलग्नक"
-      buttons: 
-        add_comment: "टिप्पणी जोड़ें"
-        add_page: "पेज जोड़ें"
-        delete: "ePortfolio मिटाएं"
-        keep_editing: "संपादन करते रहें"
-        preview: पूर्वावलोकन
-        save_page: "पेज सहेजें"
-        select_submission: "सबमिशन चुनें"
-        update_eportfolio: "ePortfolio अपडेट करें"
-        upload_file: "फ़ाइल चुनें/अपलोड करें"
-      current_pages: "वर्तमान पेज"
-      delete_confirm: 
-        one: "इस ePortfolio में वर्तमान में आपके पास 1 पेज है। क्या आप सच में संपूर्ण ePortfolio को मिटाना चाहते हैं?"
-        other: "इस ePortfolio में वर्तमान में आपके पास %{count} पेज हैं। क्या आप सच में संपूर्ण ePortfolio को मिटाना चाहते हैं?"
-      headers: 
-        add_content: "सामग्री जोड़ें"
-        export_progress: "ePortfolio संसाधन एकत्रित करना। यदि आपके ePortfolio में बहुत सारी फ़ाइलें हैं, तो इसमें कुछ समय लग सकता है।"
-        private_eportfolio: "आपका ePortfolio निजी है"
-        public_eportfolio: "आपका ePortfolio सार्वजनिक है"
-        recent_submissions: "हालिया सबमिशन"
-        welcome: "अपने ePortfolio में आपका स्वागत है"
-      headings: 
-        page_comments: "पेज टिप्पणियां"
-      labels: 
-        add_comment: "नई टिप्पणी जोड़ें"
-        allow_comments: "इस पेज पर टिप्पणियों की अनुमति दें"
-        choose_submission: "इस पेज में एम्बेड करने के लिए असाइनमेंट सबमिशन का चयन करें"
-        eportfolio_name: "ePortfolio नाम"
-        file_select: "इस पेज पर शामिल करने के लिए फ़ाइल चुनें"
-        file_upload: "या नई फ़ाइल अपलोड करें"
-        html_content: "अपने HTML कोड की प्रति बनाएं और नीचे दिए गए बॉक्स में पेस्ट करें"
-        loading_submission: "सबमिशन लोड किया जा रहा है"
-        make_public: "उसे सार्वजनिक बनाएं"
-        page_name: "पेज का नाम"
-        section: अनुभाग
-        show_comments: "टिप्पणियां सार्वजनिक बनाएं"
-        uploading_file: "अपलोड किया जा रहा है"
-      links: 
-        back: "वापस पोर्टफ़ोलियो डैशबोर्ड पर"
-        choose_submission: "पाठ्यक्रम सबमिशन"
-        delete: "यह ePortfolio मिटाएं"
-        download_eportfolio: "इस ePortfolio की सामग्री को ज़िप फ़ाइल के तौर पर डाउनलोड करें"
-        download_file: "%{filename} डाउनलोड करने के लिए यहां क्लिक करें"
-        file_uload: "छवि/फ़ाइल अपलोड"
-        html_content: "HTML/एम्बेड की गई सामग्री"
-        portfolio: "वास्तविक ePortfolio पर जाएं"
-        rich_content: "रिच टेक्स्ट कॉन्टेंट"
-        share: "दूसरों को अपने निजी ePortfolio का एक्सेस प्रदान करने के लिए इस लिंक की प्रति बनाएं और साझा करें:"
-        view_original: "मूल फ़ाइल देखें"
-        wizard: "विज़ार्ड शुरू किया जा रहा है"
-      login_required: "इस पेज पर टिप्पणी करने के लिए आपको *लॉग इन होना* होगा।"
-      new_section: "नया अनुभाग"
-      no_comments: "कोई टिप्पणी नहीं"
-      no_files: "कोई फ़ाइल अपलोड नहीं की गई"
-      no_submissions: "कोई सबमिशन नहीं मिला"
-      private_comments: "अभी केवल आप इस पेज की टिप्पणियां देख सकते हैं। यदि आप चाहें तो *इस पेज की सेटिंग्स बदलकर* टिप्पणियों को सार्वजनिक कर सकते हैं।"
-      private_eportfolio: "इसका मतलब है कि लोग बिना अनुमति के इसे ढूंढ नहीं सकते या देख भी नहीं सकते। आप इसे देख सकते हैं, क्योंकि यह आपका पोर्टफ़ोलियो है, लेकिन यदि आप इसे किसी और को देखने देना चाहते हैं, तो आपको निम्नलिखित विशेष लिंक की प्रति बनानी होगी और साझा करना होगा, ताकि वे आपके पोर्टफ़ोलियो को एक्सेस कर सकें:"
-      public_eportfolio: "इसका मतलब है कि जो कोई भी आपके पोर्टफ़ोलियो का पता जानता है, इसे देख सकता है। आप *अपनी पोर्टफ़ोलियो सेटिंग्स बदलकर* अपने पोर्टफ़ोलियो को निजी बना सकते हैं।"
-      recent_submissions: "किसी भी सबमिशन को अपने ePortfolio में एक नए पेज पर जोड़ने के लिए उस पर क्लिक करें।"
-      titles: 
-        already_used: "यह सबमिशन आपके पोर्टफ़ोलियो में पहले से ही शामिल है"
-        view_submission: "सबमिशन देखें"
-      welcome: "यदि आप यहां पहली बार आए हैं, तो हो सकता है कि आप विज़ार्ड को पॉप अप करना चाहें और देखें कि आरंभ करने का सबसे अच्छा तरीका क्या है। अन्यथा आप तुरंत हालिया सबमिशन जोड़ सकते हैं या सीधे पोर्टफ़ोलियो पर जा सकते हैं।"
-      write_only_comments: "इस पेज के लिए टिप्पणियां निजी हैं। आप टिप्पणियां कर सकते हैं, लेकिन केवल पोर्टफ़ोलियो के स्वामी ही उन्हें देख सकेंगे।"
-    show_me: "मुझे दिखाएं"
-    static_page: 
-      created_with_canvas: "Canvas से निर्मित"
-      links: 
-        skip_navigation: "नेविगेशन छोड़ें"
-      logo: लोगो
-    title: "%{portfolio_name} फ़ीड"
-    titles: 
-      feed: "ePortfolio Atom फ़ीड"
-    user_index: 
-      buttons: 
-        add_eportfolio: "ePortfolio बनाएं"
-      defaults: 
-        eportfolio_name: "मेरा पोर्टफ़ोलियो"
-      headers: 
-        add_eportfolio: "ePortfolio बनाएं"
-        eportfolios: ePortfolios
-        my_eportfolios: "मेरे ePortfolios"
-        what: "ePortfolio क्या होता है?"
-      labels: 
-        eportfolio_name: "ePortfolio नाम"
-        make_public: "उसे सार्वजनिक बनाएं"
-      links: 
-        create: "ePortfolio बनाएं"
-      page_title: "मेरे ePortfolios"
-      what: 
-        details: |-
-            ePortfolios ऐसी जगह है, जहां आप अपनी शिक्षण
-            प्रक्रिया के दौरान होने वाले महत्वपूर्ण सबमिशन और अनुभवों को प्रदर्शित और चर्चा
-            कर सकते हैं। ePortfolio का उपयोग आप इन चीज़ों के लिए कर सकते हैं: 
-            
-            * उन दस्तावेज़ों को प्रदर्शित करने के लिए, जिन्हें आपको अपने प्रशिक्षक के अलावा अन्य लोगों को भी दिखाने पर गर्व हो
-            * उन सभी विचारों और कार्यों के बारे में बात करने के लिए, जो आपकी कक्षा सबमिशन के दौरान किए गए
-            * समग्र रूप से अपने शैक्षिक अनुभव का एक सिंहावलोकन एकत्र करने के लिए
-            * अपने काम को दोस्तों, भावी नियोक्ताओं आदि के साथ साझा करने के लिए
-            
-            ePortfolios सभी के देखने के लिए सार्वजनिक या निजी हो सकते हैं,
-            इसलिए केवल वे ही उन्हें देख सकते हैं जिन्हें आपने अनुमति दी हो, और आप किसी भी समय उस सेटिंग को बदल सकते हैं।
-            
-            आगे बढ़ने के लिए तैयार हैं?
-        details1: |-
-            ePortfolios एक ऐसी जगहें हैं जहां आप अपनी शिक्षण
-            प्रक्रिया के दौरान होने वाले महत्वपूर्ण सबमिशन और अनुभवों को प्रदर्शित और चर्चा
-            कर सकते हैं। ePortfolio का उपयोग आप इन चीज़ों के लिए कर सकते हैं: 
-            
-            * उन दस्तावेज़ों को प्रदर्शित करने के लिए, जिन्हें आपको अपने प्रशिक्षक के अलावा अन्य लोगों को भी दिखाने पर गर्व हो
-            * उन सभी विचारों और कार्यों के बारे में बात करने के लिए, जो आपकी कक्षा सबमिशन के दौरान किए गए
-            * समग्र रूप से अपने शैक्षिक अनुभव का एक सिंहावलोकन एकत्र करने के लिए
-            * अपने काम को दोस्तों, भावी नियोक्ताओं आदि के साथ साझा करने के लिए
-            
-            ePortfolios सभी के देखने के लिए सार्वजनिक या निजी हो सकते हैं,
-            इसलिए केवल वे ही उन्हें देख सकते हैं जिन्हें आपने अनुमति दी हो, और आप किसी भी समय उस सेटिंग को बदल सकते हैं।
-            
-            आगे बढ़ने के लिए तैयार हैं? बटन क्लिक करें।
-    wizard_box: 
-      finish: 
-        body: "आगे बढ़ने के लिए तैयार हैं? आप वहां दिखाई देने वाले \"%{help_link_text}\" लिंक पर क्लिक करके किसी भी पेज से हमेशा इस विज़ार्ड पर वापस आ सकते हैं।"
-      headers: 
-        finish: "चलिए शुरू करें"
-        getting_started: "शुरू करना"
-        instructions: "ePortfolio का उपयोग करना"
-        introduction: परिचय
-        page_content: "पेज सामग्री"
-        pages: "अनुभाग पेज"
-        sections: "पोर्टफ़ोलियो अनुभाग"
-        settings: "ePortfolio सेटिंग्स"
-        submissions: "सबमिशन जोड़ना"
-      introduction: 
-        body: "ePortfolios ऐसे स्थान हैं, जहां आप अपने कार्य का प्रदर्शन कर सकते हैं। उनमें अनुभाग और पेज शामिल होते हैं। अनुभागों की सूची विंडो (%{showme1}) के बाईं ओर है। प्रत्येक अनुभाग में एकाधिक पेज हो सकते हैं, जो विंडो (%{showme2}) के दाईं ओर दिखाए गए हैं।"
-      links: 
-        portfolio: "पोर्टफ़ोलियो देखें"
-      page_content: 
-        body1: "आप किसी पेज पर जो सामग्री देखते हैं, वही सामग्री कोई भी विज़िटर देखेगा। इस सामग्री को संपादित करने के लिए, \"%{edit_link_text}\" लिंक (%{showme}) पर क्लिक करें और पेज संपादन मोड में बदल जाएगा।"
-        body2: "अब आप संपादन कर सकते हैं! यदि आप चाहें तो पेज का नाम बदलें या टिप्पणी विकल्प (%{showme1}) बदलें। आप दाईं ओर दिए गए बटन पर क्लिक करके (%{showme2}) किसी भी समय अपने परिवर्तनों को सहेज सकते हैं, पूर्वावलोकन कर सकते हैं या रद्द कर सकते हैं।"
-        body3: "सामग्री को उप-अनुभागों में विभाजित किया गया है, जिनमें से प्रत्येक में एक बिंदीदार सीमा है। आप उप-अनुभाग के ऊपरी दाएं कोने पर %{edit_icon} या %{delete_icon} आइकन पर क्लिक करके किसी उप-अनुभाग की सामग्री को हटा या संपादित कर सकते हैं।"
-        body4: "नए उप-अनुभाग जोड़ने के लिए, पेज के दाईं ओर (%{showme}) विकल्प सूची में उस प्रकार की सामग्री ढूंढें और क्लिक करें जिसे आप जोड़ना चाहते हैं।"
-      pages: 
-        body1: "अनुभागों में एकाधिक पेज होते हैं। आप विंडो (%{showme1}) के दाईं ओर वर्तमान अनुभाग के पेजों की सूची देख सकते हैं। किसी पेज को व्यवस्थित या संपादित करने के लिए, %{manage_pages} पर क्लिक करें।"
-        body2: "आप \"नाम बदलें\" पर क्लिक करके किसी भी अनुभाग का नाम बदल सकते हैं, \"यहां लाएं...\" पर क्लिक करके अनुभागों को पुनर्व्यवस्थित कर सकते हैं या पॉपअप मेनू में \"मिटाएं \" पर क्लिक करके अनुभाग मिटाएं।"
-      sections: 
-        body1: "अनुभाग विंडो (%{showme1}) के बाईं ओर सूचीबद्ध हैं। प्रत्येक अनुभाग के अंदर कई पेज हो सकते हैं। किसी अनुभाग को व्यवस्थित या संपादित करने के लिए, %{manage_sections} पर क्लिक करें।"
-        body2: "आप \"नाम बदलें\" पर क्लिक करके किसी भी अनुभाग का नाम बदल सकते हैं, \"यहां लाएं...\" पर क्लिक करके अनुभागों को पुनर्व्यवस्थित कर सकते हैं या पॉपअप मेनू में \"मिटाएं \" पर क्लिक करके अनुभाग मिटाएं।"
-      settings: 
-        body: "अपने ePortfolio की सेटिंग्स बदलने के लिए, \"ePortfolio सेटिंग्स\" लिंक (%{showme}) पर क्लिक करें। आप पोर्टफ़ोलियो का नाम बदल सकते हैं और यह भी बदल सकते हैं कि यह सार्वजनिक है या निजी। निजी पोर्टफ़ोलियो केवल उन्हीं को दिखाई देते हैं जिन्हें आप एक्सेस प्रदान करते हैं।"
-      submissions: 
-        body1: "आपने देखा होगा कि इस पेज के नीचे आपकी कक्षाओं (%{showme}) के हालिया सबमिशन की सूची है। आप इस पेज से अपने पोर्टफ़ोलियो में नए पेजों पर शीघ्रता से सबमिशन जोड़ सकते हैं। बस उस सबमिशन पर क्लिक करें जिसे आप जोड़ना चाहते हैं, फिर एक सरल डायलॉग पॉप अप हो जाएगा।"
-        body2: "बहुत बढ़िया! अब सबमिशन जोड़ने का काम पूरा करने के लिए, आपको चुनना होगा कि आप उसे किस अनुभाग में जोड़ना चाहते हैं और उसके बाद पेज को एक नाम दें। \"पेज जोड़ें\" पर क्लिक करने के बाद आपको नए पेज पर ले जाया जाएगा, ताकि आप चाहें तो इसे और अधिक विस्तार से संपादित कर सकें।"
-  eportfolios_f6dc4579: ePortfolios
-  eportfolios_legacy_38b70d54: "ePortfolios (लीगसी)"
-  eportfolios_will_be_sunset_fef453e7: "ePortfolios का अंत हो जाएगा"
   eps_81bd3fbf: EPS
   epub_exporting_f5592ff2: "ePub निर्यात करना"
   epub_exports_3822c3f8: "ePub निर्यात"
@@ -12465,8 +12188,6 @@ hi:
   failed_to_load_csp_information_try_refreshing_the__4a056997: "CSP जानकारी लोड करने में विफल, पेज को रीफ़्रेश करने की कोशिश करें।"
   failed_to_load_discovery_page_configuration_please_fea58cbd: "डिस्कवरी पेज कॉन्फ़िगरेशन लोड नहीं किया जा सका। कृपया बंद करें और फिर से कोशिश करें।"
   failed_to_load_document_processing_apps_errormsg_6014a1f6: "दस्तावेज़ प्रसंस्करण ऐप्स लोड करने में विफल: %{errorMsg}"
-  failed_to_load_eportfolio_pages_fd6eb835: "ePortfolio पेज लोड करने में विफल"
-  failed_to_load_eportfolio_sections_45b98e4: "ePortfolio अनुभाग लोड करने में विफल"
   failed_to_load_events_in_important_dates_2195b227: "महत्वपूर्ण तिथियों में घटनाएं लोड करने में विफल।"
   failed_to_load_external_feeds_7ac8411d: "बाहरी फ़ीड लोड करने में विफल"
   failed_to_load_folder_data_6008cdcc: "फ़ोल्डर डेटा लोड करने में विफल।"
@@ -12590,7 +12311,6 @@ hi:
   failed_to_update_missing_submission_policy_setting_95fbc669: "गायब सबमिशन नीति सेटिंग्स को अपडेट करने में विफल।"
   failed_to_update_page_23766e21: "पेज अपडेट करने में विफल"
   failed_to_update_permission_33c493f: "अनुमति अपडेट करने में विफल"
-  failed_to_update_portfolio_be886af7: "पोर्टफ़ोलियो अपडेट करने में विफल"
   failed_to_update_publication_date_83c5b171: "प्रकाशन तिथि अपडेट करने में विफल"
   failed_to_update_rate_limit_setting_84699fff: "दर सीमा सेटिंग अपडेट करने में विफल"
   failed_to_update_remediation_status_4f55598f: "समाधान स्थिति अपडेट नहीं की जा सकी"
@@ -12954,7 +12674,6 @@ hi:
       SAMLRequest पैरामीटर को डीकोड करे, तो base64 करप्शन को रोका जा सके। इस उपाय के बिना,
       base64-एन्कोडेड डेटा में प्लस साइन को स्पेस के रूप में समझा जाता है, जिससे SAML2::CorruptMessage त्रुटियां आती हैं।
   fixes_the_missing_policy_applicator_to_insert_reco_dedabe12: "लापता के रूप में चिह्नित प्रत्येक सबमिशन के लिए ग्रेडबुक इतिहास में रिकॉर्ड डालने के लिए लापता नीति ऐप्लिकेटर को ठीक करता है।"
-  flagged_as_possible_spam_ebbc4683: "संभावित स्पैम के तौर पर फ़्लैग किया गया"
   flags_ce30e8e3: फ़्लैग
   flash_6afbf65a: फ़्लैश
   flash_ab3ad95e: फ़्लैश
@@ -16248,7 +15967,6 @@ hi:
   list_of_observers_for_student_name_807daf97: "%{student_name} के लिए समीक्षकों की सूची"
   list_of_pages_9ff8fb4c: "पेजों की सूची"
   list_of_pseudonyms_to_get_report_for_af38e1c6: "इसकी रिपोर्ट प्राप्त करने के लिए छद्मशब्दों की सूची: "
-  list_of_sections_for_eportfolio_32b7de2e: "%{eportfolio} के लिए अनुभागों की सूची"
   list_of_students_and_observers_f7f1a58a: "छात्रों और समीक्षकों की सूची"
   list_structure_c06aa051: "सूची संरचना"
   list_structure_fixed_b600f264: "सूची संरचना फ़िक्स की गई"
@@ -16350,8 +16068,6 @@ hi:
   loading_document_processing_apps_9baa554e: "दस्तावेज़ प्रसंस्करण ऐप्स लोड किए जा रहे हैं..."
   loading_enrollment_form_2af5d9d3: "नामांकन फ़ॉर्म लोड करना"
   loading_enrollments_4fe0d951: "नामांकन लोड किए जा रहे हैं"
-  loading_eportfolio_pages_2d306be2: "ePortfolio पेज लोड करना"
-  loading_eportfolio_sections_a273b6c0: "ePortfolio अनुभाग लोड किए जा रहे हैं"
   loading_f99d93d4: "...लोड किया जा रहा है"
   loading_feature_options_82e07ee4: "फ़ीचर विकल्प लोड किए जा रहे हैं"
   loading_folders_8d4d5d5a: "फ़ोल्डर लोड किए जा रहे हैं..."
@@ -16889,8 +16605,6 @@ hi:
   mark_as_public_3657dec: "सार्वजनिक के रूप में चिह्नित करें"
   mark_as_read_47ec83dd: "पठित के रूप में चिह्नित करें"
   mark_as_read_e7de2ce3: "पठित के रूप में चिह्नित करें"
-  mark_as_safe_c01fea35: "सुरक्षित के रूप में चिह्नित करें"
-  mark_as_spam_9c613d87: "स्पैम के रूप में चिह्नित करें"
   mark_as_unread_4a413c41: "अपठित के रूप में चिह्नित करें"
   mark_as_unread_4ded3977: "अपठित के रूप में चिह्नित करें"
   mark_done_9d81bcd9: "हो गया के रूप में चिह्नित करें"
@@ -16901,10 +16615,6 @@ hi:
   mark_title_as_incomplete_71140b5e: "%{title} को 'अपूर्ण' के रूप में चिह्नित करें"
   mark_title_as_read_5e567e94: "%{title} को पठित के रूप में चिह्नित करें"
   mark_title_as_unread_6cad1599: "%{title} को अपठित के रूप में चिह्नित करें"
-  marked_as_safe_an_administrator_has_reviewed_this__4f57f42e: "'सुरक्षित के रूप में चिह्नित करें': व्यवस्थापक ने इस ePortfolio की समीक्षा की है और इसे सुरक्षित के रूप में चिह्नित किया है। यह अपने मूल लक्षित दर्शकों को दिखाई देता है।"
-  marked_as_safe_f7f953df: "सुरक्षित के रूप में चिह्नित किया गया"
-  marked_as_spam_ab87846d: "स्पैम के रूप में चिह्नित किया गया"
-  marked_as_spam_an_administrator_has_reviewed_this__9af72a8b: "'स्पैम के रूप में चिह्नित किया गया': व्यवस्थापक ने इस ePortfolio की समीक्षा की है और इसे स्पैम के रूप में चिह्नित किया है। यह केवल मूल लेखक और व्यवस्थापकों को ही दिखाई देता है।"
   marked_done_9fd646f: "हो गया के रूप में चिह्नित"
   marked_incomplete_1bfc7235: "अधूरा के रूप में चिह्नित"
   master_lock_590266b6: "मास्टर लॉक"
@@ -19377,8 +19087,6 @@ hi:
   needs_grading_9143d47c: "ग्रेडिंग की आवश्यकता है"
   needs_review_39ceb97a: "समीक्षा की ज़रूरत है"
   needs_review_3e62bc4c: "समीक्षा की ज़रूरत है"
-  needs_review_flagged_as_possible_spam_233657fb: "समीक्षा की आवश्यकता है: संभावित स्पैम के तौर पर फ़्लैग किया गया"
-  needs_review_flagged_as_possible_spam_instructure__5fb1dd92: "'समीक्षा की आवश्यकता है: संभावित स्पैम के तौर पर फ़्लैग किया गया': Instructure के सिस्टम ने इस ePortfolio को संभावित स्पैम के रूप में पहचाना है, और इसे व्यवस्थापक की समीक्षा की आवश्यकता है। यह केवल मूल लेखक और व्यवस्थापकों को ही दिखाई देता है।"
   negative_points_fda45730: "ऋणात्मक पॉइंट्स"
   nepali_911f1072: नेपाली
   netherlands_31_63e4f1b9: "नीदरलैंड्स (+31)"
@@ -20561,8 +20269,6 @@ hi:
   only_csv_files_are_supported_e1ad5270: "केवल CSV फ़ाइलें समर्थित हैं।"
   only_graders_can_like_fe2a2f09: "केवल ग्रेडर पसंद कर सकते हैं"
   only_impact_if_enrollments_selected_676f3bf8: "(केवल तभी प्रभाव पड़ेगा जब नामांकन चयनित होंगे)"
-  only_include_eportfolios_from_users_with_no_enroll_b1e26f4c: "केवल बिना नामांकन वाले उपयोगकर्ताओं के ePortfolios शामिल करें"
-  only_include_eportfolios_that_have_been_removed_da40532c: "केवल वे ePortfolios शामिल करें जिन्हें निकाल दिया गया है"
   only_most_recent_grading_period_shown_f1ad6458: "*केवल सबसे हालिया ग्रेडिंग अवधि दिखाई गई है।"
   only_needed_if_enrollments_selected_ee620ce3: "केवल तभी आवश्यक है जब नामांकन चयनित हो"
   only_observerenrollments_may_have_an_associated_us_b2f78f8e: "केवल ObserverEnrollments के पास associated_user_id हो सकता है"
@@ -20581,7 +20287,6 @@ hi:
   only_tid_oid_sub_or_oid_are_supported_with_the_mic_d678f375: "केवल \"tid+oid\", \"sub\" या “old” को \"microsoft\" टेनेंट के साथ समर्थित किया जाता है"
   only_ungraded_artifacts_that_are_past_due_eab9a83a: "केवल बिना ग्रेड वाले आर्टिफ़ैक्ट जिनकी नियत तिथि पूरी हो चुकी है"
   only_us_mobile_numbers_are_supported_7ce4295d: "केवल अमेरिकी मोबाइल नंबर समर्थित हैं।"
-  only_users_with_no_enrollments_c636e6f9: "केवल बिना नामांकन वाले उपयोगकर्ता"
   oops_something_went_wrong_importing_name_d382cac1: "ओह! “%{name} आयात करते समय कुछ गड़बड़ हुई\""
   oops_something_went_wrong_with_cloning_alignments__c4adcc07: "ओह! \"%{originalAssignmentName}\"के क्लोनिंग संरेखण में कुछ गड़बड़ी हुई\""
   oops_something_went_wrong_with_cloning_alignments__e9e242ea: "ओह! \"%{original_assignment_name}\"के क्लोनिंग संरेखण में कुछ गड़बड़ी हुई\""
@@ -20961,11 +20666,6 @@ hi:
   package_error: "पैकेज प्रकार पहचानने में त्रुटि: %{error}"
   package_export_from_d6e2b073: "इस से पैकेज निर्यात: "
   page_50c4823d: पेज
-  page_comment: 
-    default_user_name: अनाम
-  page_comments: 
-    errors: 
-      create_failed: "टिप्पणी नहीं बनाई जा सकी"
   page_content_is_sent_to_the_model_to_generate_stud_354ea807: "अध्ययन सामग्री जेनरेट करने के लिए पेज की सामग्री मॉडल को भेजी जाती है।"
   page_duration_7b562e65: "पेज अवधि"
   page_editor_9023aaa1: "पेज संपादक"
@@ -22180,7 +21880,6 @@ hi:
   pop_up_message_content_60c9e87c: "पॉप-अप संदेश सामग्री"
   popover_dialog_example_f949d4ac: "पॉपओवर डायलॉग उदाहरण"
   port_75f69d1: पोर्ट
-  portfolio_name_f0750b27: "पोर्टफ़ोलियो नाम"
   portuguese_9c212cf4: पुर्तगाली
   portuguese_brazil_6bbcfe6e: "पुर्तगाली (ब्राज़ील)"
   portuguese_portugal_36d33e6c: "पुर्तगाली (पुर्तगाल)"
@@ -26687,7 +26386,6 @@ hi:
   should_review_b76862c3: "समीक्षा करनी चाहिए"
   should_review_subject_a2a0f405: "%{subject}की समीक्षा करनी चाहिए"
   show_76c0ed1c: दिखाएं
-  show_a_deprecation_notice_on_eportfolio_pages_to_u_da201a1b: "जिन खातों में ePortfolios सक्षम हैं, उन उपयोगकर्ताओं को ePortfolios पेजों पर अवमूल्यन सूचना दिखाएं"
   show_account_calendar_for_name_c79359a0: "%{name} का खाता कैलेंडर दिखाएं"
   show_account_navigation_menu_d97270a9: "खाता नेविगेशन मेनू दिखाएं"
   show_account_setting_to_allow_viewing_and_exportin_8f51281f: "ग्रेडबुक में अलग-अलग स्तंभ में छात्र के पहले और अंतिम नामों को देखने और निर्यात करने की अनुमति देने के लिए खाता सेटिंग दिखाएं।"
@@ -28132,7 +27830,6 @@ hi:
     conferences: कॉन्फ़्रेंस
     course_paces: "पाठ्यक्रम गति"
     discussions: चर्चाएं
-    eportfolios: ePortfolios
     files: फ़ाइलें
     grades: ग्रेड
     groups: ग्रुप्स
@@ -28583,7 +28280,6 @@ hi:
   the_ending_date_range_for_the_courses_to_report_on_99e0ea8f: "पाठ्यक्रमों की रिपोर्ट करने की अंतिम तिथि सीमा"
   the_enrollment_code_is_invalid_9ed796ab: "नामांकन कोड अमान्य है।"
   the_enrollment_type_to_include_in_the_report_accep_46835059: "रिपोर्ट में शामिल करने के लिए नामांकन प्रकार। स्वीकृत मान 'StudentEnrollment', 'TeacherEnrollment', 'TaEnrollment', 'DesignerEnrollment', और 'ObserverEnrollment' हैं। यदि छोड़ दिया जाता है, तो सभी नामांकन प्रकार वापस कर दिए जाते हैं।"
-  the_eportfolios_feature_is_planned_for_deprecation_e6fdc57: "ePortfolios फ़ीचर का अवमूल्यन करने की योजना बनाई गई है। हम किसी भी महत्वपूर्ण सामग्री को निर्यात या स्थानांतरित करने की अनुशंसा करते हैं। कृपया समयसीमा और विकल्पों के लिए आगामी रिलीज़ नोट्स देखें।"
   the_error_stack_trace_if_there_is_one_b7e008a1: "त्रुटि स्टैक ट्रेस, यदि कोई है"
   the_event_was_successfully_created_31326d98: "घटना सफलतापूर्वक बनाई गई"
   the_event_was_successfully_updated_45944cd7: "घटना सफलतापूर्वक अपडेट की गई"
@@ -28943,7 +28639,6 @@ hi:
   there_was_an_error_checking_pace_publishing_status_c391b6e0: "गति प्रकाशित करने की स्थिति की जांच करने में त्रुटि हुई।"
   there_was_an_error_creating_a_new_filter_e93bb765: "नया फ़िल्टर बनाने में त्रुटि हुई।"
   there_was_an_error_creating_the_folder_please_try__64f0160d: "फ़ोल्डर बनाते समय त्रुटि हुई थी। कृपया फिर से कोशिश करें।"
-  there_was_an_error_creating_your_eportfolio_dd83d926: "आपके eportfolio को बनाने में त्रुटि हुई।"
   there_was_an_error_deleting_appname_14c734ab: "\"%{appName}\" मिटाने में त्रुटि हुई"
   there_was_an_error_deleting_name_aa3050e5: "\"%{name}\" को मिटाने में त्रुटि हुई।"
   there_was_an_error_deleting_the_exception_if_the_e_fc8af08d: "अपवाद मिटाते समय त्रुटि हुई। यदि त्रुटि बनी रहती है, तो कृपया सपोर्ट से संपर्क करें।"
@@ -29186,10 +28881,6 @@ hi:
   this_endpoint_only_works_for_differentiation_tags_befab24e: "यह endpoint केवल विभेदन टैग के लिए काम करता है"
   this_endpoint_requires_a_post_request_7007a8dd: "इस endpoint के लिए एक POST अनुरोध की आवश्यकता है"
   this_environment_is_currently_being_updated_with_a_235f1875: "इस परिवेश को वर्तमान में नवीनतम उत्पादन डेटा की एक प्रति के साथ अपडेट किया जा रहा है। कृपया बाद में जांच करें।"
-  this_eportfolio_has_been_flagged_as_possible_spam__d1285994: "इस ePortfolio को संभावित स्पैम के रूप में फ्लैग किया गया है। जब तक किसी व्यवस्थापक द्वारा इसकी समीक्षा नहीं की जाती, यह केवल आपको ही दिखाई देगा। यदि आपके कोई प्रश्न हों, तो कृपया व्यवस्थापक से संपर्क करें।"
-  this_eportfolio_has_been_identified_as_possible_sp_b5eb6605: "इस ePortfolio की पहचान संभावित स्पैम के रूप में की गई है। यह वर्तमान में केवल व्यवस्थापकों और लेखक को ही दिखाई देता है। यदि आप आश्वस्त हैं कि यह सामग्री स्पैम नहीं है, तो आप इसे सुरक्षित के रूप में मार्क कर सकते हैं। अन्यथा, आप स्पैम के रूप में इसकी पुष्टि कर सकते हैं।"
-  this_eportfolio_has_been_identified_as_spam_and_is_8430467: "इस ePortfolio की पहचान स्पैम के रूप में की गई है, और यह केवल आपको दिखाई देता है। यदि आपके कोई प्रश्न हों, तो कृपया व्यवस्थापक से संपर्क करें।"
-  this_eportfolio_has_been_identified_as_spam_it_is__f927947b: "इस ePortfolio की पहचान स्पैम के रूप में की गई है। यह वर्तमान में केवल व्यवस्थापकों और लेखक को ही दिखाई देता है। यदि आप आश्वस्त हैं कि यह सामग्री स्पैम नहीं है, तो आप इसे सुरक्षित के रूप में मार्क कर सकते हैं।"
   this_event_b437db90: "यह घटना"
   this_exception_inherits_the_parent_s_availability__f0c9426: "यह अपवाद मूल की उपलब्धता को उत्तराधिकार में लेता है और इसका कोई प्रभाव नहीं होता।"
   this_feature_adds_the_start_end_and_close_dates_of_221c79cc: "यह फ़ीचर ग्रेडिंग अवधि की शुरुआत, समाप्ति और समाप्ति तिथियों को ग्रेडिंग अवधि फ़िल्टर में जोड़ता है।"
@@ -29457,7 +29148,6 @@ hi:
   this_report_gives_information_about_api_requests_t_6d59d572: "यह रिपोर्ट उन API अनुरोधों के बारे में जानकारी देती है जिनमें उपयोगकर्ता-एजेंट हेडर नहीं होता है. ये अनुरोध वर्तमान में बीटा में अवरुद्ध हैं, तथा परीक्षण और उत्पादन में इनका प्रवर्तन होने वाला है - कृपया सटीक तिथियों के लिए *API चेंज लॉग* देखें।"
   this_report_outlines_a_detailed_service_request_ds_10f35d01: "यह रिपोर्ट Canvas LMS से संबंधित एक विस्तृत सेवा अनुरोध (DSR) की रूपरेखा तैयार करती है। इस दस्तावेज़ का उद्देश्य अनुरोध का एक व्यापक अवलोकन प्रदान करना है, ताकि यह सुनिश्चित किया जा सके कि सभी प्रासंगिक हितधारकों को रिपोर्ट के उद्देश्यों और दायरे की स्पष्ट समझ हो।"
   this_report_provides_a_list_of_all_developer_keys__dd2bfadf: "यह रिपोर्ट संस्थान के लिए उपलब्ध सभी डेवलपर कुंजियों की एक सूची प्रदान करती है। इन कुंजियों को या तो सीधे उस मूल खाते में स्थापित किया जा सकता है जिससे रिपोर्ट चलाई जाती है या माता-पिता मूल खातों से विरासत में प्राप्त की जा सकती है। डेवलपर कुंजी या तो API या LTI कुंजी हो सकती है।"
-  this_report_provides_all_active_eportfolios_for_th_f7432621: "यह रिपोर्ट वर्तमान संस्थान के लिए सभी सक्रिय ePortfolios प्रदान करती है। वैकल्पिक रूप से 'केवल बिना नामांकन वाले उपयोगकर्ताओं के ePortfolios को शामिल करें' चुनें, जिससे ePortfolio परिणामों का दायरा केवल उन उपयोगकर्ताओं तक रह जाए, जिनका कोई नामांकन नहीं है। आप केवल उन ePortfolios को शामिल करने के लिए रिपोर्ट को 'मिटाए गए ऑब्जेक्ट शामिल करें' के साथ भी चला सकते हैं जिन्हें निकाल दिया गया है।"
   this_report_provides_transparency_regarding_instru_6f9e227e: "यह रिपोर्ट Instructure कर्मचारी के खाते की एक्सेस के संबंध में पारदर्शिता प्रदान करती है। एक्सेस अनुदान एक Instructure कर्मचारी को सीमित अवधि के लिए खाते की एक्सेस की अनुमति देता है (जैसे: खाते का समर्थन करते समय या किसी घटना का जवाब देते समय)। यदि अनुदान समाप्त हो जाता है, तो कर्मचारियों को उपयोगकर्ता इंटरफ़ेस या API के माध्यम से खाते की एक्सेस से पहले अपने अनुदान को नवीनीकृत करना होगा।"
   this_report_shows_all_learning_outcomes_that_exist_e77bd04b: "यह रिपोर्ट इस खाते में मौजूद सभी शिक्षण के परिणामों को दिखाती है। परिणामी csv फ़ाइल में प्रति परिणाम एक पंक्ति होगी, और प्रत्येक परिणाम के साथ सभी संबद्ध विशेषताओं का विवरण दिखाएगी।"
   this_report_shows_all_the_activity_from_users_enro_46394fa6: |-
@@ -30851,7 +30541,6 @@ hi:
   update_rating_6d29c2ef: "रेटिंग अपडेट करें"
   update_report_7623967f: "रिपोर्ट अपडेट करें"
   update_settings_9b422d0f: "सेटिंग्स अपडेट करें"
-  update_settings_for_portfolioname_1e2d7e97: "%{portfolioName} के लिए सेटिंग्स अपडेट करें"
   update_summary_d6b180ff: "सारांश अपडेट करें"
   update_tool_7d48ef2a: "%{tool} अपडेट करें"
   update_your_notification_settings_ed9564f3: "अपनी सूचना सेटिंग्स अपडेट करें"
@@ -30881,7 +30570,6 @@ hi:
   updating_app_9d772fe4: "ऐप अपडेट किया जा रहा है"
   updating_avatar_5c194b5c: "अवतार अपडेट हो रहा है"
   updating_discussion_failed_aadb2d35: "चर्चा को अपडेट करना विफल हुआ"
-  updating_eportfolio_settings_e0bf211f: "ePortfolio सेटिंग्स को अपडेट करना"
   updating_page_a12b22e9: "पेज अपडेट करना"
   updating_password_82362751: "पासवर्ड अपडेट किया जा रहा है..."
   updating_publication_date_62cc1622: "प्रकाशन की तिथि को अपडेट किया जा रहा है"

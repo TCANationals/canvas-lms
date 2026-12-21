@@ -433,23 +433,18 @@ describe "Rubrics API", type: :request do
         expect(rubric["criteria"][2]["ratings"][0]["points"]).to eq points2
       end
 
-      it "updates a rubric with an outcome criterion" do
-        account = Account.default
-        outcome = account.created_learning_outcomes.create!(
-          title: "My Outcome",
-          description: "Description of my outcome",
-          vendor_guid: "vendorguid9000"
-        )
+      it "persists a reference criterion without counting its points" do
         rating = {
           "0" => { points: 9000, description: "awesome" },
           "1" => { points: 1000, description: "meh" },
           "2" => { points: 100, description: "not good" }
         }
         criteria = {
-          "0" => { id: 1, points: 9000, learning_outcome_id: outcome.id, description: "description", long_description: "long description", ratings: rating },
+          "0" => { id: 1, points: 9000, ignore_for_scoring: true, description: "description", long_description: "long description", ratings: rating },
         }
         response = update_rubric_api_call(@course, { rubric: { criteria: } })
-        expect(response["rubric"]["criteria"][0]["learning_outcome_id"]).to eq outcome.id
+        expect(response["rubric"]["criteria"].first).to include("ignore_for_scoring" => true, "points" => 9000)
+        expect(response["rubric"]["points_possible"]).to eq 0
       end
 
       it "updates a rubric with an association" do

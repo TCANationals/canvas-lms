@@ -22,7 +22,6 @@ require_relative "../graphql_spec_helper"
 
 describe Types::RubricCriterionType do
   let_once(:student) { student_in_course(active_all: true).user }
-  let(:learning_outcome) { outcome_model }
   let(:rubric) { rubric_for_course }
   let!(:rubric_type) { GraphQLTypeTester.new(rubric, current_user: student) }
 
@@ -55,20 +54,6 @@ describe Types::RubricCriterionType do
       ).to eq rubric.criteria.pluck(:long_description)
     end
 
-    it "mastery_points" do
-      expect(
-        rubric_type.resolve("criteria { masteryPoints }")
-      ).to eq rubric.criteria.pluck(:master_points)
-    end
-
-    it "outcome" do
-      rubric.criteria[0][:learning_outcome_id] = learning_outcome.id
-      rubric.save!
-      expect(
-        rubric_type.resolve("criteria { outcome { _id }}")
-      ).to eq rubric.criteria.pluck(:learning_outcome_id).map(&:to_s)
-    end
-
     it "points" do
       expect(
         rubric_type.resolve("criteria { points }")
@@ -79,15 +64,6 @@ describe Types::RubricCriterionType do
       expect(
         rubric_type.resolve("criteria { ratings { _id }}")
       ).to eq(rubric.criteria.map { |c| c[:ratings].map { |r| r[:id].to_s } })
-    end
-
-    it "learning_outcome_id" do
-      rubric.criteria[0][:learning_outcome_id] = learning_outcome.id
-      rubric.save!
-
-      expect(
-        rubric_type.resolve("criteria { learningOutcomeId }")
-      ).to eq rubric.criteria.pluck(:learning_outcome_id).map(&:to_s)
     end
   end
 end

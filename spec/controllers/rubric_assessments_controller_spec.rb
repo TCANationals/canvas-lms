@@ -20,6 +20,43 @@
 
 describe RubricAssessmentsController do
   describe "POST 'create'" do
+    it "rejects stale rubric comments even when the rubric does not set the grade" do
+      course_with_teacher(active_all: true)
+      second_judge = @course.enroll_teacher(User.create!, enrollment_state: "active").user
+      student = @course.enroll_student(User.create!, enrollment_state: "active").user
+      assignment = @course.assignments.create!(title: "Final")
+      association = rubric_association_model(context: @course, association_object: assignment, purpose: "grading")
+      association.update!(use_for_grading: false)
+      submission = assignment.find_or_create_submission(student)
+      initial = submission.grading_revision
+      save = lambda do |judge, revision, comment|
+        user_session(judge)
+        post :create, params: {
+          course_id: @course.id, rubric_association_id: association.id,
+          originator: "speed_grader", grading_revision: revision,
+          rubric_assessment: {
+            user_id: student.id, assessment_type: "grading",
+            criterion_crit1: { points: 5, comments: comment }
+          }
+        }
+      end
+
+      save.call(@teacher, initial, "First")
+      expect(response).to be_successful
+      current = response.headers.fetch("X-Grading-Revision")
+      expect(json_parse(response.body).dig("artifact", "grading_revision")).to eq(current)
+      save.call(second_judge, initial, "Stale")
+      expect(response).to have_http_status(:conflict)
+      assessment = association.rubric_assessments.sole
+      expect(assessment.data.first[:comments]).to eq("First")
+
+      save.call(second_judge, current, "Revised")
+      expect(response).to be_successful
+      expect(assessment.reload.assessor).to eq(second_judge)
+      expect(assessment.data.first[:comments]).to eq("Revised")
+      expect(submission.reload.score).to be_nil
+    end
+
     it "requires authorization" do
       course_with_teacher(active_all: true)
       rubric_assessment_model(user: @user, context: @course)
@@ -424,33 +461,6 @@ describe RubricAssessmentsController do
       delete "destroy", params: { course_id: @course.id, rubric_association_id: @rubric_association.id, id: @rubric_assessment.id }
       expect(response).to be_successful
       expect(assigns[:assessment]).to be_frozen
-    end
-
-    it "deletes related learning_outcome_result" do
-      outcome_model
-      course_with_teacher_logged_in(active_all: true)
-      rubric_assessment_model(user: @user, context: @course)
-      assignment = @course.assignments.create!
-      result = LearningOutcomeResult.create!(
-        artifact: @rubric_assessment,
-        user: @user,
-        learning_outcome: @outcome,
-        context: @course,
-        association_object: assignment,
-        associated_asset: assignment,
-        alignment: ContentTag.create!({
-                                        title: "content",
-                                        context: @course,
-                                        learning_outcome: @outcome
-                                      })
-      )
-      delete "destroy", params: {
-        course_id: @course.id,
-        rubric_association_id: @rubric_association.id,
-        id: @rubric_assessment.id
-      }
-      expect(response).to be_successful
-      expect(LearningOutcomeResult.active.find_by(id: result.id)).to be_nil
     end
   end
 

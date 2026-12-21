@@ -109,8 +109,6 @@ class Account < ApplicationRecord
   has_many :content_migrations, as: :context, inverse_of: :context
   has_many :sis_batch_errors, foreign_key: :root_account_id, inverse_of: :root_account
   has_many :canvadocs_annotation_contexts
-  has_one :outcome_proficiency, -> { preload(:outcome_proficiency_ratings) }, as: :context, inverse_of: :context, dependent: :destroy
-  has_one :outcome_calculation_method, as: :context, inverse_of: :context, dependent: :destroy
   has_many :rubric_imports, inverse_of: :root_account, foreign_key: :root_account_id
   has_many :rubric_assessment_imports, inverse_of: :root_account, foreign_key: :root_account_id
 
@@ -167,7 +165,6 @@ class Account < ApplicationRecord
     AssessmentQuestionBank.where(conds)
   end
 
-  include LearningOutcomeContext
   include RubricContext
 
   has_many :context_external_tools, -> { order(:name) }, as: :context, inverse_of: :context, dependent: :destroy
@@ -252,32 +249,6 @@ class Account < ApplicationRecord
     result
   end
 
-  def resolved_outcome_proficiency
-    cache_key = ["outcome_proficiency", cache_key(:resolved_outcome_proficiency), cache_key(:account_chain)].cache_key
-    Rails.cache.fetch(cache_key) do
-      if outcome_proficiency&.active?
-        outcome_proficiency
-      elsif parent_account
-        parent_account.resolved_outcome_proficiency
-      elsif feature_enabled?(:account_level_mastery_scales)
-        OutcomeProficiency.find_or_create_default!(self)
-      end
-    end
-  end
-
-  def resolved_outcome_calculation_method
-    cache_key = ["outcome_calculation_method", cache_key(:resolved_outcome_calculation_method), cache_key(:account_chain)].cache_key
-    Rails.cache.fetch(cache_key) do
-      if outcome_calculation_method&.active?
-        outcome_calculation_method
-      elsif parent_account
-        parent_account.resolved_outcome_calculation_method
-      elsif feature_enabled?(:account_level_mastery_scales)
-        OutcomeCalculationMethod.find_or_create_default!(self)
-      end
-    end
-  end
-
   def allow_student_anonymous_discussion_topics
     false
   end
@@ -344,7 +315,6 @@ class Account < ApplicationRecord
 
   add_setting :self_enrollment
   add_setting :enable_alerts, boolean: true, root_only: true
-  add_setting :enable_eportfolios, boolean: true, root_only: true
   add_setting :users_can_edit_name, boolean: true, root_only: true, default: true
   add_setting :users_can_edit_profile, boolean: true, root_only: true, default: true
   add_setting :users_can_edit_bio, boolean: true, root_only: true, default: true
@@ -1728,7 +1698,6 @@ class Account < ApplicationRecord
       manage
       update
       delete
-      read_outcomes
       read_terms
       read_files
       launch_external_tool
@@ -1744,13 +1713,8 @@ class Account < ApplicationRecord
     given { |user| root_account? && !site_admin? && enrollments.active.of_instructor_type.where(user_id: user).exists? }
     can :read_terms
 
-    # any logged in user can read global outcomes, but must be checked against the site admin
-    given { |user| site_admin? && user }
-    can :read_global_outcomes
-
-    # any user with an association to this account can read the outcomes in the account
     given { |user| user && user_account_associations.where(user_id: user).exists? }
-    can [:read_outcomes, :launch_external_tool]
+    can :launch_external_tool
 
     # any user with an admin enrollment in one of the courses can read
     given { |user| !site_admin? && user && courses.where(id: user.enrollments.active.admin.pluck(:course_id)).exists? }
@@ -2283,7 +2247,6 @@ class Account < ApplicationRecord
   TAB_TERMS = 4
   TAB_AUTHENTICATION = 5
   TAB_USERS = 6
-  TAB_OUTCOMES = 7
   TAB_RUBRICS = 8
   TAB_SETTINGS = 9
   TAB_SIS_IMPORT = 11
@@ -2293,7 +2256,6 @@ class Account < ApplicationRecord
   TAB_ADMIN_TOOLS = 18
   TAB_SEARCH = 19
   TAB_BRAND_CONFIGS = 20
-  TAB_EPORTFOLIO_MODERATION = 21
   TAB_ACCOUNT_CALENDARS = 22
   TAB_REPORTS = 23
   TAB_RATE_LIMITING = 24
@@ -2321,8 +2283,6 @@ class Account < ApplicationRecord
 
   def tabs_available(user = nil, opts = {})
     manage_settings = user && grants_right?(user, :manage_account_settings)
-    eportfolios_deprecated = root_account.settings[:enable_eportfolios] == true &&
-                             root_account.feature_enabled?(:eportfolio_deprecation_notice)
 
     tabs = []
     if root_account.site_admin?
@@ -2340,9 +2300,6 @@ class Account < ApplicationRecord
       tabs << { id: TAB_STATISTICS, label: t("#account.tab_statistics", "Statistics"), css_class: "statistics", href: :statistics_account_path } if user && grants_right?(user, :view_statistics)
       tabs << { id: TAB_REPORTS, label: t("Reports"), css_class: "account_reports", href: :account_reports_path } if feature_enabled?(:new_account_reports_ui) && user && grants_right?(user, :read_reports)
       tabs << { id: TAB_PERMISSIONS, label: t("#account.tab_permissions", "Permissions"), css_class: "permissions", href: :account_permissions_path } if user && grants_right?(user, :manage_role_overrides)
-      if user && grants_right?(user, :manage_outcomes)
-        tabs << { id: TAB_OUTCOMES, label: t("#account.tab_outcomes", "Outcomes"), css_class: "outcomes", href: :account_outcomes_path }
-      end
       if can_see_rubrics_tab?(user)
         tabs << { id: TAB_RUBRICS, label: t("#account.tab_rubrics", "Rubrics"), css_class: "rubrics", href: :account_rubrics_path }
       end
@@ -2400,14 +2357,6 @@ class Account < ApplicationRecord
     end
 
     tabs << { id: TAB_ADMIN_TOOLS, label: t("#account.tab_admin_tools", "Admin Tools"), css_class: "admin_tools", href: :account_admin_tools_path } if can_see_admin_tools_tab?(user)
-    if user && grants_right?(user, :moderate_user_content)
-      tabs << {
-        id: TAB_EPORTFOLIO_MODERATION,
-        label: eportfolios_deprecated ? t("ePortfolio Moderation (Legacy)") : t("ePortfolio Moderation"),
-        css_class: "eportfolio_moderation",
-        href: :account_eportfolio_moderation_path
-      }
-    end
     tabs << { id: TAB_SETTINGS, label: t("#account.tab_settings", "Settings"), css_class: "settings", href: :account_settings_path }
     tabs.delete_if { |t| t[:visibility] == "admins" } unless grants_right?(user, :manage)
     tabs

@@ -22,11 +22,13 @@ class Mutations::SaveRubricAssessment < Mutations::BaseMutation
   argument :assessment_details, GraphQL::Types::JSON, required: true
   argument :final, Boolean, required: false, default_value: false
   argument :graded_anonymously, Boolean, required: true
+  argument :grading_revision, String, required: false
   argument :provisional, Boolean, required: false, default_value: false
   argument :rubric_assessment_id, ID, required: false
   argument :rubric_association_id, ID, required: true
   argument :submission_id, ID, required: true, prepare: GraphQLHelpers.relay_or_legacy_id_prepare_func("Submission")
 
+  field :grading_revision, String, null: true
   field :rubric_assessment, Types::RubricAssessmentType, null: true
   field :rubric_association, Types::RubricAssociationType, null: true
   field :submission, Types::SubmissionType, null: true
@@ -67,22 +69,33 @@ class Mutations::SaveRubricAssessment < Mutations::BaseMutation
           raise GraphQL::ExecutionError, "Not authorized to assess user"
         end
 
+        if asset.is_a?(Submission) && asset != submission
+          raise GraphQL::ExecutionError, "Submission does not match rubric assessment"
+        end
+
         rubric_assessment = association.assess(
           assessor: current_user,
           user:,
           artifact: asset,
           assessment: assessment_details,
+          grading_revision: input[:grading_revision],
           graded_anonymously: input[:graded_anonymously]
         )
 
-        submission.reload
-        return { submission:, rubric_assessment:, rubric_association: association }
+        if asset.is_a?(Submission) && association.assessments_unique_per_asset?(assessment_type)
+          submission = asset
+        else
+          submission.reload
+        end
+        return { submission:, rubric_assessment:, rubric_association: association, grading_revision: submission.grading_revision }
       end
     rescue Assignment::MaxGradersReachedError => e
       raise GraphQL::ExecutionError, e.message
     rescue Assignment::GradeError
       raise GraphQL::ExecutionError, "Assignment Grade Error"
     end
+  rescue Submission::StaleGradingRevision
+    validation_error("stale_grading_revision", attribute: "gradingRevision")
   rescue ActiveRecord::RecordNotFound => e
     raise GraphQL::ExecutionError, "#{e.model} not found"
   end

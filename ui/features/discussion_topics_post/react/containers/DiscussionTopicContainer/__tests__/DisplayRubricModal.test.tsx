@@ -85,7 +85,6 @@ const MOCK_RUBRIC_ASSOCIATION: RubricAssociation = {
   hidePoints: false,
   hideScoreTotal: false,
   useForGrading: true,
-  hideOutcomeResults: false,
   associationType: 'Assignment',
   associationId: '1',
 }

@@ -103,7 +103,6 @@ const defaultProps = {
   userIsStudent: true,
   showStudentView: false,
   studentViewPath: '/courses/30/student_view/1',
-  showLearningMasteryGradebook: false,
   tabs: defaultTabs,
   settingsPath: '/courses/30/settings',
   groupsPath: '/courses/30/groups',

@@ -182,7 +182,6 @@ class User < ApplicationRecord
   has_many :submissions_folders, -> { where.not(folders: { submission_context_code: nil }) }, as: :context, inverse_of: :context, class_name: "Folder"
   has_many :active_folders, -> { where("folders.workflow_state<>'deleted'").order(:name) }, class_name: "Folder", as: :context, inverse_of: :context
   has_many :calendar_events, -> { preload(:parent_event) }, as: :context, inverse_of: :context, dependent: :destroy
-  has_many :eportfolios, dependent: :destroy
   has_many :quiz_submissions, dependent: :destroy, class_name: "Quizzes::QuizSubmission"
   has_many :dashboard_messages, -> { where(to: "dashboard", workflow_state: "dashboard").order(created_at: :desc) }, class_name: "Message", dependent: :destroy
   has_many :user_services, -> { order(:created_at) }, dependent: :destroy
@@ -193,7 +192,6 @@ class User < ApplicationRecord
   has_many :context_module_progressions
   has_many :assessment_question_bank_users
   has_many :assessment_question_banks, through: :assessment_question_bank_users
-  has_many :learning_outcome_results
   has_many :collaborators
   has_many :collaborations, -> { preload(:user, :collaborators) }, through: :collaborators
   has_many :assigned_submission_assessments, -> { preload(:user, submission: :assignment) }, class_name: "AssessmentRequest", foreign_key: "assessor_id", inverse_of: :assessor
@@ -1254,7 +1252,6 @@ class User < ApplicationRecord
     end
 
     if was_saved
-      eportfolios.active.in_batches.destroy_all
       gradebook_filters.in_batches.destroy_all
       true
     end
@@ -1283,9 +1280,6 @@ class User < ApplicationRecord
         account_users = self.account_users.active.shard(self)
         has_other_root_accounts = false
         group_memberships_scope = group_memberships.active.shard(self)
-
-        # eportfolios will only be in the users home shard
-        eportfolio_scope = eportfolios.active
       else
         # make sure to do things on the root account's shard. but note,
         # root_account.enrollments won't include the student view user's
@@ -1302,15 +1296,12 @@ class User < ApplicationRecord
                         self.account_users.shard(root_account).where(account_id: root_account.all_accounts).to_a
         has_other_root_accounts = associated_accounts.shard(self).where.not(accounts: { id: root_account }).exists?
         group_memberships_scope = group_memberships.active.shard(root_account.shard).joins(:group).where(groups: { root_account_id: root_account })
-
-        eportfolio_scope = eportfolios.active if shard == root_account.shard
       end
 
       delete_enrollments(enrollment_scope, updating_user:)
       group_memberships_scope.destroy_all
       user_observer_scope.destroy_all
       user_observee_scope.destroy_all
-      eportfolio_scope&.in_batches&.destroy_all
       pseudonym_scope.each(&:destroy)
       account_users.each do |account_user|
         account_user.current_user = updating_user
@@ -3227,10 +3218,6 @@ class User < ApplicationRecord
     enrollments.select(&:completed?).max_by { |e| e.completed_at || e.created_at }&.course
   end
 
-  def last_mastered_assignment
-    learning_outcome_results.active.sort_by { |r| r.assessed_at || r.created_at }.select(&:mastery?).map(&:assignment).last
-  end
-
   def profile_pics_folder
     initialize_default_folder(Folder::PROFILE_PICS_FOLDER_NAME)
   end
@@ -3272,7 +3259,6 @@ class User < ApplicationRecord
   TAB_PROFILE = 0
   TAB_COMMUNICATION_PREFERENCES = 1
   TAB_FILES = 2
-  TAB_EPORTFOLIOS = 3
   TAB_HOME = 4
 
   def roles(root_account, exclude_deleted_accounts = nil)
@@ -3294,14 +3280,6 @@ class User < ApplicationRecord
     root_ids = [root_account.id, Account.site_admin.id]
     aus = cached_account_users || account_users.active
     aus.any? { |au| root_ids.include?(au.account_id) }
-  end
-
-  def eportfolios_enabled?
-    # For jobs/rails consoles/specs where domain root account is not set
-    return true unless Account.current_domain_root_account
-
-    associated_root_accounts.empty? ||
-      (associated_root_accounts.include?(Account.current_domain_root_account) && Account.current_domain_root_account.settings[:enable_eportfolios] != false)
   end
 
   def initiate_conversation(users, private = nil, options = {})

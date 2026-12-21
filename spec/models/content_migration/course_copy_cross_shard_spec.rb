@@ -21,7 +21,7 @@ describe ContentMigration do
       cm = @copy_from.context_modules.create!(name: "some module")
       att = @copy_from.attachments.create!(filename: "first.txt", uploaded_data: StringIO.new("ohai"), folder: Folder.unfiled_folder(@copy_from))
       wiki = @copy_from.wiki_pages.create!(title: "wiki", body: "ohai")
-      quiz = @copy_from.quizzes.create! if Qti.qti_enabled?
+      quiz = @copy_from.quizzes.create!
       ag = @copy_from.assignment_groups.create!(name: "empty group")
       asmnt = @copy_from.assignments.create!(title: "some assignment")
       cal = @copy_from.calendar_events.create!(title: "haha", description: "oi")
@@ -31,20 +31,9 @@ describe ContentMigration do
                                                        domain: "example.com",
                                                        custom_fields: { "a" => "1", "b" => "2" },
                                                        workflow_state: "public")
-      data = [{ points: 3, description: "Outcome row", id: 1, ratings: [{ points: 3, description: "Rockin'", criterion_id: 1, id: 2 }] }]
+      data = valid_rubric_attributes[:data]
       rub1 = @copy_from.rubrics.create!(title: "rub1", data:)
       rub1.associate_with(@copy_from, @copy_from)
-      default = @copy_from.root_outcome_group
-      lo = @copy_from.created_learning_outcomes.create!(context: @copy_from,
-                                                        short_description: "outcome1",
-                                                        workflow_state: "active",
-                                                        data: { rubric_criterion: { mastery_points: 2,
-                                                                                    ratings: [{ description: "e", points: 50 },
-                                                                                              { description: "me", points: 2 },
-                                                                                              { description: "Does Not Meet Expectations", points: 0.5 }],
-                                                                                    description: "First outcome",
-                                                                                    points_possible: 5 } })
-      default.add_outcome(lo)
       gs = @copy_from.grading_standards.create!(title: "Standard eh", data: [["A", 0.93], ["A-", 0.89], ["F", 0]])
 
       run_course_copy
@@ -63,8 +52,7 @@ describe ContentMigration do
       rub2 = @copy_to.rubrics.where(migration_id: mig_id(rub1)).first
       expect(rub2.workflow_state).to eq "active"
       expect(rub2.rubric_associations.first.bookmarked).to be true
-      expect(@copy_to.created_learning_outcomes).to be_empty
-      expect(@copy_to.quizzes.where(migration_id: mig_id(quiz)).first.workflow_state).to eq "unpublished" if Qti.qti_enabled?
+      expect(@copy_to.quizzes.where(migration_id: mig_id(quiz)).first.workflow_state).to eq "unpublished"
       expect(@copy_to.context_external_tools.where(migration_id: mig_id(tool)).first.workflow_state).to eq "public"
       expect(@copy_to.assignment_groups.where(migration_id: mig_id(ag)).first.workflow_state).to eq "available"
       expect(@copy_to.assignments.where(migration_id: mig_id(asmnt)).first.workflow_state).to eq asmnt.workflow_state

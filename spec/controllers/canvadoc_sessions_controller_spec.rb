@@ -770,20 +770,20 @@ describe CanvadocSessionsController do
         assert_status(302)
       end
 
-      it "doesn't send anonymous_instructor_annotations when false in the blob" do
+      it "masks instructors for students even when the signed preview says false" do
         blob[:anonymous_instructor_annotations] = false
 
         expect_any_instance_of(Canvadoc).to receive(:session_url)
-          .with(hash_excluding(:anonymous_instructor_annotations))
+          .with(hash_including(anonymous_instructor_annotations: true))
           .and_return("redirect")
 
         get :show, params: { blob: blob.to_json, hmac: }
         assert_status(302)
       end
 
-      it "doesn't send anonymous_instructor_annotations when missing" do
+      it "masks instructors for students when an older preview omits the flag" do
         expect_any_instance_of(Canvadoc).to receive(:session_url)
-          .with(hash_excluding(:anonymous_instructor_annotations))
+          .with(hash_including(anonymous_instructor_annotations: true))
           .and_return("redirect")
 
         get :show, params: { blob: blob.to_json, hmac: }

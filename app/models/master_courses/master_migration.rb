@@ -249,10 +249,6 @@ class MasterCourses::MasterMigration < ApplicationRecord
     return false unless obj
     return true if last_export_at.nil? || ignore_updated_at
 
-    if obj.is_a?(LearningOutcome)
-      link = master_template.course.learning_outcome_links.where(content: obj).first
-      obj = link if link # export the outcome if it's a new link
-    end
     obj.updated_at.nil? || obj.updated_at >= last_export_at
   end
 

@@ -142,7 +142,7 @@ describe "Tutorials" do
       expect(element).to include_text("Import")
       expect(element).to include_text("Bring existing content into your course")
       expect(element).to include_text("Easily import or copy content from another")
-      expect(element).to include_text("such as Moodle or QTI")
+      expect(element).to include_text("import a Common Cartridge file")
     end
 
     it "the 'Don't Show Again' button ends the tutorial", priority: "1" do

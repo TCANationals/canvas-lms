@@ -260,7 +260,7 @@ export default function GradingResults({
         ? REPLY_TO_TOPIC
         : null
 
-    await submitExcused(checked, submitScoreUrl, subAssignmentTag)
+    await submitExcused(checked, submission.gradingRevision, submitScoreUrl, subAssignmentTag)
   }
 
   const getGradeFromState = (subAssignmentTag?: string | null) => {

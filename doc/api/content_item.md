@@ -43,12 +43,6 @@ directly in the editor.
  Allows students to select a resource from the
 external tool for assignments that are set up as File Upload submission types.
 
-* <a href="file.migration_selection_placement.html" target="_blank">migration_selection</a>:
- Allows users that have permission to import course
-content to launch to a tool to select a file (ex:
-<a href="https://www.imsglobal.org/activity/common-cartridge" target="_blank">a
-common cartridge file</a>) from a tool and have it imported into the course.
-
 * <a href="file.assignment_selection_placement.html" target="_blank">assignment_selection</a>:
  Allows users that have permission to create
 assignments to launch to a tool, select a deep link, and return it as an

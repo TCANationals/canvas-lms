@@ -28,7 +28,7 @@ module Qti
     DEFAULT_CORRECT_WEIGHT = 100
     DEFAULT_INCORRECT_WEIGHT = 0
     DEFAULT_POINTS_POSSIBLE = 1
-    UNSUPPORTED_TYPES = ["File Upload", "Hot Spot", "Quiz Bowl", "WCT_JumbledSentence"].freeze
+    UNSUPPORTED_TYPES = ["File Upload", "Hot Spot", "Quiz Bowl"].freeze
 
     attr_reader :package_root, :identifier, :href, :interaction_type, :title, :question
 
@@ -40,17 +40,13 @@ module Qti
       @doc = nil
       @flavor = opts[:flavor]
       @opts = opts
-      if (@path_map = opts[:file_path_map])
-        @sorted_paths = opts[:sorted_file_paths]
-        @sorted_paths ||= @path_map.keys.sort_by(&:length)
-      end
 
       if @manifest_node
         @package_root = PackageRoot.new(opts[:base_dir])
         @identifier = @manifest_node["identifier"]
         @href = @package_root.item_path(@manifest_node["href"])
         if (title = @manifest_node.at_css("title langstring") ||
-           @manifest_node.at_css("xmlns|title xmlns|langstring", "xmlns" => Qti::Converter::IMS_MD))
+           @manifest_node.at_css("xmlns|title xmlns|langstring", "xmlns" => Qti::IMS_MD))
           @title = title.text
         end
       else
@@ -90,12 +86,6 @@ module Qti
         # The colons are replaced with dashes in the conversion from QTI 1.2
         @question[:migration_id] = get_node_att(@doc, "assessmentItem", "identifier")
         @question[:migration_id] = @question[:migration_id].tr(":", "-").gsub("identifier=", "") if @question[:migration_id]
-
-        if @flavor == Qti::Flavors::D2L
-          # In D2L-generated QTI the assessments reference the items by the label instead of the identifier
-          # also, the identifier is not always unique, so we use the label as the migration id
-          @question[:migration_id] = get_node_att(@doc, "assessmentItem", "label")
-        end
 
         @question[:migration_id] = @question[:migration_id].presence
 
@@ -203,14 +193,6 @@ module Qti
             @question[:question_type] = "essay_question"
           when "Fill in the Blank Plus"
             @question[:question_type] = "fill_in_multiple_blanks_question"
-          when "WCT_FillInTheBlank"
-            @question[:question_type] = "fill_in_multiple_blanks_question"
-            @question[:is_vista_fib] = true
-          when "WCT_ShortAnswer"
-            if @doc.css("responseDeclaration[baseType=\"string\"]").count > 1
-              @question[:question_type] = "fill_in_multiple_blanks_question"
-              @question[:is_vista_fib] = true
-            end
           when "Jumbled Sentence"
             @question[:question_type] = "multiple_dropdowns_question"
           when "Presentation Only"
@@ -271,7 +253,7 @@ module Qti
           end
         elsif /solution/i.match?(id)
           @question[:example_solution] = clear_html(f.text.strip.gsub(/\s+/, " "))
-        elsif (@flavor == Qti::Flavors::D2L && f.text.present?) || id =~ /general_|_all/i
+        elsif id =~ /general_|_all/i
           extract_feedback!(@question, :neutral_comments, f)
         elsif id =~ /feedback_(\d*)_fb/i
           if (answer = @question[:answers].find { |a| a[:migration_id] == "RESPONSE_#{$1}" })
@@ -298,10 +280,10 @@ module Qti
 
     def self.get_interaction_type(manifest_node)
       manifest_node.at_css("interactionType") ||
-        manifest_node.at_css("xmlns|interactionType", "xmlns" => Qti::Converter::QTI_2_1_URL) ||
-        manifest_node.at_css("xmlns|interactionType", "xmlns" => Qti::Converter::QTI_2_0_URL) ||
-        manifest_node.at_css("xmlns|interactionType", "xmlns" => Qti::Converter::QTI_2_1_ITEM_URL) ||
-        manifest_node.at_css("xmlns|interactionType", "xmlns" => Qti::Converter::QTI_2_0_ITEM_URL)
+        manifest_node.at_css("xmlns|interactionType", "xmlns" => Qti::QTI_2_1_URL) ||
+        manifest_node.at_css("xmlns|interactionType", "xmlns" => Qti::QTI_2_0_URL) ||
+        manifest_node.at_css("xmlns|interactionType", "xmlns" => Qti::QTI_2_1_ITEM_URL) ||
+        manifest_node.at_css("xmlns|interactionType", "xmlns" => Qti::QTI_2_0_ITEM_URL)
     end
 
     def self.create_instructure_question(opts)
@@ -341,7 +323,7 @@ module Qti
       end
 
       q = case opts[:interaction_type]
-          when /choiceinteraction|multiple_choice_question|multiple_answers_question|true_false_question|stupid_likert_scale_question/i
+          when /choiceinteraction|multiple_choice_question|multiple_answers_question|true_false_question/i
             if opts[:custom_type] &&
                (opts[:custom_type] == "matching" ||
                 opts[:custom_type] =~ /respondus_matching|canvas_matching/)

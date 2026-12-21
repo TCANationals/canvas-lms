@@ -53,7 +53,7 @@ describe "Moderated Marking" do
 
   context "moderation page" do
     it "allows viewing provisional grades and releasing final grade" do
-      rubric = outcome_with_rubric
+      rubric = scored_rubric_model(context: course)
       association = rubric.associate_with(assignment, course, purpose: "grading")
       association.update!(use_for_grading: true)
       assignment.submit_homework(student, submission_type: :online_text_entry, body: :asdf)

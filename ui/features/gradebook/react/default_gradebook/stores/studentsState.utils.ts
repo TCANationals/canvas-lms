@@ -82,6 +82,7 @@ export const submissionsParams = {
     'excused',
     'grade',
     'grade_matches_current_submission',
+    'grading_revision',
     'grading_period_id',
     'id',
     'late',

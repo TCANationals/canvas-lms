@@ -29,7 +29,6 @@ describe Canvas::Migration::Helpers::SelectiveContentFormatter do
         "wikis" => [{ "title" => "a1", "migration_id" => "a1" }],
         "external_tools" => [{ "title" => "a1", "migration_id" => "a1" }],
         "tool_profiles" => [{ "title" => "a1", "migration_id" => "a1" }],
-        "outcomes" => [{ "title" => "a1", "migration_id" => "a1" }],
         "file_map" => { "oi" => { "title" => "a1", "migration_id" => "a1" } },
         "assignments" => [{ "title" => "a1", "migration_id" => "a1" },
                           { "title" => "a2", "migration_id" => "a2", "assignment_group_migration_id" => "a1" }],
@@ -48,8 +47,7 @@ describe Canvas::Migration::Helpers::SelectiveContentFormatter do
         open: @migration,
         shard: "1",
         cache_key: "1",
-        read: @overview.to_json,
-        context: course_model
+        read: @overview.to_json
       )
       allow(@migration).to receive(:close)
       @formatter = Canvas::Migration::Helpers::SelectiveContentFormatter.new(@migration, "https://example.com", global_identifiers: true)
@@ -64,7 +62,6 @@ describe Canvas::Migration::Helpers::SelectiveContentFormatter do
                                                  { type: "wiki_pages", property: "copy[all_wiki_pages]", title: "Pages", count: 1, sub_items_url: "https://example.com?type=wiki_pages" },
                                                  { type: "context_external_tools", property: "copy[all_context_external_tools]", title: "External Tools", count: 1, sub_items_url: "https://example.com?type=context_external_tools" },
                                                  { type: "tool_profiles", property: "copy[all_tool_profiles]", title: "Tool Profiles", count: 1, sub_items_url: "https://example.com?type=tool_profiles" },
-                                                 { type: "learning_outcomes", property: "copy[all_learning_outcomes]", title: "Learning Outcomes", count: 1, sub_items_url: "https://example.com?type=learning_outcomes" },
                                                  { type: "attachments", property: "copy[all_attachments]", title: "Files", count: 1, sub_items_url: "https://example.com?type=attachments" }]
     end
 
@@ -73,41 +70,7 @@ describe Canvas::Migration::Helpers::SelectiveContentFormatter do
       expect(@formatter.get_content_list("context_modules").length).to eq 1
       expect(@formatter.get_content_list("wiki_pages").length).to eq 1
       expect(@formatter.get_content_list("context_external_tools").length).to eq 1
-      expect(@formatter.get_content_list("learning_outcomes").length).to eq 1
       expect(@formatter.get_content_list("attachments").length).to eq 1
-    end
-
-    context "with learning_outcome_groups course data" do
-      before do
-        @overview["learning_outcome_groups"] = [{
-          "title" => "my group",
-          "migration_id" => "g1",
-          "child_groups" => []
-        }]
-        @overview["outcomes"].first["parent_migration_id"] = "g1"
-        allow(@migration).to receive(:read).and_return(@overview.to_json)
-      end
-
-      it "arranges an outcome hiearchy" do
-        expect(@formatter.get_content_list("learning_outcomes")).to eq [
-          {
-            type: "learning_outcome_groups",
-            property: "copy[learning_outcome_groups][id_g1]",
-            title: "my group",
-            migration_id: "g1",
-            sub_items: [{
-              type: "learning_outcomes",
-              property: "copy[learning_outcomes][id_a1]",
-              title: "a1",
-              migration_id: "a1"
-            }]
-          }
-        ]
-      end
-    end
-
-    it "returns standard outcomes without learning_outcome_groups course data" do
-      expect(@formatter.get_content_list("learning_outcomes").length).to eq 1
     end
 
     it "groups assignments into assignment groups" do
@@ -222,7 +185,6 @@ describe Canvas::Migration::Helpers::SelectiveContentFormatter do
        { type: "discussion_topics", property: "copy[all_discussion_topics]", title: "Discussion Topics", count: 1, sub_items_url: "https://example.com?type=discussion_topics" },
        { type: "wiki_pages", property: "copy[all_wiki_pages]", title: "Pages", count: 1, sub_items_url: "https://example.com?type=wiki_pages" },
        { type: "announcements", property: "copy[all_announcements]", title: "Announcements", count: 1, sub_items_url: "https://example.com?type=announcements" },
-       { type: "learning_outcomes", property: "copy[all_learning_outcomes]", title: "Learning Outcomes", count: 4 },
        { type: "attachments", property: "copy[all_attachments]", title: "Files", count: 1, sub_items_url: "https://example.com?type=attachments" }]
     end
 
@@ -242,12 +204,6 @@ describe Canvas::Migration::Helpers::SelectiveContentFormatter do
       allow(@migration).to receive_messages(migration_type: "course_copy_importer",
                                             source_course: @course,
                                             content_export: export)
-      @course_outcome = outcome_model(title: "zebra")
-      @account_outcome = outcome_model(outcome_context: @course.account, title: "alpaca")
-      @out_group1 = outcome_group_model(title: "striker")
-      @outcome1_in_group = outcome_model(outcome_group: @out_group1, title: "speakeasy")
-      @outcome2_in_group = outcome_model(outcome_group: @out_group1, title: "moonshine")
-      @out_group2 = outcome_group_model(title: "beta")
     end
 
     it "lists individual types" do
@@ -268,35 +224,8 @@ describe Canvas::Migration::Helpers::SelectiveContentFormatter do
                                                     })
     end
 
-    context "with selectable_outcomes_in_course_copy enabled" do
-      before do
-        allow(@migration).to receive(:context).and_return(course_model)
-      end
-
-      it "lists top-level items" do
-        # groups should not show up even though there are some
-        copy = top_level_items.clone
-        copy.find { |item| item[:type] == "learning_outcomes" }[:sub_items_url] = "https://example.com?type=learning_outcomes"
-        expect(formatter.get_content_list).to match_array copy
-      end
-
-      it "lists individual types in expected order" do
-        outcomes = formatter.get_content_list("learning_outcomes")
-        expect(outcomes.pluck(:title)).to eq %w[
-          beta
-          striker
-          alpaca
-          zebra
-        ]
-      end
-
-      it "lists outcomes in outcome group" do
-        outcomes = formatter.get_content_list("learning_outcome_groups_#{@out_group1.id}")
-        expect(outcomes.pluck(:title)).to eq [
-          "moonshine",
-          "speakeasy"
-        ]
-      end
+    it "lists top-level items without groups" do
+      expect(formatter.get_content_list).to match_array top_level_items
     end
 
     it "links resources for quizzes and submittables" do
@@ -323,12 +252,6 @@ describe Canvas::Migration::Helpers::SelectiveContentFormatter do
         @wiki.destroy
         @announcement.destroy
         @topic.destroy
-        @course_outcome.destroy
-        @account_outcome.destroy
-        @outcome1_in_group.destroy
-        @outcome2_in_group.destroy
-        @out_group1.destroy
-        @out_group2.destroy
         tool_proxy.destroy
 
         @course.require_assignment_group
@@ -338,8 +261,6 @@ describe Canvas::Migration::Helpers::SelectiveContentFormatter do
         @course.calendar_events.create!.destroy
         @course.rubrics.create!.destroy
       end
-
-      before { allow(@migration).to receive(:context).and_return(course_model) }
 
       it "ignores in top-level list" do
         expect(formatter.get_content_list).to eq [{ type: "course_settings", property: "copy[all_course_settings]", title: "Course Settings" },

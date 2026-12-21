@@ -427,6 +427,7 @@ export type SubAssignmentSubmission = {
 }
 
 export type Submission = Readonly<{
+  grading_revision?: string
   anonymous_id?: string
   assignment_id: string
   assignment_visible?: boolean

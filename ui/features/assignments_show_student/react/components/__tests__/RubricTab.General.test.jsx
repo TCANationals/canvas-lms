@@ -31,13 +31,6 @@ injectGlobalAlertContainers()
 
 const ungradedResolvers = {
   Submission: {rubricAssessmentsConnection: () => []},
-  Course: {
-    account: {
-      outcomeProficiency: {
-        proficiencyRatingsConnection: () => null,
-      },
-    },
-  },
 }
 
 const allOverrides = [

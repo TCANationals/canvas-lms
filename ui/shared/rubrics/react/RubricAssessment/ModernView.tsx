@@ -37,10 +37,7 @@ import {Checkbox} from '@instructure/ui-checkbox'
 import {CommentLibrary} from './CommentLibrary'
 import {CriteriaReadonlyComment} from './CriteriaReadonlyComment'
 import {findCriterionMatchingRatingId, htmlEscapeCriteriaLongDescription} from './utils/rubricUtils'
-import {possibleString} from '../Points'
-import {OutcomeTag} from './OutcomeTag'
 import {SelfAssessmentComment} from './SelfAssessmentComment'
-import {useGetRubricOutcome} from './queries/useGetRubricOutcome'
 
 const I18n = createI18nScope('rubrics-assessment-tray')
 
@@ -80,8 +77,6 @@ export const ModernView = ({
   onUpdateAssessmentData,
   validationErrors,
 }: ModernViewProps) => {
-  const [selectedLearningOutcomeId, setSelectedLearningOutcomeId] = useState<string>()
-
   return (
     <View as="div" margin="0" overflowX="hidden">
       {criteria.map((criterion, index) => {
@@ -110,8 +105,6 @@ export const ModernView = ({
             rubricSavedComments={rubricSavedComments?.[criterion.id] ?? []}
             onUpdateAssessmentData={onUpdateAssessmentData}
             isFreeFormCriterionComments={isFreeFormCriterionComments}
-            selectedLearningOutcomeId={selectedLearningOutcomeId}
-            selectLearningOutcome={setSelectedLearningOutcomeId}
             validationErrors={validationErrors}
             submissionUser={submissionUser}
           />
@@ -136,8 +129,6 @@ type CriterionRowProps = {
   criterionSelfAssessment?: RubricAssessmentData
   selectedViewMode: ModernViewModes
   rubricSavedComments: string[]
-  selectedLearningOutcomeId?: string
-  selectLearningOutcome: (id: string | undefined) => void
   submissionUser?: RubricSubmissionUser
   onUpdateAssessmentData: (params: UpdateAssessmentData) => void
   validationErrors?: string[]
@@ -157,8 +148,6 @@ export const CriterionRow = ({
   criterionSelfAssessment,
   selectedViewMode,
   rubricSavedComments,
-  selectedLearningOutcomeId,
-  selectLearningOutcome,
   submissionUser,
   onUpdateAssessmentData,
   validationErrors,
@@ -200,8 +189,6 @@ export const CriterionRow = ({
       inputRef.current.focus()
     }
   }, [criterion.id, hasRatingValidationError, hasScoreValidationError, validationErrors])
-
-  const {data: outcome} = useGetRubricOutcome(selectedLearningOutcomeId)
 
   const updateAssessmentData = (params: Partial<UpdateAssessmentData>) => {
     const updatedCriterionAssessment: UpdateAssessmentData = {
@@ -312,16 +299,7 @@ export const CriterionRow = ({
         borderRadius="medium"
       >
         {!hidePoints && (
-          <Flex data-testid="modern-view-out-of-points">
-            <Flex.Item shouldGrow={true}>
-              {criterion.learningOutcomeId && (
-                <OutcomeTag
-                  displayName={criterion.description}
-                  outcome={outcome}
-                  onClick={() => selectLearningOutcome(criterion.learningOutcomeId)}
-                />
-              )}
-            </Flex.Item>
+          <Flex data-testid="modern-view-out-of-points" justifyItems="end">
             <Flex.Item margin={isPreviewMode ? '0 0 0 x-small' : '0'}>
               {criterion.ignoreForScoring ? (
                 <Text size="small">{I18n.t('Reference only')}</Text>
@@ -358,7 +336,7 @@ export const CriterionRow = ({
         )}
         <View as="div">
           <Text size="medium" weight="bold">
-            {criterion.outcome?.displayName || criterion.description}
+            {criterion.description}
           </Text>
         </View>
         <View as="div" margin="xx-small 0 0 0" themeOverride={{marginXxSmall: '.25rem'}}>
@@ -369,15 +347,6 @@ export const CriterionRow = ({
             dangerouslySetInnerHTML={htmlEscapeCriteriaLongDescription(criterion)}
           />
         </View>
-        {criterion.learningOutcomeId && (
-          <View as="div" margin="xx-small 0 0 0">
-            <Text>
-              {I18n.t('Threshold: %{threshold}', {
-                threshold: possibleString(criterion.masteryPoints),
-              })}
-            </Text>
-          </View>
-        )}
         <View
           as="div"
           margin="small 0 0 0"

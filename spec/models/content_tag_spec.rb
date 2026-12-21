@@ -219,8 +219,7 @@ describe ContentTag do
 
   it "includes tags from an account in the for_context named scope" do
     account = Account.default
-    outcome = account.created_learning_outcomes.create!(title: "outcome", description: "<p>This is <b>awesome</b>.</p>")
-    tag = ContentTag.create!(content: outcome, context: account)
+    tag = ContentTag.create!(context: account)
     tags = ContentTag.for_context(account)
     expect(tags).not_to be_empty
     expect(tags.any? { |t| t.id == tag.id }).to be_truthy
@@ -690,14 +689,6 @@ describe ContentTag do
     expect(@module.reload.updated_at.to_i).to eq yesterday.to_i
   end
 
-  it "updates outcome root account ids after save" do
-    outcome = LearningOutcome.create! title: "foo", context: nil
-    course = course_factory
-    expect(outcome.root_account_ids).to eq []
-    ContentTag.create(tag_type: "learning_outcome_association", content: outcome, context: course)
-    expect(outcome.root_account_ids).to eq [course.account.id]
-  end
-
   describe "visible_to_students_in_course_with_da" do
     before do
       course_with_student(active_all: true)
@@ -957,22 +948,6 @@ describe ContentTag do
 
       tag.destroy!
     end
-
-    it "deletes outcome link and the associated friendly description" do
-      account = Account.default
-      outcome = account.created_learning_outcomes.create!(title: "outcome", description: "standard outcome description")
-      description = OutcomeFriendlyDescription.create!(context: account, description: "friendly outcome description", learning_outcome: outcome)
-      outcome_link = ContentTag.create!(content: outcome, context: account)
-      outcome_links = ContentTag.for_context(account)
-      expect(outcome_links).not_to be_empty
-      expect(outcome_links.find { |link| link.id == outcome_link.id }).not_to be_nil
-
-      outcome_link.destroy
-      outcome_links = ContentTag.active.for_context(account)
-      description = OutcomeFriendlyDescription.where(id: description.id).first
-      expect(outcome_links.find { |link| link.id == outcome_link.id }).to be_nil
-      expect(description.workflow_state).to eq("deleted")
-    end
   end
 
   context "Quizzes 2 calls backs" do
@@ -1064,13 +1039,6 @@ describe ContentTag do
         course_factory
         tag = ContentTag.create!(context: @course)
         expect(tag.root_account).to eq @course.root_account
-      end
-
-      it "sets root_account when context is LearningOutcomeGroup" do
-        account = Account.default
-        group = LearningOutcomeGroup.create!(title: "test", context: account)
-        tag = ContentTag.create!(context: group)
-        expect(tag.root_account).to eq account.root_account
       end
 
       it "sets root_account when context is Quiz" do
@@ -1178,7 +1146,7 @@ describe ContentTag do
 
     it "does not make changes if the tag_type is not 'context_module'" do
       assignment = @course.assignments.create!
-      tag = ContentTag.create!(context: @course, content: assignment, tag_type: "learning_outcome")
+      tag = ContentTag.create!(context: @course, content: assignment, tag_type: "assignment")
       expect(@course_pace.course_pace_module_items.where(module_item_id: tag.id).exists?).to be(false)
     end
   end

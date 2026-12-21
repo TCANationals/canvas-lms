@@ -65,7 +65,11 @@ module Importers
 
         item ||= Attachment.where(context_type: context.class.to_s, context_id: context, id: hash[:id]).first
         item ||= Attachment.where(context_type: context.class.to_s, context_id: context, migration_id: hash[:migration_id]).first if hash[:migration_id]
-        item ||= Attachment.find_from_path(hash[:path_name], context)
+        if migration.for_common_cartridge? && context.is_a?(Course)
+          raise Canvas::Migration::Error, I18n.t("Archive file was not imported: %{path}", path: hash[:path_name]) unless item
+        else
+          item ||= Attachment.find_from_path(hash[:path_name], context)
+        end
         if item
           item.mark_as_importing!(migration)
           item.category = hash[:category] if hash[:category].present?

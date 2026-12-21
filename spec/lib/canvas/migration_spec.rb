@@ -18,7 +18,7 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 
 describe "Migration package importers" do
-  context "Detecting content package type" do
+  describe Canvas::Migration::PackageIdentifier do
     def get_settings(name)
       unless name.ends_with?("xml")
         name += ".zip"
@@ -36,23 +36,6 @@ describe "Migration package importers" do
       "Common Cartridge 1.3" => ["cc1-3", CC::Importer::Standard::Converter],
       "Common Cartridge 1.3 - flat" => ["cc1-3flat.xml", CC::Importer::Standard::Converter],
       "Common Cartridge 1.3 - thin" => ["cc1-3thin.xml", CC::Importer::Standard::Converter],
-      "QTI packages" => ["qti", Qti::Converter],
-      "WebCT exports (as qti packages)" => ["webct", Qti::Converter],
-    }
-
-    unsupported = {
-      "Blackboard packages" => ["bb_learn", :bb_learn],
-      "Angel 7.3 packages" => ["angel7-3", :angel_7_3],
-      "Angel 7.4 packages" => ["angel7-4", :angel_7_4],
-      "D2L packages" => ["d2l", :d2l],
-      "Generic IMS Content Package" => ["ims_cp", :unknown_ims_cp_package],
-      "Moodle 1.9 Package" => ["moodle1-9", :moodle_1_9],
-      "Moodle 2 Package" => ["moodle2", :moodle_2],
-      "SCORM 1.1 Package" => ["scorm1-1", :scorm_1_1],
-      "SCORM 1.2 Package" => ["scorm1-2", :scorm_1_2],
-      "SCORM 1.3 Package" => ["scorm1-3", :scorm_1_3],
-      "Unknown zip Package" => ["unknown", :unknown],
-      "WebCT 4.1 Package" => ["webct4-1", :webct_4_1],
     }
 
     supported.each_pair do |key, val|
@@ -62,11 +45,23 @@ describe "Migration package importers" do
       end
     end
 
-    unsupported.each_pair do |key, val|
-      it "identifies package type for #{key} correctly" do
-        settings = get_settings(val.first)
-        archive = Canvas::Migration::Archive.new(settings)
-        expect(Canvas::Migration::PackageIdentifier.new(archive).identify_package).to eq val.last
+    %w[bb_learn d2l ims_cp qti scorm1-1 scorm1-2 scorm1-3 unknown webct webct4-1].each do |name|
+      it "rejects #{name} packages" do
+        expect do
+          Canvas::Migration::Worker.get_converter(get_settings(name))
+        end.to raise_error(Canvas::Migration::UnsupportedPackage, "Unsupported content package")
+      end
+    end
+
+    %w[moodle.xml moodle_backup.xml AngelManifest.xml angelData.xml].each do |marker|
+      it "rejects a backup containing #{marker} even with an importable manifest" do
+        Tempfile.create(["backup", ".zip"]) do |file|
+          FileUtils.cp(get_settings("canvas")[:export_archive_path], file.path)
+          Zip::File.open(file.path) { |zip| zip.get_output_stream(marker) { |io| io.write("<backup/>") } }
+          expect do
+            Canvas::Migration::Worker.get_converter(export_archive_path: file.path)
+          end.to raise_error(Canvas::Migration::UnsupportedPackage, "Unsupported content package")
+        end
       end
     end
 

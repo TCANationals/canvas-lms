@@ -606,6 +606,23 @@ describe "submissions/show" do
     end
 
     context "when current_user is submission user" do
+      it "embeds the score and rubric without grader or assessor metadata" do
+        assessment = rubric_assessment_model(user: @student, assessor: @teacher, rubric_association: @rubric_association, assessment_type: "grading")
+        submission = @assignment.grade_student(@student, score: 8, grader: @teacher).first
+        view_context(@course, @student)
+        assign(:assignment, @assignment)
+        assign(:submission, submission)
+        assign(:visible_rubric_assessments, [assessment])
+        render "submissions/show"
+
+        grade = controller.js_env.fetch(:SUBMISSION).fetch(:submission)
+        expect(grade.fetch("score")).to eq 8
+        expect(grade.keys).not_to include("grader_id", "graded_anonymously")
+        rubric = controller.js_env.fetch(:rubricAssessments).first.fetch("rubric_assessment")
+        expect(rubric.fetch("id")).to eq assessment.id
+        expect(rubric.keys).not_to include("assessor", "assessor_id", "assessor_name")
+      end
+
       it "does not add assessing class to rendered rubric_container" do
         view_context(@course, @student)
         assign(:assignment, @assignment)

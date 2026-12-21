@@ -150,7 +150,7 @@ describe RubricAssociationsController do
       describe "course" do
         before do
           course_factory
-          outcome_with_rubric({ mastery_points: 3, context: @context })
+          mixed_rubric_model
           @course2 = course_factory
           course_with_teacher_logged_in(active_all: true, course: @course2)
         end
@@ -178,42 +178,12 @@ describe RubricAssociationsController do
           expect(assigns[:rubric].data).to eq @rubric.data
           expect(assigns[:rubric].shard).to eq @shard2
         end
-
-        describe "with the account_level_mastery_scales FF" do
-          describe "enabled" do
-            before do
-              @course2.root_account.enable_feature!(:account_level_mastery_scales)
-              @proficiency = outcome_proficiency_model(@course2)
-            end
-
-            it "uses the new course mastery scales for learning outcome criterion" do
-              post "create", params: { course_id: @course2.id, rubric_association: { rubric_id: @rubric.id } }
-              outcome_criterion = assigns[:rubric].data[0]
-              expect(outcome_criterion[:ratings].length).to eq 2
-              expect(outcome_criterion[:points]).to eq 10
-              expect(outcome_criterion[:mastery_points]).to eq 10
-              expect(outcome_criterion[:ratings].pluck(:description)).to eq ["best", "worst"]
-            end
-          end
-
-          describe "disabled" do
-            before do
-              @course2.root_account.disable_feature!(:account_level_mastery_scales)
-              @proficiency = outcome_proficiency_model(@course2)
-            end
-
-            it "does not change the existing criterions" do
-              post "create", params: { course_id: @course2.id, rubric_association: { rubric_id: @rubric.id } }
-              expect(assigns[:rubric].data).to eq @rubric.data
-            end
-          end
-        end
       end
 
       describe "account" do
         before do
           account_model
-          outcome_with_rubric({ mastery_points: 3, context: @account })
+          mixed_rubric_model(context: @account)
           course_with_teacher_logged_in(active_all: true, course: @course)
         end
 
@@ -377,19 +347,14 @@ describe RubricAssociationsController do
       expect(assigns[:association]).to be_deleted
     end
 
-    it "removes aligments links" do
+    it "deletes the rubric when its last association is removed" do
       course_with_teacher_logged_in(active_all: true)
-      outcome_with_rubric
+      mixed_rubric_model
       rubric_association_model(user: @user, context: @course, rubric: @rubric)
-
-      expect(@rubric_association_object.reload.learning_outcome_alignments.count).to eq 1
-      expect(@rubric.reload.learning_outcome_alignments.count).to eq 1
 
       delete "destroy", params: { course_id: @course.id, id: @rubric_association.id }
 
       expect(@rubric.reload.deleted?).to be_truthy
-      expect(@rubric_association_object.reload.learning_outcome_alignments.count).to eq 0
-      expect(@rubric.reload.learning_outcome_alignments.count).to eq 0
     end
 
     context "when associated with an auditable assignment" do

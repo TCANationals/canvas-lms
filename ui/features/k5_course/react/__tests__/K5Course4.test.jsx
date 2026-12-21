@@ -103,7 +103,6 @@ const defaultProps = {
   userIsStudent: true,
   showStudentView: false,
   studentViewPath: '/courses/30/student_view/1',
-  showLearningMasteryGradebook: false,
   tabs: defaultTabs,
   settingsPath: '/courses/30/settings',
   groupsPath: '/courses/30/groups',
@@ -303,17 +302,6 @@ describe('K-5 Subject Course', () => {
     it('shows course total', async () => {
       const {findByText} = render(<K5Course {...defaultProps} defaultTab={TAB_IDS.GRADES} />)
       expect(await findByText('Total: 89.39%')).toBeInTheDocument()
-    })
-
-    it('shows tab for LMGB if enabled', () => {
-      const {getByRole} = render(
-        <K5Course
-          {...defaultProps}
-          showLearningMasteryGradebook={true}
-          defaultTab={TAB_IDS.GRADES}
-        />,
-      )
-      expect(getByRole('tab', {name: 'Learning Mastery'})).toBeInTheDocument()
     })
   })
 })

@@ -1346,10 +1346,6 @@ nb-x-k12:
         bryan_engagement: 
           enrollment_term_ids: 
             field: "ID for terminpåmelding"
-    eportfolio_moderation: 
-      eportfolio_moderation_crumb: "Moderering av ePortfolio"
-      page_title: "Moderering av ePortfolio"
-      title: "Moderering av ePortfolio"
     excelsior_activity_report_csv_parameters: 
       account_reports: 
         excelsior: 
@@ -1726,7 +1722,6 @@ nb-x-k12:
         enable_alerts: "Varsler (beta)"
         enable_content_a11y_checker: Emnetilgjengelighetssjekker
         enable_course_catalog: "Vis søkbar liste over fag i denne rotkontoen med \"Inkluder dette faget i den offentlige fagoversikten\" flagget aktivert."
-        enable_eportfolios: ePortfolioer
         enable_fullstory: "Tillat sporing med FullStory"
         enable_google_analytics: "Tillat sporing med Google Analytics"
         enable_inbox_auto_response: "Aktiver automatisk innbokssvar"
@@ -2523,7 +2518,6 @@ nb-x-k12:
   add_recipient_s_by_42f57d3a: "Legg til mottaker(e) etter"
   add_remove_in_courses_d65aaee3: "legg til/fjern i fag"
   add_remove_in_courses_fa1c9081: "Legg til/fjern i faget"
-  add_remove_or_rearrange_sections_for_this_portfoli_4628320a: "Legge til, fjerne eller omorganisere seksjoner for denne porteføljen"
   add_requirement_357585bc: "Legg til krav"
   add_review_2fb1590c: "Legg til en vurdering"
   add_role_3dc4d273: "Legg til rolle"
@@ -2702,8 +2696,6 @@ nb-x-k12:
   administration_nickname_f45ea9a3: "Kallenavn for administrasjon:"
   administrative_links_816228e2: "Administrative lenker"
   administrator_f325c186: Administrator
-  administrators_and_author_only_flagged_as_possible_42345cba: "Kun administratorer og forfatter (flagget som mulig spam)"
-  administrators_and_author_only_marked_as_spam_184becce: "Kun administratorer og forfatter (flagget som spam)"
   admins_3e1dce15: Administratorer
   admins_add_remove_26811ce5: "Admin - legg til / fjern"
   advanced_36b35b8: Avanserte
@@ -3812,7 +3804,6 @@ nb-x-k12:
       Lar en bruker vise fagdiskusjoner.
   allows_user_to_view_the_discussions_link_in_course_80ab2fca: "Lar en bruker vise diskusjoner-lenken i fagnavigasjon."
   allows_user_to_view_the_discussions_link_in_course_eb30f2d0: "Lar en bruker vise diskusjoner-lenken i fagnavigasjon. Lar en bruker vise fagdiskusjoner."
-  allows_user_to_view_the_eportfolio_moderation_page_5a6be051: "Lar brukere vise siden Moderering av ePortfolio og administere spaminnhold i ePortfolio."
   allows_user_to_view_the_faculty_journal_link_in_gl_e3fd6889: "Lar en bruker vise lærerloggen i global navigasjon."
   allows_user_to_view_the_group_home_pages_of_all_st_47f48a3e: "Lar en bruker vise gruppehjemmesidene til alle elevgrupper. Lar elever bruke elevgrupper innenfor et gruppesett med en direkte lenke."
   allows_user_to_view_the_group_home_pages_of_all_st_9d747525: |-
@@ -7986,7 +7977,6 @@ nb-x-k12:
   collapse_threads_ef7ca000: "Skjul tråder"
   collapse_tutorial_tray_66ee7dc1: "Kollaps lærebrettet (Tutorial Tray)"
   collapsed_510aa02a: Skjult
-  collecting_eportfolio_resources_this_may_take_a_wh_7a3466bf: "Samler ePortfolio-ressurser. Dette kan ta en stund om du har mange filer i ePortfolioen din."
   collection_of_responsive_improvements_throughout_c_dedfe6dc: "Samling av ansvarlige forbedringer gjennom hele Canvas."
   colombia_57_c6c75620: "Colombia (+57)"
   color_a363e1b0: Farge
@@ -8444,7 +8434,6 @@ nb-x-k12:
   configure_tool_app_3b1bb50b: "Konfigurere %{tool} App?"
   configure_toolname_app_651371be: "Konfigurere %{toolName} App"
   confirm_6556b3a6: Bekreft
-  confirm_as_spam_2f8b7105: "Bekreft som spam"
   confirm_changes_fe60b7ff: "Bekreft endringer"
   confirm_communication_channel_81c48d08: "Bekreft kommunikasjonskanal"
   confirm_contact_method_29d6fe4b: "Bekreft kontaktmetode"
@@ -10886,7 +10875,6 @@ nb-x-k12:
   create_allocation_rules_for_peer_reviews_821e718c: "Opprett tildelingsregler for medelevvurderinger"
   create_an_account_b6439234: "opprett en konto."
   create_an_ba36d171: "Opprette en"
-  create_an_eportfolio_1841e34a: "Lag en ePortfolio"
   create_and_administer_online_quizzes_and_surveys_b_7d2fa85f: "Opprett og administrer tester og undersøkelser på nett, både med og uten vurdering."
   create_and_edit_line_items_cacad0fa: "Opprett og rediger linjeelementer"
   create_and_edit_scores_4177662c: "Opprett og rediger resultater"
@@ -11023,7 +11011,6 @@ nb-x-k12:
   creating_a_group_is_not_yet_handled_by_the_new_ass_3360471d: "Opprette en gruppe håndteres ikke i den nye oppgaveflyten enda. Gå til den gamle siden for oppgaver?"
   creating_a_submission_export_will_allow_you_to_dow_b4b1a658: "Ved å opprette Innleveringseksport kan du laste ned en ZIP-fil med alle dine oppgaveinnleveringer i nåværende og tidligere fag. Dette kan være en stor fil, så det kan ta en stund. Du kan navigere bort fra siden og komme tilbake senere."
   creating_conference_95b59116: "Oppretter videomøte"
-  creating_eportfolio_1df183f3: "Oppretter ePortfolio"
   creating_folder_fcac662b: "Oppretter mappe"
   creating_group_17bd69ce: "Opprette gruppe"
   creating_key_8a026e61: "Oppretter nøkkel"
@@ -11079,7 +11066,6 @@ nb-x-k12:
     copy_course: "Kopier fag"
     developer_keys: Utviklernøkler
     discussions: Diskusjoner
-    eportfolio_welcome: "Velkommen til din ePortfolio"
     error_reports: Feilrapport
     files: Filer
     grades: Vurderinger
@@ -11763,7 +11749,6 @@ nb-x-k12:
       Sletting av en innleveringsfil skjer som regel bare når en elev publiserer upassende eller privat innhold.
       
       Denne handlingen er irreversibel. Er du sikker på at du ønsker å slette %{file}?
-  deleting_a_user_will_destroy_all_of_their_eportfol_7f9ff34a: "Å slette en bruker vil ødelegg alle deres ePortfolioer. Alternativt kan ePortfolioer indivuelt markeres som “spam” eller “sikker” for å endre synligheten deres."
   deleting_allocations_4a3b4f82: "Sletter tildelinger"
   deleting_app_9b50f706: "Sletter app"
   deleting_assignment_22d5851d: "sletter oppgave"
@@ -13847,271 +13832,6 @@ nb-x-k12:
   environment_68aed6d3: Miljø
   environment_confirmation_2f5e2438: Miljøbekreftelse
   environment_confirmation_for_featureoption_839839c6: "Miljøbekreftelse for %{featureOption}"
-  eportfolio: 
-    buttons: 
-      done_editing: "Ferdig med redigering."
-      manage_sections: "Administrer seksjoner"
-    confirm_delete_message: "Er du sikker på at du vil slette denne meldingen?"
-    confirm_delete_page: "Slett denne siden og alt innhold?"
-    confirm_delete_section: "Slette denne seksjonen og alle dens sider?"
-    default_description: "Dette er min %{assignment} innlevering for %{course}."
-    eportfolio_settings: "ePortfolio innstillinger"
-    errors: 
-      compiling: "Det oppsto en feil ved oppsett av din ePortfolio.  Vennligst prøv igjen om en liten stund."
-      missing_file: "Vennligst velg en fil"
-      name_required: "Navn kreves"
-      name_too_long: "Navnet er for langt"
-      section_name_invalid: "Seksjonsnavn er ugyldig"
-      section_name_too_long: "Seksjonsnavn er for langt"
-      upload_failed: "Opplasting mislyktes."
-    first_category: Hjem
-    first_entry: 
-      content: "Ingenting lagt inn enda"
-      title: Velkommen
-    titles: 
-      add_submission: "Legg til side for innlevering"
-      download_eportfolio: "Last ned ePortfolio"
-      section_list: "Dra for å ordne, klikk for å redigere"
-  eportfolio_3c009f9c: Eportfolio
-  eportfolio_categories: 
-    default_name: "Ny side"
-    errors: 
-      missing_page: "Kunne ikke finne den siden"
-  eportfolio_category: 
-    default_section: Seksjonsnavn
-  eportfolio_deprecation_notice_be0d441e: "Varsel om avvikling av ePortfolio"
-  eportfolio_entries: 
-    errors: 
-      not_found: "Ikke funnet"
-    notices: 
-      missing_page: "Kunne ikke finne den siden"
-  eportfolio_entry: 
-    atom_author: "ePortfolio innlegging"
-    click_through: "Klikk for å vise sidens innhold"
-    default_content: "Intet innhold lagt til enda"
-    default_name: Sidenavn
-  eportfolio_id_c69233c1: eportfolio_id
-  eportfolio_moderation_73848a00: "Moderering av ePortfolio"
-  eportfolio_moderation_feb0ffd3: "Moderering av ePortfolio"
-  eportfolio_moderation_legacy_8aba311: "Moderering av ePortfolio (Legacy)"
-  eportfolio_name_fd4b9e13: eportfolio_name
-  eportfolio_report_140b417f: E-porteføljerapport
-  eportfolio_settings_75ba1f9a: "ePortfolio innstillinger"
-  eportfolios: 
-    _page_section: 
-      section_types: 
-        attachment: Bilde-/filopplasting
-        html: "HTML/Innebygget innhold"
-        rich_text: "Rikt tekstinnhold"
-        submission: Faginnlevering
-    crumb: ePortfolioer
-    edit_link_text: "%{edit_icon} Rediger denne siden"
-    eportfolio: 
-      entry_count: 
-        one: "*1* side"
-        other: "*%{count}* sider"
-      updated_at: "sist oppdatert %{updated_at}"
-    help_link_text: "%{help_icon} Hvordan gjør jeg…?"
-    manage_pages_link_text: "Organiser/administrer sider"
-    manage_sections_link_text: "Organiser seksjoner"
-    notices: 
-      created: "ePortfolio opprettet"
-      deleted: "ePortfolio vellykket slettet"
-      updated: "ePortfolio vellykket oppdatert"
-      zipping: "Filzipping pågår…"
-    page_list: 
-      buttons: 
-        done_editing: "Ferdig med redigering."
-      headers: 
-        page_list: "Sider for denne seksjonen"
-      links: 
-        add_page: "Legg til en ny side"
-      titles: 
-        manage_pages: "Legg til, fjern eller reorganiser sider i denne seksjonen"
-    page_section: 
-      links: 
-        download_attachment: "Klikk her for å laste ned *%{attachment}*"
-      rich_text: 
-        default_content: "Ingen ting lagt til enda"
-      section_types: 
-        attachment: Bilde-/filopplasting
-        html: "HTML/Innebygget innhold"
-        rich_text: "Rikt tekstinnhold"
-        submission: Faginnlevering
-      titles: 
-        delete_section: "Slett dette avsnittet"
-        move_section: "Dra for å reorganisere seksjoner"
-    page_section_static: 
-      headers: 
-        submission: "Elevinnlevering for %{assignment}, opprettet %{created_date}"
-      links: 
-        download_attachment: "Klikk her for å laste ned *%{attachment}*"
-        submission_url: "Vis URL-en levert for denne oppgaven"
-      not_rendered: "Det har vært en innlevering her, men vi kunne ikke finne den, eller støtter ikke filtypen som ble brukt for eksportering."
-      rich_text: 
-        default_content: "Ingen ting lagt til enda"
-    show: 
-      add_submission: "For å lage en ny side for denne innleveringen, velg en seksjon og skriv inn navnet på den nye siden."
-      attachment_count: 
-        one: "1 vedlegg"
-        other: "%{count} vedlegg"
-      buttons: 
-        add_comment: "Legg til kommentar"
-        add_page: "Legg til side"
-        delete: "Slett ePortfolio"
-        keep_editing: "Fortsett redigering"
-        preview: Forhåndsvisning
-        save_page: "Lagre siden"
-        select_submission: "Velg innlevering"
-        update_eportfolio: "Oppdater ePortfolio"
-        upload_file: "Velg/last opp fil"
-      current_pages: "Gjeldende sider"
-      delete_confirm: 
-        one: "For tiden har du 1 side i denne ePortfolioen. Er du sikker på at du vil slette hele ePortfolioen?"
-        other: "For tiden har du %{count} sider i denne ePortfolioen. Er du sikker på at du vil slette hele ePortfolioen?"
-      headers: 
-        add_content: "Legg til innhold"
-        export_progress: "Samler ePortfolio-ressurser. Dette kan ta en stund om du har mange filer i ePortfolioen din."
-        private_eportfolio: "ePortfolioen din er privat"
-        public_eportfolio: "ePortfolioen din er offentlig"
-        recent_submissions: "Nye bidrag"
-        welcome: "Velkommen til din ePortfolio"
-      headings: 
-        page_comments: Sidekommentarer
-      labels: 
-        add_comment: "Legg til ny kommentar"
-        allow_comments: "Tillat kommentarer på denne siden"
-        choose_submission: "Velg en oppgaveinnlevering å sette inn på denne siden"
-        eportfolio_name: ePortfolio-navn
-        file_select: "Velg en fil å sette inn på denne siden"
-        file_upload: "Eller last opp en ny fil"
-        html_content: "Kopier og lim inn HTML-koden i boksen nedenfor"
-        loading_submission: "Laster innlevering"
-        make_public: "Gjør det offentlig"
-        page_name: Sidenavn
-        section: Seksjon
-        show_comments: "Gjør kommentarer offentlige"
-        uploading_file: "Laster opp"
-      links: 
-        back: "Tilbake til kontrollpanel for Portfolio"
-        choose_submission: Faginnlevering
-        delete: "Slett denne ePortfolioen"
-        download_eportfolio: "Last ned innholdet i denne ePortfolioen som en zipfil"
-        download_file: "Klikk her for å laste ned %{filename}"
-        file_uload: Bilde-/filopplasting
-        html_content: "HTML/Innebygget innhold"
-        portfolio: "Gå til den faktiske ePortfolioen"
-        rich_content: "Rikt tekstinnhold"
-        share: "Kopier og del denne linken for å gi andre tilgang til din private ePortfolio:"
-        view_original: "Vis originalfilen"
-        wizard: "Veiviser for å sette i gang"
-      login_required: "Du må være *logget inn* for å legge igjen kommentarer på denne siden."
-      new_section: "Ny seksjon"
-      no_comments: "Ingen kommentarer"
-      no_files: "Ingen filer lastet opp"
-      no_submissions: "Fant ingen innleveringer"
-      private_comments: "For øyeblikket kan bare du se kommentarer på denne siden. Du kan publisere kommentarene ved å *endre innstillingene for denne siden*."
-      private_eportfolio: "Det betyr at ingen kan finne eller se den uten tillatelse. Du kan se den siden det er din portefølje, men om du vil la andre se den, må du kopiere og dele følgende spesiallenke slik at de får tilgang til porteføljen din:"
-      public_eportfolio: "Det betyr at alle som har adressen til porteføljen din kan se den. Du kan gjøre porteføljen din privat ved å *endre porteføljeinnstillingene dine*."
-      recent_submissions: "Klikk på en innlevering for å legge den til på en ny side i ePortfolioen din."
-      titles: 
-        already_used: "Denne innleveringen finnes allerede i porteføljen din"
-        feed: "Atom-strøm for ePortfolio"
-        view_submission: "Vis innleveringen"
-      welcome: "Om dette er første gang du er her ønsker du sikkert å sjekke ut veiviseren for å se hvordan man kommer i gang. Ellers kan du raskt legge til nye innleveringer eller gå rett til porteføljen."
-      write_only_comments: "Kommentarer på denne siden er private. Du kan kommentere, men kun porteføljens eier kan se kommentarene."
-    show_me: "vis meg"
-    static_page: 
-      created_with_canvas: "Opprettet med Canvas"
-      headers: 
-        page_comments: Sidekommentarer
-      links: 
-        skip_navigation: "Hopp over navigasjon"
-      logo: logo
-    title: "%{portfolio_name} strøm"
-    titles: 
-      feed: "Atom-feed for ePortfolio"
-    user_index: 
-      buttons: 
-        add_eportfolio: "Lag ePortfolio"
-      defaults: 
-        eportfolio_name: "Min portefølje"
-      headers: 
-        add_eportfolio: "Lag en ePortfolio"
-        eportfolios: ePortfolioer
-        my_eportfolios: "Mine ePortfolioer"
-        what: "Hva er en ePortfolio?"
-      labels: 
-        eportfolio_name: ePortfolio-navn
-        make_public: "Gjør det offentlig"
-      links: 
-        create: "Lag en ePortfolio"
-      page_title: "Mine ePortfolioer"
-      what: 
-        details: |-
-            ePortfolioer er et sted hvor du kan vise og diskutere viktige
-            innleveringer og erfaringer som skjer i løpet av
-            læringsprosessen din. Du kan bruke en ePortfolio til å: 
-            
-            * Vise innleveringer du er stolt av så flere enn bare faglæreren din kan se dem
-            * Snakke om tankerekken og arbeidet bak innleveringene dine
-            * Få et helhetlig overblikk over utdanningserfaringen din
-            * Dele arbeidet ditt med venner, framtidige arbeidsgivere, osv.
-            
-            ePortfolioer kan være offentlige, alle kan se, eller private, bare du kan se,
-            og dette kan endres når som helst.
-            
-            Klar til å begynne?
-        details1: |-
-            ePortfolioer er et sted hvor du kan vise og diskutere viktige
-            innleveringer og erfaringer som skjer i løpet av
-            læringsprosessen din. Du kan bruke en ePortfolio til å: 
-            
-            * Vise innleveringer du er stolt av så flere enn bare faglæreren din kan se dem
-            * Snakke om tankerekken og arbeidet bak innleveringene dine
-            * Få et helhetlig overblikk over utdanningserfaringen din
-            * Dele arbeidet ditt med venner, framtidige arbeidsgivere, osv.
-            
-            ePortfolioer kan være offentlige, alle kan se, eller private, bare du kan se,
-            og dette kan endres når som helst.
-            
-            Klar til å begynne? Klikk på knappen.
-    wizard_box: 
-      finish: 
-        body: "Klar til å starte? Du kan alltids komme tilbake til denne veiviseren fra enhver side ved å trykke på \"%{help_link_text}\"."
-      headers: 
-        finish: "La oss sette i gang"
-        getting_started: "Kom i gang"
-        instructions: "Bruke en ePortfolio"
-        introduction: Introduksjon
-        page_content: Sideinnhold
-        pages: Seksjonssider
-        sections: Porteføljeseksjoner
-        settings: "ePortfolio innstillinger"
-        submissions: "Legge til innleveringer"
-      introduction: 
-        body: "ePortfolioer er et sted hvor du kan demonstrere arbeidet ditt. De består av seksjoner og sider. Listen over seksjoner er på venstre side av vinduet (%{showme1}). Hver seksjon kan ha flere sider, som vises på høyre side av vinduet (%{showme2})."
-      links: 
-        portfolio: "Vis porteføljen"
-      page_content: 
-        body1: "Innholdet du ser på en side er det samme innholdet besøkende vil se. For å redigere innholdet, klikk \"%{edit_link_text}\"-lenken (%{showme}) og siden vil endres til redigeringsmodus."
-        body2: "Nå redigerer du! Endre navn på siden eller endre kommentarvalg (%{showme1}) om du vil. Du kan lagre, forhåndsvise eller avbryte endringene når som helst ved å klikke på knappen på høyre side (%{showme2})."
-        body3: "Innholdet er inndelt i underseksjoner, som hver har en stiplet bord. Du kan slette eller redigere innholdet i en underseksjon ved å klikke på %{edit_icon} - eller %{delete_icon}-ikonet i øvre høyre hjørne av underseksjonen."
-        body4: "For å legge til nye underseksjoner, finn og klikk på innholdet du ønsker å legge til i valglisten på høyre side (%{showme})."
-      pages: 
-        body1: "Seksjoner har flere sider. Du kan se listen over sider for den valgte seksjonen på høyre side av vinduet (%{showme1}). For å organiser eller redigere en side, klikk på %{manage_pages}."
-        body2: "Du kan endre navn på en seksjon ved å klikke på «Gi nytt navn», omorganisere seksjoner ved å klikke på «Flytt til …», eller slette seksjoner ved å klikke på «Slett» i popup-menyen."
-      sections: 
-        body1: "Seksjoner listes opp på venstre side av vinduet (%{showme1}). Hver seksjon kan ha flere sider. For å organisere eller redigere en seksjon, klikk på %{manage_sections}."
-        body2: "Du kan endre navn på en seksjon ved å klikke på «Gi nytt navn», omorganisere seksjoner ved å klikke på «Flytt til …», eller slette seksjoner ved å klikke på «Slett» i popup-menyen."
-      settings: 
-        body: "For å endre innstillingene for din ePortfolio, klikk på \"ePortfolio-innstillinger\" (%{showme}). Du kan endre navn på porteføljen og endre om den er offentlig eller privat. Private porteføljer er kun synlige for de du har gitt tilgang."
-      submissions: 
-        body1: "Du har kanskje lagt merke til at det er en liste over nye innleveringer for klassene dine nederst på siden (%{showme}). Du kan raskt legge til innleveringer på nye sider i porteføljen din fra denne siden. Bare klikk på innleveringen du ønsker å legge til, så vil en enkel dialogboks dukke opp."
-        body2: "Flott! For å fullføre innleggingen av innleveringen må du velge hvilken seksjon du ønsker å legge den til på og gi siden et navn. Etter at du har klikket på \"Legg til side\" blir du ført den nye siden så du kan redigere den mer detaljert."
-  eportfolios_f6dc4579: ePortfolioer
-  eportfolios_legacy_38b70d54: "ePortfolios (Legacy)"
-  eportfolios_will_be_sunset_fef453e7: "ePortfolioer vil bli avviklet ved solnedgang"
   eps_81bd3fbf: EPS
   epub_exporting_f5592ff2: ePub-eksport
   epub_exports_3822c3f8: "Eksport ePub"
@@ -14869,8 +14589,6 @@ nb-x-k12:
   failed_to_load_csp_information_try_refreshing_the__4a056997: "Mislyktes å laste CSP-informasjon, prøv å oppdatere siden."
   failed_to_load_discovery_page_configuration_please_fea58cbd: "Kunne ikke laste inn konfigurasjonen av oppdagelsessiden. Lukk og prøv igjen."
   failed_to_load_document_processing_apps_errormsg_6014a1f6: "Kunne ikke laste inn dokumentbehandlingsapper: %{errorMsg}"
-  failed_to_load_eportfolio_pages_fd6eb835: "Kunne ikke laste inn ePortfolio-sider"
-  failed_to_load_eportfolio_sections_45b98e4: "Kunne ikke laste inn ePortfolio-seksjoner"
   failed_to_load_events_in_important_dates_2195b227: "Kunne ikke laste arrangementer på viktige datoer."
   failed_to_load_external_feeds_7ac8411d: "Kunne ikke laste ekstern informasjonsstrøm"
   failed_to_load_folder_data_6008cdcc: "Kunne ikke laste inn mappedata."
@@ -14996,7 +14714,6 @@ nb-x-k12:
   failed_to_update_missing_submission_policy_setting_95fbc669: "Kunne ikke oppdatere"
   failed_to_update_page_23766e21: "Kunne ikke oppdatere side"
   failed_to_update_permission_33c493f: "Mislyktes i å oppdatere rettigheter"
-  failed_to_update_portfolio_be886af7: "Kunne ikke oppdatere portefølje"
   failed_to_update_publication_date_83c5b171: "Kunne ikke oppdatere publiseringsdato"
   failed_to_update_rate_limit_setting_84699fff: "Kunne ikke oppdatere innstilling for hastighetsbegrensning"
   failed_to_update_remediation_status_4f55598f: "Kunne ikke oppdatere statusen for utbedring"
@@ -15419,9 +15136,7 @@ nb-x-k12:
       når proxy-flyten dekoder SAMLRequest-parametere. Uten denne løsningen tolkes plusstegn
       i base64-kodede data som mellomrom, noe som forårsaker SAML2::CorruptMessage-feil.
   fixes_the_missing_policy_applicator_to_insert_reco_dedabe12: "Fikser den manglende policyapplikatoren til å sette inn oppføringer i vurderingsoversikthistorikken for hver innsending som er merket som manglende."
-  flagged_as_possible_spam_ebbc4683: "Flagget som mulig spam"
   flags_ce30e8e3: Flagg
-  flags_new_eportfolio_content_matching_specific_key_a66af560: "Flagger nytt ePortfolio-innhold som passer spesifikke nøkkelord som mulig spam, og lar administratorer enten bekrefte flaggede ePortfolioer eller merke dem som sikre."
   flags_tab_updates_c4c209f1: "Merker faneoppdateringer"
   flash_6afbf65a: Blitz
   flash_ab3ad95e: blitz
@@ -19476,7 +19191,6 @@ nb-x-k12:
   list_of_observers_for_student_name_807daf97: "Liste over observatører for %{student_name}"
   list_of_pages_9ff8fb4c: "Liste over sider"
   list_of_pseudonyms_to_get_report_for_af38e1c6: "Liste over pseudonymer du kan hente rapport for"
-  list_of_sections_for_eportfolio_32b7de2e: "Liste over seksjoner for %{eportfolio}"
   list_of_students_and_observers_f7f1a58a: "Liste over elever og observatører"
   list_of_the_currently_attainable_trophies_959b2518: "Liste over for øyeblikket oppnåelige trofeer"
   list_structure_c06aa051: Listestruktur
@@ -19589,8 +19303,6 @@ nb-x-k12:
   loading_document_processing_apps_9baa554e: "Laster inn dokumentbehandlingsapper …"
   loading_enrollment_form_2af5d9d3: "Laster inn påmeldingsskjema"
   loading_enrollments_4fe0d951: "Laster inn påmeldinger"
-  loading_eportfolio_pages_2d306be2: "Laster inn ePortfolio-sider"
-  loading_eportfolio_sections_a273b6c0: "Laster inn ePortfolio-seksjoner"
   loading_external_tool_d839042c: "Laster inn eksternt verktøy"
   loading_f99d93d4: …Laster
   loading_feature_options_82e07ee4: "Laster inn funksjonsvalg"
@@ -20175,8 +19887,6 @@ nb-x-k12:
   mark_as_public_3657dec: "Merk som Offentlig"
   mark_as_read_47ec83dd: "Merk som lest"
   mark_as_read_e7de2ce3: "Merk som lest"
-  mark_as_safe_c01fea35: "Merk som sikker"
-  mark_as_spam_9c613d87: "Merk som spam"
   mark_as_unread_4a413c41: "Merk som ulest"
   mark_as_unread_4ded3977: "Merk som ulest"
   mark_done_9d81bcd9: "Merk ferdig"
@@ -20189,10 +19899,6 @@ nb-x-k12:
   mark_title_as_incomplete_71140b5e: "Merk %{title} som ikke fullført"
   mark_title_as_read_5e567e94: "Merk %{title} som lest"
   mark_title_as_unread_6cad1599: "Merk %{title} som ulest"
-  marked_as_safe_an_administrator_has_reviewed_this__4f57f42e: "'Merket som sikker': En administrator har gjennomgått denne ePortfolioen og merket den som sikker. Den er synlig for dens opprinnelige tiltenkte publikum."
-  marked_as_safe_f7f953df: "Merket som sikker"
-  marked_as_spam_ab87846d: "Merket som spam"
-  marked_as_spam_an_administrator_has_reviewed_this__9af72a8b: "'Merket som spam': En administrator har gjennomgått denne ePortfolioen og merket den som spam. Den er kun synlig for den originale forfatteren og administratorer."
   marked_done_9fd646f: "Merket ferdig"
   marked_incomplete_1bfc7235: "Merk som ikke fullført"
   master_lock_590266b6: "Hoved lås"
@@ -22922,8 +22628,6 @@ nb-x-k12:
   needs_grading_9143d47c: "Trenger vurdering"
   needs_review_39ceb97a: "Må gjennomgås"
   needs_review_3e62bc4c: "Må gjennomgås"
-  needs_review_flagged_as_possible_spam_233657fb: "Trenger gjennomgang: flagget som mulig spam"
-  needs_review_flagged_as_possible_spam_instructure__5fb1dd92: "'Trenger gjennomgang: flagget som mulig spam': faglærerens system har identifisert denne ePortfolioen som mulig spam og den trenger gjennomgang av en administrator. Den er kun synlig for den originale forfatteren og administratorer."
   negative_points_fda45730: "Negative poeng"
   nepali_911f1072: Nepalesisk
   netherlands_31_63e4f1b9: "Nederland (+31)"
@@ -24223,8 +23927,6 @@ nb-x-k12:
   only_csv_files_are_supported_e1ad5270: "Bare CSV-filer støttes."
   only_graders_can_like_fe2a2f09: "Kun de som setter vurderinger kan like"
   only_impact_if_enrollments_selected_676f3bf8: "(Påvirker bare hvis påmeldinger er valgt)"
-  only_include_eportfolios_from_users_with_no_enroll_b1e26f4c: "Inkluder bare e-porteføljer fra brukere uten påmeldinger"
-  only_include_eportfolios_that_have_been_removed_da40532c: "Inkluder bare e-porteføljer som er slettet"
   only_most_recent_grading_period_shown_f1ad6458: "*Bare den nyeste vurderingsperioden vises."
   only_needed_if_enrollments_selected_ee620ce3: "Bare nødvendig hvis påmeldinger er valgt"
   only_observerenrollments_may_have_an_associated_us_b2f78f8e: "kun ObserverEnrollments kan ha en associated_user_id"
@@ -24244,7 +23946,6 @@ nb-x-k12:
   only_tid_oid_sub_or_oid_are_supported_with_the_mic_d678f375: "Kun «tid+oid», «sub» eller «oid» støttes med «microsoft»-brukeren"
   only_ungraded_artifacts_that_are_past_due_eab9a83a: "Bare artefakter uten vurdering som er forfalt"
   only_us_mobile_numbers_are_supported_7ce4295d: "Kun amerikanske mobilnumre støttes."
-  only_users_with_no_enrollments_c636e6f9: "Inkluderer brukere uten påmeldinger"
   oops_something_went_wrong_importing_name_d382cac1: "Obs! Noe gikk galt under importering av \"%{name}\""
   oops_something_went_wrong_with_cloning_alignments__c4adcc07: "Obs! Noe gikk galt under kloning av tilpasninger av «%{originalAssignmentName}»"
   oops_something_went_wrong_with_cloning_alignments__e9e242ea: "Obs! Noe gikk galt under kloning av tilpasninger av «%{original_assignment_name}»"
@@ -24724,11 +24425,6 @@ nb-x-k12:
   package_export_from_d6e2b073: "Eksport av pakke fra"
   page_50c4823d: Side
   page_bulk_deleting_74860a80: "Gruppevis sletting av sider"
-  page_comment: 
-    default_user_name: Anonym
-  page_comments: 
-    errors: 
-      create_failed: "Oppretting av kommentar mislyktes"
   page_content_is_sent_to_the_model_to_generate_stud_354ea807: "Sideinnhold sendes til modellene for å generere studiemateriell"
   page_duration_7b562e65: Sidevarighet
   page_editor_9023aaa1: Sideredigerer
@@ -26037,7 +25733,6 @@ nb-x-k12:
   pop_up_message_content_60c9e87c: "Innhold i popup-melding"
   popover_dialog_example_f949d4ac: "Eksempel på popover-dialog"
   port_75f69d1: Port
-  portfolio_name_f0750b27: Porteføljenavn
   portuguese_9c212cf4: Portugisisk
   portuguese_brazil_6bbcfe6e: "Portugisisk (Brasil)"
   portuguese_portugal_36d33e6c: "Portugisisk (Portugal)"
@@ -31224,7 +30919,6 @@ nb-x-k12:
   show_a_checkbox_that_optionally_lets_an_account_ad_6446ebfb: |-
       Viser en avmerkingsboks som kan la en kontoadmin publisere fag
       automatisk etter sammenslutning eller synkronisering med et blueprint-fag
-  show_a_deprecation_notice_on_eportfolio_pages_to_u_da201a1b: "Vis en avviklingsmelding på ePortfolio-sidene til brukere i kontoer hvor ePortfolios er aktivert."
   show_a_list_of_recently_visited_pages_in_the_canva_8a2a37e7: "Vis en liste over nylig besøkte sider i Canvas global navigasjon"
   show_accessibility_checker_notifications_while_edi_a7cb6449: "Vis merknader for tilgjengelighetsquizer mens du redigerer"
   show_account_calendar_for_name_c79359a0: "Vis kontokalender for %{name}"
@@ -32831,7 +32525,6 @@ nb-x-k12:
     conferences: Videomøter
     course_paces: "Tempo for fag"
     discussions: Diskusjoner
-    eportfolios: ePortfolioer
     files: Filer
     grades: Vurderinger
     groups: Grupper
@@ -33369,7 +33062,6 @@ nb-x-k12:
   the_entry_was_successfully_marked_as_read_2b1f714: "Oppføringen ble merket som lest."
   the_entry_was_successfully_marked_as_unread_177d264: "Oppføringen ble merket som ikke lest."
   the_entry_was_successfully_updated_e6eb3b86: "Oppføringen ble oppdatert."
-  the_eportfolios_feature_is_planned_for_deprecation_e6fdc57: "ePortfolios-funksjonen er planlagt avviklet. Vi anbefaler å eksportere eller migrere alt viktig innhold. Følg med på kommende versjonsnotater for tidslinjer og alternativer."
   the_error_stack_trace_if_there_is_one_b7e008a1: "Feil stakksporing, hvis det finnes noen"
   the_event_was_successfully_created_31326d98: "Arrangementet ble opprettet"
   the_event_was_successfully_updated_45944cd7: "Arrangementet ble oppdatert"
@@ -33780,7 +33472,6 @@ nb-x-k12:
   there_was_an_error_checking_plan_publishing_status_e7edfd25: "Det oppsto en feil ved kontroll av publiseringsstatus for plan."
   there_was_an_error_creating_a_new_filter_e93bb765: "Det oppsto en feil ved oppretting av nytt filter."
   there_was_an_error_creating_the_folder_please_try__64f0160d: "Det oppsto en feil ved oppretting av mappen. Prøv på nytt."
-  there_was_an_error_creating_your_eportfolio_dd83d926: "Det oppsto en feil ved opprettelse av ePortfolio."
   there_was_an_error_deleting_appname_14c734ab: "Det oppsto en feil ved sletting av «%{appName}»"
   there_was_an_error_deleting_name_aa3050e5: "Det oppsto en feil ved sletting av «%{name}»."
   there_was_an_error_deleting_the_exception_if_the_e_fc8af08d: "Det oppsto en feil under sletting av unntaket. Dersom feilen vedvarer, kontakt kundestøtte."
@@ -34050,10 +33741,6 @@ nb-x-k12:
   this_endpoint_only_works_for_differentiation_tags_befab24e: "Dette endepunktet fungerer bare for differensieringstagger"
   this_endpoint_requires_a_post_request_7007a8dd: "Dette endepunktet krever en POST-forespørsel"
   this_environment_is_currently_being_updated_with_a_235f1875: "Dette miljøet er for øyeblikket oppdatert med en kopi av siste produksjonsdata. Kom tilbake senere."
-  this_eportfolio_has_been_flagged_as_possible_spam__d1285994: "Denne ePortfolioen er flagget som mulig spam. Frem til den er gjennomgått av en administrator er den kun synlig for deg. Vennligst kontakt en administrator hvis du har spørsmål."
-  this_eportfolio_has_been_identified_as_possible_sp_b5eb6605: "Denne ePortfolioen er identifisert som mulig spam. Den er for øyeblikket kun synlig for administratorer og forfatteren. Hvis du er sikker på at innholdet ikke er spam kan du merke den som sikker. Hvis ikke kan du bekrefte at det er spam."
-  this_eportfolio_has_been_identified_as_spam_and_is_8430467: "Denne ePortfolioen er identifisert som spam og er bare synlig for deg. Vennligst kontakt en administrator hvis du har spørsmål."
-  this_eportfolio_has_been_identified_as_spam_it_is__f927947b: "Denne ePortfolioen er identifisert som spam. Den er for øyeblikket kun synlig for administratorer og forfatteren. Hvis du er sikker på at innholdet ikke er spam kan du merke den som sikker."
   this_event_b437db90: "Denne hendelsen"
   this_exception_inherits_the_parent_s_availability__f0c9426: "Dette unntaket arver den overordnedes tilgjengelighet og har ingen effekt."
   this_feature_adds_the_start_end_and_close_dates_of_221c79cc: "Denne funksjonen legger til start-, slutt- og lukkedatoer for vurderingsperioder i vurderingsperiodens filter."
@@ -34412,7 +34099,6 @@ nb-x-k12:
   this_report_gives_information_about_api_requests_t_6d59d572: "Denne rapporten gir informasjon om API-forespørsler som ikke lenger har en Brukeragent-overskrift. Disse forespørslene er for øyeblikket blokkert i Beta, og håndheving i Test og Produksjon kommer snart. Se *API-endringslogg* for nøyaktige datoer."
   this_report_outlines_a_detailed_service_request_ds_10f35d01: "Denne rapporten skisserer en detaljert tjenesteforespørsel (DSR) angående Canvas LMS. Formålet med dette dokumentet er å gi en omfattende oversikt over forespørselen, og sikre at alle relevante interessenter har en klar forståelse av artefaktene og omfanget av rapporten."
   this_report_provides_a_list_of_all_developer_keys__dd2bfadf: "Denne rapporten viser en liste over alle utviklernøkler som er tilgjengelige for institusjonen. Disse nøklene kan enten installeres direkte i rotkontoen rapporten kjøres fra, eller de kan arves fra overordnede rotkontoer. Utviklernøkler kan enten være API- eller LTI-nøkler."
-  this_report_provides_all_active_eportfolios_for_th_f7432621: "Denne rapporten inneholder alle aktive e-porteføljer for den nåværende institusjonen. Velg alternativt ‘Bare inkluder e-porteføljer fra brukere uten påmeldinger’ for å redusere omfanget av e-porteføljeresultatene til de brukerne uten påmeldinger. Du kan også kjøre rapporten med ‘Inkluder slettede objekter’ for å bare inkludere de e-porteføljene som er slettet."
   this_report_provides_transparency_regarding_instru_6f9e227e: "Denne rapporten gir åpenhet om Instructure-ansattes tilgang til kontoen. En tilgangstillatelse gir en Instructure-ansatt tilgang til kontoen i en begrenset periode (for eksempel når de støtter kontoen eller svarer på en hendelse). Hvis en tilgangstillatelse utløper, må ansatte fornye tillatelsen før de kan få tilgang til kontoen via brukergrensesnittet eller API-en."
   this_report_shows_all_learning_outcomes_that_exist_e77bd04b: "Denne rapporten viser alle læringsutbytter som eksisterer i denne kontoen. Den resulterende CSV-filen vil ha en rad per mål og vil vise detaljene til alle assosierte attributter for hvert mål."
   this_report_shows_all_the_activity_from_users_enro_46394fa6: |-
@@ -36314,7 +36000,6 @@ nb-x-k12:
   update_rating_6d29c2ef: "Oppdatere Vurdering"
   update_report_7623967f: "Oppdater rapport"
   update_settings_9b422d0f: "Oppdater innstillinger"
-  update_settings_for_portfolioname_1e2d7e97: "Oppdater innstillinger for %{portfolioName}"
   update_summary_d6b180ff: Oppdateringssammendrag
   update_the_assignment_submission_type_launch_butto_bf130d86: "Oppdater startknappen for oppgaveinnleveringstype"
   update_the_look_of_all_tools_using_the_submission__368b06c: |-
@@ -36357,7 +36042,6 @@ nb-x-k12:
   updating_app_9d772fe4: "Oppdaterer app"
   updating_avatar_5c194b5c: "Oppdaterer avatar"
   updating_discussion_failed_aadb2d35: "Kunne ikke oppdatere diskusjon"
-  updating_eportfolio_settings_e0bf211f: "Oppdaterer ePortfolio-innstillinger"
   updating_page_a12b22e9: "Oppdaterer side"
   updating_password_82362751: "Oppdaterer passord …"
   updating_publication_date_62cc1622: "Oppdaterer publiseringsdato"

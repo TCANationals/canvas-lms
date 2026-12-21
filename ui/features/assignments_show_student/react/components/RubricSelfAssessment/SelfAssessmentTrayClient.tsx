@@ -64,9 +64,7 @@ export const SelfAssessmentTrayClient = ({
           ...criterion,
           longDescription: criterion.long_description,
           criterionUseRange: criterion.criterion_use_range,
-          learningOutcomeId: criterion.learning_outcome_id,
           ignoreForScoring: criterion.ignore_for_scoring,
-          masteryPoints: criterion.mastery_points,
           ratings: criterion.ratings.map(rating => {
             return {
               ...rating,

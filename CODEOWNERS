@@ -28,9 +28,6 @@
 /ui/features/course_link_validator/ @instructure/app-fundamentals
 /ui/features/course_notification_settings/ @instructure/app-fundamentals
 /ui/features/course_settings/ @instructure/app-fundamentals
-/ui/features/eportfolio/ @instructure/app-fundamentals
-/ui/features/eportfolio_moderation/ @instructure/app-fundamentals
-/ui/features/eportfolios_wizard_box/ @instructure/app-fundamentals
 /ui/features/job_stats/ @instructure/app-fundamentals
 /ui/features/jobs/ @instructure/app-fundamentals
 /ui/features/jobs_v2/ @instructure/app-fundamentals
@@ -325,15 +322,7 @@
 
 # =============================================================================
 # Engage Outcomes Service
-# Outcome Management, Alignment Widget, Proficiency Scales
 # =============================================================================
-/ui/features/learning_outcomes/ @instructure/engage-outcomes-service
-/ui/features/outcome_alignment_v2/ @instructure/engage-outcomes-service
-/ui/features/outcome_alignments/ @instructure/engage-outcomes-service
-/ui/features/outcome_management/ @instructure/engage-outcomes-service
-/ui/features/user_outcome_results/ @instructure/engage-outcomes-service
-/ui/shared/outcome-context-tag/ @instructure/engage-outcomes-service
-/ui/shared/outcomes/ @instructure/engage-outcomes-service
 
 # =============================================================================
 # Evaluate
@@ -358,7 +347,6 @@
 /ui/features/teacher_activity_report/ @instructure/evaluate
 /ui/features/user_grades/ @instructure/evaluate
 /ui/shared/final-grade-override/ @instructure/evaluate
-/ui/shared/grade-summary/ @instructure/evaluate
 /ui/shared/gradebook-content-filters/ @instructure/evaluate
 /ui/shared/gradebook-menu/ @instructure/evaluate
 /ui/shared/grading/ @instructure/evaluate

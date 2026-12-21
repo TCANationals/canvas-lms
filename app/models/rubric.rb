@@ -19,27 +19,6 @@
 #
 
 class Rubric < ApplicationRecord
-  class RubricUniqueAlignments < ActiveModel::Validator
-    def validate(record)
-      return if record.criteria.nil?
-
-      ids = record.criteria.pluck(:learning_outcome_id).compact
-
-      record.errors.add :base, I18n.t("rubric.alignments.duplicated_outcome", "This rubric has Outcomes aligned more than once") if ids.uniq.count != ids.count
-    end
-  end
-
-  class RubricAssessedAlignments < ActiveModel::Validator
-    def validate(record)
-      return if record.criteria.nil?
-
-      ids = record.criteria.pluck(:learning_outcome_id).compact
-      ids_from_results = record.learning_outcome_ids_from_results
-
-      record.errors.add :base, I18n.t("This rubric removes criterions that have learning outcome results") unless (ids_from_results - ids).empty?
-    end
-  end
-
   include Workflow
   include HtmlTextHelper
   include Trackable
@@ -55,8 +34,6 @@ class Rubric < ApplicationRecord
   has_many :rubric_associations, -> { where(workflow_state: "active") }, class_name: "RubricAssociation", inverse_of: :rubric, dependent: :destroy
   has_many :rubric_associations_with_deleted, class_name: "RubricAssociation", inverse_of: :rubric
   has_many :rubric_assessments, through: :rubric_associations, dependent: :destroy
-  has_many :learning_outcome_alignments, -> { where("content_tags.tag_type='learning_outcome' AND content_tags.workflow_state<>'deleted'").preload(:learning_outcome) }, as: :content, inverse_of: :content, class_name: "ContentTag"
-  has_many :learning_outcome_results, -> { active }, through: :rubric_assessments
   has_many :rubric_criteria, class_name: "RubricCriterion", inverse_of: :rubric, dependent: :destroy
 
   validates :context_id, :context_type, :workflow_state, presence: true
@@ -65,13 +42,9 @@ class Rubric < ApplicationRecord
   validates :button_display, inclusion: { in: %w[numeric emoji letter points] }
   validates :rating_order, inclusion: { in: %w[ascending descending] }
 
-  validates_with RubricUniqueAlignments
-  validates_with RubricAssessedAlignments
-
   before_validation :default_values
   before_save :set_default_hide_points
   before_create :set_root_account_id
-  after_save :update_alignments
   after_save :touch_associations
 
   serialize :data
@@ -146,27 +119,6 @@ class Rubric < ApplicationRecord
     super if enhanced_rubrics_enabled?
   end
 
-  def self.aligned_to_outcomes
-    where(
-      ContentTag.learning_outcome_alignments
-        .active
-        .where(content_type: "Rubric")
-        .where("content_tags.content_id = rubrics.id")
-        .arel.exists
-    )
-  end
-
-  def self.with_at_most_one_association
-    joins(<<~SQL.squish)
-      LEFT JOIN #{RubricAssociation.quoted_table_name} associations_for_count
-      ON rubrics.id = associations_for_count.rubric_id
-      AND associations_for_count.purpose = 'grading'
-      AND associations_for_count.workflow_state = 'active'
-    SQL
-      .group("rubrics.id")
-      .having("COUNT(rubrics.id) < 2")
-  end
-
   def self.unassessed
     joins(<<~SQL.squish)
       LEFT JOIN #{RubricAssociation.quoted_table_name} associations_for_unassessed
@@ -179,24 +131,6 @@ class Rubric < ApplicationRecord
         ON associations_for_unassessed.id = assessments_for_unassessed.rubric_association_id
       SQL
       .where(assessments_for_unassessed: { id: nil })
-  end
-
-  def self.unassessed_and_with_at_most_one_association
-    joins(<<~SQL.squish)
-      LEFT JOIN #{RubricAssociation.quoted_table_name} associations_for_unassessed
-      ON rubrics.id = associations_for_unassessed.rubric_id
-      AND associations_for_unassessed.purpose = 'grading'
-      AND associations_for_unassessed.workflow_state = 'active'
-    SQL
-      .where(<<~SQL.squish)
-        NOT EXISTS(
-          SELECT *
-          FROM #{RubricAssessment.quoted_table_name} assessments_for_unassessed
-          WHERE associations_for_unassessed.id = assessments_for_unassessed.rubric_association_id
-        )
-      SQL
-      .group("rubrics.id")
-      .having("COUNT(rubrics.id) < 2")
   end
 
   def default_values
@@ -258,48 +192,17 @@ class Rubric < ApplicationRecord
     end
   end
 
-  def update_alignments
-    if alignments_need_update?
-      outcome_ids = []
-      unless deleted?
-        outcome_ids = data_outcome_ids
-      end
-      LearningOutcome.update_alignments(self, context, outcome_ids)
-    end
-    true
-  end
-
   def touch_associations
-    if alignments_need_update?
-      # associations might need to update their alignments also
-      rubric_associations.bookmarked.each do |ra|
-        ra.skip_updating_points_possible = @skip_updating_points_possible
-        ra.save
-      end
+    return unless associations_need_update?
+
+    rubric_associations.bookmarked.each do |ra|
+      ra.skip_updating_points_possible = @skip_updating_points_possible
+      ra.save
     end
   end
 
-  def alignments_need_update?
-    return true if saved_change_to_workflow_state?
-    return true if saved_change_to_data? && criteria_has_changed?(data_before_last_save)
-
-    false
-  end
-
-  def data_outcome_ids
-    (data || []).filter_map { |c| c[:learning_outcome_id] }.map(&:to_i).uniq
-  end
-
-  def outcome_friendly_descriptions
-    OutcomeFriendlyDescription.where(learning_outcome_id: data_outcome_ids)
-  end
-
-  def outcome_data
-    return [] unless data_outcome_ids.present?
-
-    LearningOutcome.where(id: data_outcome_ids).map do |outcome|
-      { id: outcome.id, display_name: outcome.display_name }
-    end
+  def associations_need_update?
+    saved_change_to_workflow_state? || (saved_change_to_data? && criteria_has_changed?(data_before_last_save))
   end
 
   def criteria_object
@@ -374,69 +277,6 @@ class Rubric < ApplicationRecord
     self
   end
 
-  def update_mastery_scales(save: true)
-    return unless context.root_account.feature_enabled?(:account_level_mastery_scales)
-
-    mastery_scale = context.resolved_outcome_proficiency
-    return if mastery_scale.nil?
-
-    data.each do |criterion|
-      update_criterion_from_mastery_scale(criterion, mastery_scale)
-    end
-    if data_changed?
-      self.points_possible = total_points_from_criteria(data)
-      save! if save
-    end
-  end
-
-  def criterion_needs_update?(criterion, mastery_scale)
-    return false if criterion[:learning_outcome_id].blank?
-
-    return true if criterion[:points] != mastery_scale.points_possible
-    return true if criterion[:mastery_points] != mastery_scale.mastery_points
-    return true if criterion[:ratings]&.length != mastery_scale.outcome_proficiency_ratings.length
-
-    criterion[:ratings].zip(mastery_scale.outcome_proficiency_ratings).any? do |criterion_rating, proficiency_rating|
-      criterion_rating[:description] != proficiency_rating.description ||
-        criterion_rating[:long_description] != "" ||
-        criterion_rating[:points] != proficiency_rating.points
-    end
-  end
-
-  def update_criterion_from_mastery_scale(criterion, mastery_scale)
-    return unless criterion_needs_update?(criterion, mastery_scale)
-
-    criterion[:points] = mastery_scale.points_possible
-    criterion[:mastery_points] = mastery_scale.mastery_points
-    criterion[:ratings] = mastery_scale.outcome_proficiency_ratings.map { |pr| criterion_rating(pr, criterion[:id]) }
-  end
-
-  def update_learning_outcome_criteria(outcome)
-    data.each do |criterion|
-      update_learning_outcome_criterion(criterion, outcome) if criterion[:learning_outcome_id] == outcome.id
-    end
-    if data_changed?
-      self.points_possible = total_points_from_criteria(data)
-      save!
-    end
-  end
-
-  def update_learning_outcome_criterion(criterion, outcome)
-    criterion[:description] = outcome.short_description
-    criterion[:long_description] = outcome.description
-    unless context.root_account.feature_enabled?(:account_level_mastery_scales)
-      criterion[:points] = outcome.points_possible
-      criterion[:mastery_points] = outcome.mastery_points
-      criterion[:ratings] = outcome.rubric_criterion.nil? ? [] : generate_criterion_ratings(outcome, criterion[:id])
-    end
-  end
-
-  def generate_criterion_ratings(outcome, criterion_id)
-    outcome.rubric_criterion[:ratings].map do |rating|
-      criterion_rating(rating, criterion_id)
-    end
-  end
-
   def criterion_rating(rating_data, criterion_id)
     {
       description: (rating_data[:description].presence || t("No Description")).strip,
@@ -467,7 +307,7 @@ class Rubric < ApplicationRecord
   end
 
   CriteriaData = Struct.new(:criteria, :points_possible, :title)
-  Criterion = Struct.new(:description, :long_description, :points, :id, :criterion_use_range, :learning_outcome_id, :mastery_points, :ignore_for_scoring, :ratings, :title, :migration_id, :percentage, :order)
+  Criterion = Struct.new(:description, :long_description, :points, :id, :criterion_use_range, :ignore_for_scoring, :ratings, :title, :migration_id, :percentage, :order)
   Rating = Struct.new(:description, :long_description, :points, :id, :criterion_id, :migration_id, :percentage)
 
   def generate_criteria(params)
@@ -481,16 +321,7 @@ class Rubric < ApplicationRecord
       criterion[:id] = unique_item_id(criterion_data[:id]&.strip.presence)
       criterion[:criterion_use_range] = [true, "true"].include?(criterion_data[:criterion_use_range])
       criterion[:ignore_for_scoring] = valid_bools.include?(criterion_data[:ignore_for_scoring]) if criterion_data.key?(:ignore_for_scoring)
-      if criterion_data[:learning_outcome_id].present?
-        outcome = LearningOutcome.find_by(id: criterion_data[:learning_outcome_id])
-        criterion[:long_description] = outcome&.description || ""
-        if outcome
-          criterion[:learning_outcome_id] = outcome.id
-          criterion[:mastery_points] = (criterion_data[:mastery_points] || outcome.data&.dig(:rubric_criterion, :mastery_points))&.to_f
-        end
-      else
-        criterion[:long_description] = format_message((criterion_data[:long_description] || "").strip).first
-      end
+      criterion[:long_description] = format_message((criterion_data[:long_description] || "").strip).first
 
       ratings = (criterion_data[:ratings] || {}).values.map do |rating_data|
         rating_data[:id] = rating_data[:id].strip if rating_data[:id]
@@ -532,8 +363,6 @@ class Rubric < ApplicationRecord
         update_params = { description: old_school_criterion[:description],
                           long_description: old_school_criterion[:long_description],
                           points: old_school_criterion[:points],
-                          learning_outcome_id: old_school_criterion[:learning_outcome_id],
-                          mastery_points: old_school_criterion[:mastery_points],
                           ignore_for_scoring: !!old_school_criterion[:ignore_for_scoring],
                           criterion_use_range: !!old_school_criterion[:criterion_use_range] }
 
@@ -544,8 +373,6 @@ class Rubric < ApplicationRecord
                                 long_description: old_school_criterion[:long_description],
                                 points: old_school_criterion[:points],
                                 order: index,
-                                learning_outcome_id: old_school_criterion[:learning_outcome_id],
-                                mastery_points: old_school_criterion[:mastery_points],
                                 ignore_for_scoring: !!old_school_criterion[:ignore_for_scoring],
                                 criterion_use_range: !!old_school_criterion[:criterion_use_range],
                                 root_account_id:,
@@ -593,14 +420,6 @@ class Rubric < ApplicationRecord
 
   def enhanced_rubrics_enabled?
     context.feature_enabled?(:enhanced_rubrics)
-  end
-
-  def learning_outcome_ids_from_results
-    if learning_outcome_alignments.exists?
-      learning_outcome_results.select(:learning_outcome_id).distinct.pluck(:learning_outcome_id)
-    else
-      []
-    end
   end
 
   def rubric_assignment_associations?

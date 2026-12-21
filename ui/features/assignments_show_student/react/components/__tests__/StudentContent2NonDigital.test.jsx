@@ -182,7 +182,6 @@ describe('StudentContent Non-Digital Submissions', () => {
       submissionID: '1',
     }
     const overrides = {
-      Account: {outcomeProficiency: {proficiencyRatingsConnection: null}},
       Assignment: {rubric: {}},
       Course: {id: '1'},
       Node: {__typename: 'Assignment'},

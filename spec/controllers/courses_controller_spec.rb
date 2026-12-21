@@ -2379,14 +2379,6 @@ describe CoursesController do
         expect(observers[0][:id]).to eq(@student.id)
       end
 
-      it "sets COURSE.student_outcome_gradebook_enabled when feature is on" do
-        @course.enable_feature!(:student_outcome_gradebook)
-        user_session(@student)
-
-        get "show", params: { id: @course.id }
-        expect(assigns[:js_env][:COURSE][:student_outcome_gradebook_enabled]).to be_truthy
-      end
-
       it "sets ENV.SHOW_IMMERSIVE_READER when user flag is enabled" do
         @student.enable_feature!(:user_immersive_reader_wiki_pages)
         user_session(@student)
@@ -4931,24 +4923,6 @@ describe CoursesController do
       assignment.reload
 
       expect(assignment.needs_grading_count).to eq original_needs_grading_count - 1
-    end
-
-    it "removes outcome results for the test student" do
-      user_session(@teacher)
-      outcome_with_rubric(course: @course)
-      rubric_association_model(rubric: @rubric)
-
-      test_student = @course.student_view_student
-      session[:become_user_id] = test_student.id
-      rubric_assessment_model(rubric_association: @rubric_association, user: test_student)
-      expect(test_student.learning_outcome_results.active.size).not_to be_zero
-      expect(@outcome.assessed?).to be_truthy
-
-      delete "reset_test_student", params: { course_id: @course.id }
-
-      test_student.reload
-      expect(test_student.learning_outcome_results.active.size).to be_zero
-      expect(@outcome.assessed?).to be_falsey
     end
 
     it "removes auto grade results for the test student" do

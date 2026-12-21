@@ -588,8 +588,6 @@ paths:
                     nullable: true
                   link_selection:
                     nullable: true
-                  migration_selection:
-                    nullable: true
                   module_group_menu:
                     nullable: true
                   module_index_menu:
@@ -669,7 +667,6 @@ paths:
                 - global_navigation
                 - homework_submission
                 - link_selection
-                - migration_selection
                 - module_group_menu
                 - module_index_menu
                 - module_index_menu_modal
@@ -757,8 +754,6 @@ paths:
                       nullable: true
                     link_selection:
                       nullable: true
-                    migration_selection:
-                      nullable: true
                     module_group_menu:
                       nullable: true
                     module_index_menu:
@@ -832,7 +827,6 @@ paths:
                   - global_navigation
                   - homework_submission
                   - link_selection
-                  - migration_selection
                   - module_group_menu
                   - module_index_menu
                   - module_index_menu_modal
@@ -885,7 +879,6 @@ paths:
                 global_navigation:
                 homework_submission:
                 link_selection:
-                migration_selection:
                 module_group_menu:
                 module_index_menu:
                 module_index_menu_modal:
@@ -1105,8 +1098,6 @@ paths:
                     nullable: true
                   link_selection:
                     nullable: true
-                  migration_selection:
-                    nullable: true
                   module_group_menu:
                     nullable: true
                   module_index_menu:
@@ -1180,7 +1171,6 @@ paths:
                 - global_navigation
                 - homework_submission
                 - link_selection
-                - migration_selection
                 - module_group_menu
                 - module_index_menu
                 - module_index_menu_modal
@@ -1233,7 +1223,6 @@ paths:
                 global_navigation:
                 homework_submission:
                 link_selection:
-                migration_selection:
                 module_group_menu:
                 module_index_menu:
                 module_index_menu_modal:

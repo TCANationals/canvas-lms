@@ -40,11 +40,6 @@ describe ContentMigration do
       @copy_from.tab_configuration = [{ "id" => 0 }, { "id" => "context_external_tool_#{@tool.id}" }]
       @copy_from.save!
 
-      # account outcome in course group
-      @outcome = create_outcome(@account)
-      og = @copy_from.learning_outcome_groups.create! title: "whut"
-      og.add_outcome(@outcome)
-
       # account rubric in assignment
       create_rubric_asmnt(@account)
 
@@ -69,13 +64,10 @@ describe ContentMigration do
     end
 
     it "retains external references when importing into the same root account" do
-      skip unless Qti.qti_enabled?
-
       run_import(@export.attachment_id)
 
       expect(@copy_to.context_module_tags.first.content).to eq @tool
       expect(@copy_to.tab_configuration).to eq [{ "id" => 0 }, { "id" => "context_external_tool_#{@tool.id}" }]
-      expect(@copy_to.learning_outcome_links).to be_empty
       to_assignment = @copy_to.assignments.where(migration_id: mig_id(@assignment)).first
       expect(to_assignment.rubric.context).to eq @copy_to
       expect(to_assignment.grading_standard).to eq @standard
@@ -85,15 +77,12 @@ describe ContentMigration do
     end
 
     it "discards external references when importing into a different root account" do
-      skip unless Qti.qti_enabled?
-
       @copy_to.root_account.update_attribute(:uuid, "more_different_uuid")
       run_import(@export.attachment_id)
 
       expect(@copy_to.context_module_tags.first.url).to eq "https://blah.example.com/what"
       expect(@copy_to.context_module_tags.first.content).to be_nil
       expect(@copy_to.tab_configuration).to eq [{ "id" => 0 }]
-      expect(@copy_to.learning_outcome_links).to be_empty
       to_assignment = @copy_to.assignments.where(migration_id: mig_id(@assignment)).first
       expect(to_assignment.rubric.context).to eq @copy_to
       expect(to_assignment.grading_standard).to be_nil

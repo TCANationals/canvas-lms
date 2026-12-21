@@ -284,36 +284,6 @@
 - verb: GET
   path: '/api/v1/accounts/:account_id/lti_registrations/install_status/:client_id'
 - verb: GET
-  path: '/api/v1/accounts/:account_id/outcome_group_links'
-- verb: GET
-  path: '/api/v1/accounts/:account_id/outcome_groups'
-- verb: DELETE
-  path: '/api/v1/accounts/:account_id/outcome_groups/:id'
-- verb: GET
-  path: '/api/v1/accounts/:account_id/outcome_groups/:id'
-- verb: PUT
-  path: '/api/v1/accounts/:account_id/outcome_groups/:id'
-- verb: POST
-  path: '/api/v1/accounts/:account_id/outcome_groups/:id/import'
-- verb: GET
-  path: '/api/v1/accounts/:account_id/outcome_groups/:id/outcomes'
-- verb: POST
-  path: '/api/v1/accounts/:account_id/outcome_groups/:id/outcomes'
-- verb: DELETE
-  path: '/api/v1/accounts/:account_id/outcome_groups/:id/outcomes/:outcome_id'
-- verb: PUT
-  path: '/api/v1/accounts/:account_id/outcome_groups/:id/outcomes/:outcome_id'
-- verb: GET
-  path: '/api/v1/accounts/:account_id/outcome_groups/:id/subgroups'
-- verb: POST
-  path: '/api/v1/accounts/:account_id/outcome_groups/:id/subgroups'
-- verb: GET
-  path: '/api/v1/accounts/:account_id/outcome_groups/account_chain'
-- verb: GET
-  path: '/api/v1/accounts/:account_id/outcome_proficiency'
-- verb: POST
-  path: '/api/v1/accounts/:account_id/outcome_proficiency'
-- verb: GET
   path: '/api/v1/accounts/:account_id/permissions'
 - verb: GET
   path: '/api/v1/accounts/:account_id/permissions/:permission'
@@ -345,8 +315,6 @@
   path: '/api/v1/accounts/:account_id/roles/:id/activate'
 - verb: GET
   path: '/api/v1/accounts/:account_id/roles/permissions'
-- verb: GET
-  path: '/api/v1/accounts/:account_id/root_outcome_group'
 - verb: GET
   path: '/api/v1/accounts/:account_id/rubrics'
 - verb: GET
@@ -711,8 +679,6 @@
   path: '/api/v1/courses/:course_id/assignments/:assignment_id/provisional_grades/publish'
 - verb: GET
   path: '/api/v1/courses/:course_id/assignments/:assignment_id/provisional_grades/status'
-- verb: POST
-  path: '/api/v1/courses/:course_id/assignments/:assignment_id/retry_alignment_clone'
 - verb: GET
   path: '/api/v1/courses/:course_id/assignments/:assignment_id/submission_summary'
 - verb: GET
@@ -1162,14 +1128,6 @@
 - verb: POST
   path: '/api/v1/courses/:course_id/link_validation'
 - verb: GET
-  path: '/api/v1/courses/:course_id/live_assessments'
-- verb: POST
-  path: '/api/v1/courses/:course_id/live_assessments'
-- verb: GET
-  path: '/api/v1/courses/:course_id/live_assessments/:assessment_id/results'
-- verb: POST
-  path: '/api/v1/courses/:course_id/live_assessments/:assessment_id/results'
-- verb: GET
   path: '/api/v1/courses/:course_id/lti_apps'
 - verb: GET
   path: '/api/v1/courses/:course_id/lti_apps/launch_definitions'
@@ -1261,46 +1219,6 @@
   path: '/api/v1/courses/:course_id/modules/items/:id/duplicate'
 - verb: GET
   path: '/api/v1/courses/:course_id/new_quizzes/assignment_overrides'
-- verb: GET
-  path: '/api/v1/courses/:course_id/outcome_alignments'
-- verb: GET
-  path: '/api/v1/courses/:course_id/outcome_group_links'
-- verb: GET
-  path: '/api/v1/courses/:course_id/outcome_groups'
-- verb: DELETE
-  path: '/api/v1/courses/:course_id/outcome_groups/:id'
-- verb: GET
-  path: '/api/v1/courses/:course_id/outcome_groups/:id'
-- verb: PUT
-  path: '/api/v1/courses/:course_id/outcome_groups/:id'
-- verb: POST
-  path: '/api/v1/courses/:course_id/outcome_groups/:id/import'
-- verb: GET
-  path: '/api/v1/courses/:course_id/outcome_groups/:id/outcomes'
-- verb: POST
-  path: '/api/v1/courses/:course_id/outcome_groups/:id/outcomes'
-- verb: DELETE
-  path: '/api/v1/courses/:course_id/outcome_groups/:id/outcomes/:outcome_id'
-- verb: PUT
-  path: '/api/v1/courses/:course_id/outcome_groups/:id/outcomes/:outcome_id'
-- verb: GET
-  path: '/api/v1/courses/:course_id/outcome_groups/:id/subgroups'
-- verb: POST
-  path: '/api/v1/courses/:course_id/outcome_groups/:id/subgroups'
-- verb: GET
-  path: '/api/v1/courses/:course_id/outcome_groups/account_chain'
-- verb: GET
-  path: '/api/v1/courses/:course_id/outcome_mastery_distribution'
-- verb: GET
-  path: '/api/v1/courses/:course_id/outcome_proficiency'
-- verb: POST
-  path: '/api/v1/courses/:course_id/outcome_proficiency'
-- verb: GET
-  path: '/api/v1/courses/:course_id/outcome_results'
-- verb: GET
-  path: '/api/v1/courses/:course_id/outcome_rollups'
-- verb: GET
-  path: '/api/v1/courses/:course_id/outcomes/:outcome_id/contributing_scores'
 - verb: GET
   path: '/api/v1/courses/:course_id/pace_contexts'
 - verb: GET
@@ -1445,8 +1363,6 @@
   path: '/api/v1/courses/:course_id/reset_content'
 - verb: POST
   path: '/api/v1/courses/:course_id/restore/:version_id'
-- verb: GET
-  path: '/api/v1/courses/:course_id/root_outcome_group'
 - verb: POST
   path: '/api/v1/courses/:course_id/rubric_associations'
 - verb: DELETE
@@ -1603,18 +1519,6 @@
   path: '/api/v1/discovery_pages'
 - verb: POST
   path: '/api/v1/discovery_pages/token'
-- verb: POST
-  path: '/api/v1/enqueue_outcome_rollup_calculation'
-- verb: PUT
-  path: '/api/v1/eportfolios/:eportfolio_id/moderate'
-- verb: GET
-  path: '/api/v1/eportfolios/:eportfolio_id/pages'
-- verb: PUT
-  path: '/api/v1/eportfolios/:eportfolio_id/restore'
-- verb: DELETE
-  path: '/api/v1/eportfolios/:id'
-- verb: GET
-  path: '/api/v1/eportfolios/:id'
 - verb: GET
   path: '/api/v1/epub_exports'
 - verb: POST
@@ -1667,30 +1571,6 @@
   path: '/api/v1/folders/:id/files'
 - verb: GET
   path: '/api/v1/folders/:id/folders'
-- verb: DELETE
-  path: '/api/v1/global/outcome_groups/:id'
-- verb: GET
-  path: '/api/v1/global/outcome_groups/:id'
-- verb: PUT
-  path: '/api/v1/global/outcome_groups/:id'
-- verb: POST
-  path: '/api/v1/global/outcome_groups/:id/import'
-- verb: GET
-  path: '/api/v1/global/outcome_groups/:id/outcomes'
-- verb: POST
-  path: '/api/v1/global/outcome_groups/:id/outcomes'
-- verb: DELETE
-  path: '/api/v1/global/outcome_groups/:id/outcomes/:outcome_id'
-- verb: PUT
-  path: '/api/v1/global/outcome_groups/:id/outcomes/:outcome_id'
-- verb: GET
-  path: '/api/v1/global/outcome_groups/:id/subgroups'
-- verb: POST
-  path: '/api/v1/global/outcome_groups/:id/subgroups'
-- verb: GET
-  path: '/api/v1/global/outcome_groups/account_chain'
-- verb: GET
-  path: '/api/v1/global/root_outcome_group'
 - verb: PATCH
   path: '/api/v1/grading_period_sets/:set_id/grading_periods/batch_update'
 - verb: DELETE
@@ -2007,12 +1887,6 @@
   path: '/api/v1/microfrontends/release_tag_override'
 - verb: GET
   path: '/api/v1/microfrontends/release_tag_override'
-- verb: DELETE
-  path: '/api/v1/outcomes/:id'
-- verb: GET
-  path: '/api/v1/outcomes/:id'
-- verb: PUT
-  path: '/api/v1/outcomes/:id'
 - verb: GET
   path: '/api/v1/permissions/:context_type/:permission/help'
 - verb: GET
@@ -2373,10 +2247,6 @@
   path: '/api/v1/users/:user_id/educator_accessibility_course_statistics'
 - verb: GET
   path: '/api/v1/users/:user_id/enrollments'
-- verb: GET
-  path: '/api/v1/users/:user_id/eportfolios'
-- verb: PUT
-  path: '/api/v1/users/:user_id/eportfolios'
 - verb: GET
   path: '/api/v1/users/:user_id/features'
 - verb: GET

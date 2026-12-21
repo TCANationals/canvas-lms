@@ -76,7 +76,7 @@ describe ContentMigrationsController do
         it "exports proper environment variables with the flag OFF" do
           Account.site_admin.disable_feature!(:instui_for_import_page)
           get :index, params: { course_id: @course.id }
-          expect(assigns[:js_env][:EXTERNAL_TOOLS]).not_to be_nil
+          expect(assigns[:js_env][:EXTERNAL_TOOLS]).to be_nil
           expect(assigns[:js_env][:UPLOAD_LIMIT]).not_to be_nil
           expect(assigns[:js_env][:SELECT_OPTIONS]).not_to be_nil
           expect(assigns[:js_env][:QUESTION_BANKS]).not_to be_nil

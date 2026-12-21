@@ -163,6 +163,24 @@ describe Mutations::SaveRubricAssessment do
       expect(result["data"]["saveRubricAssessment"]["rubricAssociation"]["_id"]).to eq(@rubric_association.id.to_s)
     end
 
+    it "rejects stale grading revisions and accepts the winner's revision for the same rubric" do
+      initial = @student1_asset.grading_revision
+      save = lambda do |judge, revision, points|
+        query = mutation_str(rubric_association_id: @rubric_association.id, submission_id: @student1_asset.id,
+                             grading_revision: revision, assessment_details: get_assessment_details("grading", points))
+        CanvasSchema.execute(query, context: context.merge(current_user: judge))["data"]["saveRubricAssessment"]
+      end
+
+      winner = save.call(@teacher, initial, 10)
+      current = winner.fetch("gradingRevision")
+      expect(winner.dig("submission", "gradingRevision")).to eq(current)
+      stale = save.call(@teacher2, initial, 5)
+      expect(stale.dig("errors", 0, "message")).to eq("stale_grading_revision")
+      expect(@student1_asset.reload.score).to eq(10)
+      expect(save.call(@teacher2, current, 5).dig("submission", "score")).to eq(5)
+      expect(@student1_asset.reload.grader).to eq(@teacher2)
+    end
+
     it "follow:s actions from two teachers should only create one assessment" do
       mutation1 = mutation_str(
         rubric_association_id: @rubric_association.id,
@@ -333,7 +351,7 @@ describe Mutations::SaveRubricAssessment do
     }
   end
 
-  def mutation_str(rubric_association_id: nil, rubric_assessment_id: nil, submission_id: nil, assessment_details: {}, graded_anonymously: false, provisional: false)
+  def mutation_str(rubric_association_id: nil, rubric_assessment_id: nil, submission_id: nil, assessment_details: {}, graded_anonymously: false, provisional: false, grading_revision: nil)
     assessment_details_json = assessment_details.to_json.gsub('"', '\"')
     input_fields = [
       "rubricAssociationId: \"#{rubric_association_id}\"",
@@ -341,15 +359,18 @@ describe Mutations::SaveRubricAssessment do
       "submissionId: \"#{submission_id}\"",
       "assessmentDetails: \"#{assessment_details_json}\"",
       "gradedAnonymously: #{graded_anonymously}",
-      "provisional: #{provisional}"
-    ].join("\n    ")
+      "provisional: #{provisional}",
+      ("gradingRevision: \"#{grading_revision}\"" if grading_revision)
+    ].compact.join("\n    ")
 
     <<~GQL
       mutation {
         saveRubricAssessment(input: {
           #{input_fields}
         }) {
+          gradingRevision
           submission {
+            gradingRevision
             _id
             score
             grade

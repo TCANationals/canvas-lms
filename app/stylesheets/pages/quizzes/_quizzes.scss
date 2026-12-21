@@ -1806,25 +1806,6 @@ ul#quiz_versions {
   }
 }
 
-#aligned_outcomes_list {
-  .outcome {
-    margin-bottom: 3px;
-    padding-bottom: 3px;
-    border-bottom: 1px dotted #ccc;
-    .short_description {
-      float: direction(left);
-      font-weight: bold;
-    }
-    .delete_outcome_link {
-      float: direction(right);
-    }
-    .content {
-      font-size: 0.8em;
-      padding-#{direction(left)}: 20px;
-    }
-  }
-}
-
 #find_bank_dialog {
   .bank_list {
     max-height: 220px;

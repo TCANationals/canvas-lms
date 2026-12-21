@@ -141,14 +141,6 @@ module SpeedGrader
           include: includes
         )
 
-      current_user_rubric_assessments =
-        assignment.visible_rubric_assessments_for(
-          current_user,
-          provisional_grader: provisional_grader_or_moderator?
-        ) || []
-
-      rubric_assessments_by_user_id = current_user_rubric_assessments.group_by(&:user_id)
-
       # include all the rubric assessments if a moderator
       all_provisional_rubric_assessments =
         if grading_role == :moderator
@@ -169,7 +161,14 @@ module SpeedGrader
         { originality_reports: :lti_link }
       ]
       includes << (assignment.grade_as_group? ? :all_submission_comments_for_groups : :all_submission_comments)
-      submissions = assignment.submissions.where(user_id: students).preload(*includes)
+      # Never pair an older rubric with a newer, writable grading revision.
+      submissions = assignment.submissions.where(user_id: students).preload(*includes).load
+      current_user_rubric_assessments =
+        assignment.visible_rubric_assessments_for(
+          current_user,
+          provisional_grader: provisional_grader_or_moderator?
+        ) || []
+      rubric_assessments_by_user_id = current_user_rubric_assessments.group_by(&:user_id)
 
       student_json_fields =
         if anonymous_students?(current_user:, assignment:)
@@ -303,7 +302,7 @@ module SpeedGrader
               methods: submission_methods,
               only: submission_json_fields
             )
-            .merge("from_enrollment_type" => enrollment_types_by_id[sub.user_id])
+            .merge("from_enrollment_type" => enrollment_types_by_id[sub.user_id], "grading_revision" => sub.grading_revision)
 
           if provisional_grader_or_moderator?
             provisional_grade =

@@ -72,7 +72,6 @@ export const rubricRow = (assignment, setOpenRubricDetailIds, openRubricDetailId
         id: criterion._id,
         description: criterion.description,
         long_description: criterion.long_description,
-        learning_outcome_id: criterion.outcome ? criterion.outcome : undefined,
         points: criterion.points,
         ratings,
         mastery_points: null,
@@ -145,7 +144,6 @@ export const rubricRow = (assignment, setOpenRubricDetailIds, openRubricDetailId
           <Flex.Item>
             <Rubric
               // @ts-expect-error
-              customRatings={ENV.outcome_proficiency ? ENV.outcome_proficiency.ratings : []}
               rubric={transformToRubricShape(assignment.rubric)}
               // @ts-expect-error
               rubricAssessment={transformToRubricAssessmentShape(

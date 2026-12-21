@@ -39,8 +39,6 @@ module Context
     DiscussionEntry: :DiscussionEntry,
     DiscussionTopic: :DiscussionTopic,
     Folder: :Folder,
-    LearningOutcome: :LearningOutcome,
-    LearningOutcomeGroup: :LearningOutcomeGroup,
     MediaObject: :MediaObject,
     Progress: :Progress,
     Quiz: :"Quizzes::Quiz",
@@ -52,8 +50,7 @@ module Context
     Submission: :Submission,
     WebConference: :WebConference,
     Wiki: :Wiki,
-    WikiPage: :WikiPage,
-    Eportfolio: :Eportfolio
+    WikiPage: :WikiPage
   }.freeze
 
   def clear_cached_short_name
@@ -244,7 +241,6 @@ module Context
       pages: -> { respond_to?(:wiki_pages) && wiki_pages.active.exists? },
       conferences: -> { respond_to?(:web_conferences) && web_conferences.active.exists? },
       announcements: -> { respond_to?(:announcements) && announcements.active.exists? },
-      outcomes: -> { respond_to?(:has_outcomes?) && has_outcomes? },
       discussions: -> { respond_to?(:discussion_topics) && discussion_topics.only_discussion_topics.except(:preload).exists? }
     }
 

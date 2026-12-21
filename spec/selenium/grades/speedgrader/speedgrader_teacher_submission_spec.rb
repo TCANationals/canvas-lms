@@ -27,7 +27,7 @@ describe "SpeedGrader submissions" do
     stub_kaltura
 
     course_with_teacher_logged_in
-    outcome_with_rubric
+    scored_rubric_model
     @assignment = @course.assignments.create(name: "assignment with rubric", points_possible: 10)
     @association = @rubric.associate_with(@assignment, @course, purpose: "grading")
   end

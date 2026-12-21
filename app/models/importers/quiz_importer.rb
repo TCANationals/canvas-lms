@@ -145,21 +145,12 @@ module Importers
         migration_id = assessment["migration_id"] || assessment["assessment_id"]
         next unless migration.import_object?("quizzes", migration_id)
 
-        allow_update = false
-        # allow update if we find an existing item based on this migration setting
-        if (item_id = migration.migration_settings[:quiz_id_to_update])
-          allow_update = true
-          assessment[:id] = item_id.to_i
-          if assessment[:assignment]
-            assessment[:assignment][:id] = Quizzes::Quiz.find(item_id.to_i).try(:assignment_id)
-          end
-        end
         if assessment["assignment_migration_id"] &&
            (assignment = data["assignments"].find { |a| a["migration_id"] == assessment["assignment_migration_id"] })
           assignment["quiz_migration_id"] = migration_id
         end
         begin
-          Importers::QuizImporter.import_from_migration(assessment, migration.context, migration, question_data, nil, allow_update:)
+          Importers::QuizImporter.import_from_migration(assessment, migration.context, migration, question_data)
         rescue
           migration.add_import_warning(t("#migration.quiz_type", "Quiz"), assessment[:title], $!)
         end
@@ -168,14 +159,14 @@ module Importers
 
     # Import a quiz from a hash.
     # It assumes that all the referenced questions are already in the database
-    def self.import_from_migration(hash, context, migration, question_data = nil, item = nil, allow_update: false)
+    def self.import_from_migration(hash, context, migration, question_data = nil, item = nil)
       hash = hash.with_indifferent_access
       # there might not be an import id if it's just a text-only type...
       item ||= Quizzes::Quiz.where(context_type: context.class.to_s, context_id: context, id: hash[:id]).first if hash[:id]
       item ||= Quizzes::Quiz.where(context_type: context.class.to_s, context_id: context, migration_id: hash[:migration_id]).first if hash[:migration_id]
       item ||= context.quizzes.temp_record
       item.mark_as_importing!(migration)
-      if item && !allow_update && item.deleted?
+      if item.deleted?
         item.workflow_state = (hash[:available] || !item.can_unpublish?) ? "available" : "unpublished"
         item.saved_by = :migration
         item.quiz_groups.destroy_all

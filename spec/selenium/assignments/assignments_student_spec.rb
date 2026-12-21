@@ -113,7 +113,7 @@ describe "assignments" do
       assignment.mute!
       assignment.update_submission(@student, hidden: true, comment: "comment after muting")
 
-      outcome_with_rubric
+      mixed_rubric_model
       @rubric.associate_with(assignment, @course, purpose: "grading")
 
       get "/courses/#{@course.id}/assignments/#{assignment.id}"

@@ -44,7 +44,6 @@ import {TruncateText} from '@instructure/ui-truncate-text'
 import {View} from '@instructure/ui-view'
 
 import {showFlashError} from '@instructure/platform-alerts'
-import {outcomeProficiencyShape} from '@canvas/grade-summary/react/IndividualStudentMastery/shapes'
 import {InstUIModal as Modal} from '@instructure/platform-instui-bindings'
 import GroupsPage from '@canvas/k5/react/GroupsPage'
 import K5Announcement from '@canvas/k5/react/K5Announcement'
@@ -437,8 +436,6 @@ export function K5Course({
   userIsStudent,
   showStudentView,
   studentViewPath,
-  showLearningMasteryGradebook,
-  outcomeProficiency,
   tabs,
   settingsPath,
   groupsPath,
@@ -674,8 +671,6 @@ export function K5Course({
             currentUser={currentUser}
             userIsStudent={userIsStudent}
             userIsCourseAdmin={canReadAsAdmin}
-            showLearningMasteryGradebook={showLearningMasteryGradebook}
-            outcomeProficiency={outcomeProficiency}
             observedUserId={showObserverOptions ? observedUserId : null}
             gradingScheme={gradingScheme}
             pointsBasedGradingScheme={pointsBasedGradingScheme}
@@ -731,8 +726,6 @@ K5Course.propTypes = {
   userIsStudent: PropTypes.bool.isRequired,
   showStudentView: PropTypes.bool.isRequired,
   studentViewPath: PropTypes.string.isRequired,
-  showLearningMasteryGradebook: PropTypes.bool.isRequired,
-  outcomeProficiency: outcomeProficiencyShape,
   tabs: PropTypes.arrayOf(PropTypes.object).isRequired,
   groupsPath: PropTypes.string.isRequired,
   settingsPath: PropTypes.string.isRequired,

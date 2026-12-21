@@ -50,7 +50,6 @@ class ContentZipper
     begin
       case attachment.context
       when Assignment then zip_assignment(attachment, attachment.context)
-      when Eportfolio then zip_eportfolio(attachment, attachment.context)
       when Folder then zip_base_folder(attachment, attachment.context)
       when Quizzes::Quiz then zip_quiz(attachment, attachment.context)
       end
@@ -105,97 +104,6 @@ class ContentZipper
       assignment.increment!(:submissions_downloads)
       complete_attachment!(zip_attachment, zip_name)
     end
-  end
-
-  class StaticAttachment
-    attr_accessor :display_name,
-                  :filename,
-                  :unencoded_filename,
-                  :content_type,
-                  :uuid,
-                  :id,
-                  :attachment
-
-    # Match on /files URLs capturing the object id.
-    FILES_REGEX = %r{/files/(?<obj_id>\d+)/\w+(?:(?:[^\s"<'?/]*)(?:[^\s"<']*))?}
-
-    def initialize(attachment, index = nil)
-      @attachment = attachment
-
-      @display_name = @attachment.display_name
-      @filename = index ? "#{index}_#{@attachment.filename}" : @attachment.filename
-      @unencoded_filename = index ? "#{index}_#{@attachment.unencoded_filename}" : @attachment.unencoded_filename
-      @content_type = @attachment.content_type
-      @uuid = @attachment.uuid
-      @id = @attachment.id
-    end
-  end
-
-  def zip_eportfolio(zip_attachment, portfolio)
-    static_attachments = []
-    rich_text_attachments = []
-    submissions = []
-
-    portfolio_entries = portfolio.eportfolio_entries
-
-    index = 1
-    portfolio_entries.each do |entry|
-      entry.readonly!
-
-      index = rewrite_eportfolio_richtext_entry(index, rich_text_attachments, entry, zip_attachment.user)
-
-      static_attachments += entry.attachments.select { |x| x.grants_right?(zip_attachment.user, :download) }
-      submissions += entry.submissions
-    end
-
-    submissions_hash = {}
-    submissions.each do |s|
-      submissions_hash[s.id] = s
-      if s.submission_type == "online_upload"
-        static_attachments += s.attachments
-      end
-    end
-    static_attachments = static_attachments.uniq.map do |a|
-      obj = StaticAttachment.new(a, index)
-      index += 1
-      obj
-    end
-
-    all_attachments = rich_text_attachments + static_attachments
-
-    make_zip_tmpdir(portfolio.name) do |zip_name|
-      index = 0
-      count = all_attachments.length + 2
-      Zip::File.open(zip_name, create: true) do |zipfile|
-        update_progress(zip_attachment, index, count)
-        portfolio_entries.each do |entry|
-          # if filename > 180 characters (allows 75 character buffer for the unique slug)
-          filename = Attachment.shorten_filename(entry.full_slug.concat(".html"))
-          content = render_eportfolio_page_content(entry, portfolio, all_attachments, submissions_hash)
-          zipfile.get_output_stream(filename) { |f| f.puts content }
-        end
-        update_progress(zip_attachment, index, count)
-        all_attachments.each do |a|
-          add_attachment_to_zip(a.attachment, zipfile, a.unencoded_filename)
-          update_progress(zip_attachment, index, count)
-        end
-        zipfile.add("eportfolio.css", Rails.root.join("app/stylesheets/eportfolio_static.css"))
-        zipfile.add("logo.svg", Rails.public_path.join("images/canvas-logo.svg"))
-      end
-      mark_successful!
-      complete_attachment!(zip_attachment, zip_name)
-    end
-  end
-
-  def render_eportfolio_page_content(page, portfolio, static_attachments, submissions_hash)
-    @page = page
-    @static_attachments = static_attachments
-    @submissions_hash = submissions_hash
-
-    ApplicationController.render(
-      partial: "eportfolios/static_page",
-      locals: { page:, portfolio:, static_attachments:, submissions_hash: }
-    )
   end
 
   def self.zip_base_folder(*)
@@ -368,34 +276,6 @@ class ContentZipper
   end
 
   private
-
-  def rewrite_eportfolio_richtext_entry(index, attachments, entry, user)
-    # In each rich_text section, find any referenced images, replace
-    # the text with the image name, and add the image to the
-    # attachments to be downloaded. If the rich_text attachment
-    # can't be found, don't modify the the HTML, live with the
-    # broken link, but have a mostly correct zip file.
-    #
-    # All other attachments toss on the static attachment pile for
-    # later processing.
-    if entry.content.is_a?(Array) && entry.content.present?
-      entry.content.select { |c| c.is_a?(Hash) && c[:section_type] == "rich_text" }.each do |rt|
-        rt[:content].gsub!(StaticAttachment::FILES_REGEX) do |match|
-          att = Attachment.find_by(id: Regexp.last_match(:obj_id))
-          if att.nil? || !att.grants_right?(user, :download)
-            match
-          else
-            sa = StaticAttachment.new(att, index)
-            attachments << sa
-            index += 1
-            sa.unencoded_filename
-          end
-        end
-      end
-    end
-
-    index
-  end
 
   def add_file(attachment, zipfile, filename)
     mark_successful! if attachment.deleted? || add_attachment_to_zip(attachment, zipfile, filename)

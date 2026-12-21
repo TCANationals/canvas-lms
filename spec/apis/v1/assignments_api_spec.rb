@@ -788,7 +788,7 @@ describe AssignmentsApiController, type: :request do
       ]
     end
 
-    it "returns learning outcome info with rubric criterions if available" do
+    it "returns reference ratings without adding them to the scored maximum" do
       @group = @course.assignment_groups.create!({ name: "some group" })
       @assignment = @course.assignments.create!(title: "some assignment",
                                                 assignment_group: @group,
@@ -796,22 +796,7 @@ describe AssignmentsApiController, type: :request do
       @assignment.update_attribute(:submission_types,
                                    "online_upload,online_text_entry,online_url,media_recording")
 
-      criterion = valid_rubric_attributes[:data].first
-      @outcome = @course.created_learning_outcomes.build(
-        title: "My Outcome",
-        description: "Description of my outcome",
-        vendor_guid: "vendorguid9000"
-      )
-      @outcome.rubric_criterion = criterion
-      @outcome.save!
-
-      rubric_data = [criterion.merge({ learning_outcome_id: @outcome.id })]
-
-      @rubric = rubric_model(user: @user,
-                             context: @course,
-                             data: rubric_data,
-                             points_possible: 12,
-                             free_form_criterion_comments: true)
+      mixed_rubric_model
 
       @assignment.build_rubric_association(rubric: @rubric,
                                            purpose: "grading",
@@ -820,8 +805,10 @@ describe AssignmentsApiController, type: :request do
       @assignment.rubric_association.save!
       json = api_get_assignments_index_from_course(@course)
 
-      expect(json.first["rubric"].first["outcome_id"]).to eq @outcome.id
-      expect(json.first["rubric"].first["vendor_guid"]).to eq "vendorguid9000"
+      expect(json.first["rubric_settings"]["points_possible"]).to eq 5
+      reference = json.first["rubric"].first
+      expect(reference).to include("ignore_for_scoring" => true, "points" => 3, "long_description" => "Check the submitted files.")
+      expect(reference["ratings"].first).to include("id" => "ready", "description" => "Ready", "points" => 3)
     end
 
     it "excludes deleted assignments in the list return" do
@@ -2482,129 +2469,6 @@ describe AssignmentsApiController, type: :request do
           expect(Assignment.find(failed_blueprint_assignment.id).migration_id).to be_nil
         end
       end
-    end
-  end
-
-  describe "POST retry_alignment_clone" do
-    before :once do
-      course_with_teacher(active_all: true)
-      student_in_course(active_all: true)
-    end
-
-    before do
-      allow(OutcomesService::Service).to receive(:start_outcome_alignment_service_clone)
-    end
-
-    it "retries the alignment cloning process successfully" do
-      assignment = @course.assignments.create(
-        title: "some assignment",
-        assignment_group: @group,
-        due_at: 1.week.from_now
-      )
-      assignment.update_attribute(:workflow_state, "failed_to_clone_outcome_alignment")
-
-      expect(OutcomesService::Service).to receive(:start_outcome_alignment_service_clone).with(
-        @course,
-        original_assignment_id: assignment.id,
-        copied_assignment_id: assignment.id,
-        new_context_id: @course.id,
-        original_context_id: @course.id
-      )
-
-      api_call_as_user(@user,
-                       :post,
-                       "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}/retry_alignment_clone",
-                       { controller: "assignments_api",
-                         action: "retry_alignment_clone",
-                         format: "json",
-                         course_id: @course.id.to_s,
-                         assignment_id: assignment.id.to_s,
-                         target_course_id: @course.id.to_s,
-                         target_assignment_id: assignment.id.to_s },
-                       {},
-                       {},
-                       { expected_status: 200 })
-    end
-
-    it "handles outcomes service error gracefully" do
-      assignment = @course.assignments.create(
-        title: "some assignment",
-        assignment_group: @group,
-        due_at: 1.week.from_now
-      )
-      assignment.update_attribute(:workflow_state, "failed_to_clone_outcome_alignment")
-
-      expect(OutcomesService::Service).to receive(:start_outcome_alignment_service_clone)
-        .and_raise(StandardError.new("Service error"))
-      expect(Rails.logger).to receive(:error).with("Failed to retry outcome alignment service clone: Service error")
-
-      api_call_as_user(@user,
-                       :post,
-                       "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}/retry_alignment_clone",
-                       { controller: "assignments_api",
-                         action: "retry_alignment_clone",
-                         format: "json",
-                         course_id: @course.id.to_s,
-                         assignment_id: assignment.id.to_s,
-                         target_course_id: @course.id.to_s,
-                         target_assignment_id: assignment.id.to_s },
-                       {},
-                       {},
-                       { expected_status: 200 })
-
-      assignment.reload
-      expect(assignment.workflow_state).to eq("failed_to_clone_outcome_alignment")
-    end
-
-    it "returns 400 when the state is incorrect" do
-      assignment = @course.assignments.create(
-        title: "some assignment",
-        assignment_group: @group,
-        due_at: 1.week.from_now
-      )
-
-      expect(OutcomesService::Service).not_to receive(:start_outcome_alignment_service_clone)
-
-      api_call_as_user(@user,
-                       :post,
-                       "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}/retry_alignment_clone",
-                       { controller: "assignments_api",
-                         action: "retry_alignment_clone",
-                         format: "json",
-                         course_id: @course.id.to_s,
-                         assignment_id: assignment.id.to_s,
-                         target_course_id: @course.id.to_s,
-                         target_assignment_id: assignment.id.to_s },
-                       {},
-                       {},
-                       { expected_status: 400 })
-    end
-
-    it "sets assignment to outcome_alignment_cloning state before calling service" do
-      assignment = @course.assignments.create(
-        title: "some assignment",
-        assignment_group: @group,
-        due_at: 1.week.from_now
-      )
-      assignment.update_attribute(:workflow_state, "failed_to_clone_outcome_alignment")
-
-      api_call_as_user(@user,
-                       :post,
-                       "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}/retry_alignment_clone",
-                       { controller: "assignments_api",
-                         action: "retry_alignment_clone",
-                         format: "json",
-                         course_id: @course.id.to_s,
-                         assignment_id: assignment.id.to_s,
-                         target_course_id: @course.id.to_s,
-                         target_assignment_id: assignment.id.to_s },
-                       {},
-                       {},
-                       { expected_status: 200 })
-
-      assignment.reload
-      expect(assignment.workflow_state).to eq("outcome_alignment_cloning")
-      expect(assignment.duplication_started_at).to be_present
     end
   end
 
@@ -8559,7 +8423,7 @@ describe AssignmentsApiController, type: :request do
         expect(@json["grading_type"]).to eq @assignment.grading_type
       end
 
-      it "updates the assignments grading_type when outcome not provided" do
+      it "changes grading_type back to points" do
         @json = api_update_assignment_call(@course, @assignment, {
                                              "grading_type" => "points"
                                            })
@@ -10971,26 +10835,7 @@ describe AssignmentsApiController, type: :request do
                                                   points_possible: 10,
                                                   submission_types: "online_text_entry",
                                                   ab_guid: ["1234"])
-        account = Account.default
-        outcome = account.created_learning_outcomes.create!(
-          title: "My Outcome",
-          description: "Description of my outcome",
-          vendor_guid: "vendorguid9000"
-        )
-        rating = [{ id: "rat1",
-                    description: "Full Marks",
-                    long_description: "Student did a great job.",
-                    points: 5.0 }]
-        criteria = [{ id: 1, points: 9000, learning_outcome_id: outcome.id, description: "description", long_description: "long description", ratings: rating }]
-
-        @assignment2 = @course.assignments.create!(title: "Assignment 2")
-        @rubric = @course.rubrics.create!(title: "My Rubric", context: @course, data: criteria)
-        @assignment2.rubric = @rubric
-        @assignment2.save!
-        @assignment2.rubric_association.context = @course
-        @assignment2.rubric_association.save!
-
-        @assignment3 = @course.assignments.create!(title: "Assignment 3")
+        @other_assignment = @course.assignments.create!(title: "Assignment 3")
       end
 
       def get_assignment_with_guid(assignment_id)
@@ -11010,14 +10855,8 @@ describe AssignmentsApiController, type: :request do
         expect(json["ab_guid"]).to eq(["1234"])
       end
 
-      it "returns vendor_id through rubrics if no ab_guid is present" do
-        json = get_assignment_with_guid(@assignment2.id)
-        expect(json).to have_key("ab_guid")
-        expect(json["ab_guid"]).to eq(["vendorguid9000"])
-      end
-
-      it "returns an empty array if ab_guid is requested and none exists on assignment or through rubric" do
-        json = get_assignment_with_guid(@assignment3.id)
+      it "returns an empty array if ab_guid is requested and none exists on assignment" do
+        json = get_assignment_with_guid(@other_assignment.id)
         expect(json).to have_key("ab_guid")
         expect(json["ab_guid"]).to eq([])
       end
@@ -11485,7 +11324,6 @@ describe AssignmentsApiController, type: :request do
         "grade_matches_current_submission" => true,
         "graded_at" => nil,
         "posted_at" => @submission.posted_at.as_json,
-        "grader_id" => @teacher.id,
         "id" => @submission.id,
         "redo_request" => false,
         "score" => 99.0,
@@ -11532,7 +11370,6 @@ describe AssignmentsApiController, type: :request do
         "grade_matches_current_submission" => true,
         "graded_at" => nil,
         "posted_at" => @submission.posted_at.as_json,
-        "grader_id" => @teacher.id,
         "id" => @submission.id,
         "redo_request" => false,
         "score" => 99.0,

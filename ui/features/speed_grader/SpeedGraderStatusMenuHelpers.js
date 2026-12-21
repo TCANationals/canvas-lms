@@ -50,6 +50,10 @@ export function makeSubmissionUpdateRequest(submission, isAnonymous, courseId, u
     url = `/api/v1/courses/${courseId}/assignments/${submission.assignment_id}/submissions/${submission.user_id}`
   }
 
+  if (updateData?.excuse != null) {
+    data.originator = 'speed_grader'
+    data.grading_revision = submission.grading_revision ?? '0'
+  }
   data.submission = underscoreProperties(submissionData)
   return axios.put(url, data)
 }

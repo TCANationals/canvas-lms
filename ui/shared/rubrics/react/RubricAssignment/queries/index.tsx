@@ -54,7 +54,7 @@ export const addRubricToAssignment = async (
   rubricId: string,
   updatedAssociation: RubricAssociation,
 ) => {
-  const {hidePoints, hideOutcomeResults, hideScoreTotal, useForGrading} = updatedAssociation
+  const {hidePoints, hideScoreTotal, useForGrading} = updatedAssociation
 
   const response = await fetch(`/courses/${courseId}/rubric_associations`, {
     headers: {
@@ -70,7 +70,6 @@ export const addRubricToAssignment = async (
         rubric_id: rubricId,
         purpose: 'grading',
         hide_points: hidePoints ? 1 : 0,
-        hide_outcome_results: hideOutcomeResults ? 1 : 0,
         hide_score_total: hideScoreTotal ? 1 : 0,
         use_for_grading: useForGrading ? 1 : 0,
       },

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # Explicit release check, not auto-discovered: private archives never enter CI.
-# CONTEST_ARCHIVES=/private bundle exec rspec spec/models/content_migration/contest_archives.rb
+# SPEC_TIME_LIMIT_ABSOLUTE=600 CONTEST_ARCHIVES=/private bundle exec rspec spec/models/content_migration/contest_archives.rb
 require_relative "course_copy_helper"
 require "webmock/rspec"
 
@@ -39,8 +39,6 @@ RSpec.describe ContentMigration, "legacy contest archives" do
     migration.queue_migration
     run_jobs
     expect(migration.reload.workflow_state).to eq "imported"
-    expect(@course.created_learning_outcomes).to be_empty
-    expect(@course.learning_outcome_links).to be_empty
     @course
   end
 
@@ -86,7 +84,24 @@ RSpec.describe ContentMigration, "legacy contest archives" do
       expect(course_checksums(source)).to match_array(checksums)
       snapshot = course_snapshot(source)
 
-      export = source.content_exports.create!(user: @teacher, export_type: ContentExport::COMMON_CARTRIDGE)
+      owner = @teacher
+      course_with_teacher(user: owner, account: source.account, active_all: true)
+      copy = @course.content_migrations.create!(
+        user: owner, source_course: source, migration_type: "course_copy_importer",
+        copy_options: { everything: "1" }
+      )
+      copy.migration_settings[:import_immediately] = true
+      copy.set_default_settings
+      copy.save!
+      Canvas::Migration::Worker::CourseCopyWorker.new.perform(copy)
+      expect(copy.reload.workflow_state).to eq "imported"
+      expect(course_checksums(@course.reload)).to match_array(checksums)
+      copied = course_snapshot(@course)
+      snapshot.each do |field, value|
+        expect(copied.fetch(field)).to eq(value), "Changed #{field} during #{year} course copy"
+      end
+
+      export = source.content_exports.create!(user: owner, export_type: ContentExport::COMMON_CARTRIDGE)
       export.export(synchronous: true)
       expect(export.error_messages).to be_empty
       expect(export.reload.workflow_state).to eq "exported"

@@ -203,8 +203,11 @@ describe('makeSubmissionUpdateRequest', () => {
 
   it('makes a request with the expected params underscored properly when submission status is "excused"', async () => {
     data = {excuse: true}
+    submission.grading_revision = 'r1'
 
     const expectedData = {
+      originator: 'speed_grader',
+      grading_revision: 'r1',
       submission: {
         assignment_id: 2,
         excuse: true,

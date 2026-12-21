@@ -34,9 +34,7 @@ module Canvas
                       global_navigation
                       feature_flags
                       brand_config
-                      default_locale
-                      resolved_outcome_proficiency
-                      resolved_outcome_calculation_method],
+                      default_locale],
       "Course" => %w[account_associations conditional_release],
       "User" => %w[enrollments groups account_users todo_list submissions user_services k5_user potential_unread_submission_ids],
       "AbstractAssignment" => %w[availability conditional_release needs_grading],

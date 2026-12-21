@@ -20,7 +20,6 @@ import {arrayOf, bool, func} from 'prop-types'
 import {CanvasSelect} from '@instructure/platform-instui-bindings'
 import {fillAssessment} from '@canvas/rubrics/react/helpers'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {ProficiencyRating} from '@canvas/assignments/graphql/student/ProficiencyRating'
 import {Rubric} from '@canvas/assignments/graphql/student/Rubric'
 import {RubricAssessment} from '@canvas/assignments/graphql/student/RubricAssessment'
 import {RubricAssociation} from '@canvas/assignments/graphql/student/RubricAssociation'
@@ -99,9 +98,7 @@ export default function RubricTab(props) {
         ...criterion,
         longDescription: criterion.long_description,
         criterionUseRange: criterion.criterion_use_range,
-        learningOutcomeId: criterion.learning_outcome_id,
         ignoreForScoring: criterion.ignore_for_scoring,
-        masteryPoints: criterion.mastery_points,
         ratings: criterion.ratings.map(rating => {
           return {
             ...rating,
@@ -128,9 +125,7 @@ export default function RubricTab(props) {
         ...criterion,
         longDescription: criterion.long_description,
         criterionUseRange: criterion.criterion_use_range,
-        learningOutcomeId: criterion.learning_outcome_id,
         ignoreForScoring: criterion.ignore_for_scoring,
-        masteryPoints: criterion.mastery_points,
         ratings: criterion.ratings.map(rating => {
           return {
             ...rating,
@@ -145,7 +140,6 @@ export default function RubricTab(props) {
     return enhancedRubricsEnabled ? (
       <TraditionalView
         criteria={rubricCriteria}
-        customRatings={props.proficiencyRatings}
         hidePoints={hidePoints}
         isPreviewMode={true}
         isAiEvaluated={props.isAiEvaluated}
@@ -157,7 +151,6 @@ export default function RubricTab(props) {
       />
     ) : (
       <RubricComponent
-        customRatings={props.proficiencyRatings}
         rubric={props.rubric}
         rubricAssessment={displayedAssessment}
         rubricAssociation={props.rubricAssociation}
@@ -262,7 +255,6 @@ export default function RubricTab(props) {
 
 RubricTab.propTypes = {
   assessments: arrayOf(RubricAssessment.shape),
-  proficiencyRatings: arrayOf(ProficiencyRating.shape),
   rubric: Rubric.shape,
   rubricAssociation: RubricAssociation.shape,
   peerReviewModeEnabled: bool,

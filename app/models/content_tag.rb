@@ -20,20 +20,14 @@
 class ContentTag < ApplicationRecord
   include Lti::Migratable
 
-  class LastLinkToOutcomeNotDestroyed < StandardError
-  end
-
   TABLED_CONTENT_TYPES = ["Attachment",
                           "Assignment",
                           "WikiPage",
                           "Quizzes::Quiz",
-                          "LearningOutcome",
                           "DiscussionTopic",
                           "Rubric",
                           "ContextExternalTool",
-                          "LearningOutcomeGroup",
                           "AssessmentQuestionBank",
-                          "LiveAssessments::Assessment",
                           "Lti::MessageHandler"].freeze
   TABLELESS_CONTENT_TYPES = ["ContextModuleSubHeader", "ExternalUrl"].freeze
   CONTENT_TYPES = (TABLED_CONTENT_TYPES + TABLELESS_CONTENT_TYPES).freeze
@@ -53,18 +47,13 @@ class ContentTag < ApplicationRecord
   validates :content_type, inclusion: { allow_nil: true, in: CONTENT_TYPES }
   belongs_to :context, polymorphic:
       [:course,
-       :learning_outcome_group,
        :assignment,
        :account,
        { quiz: "Quizzes::Quiz" }]
   belongs_to :associated_asset,
-             polymorphic: [:learning_outcome_group, lti_resource_link: "Lti::ResourceLink"],
+             polymorphic: [{ lti_resource_link: "Lti::ResourceLink" }],
              polymorphic_prefix: true
   belongs_to :context_module
-  belongs_to :learning_outcome
-  # This allows doing a has_many_through relationship on ContentTags for linked LearningOutcomes. (see LearningOutcomeContext)
-  belongs_to :learning_outcome_content, class_name: "LearningOutcome", foreign_key: :content_id, inverse_of: false
-  has_many :learning_outcome_results
   belongs_to :root_account, class_name: "Account"
   has_one :estimated_duration, dependent: :destroy, inverse_of: :content_tag
 
@@ -81,14 +70,11 @@ class ContentTag < ApplicationRecord
   before_save :set_root_account
   before_save :update_could_be_locked
   after_save :touch_context_module_after_transaction
-  after_save :touch_context_if_learning_outcome
   after_save :run_submission_lifecycle_manager_for_quizzes_next
   after_save :clear_discussion_stream_items
   after_save :send_items_to_stream
-  after_save :clear_total_outcomes_cache
   after_save :update_course_pace_module_items
   after_save :update_module_item_submissions
-  after_create :update_outcome_contexts
 
   include CustomValidations
 
@@ -156,20 +142,6 @@ class ContentTag < ApplicationRecord
     return nil if TABLELESS_CONTENT_TYPES.include?(name)
 
     super
-  end
-
-  def touch_context_if_learning_outcome
-    if (tag_type == "learning_outcome_association" || tag_type == "learning_outcome") && skip_touch.blank?
-      context_type.constantize.where(id: context_id).update_all(updated_at: Time.now.utc)
-    end
-  end
-
-  def update_outcome_contexts
-    return unless tag_type == "learning_outcome_association"
-
-    if context_type == "Account" || context_type == "Course"
-      content.add_root_account_id_for_context!(context)
-    end
   end
 
   def associate_external_tool
@@ -435,61 +407,15 @@ class ContentTag < ApplicationRecord
     ContentTag.where(context_id: asset, context_type: asset.class.to_s).each(&:destroy)
   end
 
-  def can_destroy?
-    # if it's a learning outcome link...
-    if tag_type == "learning_outcome_association"
-      # and there are no other links to the same outcome in the same context...
-      outcome = content
-      other_link = ContentTag.learning_outcome_links.active
-                             .where(context_type:, context_id:, content_id: outcome)
-                             .where.not(id: self).take
-      unless other_link
-        # and there are alignments to the outcome (in the link's context for
-        # foreign links, in any context for native links)
-        alignment_conditions = { learning_outcome_id: outcome.id }
-        native = outcome.context_type == context_type && outcome.context_id == context_id
-        if native
-          @should_destroy_outcome = true
-        else
-          alignment_conditions[:context_id] = context_id
-          alignment_conditions[:context_type] = context_type
-        end
-
-        @active_alignment_tags = ContentTag.learning_outcome_alignments.active.where(alignment_conditions)
-        if @active_alignment_tags.exists?
-          # then don't let them delete the link
-          return false
-        end
-      end
-    end
-    true
-  end
-
   alias_method :destroy_permanently!, :destroy
   def destroy
-    unless can_destroy?
-      aligned_outcome = @active_alignment_tags.map(&:learning_outcome).first.short_description
-      raise LastLinkToOutcomeNotDestroyed, "Outcome '#{aligned_outcome}' cannot be deleted because it is aligned to content."
-    end
-
     context_module&.remove_completion_requirement(id)
 
     self.workflow_state = "deleted"
     save!
 
-    # for outcome links delete the associated friendly description
-    delete_outcome_friendly_description if content_type == "LearningOutcome"
-
     run_submission_lifecycle_manager_for_quizzes_next(force: true)
     update_module_item_submissions(change_of_module: false)
-
-    # after deleting the last native link to an unaligned outcome, delete the
-    # outcome. we do this here instead of in LearningOutcome#destroy because
-    # (a) LearningOutcome#destroy *should* only ever be called from here, and
-    # (b) we've already determined other_link and native
-    if @should_destroy_outcome
-      content.destroy
-    end
 
     true
   end
@@ -527,7 +453,7 @@ class ContentTag < ApplicationRecord
   def self.update_for(asset, exclude_tag: nil)
     tags = ContentTag.where(content_id: asset, content_type: asset.class.to_s).not_deleted
     tags = tags.where("content_tags.id<>?", exclude_tag.id) if exclude_tag
-    tags = tags.select(%i[id tag_type content_type context_module_id]).to_a
+    tags = tags.select(%i[id content_type context_module_id]).to_a
     return if tags.empty?
 
     module_ids = tags.filter_map(&:context_module_id)
@@ -553,7 +479,7 @@ class ContentTag < ApplicationRecord
   end
 
   def sync_title_to_asset_title?
-    tag_type != "learning_outcome_association" && !["ContextExternalTool", "Attachment"].member?(content_type)
+    !["ContextExternalTool", "Attachment"].member?(content_type)
   end
 
   def sync_workflow_state_to_asset?
@@ -615,8 +541,6 @@ class ContentTag < ApplicationRecord
       ON caa.course_id = content_tags.context_id AND content_tags.context_type = 'Course'
       AND caa.account_id = #{account.id}")
   }
-  scope :learning_outcome_alignments, -> { where(tag_type: "learning_outcome") }
-  scope :learning_outcome_links, -> { where(tag_type: "learning_outcome_association", associated_asset_type: "LearningOutcomeGroup", content_type: "LearningOutcome") }
 
   # Scopes For Differentiated Assignment Filtering:
 
@@ -674,15 +598,6 @@ class ContentTag < ApplicationRecord
   }
 
   scope :can_have_assignment, -> { where(content_type: ["Assignment", "DiscussionTopic", "Quizzes::Quiz", "WikiPage"]) }
-
-  # only intended for learning outcome links
-  def self.outcome_title_order_by_clause
-    best_unicode_collation_key("learning_outcomes.short_description")
-  end
-
-  def self.order_by_outcome_title
-    eager_load(:learning_outcome_content).order(outcome_title_order_by_clause)
-  end
 
   # Used to either Just-In-Time migrate a ContentTag to fully support 1.3 or
   # as part of a backfill job to migrate existing 1.3 ContentTags to fully
@@ -803,17 +718,6 @@ class ContentTag < ApplicationRecord
 
   def as_json(options = {})
     super({ methods: :quiz_lti }.merge(options))
-  end
-
-  def clear_total_outcomes_cache
-    return unless tag_type == "learning_outcome_association" && associated_asset_type == "LearningOutcomeGroup"
-
-    clear_context = (context_type == "LearningOutcomeGroup") ? nil : context
-    Outcomes::LearningOutcomeGroupChildren.new(clear_context).clear_total_outcomes_cache
-  end
-
-  def delete_outcome_friendly_description
-    OutcomeFriendlyDescription.active.find_by(context:, learning_outcome_id: content_id)&.destroy
   end
 
   def update_course_pace_module_items

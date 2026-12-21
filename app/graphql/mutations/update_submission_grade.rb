@@ -21,9 +21,11 @@
 class Mutations::UpdateSubmissionGrade < Mutations::BaseMutation
   graphql_name "UpdateSubmissionsGrade"
 
+  argument :grading_revision, String, required: false
   argument :score, Int, required: true
   argument :submission_id, ID, required: true
 
+  field :grading_revision, String, null: true
   field :parent_assignment_submission, Types::SubmissionType, null: true
   field :submission, Types::SubmissionType, null: true
 
@@ -32,7 +34,9 @@ class Mutations::UpdateSubmissionGrade < Mutations::BaseMutation
     errors = {}
 
     if submission.grants_right?(current_user, :grade)
-      submission.update(score: input[:score])
+      submission.with_grading_revision(input[:grading_revision]) do
+        submission.update(score: input[:score], grading_revision: SecureRandom.hex(16))
+      end
     else
       errors[submission.id.to_s] = "Not authorized to score Submission"
     end
@@ -48,8 +52,13 @@ class Mutations::UpdateSubmissionGrade < Mutations::BaseMutation
       response[:parent_assignment_submission] = parent_assignment_submission
     end
 
-    response[:submission] = submission unless errors.any?
+    if errors.empty?
+      response[:submission] = submission
+      response[:grading_revision] = submission.grading_revision
+    end
     response[:errors] = errors if errors.any?
     response
+  rescue Submission::StaleGradingRevision
+    validation_error("stale_grading_revision", attribute: "gradingRevision")
   end
 end
