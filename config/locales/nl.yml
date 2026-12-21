@@ -13533,7 +13533,6 @@ nl:
   displayname_loading_in_progress_2be325fd: "%{displayName} wordt geladen"
   displayname_loading_pending_3aa2723e: "Laden van %{displayName} in behandeling"
   displayname_loading_success_8177d735: "Laden van %{displayName} is gelukt"
-  displays_a_button_to_launch_the_learning_agent_in__27abfa89: "Geeft een knop weer om de studie-agent in een apart tabblad te lanceren."
   displays_a_survey_link_for_discussion_translate_an_87959f5c: "Toon een link naar een enquête voor Discussion Translate en Discussion Insights"
   displays_confetti_for_teachers_that_run_the_link_v_2d55dfc0: |-
       Toont confetti voor cursusleiders die de linkvalidator uitvoeren voor
@@ -20965,7 +20964,6 @@ nl:
   learner_passport_prototype_1c3446b3: "Prototype Learner Passport"
   learner_passport_prototype_r2_98517178: "Learner Passport Prototype R2"
   learner_preview_562438f0: "Voorbeeld cursist"
-  learning_agent_button_5b3f09c8: "Knop Studie-agent"
   learning_analytics_beta_view_46deb4c8: "Learning Analytics (bèta) - bekijken"
   learning_design_7a7cac04: Leerontwerp
   learning_design_7dd0a932: Leerontwerp

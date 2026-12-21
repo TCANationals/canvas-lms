@@ -11436,7 +11436,6 @@ ko:
   displayname_loading_in_progress_2be325fd: "%{displayName} 로드 진행 중"
   displayname_loading_pending_3aa2723e: "%{displayName} 로드 보류 중"
   displayname_loading_success_8177d735: "%{displayName} 로드 성공"
-  displays_a_button_to_launch_the_learning_agent_in__27abfa89: "버튼을 표시하여 별도의 탭에서 학습 에이전트를 시작합니다."
   displays_a_survey_link_for_discussion_translate_an_87959f5c: "토론 번역 및 토론 인사이트에 대한 설문 조사 링크를 표시"
   displays_confetti_for_teachers_that_run_the_link_v_2d55dfc0: |-
       과목에서 링크 유효성 검사 기능을 실행하고 문제가
@@ -17363,7 +17362,6 @@ ko:
   learn_more_about_video_conferencing_5f0e76e4: "동영상 컨퍼런스에 대해 자세히 알아보기"
   learn_more_bdd42bd8: "자세히 알아보기..."
   learn_more_in_the_canvas_community_3bba7b11: "Canvas 커뮤니티에 대해 자세히 알아보기"
-  learning_agent_button_5b3f09c8: "학습 에이전트 버튼"
   learning_design_7a7cac04: "학습 디자인"
   learning_design_7dd0a932: "학습 디자인"
   learning_mastery_5fc34276: "학습 정복"

@@ -13541,7 +13541,6 @@ zh-Hant:
   displayname_loading_in_progress_2be325fd: "正在載入 %{displayName} 中"
   displayname_loading_pending_3aa2723e: "擱置 %{displayName} 載入"
   displayname_loading_success_8177d735: "%{displayName} 載入成功"
-  displays_a_button_to_launch_the_learning_agent_in__27abfa89: 顯示一個按鈕，用於在單獨的標籤中啟動學習代理程式。
   displays_a_survey_link_for_discussion_translate_an_87959f5c: 顯示討論翻譯和討論見解的調查連結
   displays_confetti_for_teachers_that_run_the_link_v_2d55dfc0: |-
       如教師針對
@@ -20965,7 +20964,6 @@ zh-Hant:
   learner_passport_prototype_1c3446b3: 學習者護照原型
   learner_passport_prototype_r2_98517178: "學習者護照原型 R2"
   learner_preview_562438f0: 學習者預覽
-  learning_agent_button_5b3f09c8: 學習代理按鈕
   learning_analytics_beta_view_46deb4c8: "學習分析工具（測試版）- 檢視"
   learning_design_7a7cac04: 學習設計
   learning_design_7dd0a932: 學習設計

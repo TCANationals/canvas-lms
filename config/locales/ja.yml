@@ -13534,7 +13534,6 @@ ja:
   displayname_loading_in_progress_2be325fd: "%{displayName} 読み込み中"
   displayname_loading_pending_3aa2723e: "%{displayName} 読み込み待機中"
   displayname_loading_success_8177d735: "%{displayName} 読み込み成功"
-  displays_a_button_to_launch_the_learning_agent_in__27abfa89: 別のタブでラーニングエージェントを起動するボタンを表示します。
   displays_a_survey_link_for_discussion_translate_an_87959f5c: ディスカッション翻訳とディスカッションインサイト用のアンケートリンクを表示します
   displays_confetti_for_teachers_that_run_the_link_v_2d55dfc0: |-
       コースでリンクバリデータを実行し、問題が見つからなかった教員に
@@ -20970,7 +20969,6 @@ ja:
   learner_passport_prototype_1c3446b3: 学習者パスポートプロトタイプ
   learner_passport_prototype_r2_98517178: "学習者パスポートプロトタイプ R2"
   learner_preview_562438f0: 学習者プレビュー
-  learning_agent_button_5b3f09c8: ラーニングエージェントボタン
   learning_analytics_beta_view_46deb4c8: 学習分析（ベータ）-表示
   learning_design_7a7cac04: 学習設計
   learning_design_7dd0a932: 学習設計

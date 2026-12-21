@@ -14276,7 +14276,6 @@ ar:
   displayname_loading_in_progress_2be325fd: "تحميل %{displayName} قيد التقدم"
   displayname_loading_pending_3aa2723e: "تحميل %{displayName} معلق"
   displayname_loading_success_8177d735: "نجح تحميل %{displayName}"
-  displays_a_button_to_launch_the_learning_agent_in__27abfa89: "لعرض زر لتشغيل وكيل التعلم في علامة تبويب منفصلة."
   displays_a_survey_link_for_discussion_translate_an_87959f5c: "لعرض ارتباط الاستطلاع لترجمة المناقشة ورؤى المناقشة"
   displays_confetti_for_teachers_that_run_the_link_v_2d55dfc0: |-
       تعرض قصاصات ورقية ملونة للمعلمين الذين يشغلون أداة التحقق من الارتباطات على
@@ -22014,7 +22013,6 @@ ar:
   learner_passport_prototype_1c3446b3: "النموذج الأولي لـ Learner Passport"
   learner_passport_prototype_r2_98517178: "النموذج الأولي لتصريح المتعلم R2"
   learner_preview_562438f0: "معاينة المتعلم"
-  learning_agent_button_5b3f09c8: "زر وكيل التعلم"
   learning_analytics_beta_view_46deb4c8: "تحليلات التعلم (تجريبي) - عرض"
   learning_design_7a7cac04: "تصميم التعلم"
   learning_design_7dd0a932: "تصميم التعلم"

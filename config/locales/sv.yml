@@ -13542,7 +13542,6 @@ sv:
   displayname_loading_in_progress_2be325fd: "Inläsning av %{displayName} pågår"
   displayname_loading_pending_3aa2723e: "Inläsning av %{displayName} väntar"
   displayname_loading_success_8177d735: "%{displayName} har lästs in"
-  displays_a_button_to_launch_the_learning_agent_in__27abfa89: "Visar en knapp för att starta inlärningsagenten i en separat flik."
   displays_a_survey_link_for_discussion_translate_an_87959f5c: "Visar en enkätlänk för Discussion Translate och Discussion Insights"
   displays_confetti_for_teachers_that_run_the_link_v_2d55dfc0: |-
       Visar konfetti för lärare som kör länkvalidering i
@@ -20982,7 +20981,6 @@ sv:
   learner_passport_prototype_1c3446b3: "Prototyp för studentpass"
   learner_passport_prototype_r2_98517178: "Prototyp R2 av Learner Passport"
   learner_preview_562438f0: Studentförhandsgranskning
-  learning_agent_button_5b3f09c8: "Knapp för inlärningsagenten"
   learning_analytics_beta_view_46deb4c8: "Lärandeanalyser (beta) – visa"
   learning_design_7a7cac04: "Lära design"
   learning_design_7dd0a932: "Lära design"

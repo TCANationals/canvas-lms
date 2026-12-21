@@ -13528,7 +13528,6 @@ pt-BR:
   displayname_loading_in_progress_2be325fd: "%{displayName} carregando no processo"
   displayname_loading_pending_3aa2723e: "%{displayName} carregamento pendente"
   displayname_loading_success_8177d735: "%{displayName} carregamento bem-sucedido"
-  displays_a_button_to_launch_the_learning_agent_in__27abfa89: "Exibe um botão para iniciar o Agente de Aprendizagem em uma aba separada."
   displays_a_survey_link_for_discussion_translate_an_87959f5c: "Exibe um link de pesquisa para a Tradução da Discussão e os Insights da Discussão"
   displays_confetti_for_teachers_that_run_the_link_v_2d55dfc0: |-
       Exibe confetti para professores que executam o validador de links em um
@@ -20966,7 +20965,6 @@ pt-BR:
   learner_passport_prototype_1c3446b3: "Protótipo do Learner Passport"
   learner_passport_prototype_r2_98517178: "Protótipo do Learner Passport R2"
   learner_preview_562438f0: "Visualização do aluno"
-  learning_agent_button_5b3f09c8: "Botão do agente de aprendizagem"
   learning_analytics_beta_view_46deb4c8: "Análises de aprendizado (Beta) - visualizar"
   learning_design_7a7cac04: "Design de aprendizagem"
   learning_design_7dd0a932: "Design de aprendizagem"

@@ -10543,7 +10543,6 @@ ga:
   displayname_loading_in_progress_2be325fd: "%{displayName} lodáil ar siúl"
   displayname_loading_pending_3aa2723e: "%{displayName} lodáil ar feitheamh"
   displayname_loading_success_8177d735: "%{displayName} rath lodála"
-  displays_a_button_to_launch_the_learning_agent_in__27abfa89: "Taispeánann sé cnaipe chun an Gníomhaire Foghlama a sheoladh i dtáb ar leith."
   displays_a_survey_link_for_discussion_translate_an_87959f5c: "Taispeánann nasc suirbhé le haghaidh Aistriúchán Fóraim agus Léargais Fóraim"
   displays_confetti_for_teachers_that_run_the_link_v_2d55dfc0: |-
       Taispeántar coinfití do mhúinteoirí a bhfuil an nasc bailíochtóirz ar siúl acu ar
@@ -16064,7 +16063,6 @@ ga:
   learn_more_in_the_canvas_community_3bba7b11: "Foghlaim tuilleadh sa Phobal Canvas"
   learner_passport_prototype_1c3446b3: "Fréamhshamhail Pas Foghlaimeora"
   learner_preview_562438f0: "Réamhamharc Foghlaimeora"
-  learning_agent_button_5b3f09c8: "Cnaipe Gníomhaire Foghlama"
   learning_design_7a7cac04: "Dearadh Foghlama"
   learning_design_7dd0a932: "Dearadh foghlama"
   learning_mastery_5fc34276: "Ag Foghlaim Forlámhas"

@@ -13543,7 +13543,6 @@ fr:
   displayname_loading_in_progress_2be325fd: "Chargement de %{displayName} en cours"
   displayname_loading_pending_3aa2723e: "Chargement de %{displayName} en attente"
   displayname_loading_success_8177d735: "Chargement de %{displayName} réussi"
-  displays_a_button_to_launch_the_learning_agent_in__27abfa89: "Affiche un bouton permettant de lancer l’agent d’apprentissage dans un onglet distinct."
   displays_a_survey_link_for_discussion_translate_an_87959f5c: "Affiche un lien de sondage concernant la traduction des discussions et les insights de discussion."
   displays_confetti_for_teachers_that_run_the_link_v_2d55dfc0: |-
       Affiche des confettis sur l'écran des enseignants qui exécutent le validateur de liens sur
@@ -20973,7 +20972,6 @@ fr:
   learner_passport_prototype_1c3446b3: "Prototype Passeport apprenant"
   learner_passport_prototype_r2_98517178: "Prototype de Learner Passport, version 2"
   learner_preview_562438f0: "Aperçu pour les apprenants"
-  learning_agent_button_5b3f09c8: "Bouton Agent d’apprentissage"
   learning_analytics_beta_view_46deb4c8: "Statistiques d'apprentissage (bêta) - afficher"
   learning_design_7a7cac04: "Conception de l’apprentissage"
   learning_design_7dd0a932: "Conception de l’apprentissage"

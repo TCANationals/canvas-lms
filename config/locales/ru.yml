@@ -13913,7 +13913,6 @@ ru:
   displayname_loading_in_progress_2be325fd: "Выполняется загрузка %{displayName}"
   displayname_loading_pending_3aa2723e: "%{displayName} ожидает загрузки"
   displayname_loading_success_8177d735: "Загрузка %{displayName} успешно выполнена"
-  displays_a_button_to_launch_the_learning_agent_in__27abfa89: "Отображает кнопку для запуска обучающего агентского приложения в отдельной вкладке."
   displays_a_survey_link_for_discussion_translate_an_87959f5c: "Отображает ссылку на опрос для Перевода дискуссии и Информации о дискуссии"
   displays_confetti_for_teachers_that_run_the_link_v_2d55dfc0: |-
       Отображает конфетти для учителей, которые запустили средство проверки подлинности ссылок на
@@ -21516,7 +21515,6 @@ ru:
   learner_passport_prototype_1c3446b3: "Прототип паспорта учащегося"
   learner_passport_prototype_r2_98517178: "Прототип паспорта учащегося R2"
   learner_preview_562438f0: "Предпросмотр учащегося"
-  learning_agent_button_5b3f09c8: "Кнопка обучающего агентского приложения"
   learning_analytics_beta_view_46deb4c8: "Learning Analytics (бета-версия) - просмотр"
   learning_design_7a7cac04: "Структура учебного процесса"
   learning_design_7dd0a932: "Структура учебного процесса"

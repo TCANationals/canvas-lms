@@ -10696,7 +10696,6 @@ ms:
   displayname_loading_in_progress_2be325fd: "Pemuatan %{displayName} sedang berjalan"
   displayname_loading_pending_3aa2723e: "Pemuatan %{displayName} belum selesai"
   displayname_loading_success_8177d735: "Pemuatan %{displayName} berjaya"
-  displays_a_button_to_launch_the_learning_agent_in__27abfa89: "Memaparkan butang untuk melancarkan Ejen Pembelajaran dalam tab berasingan."
   displays_a_survey_link_for_discussion_translate_an_87959f5c: "Memaparkan pautan tinjauan untuk Terjemahan Perbincangan dan Cerapan Perbincangan"
   displays_confetti_for_teachers_that_run_the_link_v_2d55dfc0: |-
       Paparkan konfeti untuk guru yang melaksanakan pengesahihan pautan pada
@@ -16350,7 +16349,6 @@ ms:
   learner_passport_prototype_1c3446b3: "Protaip Pasport Pelajar"
   learner_passport_prototype_r2_98517178: "Protaip Pasport Pelajar R2"
   learner_preview_562438f0: "Pratonton Pelajar"
-  learning_agent_button_5b3f09c8: "Butang Ejen Pembelajaran"
   learning_design_7a7cac04: "Reka Bentuk Pembelajaran"
   learning_design_7dd0a932: "Pelajari reka bentuk"
   learning_mastery_5fc34276: "Tahap Penguasaan Pembelajaran"

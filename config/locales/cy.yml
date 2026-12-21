@@ -12822,7 +12822,6 @@ cy:
   displayname_loading_in_progress_2be325fd: "%{displayName} yn llwytho"
   displayname_loading_pending_3aa2723e: "%{displayName} llwytho ar y gweill"
   displayname_loading_success_8177d735: "%{displayName} llwytho’n llwyddiannus"
-  displays_a_button_to_launch_the_learning_agent_in__27abfa89: "Yn arddangos botwm er mwyn lansio'r Asiant Dysgu mewn tab ar wahân."
   displays_a_survey_link_for_discussion_translate_an_87959f5c: "Dangos dolen arolwg ar gyfer Cyfieithu Trafodaeth a Mewnwelediadau Trafodaeth"
   displays_confetti_for_teachers_that_run_the_link_v_2d55dfc0: |-
       Yn dangos conffeti ar gyfer athrawon sy’n rhedeg y dilysydd dolenni ar
@@ -19540,7 +19539,6 @@ cy:
   learner_passport_prototype_1c3446b3: "Prototeip Pasbort Defnyddiwr"
   learner_passport_prototype_r2_98517178: "Prototeip Pasbort Defnyddiwr R2"
   learner_preview_562438f0: "Rhagolwr Dysgwr"
-  learning_agent_button_5b3f09c8: "Botwm Asiant Dysgu"
   learning_analytics_beta_view_46deb4c8: "Dadansoddiadau Dysgu (Beta) - gweld"
   learning_design_7a7cac04: "Dylunio Dysgu"
   learning_design_7dd0a932: "Dylunio dysgu"

@@ -10465,7 +10465,6 @@ hi:
   displayname_loading_in_progress_2be325fd: "%{displayName} लोड किया जा रहा है"
   displayname_loading_pending_3aa2723e: "%{displayName} लोड करना बाकी है"
   displayname_loading_success_8177d735: "%{displayName} लोड करना सफल रहा"
-  displays_a_button_to_launch_the_learning_agent_in__27abfa89: "लर्निंग एजेंट को एक अलग टैब में लॉन्च करने के लिए एक बटन प्रदर्शित करता है।"
   displays_a_survey_link_for_discussion_translate_an_87959f5c: "चर्चा अनुवाद और चर्चा अंतर्दृष्टि के लिए एक सर्वेक्षण लिंक प्रदर्शित करता है"
   displays_confetti_for_teachers_that_run_the_link_v_2d55dfc0: |-
       उन शिक्षकों के लिए कंफ़ेटी डिस्प्ले करता है जो पाठ्यक्रम पर लिंक मान्यकरण
@@ -15960,7 +15959,6 @@ hi:
   learner_passport_prototype_1c3446b3: "शिक्षार्थी पासपोर्ट प्रोटोटाइप"
   learner_passport_prototype_r2_98517178: "शिक्षार्थी पासपोर्ट प्रोटोटाइप R2"
   learner_preview_562438f0: "शिक्षार्थी पूर्वावलोकन"
-  learning_agent_button_5b3f09c8: "लर्निंग एजेंट बटन"
   learning_design_7a7cac04: "डिज़ाइन सीखना"
   learning_design_7dd0a932: "डिज़ाइन सीखना"
   learning_mastery_5fc34276: "शिक्षण प्रवीणता"

@@ -13540,7 +13540,6 @@ nb:
   displayname_loading_in_progress_2be325fd: "Lasting av %{displayName} pågår"
   displayname_loading_pending_3aa2723e: "Lasting av %{displayName} venter"
   displayname_loading_success_8177d735: "%{displayName} ble lastet inn"
-  displays_a_button_to_launch_the_learning_agent_in__27abfa89: "Viser en knapp for å starte læringsagenten i en egen fane."
   displays_a_survey_link_for_discussion_translate_an_87959f5c: "Viser en undersøkelseslenke for diskusjonsoversettelse og diskusjonsinnsikt"
   displays_confetti_for_teachers_that_run_the_link_v_2d55dfc0: |-
       Viser konfetti for lærere som kjøring koblingsvalidator på
@@ -20983,7 +20982,6 @@ nb:
   learner_passport_prototype_1c3446b3: Studentpass-prototype
   learner_passport_prototype_r2_98517178: "Studentpass-prototype R2"
   learner_preview_562438f0: "Forhåndsvisning av elever"
-  learning_agent_button_5b3f09c8: Læringsagent-knapp
   learning_analytics_beta_view_46deb4c8: "Læringsanalyser (Beta) - vis"
   learning_design_7a7cac04: Læringsdesign
   learning_design_7dd0a932: Læringsdesign

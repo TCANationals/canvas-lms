@@ -12567,7 +12567,6 @@ da-x-k12:
   displayname_loading_in_progress_2be325fd: "%{displayName} indlæsning i gang"
   displayname_loading_pending_3aa2723e: "%{displayName} indlæsning afventer"
   displayname_loading_success_8177d735: "%{displayName} blev indlæst"
-  displays_a_button_to_launch_the_learning_agent_in__27abfa89: "Viser en knap til at starte læringsagenten i en separat fane."
   displays_a_survey_link_for_discussion_translate_an_87959f5c: "Viser et link til undersøgelsen for Diskussionsoversættelse og Diskussionsindsigter"
   displays_confetti_for_teachers_that_run_the_link_v_2d55dfc0: |-
       Viser konfetti for lærere, der bruger linkvalideratoren på
@@ -19138,7 +19137,6 @@ da-x-k12:
   learner_passport_prototype_1c3446b3: "Studenterpas prototype"
   learner_passport_prototype_r2_98517178: "Studenterpas prototype R2"
   learner_preview_562438f0: "Forhåndsvisning af studerende"
-  learning_agent_button_5b3f09c8: Læringsagent-knap
   learning_analytics_beta_view_46deb4c8: "Learning Analytics (Beta) - vis"
   learning_design_7a7cac04: Læringsdesign
   learning_design_7dd0a932: Læringsdesign

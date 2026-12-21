@@ -10486,7 +10486,6 @@ id:
   displayname_loading_in_progress_2be325fd: "%{displayName} pemuatan sedang berlangsung"
   displayname_loading_pending_3aa2723e: "%{displayName} pemuatan menunggu"
   displayname_loading_success_8177d735: "%{displayName} pemuatan berhasil"
-  displays_a_button_to_launch_the_learning_agent_in__27abfa89: "Menampilkan tombol untuk meluncurkan Agen Pembelajaran di tab terpisah."
   displays_a_survey_link_for_discussion_translate_an_87959f5c: "Menampilkan tautan survei untuk Terjemahan Diskusi dan Discussion Insights"
   displays_confetti_for_teachers_that_run_the_link_v_2d55dfc0: |-
       Menampilkan konfeti untuk guru yang menjalankan validator tautan pada
@@ -15994,7 +15993,6 @@ id:
   learner_passport_prototype_1c3446b3: "Prototype Passport Siswa"
   learner_passport_prototype_r2_98517178: "Prototipe Learner Passport R2"
   learner_preview_562438f0: "Pratinjau Siswa"
-  learning_agent_button_5b3f09c8: "Tombol Agen Pembelajaran"
   learning_design_7a7cac04: "Desain Pembelajaran"
   learning_design_7dd0a932: "Desain pembelajaran"
   learning_mastery_5fc34276: "Penguasaan Pembelajaran"

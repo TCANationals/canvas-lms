@@ -11641,7 +11641,6 @@ sl:
   displayname_loading_in_progress_2be325fd: "%{displayName} nalaganje v teku"
   displayname_loading_pending_3aa2723e: "%{displayName} čaka na nalaganje"
   displayname_loading_success_8177d735: "%{displayName} nalaganje uspešno"
-  displays_a_button_to_launch_the_learning_agent_in__27abfa89: "Prikaže gumb za zagon Učnega agenta v ločenem zavihku."
   displays_a_survey_link_for_discussion_translate_an_87959f5c: "Prikaže povezavo do ankete za Prevajanje razprav in Vpoglede v razprave"
   displays_confetti_for_teachers_that_run_the_link_v_2d55dfc0: |-
       Prikaže konfete za izvajalce, ki poženejo funkcijo preverjanje povezav v
@@ -17838,7 +17837,6 @@ sl:
   learner_passport_prototype_1c3446b3: "Prototip Learner Passport"
   learner_passport_prototype_r2_98517178: "Prototip Learner Passport R2"
   learner_preview_562438f0: "Predogled udeleženca"
-  learning_agent_button_5b3f09c8: "Gumb Učnega agenta"
   learning_design_7a7cac04: "Učno oblikovanje"
   learning_design_7dd0a932: "Učno oblikovanje"
   learning_mastery_5fc34276: "Doseganje učnih ciljev"

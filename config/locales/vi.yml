@@ -10894,7 +10894,6 @@ vi:
   displayname_loading_in_progress_2be325fd: "Tải %{displayName} đang tiến hành"
   displayname_loading_pending_3aa2723e: "Tải %{displayName} đang chờ"
   displayname_loading_success_8177d735: "Tải %{displayName} thành công"
-  displays_a_button_to_launch_the_learning_agent_in__27abfa89: "Hiển thị nút để khởi chạy Trợ Lý Học Tập trong một tab riêng."
   displays_a_survey_link_for_discussion_translate_an_87959f5c: "Hiển thị liên kết khảo sát cho Dịch Thảo luận và Thông Tin Chi Tiết Thảo Luận"
   displays_confetti_for_teachers_that_run_the_link_v_2d55dfc0: |-
       Hiển thị pháo hoa giấy đối với giáo viên chạy trình xác thực liên kết trên
@@ -16713,7 +16712,6 @@ vi:
   learner_passport_prototype_1c3446b3: "Nguyên Mẫu Hộ Chiếu Người Học"
   learner_passport_prototype_r2_98517178: "Nguyên Mẫu Hộ Chiếu dành cho Người Học R2"
   learner_preview_562438f0: "Bản Xem Trước của Người Học"
-  learning_agent_button_5b3f09c8: "Nút Trợ Lý Học Tập"
   learning_design_7a7cac04: "Thiết Kế Học Tập"
   learning_design_7dd0a932: "Thiết kế học tập"
   learning_mastery_5fc34276: "Học Tập Thành Thạo"

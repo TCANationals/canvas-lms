@@ -10911,7 +10911,6 @@ th:
   displayname_loading_in_progress_2be325fd: "%{displayName} กำลังโหลด"
   displayname_loading_pending_3aa2723e: "%{displayName} รอการโหลด"
   displayname_loading_success_8177d735: "%{displayName} โหลดเสร็จสิ้น"
-  displays_a_button_to_launch_the_learning_agent_in__27abfa89: "แสดงปุ่มเพื่อเรียกใช้ ระบบตัวแทนการเรียนรู้ (Learning Agent) ในแท็บแยก"
   displays_a_survey_link_for_discussion_translate_an_87959f5c: "แสดงลิงค์แบบสอบถามสำหรับ แปลส่วนการพูดคุย (Discussion Translate) และ ข้อมูลที่น่าสนใจเกี่ยวกับการพูดคุย (Discussion Insights)"
   displays_confetti_for_teachers_that_run_the_link_v_2d55dfc0: |-
       แสดงความยินดีสำหรับผู้สอนที่เรียกใช้ระบบตรวจสอบลิงค์
@@ -16753,7 +16752,6 @@ th:
   learner_passport_prototype_1c3446b3: ต้นแบบพาสปอร์ตของผู้เรียน
   learner_passport_prototype_r2_98517178: "Learner Passport Prototype R2"
   learner_preview_562438f0: แสดงตัวอย่างผู้เรียน
-  learning_agent_button_5b3f09c8: ปุ่มระบบตัวแทนการเรียนรู้
   learning_design_7a7cac04: รูปแบบการเรียนรู้
   learning_design_7dd0a932: รูปแบบการเรียนรู้
   learning_mastery_5fc34276: ความเชี่ยวชาญด้านการเรียนรู้

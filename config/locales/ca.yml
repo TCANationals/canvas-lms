@@ -11525,7 +11525,6 @@ ca:
   displayname_loading_in_progress_2be325fd: "La càrrega de %{displayName} està en curs"
   displayname_loading_pending_3aa2723e: "La càrrega de %{displayName} està pendent"
   displayname_loading_success_8177d735: "S’ha carregat %{displayName} correctament"
-  displays_a_button_to_launch_the_learning_agent_in__27abfa89: "Mostra un botó per iniciar l’Agent d’aprenentatge en una pestanya a part."
   displays_a_survey_link_for_discussion_translate_an_87959f5c: "Mostra un enllaç a l’enquesta per a la traducció dels fòrums i per a la informació dels fòrums"
   displays_confetti_for_teachers_that_run_the_link_v_2d55dfc0: |-
       Mostra confeti per als professors que executen el validador d'enllaços en
@@ -17653,7 +17652,6 @@ ca:
   learner_passport_prototype_1c3446b3: "Prototip de Learner Passport"
   learner_passport_prototype_r2_98517178: "Prototip de Learner Passport R2"
   learner_preview_562438f0: "Visualització prèvia de l’alumne"
-  learning_agent_button_5b3f09c8: "Botó de l’Agent d’aprenentatge"
   learning_design_7a7cac04: "Disseny de l’aprenentatge"
   learning_design_7dd0a932: "Disseny de l’aprenentatge"
   learning_mastery_5fc34276: "Domini de l'aprenentatge"

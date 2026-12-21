@@ -12051,7 +12051,6 @@ fi:
   displayname_loading_in_progress_2be325fd: "%{displayName} lataus käynnissä"
   displayname_loading_pending_3aa2723e: "%{displayName} lataus odottaa"
   displayname_loading_success_8177d735: "%{displayName} lataus onnistui"
-  displays_a_button_to_launch_the_learning_agent_in__27abfa89: "Näyttää painikkeen oppimisagentin käynnistämiseksi erillisellä välilehdellä."
   displays_a_survey_link_for_discussion_translate_an_87959f5c: "Näyttää kyselylinkin keskustelun kääntämiseen ja keskustelun näkemyksiin"
   displays_confetti_for_teachers_that_run_the_link_v_2d55dfc0: |-
       Näyttää konfetin opettajille, jotka pyörittävät linkin vahvistajaa
@@ -18532,7 +18531,6 @@ fi:
   learner_passport_prototype_1c3446b3: "Oppijan passin prototyyppi"
   learner_passport_prototype_r2_98517178: "Oppijan passin R2-prototyyppi"
   learner_preview_562438f0: "Oppijan esikatselu"
-  learning_agent_button_5b3f09c8: "Oppimisagentin painike"
   learning_analytics_beta_view_46deb4c8: "Oppimisanalyysi (Beta) -näkymä"
   learning_design_7a7cac04: "Oppimisen suunnittelu"
   learning_design_7dd0a932: "Oppimisen suunnittelu"
