@@ -37,10 +37,8 @@ const baseCriteria = [
     description: 'Criterion 1',
     longDescription: 'Long desc 1',
     points: 10,
-    learningOutcomeId: undefined,
     criterionUseRange: false,
     ignoreForScoring: true,
-    masteryPoints: 0,
     ratings: [
       {id: 'r1', description: 'Full', longDescription: 'Full marks', points: 10},
       {id: 'r2', description: 'None', longDescription: 'No marks', points: 0},
@@ -51,10 +49,8 @@ const baseCriteria = [
     description: 'Criterion 2',
     longDescription: 'Long desc 2',
     points: 5,
-    learningOutcomeId: undefined,
     criterionUseRange: true,
     ignoreForScoring: false,
-    masteryPoints: 0,
     ratings: [{id: 'r3', description: 'Pass', longDescription: '', points: 5}],
   },
 ]
@@ -76,7 +72,7 @@ describe('duplicateRubric', () => {
   it('includes ignore_for_scoring for each criterion', async () => {
     await duplicateRubric({
       title: 'Test',
-      pointsPossible: 15,
+      pointsPossible: 5,
       accountId: '1',
       criteria: baseCriteria,
     })

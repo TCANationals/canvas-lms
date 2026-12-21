@@ -629,16 +629,10 @@ export function setup(): void {
           $('.save_rubric_button').remove()
         }
 
-        /* the 500 timeout is due to the fadeOut in the closeRubric function, which defaults to 400.
-          We need to ensure any warning messages are read out after the fadeOut manages the page focus
-          so that any messages are not interrupted in voiceover utilities */
-        setTimeout(() => {
-          rubricAssessment.populateRubric($rubric, assessment, submitted_data)
-          const submission = assessment.artifact
-          if (submission) {
-            showGrade(submission)
-          }
-        }, 500)
+        rubricAssessment.populateRubric($rubric, assessment)
+        if (assessment.artifact) {
+          showGrade(assessment.artifact)
+        }
         closeRubric()
       })
     })

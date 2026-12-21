@@ -69,7 +69,6 @@ export const Component = () => {
           canManageRubrics={ENV.PERMISSIONS?.manage_rubrics}
           // @ts-expect-error
           criterionUseRangeEnabled={ENV.FEATURES.rubric_criterion_range}
-          rootOutcomeGroup={ENV.ROOT_OUTCOME_GROUP}
           // @ts-expect-error
           showAdditionalOptions={ENV.enhanced_rubric_assignments_enabled}
           onLoadRubric={title => setRubricTitle(title)}

@@ -33,6 +33,10 @@
           <textarea class="long_description" rows="4" name="long_description"></textarea>
         </label>
       </div>
+      <label class="checkbox">
+        <input type="checkbox" name="ignore_for_scoring" value="1" />
+        <%= t "Reference only" %>
+      </label>
       <div class="button-container">
         <button type="button" class="btn btn button-secondary cancel_button"><%= t "Cancel" %></button>
         <button type="button" class="btn save_button btn-primary"><%= t "Update Criterion" %></button>

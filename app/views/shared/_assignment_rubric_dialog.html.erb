@@ -34,7 +34,6 @@
     <%= render :partial => "shared/rubric_dialog", :locals => {:assignment => @assignment, :rubric => @assignment.active_rubric_association? ? @assignment.rubric_association.rubric : nil} %>
   <% end %>
   <%= render :partial => "shared/rubric_criterion_dialog" %>
-  <%= render :partial => "shared/find_outcome" %>
   <%= render :partial => "shared/rubric", :object => nil, :locals => {:association => @assignment, :editable => can_do(@assignment, @current_user, :update), :has_assessments => false, :edit_view => true} %>
   <% if can_do(@assignment, @current_user, :update) %>
     <div style="text-align: center; font-size: 1.2em; margin-top: 10px; display: none;">
@@ -49,8 +48,6 @@
 </div>
 
 <script>
-  window.ENV = window.ENV || {};
-  window.ENV.ROOT_OUTCOME_GROUP = <%= raw @root_outcome_group %>;
   var event = document.createEvent('Event');
   event.initEvent('rubricEditDataReady', true, true);
   document.dispatchEvent(event)

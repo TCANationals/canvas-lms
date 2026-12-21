@@ -77,7 +77,6 @@ describe('RubricForm Tests', () => {
                 description: 'Criterion 1',
                 longDescription: 'Long description for criterion 1',
                 ignoreForScoring: false,
-                masteryPoints: 3,
                 criterionUseRange: false,
                 ratings: [
                   {
@@ -100,7 +99,6 @@ describe('RubricForm Tests', () => {
                 description: 'Criterion 2',
                 longDescription: 'Long description for criterion 2',
                 ignoreForScoring: false,
-                masteryPoints: 3,
                 criterionUseRange: false,
                 ratings: [
                   {

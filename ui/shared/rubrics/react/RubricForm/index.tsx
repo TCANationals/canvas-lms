@@ -16,7 +16,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {useCallback, useEffect, useRef, useState} from 'react'
+import {useCallback, useEffect, useState} from 'react'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {NotFoundPage} from '@instructure/platform-generic-error-page'
 import {canvasNotFoundTranslations} from '@canvas/error-page-utils'
@@ -32,10 +32,7 @@ import type {RubricFormProps} from './types/RubricForm'
 import {CriterionModal} from './components/CriterionModal/CriterionModal'
 import {WarningModal} from './components/WarningModal'
 import type {DropResult} from 'react-beautiful-dnd'
-import {OutcomeCriterionModal} from './components/OutcomeCriterionModal'
 import {RubricAssessmentTray} from '@canvas/rubrics/react/RubricAssessment'
-import type {GroupOutcome} from '@canvas/global/env/EnvCommon'
-import {stripHtmlTags} from '@canvas/outcomes/stripHtmlTags'
 import {
   calcPointsPossible,
   hasRubricChanged,
@@ -45,7 +42,6 @@ import {
   translateRubricQueryResponse,
 } from './utils'
 import {useQuery} from '@tanstack/react-query'
-import useOutcomeDialog from './hooks/useOutcomeDialog'
 import {RubricFormFooter} from './components/RubricFormFooter'
 import {useSaveRubricForm} from './hooks/useSaveRubricForm'
 import {RubricCriteriaContainer} from './components/RubricCriteriaContainer'
@@ -73,7 +69,6 @@ export type RubricFormComponentProp = {
   assignmentPointsPossible?: number
   courseId?: string
   canManageRubrics: boolean
-  rootOutcomeGroup: GroupOutcome
   criterionUseRangeEnabled: boolean
   hideHeader?: boolean
   rubric?: Rubric
@@ -93,7 +88,6 @@ export const RubricForm = ({
   courseId,
   canManageRubrics,
   criterionUseRangeEnabled,
-  rootOutcomeGroup,
   hideHeader = false,
   rubric,
   rubricAssociation,
@@ -114,7 +108,6 @@ export const RubricForm = ({
   const [selectedCriterion, setSelectedCriterion] = useState<RubricCriterion>()
   const [isCriterionModalOpen, setIsCriterionModalOpen] = useState(false)
   const [isEditConfirmModalOpen, setIsEditConfirmModalOpen] = useState(false)
-  const [isOutcomeCriterionModalOpen, setIsOutcomeCriterionModalOpen] = useState(false)
   const [isPreviewTrayOpen, setIsPreviewTrayOpen] = useState(false)
   const [savedRubricResponse, setSavedRubricResponse] = useState<SaveRubricResponse>()
   const [showWarningModal, setShowWarningModal] = useState(false)
@@ -123,8 +116,6 @@ export const RubricForm = ({
     useState(false)
   const hasAssignment = !!assignmentId && assignmentId !== ''
   const isNewRubric = !rubricId && !rubric?.id
-
-  const criteriaRef = useRef(rubricForm.criteria)
 
   const validateField = useCallback(
     <K extends keyof RubricFormProps>(key: K, value: RubricFormProps[K]): boolean => {
@@ -184,36 +175,13 @@ export const RubricForm = ({
     handleSaveSuccess: setSavedRubricResponse,
   })
 
-  const {openOutcomeDialog} = useOutcomeDialog({
-    criteriaRef,
-    rootOutcomeGroup,
-    setRubricFormField,
-  })
-
   const openCriterionModal = (criterion?: RubricCriterion) => {
     setSelectedCriterion(criterion)
-    if (criterion?.learningOutcomeId) {
-      setIsOutcomeCriterionModalOpen(true)
-    } else {
-      setIsCriterionModalOpen(true)
-    }
+    setIsCriterionModalOpen(true)
   }
 
   const duplicateCriterion = (criterion: RubricCriterion) => {
-    const clonedCriterion = structuredClone(criterion)
-
-    const newCriterion: RubricCriterion = {
-      ...clonedCriterion,
-      id: Date.now().toString(),
-      outcome: undefined,
-      learningOutcomeId: undefined,
-      description: stripHtmlTags(clonedCriterion.description) ?? '',
-      longDescription: stripHtmlTags(clonedCriterion.longDescription) ?? '',
-      points: Math.max(...clonedCriterion.ratings.map(r => r.points), 0),
-    }
-
-    setSelectedCriterion(newCriterion)
-    setIsCriterionModalOpen(true)
+    openCriterionModal({...structuredClone(criterion), id: Date.now().toString()})
   }
 
   const deleteCriterion = (criterion: RubricCriterion) => {
@@ -223,7 +191,7 @@ export const RubricForm = ({
   }
 
   const handleSaveCriterion = (updatedCriteria: RubricCriterion) => {
-    const criteria = [...criteriaRef.current]
+    const criteria = [...rubricForm.criteria]
 
     const criterionIndexToUpdate = criteria.findIndex(c => c.id === updatedCriteria.id)
 
@@ -236,7 +204,6 @@ export const RubricForm = ({
     setRubricFormField('pointsPossible', calcPointsPossible(criteria))
     setRubricFormField('criteria', criteria)
     setIsCriterionModalOpen(false)
-    setIsOutcomeCriterionModalOpen(false)
   }
 
   const handleSaveAsDraft = () => {
@@ -266,7 +233,8 @@ export const RubricForm = ({
     rubricForm.pointsPossible != null &&
     !rubricForm.hidePoints &&
     rubricForm.useForGrading &&
-    rubricForm.pointsPossible !== assignmentPointsPossible
+    rubricForm.pointsPossible !== assignmentPointsPossible &&
+    rubricForm.criteria.some(criterion => !criterion.ignoreForScoring)
 
   const handleDragEnd = (result: DropResult) => {
     const {source, destination} = result
@@ -298,10 +266,6 @@ export const RubricForm = ({
       setShowWarningModal(true)
     }
   }
-
-  useEffect(() => {
-    criteriaRef.current = rubricForm.criteria
-  }, [rubricForm.criteria])
 
   useEffect(() => {
     if (!rubricId) {
@@ -355,7 +319,6 @@ export const RubricForm = ({
         compact: {maxWidth: '53.125rem'},
         compactTitle: {maxWidth: '37.5rem'},
         compactRatings: {maxWidth: '34.375rem'},
-        compactOutcome: {maxWidth: '28.125rem'},
         compactFooter: {maxWidth: '40rem'},
         fullWidthModal: {minWidth: '50rem'},
       }}
@@ -366,7 +329,6 @@ export const RubricForm = ({
         const isCompact = matches?.includes('compact') ?? false
         const isCompactFooter = matches?.includes('compactFooter') ?? false
         const isCompactRatings = matches?.includes('compactRatings') ?? false
-        const isCompactOutcome = matches?.includes('compactOutcome') ?? false
 
         return (
           <View
@@ -410,7 +372,6 @@ export const RubricForm = ({
 
                 {showAdditionalOptions && hasAssignment && (
                   <RubricAssignmentSettings
-                    hideOutcomeResults={rubricForm.hideOutcomeResults}
                     hidePoints={rubricForm.hidePoints}
                     useForGrading={rubricForm.useForGrading}
                     hideScoreTotal={rubricForm.hideScoreTotal}
@@ -433,10 +394,8 @@ export const RubricForm = ({
                 deleteCriterion={deleteCriterion}
                 duplicateCriterion={duplicateCriterion}
                 openCriterionModal={openCriterionModal}
-                openOutcomeDialog={openOutcomeDialog}
                 isCompact={isCompact}
                 isCompactRatings={isCompactRatings}
-                isCompactOutcome={isCompactOutcome}
               />
             </Flex>
 
@@ -482,11 +441,6 @@ export const RubricForm = ({
               isOpen={isCriterionModalOpen}
               onDismiss={() => setIsCriterionModalOpen(false)}
               onSave={(updatedCriteria: RubricCriterion) => handleSaveCriterion(updatedCriteria)}
-            />
-            <OutcomeCriterionModal
-              criterion={selectedCriterion}
-              isOpen={isOutcomeCriterionModalOpen}
-              onDismiss={() => setIsOutcomeCriterionModalOpen(false)}
             />
             <RubricAssessmentTray
               currentUserId={ENV.current_user_id ?? ''}

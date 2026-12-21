@@ -46,8 +46,6 @@ describe('CriterionModal Ratings', () => {
     criterionUseRange: false,
     ignoreForScoring: false,
     longDescription: '',
-    masteryPoints: 0,
-    learningOutcomeId: '',
     ratings: [{id: '1', description: 'Test Rating', points: 0, longDescription: ''}],
   }
 

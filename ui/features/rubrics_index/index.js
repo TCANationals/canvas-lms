@@ -18,7 +18,6 @@
 import $ from 'jquery'
 
 import confirmationMessage from '@canvas/rubrics/jquery/rubric_delete_confirmation'
-import '@canvas/outcomes/find_outcome'
 import '@canvas/jquery/jquery.instructure_misc_plugins'
 
 $(document).ready(() =>

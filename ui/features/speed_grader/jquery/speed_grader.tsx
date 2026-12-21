@@ -1329,23 +1329,12 @@ function assessmentBelongsToCurrentUser(assessment: RubricAssessment) {
   }
 }
 
-function handleSelectedRubricAssessmentChanged({validateEnteredData = true} = {}) {
-  // This function is triggered both when we assess a student and when we switch
-  // students. In the former case, we want populateNewRubricSummary to check the
-  // data we entered and show an alert if the grader tried to assign more points
-  // to an outcome than it allows (and the course does not allow extra credit).
-  // In the latter case, because this function is called *before* the editing
-  // data is switched over to the new student, we don't want to perform the
-  // comparison since it could result in specious alerts being shown.
-  const editingData = validateEnteredData
-    ? rubricAssessment.assessmentData($('#rubric_full'))
-    : null
+function handleSelectedRubricAssessmentChanged() {
   const selectedAssessment = getSelectedAssessment(EG)
   rubricAssessment.populateNewRubricSummary(
     $('#rubric_summary_holder .rubric_summary'),
     selectedAssessment,
     window.jsonData.rubric_association,
-    editingData,
   )
 
   let showEditButton = true
@@ -2311,7 +2300,7 @@ EG = {
   showSubmission() {
     this.showGrade()
     this.showDiscussion()
-    this.showRubric({validateEnteredData: false})
+    this.showRubric()
     this.updateStatsInHeader()
     this.showSubmissionDetails()
     this.refreshFullRubric()
@@ -3555,7 +3544,7 @@ EG = {
     return contents
   },
 
-  showRubric({validateEnteredData = true} = {}) {
+  showRubric() {
     const selectMenu = selectors.get('#rubric_assessments_select')
     // if this has some rubric_assessments
     if (window.jsonData.rubric_association) {
@@ -3651,7 +3640,7 @@ EG = {
       useStore.setState({
         rubricHidePoints: hide_points,
       })
-      handleSelectedRubricAssessmentChanged({validateEnteredData})
+      handleSelectedRubricAssessmentChanged()
     }
   },
 

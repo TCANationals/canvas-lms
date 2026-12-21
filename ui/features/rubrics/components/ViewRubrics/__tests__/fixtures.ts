@@ -32,7 +32,6 @@ export const RUBRICS_DATA: Rubric[] = [
         description: 'Criterion 1',
         longDescription: 'Long description for criterion 1',
         ignoreForScoring: false,
-        masteryPoints: 3,
         criterionUseRange: false,
         ratings: [
           {
@@ -71,7 +70,6 @@ export const RUBRICS_DATA: Rubric[] = [
         description: 'Criterion 1',
         longDescription: 'Long description for criterion 1',
         ignoreForScoring: false,
-        masteryPoints: 3,
         criterionUseRange: false,
         ratings: [
           {
@@ -94,7 +92,6 @@ export const RUBRICS_DATA: Rubric[] = [
         description: 'Criterion 2',
         longDescription: 'Long description for criterion 2',
         ignoreForScoring: false,
-        masteryPoints: 3,
         criterionUseRange: false,
         ratings: [
           {
@@ -133,7 +130,6 @@ export const RUBRICS_DATA: Rubric[] = [
         description: 'Criterion 1',
         longDescription: 'Long description for criterion 1',
         ignoreForScoring: false,
-        masteryPoints: 3,
         criterionUseRange: false,
         ratings: [
           {
@@ -156,7 +152,6 @@ export const RUBRICS_DATA: Rubric[] = [
         description: 'Criterion 2',
         longDescription: 'Long description for criterion 2',
         ignoreForScoring: false,
-        masteryPoints: 3,
         criterionUseRange: false,
         ratings: [
           {
@@ -179,7 +174,6 @@ export const RUBRICS_DATA: Rubric[] = [
         description: 'Criterion 3',
         longDescription: 'Long description for criterion 3',
         ignoreForScoring: false,
-        masteryPoints: 3,
         criterionUseRange: false,
         ratings: [
           {

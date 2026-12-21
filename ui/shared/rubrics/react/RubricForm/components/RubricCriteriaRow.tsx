@@ -21,20 +21,17 @@ import {useScope as createI18nScope} from '@canvas/i18n'
 import type {RubricCriterion} from '@canvas/rubrics/react/types/rubric'
 import {possibleString} from '@canvas/rubrics/react/Points'
 import {formatLongDescriptionHTML} from '@canvas/rubrics/react/utils'
-import {OutcomeTag} from '@canvas/rubrics/react/RubricAssessment'
 import classnames from 'classnames'
 import {Flex} from '@instructure/ui-flex'
 import {Text} from '@instructure/ui-text'
 import {View} from '@instructure/ui-view'
 import {Pill} from '@instructure/ui-pill'
-import {Tooltip} from '@instructure/ui-tooltip'
-import {IconDragHandleLine, IconLockLine} from '@instructure/ui-icons'
+import {IconDragHandleLine} from '@instructure/ui-icons'
 import {EditCriterionButton} from './EditCriterionButton'
 import {DeleteCriterionButton} from './DeleteCriterionButton'
 import {DuplicateCriterionButton} from './DuplicateCriterionButton'
 import {Draggable} from 'react-beautiful-dnd'
 import '../drag-and-drop/styles.css'
-import {useGetRubricOutcome} from '../../RubricAssessment/queries/useGetRubricOutcome'
 import {CriterionRowPopover} from './CriterionRowPopover'
 import {RatingScaleAccordion} from './RatingScaleAccordion'
 import {Heading} from '@instructure/ui-heading'
@@ -47,10 +44,7 @@ type RubricCriteriaRowProps = {
   hidePoints: boolean
   isCompact: boolean
   isCompactRatings: boolean
-  isCompactOutcome: boolean
   rowIndex: number
-  selectedLearningOutcomeId?: string
-  selectLearningOutcome: (id: string | undefined) => void
   onDeleteCriterion: () => void
   onDuplicateCriterion: () => void
   onEditCriterion: () => void
@@ -68,10 +62,7 @@ export const RubricCriteriaRow = ({
   hidePoints,
   isCompact,
   isCompactRatings,
-  isCompactOutcome,
   rowIndex,
-  selectedLearningOutcomeId,
-  selectLearningOutcome,
   onDeleteCriterion,
   onDuplicateCriterion,
   onEditCriterion,
@@ -82,18 +73,9 @@ export const RubricCriteriaRow = ({
   shouldFocus = false,
   onFocused,
 }: RubricCriteriaRowProps) => {
-  const {data: outcomeTagData} = useGetRubricOutcome(selectedLearningOutcomeId)
   const popoverRef = useRef<HTMLSpanElement>(null)
 
-  const {
-    description,
-    longDescription,
-    outcome,
-    learningOutcomeId,
-    points,
-    masteryPoints,
-    ignoreForScoring,
-  } = criterion
+  const {description, longDescription, points, ignoreForScoring} = criterion
 
   const handleMoveUp = useCallback(() => {
     handleMoveCriterion(criterionIndex, -1)
@@ -160,81 +142,23 @@ export const RubricCriteriaRow = ({
               {/* Criterion description */}
               <Flex.Item shouldGrow shouldShrink>
                 <View as="div" className="criterion-cell criterion-cell--description">
-                  {learningOutcomeId ? (
-                    <>
-                      <View as="div">
-                        <OutcomeTag
-                          displayName={criterion.description}
-                          outcome={outcomeTagData}
-                          maxWidth={isCompactOutcome ? '8rem' : undefined}
-                          onClick={() => selectLearningOutcome(criterion.learningOutcomeId)}
-                        />
-                        <Tooltip
-                          renderTip={I18n.t("An outcome can't be edited")}
-                          data-testid={`outcome-tooltip-${criterion.id}`}
-                        >
-                          <IconLockLine
-                            style={{marginLeft: 12}}
-                            data-testid={`outcome-lock-icon-${criterion.id}`}
-                          />
-                        </Tooltip>
-                      </View>
-                      {outcome?.displayName && (
-                        <View
-                          as="div"
-                          margin="small 0 0 0"
-                          data-testid="rubric-criteria-outcome-subtitle"
-                        >
-                          <Heading level="h4">{outcome?.displayName}</Heading>
-                        </View>
-                      )}
-                      <View as="div" data-testid="rubric-criteria-row-description">
-                        {/* html sanitized by server */}
-                        <Text dangerouslySetInnerHTML={{__html: longDescription ?? ''}} />
-                      </View>
-                      {!hidePoints && (
-                        <View
-                          as="div"
-                          margin="small 0 0 0"
-                          data-testid="rubric-criteria-row-threshold"
-                        >
-                          <Text>
-                            {I18n.t('Threshold: %{threshold}', {
-                              threshold: possibleString(masteryPoints),
-                            })}
-                          </Text>
-                        </View>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      <View as="div" data-testid="rubric-criteria-row-description">
-                        <Heading
-                          margin="xxx-small 0 0 0"
-                          level="h4"
-                          data-testid="rubric-criteria-row-description-heading"
-                        >
-                          {description}
-                        </Heading>
-                      </View>
-                      <View as="div" data-testid="rubric-criteria-row-long-description">
-                        <Text
-                          /**
-                           * because the backend html sanitization adds <br/> whenever there is a newline,
-                           * but the inst-ui textarea only uses newlines (\n),
-                           * we get in this weird state where we can have both <br/> if you
-                           * load a rubric but only \n if you are creating a rubric and have not saved.
-                           * in order to cleanly solve this, we should remove all <br/>, then removing all \n
-                           * and replacing with <br />. this will make sure that we always display the proper
-                           * line breaks regardless of the longDescription having <br/> or \n
-                           */
-                          dangerouslySetInnerHTML={{
-                            __html: formatLongDescriptionHTML(longDescription ?? ''),
-                          }}
-                        />
-                      </View>
-                    </>
-                  )}
+                  <View as="div" data-testid="rubric-criteria-row-description">
+                    <Heading
+                      margin="xxx-small 0 0 0"
+                      level="h4"
+                      data-testid="rubric-criteria-row-description-heading"
+                    >
+                      {description}
+                    </Heading>
+                  </View>
+                  {ignoreForScoring && <Pill>{I18n.t('Reference only')}</Pill>}
+                  <View as="div" data-testid="rubric-criteria-row-long-description">
+                    <Text
+                      dangerouslySetInnerHTML={{
+                        __html: formatLongDescriptionHTML(longDescription ?? ''),
+                      }}
+                    />
+                  </View>
                   {freeFormCriterionComments && (
                     <View
                       as="div"
@@ -276,7 +200,6 @@ export const RubricCriteriaRow = ({
                       onMoveUp={handleMoveUp}
                       onMoveDown={handleMoveDown}
                       {...(isCompact && {
-                        isLearningOutcome: !!learningOutcomeId,
                         onEditCriterion,
                         onDeleteCriterion,
                         onDuplicateCriterion,
@@ -286,10 +209,7 @@ export const RubricCriteriaRow = ({
                   {!isCompact && (
                     <>
                       <View as="span" margin="0 0 0 medium">
-                        <EditCriterionButton
-                          isLearningOutcome={!!learningOutcomeId}
-                          onClick={onEditCriterion}
-                        />
+                        <EditCriterionButton onClick={onEditCriterion} />
                       </View>
                       <View as="span" margin="0 0 0 medium">
                         <DeleteCriterionButton onClick={onDeleteCriterion} />

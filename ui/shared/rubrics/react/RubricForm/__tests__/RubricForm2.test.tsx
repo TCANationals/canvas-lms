@@ -32,20 +32,6 @@ vi.mock('../queries/RubricFormQueries', async () => ({
   saveRubric: vi.fn(),
 }))
 
-const ROOT_OUTCOME_GROUP = {
-  id: '1',
-  title: 'Root Outcome Group',
-  vendor_guid: '12345',
-  subgroups_url: 'https://example.com/subgroups',
-  outcomes_url: 'https://example.com/outcomes',
-  can_edit: true,
-  import_url: 'https://example.com/import',
-  context_id: '1',
-  context_type: 'Account',
-  description: 'Root Outcome Group Description',
-  url: 'https://example.com/root',
-}
-
 describe('RubricForm Tests', () => {
   beforeEach(() => {
     queryClient.clear()
@@ -65,7 +51,6 @@ describe('RubricForm Tests', () => {
     return render(
       <MockedQueryProvider>
         <RubricForm
-          rootOutcomeGroup={ROOT_OUTCOME_GROUP}
           criterionUseRangeEnabled={false}
           canManageRubrics={true}
           onCancel={() => {}}
@@ -152,82 +137,29 @@ describe('RubricForm Tests', () => {
       expect(getByTestId('save-rubric-button')).toBeDisabled()
     })
 
-    it('preserves masteryPoints when saving a rubric with outcome criteria', async () => {
-      const saveRubricSpy = vi.spyOn(RubricFormQueries, 'saveRubric').mockImplementation(() =>
-        Promise.resolve({
-          rubric: {
-            id: '1',
-            criteriaCount: 1,
-            pointsPossible: 10,
-            title: 'Rubric with Outcome',
-            public: false,
-            criteria: [
-              {
-                id: '2',
-                description: 'Outcome Criterion',
-                points: 5,
-                criterionUseRange: false,
-                masteryPoints: 3.5,
-                learningOutcomeId: 'outcome_123',
-                ratings: [],
-              },
-            ],
-          },
-          rubricAssociation: {
-            hidePoints: false,
-            hideScoreTotal: false,
-            hideOutcomeResults: false,
-            id: '1',
-            useForGrading: true,
-            associationType: 'Assignment',
-            associationId: '1',
-          },
-        }),
-      )
-
-      // Load a rubric with an outcome criterion that has masteryPoints
-      queryClient.setQueryData(['fetch-rubric', '1', '1', ''], {
-        ...RUBRICS_QUERY_RESPONSE,
-        criteria: [
-          {
-            id: '2',
-            points: 5,
-            description: 'Outcome Criterion',
-            longDescription: '',
-            ignoreForScoring: false,
-            masteryPoints: 3.5,
-            criterionUseRange: false,
-            outcome: {
-              displayName: 'Test Outcome',
-              title: 'Test Outcome Title',
-            },
-            learningOutcomeId: 'outcome_123',
-            ratings: [
-              {
-                id: '1',
-                description: 'Excellent',
-                longDescription: '',
-                points: 5,
-              },
-            ],
-          },
-        ],
+    it('saves all-reference criteria without prompting to change assignment points to zero', async () => {
+      const rubric = {
+        ...RUBRIC,
+        pointsPossible: 0,
+        criteria: RUBRIC.criteria?.map(criterion => ({...criterion, ignoreForScoring: true})),
+      }
+      vi.mocked(RubricFormQueries.saveRubric).mockResolvedValue({rubric})
+      const {getByTestId} = renderComponent({
+        rubricId: '1',
+        assignmentId: '1',
+        assignmentPointsPossible: 10,
+        rubric,
+        rubricAssociation: RUBRIC_ASSOCIATION,
       })
 
-      const {getByTestId} = renderComponent({rubricId: '1'})
-      const titleInput = getByTestId('rubric-form-title')
-      fireEvent.change(titleInput, {target: {value: 'Rubric with Outcome'}})
       fireEvent.click(getByTestId('save-rubric-button'))
 
       await waitFor(() => {
-        expect(getSRAlert()).toContain('Rubric saved successfully')
+        expect(RubricFormQueries.saveRubric).toHaveBeenCalledWith(
+          expect.objectContaining({criteria: rubric.criteria, pointsPossible: 0}),
+          '1',
+        )
       })
-
-      // Verify saveRubric was called with masteryPoints preserved
-      expect(saveRubricSpy).toHaveBeenCalledTimes(1)
-      const rubricArg = saveRubricSpy.mock.calls[0][0]
-      expect(rubricArg.criteria[0].masteryPoints).toBe(3.5)
-      expect(rubricArg.criteria[0].learningOutcomeId).toBe('outcome_123')
     })
 
     it('does not display save as draft button if rubric has associations', () => {
@@ -286,7 +218,6 @@ describe('RubricForm Tests', () => {
           rubricAssociation: RUBRIC_ASSOCIATION,
         })
 
-        fireEvent.click(getByTestId('hide-outcome-results-checkbox'))
         fireEvent.click(getByTestId('use-for-grading-checkbox'))
         fireEvent.click(getByTestId('hide-score-total-checkbox'))
 

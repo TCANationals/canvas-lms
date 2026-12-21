@@ -180,78 +180,6 @@ describe "assignment rubrics" do
       expect(f("#rubrics span .rubric_total").text).to eq "8"
     end
 
-    context "with the account_level_mastery_scales FF enabled" do
-      before do
-        create_assignment_with_points(2)
-        outcome_with_rubric(context: @course.account)
-        @course.account.enable_feature!(:account_level_mastery_scales)
-        @association = @rubric.associate_with(@assignment, @course, purpose: "grading", use_for_grading: true)
-      end
-
-      context "enabled" do
-        before do
-          @course.account.enable_feature!(:account_level_mastery_scales)
-          proficiency = outcome_proficiency_model(@course)
-          @proficiency_rating_points = proficiency.outcome_proficiency_ratings.map { |rating| round_if_whole(rating.points).to_s }
-        end
-
-        it "uses the course mastery scale for outcome criterion when editing account rubrics within an assignment" do
-          get "/courses/#{@course.id}/assignments/#{@assignment.id}"
-          points_before_edit = ff("tr.learning_outcome_criterion div.rating .points").map(&:text)
-          f("#rubric_#{@rubric.id} .edit_rubric_link").click
-          driver.switch_to.alert.accept
-          wait_for_ajax_requests
-          expect(ff("tr.learning_outcome_criterion div.rating .points").map(&:text).reject!(&:empty?)).to eq @proficiency_rating_points
-          f(".cancel_button").click
-          wait_for_ajaximations
-          expect(ff("tr.learning_outcome_criterion div.rating .points").map(&:text)).to eq points_before_edit
-        end
-      end
-
-      context "disabled" do
-        before do
-          @course.account.disable_feature!(:account_level_mastery_scales)
-        end
-
-        it "does not change existing outcome criterion when editing account rubrics within an assignment" do
-          get "/courses/#{@course.id}/assignments/#{@assignment.id}"
-          points_before_edit = ff("tr.learning_outcome_criterion div.rating .points").map(&:text)
-          f("#rubric_#{@rubric.id} .edit_rubric_link").click
-          driver.switch_to.alert.accept
-          wait_for_ajax_requests
-          expect(ff("tr.learning_outcome_criterion div.rating .points").map(&:text).reject!(&:empty?)).to eq points_before_edit
-        end
-      end
-    end
-
-    it "does not adjust points when importing an outcome to an assignment", priority: "1" do
-      skip_if_safari(:alert)
-      create_assignment_with_points(2)
-
-      outcome_with_rubric
-      @rubric.associate_with(@course, @course, purpose: "grading")
-
-      get "/courses/#{@course.id}/assignments/#{@assignment.id}"
-
-      # click on the + Rubric button
-      f(".add_rubric_link").click
-      wait_for_ajaximations
-      # click on the Find Outcome link, which brings up a dialog
-      f("#rubric_new .editing .find_outcome_link").click
-      wait_for_ajax_requests
-      # confirm the expected outcome is listed in the dialog
-      expect(f("#import_dialog .ellipsis span")).to include_text(@outcome.title)
-      # select the first outcome
-      f(".outcome-link").click
-      wait_for_ajaximations
-      # click on the Import button
-      f(".ui-dialog .btn-primary").click
-      wait_for_ajaximations
-      # pts should not be editable
-      expect(f("#rubric_new .learning_outcome_criterion .points_form .editing").displayed?).to be_falsey
-      expect(f("#rubric_new .learning_outcome_criterion .points_form .displaying").displayed?).to be_truthy
-    end
-
     it "does not adjust assignment points possible for grading rubric", priority: "1" do
       create_assignment_with_points(2)
 
@@ -283,21 +211,22 @@ describe "assignment rubrics" do
       expect(f("#assignment_show .points_possible").text).to eq "5"
     end
 
-    it "follows learning outcome ignore_for_scoring", priority: "2" do
+    it "excludes standalone reference ratings from the submission score", priority: "2" do
       student_in_course(active_all: true)
-      outcome_with_rubric
+      rubric_model(context: @course, data: [
+                     { id: "ref", description: "Reference", points: 10, ignore_for_scoring: true,
+                       ratings: [{ id: "checked", description: "Checked", points: 10, criterion_id: "ref" }] },
+                     { id: "work", description: "Work", points: 5,
+                       ratings: [{ id: "amazing", description: "Amazing", points: 5, criterion_id: "work" }] }
+                   ], points_possible: 5)
       @assignment = @course.assignments.create(name: "assignment with rubric")
       @association = @rubric.associate_with(@assignment, @course, purpose: "grading", use_for_grading: true)
       @submission = @assignment.submit_homework(@student, { url: "http://www.instructure.com/" })
-      @rubric.data[0][:ignore_for_scoring] = "1"
-      @rubric.points_possible = 5
-      @rubric.save!
-      @assignment.points_possible = 5
-      @assignment.save!
 
       get "/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student.id}"
       f(".assess_submission_link").click
       wait_for_animations
+      ff(".rating-description").find { |elt| elt.displayed? && elt.text == "Checked" }.click
       expect(f("span[data-selenium='rubric_total']")).to include_text "0 out of 5"
       ff(".rating-description").find { |elt| elt.displayed? && elt.text == "Amazing" }.click
       expect(f("span[data-selenium='rubric_total']")).to include_text "5 out of 5"
@@ -430,20 +359,11 @@ describe "assignment rubrics" do
         f(".rubric_title .icon-edit").click
         wait_for_ajaximations
 
-        expect(ffj(".criterion_use_range:visible").count).to eq 1
+        expect(ffj(".criterion_use_range:visible").count).to eq 2
         f(".rubric_custom_rating").click
         wait_for_ajaximations
 
         expect(f(".rubric_container")).not_to contain_jqcss(".criterion_use_range:visible")
-      end
-
-      it "hides range option when using learning outcomes", priority: "1" do
-        get "/courses/#{@course.id}/assignments/#{@assignment.id}"
-
-        f(".rubric_title .icon-edit").click
-        wait_for_ajaximations
-
-        expect(f(".criterion:nth-of-type(1) .criterion_use_range_div").css_value("display")).to eq "none"
       end
 
       it "shows min points when range is selected", priority: "1" do
@@ -452,7 +372,7 @@ describe "assignment rubrics" do
         f(" .rubric_title .icon-edit").click
         wait_for_ajaximations
 
-        fj(".criterion_use_range:visible").click
+        ffj(".criterion_use_range:visible")[1].click
         wait_for_ajaximations
 
         expect(ffj(".range_rating:visible").count).to eq 2
@@ -663,17 +583,22 @@ describe "assignment rubrics" do
         expect(ffj(".criterion:visible .description_title")[2]).to include_text "no outcome row"
       end
 
-      it "copies an existing learning outcome", priority: "1" do
+      it "copies a reference criterion without making it scored", priority: "1" do
+        @rubric.data[0].delete(:learning_outcome_id)
+        @rubric.data[0][:ignore_for_scoring] = true
+        @rubric.save!
         get "/courses/#{@course.id}/assignments/#{@assignment.id}"
 
-        f(" .rubric_title .icon-edit").click
+        f(".rubric_title .icon-edit").click
         wait_for_ajaximations
-
         f("#add_criterion_container a:nth-of-type(1)").click
         ff("#criterion_duplicate_menu [class*='menuItem__label']")[0].click
         wait_for_ajaximations
+        f(".ui-dialog-buttonset .save_button").click
+        wait_for_ajaximations
 
         expect(ffj(".criterion:visible .description_title")[2]).to include_text "Outcome row"
+        expect(ffj(".criterion.ignore_criterion_for_scoring:visible").count).to eq 2
       end
     end
   end

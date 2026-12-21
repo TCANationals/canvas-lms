@@ -16,15 +16,12 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-@mixin mode-visibility($edit, $disp, $igno) {
+@mixin mode-visibility($edit, $disp) {
   .editing {
     display: $edit;
   }
   .displaying {
     display: $disp;
-  }
-  .ignoring {
-    display: $igno;
   }
 }
 
@@ -56,10 +53,6 @@
     width: 100%;
     height: 100%;
     page-break-inside: avoid;
-
-    .find_outcome_link {
-      margin-#{direction(left)}: 10px;
-    }
   }
 
   thead th {
@@ -121,10 +114,6 @@
       vertical-align: middle;
     }
 
-    .learning_outcome_flag, .threshold {
-      display: none;
-    }
-
     .long_description_holder {
       font-size: 0.8em;
       display: block;
@@ -143,28 +132,14 @@
     }
   }
 
-  tr.criterion.learning_outcome_criterion {
-    td.criterion_description {
-      .learning_outcome_flag {
-        display: inline;
-      }
-
-      .threshold {
-        font-size: 0.8em;
-        display: block;
-        white-space: nowrap;
-      }
-
-      &.points_form {
-        @include mode-visibility($edit: none, $disp: block, $igno: none);
-      }
-    }
+  .reference_only_label {
+    display: none;
   }
 
-  tr.criterion.learning_outcome_criterion.ignore_criterion_for_scoring {
-    .points_form {
-      @include mode-visibility($edit: none, $disp: none, $igno: block);
-    }
+  .ignore_criterion_for_scoring .reference_only_label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: normal;
   }
 
   div.ratings {
@@ -216,7 +191,7 @@
     }
   }
 
-  @include mode-visibility($edit: none, $disp: block, $igno: none);
+  @include mode-visibility($edit: none, $disp: block);
   .assessing {
     display: none;
   }
@@ -246,7 +221,7 @@
 *********************************/
   &.assessing {
     .points_form {
-      @include mode-visibility($edit: block, $disp: none, $igno: none);
+      @include mode-visibility($edit: block, $disp: none);
       .criterion_comments {
         display: inline;
 
@@ -275,18 +250,6 @@
     div.rating:hover {
       background-color: #ad9;
       cursor: pointer;
-    }
-
-    tr.criterion.learning_outcome_criterion {
-      td.points_form {
-        @include mode-visibility($edit: block, $disp: none, $igno: none);
-      }
-    }
-
-    tr.criterion.learning_outcome_criterion.ignore_criterion_for_scoring {
-      td.points_form {
-        @include mode-visibility($edit: none, $disp: none, $igno: block);
-      }
     }
   }
 
@@ -353,7 +316,7 @@
       clear: both;
     }
 
-    @include mode-visibility($edit: block, $disp: none, $igno: none);
+    @include mode-visibility($edit: block, $disp: none);
     td.editing, th.editing {
       display: table-cell;
     }
@@ -392,12 +355,6 @@
           font-weight: normal;
           display: block;
         }
-      }
-    }
-
-    tr.criterion.learning_outcome_criterion {
-      td.points_form {
-        @include mode-visibility($edit: none, $disp: block, $igno: none);
       }
     }
   }

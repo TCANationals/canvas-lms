@@ -44,8 +44,6 @@ describe('CriterionModal Save and Cancel Tests', () => {
     criterionUseRange: false,
     ignoreForScoring: false,
     longDescription: '',
-    masteryPoints: 0,
-    learningOutcomeId: '',
     ratings: [{id: '1', description: 'Test Rating', points: 0, longDescription: ''}],
   }
 
@@ -105,6 +103,32 @@ describe('CriterionModal Save and Cancel Tests', () => {
 
     expect(onSave).not.toHaveBeenCalled()
     expect(queryByText('Rating Name Required')).not.toBeNull()
+  })
+
+  it('defaults to scored and preserves ratings when marking a new criterion reference only', () => {
+    const onSave = vi.fn()
+    const {getByRole, getByTestId} = renderComponent({onSave})
+    const referenceOnly = getByRole('checkbox', {name: 'Reference only'})
+    expect(referenceOnly).not.toBeChecked()
+
+    fireEvent.change(getByTestId('rubric-criterion-name-input'), {target: {value: 'Style'}})
+    fireEvent.click(referenceOnly)
+    fireEvent.click(getByTestId('rubric-criterion-save'))
+
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        description: 'Style',
+        ignoreForScoring: true,
+        ratings: expect.arrayContaining([expect.objectContaining({points: expect.any(Number)})]),
+      }),
+    )
+  })
+
+  it('warns before discarding a change to reference only', () => {
+    const {getByRole, getByTestId} = renderComponent({criterion: getCriterion()})
+    fireEvent.click(getByRole('checkbox', {name: 'Reference only'}))
+    fireEvent.click(getByTestId('rubric-criterion-cancel'))
+    expect(getByTestId('rubric-assignment-exit-warning-modal')).toBeInTheDocument()
   })
 
   it('should call onSave when save button is clicked', () => {

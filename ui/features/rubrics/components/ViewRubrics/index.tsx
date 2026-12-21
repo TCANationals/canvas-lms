@@ -62,14 +62,13 @@ export const TABS = {
 
 export type ViewRubricsProps = {
   canManageRubrics?: boolean
-  showHeader?: boolean
 }
 
 const rubricsFromPage = (page: RubricQueryResponse) => (page ? page.rubricsConnection.nodes : [])
 const rubricsFromPages = (resp: InfiniteData<RubricQueryResponse>) =>
   resp?.pages.flatMap(rubricsFromPage)
 
-export const ViewRubrics = ({canManageRubrics = false, showHeader = true}: ViewRubricsProps) => {
+export const ViewRubrics = ({canManageRubrics = false}: ViewRubricsProps) => {
   const navigate = useNavigate()
   const {accountId, courseId} = useParams()
   const isAccount = !!accountId
@@ -304,13 +303,11 @@ export const ViewRubrics = ({canManageRubrics = false, showHeader = true}: ViewR
               wrap="wrap"
               direction={expanded ? 'row' : 'column'}
             >
-              {showHeader && (
-                <FlexItem shouldGrow={true}>
-                  <Heading level="h1" themeOverride={{h1FontWeight: 700}} margin="medium 0 0 0">
-                    {I18n.t('Rubrics')}
-                  </Heading>
-                </FlexItem>
-              )}
+              <FlexItem shouldGrow={true}>
+                <Heading level="h1" themeOverride={{h1FontWeight: 700}} margin="medium 0 0 0">
+                  {I18n.t('Rubrics')}
+                </Heading>
+              </FlexItem>
               <FlexItem>
                 <TextInput
                   renderLabel={

@@ -34,25 +34,20 @@ type RubricCriteriaRowsProps = {
   rubricForm: RubricFormProps
   isCompact: boolean
   isCompactRatings: boolean
-  isCompactOutcome: boolean
   handleDragEnd: (result: DropResult) => void
   deleteCriterion: (criterion: RubricCriterion) => void
   duplicateCriterion: (criterion: RubricCriterion) => void
   openCriterionModal: (criterion?: RubricCriterion) => void
-  openOutcomeDialog: () => void
 }
 export const RubricCriteriaContainer = ({
   rubricForm,
   isCompact,
   isCompactRatings,
-  isCompactOutcome,
   handleDragEnd,
   deleteCriterion,
   duplicateCriterion,
   openCriterionModal,
-  openOutcomeDialog,
 }: RubricCriteriaRowsProps) => {
-  const [selectedLearningOutcomeId, setSelectedLearningOutcomeId] = useState<string>()
   const [movedCriterionId, setMovedCriterionId] = useState<string | null>(null)
   const [srAnnouncement, setSrAnnouncement] = useState<string>('')
 
@@ -118,12 +113,9 @@ export const RubricCriteriaContainer = ({
                         rowIndex={index + 1}
                         isCompact={isCompact}
                         isCompactRatings={isCompactRatings}
-                        isCompactOutcome={isCompactOutcome}
                         onDeleteCriterion={() => deleteCriterion(criterion)}
                         onDuplicateCriterion={() => duplicateCriterion(criterion)}
                         onEditCriterion={() => openCriterionModal(criterion)}
-                        selectedLearningOutcomeId={selectedLearningOutcomeId}
-                        selectLearningOutcome={setSelectedLearningOutcomeId}
                         handleMoveCriterion={handleMoveCriterion}
                         criterionIndex={index}
                         isFirstCriterion={index === 0}
@@ -143,7 +135,6 @@ export const RubricCriteriaContainer = ({
           isCompact={isCompact}
           rowIndex={rubricForm.criteria.length + 1}
           onEditCriterion={() => openCriterionModal()}
-          onAddOutcome={() => openOutcomeDialog()}
         />
       </View>
     </Flex.Item>

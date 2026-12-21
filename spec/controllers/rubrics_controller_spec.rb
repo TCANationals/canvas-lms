@@ -41,9 +41,9 @@ describe RubricsController do
         expect(response).to be_successful
       end
 
-      it "includes managed_outcomes permission" do
-        get "index", params: { course_id: @course.id }
-        expect(assigns[:js_env][:PERMISSIONS][:manage_outcomes]).to be true
+      it "does not create an outcome group just to list rubrics" do
+        expect { get "index", params: { course_id: @course.id } }.not_to change(LearningOutcomeGroup, :count)
+        expect(response).to be_successful
       end
 
       it "includes manage_rubrics permission" do

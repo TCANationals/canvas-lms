@@ -28,7 +28,6 @@ class RubricsController < ApplicationController
 
   before_action { |c| c.active_tab = "rubrics" }
 
-  include Api::V1::Outcome
   include K5Mode
 
   def index
@@ -41,16 +40,11 @@ class RubricsController < ApplicationController
     end
 
     js_env({
-             ROOT_OUTCOME_GROUP: get_root_outcome,
              PERMISSIONS: {
-               manage_outcomes: @context.grants_right?(@current_user, session, :manage_outcomes),
                manage_rubrics: @context.grants_right?(@current_user, session, :manage_rubrics)
              },
-             NON_SCORING_RUBRICS: @domain_root_account.feature_enabled?(:non_scoring_rubrics),
-             OUTCOMES_NEW_DECAYING_AVERAGE_CALCULATION: @domain_root_account.feature_enabled?(:outcomes_new_decaying_average_calculation)
+             NON_SCORING_RUBRICS: @domain_root_account.feature_enabled?(:non_scoring_rubrics)
            })
-
-    mastery_scales_js_env
     set_tutorial_js_env
 
     if @context.feature_enabled?(:enhanced_rubrics)
@@ -76,14 +70,7 @@ class RubricsController < ApplicationController
     is_enhanced_rubrics = @context.feature_enabled?(:enhanced_rubrics)
 
     if params[:id].match?(Api::ID_REGEX) || is_enhanced_rubrics
-      js_env({
-               ROOT_OUTCOME_GROUP: get_root_outcome,
-               PERMISSIONS: {
-                 manage_rubrics: @context.grants_right?(@current_user, session, :manage_rubrics)
-               },
-               OUTCOMES_NEW_DECAYING_AVERAGE_CALCULATION: @domain_root_account.feature_enabled?(:outcomes_new_decaying_average_calculation)
-             })
-      mastery_scales_js_env
+      js_env({ PERMISSIONS: { manage_rubrics: @context.grants_right?(@current_user, session, :manage_rubrics) } })
 
       if is_enhanced_rubrics
         js_env({
@@ -261,22 +248,6 @@ class RubricsController < ApplicationController
       render json: @rubric
     end
   end
-
-  # Internal: Find and format the given context's root outcome group.
-  #
-  # Returns a JSON outcome object or nil.
-  def get_root_outcome
-    root_outcome = if @context.respond_to?(:root_outcome_group)
-                     @context.root_outcome_group
-                   elsif @context.respond_to?(:account)
-                     @context.account.root_outcome_group
-                   end
-
-    return nil if root_outcome.nil?
-
-    outcome_group_json(root_outcome, @current_user, session)
-  end
-  protected :get_root_outcome
 
   private
 

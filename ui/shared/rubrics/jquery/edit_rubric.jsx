@@ -19,14 +19,12 @@
 import React from 'react'
 import {render} from '@canvas/react'
 import RubricAddCriterionPopover from '../react/components/RubricAddCriterionPopover'
-import RubricManagement from '../react/components/RubricManagement'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import changePointsPossibleToMatchRubricDialog from '../jst/changePointsPossibleToMatchRubricDialog.handlebars'
 import $ from 'jquery'
 import {debounce} from 'es-toolkit/compat'
 import htmlEscape from '@instructure/html-escape'
 import numberHelper from '@canvas/i18n/numberHelper'
-import '@canvas/outcomes/find_outcome'
 import '@canvas/jquery/jquery.ajaxJSON'
 import '@canvas/jquery/jquery.instructure_forms' /* formSubmit, fillFormData, getFormData */
 import 'jqueryui/dialog'
@@ -102,10 +100,9 @@ const rubricEditing = {
     $criterion.removeClass('blank')
     // $rubric.find('table.rubric_table tbody tr.criterion').last().after($criterion.show())
     $rubric.find('tbody').append($criterion.show())
-    const focusTarget = $criterion.hasClass('learning_outcome_criterion') ? '.icon-plus' : null
     rubricEditing.updateCriteria($rubric)
     rubricEditing.sizeRatings($criterion)
-    rubricEditing.updateAddCriterionLinks($rubric, focusTarget)
+    rubricEditing.updateAddCriterionLinks($rubric)
     return $criterion
   },
   addNewRatingColumn($this) {
@@ -160,77 +157,6 @@ const rubricEditing = {
         $('.new_rating').find('.edit_rating_link').click()
       }, 100)
     }
-  },
-  preventDuplicatedOutcome(outcome) {
-    const rubric = $('#add_learning_outcome_link').closest('.rubric')
-    const data = rubricEditing.rubricData(rubric)
-    const id_list = Object.keys(data)
-      .filter(k => /learning_outcome_id/.test(k))
-      .map(k => data[k])
-
-    if (id_list.includes(outcome.id)) {
-      showFlashAlert({
-        type: 'error',
-        message: I18n.t(
-          'rubric.import_outcome.duplicated_outcome',
-          'This Outcome has not been added as it already exists in this rubric.',
-        ),
-      })
-
-      return true
-    }
-
-    return false
-  },
-  onFindOutcome(outcome) {
-    if (rubricEditing.preventDuplicatedOutcome(outcome)) {
-      return
-    }
-
-    // multiple rubrics can be open for editing but only the active one will have Find Outcome link
-    const $rubric = $('#add_learning_outcome_link')
-      .closest('.rubric')
-      .find('table.rubric_table:visible')
-    $rubric
-      .find('.criterion.learning_outcome_' + outcome.id)
-      .find('.delete_criterion_link')
-      .click()
-    rubricEditing.addCriterion($rubric)
-
-    const $criterion = $rubric.find('.criterion:not(.blank):last')
-    $criterion.removeClass('new_criterion')
-    $criterion.toggleClass('ignore_criterion_for_scoring', !outcome.useForScoring)
-    $criterion.find('.mastery_points').val(outcome.get('mastery_points'))
-    $criterion.addClass('learning_outcome_criterion')
-    $criterion.find('.outcome_sr_content').attr('aria-hidden', false)
-    $criterion.find('.learning_outcome_id').text(outcome.id)
-    $criterion.find('.hide_when_learning_outcome').hide()
-    $criterion.find('.criterion_points').val(outcome.get('ratings')[0].points).blur()
-
-    for (let i = 0; i < outcome.get('ratings').length - 2; i++) {
-      $criterion.find('.rating:not(.blank):first').addClass('add_column').click()
-    }
-
-    $criterion.find('.rating:not(.blank)').each(function (i) {
-      const rating = outcome.get('ratings')[i]
-      $(this).fillTemplateData({data: rating})
-    })
-
-    $criterion.find('.cancel_button').click()
-    const tmpEl = document.createElement('div')
-    tmpEl.innerHTML = outcome.get('description')
-    const outcomeDescription = tmpEl.textContent || tmpEl.innerText || ''
-    $criterion.find('div.long_description').text(outcomeDescription)
-    $criterion.find('.long_description_holder').toggleClass('empty', !outcome.get('description'))
-
-    $criterion.find('.description_title').text(outcome.get('title'))
-    $criterion.find('.criterion_description').val(outcome.get('title')).focus().select()
-
-    $criterion.find('.mastery_points').text(outcome.get('mastery_points'))
-    $criterion.find('.edit_criterion_link').remove()
-    $criterion.find('.rating .links').remove()
-    rubricEditing.updateAddCriterionLinks($rubric, '.icon-search')
-    $criterion.find('.long_description_holder').show()
   },
   hideCriterionAdd($rubric) {
     $rubric.find('.add_right, .add_left, .add_column').removeClass('add_left add_right add_column')
@@ -345,9 +271,6 @@ const rubricEditing = {
     if (!$criterion.parents('.rubric').hasClass('editing')) {
       return
     }
-    if ($criterion.hasClass('learning_outcome_criterion')) {
-      return
-    }
     $criterion.find('.edit_criterion_link').click()
   },
   originalSizeRatings() {
@@ -405,11 +328,6 @@ const rubricEditing = {
     data['rubric_association[hide_points]'] = $rubric.find('.hide_points_checkbox').prop('checked')
       ? '1'
       : '0'
-    data['rubric_association[hide_outcome_results]'] = $rubric
-      .find('.hide_outcome_results_checkbox')
-      .prop('checked')
-      ? '1'
-      : '0'
     data['rubric[free_form_criterion_comments]'] = $rubric
       .find('.rubric_custom_rating')
       .prop('checked')
@@ -423,39 +341,18 @@ const rubricEditing = {
     $rubric.find('.criterion:not(.blank)').each(function () {
       const $criterion = $(this)
       const use_range = !!$criterion.find('.criterion_use_range').prop('checked')
-      if (!$criterion.hasClass('learning_outcome_criterion')) {
-        const masteryPoints = $criterion.find('input.mastery_points').val()
-        $criterion
-          .find('span.mastery_points')
-          .text(numberHelper.validate(masteryPoints) ? masteryPoints : 0)
-      }
       const vals = $criterion.getTemplateData({
-        textValues: [
-          'description',
-          'display_criterion_points',
-          'learning_outcome_id',
-          'mastery_points',
-          'long_description',
-          'criterion_id',
-        ],
+        textValues: ['description', 'display_criterion_points', 'long_description', 'criterion_id'],
       })
-      if ($criterion.hasClass('learning_outcome_criterion')) {
-        vals.long_description = $criterion.find('div.long_description').val()
-      }
-      vals.mastery_points = $criterion.find('span.mastery_points').text()
       const pre_criterion = 'rubric[criteria][' + criterion_idx + ']'
       data[pre_criterion + '[description]'] = vals.description
       data[pre_criterion + '[points]'] = vals.display_criterion_points
-      data[pre_criterion + '[learning_outcome_id]'] = vals.learning_outcome_id
       data[pre_criterion + '[long_description]'] = vals.long_description
       data[pre_criterion + '[id]'] = vals.criterion_id
       data[pre_criterion + '[criterion_use_range]'] = use_range
-      if ($criterion.hasClass('ignore_criterion_for_scoring')) {
-        data[pre_criterion + '[ignore_for_scoring]'] = '1'
-      }
-      if (vals.learning_outcome_id) {
-        data[pre_criterion + '[mastery_points]'] = vals.mastery_points
-      }
+      data[pre_criterion + '[ignore_for_scoring]'] = $criterion.hasClass('ignore_criterion_for_scoring')
+        ? '1'
+        : '0'
       let rating_idx = 0
       $criterion.find('.rating').each(function () {
         const $rating = $(this)
@@ -499,40 +396,7 @@ const rubricEditing = {
     $form.find('.rubric_grading').showIf($assignPoints.length > 0 && $quizPage.length === 0)
     return $rubric
   },
-  updateMasteryScale($rubric) {
-    if (!ENV.MASTERY_SCALE?.outcome_proficiency) {
-      return
-    }
-    const mastery_scale = ENV.MASTERY_SCALE.outcome_proficiency.ratings
-    const mastery_points = mastery_scale.find(r => r.mastery).points
-    const points_possible = mastery_scale[0].points
-    $rubric.find('.criterion:not(.blank)').each(function () {
-      const $criterion = $(this)
-      if (!$criterion.hasClass('learning_outcome_criterion')) {
-        return
-      }
-
-      $criterion.find('.criterion_points').val(points_possible).blur()
-      $criterion.find('.mastery_points').text(mastery_points)
-
-      const old_ratings = $criterion.find('.rating:not(.blank)')
-      if (old_ratings.length < mastery_scale.length) {
-        for (let i = old_ratings.length; i < mastery_scale.length; i++) {
-          $criterion.find('.rating:not(.blank):first').addClass('add_column').click()
-        }
-      }
-
-      $criterion.find('.rating:not(.blank)').each(function (i) {
-        const rating = ENV.MASTERY_SCALE.outcome_proficiency.ratings[i]
-        if (!rating) {
-          $(this).remove()
-        } else {
-          $(this).fillTemplateData({data: rating})
-        }
-      })
-    })
-  },
-  editRubric($original_rubric, url, useMasteryScale = false) {
+  editRubric($original_rubric, url) {
     $('#add_criterion_container').remove()
     rubricEditing.isEditing = true
 
@@ -540,19 +404,9 @@ const rubricEditing = {
     $rubric.find('.edit_rubric').remove()
 
     const data = $rubric.getTemplateData({
-      textValues: [
-        'use_for_grading',
-        'free_form_criterion_comments',
-        'hide_score_total',
-        'hide_points',
-        'hide_outcome_results',
-      ],
+      textValues: ['use_for_grading', 'free_form_criterion_comments', 'hide_score_total', 'hide_points'],
     })
     $original_rubric.hide().after($rubric.show())
-
-    if (useMasteryScale) {
-      rubricEditing.updateMasteryScale($rubric)
-    }
 
     const $editRubricFormContainer = $('#edit_rubric')
       .clone(true)
@@ -578,10 +432,6 @@ const rubricEditing = {
     $form
       .find('.hide_points_checkbox')
       .prop('checked', data.hide_points === 'true')
-      .triggerHandler('change')
-    $form
-      .find('.hide_outcome_results_checkbox')
-      .prop('checked', data.hide_outcome_results === 'true')
       .triggerHandler('change')
     const createText = I18n.t('buttons.create_rubric', 'Create Rubric')
     const updateText = I18n.t('buttons.update_rubric', 'Update Rubric')
@@ -670,16 +520,7 @@ const rubricEditing = {
         .find('.criterion_use_range')
         .prop('checked', criterion.criterion_use_range === true)
       $criterion.find('.ratings').empty()
-      $criterion.find('.hide_when_learning_outcome').showIf(!criterion.learning_outcome_id)
-      $criterion.toggleClass('learning_outcome_criterion', !!criterion.learning_outcome_id)
       $criterion.toggleClass('ignore_criterion_for_scoring', !!criterion.ignore_for_scoring)
-      $criterion.find('.outcome_sr_content').attr('aria-hidden', !criterion.learning_outcome_id)
-      if (criterion.learning_outcome_id) {
-        $criterion.find('.long_description_holder').show()
-        if (criterion.long_description) {
-          $criterion.find('.long_description_link').removeClass('hidden')
-        }
-      }
       let count = 0
       criterion.ratings.forEach(rating => {
         count++
@@ -709,10 +550,6 @@ const rubricEditing = {
           )
         $criterion.find('.ratings').append($rating)
       })
-      if (criterion.learning_outcome_id) {
-        $criterion.find('.edit_criterion_link').remove()
-        $criterion.find('.rating .links').remove()
-      }
       $rubric.find('table.rubric_table tbody').append($criterion)
       $criterion.find('.criterion_points').val(rubricEditing.localizedPoints(criterion.points))
       $criterion.data('criterion_points', numberHelper.parse(criterion.points))
@@ -761,10 +598,9 @@ rubricEditing.init = function () {
       let title = I18n.t('Edit Criterion')
       const editing = $(this).parents('.rubric').hasClass('editing'),
         $criterion = $(this).parents('.criterion'),
-        isLearningOutcome = $(this).parents('.criterion').hasClass('learning_outcome_criterion'),
         data = $criterion.getTemplateData({textValues: ['long_description', 'description']})
 
-      if (editing && !isLearningOutcome) {
+      if (editing) {
         // Override the default description if this is a new criterion.
         if ($criterion.hasClass('new_criterion')) {
           data.description = ''
@@ -777,6 +613,9 @@ rubricEditing.init = function () {
           .fillFormData(data)
           .fillTemplateData({data})
           .hideErrors()
+          .find('[name="ignore_for_scoring"]')
+          .prop('checked', $criterion.hasClass('ignore_criterion_for_scoring'))
+          .end()
           .find('.editing')
           .show()
           .end()
@@ -784,19 +623,7 @@ rubricEditing.init = function () {
           .hide()
           .end()
       } else {
-        if (!isLearningOutcome) {
-          // We want to prevent XSS in this dialog but users expect to have line
-          // breaks preserved when they view the long description. Previously we
-          // were letting fillTemplateData do the htmlEscape dance but that
-          // wouldn't let us preserve the line breaks because it munged the <br>
-          // tags we were inserting.
-          //
-          // Finally, we're not making any changes in the case of this being a
-          // learning outcome criterion because they come from elsewhere in the
-          // app and may have legitimate markup in the text (at least according
-          // to the tests that broke while putting this together).
-          data.long_description = htmlEscape(data.long_description).replace(/(\r?\n)/g, '<br>$1')
-        }
+        data.long_description = htmlEscape(data.long_description).replace(/(\r?\n)/g, '<br>$1')
         title = I18n.t('Criterion Long Description')
         $rubric_long_description_dialog
           .fillTemplateData({
@@ -863,7 +690,7 @@ rubricEditing.init = function () {
         },
       })
 
-      if (editing && !isLearningOutcome) {
+      if (editing) {
         $rubric_long_description_dialog.fixDialogButtons()
       }
     })
@@ -877,9 +704,6 @@ rubricEditing.init = function () {
       const criterion_data = $criterion.getTemplateData({textValues: ['description']})
 
       if (!$rating.parents('.rubric').hasClass('editing')) {
-        return
-      }
-      if ($rating.parents('.criterion').hasClass('learning_outcome_criterion')) {
         return
       }
       const $nextRating = $rating.closest('div').next('.rating')
@@ -1026,13 +850,12 @@ rubricEditing.init = function () {
       event.preventDefault()
 
       const $link = $(this),
-        $rubric = $link.parents('.rubric'),
-        useMasteryScale = shouldUseMasteryScale($rubric)
+        $rubric = $link.parents('.rubric')
 
       if (rubricEditing.isEditing) return false
 
-      if (!$link.hasClass('copy_edit') || confirm(getEditRubricPrompt(useMasteryScale))) {
-        rubricEditing.editRubric($rubric, $link.attr('href'), useMasteryScale)
+      if (!$link.hasClass('copy_edit') || confirm(getEditRubricPrompt())) {
+        rubricEditing.editRubric($rubric, $link.attr('href'))
       }
     })
 
@@ -1079,6 +902,10 @@ rubricEditing.init = function () {
     }
     if ($criterion) {
       $criterion.fillTemplateData({data: {long_description, description_title: description}})
+      $criterion.toggleClass(
+        'ignore_criterion_for_scoring',
+        $form.find('[name="ignore_for_scoring"]').prop('checked'),
+      )
       $criterion.find('textarea.long_description').val(long_description)
       $criterion.find('textarea.description').val(description)
       $criterion.find('.long_description_holder').toggleClass('empty', !long_description)
@@ -1270,7 +1097,7 @@ rubricEditing.init = function () {
               rubric.data.forEach(criterion => {
                 criterion.criterion_points = criterion.points
                 criterion.criterion_points_possible = criterion.points
-                criterion.criterion_description = criterion.description
+                criterion.description_title = criterion.description
                 const ratings = criterion.ratings
                 delete criterion.ratings
                 const $criterion = $rubric
@@ -1280,6 +1107,7 @@ rubricEditing.init = function () {
                 $criterion.fillTemplateData({
                   data: criterion,
                 })
+                $criterion.toggleClass('ignore_criterion_for_scoring', !!criterion.ignore_for_scoring)
                 $criterion.find('.rating_holder').addClass('blank')
                 ratings.forEach(rating => {
                   const $rating = $criterion
@@ -1434,10 +1262,11 @@ rubricEditing.init = function () {
       if (!validForm($rubric, data)) return false
 
       if (
-        ENV.MASTER_COURSE_DATA &&
-        ENV.MASTER_COURSE_DATA.restricted_by_master_course &&
-        ENV.MASTER_COURSE_DATA.is_master_course_child_content &&
-        ENV.MASTER_COURSE_DATA.master_course_restrictions.points
+        !$rubric.find('.criterion:not(.blank):not(.ignore_criterion_for_scoring)').length ||
+        (ENV.MASTER_COURSE_DATA &&
+          ENV.MASTER_COURSE_DATA.restricted_by_master_course &&
+          ENV.MASTER_COURSE_DATA.is_master_course_child_content &&
+          ENV.MASTER_COURSE_DATA.master_course_restrictions.points)
       ) {
         skipPointsUpdate = true
       } else if (data['rubric_association[use_for_grading]'] === '1') {
@@ -1547,7 +1376,6 @@ rubricEditing.init = function () {
         rubric.rubric_association_id = data.rubric_association.id
         rubric.use_for_grading = data.rubric_association.use_for_grading
         rubric.hide_points = data.rubric_association.hide_points
-        rubric.hide_outcome_results = data.rubric_association.hide_outcome_results
         rubric.permissions = rubric.permissions || {}
         if (data.rubric_association.permissions) {
           rubric.permissions.update_association = data.rubric_association.permissions.update
@@ -1760,50 +1588,13 @@ rubricEditing.init = function () {
   $.publish('edit_rubric/initted')
 }
 
-if (
-  document.getElementById('rubric_management') &&
-  ENV.NON_SCORING_RUBRICS &&
-  ENV.PERMISSIONS.manage_outcomes &&
-  !ENV.ACCOUNT_LEVEL_MASTERY_SCALES
-) {
-  $('h1').hide()
-  const contextId = ENV.context_asset_string.split('_')[1]
-
-  render(<RubricManagement accountId={contextId} />, document.getElementById('rubric_management'))
-}
-
-const getEditRubricPrompt = useMasteryScale => {
-  if (!useMasteryScale) {
-    return I18n.t(
-      "You can't edit this " +
-        "rubric, either because you don't have permission " +
-        "or it's being used in more than one place. Any " +
-        'changes you make will result in a new rubric based on the old rubric. Continue anyway?',
-    )
-  }
-  if (ENV.context_asset_string.includes('course')) {
-    return I18n.t(
-      "You can't edit this " +
-        "rubric, either because you don't have permission " +
-        "or it's being used in more than one place. Any " +
-        'changes you make will result in a new rubric. Any associated outcome criteria will use the course mastery scale. Continue anyway?',
-    )
-  } else {
-    return I18n.t(
-      "You can't edit this " +
-        "rubric, either because you don't have permission " +
-        "or it's being used in more than one place. Any " +
-        'changes you make will result in a new rubric. Any associated outcome criteria will use the account mastery scale. Continue anyway?',
-    )
-  }
-}
-
-const shouldUseMasteryScale = $rubric => {
-  if (!ENV.ACCOUNT_LEVEL_MASTERY_SCALES) {
-    return false
-  }
-  return $rubric.find('.criterion').hasClass('learning_outcome_criterion')
-}
+const getEditRubricPrompt = () =>
+  I18n.t(
+    "You can't edit this " +
+      "rubric, either because you don't have permission " +
+      "or it's being used in more than one place. Any " +
+      'changes you make will result in a new rubric based on the old rubric. Continue anyway?',
+  )
 
 const showDescriptionError = $form => {
   $form.find('.description_error_message').show()

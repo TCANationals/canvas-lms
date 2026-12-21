@@ -19,8 +19,7 @@
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {ScreenReaderContent} from '@instructure/ui-a11y-content'
 import {Button} from '@instructure/ui-buttons'
-import {Flex} from '@instructure/ui-flex'
-import {IconDragHandleLine, IconEditLine, IconOutcomesLine} from '@instructure/ui-icons'
+import {IconDragHandleLine, IconEditLine} from '@instructure/ui-icons'
 import {Text} from '@instructure/ui-text'
 import {View} from '@instructure/ui-view'
 
@@ -30,15 +29,9 @@ type NewCriteriaRowProps = {
   isCompact: boolean
   rowIndex: number
   onEditCriterion: () => void
-  onAddOutcome: () => void
 }
 
-export const NewCriteriaRow = ({
-  isCompact,
-  rowIndex,
-  onEditCriterion,
-  onAddOutcome,
-}: NewCriteriaRowProps) => {
+export const NewCriteriaRow = ({isCompact, rowIndex, onEditCriterion}: NewCriteriaRowProps) => {
   return (
     <View as="div" className="criterion-row">
       <table style={{width: '100%', borderCollapse: 'collapse'}}>
@@ -74,27 +67,13 @@ export const NewCriteriaRow = ({
               <Text weight="bold">{rowIndex}.</Text>
             </td>
             <td colSpan={2} className="criterion-cell">
-              <Flex direction="row" gap="small" wrap="wrap">
-                <Flex.Item>
-                  <Button
-                    renderIcon={<IconEditLine />}
-                    onClick={onEditCriterion}
-                    data-testid="add-criterion-button"
-                  >
-                    {I18n.t('Draft New Criterion')}
-                  </Button>
-                </Flex.Item>
-                <Flex.Item>
-                  <Button
-                    id="create-from-outcome"
-                    renderIcon={<IconOutcomesLine />}
-                    onClick={onAddOutcome}
-                    data-testid="create-from-outcome-button"
-                  >
-                    {I18n.t('Create From Outcome')}
-                  </Button>
-                </Flex.Item>
-              </Flex>
+              <Button
+                renderIcon={<IconEditLine />}
+                onClick={onEditCriterion}
+                data-testid="add-criterion-button"
+              >
+                {I18n.t('Draft New Criterion')}
+              </Button>
             </td>
           </tr>
         </tbody>

@@ -559,7 +559,7 @@ export type SpeedGrader = {
   ) => void
   shouldParseGrade: () => boolean
   showDiscussion: () => void
-  showRubric: (options?: {validateEnteredData?: boolean}) => void
+  showRubric: () => void
   updateSelectMenuStatus: (student: any) => void
   renderCommentAttachment: (
     comment: SubmissionComment,

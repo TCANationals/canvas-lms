@@ -103,34 +103,6 @@ class RubricsForm
       ff("[data-testid='rating-scale-accordion-item']")
     end
 
-    def create_from_outcome_button
-      f("[data-testid='create-from-outcome-button']")
-    end
-
-    def outcome_info_modal
-      f("[data-testid='outcome-rubric-criterion-modal']")
-    end
-
-    def outcome_links
-      ff("[class='outcome-link']")
-    end
-
-    def import_outcome_button
-      f(".btn-primary")
-    end
-
-    def criteria_threshold
-      f("[data-testid='rubric-criteria-row-threshold']")
-    end
-
-    def rubric_criteria_row_outcome_tag
-      f("[data-testid='rubric-criteria-row-outcome-tag']")
-    end
-
-    def rubric_criteria_row_subtitle
-      f("[data-testid='rubric-criteria-outcome-subtitle']")
-    end
-
     def add_rating_row_button
       f("[data-testid='add-rating-row']")
     end

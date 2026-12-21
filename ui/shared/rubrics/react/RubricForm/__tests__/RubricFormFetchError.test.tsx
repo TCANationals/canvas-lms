@@ -29,20 +29,6 @@ vi.mock('../queries/RubricFormQueries', async importOriginal => {
   }
 })
 
-const ROOT_OUTCOME_GROUP = {
-  id: '1',
-  title: 'Root Outcome Group',
-  vendor_guid: '12345',
-  subgroups_url: 'https://example.com/subgroups',
-  outcomes_url: 'https://example.com/outcomes',
-  can_edit: true,
-  import_url: 'https://example.com/import',
-  context_id: '1',
-  context_type: 'Account',
-  description: 'Root Outcome Group Description',
-  url: 'https://example.com/root',
-}
-
 describe('RubricForm Fetch Error Tests', () => {
   let queryClient: QueryClient
 
@@ -71,7 +57,6 @@ describe('RubricForm Fetch Error Tests', () => {
         <RubricForm
           rubricId="1"
           accountId="1"
-          rootOutcomeGroup={ROOT_OUTCOME_GROUP}
           criterionUseRangeEnabled={false}
           canManageRubrics={true}
           onCancel={() => {}}

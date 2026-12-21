@@ -1451,7 +1451,7 @@ describe AssignmentsController do
       assert_require_login
     end
 
-    it "sets 'ROOT_OUTCOME_GROUP' for external tool assignments in the teacher view" do
+    it "sets tool identity and dimensions for external assignments in the teacher view" do
       @course.context_external_tools.create!(
         shared_secret: "test_secret",
         consumer_key: "test_key",
@@ -1465,7 +1465,6 @@ describe AssignmentsController do
       @assignment.save!
 
       get "show", params: { course_id: @course.id, id: @assignment.id }
-      expect(assigns[:js_env][:ROOT_OUTCOME_GROUP]).not_to be_nil
       expect(assigns[:js_env][:LTI_TOOL_ID]).not_to be_nil
       expect(assigns[:js_env][:LTI_TOOL_SELECTION_WIDTH]).to eq 800
       expect(assigns[:js_env][:LTI_TOOL_SELECTION_HEIGHT]).to eq 600
@@ -1793,16 +1792,6 @@ describe AssignmentsController do
           @assignment.save!
           get :show, params: { course_id: @course.id, id: @assignment.id }
           expect(assigns[:js_env]).to have_key(:speed_grader_url)
-        end
-      end
-
-      describe "mastery_scales" do
-        it "sets mastery_scales env when account has mastery scales enabled" do
-          @course.root_account.enable_feature!(:account_level_mastery_scales)
-          outcome_proficiency_model(@course)
-          get :show, params: { course_id: @course.id, id: @assignment.id }
-          expect(assigns[:js_env]).to have_key :ACCOUNT_LEVEL_MASTERY_SCALES
-          expect(assigns[:js_env]).to have_key :MASTERY_SCALE
         end
       end
 
@@ -2859,13 +2848,6 @@ describe AssignmentsController do
       user_session(@student)
       get "edit", params: { course_id: @course.id, id: @assignment.id }
       expect(assigns[:assignment]).to eql(@assignment)
-    end
-
-    it "sets 'ROOT_OUTCOME_GROUP' in js_env" do
-      user_session @teacher
-      get "edit", params: { course_id: @course.id, id: @assignment.id }
-
-      expect(assigns[:js_env][:ROOT_OUTCOME_GROUP]).not_to be_nil
     end
 
     it "bootstraps the correct assignment info to js_env" do

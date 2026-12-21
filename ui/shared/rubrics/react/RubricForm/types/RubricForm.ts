@@ -38,7 +38,6 @@ export type RubricFormProps = {
   unassessed: boolean
   workflowState: string
   freeFormCriterionComments: boolean
-  hideOutcomeResults: boolean
   hidePoints: boolean
   hideScoreTotal: boolean
   useForGrading: boolean

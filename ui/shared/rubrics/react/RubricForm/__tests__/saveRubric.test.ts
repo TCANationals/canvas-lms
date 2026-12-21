@@ -17,6 +17,7 @@
  */
 
 import {saveRubric} from '../queries/RubricFormQueries'
+import {defaultRubricForm} from '../utils'
 import type {RubricFormProps} from '../types/RubricForm'
 import qs from 'qs'
 
@@ -60,6 +61,33 @@ describe('saveRubric API', () => {
     },
   }
 
+  it('sends reference and scored flags without dropping rating points or labels', async () => {
+    fetchMock.mockResolvedValueOnce({ok: true, json: async () => mockSuccessResponse})
+    const criterion = {
+      id: '1',
+      description: 'Style',
+      points: 5,
+      criterionUseRange: false,
+      ratings: [{id: 'r1', description: 'Clear', points: 5, longDescription: ''}],
+    }
+    await saveRubric({
+      ...defaultRubricForm,
+      courseId: '1',
+      associationType: 'Course',
+      title: 'Contest',
+      criteria: [
+        {...criterion, ignoreForScoring: true},
+        {...criterion, id: '2', description: 'Accuracy', ignoreForScoring: false},
+      ],
+    })
+
+    const body = new URLSearchParams(fetchMock.mock.calls[0][1].body)
+    expect(body.get('rubric[criteria][0][ignore_for_scoring]')).toBe('true')
+    expect(body.get('rubric[criteria][1][ignore_for_scoring]')).toBe('false')
+    expect(body.get('rubric[criteria][0][ratings][0][description]')).toBe('Clear')
+    expect(body.get('rubric[criteria][0][ratings][0][points]')).toBe('5')
+  })
+
   it('uses associationTypeId when provided in rubric for Assignment', async () => {
     fetchMock.mockResolvedValueOnce({
       ok: true,
@@ -82,7 +110,6 @@ describe('saveRubric API', () => {
       associationTypeId: '999', // This should be used
       courseId: '111',
       hidePoints: false,
-      hideOutcomeResults: false,
       hideScoreTotal: false,
       useForGrading: true,
       rubricAssociationId: '456',
@@ -120,7 +147,6 @@ describe('saveRubric API', () => {
       associationType: 'Assignment',
       // associationTypeId is not provided
       hidePoints: false,
-      hideOutcomeResults: false,
       hideScoreTotal: false,
       useForGrading: true,
       rubricAssociationId: '456',
@@ -159,7 +185,6 @@ describe('saveRubric API', () => {
       // associationTypeId is not provided
       accountId: '777',
       hidePoints: false,
-      hideOutcomeResults: false,
       hideScoreTotal: false,
       useForGrading: false,
       rubricAssociationId: '456',
@@ -198,7 +223,6 @@ describe('saveRubric API', () => {
       // associationTypeId is not provided
       courseId: '666',
       hidePoints: false,
-      hideOutcomeResults: false,
       hideScoreTotal: false,
       useForGrading: false,
       rubricAssociationId: '456',
@@ -238,7 +262,6 @@ describe('saveRubric API', () => {
       accountId: '777',
       courseId: '666',
       hidePoints: false,
-      hideOutcomeResults: false,
       hideScoreTotal: false,
       useForGrading: true,
       rubricAssociationId: '456',
@@ -271,7 +294,6 @@ describe('saveRubric API', () => {
       associationType: 'Assignment',
       // No associationTypeId provided
       hidePoints: false,
-      hideOutcomeResults: false,
       hideScoreTotal: false,
       useForGrading: true,
       rubricAssociationId: '456',
@@ -300,7 +322,6 @@ describe('saveRubric API', () => {
       courseId: '666',
       accountId: '777',
       hidePoints: false,
-      hideOutcomeResults: false,
       hideScoreTotal: false,
       useForGrading: true,
       rubricAssociationId: '456',
@@ -328,7 +349,6 @@ describe('saveRubric API', () => {
       // Only assignmentId and accountId available
       accountId: '777',
       hidePoints: false,
-      hideOutcomeResults: false,
       hideScoreTotal: false,
       useForGrading: false,
       rubricAssociationId: '456',
@@ -356,7 +376,6 @@ describe('saveRubric API', () => {
       // Only courseId available
       courseId: '666',
       hidePoints: false,
-      hideOutcomeResults: false,
       hideScoreTotal: false,
       useForGrading: false,
       rubricAssociationId: '456',

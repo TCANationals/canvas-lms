@@ -1469,26 +1469,6 @@ describe DiscussionTopicsController do
             get "show", params: { course_id: @course.id, id: @topic.id }
             expect(assigns[:js_env][:COURSE_ID]).to eq(@course.id)
             expect(assigns[:js_env][:rubric_self_assessment_ff_enabled]).to be(false)
-            expect(assigns[:js_env][:ROOT_OUTCOME_GROUP]).to be_present
-            expect(assigns[:js_env][:ROOT_OUTCOME_GROUP][:id]).to eq(@course.root_outcome_group.id)
-          end
-
-          context "when account_level_mastery_scales is disabled" do
-            it "sets ACCOUNT_LEVEL_MASTERY_SCALES to false" do
-              get "show", params: { course_id: @course.id, id: @topic.id }
-              expect(assigns[:js_env][:ACCOUNT_LEVEL_MASTERY_SCALES]).to be(false)
-            end
-          end
-
-          context "when account_level_mastery_scales is enabled" do
-            before do
-              @course.root_account.enable_feature! :account_level_mastery_scales
-            end
-
-            it "sets ACCOUNT_LEVEL_MASTERY_SCALES to true" do
-              get "show", params: { course_id: @course.id, id: @topic.id }
-              expect(assigns[:js_env][:ACCOUNT_LEVEL_MASTERY_SCALES]).to be(true)
-            end
           end
 
           context "when rubric_self_assessment feature is enabled" do
@@ -1519,9 +1499,7 @@ describe DiscussionTopicsController do
             expect(assigns[:js_env][:can_update_rubric_self_assessment]).to be(false)
 
             expect(assigns[:js_env][:COURSE_ID]).to eq(@course.id)
-            expect(assigns[:js_env][:ACCOUNT_LEVEL_MASTERY_SCALES]).to be(false)
             expect(assigns[:js_env][:rubric_self_assessment_ff_enabled]).to be(false)
-            expect(assigns[:js_env][:ROOT_OUTCOME_GROUP]).to be_present
           end
         end
 
@@ -1540,7 +1518,6 @@ describe DiscussionTopicsController do
             expect(assigns[:js_env][:assigned_rubric]).to be_nil
             expect(assigns[:js_env][:rubric_association]).to be_nil
             expect(assigns[:js_env][:COURSE_ID]).to be_nil
-            expect(assigns[:js_env][:ACCOUNT_LEVEL_MASTERY_SCALES]).to be_nil
             expect(assigns[:js_env][:rubric_self_assessment_enabled]).to be_nil
             expect(assigns[:js_env][:can_update_rubric_self_assessment]).to be_nil
           end

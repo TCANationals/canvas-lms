@@ -26,7 +26,6 @@ class AssignmentsController < ApplicationController
   include Api::V1::AssignmentGroup
   include Api::V1::GroupCategory
   include Api::V1::ModerationGrader
-  include Api::V1::Outcome
   include Api::V1::ExternalTools
   include Api::V1::ContextModule
   include Api::V1::Rubric
@@ -406,7 +405,6 @@ class AssignmentsController < ApplicationController
         env = js_env({
                        COURSE_ID: @context.id,
                        MODULE_ITEM_ID: params[:module_item_id],
-                       ROOT_OUTCOME_GROUP: outcome_group_json(@context.root_outcome_group, @current_user, session),
                        HAS_GRADING_PERIODS: @context.grading_periods?,
                        VALID_DATE_RANGE: CourseDateRange.new(@context),
                        POST_TO_SIS: Assignment.sis_grade_export_enabled?(@context),
@@ -539,7 +537,6 @@ class AssignmentsController < ApplicationController
           EMOJIS_ENABLED: @context.feature_enabled?(:submission_comment_emojis),
           EMOJI_DENY_LIST: @context.root_account.settings[:emoji_deny_list],
           USER_ASSET_STRING: @current_user&.asset_string,
-          OUTCOMES_NEW_DECAYING_AVERAGE_CALCULATION: @context.root_account.feature_enabled?(:outcomes_new_decaying_average_calculation),
         }
 
         append_default_due_time_js_env(@context, hash)
@@ -572,8 +569,6 @@ class AssignmentsController < ApplicationController
           css_bundle :assignments
           js_bundle :assignment_show
         end
-
-        mastery_scales_js_env
 
         render locals: {
                  eula_url: tool_eula_url,
@@ -619,7 +614,6 @@ class AssignmentsController < ApplicationController
 
   def rubric
     @assignment = @context.assignments.active.find(params[:assignment_id])
-    @root_outcome_group = outcome_group_json(@context.root_outcome_group, @current_user, session).to_json
     if authorized_action(@assignment, @current_user, :read)
       render partial: "shared/assignment_rubric_dialog"
     end
@@ -973,7 +967,6 @@ class AssignmentsController < ApplicationController
 
       hash = {
         ROOT_FOLDER_ID: Folder.root_folders(@context).first&.id,
-        ROOT_OUTCOME_GROUP: outcome_group_json(@context.root_outcome_group, @current_user, session),
         ALLOW_ASSIGN_TO_DIFFERENTIATION_TAGS: assign_to_tags,
         CAN_MANAGE_DIFFERENTIATION_TAGS: @context.grants_any_right?(@current_user, session, *RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS),
         ASSIGNMENT_GROUPS: json_for_assignment_groups,
@@ -1012,7 +1005,6 @@ class AssignmentsController < ApplicationController
         GRADING_SCHEME_UPDATES_ENABLED:
           Account.site_admin.feature_enabled?(:grading_scheme_updates),
         ARCHIVED_GRADING_SCHEMES_ENABLED: Account.site_admin.feature_enabled?(:archived_grading_schemes),
-        OUTCOMES_NEW_DECAYING_AVERAGE_CALCULATION: @context.root_account.feature_enabled?(:outcomes_new_decaying_average_calculation),
         PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED: @context.feature_enabled?(:peer_review_allocation_and_grading)
       }
 

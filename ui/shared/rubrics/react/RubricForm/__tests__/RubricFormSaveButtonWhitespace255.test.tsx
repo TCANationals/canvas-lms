@@ -28,20 +28,6 @@ vi.mock('../queries/RubricFormQueries', async () => ({
   saveRubric: vi.fn(),
 }))
 
-const ROOT_OUTCOME_GROUP = {
-  id: '1',
-  title: 'Root Outcome Group',
-  vendor_guid: '12345',
-  subgroups_url: 'https://example.com/subgroups',
-  outcomes_url: 'https://example.com/outcomes',
-  can_edit: true,
-  import_url: 'https://example.com/import',
-  context_id: '1',
-  context_type: 'Account',
-  description: 'Root Outcome Group Description',
-  url: 'https://example.com/root',
-}
-
 /**
  * Test for save button validation with 255 whitespace characters.
  * Split from RubricFormSaveButtonWithCriteria.test.tsx to avoid CI timeouts.
@@ -63,7 +49,6 @@ describe('RubricForm Save Button - 255 Whitespace Validation', () => {
     return render(
       <MockedQueryProvider>
         <RubricForm
-          rootOutcomeGroup={ROOT_OUTCOME_GROUP}
           criterionUseRangeEnabled={false}
           canManageRubrics={true}
           onCancel={() => {}}

@@ -18,6 +18,7 @@
 
 import $ from 'jquery'
 import 'jquery-migrate'
+import {registerFixDialogButtonsPlugin} from '@canvas/enhanced-user-content/jquery'
 import rubricEditing from '../edit_rubric'
 
 describe('edit_rubric', () => {
@@ -123,6 +124,82 @@ describe('edit_rubric', () => {
     $('#grading_rubric').hide()
     $('#grading_rubric').prop('checked', true).trigger('change')
     expect($('.totalling_rubric').hasClass('hidden')).toBe(false)
+  })
+
+  describe('reference-only criteria', () => {
+    beforeEach(() => {
+      vi.useFakeTimers()
+      registerFixDialogButtonsPlugin()
+      document.body.innerHTML = `
+        <div id="rubrics" class="edit_rubric_test">
+          <div class="rubric editing">
+            <table><tbody>
+              <tr class="criterion"><td>
+                <span class="description description_title">Design</span>
+                <button class="edit_criterion_link">Edit</button>
+                <input class="criterion_points" value="5" />
+                <span class="display_criterion_points">5</span>
+                <div class="rating"><span class="points">5</span><span class="description">Great</span></div>
+              </td></tr>
+            </tbody></table>
+            <span class="rubric_total">5</span>
+          </div>
+        </div>
+        <div id="rubric_long_description_dialog" class="edit_rubric_test">
+          <form id="edit_criterion_form" class="editing">
+            <textarea class="description" name="description"></textarea>
+            <label><input name="ignore_for_scoring" type="checkbox" value="1" />Reference only</label>
+            <button type="button" class="save_button">Save</button>
+          </form>
+        </div>`
+      rubricEditing.init()
+    })
+
+    afterEach(() => {
+      $('#rubric_long_description_dialog.ui-dialog-content').dialog('destroy')
+      vi.useRealTimers()
+    })
+
+    it('keeps ratings when excluded and restores their points when scored again', () => {
+      const $rubric = $('.rubric')
+      const $toggle = $('[name="ignore_for_scoring"]')
+      $('.edit_criterion_link').trigger('click')
+      expect($toggle.prop('checked')).toBe(false)
+      $toggle.trigger('click')
+      $('.save_button').trigger('click')
+
+      expect(rubricEditing.rubricData($rubric)).toMatchObject({
+        points_possible: 0,
+        'rubric[criteria][0][ignore_for_scoring]': '1',
+        'rubric[criteria][0][points]': '5',
+        'rubric[criteria][0][ratings][0][description]': 'Great',
+        'rubric[criteria][0][ratings][0][points]': 5,
+      })
+
+      $('.edit_criterion_link').trigger('click')
+      expect($toggle.prop('checked')).toBe(true)
+      $toggle.trigger('click')
+      $('.save_button').trigger('click')
+      expect(rubricEditing.rubricData($rubric)).toMatchObject({
+        points_possible: 5,
+        'rubric[criteria][0][ignore_for_scoring]': '0',
+      })
+    })
+
+    it('duplicates a reference criterion and allows scoring the copy independently', () => {
+      const $rubric = $('.rubric')
+      $('.criterion').addClass('ignore_criterion_for_scoring')
+      rubricEditing.copyCriterion($rubric, 0)
+      const $toggle = $('[name="ignore_for_scoring"]')
+      expect($toggle.prop('checked')).toBe(true)
+      $toggle.trigger('click')
+      $('.save_button').trigger('click')
+      expect(rubricEditing.rubricData($rubric)).toMatchObject({
+        points_possible: 5,
+        'rubric[criteria][0][ignore_for_scoring]': '1',
+        'rubric[criteria][1][ignore_for_scoring]': '0',
+      })
+    })
   })
 
   const criterionHtml =

@@ -25,7 +25,6 @@ import {
   IconDuplicateLine,
   IconEditLine,
   IconMoreLine,
-  IconOutcomesLine,
   IconTrashLine,
 } from '@instructure/ui-icons'
 import {Popover} from '@instructure/ui-popover'
@@ -39,7 +38,6 @@ type CriterionRowPopoverProps = {
   isLastIndex: boolean
   onMoveUp: () => void
   onMoveDown: () => void
-  isLearningOutcome?: boolean
   onEditCriterion?: () => void
   onDeleteCriterion?: () => void
   onDuplicateCriterion?: () => void
@@ -51,7 +49,6 @@ export const CriterionRowPopover = forwardRef<HTMLSpanElement, CriterionRowPopov
       isLastIndex,
       onMoveUp,
       onMoveDown,
-      isLearningOutcome,
       onEditCriterion,
       onDeleteCriterion,
       onDuplicateCriterion,
@@ -63,10 +60,6 @@ export const CriterionRowPopover = forwardRef<HTMLSpanElement, CriterionRowPopov
       fn()
       setPopoverIsOpen(false)
     }
-
-    const editLabel = isLearningOutcome
-      ? I18n.t('View Outcome Criterion')
-      : I18n.t('Edit Criterion')
 
     return (
       <span ref={ref}>
@@ -125,9 +118,9 @@ export const CriterionRowPopover = forwardRef<HTMLSpanElement, CriterionRowPopov
                 onClick={closeAndCall(onEditCriterion)}
                 data-testid="edit-criterion-menu-item"
               >
-                {isLearningOutcome ? <IconOutcomesLine /> : <IconEditLine />}
+                <IconEditLine />
                 <View as="span" margin="0 0 0 x-small">
-                  {editLabel}
+                  {I18n.t('Edit Criterion')}
                 </View>
               </Menu.Item>
             )}
