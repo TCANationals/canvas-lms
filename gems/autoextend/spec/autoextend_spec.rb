@@ -82,6 +82,15 @@ describe Autoextend do
     expect(AutoextendSpec::Class.ancestors).to include AutoextendSpec::MyExtension
   end
 
+  it "matches the constant even if its public name is overridden" do
+    module AutoextendSpec::MyExtension; end
+    Autoextend.hook(:"AutoextendSpec::Class", :"AutoextendSpec::MyExtension")
+    class AutoextendSpec::Class
+      def self.name = "Other"
+    end
+    expect(AutoextendSpec::Class.ancestors).to include AutoextendSpec::MyExtension
+  end
+
   it "autoextends an already defined class" do
     class AutoextendSpec::Class; end
 

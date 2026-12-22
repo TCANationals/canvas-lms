@@ -32,12 +32,6 @@ vi.mock('../AttemptSelect')
 
 vi.mock('../../apis/ContextModuleApi')
 
-vi.mock('../../../../../shared/immersive-reader/ImmersiveReader', () => {
-  return {
-    initializeReaderButton: vi.fn(),
-  }
-})
-
 describe('Assignment Student Content View', () => {
   let oldEnv
 

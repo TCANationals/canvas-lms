@@ -190,8 +190,6 @@ export function creatorNameFor(creator) {
   switch (creator.type) {
     case 'quiz':
       return I18n.t('%{name} (Quiz)', {name})
-    case 'externalTool':
-      return I18n.t('%{name} (LTI Tool)', {name})
     default:
       return creator_name == null ? I18n.t('%{name} User', {name}) : name
   }

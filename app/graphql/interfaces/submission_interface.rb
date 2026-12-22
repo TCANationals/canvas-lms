@@ -411,18 +411,14 @@ module Interfaces::SubmissionInterface
   field :status, String, null: false
   def status
     Promise.all([load_association(:assignment), load_association(:custom_grade_status)]).then do
-      Loaders::AssociationLoader.for(Assignment, :external_tool_tag).load(object.assignment).then do
-        object.status
-      end
+      object.status
     end
   end
 
   field :status_tag, Types::SubmissionStatusTagType, null: false
   def status_tag
     load_association(:assignment).then do
-      Loaders::AssociationLoader.for(Assignment, :external_tool_tag).load(object.assignment).then do
-        object.status_tag
-      end
+      object.status_tag
     end
   end
 
@@ -535,8 +531,6 @@ module Interfaces::SubmissionInterface
 
   field :url, Types::UrlType, null: true
 
-  field :resource_link_lookup_uuid, String, null: true
-
   field :extra_attempts, Integer, null: true
 
   field :proxy_submitter_id, ID, null: true
@@ -552,8 +546,6 @@ module Interfaces::SubmissionInterface
   end
 
   field :assignment_id, ID, null: false
-
-  field :external_tool_url, String, null: true
 
   field :group_id, ID, null: true
   def group_id
@@ -572,36 +564,24 @@ module Interfaces::SubmissionInterface
       # submissions table will have course_id: nil. Fall back to the assignment's
       # context_id, which is always the course for standard assignments.
       course_id = submission.course_id || assignment.context_id
-      if submission.submission_type == "basic_lti_launch"
-        GraphQLHelpers::UrlHelpers.retrieve_course_external_tools_url(
+      if assignment.anonymize_students?
+        GraphQLHelpers::UrlHelpers.course_assignment_anonymous_submission_url(
           course_id,
-          assignment_id: submission.assignment_id,
-          url: submission.external_tool_url(query_params: submission.tool_default_query_params(current_user)),
-          display: "borderless",
-          new_quizzes_native_experience_sessionless: false,
+          submission.assignment_id,
+          submission.anonymous_id,
           host: context[:request].host_with_port,
-          resource_link_lookup_uuid: submission.resource_link_lookup_uuid
+          preview: 1,
+          version: version_query_param(submission)
         )
       else
-        if assignment.anonymize_students?
-          GraphQLHelpers::UrlHelpers.course_assignment_anonymous_submission_url(
-            course_id,
-            submission.assignment_id,
-            submission.anonymous_id,
-            host: context[:request].host_with_port,
-            preview: 1,
-            version: version_query_param(submission)
-          )
-        else
-          GraphQLHelpers::UrlHelpers.course_assignment_submission_url(
-            course_id,
-            submission.assignment_id,
-            submission.user_id,
-            host: context[:request].host_with_port,
-            preview: 1,
-            version: version_query_param(submission)
-          )
-        end
+        GraphQLHelpers::UrlHelpers.course_assignment_submission_url(
+          course_id,
+          submission.assignment_id,
+          submission.user_id,
+          host: context[:request].host_with_port,
+          preview: 1,
+          version: version_query_param(submission)
+        )
       end
     end
   end

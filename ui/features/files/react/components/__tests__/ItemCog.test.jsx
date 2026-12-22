@@ -76,7 +76,6 @@ const sampleProps = (
   canDeleteFiles = false,
   canRestrictFiles = false,
 ) => ({
-  externalToolsForContext: [],
   model: new Folder({id: 999}),
   modalOptions: {
     closeModal: vi.fn(),

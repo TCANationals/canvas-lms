@@ -29,7 +29,7 @@ module CC::Importer::Standard
     include QuizConverter
 
     MANIFEST_FILE = "imsmanifest.xml"
-    SUPPORTED_TYPES = /assessment\z|\Aassignment|\Aimswl|\Aimsbasiclti|\Aimsdt|webcontent|learning-application-resource\z/
+    SUPPORTED_TYPES = /assessment\z|\Aassignment|\Aimswl|\Aimsdt|webcontent|learning-application-resource\z/
 
     attr_accessor :resources
 
@@ -57,9 +57,6 @@ module CC::Importer::Standard
       process_variants
       create_file_map
 
-      lti_converter = CC::Importer::BLTIConverter.new
-      @course[:external_tools] = convert_blti_links_with_flat(lti_converter)
-      @course[:assignments] += lti_converter.create_assignments_from_lti_links(@course[:external_tools])
       convert_cc_assignments(@course[:assignments])
       @course[:assessment_questions], @course[:assessments] = convert_quizzes
       @course[:modules] = convert_organizations(@manifest)
@@ -189,24 +186,6 @@ module CC::Importer::Standard
         end
       end
       (doc.at_css("body") || doc).inner_html
-    end
-
-    def find_assignment(migration_id)
-      @course[:assignments].find { |a| a[:migration_id] == migration_id }
-    end
-
-    def convert_blti_links_with_flat(lti_converter)
-      tools = []
-      resources_by_type("imsbasiclti").each do |res|
-        next unless (doc = get_node_or_open_file(res))
-
-        tool = lti_converter.convert_blti_link(doc)
-        tool[:migration_id] = res[:migration_id]
-        res[:url] = tool[:url] # for the organization item to reference
-        tools << tool
-      end
-
-      tools
     end
 
     # these types all came from https://www.imsglobal.org/cc/ccv1p3/imscc_Overview-v1p3.html#toc-7

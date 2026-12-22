@@ -66,29 +66,9 @@ ready(() => {
             isMasterCourse={ENV.MASTER_COURSE_SETTINGS?.IS_MASTER_COURSE ?? false}
             isChildCourse={ENV.MASTER_COURSE_SETTINGS?.IS_CHILD_COURSE ?? false}
             permissions={ENV.MODULES_PERMISSIONS}
-            NEW_QUIZZES_ENABLED={ENV.NEW_QUIZZES_ENABLED}
-            NEW_QUIZZES_BY_DEFAULT={ENV.NEW_QUIZZES_BY_DEFAULT}
             teacherViewEnabled={!!ENV?.MODULE_FEATURES?.TEACHER_MODULE_SELECTION}
             studentViewEnabled={!!ENV?.MODULE_FEATURES?.STUDENT_MODULE_SELECTION}
             restrictQuantitativeData={ENV.restrict_quantitative_data}
-            moduleMenuModalTools={
-              Array.isArray(ENV.MODULE_TOOLS?.module_menu_modal)
-                ? ENV.MODULE_TOOLS.module_menu_modal
-                : []
-            }
-            moduleGroupMenuTools={
-              Array.isArray(ENV.MODULE_TOOLS?.module_group_menu)
-                ? ENV.MODULE_TOOLS.module_group_menu
-                : []
-            }
-            moduleMenuTools={
-              Array.isArray(ENV.MODULE_TOOLS?.module_menu) ? ENV.MODULE_TOOLS.module_menu : []
-            }
-            moduleIndexMenuModalTools={
-              Array.isArray(ENV.MODULE_TOOLS?.module_index_menu_modal)
-                ? ENV.MODULE_TOOLS.module_index_menu_modal
-                : []
-            }
             modulesArePaginated={!!ENV.MODULE_FEATURES?.MODULES_ARE_PAGINATED}
             pageSize={ENV.MODULE_FEATURES?.PAGE_SIZE || 10}
           >

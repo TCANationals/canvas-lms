@@ -62,7 +62,6 @@ module Canvas::Migration::ExternalContent
       "assignment" => Assignment,
       "assignment_group" => AssignmentGroup,
       "attachment" => Attachment,
-      "context_external_tool" => ContextExternalTool,
       "context_module" => ContextModule,
       "context_module_tag" => ContentTag,
       "grading_standard" => GradingStandard,

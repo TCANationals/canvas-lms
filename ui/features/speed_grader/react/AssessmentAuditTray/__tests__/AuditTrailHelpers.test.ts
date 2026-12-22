@@ -365,17 +365,12 @@ describe('AuditTrailHelpers', () => {
       expect(AuditTrailHelpers.creatorNameFor(creator)).toEqual('Accessibility (Quiz)')
     })
 
-    it('returns the name appended with (LTI Tool) for a externalTool', () => {
-      const creator = {id: '1101', name: 'Pizza', type: 'externalTool'}
-      expect(AuditTrailHelpers.creatorNameFor(creator)).toEqual('Pizza (LTI Tool)')
-    })
-
-    it('returns a suitable name if the name field is missing and its not a quiz or a tool', () => {
+    it('returns a suitable name if the name field is missing and its not a quiz', () => {
       const creator = {id: '1101', type: 'user'}
       expect(AuditTrailHelpers.creatorNameFor(creator)).toEqual('Unknown User')
     })
 
-    it('returns a suitable name if the name and type field are missing and its not a quiz or a tool', () => {
+    it('returns a suitable name if the name and type field are missing and its not a quiz', () => {
       const creator = {id: '1101'}
       expect(AuditTrailHelpers.creatorNameFor(creator)).toEqual('Unknown User')
     })
@@ -385,9 +380,5 @@ describe('AuditTrailHelpers', () => {
       expect(AuditTrailHelpers.creatorNameFor(creator)).toEqual('Unknown (Quiz)')
     })
 
-    it('returns a suitable name if the name field is missing and its an externalTool', () => {
-      const creator = {id: '1101', type: 'externalTool'}
-      expect(AuditTrailHelpers.creatorNameFor(creator)).toEqual('Unknown (LTI Tool)')
-    })
   })
 })

@@ -31,7 +31,6 @@ module MasterCourses
     Attachment
     Course
     CoursePace
-    ContextExternalTool
     ContextModule
     ContentTag
     MediaTrack

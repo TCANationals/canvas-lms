@@ -30,7 +30,6 @@ import {renderDatetimeField} from '@canvas/datetime/jquery/DatetimeField'
 import 'jqueryui/dialog'
 import '@canvas/rails-flash-notifications'
 import '@canvas/jquery/jquery.instructure_misc_plugins' /* ifExists, confirmDelete */
-import AssignmentExternalTools from '@canvas/assignments/react/AssignmentExternalTools'
 import DirectShareUserModal from '@canvas/direct-sharing/react/components/DirectShareUserModal'
 import DirectShareCourseTray from '@canvas/direct-sharing/react/components/DirectShareCourseTray'
 import ItemAssignToManager from '@canvas/context-modules/differentiated-modules/react/Item/ItemAssignToManager'
@@ -360,15 +359,6 @@ $(document).ready(function () {
   const graphsRoot = document.getElementById('crs-graphs')
   const detailsParent = document.getElementById('not_right_side')
   CyoeStats.init(graphsRoot, detailsParent)
-
-  if ($('#assignment_external_tools').length) {
-    AssignmentExternalTools.attach(
-      $('#assignment_external_tools')[0],
-      'assignment_view',
-      parseInt(ENV.COURSE_ID, 10),
-      parseInt(ENV.QUIZ.assignment_id, 10),
-    )
-  }
 
   renderRubric()
 })

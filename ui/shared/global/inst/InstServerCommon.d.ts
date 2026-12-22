@@ -27,26 +27,9 @@ export type InstServerCommonBasic = {
   allowMediaComments?: boolean
   environment?: string
   logPageViews?: boolean
-  editorButtons?: EditorToolInfo[]
   pandaPubSettings?: Partial<{
     application_id: unknown
     push_url: string
     // May not be complete
   }>
-}
-
-export interface EditorToolInfo {
-  // id of the tool
-  id: string | number
-
-  // is this a favorite tool?
-  favorite?: boolean
-
-  name?: string
-  description?: string
-  icon_url?: string
-  height?: number
-  width?: number
-  use_tray?: boolean
-  canvas_icon_class?: string
 }

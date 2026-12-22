@@ -90,13 +90,6 @@ describe('ItemAssignToTray - Rendering', () => {
     expect(icon).toBeInTheDocument()
   })
 
-  it('renders a new quiz', () => {
-    const {getByTestId, getByText} = renderComponent({itemType: 'lti-quiz', iconType: 'lti-quiz'})
-    expect(getByText('Quiz | 10 pts')).toBeInTheDocument()
-    const icon = getByTestId('icon-lti-quiz')
-    expect(icon).toBeInTheDocument()
-  })
-
   it('renders a page', () => {
     const {getByTestId, getByText} = renderComponent({itemType: 'page', iconType: 'page'})
     expect(getByText('Page | 10 pts')).toBeInTheDocument()

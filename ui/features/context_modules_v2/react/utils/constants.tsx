@@ -55,7 +55,6 @@ export const ITEM_TYPE = {
   PAGE: 'page',
   CONTEXT_MODULE_SUB_HEADER: 'context_module_sub_header',
   EXTERNAL_URL: 'external_url',
-  EXTERNAL_TOOL: 'external_tool',
 } as const
 
 export type ItemType = (typeof ITEM_TYPE)[keyof typeof ITEM_TYPE]
@@ -66,7 +65,7 @@ export const TYPES_WITH_CREATE_NAME: readonly ItemType[] = [
   ITEM_TYPE.PAGE,
 ] as const
 
-export const TYPES_WITH_URL: readonly ItemType[] = [ITEM_TYPE.EXTERNAL_URL, ITEM_TYPE.EXTERNAL_TOOL]
+export const TYPES_WITH_URL: readonly ItemType[] = [ITEM_TYPE.EXTERNAL_URL]
 
 export const TYPES_WITH_TABS: ModuleItemContentType[] = [
   ITEM_TYPE.ASSIGNMENT,
@@ -74,9 +73,7 @@ export const TYPES_WITH_TABS: ModuleItemContentType[] = [
   ITEM_TYPE.FILE,
   ITEM_TYPE.PAGE,
 ]
-export const NAMELESS_TYPES = ['file', 'context_module_sub_header', 'external_url', 'external_tool']
+export const NAMELESS_TYPES = ['file', 'context_module_sub_header', 'external_url']
 export const NEW_ITEM_FIELDS = ['name', 'assignmentGroup', 'file', 'folder'] as const
 
-const BASE_EXTERNAL_FIELDS = ['url', 'name', 'newTab', 'isUrlValid'] as const
-export const EXTERNAL_NEW_ITEM_FIELDS = BASE_EXTERNAL_FIELDS
-export const EXTERNAL_TOOL_NEW_ITEM_FIELDS = [...BASE_EXTERNAL_FIELDS, 'selectedToolId'] as const
+export const EXTERNAL_NEW_ITEM_FIELDS = ['url', 'name', 'newTab', 'isUrlValid'] as const

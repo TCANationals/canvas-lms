@@ -138,7 +138,6 @@ describe "Module Items API", type: :request do
           "published" => false,
           "unpublishable" => true,
           "module_id" => @module1.id,
-          "quiz_lti" => false
         },
         {
           "type" => "Quiz",
@@ -153,7 +152,6 @@ describe "Module Items API", type: :request do
           "published" => true,
           "unpublishable" => true,
           "module_id" => @module1.id,
-          "quiz_lti" => false
         },
         {
           "type" => "Page",
@@ -169,7 +167,6 @@ describe "Module Items API", type: :request do
           "published" => true,
           "unpublishable" => true,
           "module_id" => @module1.id,
-          "quiz_lti" => false
         },
         {
           "type" => "SubHeader",
@@ -180,7 +177,6 @@ describe "Module Items API", type: :request do
           "published" => true,
           "unpublishable" => true,
           "module_id" => @module1.id,
-          "quiz_lti" => false
         },
         {
           "type" => "Assignment",
@@ -195,7 +191,6 @@ describe "Module Items API", type: :request do
           "published" => true,
           "unpublishable" => true,
           "module_id" => @module1.id,
-          "quiz_lti" => false
         },
         {
           "type" => "ExternalUrl",
@@ -210,7 +205,6 @@ describe "Module Items API", type: :request do
           "unpublishable" => true,
           "module_id" => @module1.id,
           "new_tab" => nil,
-          "quiz_lti" => false
         }
       ]
       expect(json).to eq expected
@@ -303,77 +297,6 @@ describe "Module Items API", type: :request do
       end
     end
 
-    it "returns the url for external tool items" do
-      tool = @course.context_external_tools.create!(name: "b", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret")
-      @module1.add_item(type: "external_tool", title: "Tool", id: tool.id, url: "http://www.google.com", new_tab: false, indent: 0)
-      @module1.save!
-
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course.id}/modules/#{@module1.id}/items",
-                      controller: "context_module_items_api",
-                      action: "index",
-                      format: "json",
-                      course_id: @course.id.to_s,
-                      module_id: @module1.id.to_s)
-
-      items = json.select { |item| item["type"] == "ExternalTool" }
-      expect(items.length).to eq 1
-      items.each do |item|
-        expect(item).to include("url")
-        uri = URI(item["url"])
-        expect(uri.path).to eq "/api/v1/courses/#{@course.id}/external_tools/sessionless_launch"
-        expect(uri.query).to include("module_item_id=#{@module1.content_tags.last.id}")
-        expect(uri.query).to include("launch_type=module_item")
-      end
-    end
-
-    it "returns the url for external tool manually entered urls" do
-      @module1.add_item(type: "external_tool", title: "Tool", url: "http://www.google.com", new_tab: false, indent: 0)
-      @module1.save!
-      @course.context_external_tools.create!(name: "b", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret")
-
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course.id}/modules/#{@module1.id}/items",
-                      controller: "context_module_items_api",
-                      action: "index",
-                      format: "json",
-                      course_id: @course.id.to_s,
-                      module_id: @module1.id.to_s)
-
-      items = json.select { |item| item["type"] == "ExternalTool" }
-      expect(items.length).to eq 1
-      items.each do |item|
-        expect(item).to include("url")
-        uri = URI(item["url"])
-        expect(uri.path).to eq "/api/v1/courses/#{@course.id}/external_tools/sessionless_launch"
-        expect(uri.query).to include("url=")
-      end
-    end
-
-    it "returns the url for external tool with tool_id" do
-      tool = @course.context_external_tools.create!(name: "b", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret", tool_id: "ewet00b")
-      @module1.add_item(type: "external_tool", title: "Tool", id: tool.id, url: "http://www.google.com", new_tab: false, indent: 0)
-      @module1.save!
-
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course.id}/modules/#{@module1.id}/items",
-                      controller: "context_module_items_api",
-                      action: "index",
-                      format: "json",
-                      course_id: @course.id.to_s,
-                      module_id: @module1.id.to_s)
-
-      items = json.select { |item| item["type"] == "ExternalTool" }
-      expect(items.length).to eq 1
-      items.each do |item|
-        expect(item).to include("url")
-        uri = URI(item["url"])
-        expect(uri.path).to eq "/api/v1/courses/#{@course.id}/external_tools/sessionless_launch"
-        expect(uri.query).to include("id=#{tool.id}")
-        expect(uri.query).to include("url=")
-      end
-    end
-
     it "shows module items individually" do
       json = api_call(:get,
                       "/api/v1/courses/#{@course.id}/modules/#{@module2.id}/items/#{@wiki_page_tag.id}",
@@ -396,7 +319,6 @@ describe "Module Items API", type: :request do
                            "publish_at" => nil,
                            "unpublishable" => true,
                            "module_id" => @module2.id,
-                           "quiz_lti" => false
                          })
 
       @attachment_tag.unpublish
@@ -420,7 +342,6 @@ describe "Module Items API", type: :request do
                            "published" => false,
                            "unpublishable" => true,
                            "module_id" => @module2.id,
-                           "quiz_lti" => false
                          })
     end
 
@@ -651,67 +572,9 @@ describe "Module Items API", type: :request do
                  { expected_status: 400 })
       end
 
-      context "creates external tool items" do
-        subject do
-          api_call(:post,
-                   "/api/v1/courses/#{@course.id}/modules/#{@module1.id}/items",
-                   api_call_params,
-                   api_call_body_params)
-        end
-
-        let(:tool) do
-          @course.context_external_tools.create!(
-            name: "b",
-            url: "https://www.google.com",
-            consumer_key: "12345",
-            shared_secret: "secret"
-          )
-        end
-
-        let(:api_call_params) do
-          {
-            controller: "context_module_items_api",
-            action: "create",
-            format: "json",
-            course_id: @course.id.to_s,
-            module_id: @module1.id.to_s
-          }
-        end
-
-        let(:api_call_body_params) do
-          {
-            module_item: {
-              title: "Blah",
-              type: "ExternalTool",
-              content_id: tool.id,
-              external_url: tool.url
-            }
-          }
-        end
-
-        it "with new_tab" do
-          api_call_body_params[:module_item][:new_tab] = "true"
-
-          expect(subject["new_tab"]).to be true
-
-          tag = @module1.content_tags.where(id: subject["id"]).first
-          expect(tag.new_tab).to be true
-        end
-
-        it "with iframe launch dimension settings" do
-          api_call_body_params[:module_item][:iframe] = {
-            width: 123,
-            height: 456
-          }
-
-          content_tag = @module1.content_tags.where(id: subject["id"]).last
-          expect(content_tag[:link_settings]).to eq({ "selection_width" => "123", "selection_height" => "456" })
-        end
-      end
-
       it "creates with url for external url items" do
         new_title = "New title"
-        new_url = "http://example.org/new_tool"
+        new_url = "http://example.org/new_url"
         json = api_call(:post,
                         "/api/v1/courses/#{@course.id}/modules/#{@module1.id}/items",
                         { controller: "context_module_items_api",
@@ -1011,27 +874,26 @@ describe "Module Items API", type: :request do
       end
 
       it "updates new_tab" do
-        tool = @course.context_external_tools.create!(name: "b", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret")
-        external_tool_tag = @module1.add_item(type: "context_external_tool", id: tool.id, url: tool.url, new_tab: false)
+        url_tag = @module1.add_item(type: "external_url", title: "Example", url: "https://example.com", new_tab: false)
 
         json = api_call(:put,
-                        "/api/v1/courses/#{@course.id}/modules/#{@module1.id}/items/#{external_tool_tag.id}",
+                        "/api/v1/courses/#{@course.id}/modules/#{@module1.id}/items/#{url_tag.id}",
                         { controller: "context_module_items_api",
                           action: "update",
                           format: "json",
                           course_id: @course.id.to_s,
                           module_id: @module1.id.to_s,
-                          id: external_tool_tag.id.to_s },
+                          id: url_tag.id.to_s },
                         { module_item: { new_tab: "true" } })
 
         expect(json["new_tab"]).to be true
 
-        external_tool_tag.reload
-        expect(external_tool_tag.new_tab).to be true
+        url_tag.reload
+        expect(url_tag.new_tab).to be true
       end
 
       it "updates the url for an external url item" do
-        new_url = "http://example.org/new_tool"
+        new_url = "http://example.org/new_url"
         json = api_call(:put,
                         "/api/v1/courses/#{@course.id}/modules/#{@module1.id}/items/#{@external_url_tag.id}",
                         { controller: "context_module_items_api",
@@ -1047,103 +909,8 @@ describe "Module Items API", type: :request do
         expect(@external_url_tag.reload.url).to eq new_url
       end
 
-      context "with external tool tags" do
-        subject do
-          api_call(:put,
-                   "/api/v1/courses/#{@course.id}/modules/#{@module1.id}/items/#{external_tool_tag.id}",
-                   { controller: "context_module_items_api",
-                     action: "update",
-                     format: "json",
-                     course_id: @course.id.to_s,
-                     module_id: @module1.id.to_s,
-                     id: external_tool_tag.id.to_s },
-                   { module_item: { external_url: } })
-        end
-
-        let(:external_tool_tag) do
-          tag = @module1.add_item(type: "context_external_tool",
-                                  title: "Example Tool",
-                                  url: tag_url)
-          tag.content = tool
-          tag.save!
-          tag
-        end
-        let(:tag_url) { "http://example.com/tool/launch" }
-        let(:external_url) { "http://example.org/new_tool" }
-        let(:tool_url) { "http://example.com/tool" }
-        let(:tool) do
-          @course.context_external_tools.create!(name: "a", url: tool_url, consumer_key: "12345", shared_secret: "secret")
-        end
-
-        context "when tool doesn't match" do
-          context "when external_url remains the same" do
-            let(:external_url) { tag_url }
-
-            it "does not change content_id" do
-              expect { subject }.not_to change { external_tool_tag.reload.content_id }
-            end
-          end
-
-          context "when external_url is changed" do
-            it "does not change content_id" do
-              expect { subject }.not_to change { external_tool_tag.reload.content_id }
-            end
-
-            it "saves the new url" do
-              expect(subject["external_url"]).to eq external_url
-              expect(external_tool_tag.reload.url).to eq external_url
-            end
-          end
-        end
-
-        context "when tool matches via domain and url remains the same" do
-          let(:external_url) { tag_url }
-
-          before do
-            tool.domain = "example.com"
-            tool.save!
-          end
-
-          it "does not change content_id" do
-            expect { subject }.not_to change { external_tool_tag.reload.content_id }
-          end
-        end
-
-        context "when new tool matches" do
-          let(:new_tool) do
-            t = tool.dup
-            t.url = external_url
-            t.save!
-            t
-          end
-
-          before do
-            new_tool
-          end
-
-          context "when external_url remains the same" do
-            let(:external_url) { tag_url }
-
-            it "does not change content_id" do
-              expect { subject }.not_to change { external_tool_tag.reload.content_id }
-            end
-          end
-
-          context "when external_url is changed" do
-            it "changes content_id to new tool" do
-              expect { subject }.to change { external_tool_tag.reload.content_id }.from(tool.id).to(new_tool.id)
-            end
-
-            it "saves the new url" do
-              expect(subject["external_url"]).to eq external_url
-              expect(external_tool_tag.reload.url).to eq external_url
-            end
-          end
-        end
-      end
-
       it "ignores the url for a non-applicable type" do
-        new_url = "http://example.org/new_tool"
+        new_url = "http://example.org/new_url"
         json = api_call(:put,
                         "/api/v1/courses/#{@course.id}/modules/#{@module1.id}/items/#{@assignment_tag.id}",
                         { controller: "context_module_items_api",

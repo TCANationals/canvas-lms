@@ -34,9 +34,7 @@ describe "courses/settings" do
     assign(:context, @course)
     assign(:user_counts, {})
     assign(:all_roles, Role.custom_roles_and_counts_for_course(@course, @user))
-    assign(:course_settings_sub_navigation_tools, [])
   end
-
   it "does not offer section management or cross-listing" do
     view_context(@course, @user)
     assign(:current_user, @user)

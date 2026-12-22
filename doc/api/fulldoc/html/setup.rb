@@ -20,10 +20,8 @@
 
 $LOAD_PATH.unshift(File.join(File.dirname(__FILE__), "..", "..")) # doc/api/ directory
 $LOAD_PATH.unshift(File.join(File.dirname(__FILE__), "swagger"))
-$LOAD_PATH.unshift(File.join(File.dirname(__FILE__), "api_scopes"))
 
 require "controller_list_view"
-require "api_scope_mapping_writer"
 require "documentation_helpers"
 
 require_relative "../../permissions/permissions_markdown_creator"
@@ -175,8 +173,6 @@ def init
 
   generate_swagger_json
   generate_permissions_markdown_pages
-  scope_writer = ApiScopeMappingWriter.new(options[:resources])
-  scope_writer.generate_scope_mapper
 
   options[:page_title] = "Canvas LMS REST API Documentation"
 

@@ -116,7 +116,7 @@
 #           "type": "integer"
 #         },
 #         "grader_id": {
-#           "description": "The id of the user who graded the submission. This will be null for submissions that haven't been graded yet. It will be a positive number if a real user has graded the submission and a negative number if the submission was graded by a process (e.g. Quiz autograder and autograding LTI tools).  Specifically autograded quizzes set grader_id to the negative of the quiz id.  Submissions autograded by LTI tools set grader_id to the negative of the tool id.",
+#           "description": "The id of the user who graded the submission. This will be null for submissions that haven't been graded yet. It will be a positive number if a real user has graded the submission and a negative number if the submission was graded by a process (e.g. Quiz autograder).  Specifically autograded quizzes set grader_id to the negative of the quiz id.",
 #           "example": 86,
 #           "type": "integer"
 #         },
@@ -235,7 +235,7 @@ class SubmissionsApiController < ApplicationController
   #
   # @response_field assignment_id The unique identifier for the assignment.
   # @response_field user_id The id of the user who submitted the assignment.
-  # @response_field grader_id The id of the user who graded the submission. This will be null for submissions that haven't been graded yet. It will be a positive number if a real user has graded the submission and a negative number if the submission was graded by a process (e.g. Quiz autograder and autograding LTI tools).  Specifically autograded quizzes set grader_id to the negative of the quiz id.  Submissions autograded by LTI tools set grader_id to the negative of the tool id.
+  # @response_field grader_id The id of the user who graded the submission. This will be null for submissions that haven't been graded yet. It will be a positive number if a real user has graded the submission and a negative number if the submission was graded by a process (e.g. Quiz autograder).  Specifically autograded quizzes set grader_id to the negative of the quiz id.
 
   # @response_field submitted_at The timestamp when the assignment was submitted, if an actual submission has been made.
   # @response_field score The raw score for the assignment submission.
@@ -893,16 +893,8 @@ class SubmissionsApiController < ApplicationController
           submission[:sticker] = params[:submission].delete(:sticker)
         end
 
-
         submission[:provisional] = value_to_boolean(params[:submission][:provisional])
         submission[:final] = value_to_boolean(params[:submission][:final]) && @assignment.permits_moderation?(@current_user)
-        if params[:submission][:submission_type] == "basic_lti_launch" && (!@submission.has_submission? || @submission.submission_type == "basic_lti_launch")
-          submission[:submission_type] = params[:submission][:submission_type]
-          submission[:url] = params[:submission][:url]
-        end
-        if params[:submission][:submission_type] == "ams" && !@submission.has_submission?
-          submission[:submission_type] = params[:submission][:submission_type]
-        end
         submission[:prefer_points_over_scheme] = value_to_boolean(params[:prefer_points_over_scheme])
       end
 

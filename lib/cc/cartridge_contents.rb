@@ -4,7 +4,7 @@ module CC
   class CartridgeContents
     include CCHelper
 
-    RESOURCE_TYPE = %r{\A(?:webcontent|associatedcontent/imscc_xmlv1p[0-3]/learning-application-resource|imsqti_xmlv1p2/imscc_xmlv1p[0-3]/(?:assessment|question-bank)|(?:imswl|imsdt|imsbasiclti|assignment)_xmlv1p[0-3])\z}
+    RESOURCE_TYPE = %r{\A(?:webcontent|associatedcontent/imscc_xmlv1p[0-3]/learning-application-resource|imsqti_xmlv1p2/imscc_xmlv1p[0-3]/(?:assessment|question-bank)|(?:imswl|imsdt|assignment)_xmlv1p[0-3])\z}
     PRIVATE_DATA = /\A(?:people|persons?|users?|students?|participants?|rosters?|enrollments?|submissions?|submission_comments?|quiz_submissions?|rubric_assessments?|assessment_results?|grades?|gradebook|credentials?|passwords?|secrets?|shared_secret|access_code|access_token|api_key|private_key|consumer_key|(?:sis_)?user_id|student_id|grader_id|pseudonyms?)\z/i
     PRIVATE_LINK = %r{(?:https?://|/)[^\s<>"']*?(?:\?|&(?:amp;)*)(?:verifier|access_token|api_key|x-amz-signature|x-amz-credential|awsaccesskeyid|signature)=|https?://[^\s/<>"']+:[^\s/<>"']+@}i
     PORTABLE_LINK = /(?:\$|%24)(?:IMS-CC-FILEBASE|WIKI_REFERENCE|CANVAS_OBJECT_REFERENCE)(?:\$|%24)\//i
@@ -87,7 +87,7 @@ module CC
         @references << node.text
       end
       doc.xpath("/modules/module/items/item").each do |item|
-        next if %w[ContextModuleSubHeader ExternalUrl ContextExternalTool].include?(item.at_xpath("content_type")&.text)
+        next if %w[ContextModuleSubHeader ExternalUrl].include?(item.at_xpath("content_type")&.text)
 
         @references << item.at_xpath("identifierref")&.text
       end
@@ -113,7 +113,7 @@ module CC
 
       paths = resource.xpath("file").map { |file| file["href"] }
       paths.unshift(resource["href"]) if resource["href"]
-      if paths.empty? && !resource.at_xpath("questestinterop | webLink | cartridge_basiclti_link | topic | assignment")
+      if paths.empty? && !resource.at_xpath("questestinterop | webLink | topic | assignment")
         raise Canvas::Migration::Error, I18n.t("Missing cartridge resource content.")
       end
       paths.each do |path|
@@ -124,7 +124,7 @@ module CC
       if @canvas && type.end_with?("/assessment") && !@files.include?("#{ASSESSMENT_NON_CC_FOLDER}/#{id}#{QTI_EXTENSION}")
         raise Canvas::Migration::Error, I18n.t("Missing Canvas quiz data.")
       end
-      if paths.any? && type.start_with?("imsqti", "imswl", "imsdt", "imsbasiclti", "assignment")
+      if paths.any? && type.start_with?("imsqti", "imswl", "imsdt", "assignment")
         @xml_resources << paths.first
         @quiz_resources << paths.first if type.start_with?("imsqti")
       end

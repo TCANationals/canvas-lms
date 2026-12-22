@@ -188,21 +188,6 @@ describe SpeedGrader::Assignment do
     expect(json[:submissions].first[:submission_comments]).to be_empty
   end
 
-  it "includes submission resource_link_lookup_uuid" do
-    params = {
-      submission_type: "basic_lti_launch",
-      url: "http://lti13testtool.docker/launch?deep_linking=true",
-      resource_link_lookup_uuid: "41b67e00-c2ae-44b1-8c8e-e9a782f39e30"
-    }
-
-    assignment_model(course: @course)
-    @assignment.submit_homework(@user, params)
-    @assignment.save!
-
-    json = SpeedGrader::Assignment.new(@assignment, @user).json
-    expect(json[:submissions].first[:resource_link_lookup_uuid]).to eq params[:resource_link_lookup_uuid]
-  end
-
   it "returns provisional grade ids to provisional grader" do
     final_grader = @course.enroll_teacher(User.create!, enrollment_state: "active").user
     assignment = Assignment.create!(
@@ -647,14 +632,6 @@ describe SpeedGrader::Assignment do
     expect(attachment_json["view_inline_ping_url"]).to match %r{/assignments/#{assignment.id}/files/#{attachment.id}/inline_view\z}
   end
 
-  it "includes lti launch url in submission history" do
-    assignment_model(course: @course)
-    @assignment.submit_homework(@user, submission_type: "basic_lti_launch", url: "http://www.example.com")
-    json = SpeedGrader::Assignment.new(@assignment, @teacher).json
-    url_json = json["submissions"][0]["submission_history"][0]["submission"]["external_tool_url"]
-    expect(url_json).to eql("http://www.example.com")
-  end
-
   context "course is soft concluded" do
     before :once do
       course_with_teacher(active_all: true)
@@ -1081,100 +1058,6 @@ describe SpeedGrader::Assignment do
         json = SpeedGrader::Assignment.new(@assignment, @teacher).json
         submission_id = json.fetch(:submissions).first.fetch(:submission_history).first.fetch(:submission).fetch(:id)
         expect(submission_id).to eq @quiz_submission.submission_id.to_s
-      end
-    end
-  end
-
-  context "quizzes.next" do
-    before do
-      assignment_model(submission_types: "external_tool", course: @course)
-
-      tool = @course.context_external_tools.create!(
-        name: "Quizzes.Next",
-        consumer_key: "test_key",
-        shared_secret: "test_secret",
-        tool_id: "Quizzes 2",
-        url: "http://example.com/launch"
-      )
-      @assignment.external_tool_tag_attributes = { content: tool }
-    end
-
-    it "works for quizzes without submissions" do
-      expect(BasicLTI::QuizzesNextVersionedSubmission)
-        .to receive(:new).and_call_original
-      json = SpeedGrader::Assignment.new(@assignment, @teacher).json
-
-      expect(json[:submissions]).to be_all do |ss|
-        ss.key?("submission_history") && ss["submission_history"].empty?
-      end
-    end
-
-    context "with quiz_submissions" do
-      before do
-        i = 1
-        url_grades.each do |h|
-          grade = "#{TextHelper.round_if_whole(h[:grade] * 100)}%"
-          grade, score = @assignment.compute_grade_and_score(grade, nil)
-          submission.grade = grade
-          submission.score = score
-          submission.submission_type = "basic_lti_launch"
-          submission.workflow_state = "submitted"
-          submission.submitted_at = i.hours.ago
-          submission.url = h[:url]
-          submission.grader_id = -1
-          submission.with_versioning(explicit: true) { submission.save! }
-          i += 1
-        end
-      end
-
-      let(:submission) { Submission.find_or_initialize_by(assignment: @assignment, user: @student) }
-
-      let(:urls) do
-        %w[
-          https://abcdef.com/uuurrrlll00
-          https://abcdef.com/uuurrrlll01
-          https://abcdef.com/uuurrrlll02
-          https://abcdef.com/uuurrrlll03
-        ]
-      end
-
-      let(:url_grades) do
-        [
-          # url 0 group
-          { url: urls[0], grade: 0.11 },
-          { url: urls[0], grade: 0.12 },
-          # url 1 group
-          { url: urls[1], grade: 0.22 },
-          { url: urls[1], grade: 0.23 },
-          { url: urls[1], grade: 0.24 },
-          # url 2 group
-          { url: urls[2], grade: 0.33 },
-          # url 3 group
-          { url: urls[3], grade: 0.44 },
-          { url: urls[3], grade: 0.45 },
-          { url: urls[3], grade: 0.46 },
-          { url: urls[3], grade: 0.47 },
-          { url: urls[3], grade: 0.48 }
-        ]
-      end
-
-      it "returns submission json correctly" do
-        json = SpeedGrader::Assignment.new(@assignment, @student).json
-        json_submission = json.fetch(:submissions).first.fetch(:submission_history)
-
-        expect(json_submission.count).to be 4
-        json_submission1 = json_submission.first.fetch("submission")
-        expect(json_submission1["score"]).to eq(@assignment.points_possible * 0.12)
-        expect(json_submission1["url"]).to eq(urls[0])
-        json_submission2 = json_submission.second.fetch("submission")
-        expect(json_submission2["score"]).to eq(@assignment.points_possible * 0.24)
-        expect(json_submission2["url"]).to eq(urls[1])
-        json_submission3 = json_submission.third.fetch("submission")
-        expect(json_submission3["score"]).to eq(@assignment.points_possible * 0.33)
-        expect(json_submission3["url"]).to eq(urls[2])
-        json_submission4 = json_submission.last.fetch("submission")
-        expect(json_submission4["score"]).to eq(@assignment.points_possible * 0.48)
-        expect(json_submission4["url"]).to eq(urls[3])
       end
     end
   end
@@ -3023,66 +2906,13 @@ describe SpeedGrader::Assignment do
     end
   end
 
-  describe "#anonymize_students?" do
-    let_once(:assignment) { @course.assignments.create!(title: "test assignment") }
-    let(:speed_grader_assignment) { SpeedGrader::Assignment.new(assignment, @teacher) }
-
-    context "when assignment is quiz_lti" do
-      before do
-        allow(assignment).to receive(:quiz_lti?).and_return(true)
-      end
-
-      it "returns true when new_quizzes_anonymous_participants? is true" do
-        allow(assignment).to receive(:new_quizzes_anonymous_participants?).and_return(true)
-        expect(speed_grader_assignment.anonymize_students?).to be true
-      end
-
-      it "returns false when new_quizzes_anonymous_participants? is false" do
-        allow(assignment).to receive(:new_quizzes_anonymous_participants?).and_return(false)
-        expect(speed_grader_assignment.anonymize_students?).to be false
-      end
-    end
-
-    context "when assignment is not quiz_lti" do
-      before do
-        allow(assignment).to receive(:quiz_lti?).and_return(false)
-      end
-
-      it "delegates to assignment.anonymize_students? when true" do
-        allow(assignment).to receive(:anonymize_students?).and_return(true)
-        expect(speed_grader_assignment.anonymize_students?).to be true
-      end
-
-      it "delegates to assignment.anonymize_students? when false" do
-        allow(assignment).to receive(:anonymize_students?).and_return(false)
-        expect(speed_grader_assignment.anonymize_students?).to be false
-      end
-    end
-  end
-
-  describe "anonymous_participants in json" do
-    let_once(:assignment) { @course.assignments.create!(title: "test assignment") }
-
-    it "is false when the assignment has no anonymous participants" do
-      json = SpeedGrader::Assignment.new(assignment, @teacher).json
-      expect(json["anonymous_participants"]).to be false
-    end
-
-    it "is true when the assignment has anonymous participants" do
-      assignment.anonymous_participants = true
-      assignment.save!
-      json = SpeedGrader::Assignment.new(assignment, @teacher).json
-      expect(json["anonymous_participants"]).to be true
-    end
-  end
-
   describe "#anonymous_students?" do
     let_once(:assignment) { @course.assignments.create!(title: "test assignment") }
     let(:speed_grader_assignment) { SpeedGrader::Assignment.new(assignment, @teacher) }
 
     context "when anonymize_students? is true" do
       before do
-        allow(speed_grader_assignment).to receive(:anonymize_students?).and_return(true)
+        allow(assignment).to receive(:anonymize_students?).and_return(true)
       end
 
       it "returns true regardless of user permissions" do
@@ -3092,7 +2922,7 @@ describe SpeedGrader::Assignment do
 
     context "when anonymize_students? is false" do
       before do
-        allow(speed_grader_assignment).to receive(:anonymize_students?).and_return(false)
+        allow(assignment).to receive(:anonymize_students?).and_return(false)
       end
 
       it "returns false when user has manage_grades or view_all_grades permission" do

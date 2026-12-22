@@ -40,7 +40,7 @@ export const submitItemData = async (
 }
 
 export const useInlineSubmission = () => {
-  const {courseId, quizEngine} = useContextModule()
+  const {courseId} = useContextModule()
 
   return async function ({
     moduleId,
@@ -67,7 +67,6 @@ export const useInlineSubmission = () => {
         courseId,
         newItemName,
         selectedAssignmentGroup,
-        quizEngine,
       ] as const
 
       const newItem =

@@ -226,24 +226,26 @@ const MasteryPathToggle = ({
       } else if (itemType === 'wiki_page') {
         const withoutMasteryPaths = effectiveOverrides.filter(({noop_id}) => noop_id != 1)
         effectiveSetOverrides(withoutMasteryPaths)
-      } else const withoutMasteryPaths = effectiveOverrides.filter(
-        ({noop_id}) => noop_id !== '1' && noop_id !== 1,
-      )
+      } else {
+        const withoutMasteryPaths = effectiveOverrides.filter(
+          ({noop_id}) => noop_id !== '1' && noop_id !== 1,
+        )
 
-      if (!withoutMasteryPaths.some(({course_section_id}) => course_section_id === '0')) {
-        withoutMasteryPaths.push({
-          due_at: null,
-          lock_at: null,
-          unlock_at: null,
-          course_section_id: '0',
-          due_at_overridden: false,
-          all_day: false,
-          all_day_date: null,
-          unlock_at_overridden: false,
-          lock_at_overridden: false,
-        })
+        if (!withoutMasteryPaths.some(({course_section_id}) => course_section_id === '0')) {
+          withoutMasteryPaths.push({
+            due_at: null,
+            lock_at: null,
+            unlock_at: null,
+            course_section_id: '0',
+            due_at_overridden: false,
+            all_day: false,
+            all_day_date: null,
+            unlock_at_overridden: false,
+            lock_at_overridden: false,
+          })
+        }
+        effectiveSetOverrides(withoutMasteryPaths)
       }
-      effectiveSetOverrides(withoutMasteryPaths)
     }
   }
 

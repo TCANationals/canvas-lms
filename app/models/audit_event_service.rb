@@ -32,13 +32,11 @@ class AuditEventService
   # Returns enriched version of the audit events for aggregated API response (used by SG1)
   def enrich(audit_events)
     user_data = User.find(audit_events.pluck(:user_id).compact)
-    tool_data = Lti::ToolFinder.find(audit_events.pluck(:context_external_tool_id).compact)
     quiz_data = Quizzes::Quiz.find(audit_events.pluck(:quiz_id).compact)
 
     {
       audit_events: audit_events.as_json(include_root: false),
       users: audit_event_data(data: user_data),
-      tools: audit_event_data(data: tool_data, role: "grader"),
       quizzes: audit_event_data(data: quiz_data, role: "grader", name_field: :title),
     }
   end

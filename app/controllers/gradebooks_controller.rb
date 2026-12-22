@@ -765,7 +765,7 @@ class GradebooksController < ApplicationController
   def submissions_json(submissions:, assignments:)
     submissions.map do |submission|
       assignment = assignments[submission[:assignment_id].to_i]
-      anonymize = assignment.quiz_lti? ? assignment.anonymous_participants? : assignment.anonymize_students?
+      anonymize = assignment.anonymize_students?
       omitted_field = anonymize ? :user_id : :anonymous_id
       json_params = Submission.json_serialization_full_parameters(methods: %i[late missing grading_status]).merge(
         include: { submission_history: { methods: %i[late missing word_count], except: omitted_field } },
@@ -866,10 +866,6 @@ class GradebooksController < ApplicationController
 
       remote_env(
         speedgrader: Services::PlatformServiceSpeedgrader.launch_url,
-        ams: {
-          launch_url: Services::Ams.launch_url,
-          api_url: Services::Ams.api_url
-        }
       )
 
       env = {
@@ -942,13 +938,6 @@ class GradebooksController < ApplicationController
 
     enhanced_rubrics_enabled = @context.feature_enabled?(:enhanced_rubrics)
 
-    remote_env(
-      ams: {
-        launch_url: Services::Ams.launch_url,
-        api_url: Services::Ams.api_url
-      }
-    )
-
     respond_to do |format|
       format.html do
         grading_role_for_user = @assignment.grading_role(@current_user)
@@ -958,8 +947,6 @@ class GradebooksController < ApplicationController
         log_asset_access(["speed_grader", @context], "grades", "other")
         env = {
           PLATFORM_SERVICE_SPEEDGRADER_ENABLED: platform_service_speedgrader_enabled,
-          SINGLE_NQ_SESSION_ENABLED: Account.site_admin.feature_enabled?(:single_new_quiz_session_in_speedgrader),
-          NQ_GRADE_BY_QUESTION_ENABLED: Account.site_admin.feature_enabled?(:new_quizzes_grade_by_question_in_speedgrader),
           GRADE_BY_QUESTION: !!@current_user.preferences[:enable_speedgrader_grade_by_question],
           EMOJIS_ENABLED: @context.feature_enabled?(:submission_comment_emojis),
           EMOJI_DENY_LIST: @context.root_account.settings[:emoji_deny_list],
@@ -975,9 +962,6 @@ class GradebooksController < ApplicationController
           final_grader_id: @assignment.final_grader_id,
           grading_role: grading_role_for_user,
           grading_type: @assignment.grading_type,
-          lti_retrieve_url: retrieve_course_external_tools_url(
-            @context.id, assignment_id: @assignment.id, display: "borderless", new_quizzes_native_experience_sessionless: false
-          ),
           course_id: @context.id,
           assignment_id: @assignment.id,
           custom_grade_statuses: Account.site_admin.feature_enabled?(:custom_gradebook_statuses) ? @context.custom_grade_statuses.as_json(include_root: false) : [],
@@ -1022,7 +1006,7 @@ class GradebooksController < ApplicationController
         if @context.filter_speed_grader_by_student_group?
           env[:filter_speed_grader_by_student_group] = true
 
-          anonymize = @assignment.quiz_lti? ? @assignment.anonymous_participants? : @assignment.anonymize_students?
+          anonymize = @assignment.anonymize_students?
           requested_student_id = if anonymize && params[:anonymous_id].present?
                                    @assignment.submissions.find_by(anonymous_id: params[:anonymous_id])&.user_id
                                  elsif !anonymize

@@ -518,11 +518,6 @@ module Types
       end
     end
 
-    implements Interfaces::ExternalToolsConnectionInterface
-    def external_tools_connection(filter: {})
-      super(filter:, course:)
-    end
-
     field :term, TermType, null: true
     def term
       load_association(:enrollment_term)

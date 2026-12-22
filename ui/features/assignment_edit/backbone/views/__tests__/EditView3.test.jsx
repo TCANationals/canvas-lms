@@ -340,7 +340,7 @@ describe('EditView', () => {
       vi.mocked(userSettings.default.contextGet).mockReturnValue({submission_types: ['online']})
       const view = createEditView()
       view.assignment = {
-        get: vi.fn().mockReturnValue(['external_tool']),
+        get: vi.fn().mockReturnValue(['online_upload']),
         set: vi.fn(),
       }
       view.setDefaultsIfNew()

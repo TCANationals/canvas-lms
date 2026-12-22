@@ -290,13 +290,6 @@ describe WikiPagesController do
       end
     end
 
-    it "js_env has placements for Commons Favorites Import" do
-      allow(controller).to receive(:external_tools_display_hashes).and_return(["tool 1", "tool 2"])
-      get "show", params: { course_id: @course.id, id: @page.url }
-      expect(response).to be_successful
-      expect(controller.js_env[:wiki_index_menu_tools]).to eq ["tool 1", "tool 2"]
-    end
-
     context "when K5 mode is enabled and user is a student" do
       before do
         course_with_student(active_all: true)

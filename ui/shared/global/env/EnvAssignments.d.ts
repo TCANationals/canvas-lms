@@ -22,8 +22,7 @@
  * From assignments_controller.rb
  */
 export type EnvAssignments = Partial<EnvAssignmentsA2StudentView> &
-  Partial<EnvAssignmentsA2TeacherView> &
-  Partial<EnvAssignmentsDefaultToolInfo>
+  Partial<EnvAssignmentsA2TeacherView>
 
 /**
  * A2-related ENV variables.
@@ -49,10 +48,6 @@ export interface EnvAssignmentsA2StudentView {
   REVIEWER_SUBMISSION_ID?: string | number
 
   belongs_to_unpublished_module: boolean
-  LTI_TOOL?: string
-  LTI_TOOL_ID?: string
-  LTI_TOOL_SELECTION_WIDTH?: string
-  LTI_TOOL_SELECTION_HEIGHT?: string
   ASSIGNMENT_ID: string | number
   ASSIGNMENT_POINTS?: number
   CONFETTI_ENABLED: boolean
@@ -72,16 +67,6 @@ export interface EnvAssignmentsA2TeacherView {
   PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED: boolean
   HAS_PEER_REVIEW_SUB_ASSIGNMENT: boolean
   CAN_EDIT_ASSIGNMENTS: boolean
-}
-
-/**
- * From From AssignmentsController#set_default_tool_env!
- */
-export interface EnvAssignmentsDefaultToolInfo {
-  DEFAULT_ASSIGNMENT_TOOL_URL?: string
-  DEFAULT_ASSIGNMENT_TOOL_NAME?: string
-  DEFAULT_ASSIGNMENT_TOOL_BUTTON_TEXT?: string
-  DEFAULT_ASSIGNMENT_TOOL_INFO_MESSAGE?: string
 }
 
 export interface EnvSection {

@@ -30,18 +30,6 @@ describe "submissions/show_preview" do
     render "submissions/show_preview"
     expect(response).not_to be_nil
   end
-
-  it "loads an lti launch" do
-    course_with_student
-    view_context
-    a = @course.assignments.create!(title: "external assignment", submission_types: "basic_lti_launch")
-    assign(:assignment, a)
-    assign(:submission, a.submit_homework(@user, submission_type: "basic_lti_launch", url: "http://www.example.com"))
-    render "submissions/show_preview"
-    expect(response.body).to match(%r{courses/#{@course.id}/external_tools/retrieve})
-    expect(response.body).to match(/.*www\.example\.com.*/)
-  end
-
   it "renders a visible 'click here to view' link for media recording submissions" do
     course_with_student
     view_context

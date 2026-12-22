@@ -68,9 +68,6 @@ const server = setupServer(
     return HttpResponse.json([])
   }),
   // Mock specific API endpoints that might be called
-  http.get(/\/api\/v1\/courses\/\d+\/lti_apps\/launch_definitions/, () => {
-    return HttpResponse.json([])
-  }),
   http.get(/\/api\/v1\/courses\/\d+\/assignments\/\d+/, () => {
     return HttpResponse.json({})
   }),
@@ -192,7 +189,6 @@ describe('EditView - Peer Reviews and Configuration Tools', () => {
       SETTINGS: {},
       FEATURES: {},
       IN_PACED_COURSE: false,
-      DEEP_LINKING_POST_MESSAGE_ORIGIN: window.origin,
     })
 
     // Setup default mock for getUrlWithHorizonParams
@@ -273,23 +269,7 @@ describe('EditView - Peer Reviews and Configuration Tools', () => {
     })
   })
 
-  describe('External Tool and Peer Review Helpers', () => {
-    describe('#isExternalToolSubmissionType', () => {
-      it('returns true when submission type is external_tool', () => {
-        const view = createEditView()
-        view.$el.appendTo($('#fixtures'))
-        view.$submissionType.val('external_tool')
-        expect(view.isExternalToolSubmissionType()).toBe(true)
-      })
-
-      it('returns false when submission type is online', () => {
-        const view = createEditView()
-        view.$el.appendTo($('#fixtures'))
-        view.$submissionType.val('online')
-        expect(view.isExternalToolSubmissionType()).toBe(false)
-      })
-    })
-
+  describe('Peer Review Helpers', () => {
     describe('#canEnablePeerReviews', () => {
       it('returns false when moderated grading is enabled', () => {
         const view = createEditView({moderated_grading: true})
@@ -304,14 +284,6 @@ describe('EditView - Peer Reviews and Configuration Tools', () => {
         view.$el.appendTo($('#fixtures'))
         view.$('#assignment_grading_type').val('not_graded')
         view.$submissionType.val('online')
-        expect(view.canEnablePeerReviews()).toBe(false)
-      })
-
-      it('returns false when submission type is external_tool', () => {
-        const view = createEditView()
-        view.$el.appendTo($('#fixtures'))
-        view.$('#assignment_grading_type').val('points')
-        view.$submissionType.val('external_tool')
         expect(view.canEnablePeerReviews()).toBe(false)
       })
 

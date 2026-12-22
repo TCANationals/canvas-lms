@@ -25,7 +25,6 @@ import {setupServer} from 'msw/node'
 import {K5Course} from '../K5Course'
 import {MOCK_GROUPS,
   MOCK_COURSE_SYLLABUS,
-  MOCK_COURSE_APPS,
   MOCK_COURSE_TABS,
   MOCK_GRADING_PERIODS_EMPTY,
   MOCK_ASSIGNMENT_GROUPS,
@@ -65,9 +64,6 @@ beforeEach(() => {
         return HttpResponse.json(MOCK_GRADING_PERIODS_EMPTY)
       }
       return HttpResponse.json({})
-    }),
-    http.get('*/api/v1/external_tools/visible_course_nav_tools', () => {
-      return HttpResponse.json(MOCK_COURSE_APPS)
     }),
     http.get('*/api/v1/courses/30/tabs', () => {
       return HttpResponse.json(MOCK_COURSE_TABS)
@@ -154,7 +150,6 @@ describe('K-5 Subject Course', () => {
         {id: '10'},
         {id: '5', hidden: true},
         {id: '19'},
-        {id: 'context_external_tool_3', hidden: true},
       ]
       const {getAllByRole} = render(
         <K5Course {...defaultProps} tabs={tabs} hasSyllabusBody={false} />,
@@ -166,14 +161,14 @@ describe('K-5 Subject Course', () => {
       ])
     })
 
-    it('still renders Resource tab if course has no LTIs but has Important Info', () => {
+    it('renders Resource tab if course has Important Info', () => {
       const tabs = [{id: '10'}, {id: '5'}, {id: '19'}]
       const {getByText} = render(<K5Course {...defaultProps} tabs={tabs} />)
       expect(getByText('Resources')).toBeInTheDocument()
       expect(getByText('Arts and Crafts Resources')).toBeInTheDocument()
     })
 
-    it('does not render Resource tab if course has no LTIs nor Important Info', () => {
+    it('does not render Resource tab if course has no Important Info', () => {
       const tabs = [{id: '10'}, {id: '5'}, {id: '19'}]
       const {queryByText} = render(
         <K5Course {...defaultProps} tabs={tabs} hasSyllabusBody={false} />,

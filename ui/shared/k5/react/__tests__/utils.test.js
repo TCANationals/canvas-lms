@@ -24,7 +24,6 @@ import {
   transformGrades,
   fetchGradesForGradingPeriod,
   readableRoleName,
-  fetchCourseApps,
   getAssignmentGroupTotals,
   getAssignmentGrades,
   getTotalGradeStringFromEnrollments,
@@ -34,7 +33,6 @@ import {
 const server = setupServer()
 
 const USERS_URL = '/api/v1/courses/test/users'
-const APPS_URL = '/api/v1/external_tools/visible_course_nav_tools'
 
 const DEFAULT_GRADING_SCHEME = [
   ['A', 0.94],
@@ -305,20 +303,6 @@ describe('fetchGradesForGradingPeriod', () => {
         grade: undefined,
       },
     ])
-  })
-})
-
-describe('fetchCourseApps', () => {
-  it('calls apps api and returns list of apps', async () => {
-    server.use(
-      http.get(APPS_URL, () => {
-        return HttpResponse.json([{id: 1}, {id: 2}])
-      }),
-    )
-    const apps = await fetchCourseApps(['test'])
-    expect(apps).toHaveLength(2)
-    expect(apps[0].id).toBe(1)
-    expect(apps[1].id).toBe(2)
   })
 })
 

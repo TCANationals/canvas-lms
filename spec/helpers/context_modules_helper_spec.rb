@@ -90,42 +90,6 @@ describe ContextModulesHelper do
       expect(module_item_translated_content_type(nil)).to eq ""
     end
 
-    it "returns New Quiz for lti-quiz type" do
-      tool = t_course.context_external_tools.create!(
-        name: "Quizzes.Next",
-        consumer_key: "test_key",
-        shared_secret: "test_secret",
-        tool_id: "Quizzes 2",
-        url: "http://example.com/launch"
-      )
-      assignment = t_course.assignments.create(
-        submission_types: "external_tool",
-        external_tool_tag_attributes: {
-          content: tool
-        }
-      )
-      item = t_module.add_item(type: "assignment", id: assignment.id)
-      expect(module_item_translated_content_type(item)).to eq "New Quiz"
-    end
-
-    it "returns Quiz for lti-quiz type if is_student" do
-      tool = t_course.context_external_tools.create!(
-        name: "Quizzes.Next",
-        consumer_key: "test_key",
-        shared_secret: "test_secret",
-        tool_id: "Quizzes 2",
-        url: "http://example.com/launch"
-      )
-      assignment = t_course.assignments.create(
-        submission_types: "external_tool",
-        external_tool_tag_attributes: {
-          content: tool
-        }
-      )
-      item = t_module.add_item(type: "assignment", id: assignment.id)
-      expect(module_item_translated_content_type(item, student: true)).to eq "Quiz"
-    end
-
     it "returns a string for a recognized content type" do
       item = t_module.add_item(type: "context_module_sub_header")
       expect(module_item_translated_content_type(item)).to eq "Context Module Sub Header"
@@ -241,17 +205,6 @@ describe ContextModulesHelper do
       end
     end
 
-    it "does not return items that are hide_on_modules_view? == true" do
-      course = course_factory(active_all: true)
-      test_module = course.context_modules.create! name: "test module"
-      hidden_assignment = course.assignments.create!(workflow_state: "failed_to_duplicate")
-      test_module.add_item(type: "assignment", id: hidden_assignment.id)
-
-      module_data = process_module_data(test_module, @student, @session, student: true)
-
-      expect(module_data[:items]).to be_empty
-    end
-
     context "feature flag modules_page_hide_blueprint_lock_icon_for_children" do
       context "is on" do
         before(:once) do
@@ -306,33 +259,6 @@ describe ContextModulesHelper do
       end
     end
 
-    describe "load_content_tags" do
-      let(:visible_content_tag_mock) { instance_double(ContentTag, content: instance_double(Assignment, hide_on_modules_view?: false)) }
-      let(:hidden_content_tag_mock) { instance_double(ContentTag, content: instance_double(Assignment, hide_on_modules_view?: true)) }
-
-      before do
-        allow(t_module)
-          .to receive(:content_tags_visible_to)
-          .with(@current_user)
-          .and_return(content_tags_mock)
-      end
-
-      context "when content_tags is NOT empty" do
-        let(:content_tags_mock) { [visible_content_tag_mock, hidden_content_tag_mock] }
-
-        it "returns content tags visible to the current user" do
-          expect(load_content_tags(t_module, @current_user).size).to eq(1)
-        end
-      end
-
-      context "when content_tags is empty" do
-        let(:content_tags_mock) { [] }
-
-        it "returns empty array" do
-          expect(load_content_tags(t_module, @current_user).size).to eq(0)
-        end
-      end
-    end
   end
 
   describe "add_mastery_paths_to_cache_key" do
@@ -541,7 +467,6 @@ describe ContextModulesHelper do
 
     before do
       allow(helper).to receive_messages(
-        add_menu_tools_to_cache_key: cache_key,
         add_mastery_paths_to_cache_key: cache_key,
         cache: proc { |&block| block.call }
       )

@@ -41,16 +41,6 @@ function buildUnknownUser(userId) {
   }
 }
 
-function buildUnknownExternalTool(externalToolId) {
-  return {
-    id: externalToolId,
-    key: `externalTool-${externalToolId}`,
-    name: I18n.t('Unknown External Tool'),
-    role: 'grader',
-    type: 'externalTool',
-  }
-}
-
 function buildUnknownQuiz(quizId) {
   return {
     id: quizId,
@@ -340,7 +330,7 @@ function buildAnonymityTracker() {
  * }
  */
 export default function buildAuditTrail(auditData) {
-  const {auditEvents, users, externalTools, quizzes} = auditData
+  const {auditEvents, users, quizzes} = auditData
   if (!auditEvents) {
     return {}
   }
@@ -350,13 +340,6 @@ export default function buildAuditTrail(auditData) {
     user.key = `user-${user.id}`
     user.type = 'user'
     usersById[user.id] = user
-  })
-
-  const externalToolsById = {}
-  externalTools.forEach(tool => {
-    tool.key = `externalTool-${tool.id}`
-    tool.type = 'externalTool'
-    externalToolsById[tool.id] = tool
   })
 
   const quizzesById = {}
@@ -377,12 +360,10 @@ export default function buildAuditTrail(auditData) {
   let finalGradeDate = null
 
   sortedEvents.forEach(auditEvent => {
-    const {createdAt, userId, externalToolId, quizId} = auditEvent
+    const {createdAt, userId, quizId} = auditEvent
 
     let creator = null
-    if (externalToolId != null) {
-      creator = externalToolsById[externalToolId] || buildUnknownExternalTool[externalToolId]
-    } else if (quizId != null) {
+    if (quizId != null) {
       creator = quizzesById[quizId] || buildUnknownQuiz[quizId]
     } else {
       // If the key type is unknown, we'll treat it like a user.

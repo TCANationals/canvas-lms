@@ -137,22 +137,22 @@
 #       "properties": {
 #         "key": {
 #           "description": "The API identifier for the permission",
-#           "example": "manage_lti_add",
+#           "example": "manage_assignments_add",
 #           "type": "string"
 #         },
 #         "label": {
 #           "description": "The human-readable label for the permission",
-#           "example": "LTI - add",
+#           "example": "Assignments - add",
 #           "type": "string"
 #         },
 #         "group": {
 #           "description": "The group this permission belongs to, if it is part of a granular permission group",
-#           "example": "manage_lti",
+#           "example": "manage_assignments",
 #           "type": "string"
 #         },
 #         "group_label": {
 #           "description": "The human-readable label for the group this permission belongs to",
-#           "example": "Manage LTI",
+#           "example": "Manage Assignments",
 #           "type": "string"
 #         },
 #         "available_to": {
@@ -788,7 +788,6 @@ class RoleOverridesController < ApplicationController
 
     # Add group_permissions
     RoleOverride.manageable_permissions(context).each do |p|
-      next if !context.root_account? && p[0].to_s == "manage_developer_keys"
 
       hash = { label: p[1][:label].call, permission_name: p[0] }
       if p[1].key?(:group)

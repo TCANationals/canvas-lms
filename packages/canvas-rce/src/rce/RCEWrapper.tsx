@@ -99,7 +99,6 @@ import {
   patchAutosavedContent,
 } from './RCEWrapper.utils'
 import {AlertMessage, EditorOptions, RCETrayProps} from './types'
-import {externalToolsForToolbar} from './plugins/instructure_rce_external_tools/util/externalToolsForToolbar'
 import {initScreenreaderOnFormat} from './screenreaderOnFormat'
 import {normalizeContainingContext} from '../util/contextHelper'
 
@@ -186,7 +185,6 @@ interface RCEWrapperProps {
   instRecordDisabled?: boolean
   language?: string
   liveRegion?: HTMLElement | null | (() => HTMLElement | null | undefined)
-  ltiToolFavorites?: string[]
   maxInitRenderedRCEs: number
   name?: string
   onBlur?: (event: React.FocusEvent<HTMLElement>) => void
@@ -244,7 +242,6 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
   initialContent?: string
   intersectionObserver?: IntersectionObserver
   language: string
-  ltiToolFavorites: unknown[]
   mutationObserver?: MutationObserver
   pendingEventHandlers: Array<() => void>
   pluginsToExclude: string[]
@@ -268,7 +265,6 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
     trayProps: null,
     autosave: {enabled: false},
     highContrastCSS: [],
-    ltiTools: [],
     maxInitRenderedRCEs: -1,
     features: {},
     timezone: Intl?.DateTimeFormat()?.resolvedOptions()?.timeZone,
@@ -358,11 +354,6 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
 
     this.pendingEventHandlers = []
 
-    // @ts-expect-error
-    this.ltiToolFavorites = externalToolsForToolbar(this.props.ltiTools).map(
-      e => `instructure_external_button_${e.id}`,
-    )
-
     this.pluginsToExclude = parsePluginsToExclude(props.editorOptions?.plugins || [])
 
     // @ts-expect-error
@@ -415,14 +406,12 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
       explicit_latex_typesetting = false,
       rce_transform_loaded_content = false,
       rce_find_replace = false,
-      file_verifiers_for_quiz_links = false,
     } = this.props.features
 
     return {
       new_math_equation_handling,
       explicit_latex_typesetting,
       rce_transform_loaded_content,
-      file_verifiers_for_quiz_links,
       rce_find_replace,
     }
   }
@@ -1760,8 +1749,7 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
       menu: mergeMenu(getMenuForVariant(this.variant), options.menu),
 
       toolbar: mergeToolbar(
-        // @ts-expect-error
-        getToolbarForVariant(this.variant, this.ltiToolFavorites),
+        getToolbarForVariant(this.variant),
         // @ts-expect-error
         options.toolbar,
       ),
@@ -1799,7 +1787,6 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
           'instructure_wordcount',
           'instructure_wordcount_header',
           'instructure_keyboard_shortcuts_header',
-          'instructure_rce_external_tools',
           ...pastePlugins,
           ...canvasPlugins,
         ],
@@ -1912,14 +1899,6 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
     this._elementRef.current.addEventListener('keydown', this.handleKey, true)
     // give the textarea its initial size
     this.onResize(null, {deltaY: 0})
-    // Preload the LTI Tools modal
-    // This helps with loading the favorited external tools
-    if (this.ltiToolFavorites.length > 0) {
-      import(
-        './plugins/instructure_rce_external_tools/components/ExternalToolSelectionDialog/ExternalToolSelectionDialog'
-      )
-    }
-
     bridge.renderEditor(this)
   }
 

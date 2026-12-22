@@ -550,90 +550,6 @@ describe ApplicationHelper do
     end
   end
 
-  describe "editor_buttons" do
-    it "returns hash of tools if in group" do
-      @course = course_model
-      @group = @course.groups.create!(name: "some group")
-      tool = @course.context_external_tools.new(
-        name: "bob",
-        consumer_key: "test",
-        shared_secret: "secret",
-        url: "http://example.com",
-        description: "the description."
-      )
-      tool.editor_button = { url: "http://example.com", icon_url: "http://example.com", canvas_icon_class: "icon-commons" }
-      tool.save!
-      @context = @group
-
-      expect(editor_buttons).to eq([{
-                                     name: "bob",
-                                     id: tool.id,
-                                     url: "http://example.com",
-                                     icon_url: "http://example.com",
-                                     canvas_icon_class: "icon-commons",
-                                     width: 800,
-                                     height: 400,
-                                     use_tray: false,
-                                     on_by_default: false,
-                                     description: "<p>the description.</p>\n",
-                                     favorite: false
-                                   }])
-    end
-
-    it "returns hash of tools if in course" do
-      @course = course_model
-      tool = @course.context_external_tools.new(name: "bob", consumer_key: "test", shared_secret: "secret", url: "http://example.com")
-      tool.editor_button = { url: "http://example.com", icon_url: "http://example.com", canvas_icon_class: "icon-commons" }
-      tool.save!
-      allow(controller).to receive(:group_external_tool_path).and_return("http://dummy")
-      @context = @course
-
-      expect(editor_buttons).to eq([{
-                                     name: "bob",
-                                     id: tool.id,
-                                     url: "http://example.com",
-                                     icon_url: "http://example.com",
-                                     canvas_icon_class: "icon-commons",
-                                     width: 800,
-                                     height: 400,
-                                     use_tray: false,
-                                     on_by_default: false,
-                                     description: "",
-                                     favorite: false
-                                   }])
-    end
-
-    it "does not include tools from the domain_root_account for users" do
-      @domain_root_account = Account.default
-      account_admin_user
-      tool = @domain_root_account.context_external_tools.new(
-        name: "bob",
-        consumer_key: "test",
-        shared_secret: "secret",
-        url: "http://example.com"
-      )
-      tool.editor_button = { url: "http://example.com", icon_url: "http://example.com" }
-      tool.save!
-      @context = @admin
-
-      expect(editor_buttons).to be_empty
-    end
-
-    it "passes in the base url for use with default tool icons" do
-      @course = course_model
-      @context = @course
-
-      expect(ContextExternalTool).to receive(:editor_button_json).with(
-        an_instance_of(Array),
-        anything,
-        anything,
-        anything,
-        "http://test.host"
-      )
-      editor_buttons
-    end
-  end
-
   describe "UI path checking" do
     describe "#active_path?" do
       context "when the request path is the course show page" do
@@ -652,31 +568,6 @@ describe ApplicationHelper do
         end
       end
 
-      context "when the request path is the account external tools path" do
-        let(:request) { instance_double(ActionDispatch::Request, fullpath: "/accounts/2/external_tools/27") }
-
-        before do
-          @context = Account.default
-          allow(controller).to receive(:controller_name).and_return("external_tools")
-        end
-
-        it "doesn't return true for '/accounts'" do
-          expect(active_path?("/accounts")).to be_falsey
-        end
-      end
-
-      context "when the request path is the course external tools path" do
-        let(:request) { instance_double(ActionDispatch::Request, fullpath: "/courses/2/external_tools/27") }
-
-        before do
-          @context = Account.default.courses.create!
-          allow(controller).to receive(:controller_name).and_return("external_tools")
-        end
-
-        it "returns true for '/courses'" do
-          expect(active_path?("/courses")).to be_truthy
-        end
-      end
     end
   end
 
@@ -1169,9 +1060,9 @@ describe ApplicationHelper do
 
         helper.add_csp_for_root
         helper.include_custom_meta_tags
-        expect(headers["Content-Security-Policy"]).to eq "frame-src 'self' blob: rldb: localhost root_account.test root_account2.test; "
+        expect(headers["Content-Security-Policy"]).to eq "frame-src 'self' blob: localhost root_account.test root_account2.test; "
         expect(headers).not_to have_key("Content-Security-Policy-Report-Only")
-        expect(js_env[:csp]).to eq "frame-src 'self' localhost root_account.test root_account2.test blob: rldb:; script-src 'self' 'unsafe-eval' 'unsafe-inline' localhost root_account.test root_account2.test; object-src 'self' localhost root_account.test root_account2.test; "
+        expect(js_env[:csp]).to eq "frame-src 'self' localhost root_account.test root_account2.test blob:; script-src 'self' 'unsafe-eval' 'unsafe-inline' localhost root_account.test root_account2.test; object-src 'self' localhost root_account.test root_account2.test; "
       end
 
       it "does not include the report URI when active" do
@@ -1179,7 +1070,7 @@ describe ApplicationHelper do
         account.enable_csp!
         helper.add_csp_for_root
         helper.include_custom_meta_tags
-        expect(headers["Content-Security-Policy"]).to eq "frame-src 'self' blob: rldb: localhost root_account.test root_account2.test; "
+        expect(headers["Content-Security-Policy"]).to eq "frame-src 'self' blob: localhost root_account.test root_account2.test; "
       end
 
       it "includes inst_fs domain if enabled" do
@@ -1189,7 +1080,7 @@ describe ApplicationHelper do
           app_host: "https://inst_fs.instructure.com"
         )
         helper.add_csp_for_root
-        expect(headers["Content-Security-Policy"]).to eq "frame-src 'self' blob: rldb: *.inst_fs.instructure.com inst_fs.instructure.com localhost root_account.test root_account2.test; "
+        expect(headers["Content-Security-Policy"]).to eq "frame-src 'self' blob: *.inst_fs.instructure.com inst_fs.instructure.com localhost root_account.test root_account2.test; "
       end
 
       context "with default source CSP directives" do
@@ -1203,7 +1094,7 @@ describe ApplicationHelper do
           allow(helper).to receive(:csp_report_uri).and_return("report-uri https://somewhere/; ")
           helper.add_csp_for_root
           expect(headers["Content-Security-Policy"])
-            .to eq "frame-src 'self' blob: rldb: #{helper.allow_list_domains}; " + helper.default_csp_logging_directives
+            .to eq "frame-src 'self' blob: #{helper.allow_list_domains}; " + helper.default_csp_logging_directives
         end
 
         it "sets header for files" do
@@ -1225,7 +1116,7 @@ describe ApplicationHelper do
 
           it "sets frame-src without logging directives for root" do
             helper.add_csp_for_root
-            expect(headers["Content-Security-Policy"]).to eq "frame-src 'self' blob: rldb: #{helper.allow_list_domains}; "
+            expect(headers["Content-Security-Policy"]).to eq "frame-src 'self' blob: #{helper.allow_list_domains}; "
           end
 
           it "sets iframe attribute without logging directives for files" do
@@ -1257,7 +1148,7 @@ describe ApplicationHelper do
         it "won't override existing header" do
           allow(helper).to receive(:csp_report_uri).and_return("report-uri https://somewhere/; ")
           directives =
-            "frame-src 'self' blob: rldb: #{helper.allow_list_domains}; " + helper.default_csp_logging_directives
+            "frame-src 'self' blob: #{helper.allow_list_domains}; " + helper.default_csp_logging_directives
           helper.add_csp_for_root
           expect(headers["Content-Security-Policy"]).to eq directives
           helper.set_default_source_csp_directive_if_enabled

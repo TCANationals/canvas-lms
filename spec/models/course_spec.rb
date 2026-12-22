@@ -18,7 +18,6 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 #
 
-require "lti2_course_spec_helper"
 require_relative "../helpers/k5_common"
 
 describe Course do
@@ -36,16 +35,6 @@ describe Course do
       @course.root_account = Account.default
       @course.enrollment_term = Account.default.default_enrollment_term
     end
-
-    describe "lti2 proxies" do
-      include_context "lti2_course_spec_helper"
-
-      it "has many tool proxies" do
-        tool_proxy # need to do this so that the tool_proxy is instantiated
-        expect(course.tool_proxies.size).to eq 1
-      end
-    end
-
 
     describe "accessibility_course_statistic association" do
       it "has one accessibility course statistic" do
@@ -1026,36 +1015,6 @@ describe Course do
         expect(@course.grants_right?(@admin2, :reset_content)).to be_falsey
       end
 
-      it "grants manage_lti_* to the proper individuals" do
-        course_with_teacher(active_all: true)
-
-        @teacher = user_factory(active_all: true)
-        @course.enroll_teacher(@teacher).accept!
-
-        @ta = user_factory(active_all: true)
-        @course.enroll_ta(@ta).accept!
-
-        @designer = user_factory(active_all: true)
-        @course.enroll_designer(@designer).accept!
-
-        @student = user_factory(active_all: true)
-        @course.enroll_student(@student).accept!
-
-        clear_permissions_cache
-        expect(@course.grants_right?(@teacher, :manage_lti_add)).to be_truthy
-        expect(@course.grants_right?(@ta, :manage_lti_add)).to be_truthy
-        expect(@course.grants_right?(@designer, :manage_lti_add)).to be_truthy
-        expect(@course.grants_right?(@student, :manage_lti_add)).to be_falsey
-        expect(@course.grants_right?(@teacher, :manage_lti_edit)).to be_truthy
-        expect(@course.grants_right?(@ta, :manage_lti_edit)).to be_truthy
-        expect(@course.grants_right?(@designer, :manage_lti_edit)).to be_truthy
-        expect(@course.grants_right?(@student, :manage_lti_edit)).to be_falsey
-        expect(@course.grants_right?(@teacher, :manage_lti_delete)).to be_truthy
-        expect(@course.grants_right?(@ta, :manage_lti_delete)).to be_truthy
-        expect(@course.grants_right?(@designer, :manage_lti_delete)).to be_truthy
-        expect(@course.grants_right?(@student, :manage_lti_delete)).to be_falsey
-      end
-
       def make_date_completed
         @enrollment.reload
         @enrollment.start_at = 4.days.ago
@@ -1224,7 +1183,6 @@ describe Course do
         @course.wiki.set_front_page_url!("front-page")
         @course.wiki.front_page.save!
         @course.sis_source_id = "sis_id"
-        @course.lti_context_id = "lti_context_id"
         @course.stuck_sis_fields = [].to_set
         gs = @course.grading_standards.create!(title: "Standard eh", data: [["Eh", 0.93], ["Eff", 0]])
         @course.grading_standard = gs
@@ -1245,7 +1203,6 @@ describe Course do
         expect(@course.course_sections).to be_empty
         expect(@course.students).to be_empty
         expect(@course.sis_source_id).to be_nil
-        expect(@course.lti_context_id).not_to be_nil
 
         @new_course.reload
         expect(@new_course.grading_standard).to be_nil
@@ -1257,7 +1214,6 @@ describe Course do
         expect(@new_course.sis_source_id).to eq "sis_id"
         expect(@new_course.syllabus_body).to be_blank
         expect(@new_course.stuck_sis_fields).to eq [].to_set
-        expect(@new_course.lti_context_id).to be_nil
 
         expect(@course.uuid).not_to eq @new_course.uuid
         expect(@course.wiki_id).not_to eq @new_course.wiki_id
@@ -1373,33 +1329,6 @@ describe Course do
         category1.destroy
         course.reload
         expect(course.all_group_categories.count).to eq 2
-      end
-    end
-
-    describe "#quiz_lti_tool" do
-      before do
-        @course.save!
-        @tool = ContextExternalTool.new(
-          name: "Quizzes.Next",
-          consumer_key: "test_key",
-          shared_secret: "test_secret",
-          tool_id: "Quizzes 2",
-          url: "http://example.com/launch"
-        )
-      end
-
-      it "returns the quiz LTI tool for the course" do
-        @course.context_external_tools << @tool
-        expect(@course.quiz_lti_tool).to eq @tool
-      end
-
-      it "returns the quiz LTI tool for the account if not set up on the course" do
-        @course.account.context_external_tools << @tool
-        expect(@course.quiz_lti_tool).to eq @tool
-      end
-
-      it "returns nil if no quiz LTI tool is configured" do
-        expect(@course.quiz_lti_tool).to be_nil
       end
     end
 
@@ -1783,7 +1712,6 @@ describe Course do
         expect(@course.participating_admins_by_date).not_to include(@ta)
       end
     end
-
 
     it "excludes some student when passed their id" do
       partic = @course.participants(excluded_user_ids: [@student.id])
@@ -2496,32 +2424,6 @@ describe Course do
     end
   end
 
-  describe "#update_lti_context_controls" do
-    let(:course) { course_model(account:) }
-    let(:account) { account_model }
-    let(:new_parent_account) { account_model }
-
-    before do
-      allow(Lti::ContextControl).to receive(:update_paths_for_reparent)
-    end
-
-    describe "when course parent changes" do
-      it "updates paths for Controls" do
-        course.update!(account: new_parent_account)
-        expect(Lti::ContextControl).to have_received(:update_paths_for_reparent).with(course, account.id, new_parent_account.id)
-      end
-    end
-
-    describe "with new course" do
-      let(:new_course) { course_model }
-
-      it "does not update paths" do
-        new_course
-        expect(Lti::ContextControl).not_to have_received(:update_paths_for_reparent)
-      end
-    end
-  end
-
   describe "#tabs_available" do
     context "teachers" do
       before :once do
@@ -2586,7 +2488,6 @@ describe Course do
         @course.root_account.disable_feature!(:a11y_checker_ga1)
       end
 
-
       it "defaults tab configuration to an empty array" do
         course = Course.new
         expect(course.tab_configuration).to eq []
@@ -2609,39 +2510,6 @@ describe Course do
         course = Course.new
         course.tab_configuration = [{ "id" => 1 }, nil]
         expect(course.tab_configuration).to eq [{ "id" => 1 }]
-      end
-
-      context "when a tool tab is part of the tab configuration list" do
-        before do
-          @tool = @course.context_external_tools.create!(name: "a", domain: "example.com", consumer_key: "key", shared_secret: "secret")
-          @tool.course_navigation = {
-            "canvas_icon_class" => "test-icon",
-            "icon_url" => "https://example.com/a.png",
-            "text" => "Test Tool",
-            "windowTarget" => "_blank",
-            "url" => "https://example.com/launch"
-          }
-          @tool.save!
-          @tab_id = "context_external_tool_#{@tool.id}"
-
-          @course.tab_configuration = [{ "id" => @tab_id }]
-        end
-
-        it "does not omit the target attribute for an external tool tab that is part of the tab configuration list" do
-          tab = @course.tabs_available(@user).find { |t| t[:id] == @tab_id }
-          expect(tab[:target]).to eq("_blank")
-        end
-
-        context "when the course is on a different shard than the currently activated shard" do
-          specs_require_sharding
-
-          it "matches the tool tab with the tab in the tab configuration list" do
-            @shard2.activate do
-              tab = @course.tabs_available(@user).find { |t| t[:id] == @tab_id }
-              expect(tab[:target]).to eq("_blank")
-            end
-          end
-        end
       end
 
       it "removes ids for tabs not in the default list" do
@@ -2832,75 +2700,6 @@ describe Course do
         expect(available_tabs.select { |t| t[:hidden] }).to be_empty
       end
 
-      context "with an active external tool" do
-        let!(:quiz_lti_tool) do
-          @course.context_external_tools.create!(
-            url: "http://example.com/ims/lti",
-            consumer_key: "asdf",
-            shared_secret: "hjkl",
-            name: "external tool 1",
-            course_navigation: {
-              text: "Item Banks",
-              url: "http://example.com/ims/lti",
-              default: false,
-            }
-          )
-        end
-
-        it "includes item banks tab for active external tools" do
-          tabs = @course.tabs_available(@user, include_external: true).pluck(:label)
-
-          expect(tabs).to include("Item Banks")
-        end
-
-        context "and the new_quizzes_native_experience is enabled" do
-          before do
-            @course.enable_feature!(:new_quizzes_native_experience)
-          end
-
-          it "hides item banks tab for students" do
-            student_in_course(active_all: true)
-            tab_ids = @course.tabs_available(@student, include_external: true).pluck(:id)
-            expect(tab_ids).not_to include(Course::TAB_ITEM_BANKS)
-          end
-
-          it "shows item banks tab for teachers" do
-            available_tabs = @course.tabs_available(@user, include_external: true).pluck(:id)
-            expect(available_tabs).to include(Course::TAB_ITEM_BANKS)
-          end
-        end
-
-        context "and the ams_root_account_integration is enabled" do
-          before do
-            @course.root_account.enable_feature!(:ams_root_account_integration)
-          end
-
-          context "and the ams_course_integration is disabled" do
-            before do
-              @course.disable_feature!(:ams_course_integration)
-            end
-
-            it "does not replace the context external tool tab" do
-              available_tabs = @course.tabs_available(@user, include_external: true).pluck(:id)
-              expect(available_tabs).not_to include(Course::TAB_ITEM_BANKS)
-              expect(available_tabs).to include("context_external_tool_#{quiz_lti_tool.id}")
-            end
-          end
-
-          context "and the ams_course_integration is enabled" do
-            before do
-              @course.enable_feature!(:ams_course_integration)
-            end
-
-            it "replaces the content external tool tab with the ams_service Item Banks tab" do
-              available_tabs = @course.tabs_available(@user, include_external: true).pluck(:id)
-              expect(available_tabs).to include(Course::TAB_ITEM_BANKS)
-              expect(available_tabs).not_to include("context_external_tool_#{quiz_lti_tool.id}")
-            end
-          end
-        end
-      end
-
       describe "with canvas_for_elementary account setting on" do
         context "homeroom course" do
           before :once do
@@ -2919,22 +2718,6 @@ describe Course do
             expect(syllabus_tab[:label]).to eq("Important Info")
           end
 
-          it "hides external tools in nav" do
-            @course.context_external_tools.create!(
-              url: "http://example.com/ims/lti",
-              consumer_key: "asdf",
-              shared_secret: "hjkl",
-              name: "external tool 1",
-              course_navigation: {
-                text: "blah",
-                url: "http://example.com/ims/lti",
-                default: false,
-              }
-            )
-            @course.tab_configuration = [{ id: Course::TAB_SYLLABUS }, { id: "context_external_tool_8" }]
-            tab_ids = @course.tabs_available(@user).pluck(:id)
-            expect(tab_ids).to eq [Course::TAB_SYLLABUS, Course::TAB_PEOPLE, Course::TAB_FILES, Course::TAB_SETTINGS]
-          end
         end
 
         context "subject course" do
@@ -2953,58 +2736,6 @@ describe Course do
           it "renames the syllabus tab to important info" do
             syllabus_tab = @course.tabs_available(@user).find { |t| t[:id] == Course::TAB_SYLLABUS }
             expect(syllabus_tab[:label]).to eq("Important Info")
-          end
-
-          it "does not include manually-hidden external tools" do
-            @course.context_external_tools.create!(
-              url: "http://example.com/1",
-              consumer_key: "key",
-              shared_secret: "abcd",
-              name: "visible tool",
-              course_navigation: {
-                text: "visible tool",
-                url: "http://example.com/1",
-                default: false
-              }
-            )
-            hidden_tool = @course.context_external_tools.create!(
-              url: "http://example.com/2",
-              consumer_key: "key",
-              shared_secret: "abcd",
-              name: "hidden tool",
-              course_navigation: {
-                text: "hidden tool",
-                url: "http://example.com/2",
-                default: false
-              }
-            )
-
-            @course.tab_configuration = [{ "id" => hidden_tool.asset_string, "hidden" => true }]
-            @course.save!
-
-            tabs = @course.tabs_available(@user, include_external: true).pluck(:label)
-            expect(tabs).to include("visible tool")
-            expect(tabs).not_to include("hidden tool")
-          end
-
-          it "does include external tools with default disabled which have been manually enabled" do
-            enabled_tool = @course.context_external_tools.create!(
-              url: "http://example.com/1",
-              consumer_key: "key",
-              shared_secret: "abcd",
-              name: "visible tool",
-              course_navigation: {
-                text: "visible tool",
-                url: "http://example.com/1",
-                default: "disabled"
-              }
-            )
-
-            @course.tab_configuration = [{ "id" => enabled_tool.asset_string }]
-            @course.save!
-
-            tabs = @course.tabs_available(@user, include_external: true).pluck(:label)
-            expect(tabs).to include("visible tool")
           end
 
           context "with course_subject_tabs option" do
@@ -3035,32 +2766,6 @@ describe Course do
               expect(available_tabs).to eq expected_tabs
             end
 
-            it "always puts external tools last" do
-              tools = []
-              2.times do |n|
-                tools << @course.context_external_tools.create!(
-                  url: "http://example.com/ims/lti",
-                  consumer_key: "asdf",
-                  shared_secret: "hjkl",
-                  name: "external tool #{n + 1}",
-                  course_navigation: {
-                    text: "blah",
-                    url: "http://example.com/ims/lti",
-                    default: false,
-                  }
-                )
-              end
-              t1, t2 = tools
-              @course.tab_configuration = [
-                { id: Course::TAB_HOME },
-                { id: t1.asset_string },
-                { id: t2.asset_string, hidden: true }
-              ]
-              available_tabs = @course.tabs_available(@user, course_subject_tabs: true, include_external: true, for_reordering: true)
-              expected_tab_ids = Course.course_subject_tabs.pluck(:id) + [t1.asset_string, t2.asset_string]
-              expect(available_tabs.pluck(:id)).to eql(expected_tab_ids)
-            end
-
             it "includes modules tab even if there's no modules" do
               course_with_student_logged_in(active_all: true)
               tab_ids = @course.tabs_available(@student, course_subject_tabs: true).pluck(:id)
@@ -3085,27 +2790,6 @@ describe Course do
               expect(tab_ids).to include Course::TAB_GROUPS
             end
 
-            it "places groups after external items when it is not re-ordered" do
-              @course.context_external_tools.create!(name: "bob",
-                                                     consumer_key: "🔑",
-                                                     shared_secret: "🤫",
-                                                     domain: "example.com",
-                                                     course_navigation: { text: "Blah", url: "https://google.com" })
-              tabs = @course.tabs_available(@user, course_subject_tabs: true, include_external: true)
-              last_tab_id = tabs.last[:id]
-              expect(last_tab_id).to equal Course::TAB_GROUPS
-            end
-
-            it "does not place groups after external items when it has been re-ordered" do
-              @course.context_external_tools.create!(name: "bob",
-                                                     consumer_key: "🔑",
-                                                     shared_secret: "🤫",
-                                                     domain: "example.com",
-                                                     course_navigation: { text: "Blah", url: "https://google.com" })
-              @course.tab_configuration = [{ id: Course::TAB_GROUPS }]
-              last_tab_id = @course.tabs_available(@user, course_subject_tabs: true, include_external: true).last[:id]
-              expect(last_tab_id).to start_with "context_external_tool_"
-            end
           end
 
           context "public k5 subject" do
@@ -3163,7 +2847,6 @@ describe Course do
         end
       end
 
-
       it "returns K-6 tabs if feature flag is enabled for students" do
         @course.enable_feature!(:canvas_k6_theme)
         tab_ids = @course.tabs_available(@user).pluck(:id)
@@ -3195,430 +2878,9 @@ describe Course do
         expect(tab_ids).to include(Course::TAB_GRADES)
       end
 
-      it "includes tabs for active external tools" do
-        tools = []
-        2.times do |n|
-          tools << @course.context_external_tools.create!(
-            url: "http://example.com/ims/lti",
-            consumer_key: "asdf",
-            shared_secret: "hjkl",
-            name: "external tool #{n + 1}",
-            course_navigation: {
-              text: "blah",
-              url: "http://example.com/ims/lti",
-              default: false,
-            }
-          )
-        end
-        t1, t2 = tools
-
-        t2.workflow_state = "deleted"
-        t2.save!
-
-        tabs = @course.tabs_available.pluck(:id)
-
-        expect(tabs).to include(t1.asset_string)
-        expect(tabs).not_to include(t2.asset_string)
-      end
-
-      it "does not include item banks tab for active external tools" do
-        @course.context_external_tools.create!(
-          url: "http://example.com/ims/lti",
-          consumer_key: "asdf",
-          shared_secret: "hjkl",
-          name: "external tool 1",
-          course_navigation: {
-            text: "Item Banks",
-            url: "http://example.com/ims/lti",
-            default: false,
-          }
-        )
-
-        tabs = @course.tabs_available(@user, include_external: true).pluck(:label)
-
-        expect(tabs).not_to include("Item Banks")
-      end
-
-      context "when 'Item Banks' has been added to the course navigation links" do
-        let!(:quiz_lti_tool) do
-          @course.context_external_tools.create!(
-            url: "http://example.com/ims/lti",
-            consumer_key: "asdf",
-            shared_secret: "hjkl",
-            name: "external tool 1",
-            course_navigation: {
-              text: "Item Banks",
-              url: "http://example.com/ims/lti",
-              default: false,
-            }
-          )
-        end
-
-        before do
-          @course.update!(tab_configuration: [{ id: "context_external_tool_#{quiz_lti_tool.id}" }])
-        end
-
-        it "does not make the item banks tab available for students" do
-          external_tool_tabs = @course.external_tool_tabs({}, @user).pluck(:label)
-          expect(external_tool_tabs).to include("Item Banks")
-
-          available_tabs = @course.tabs_available(@user, include_external: true).pluck(:label)
-          expect(available_tabs).not_to include("Item Banks")
-        end
-      end
-
-      it "sets the target value on the tab if the external tool has a windowTarget" do
-        tool = @course.context_external_tools.create!(
-          url: "http://example.com/ims/lti",
-          consumer_key: "asdf",
-          shared_secret: "hjkl",
-          name: "external tools",
-          course_navigation: {
-            text: "blah",
-            url: "http://example.com/ims/lti",
-            default: false,
-          }
-        )
-        tool.settings[:windowTarget] = "_blank"
-        tool.save!
-        tabs = @course.tabs_available
-        tab = tabs.find { |t| t[:id] == tool.asset_string }
-        expect(tab[:target]).to eq "_blank"
-      end
-
-      it 'includes in the args "display: borderless" if a target is set' do
-        tool = @course.context_external_tools.create!(
-          url: "http://example.com/ims/lti",
-          consumer_key: "asdf",
-          shared_secret: "hjkl",
-          name: "external tools",
-          course_navigation: {
-            text: "blah",
-            url: "http://example.com/ims/lti",
-            default: false,
-          }
-        )
-        tool.settings[:windowTarget] = "_blank"
-        tool.save!
-        tabs = @course.tabs_available
-        tab = tabs.find { |t| t[:id] == tool.asset_string }
-        expect(tab[:args]).to include({ display: "borderless" })
-      end
-
-      it 'does not let value other than "_blank" be set for target' do
-        tool = @course.context_external_tools.create!(
-          url: "http://example.com/ims/lti",
-          consumer_key: "asdf",
-          shared_secret: "hjkl",
-          name: "external tools",
-          course_navigation: {
-            text: "blah",
-            url: "http://example.com/ims/lti",
-            default: false,
-          }
-        )
-        tool.settings[:windowTarget] = "parent"
-        tool.save!
-        tabs = @course.tabs_available
-        tab = tabs.find { |t| t[:id] == tool.asset_string }
-        expect(tab.keys).not_to include :target
-      end
-
-      it "does not include tabs for external tools if opt[:include_external] is false" do
-        t1 = @course.context_external_tools.create!(
-          url: "http://example.com/ims/lti",
-          consumer_key: "asdf",
-          shared_secret: "hjkl",
-          name: "external tool 1",
-          course_navigation: {
-            text: "blah",
-            url: "http://example.com/ims/lti",
-            default: false,
-          }
-        )
-
-        tabs = @course.tabs_available(nil, include_external: false).pluck(:id)
-
-        expect(tabs).not_to include(t1.asset_string)
-      end
-
-      it "includes message handlers if opt[:include_external] is true" do
-        mock_tab = {
-          id: "1234",
-          label: "my_label",
-          css_class: "1234",
-          href: :launch_path_helper,
-          visibility: nil,
-          external: true,
-          hidden: false,
-          args: [1, 2]
-        }
-        allow(Lti::MessageHandler).to receive(:lti_apps_tabs).and_return([mock_tab])
-        expect(@course.tabs_available(nil, include_external: true)).to include(mock_tab)
-      end
-
       # no spec for student homeroom because students should never navigate to the homeroom course
     end
 
-  end
-
-  describe Course, "tabs_available" do
-    before :once do
-      course_model
-    end
-
-    def new_external_tool(context)
-      context.context_external_tools.new(name: "bob", consumer_key: "bob", shared_secret: "bob", domain: "example.com")
-    end
-
-    it "does not include external tools if not configured for course navigation" do
-      tool = new_external_tool @course
-      tool.user_navigation = { url: "http://www.example.com", text: "Example URL" }
-      tool.save!
-      expect(tool.has_placement?(:course_navigation)).to be false
-      @teacher = user_model
-      @course.enroll_teacher(@teacher).accept
-      tabs = @course.tabs_available(@teacher)
-      expect(tabs.pluck(:id)).not_to include(tool.asset_string)
-    end
-
-    it "includes external tools if configured on the course" do
-      tool = new_external_tool @course
-      tool.course_navigation = { url: "http://www.example.com", text: "Example URL" }
-      tool.save!
-      expect(tool.has_placement?(:course_navigation)).to be true
-      @teacher = user_model
-      @course.enroll_teacher(@teacher).accept
-      tabs = @course.tabs_available(@teacher)
-      expect(tabs.pluck(:id)).to include(tool.asset_string)
-      tab = tabs.detect { |t| t[:id] == tool.asset_string }
-      expect(tab[:label]).to eq tool.settings[:course_navigation][:text]
-      expect(tab[:href]).to eq :course_external_tool_path
-      expect(tab[:args]).to eq [@course.id, tool.id]
-    end
-
-    it "includes external tools if configured on the account" do
-      @account = @course.root_account.sub_accounts.create!(name: "sub-account")
-      @course.account = @account
-      @course.save!
-      tool = new_external_tool @account
-      tool.course_navigation = { url: "http://www.example.com", text: "Example URL" }
-      tool.save!
-      expect(tool.has_placement?(:course_navigation)).to be true
-      @teacher = user_model
-      @course.enroll_teacher(@teacher).accept
-      tabs = @course.tabs_available(@teacher)
-      expect(tabs.pluck(:id)).to include(tool.asset_string)
-      tab = tabs.detect { |t| t[:id] == tool.asset_string }
-      expect(tab[:label]).to eq tool.settings[:course_navigation][:text]
-      expect(tab[:href]).to eq :course_external_tool_path
-      expect(tab[:args]).to eq [@course.id, tool.id]
-    end
-
-    it "includes external tools if configured on the root account" do
-      @account = @course.root_account.sub_accounts.create!(name: "sub-account")
-      @course.account = @account
-      @course.save!
-      tool = new_external_tool @account.root_account
-      tool.course_navigation = { url: "http://www.example.com", text: "Example URL" }
-      tool.save!
-      expect(tool.has_placement?(:course_navigation)).to be true
-      @teacher = user_model
-      @course.enroll_teacher(@teacher).accept
-      tabs = @course.tabs_available(@teacher)
-      expect(tabs.pluck(:id)).to include(tool.asset_string)
-      tab = tabs.detect { |t| t[:id] == tool.asset_string }
-      expect(tab[:label]).to eq tool.settings[:course_navigation][:text]
-      expect(tab[:href]).to eq :course_external_tool_path
-      expect(tab[:args]).to eq [@course.id, tool.id]
-    end
-
-    it "only includes admin-only external tools for course admins" do
-      @course.offer
-      @course.is_public = true
-      @course.save!
-      tool = new_external_tool @course
-      tool.course_navigation = { url: "http://www.example.com", text: "Example URL", visibility: "admins" }
-      tool.save!
-      expect(tool.has_placement?(:course_navigation)).to be true
-      @teacher = user_model
-      @course.enroll_teacher(@teacher).accept
-      @student = user_model
-      @student.register!
-      @course.enroll_student(@student).accept
-      tabs = @course.tabs_available(nil)
-      expect(tabs.pluck(:id)).not_to include(tool.asset_string)
-      tabs = @course.tabs_available(@student)
-      expect(tabs.pluck(:id)).not_to include(tool.asset_string)
-      tabs = @course.tabs_available(@teacher)
-      expect(tabs.pluck(:id)).to include(tool.asset_string)
-      tab = tabs.detect { |t| t[:id] == tool.asset_string }
-      expect(tab[:label]).to eq tool.settings[:course_navigation][:text]
-      expect(tab[:href]).to eq :course_external_tool_path
-      expect(tab[:args]).to eq [@course.id, tool.id]
-    end
-
-    it "does not include member-only external tools for unauthenticated users" do
-      @course.offer
-      @course.is_public = true
-      @course.save!
-      tool = new_external_tool @course
-      tool.course_navigation = { url: "http://www.example.com", text: "Example URL", visibility: "members" }
-      tool.save!
-      expect(tool.has_placement?(:course_navigation)).to be true
-      @teacher = user_model
-      @course.enroll_teacher(@teacher).accept
-      @student = user_model
-      @student.register!
-      @course.enroll_student(@student).accept
-      tabs = @course.tabs_available(nil)
-      expect(tabs.pluck(:id)).not_to include(tool.asset_string)
-      tabs = @course.tabs_available(@student)
-      expect(tabs.pluck(:id)).to include(tool.asset_string)
-      tabs = @course.tabs_available(@teacher)
-      expect(tabs.pluck(:id)).to include(tool.asset_string)
-      tab = tabs.detect { |t| t[:id] == tool.asset_string }
-      expect(tab[:label]).to eq tool.settings[:course_navigation][:text]
-      expect(tab[:href]).to eq :course_external_tool_path
-      expect(tab[:args]).to eq [@course.id, tool.id]
-    end
-
-    it "allows reordering external tool position in course navigation" do
-      tool = new_external_tool @course
-      tool.course_navigation = { url: "http://www.example.com", text: "Example URL" }
-      tool.save!
-      expect(tool.has_placement?(:course_navigation)).to be true
-      @teacher = user_model
-      @course.enroll_teacher(@teacher).accept
-      @course.tab_configuration = Course.default_tabs.map { |t| { id: t[:id] } }.insert(1, { id: tool.asset_string })
-      @course.save!
-      tabs = @course.tabs_available(@teacher)
-      expect(tabs[1][:id]).to eq tool.asset_string
-    end
-
-    it "does not show external tools that are hidden in course navigation" do
-      tool = new_external_tool @course
-      tool.course_navigation = { url: "http://www.example.com", text: "Example URL" }
-      tool.save!
-      expect(tool.has_placement?(:course_navigation)).to be true
-      @teacher = user_model
-      @course.enroll_teacher(@teacher).accept
-      tabs = @course.tabs_available(@teacher)
-      expect(tabs.pluck(:id)).to include(tool.asset_string)
-
-      @course.tab_configuration = Course.default_tabs.map { |t| { id: t[:id] } }.insert(1, { id: tool.asset_string, hidden: true })
-      @course.save!
-      @course = Course.find(@course.id)
-      tabs = @course.tabs_available(@teacher)
-      expect(tabs.pluck(:id)).not_to include(tool.asset_string)
-
-      tabs = @course.tabs_available(@teacher, for_reordering: true)
-      expect(tabs.pluck(:id)).to include(tool.asset_string)
-    end
-
-    it "uses extension default values" do
-      tool = new_external_tool @course
-      tool.course_navigation = {}
-      tool.settings[:url] = "http://www.example.com"
-      tool.settings[:visibility] = "members"
-      tool.settings[:default] = "disabled"
-      tool.save!
-
-      expect(tool.course_navigation(:url)).to eq "http://www.example.com"
-      expect(tool.has_placement?(:course_navigation)).to be true
-
-      settings = @course.external_tool_tabs({}, User.new).first
-      expect(settings).to include(visibility: "members")
-      expect(settings).to include(hidden: true)
-    end
-
-    it "prefers extension settings over default values" do
-      tool = new_external_tool @course
-      tool.course_navigation = { url: "http://www.example.com", visibility: "admins", default: "active" }
-      tool.settings[:visibility] = "members"
-      tool.settings[:default] = "disabled"
-      tool.save!
-
-      expect(tool.course_navigation(:url)).to eq "http://www.example.com"
-      expect(tool.has_placement?(:course_navigation)).to be true
-
-      settings = @course.external_tool_tabs({}, User.new).first
-      expect(settings).to include(visibility: "admins")
-      expect(settings).to include(hidden: false)
-    end
-
-    it "hides tabs for feature flagged external tools" do
-      tool = admin_analytics_tool_factory(context: @course)
-
-      tabs = @course.external_tool_tabs({}, User.new)
-      expect(tabs.pluck(:id)).not_to include(tool.asset_string)
-
-      @course.enable_feature!(:analytics_2)
-      tabs = @course.external_tool_tabs({}, User.new)
-      expect(tabs.pluck(:id)).to include(tool.asset_string)
-    end
-  end
-
-  describe "#external_tool_tabs" do
-    subject { @course.external_tool_tabs({}, user).pluck(:id) }
-
-    before :once do
-      course_model
-    end
-
-    let(:course_tool) do
-      t = external_tool_model(context: @course)
-      t.course_navigation = { enabled: true }
-      t.save!
-      t
-    end
-    let(:account_tool) do
-      t = external_tool_model(context: @course.account)
-      t.course_navigation = { enabled: true }
-      t.save!
-      t
-    end
-    let(:wrong_tool) { external_tool_model(context: @course) }
-    let(:user) { User.new }
-
-    before do
-      account_tool
-      course_tool
-      wrong_tool
-    end
-
-    it "ignores tools without course_navigation" do
-      expect(subject).not_to include(wrong_tool.asset_string)
-    end
-
-    it "returns tools associated with the course" do
-      expect(subject).to include(course_tool.asset_string)
-    end
-
-    it "returns tools from course's account chain" do
-      expect(subject).to include(account_tool.asset_string)
-    end
-
-    context "when request is made from different shard by cross-shard user" do
-      specs_require_sharding
-
-      let(:cross_shard_account) do
-        @shard1.activate do
-          account_model
-        end
-      end
-      let(:user) do
-        u = @shard1.activate { User.create! }
-        @course.enroll_student(u, enrollment_state: "active")
-        u
-      end
-
-      it "returns tools from course's account chain" do
-        @shard1.activate do
-          expect(subject).to include(@course.shard.activate { account_tool.asset_string })
-        end
-      end
-    end
   end
 
   describe "#tab_hidden?" do
@@ -3926,7 +3188,6 @@ describe Course do
         expect(@course.users_visible_to(@teacher)).not_to include(@student2)
       end
 
-
       it "returns student view students to account admins" do
         @course.student_view_student
         @admin = account_admin_user
@@ -3938,7 +3199,6 @@ describe Course do
         visible_enrollments = @course.apply_enrollment_visibility(@course.student_enrollments, nil)
         expect(visible_enrollments.count).to eq(0)
       end
-
 
       it "returns student view students to student view students" do
         visible_enrollments = @course.apply_enrollment_visibility(@course.student_enrollments, @course.student_view_student)
@@ -4144,7 +3404,6 @@ describe Course do
       @student = user_with_pseudonym
       @homeroom_course.enroll_user(@student, "StudentEnrollment").accept
 
-
       @course = course_factory(active_course: true, account: @homeroom_course.account)
       @course.sync_enrollments_from_homeroom = true
       @course.homeroom_course_id = @homeroom_course.id
@@ -4213,7 +3472,6 @@ describe Course do
       @homeroom_course.save!
       expect(@course.sync_homeroom_enrollments).to be(false)
     end
-
 
     context "cross-shard" do
       specs_require_sharding
@@ -4485,7 +3743,6 @@ describe Course do
       expect(@course.user_has_been_student?(@student)).to be_truthy
     end
   end
-
 
   describe Course, "#student_view_student" do
     before :once do
@@ -6074,38 +5331,6 @@ describe Course do
     end
   end
 
-  describe "#create_or_update_quiz_migration_alert" do
-    before do
-      @course = Course.create!
-      @teacher = User.create!
-      @course.enroll_teacher(@teacher)
-      @content_migration = ContentMigration.create(context: @course)
-      @content_migration2 = ContentMigration.create(context: @course)
-    end
-
-    context "when there are not quiz migration alerts that belong to the provided user" do
-      it "creates a quiz migration alert" do
-        expect do
-          @course.create_or_update_quiz_migration_alert(@teacher.id, @content_migration)
-        end.to change { QuizMigrationAlert.count }.from(0).to(1)
-      end
-    end
-
-    context "when there are quiz migration alerts that belong to the provided user with a different migration_id" do
-      before do
-        @quiz_migration_alert =
-          QuizMigrationAlert.create(user_id: @teacher.id, course_id: @course.id, migration: @content_migration)
-      end
-
-      it "updates the migration_id on the quiz migration alert" do
-        expect do
-          @course.create_or_update_quiz_migration_alert(@teacher.id, @content_migration2)
-          @quiz_migration_alert.reload
-        end.to change { @quiz_migration_alert.migration }.from(@content_migration).to(@content_migration2)
-      end
-    end
-  end
-
   describe "#instructors_in_charge_of" do
     it "excludes section-limited instructors from Section A when the student is concluded in Section B" do
       course = Course.create!
@@ -6870,7 +6095,6 @@ describe Course do
           expect(@course.restrict_quantitative_data?(@teacher)).to be true
         end
 
-
         it "restricts quantitative data for designer" do
           expect(@course.restrict_quantitative_data?(@designer)).to be true
         end
@@ -6884,7 +6108,6 @@ describe Course do
           it "restricts quantitative data for students" do
             expect(@course.restrict_quantitative_data?(@student, check_extra_permissions: true)).to be true
           end
-
 
           it "does not restrict quantitative data for admin" do
             expect(@course.restrict_quantitative_data?(@admin, check_extra_permissions: true)).to be false
@@ -7059,47 +6282,6 @@ describe Course do
       expect { @course.destroy }.to change { @course.reload.deleted_at }.from(nil).to be_truthy
     end
 
-    it "soft-deletes associated LTI context controls" do
-      course = course_model
-      registration = lti_registration_with_tool(account: course.account)
-      deployment = registration.deployments.first
-
-      # Create a context control for the course
-      control = Lti::ContextControl.create!(
-        context: course,
-        registration:,
-        deployment:
-      )
-
-      expect(control.workflow_state).not_to eq("deleted_with_context")
-
-      course.destroy
-
-      expect(control.reload.workflow_state).to eq("deleted_with_context")
-      expect(control.updated_at).to be > control.created_at
-    end
-
-    it "restores LTI context controls when course is undeleted" do
-      course = course_model
-      registration = lti_registration_with_tool(account: course.account)
-      deployment = registration.deployments.first
-
-      control = Lti::ContextControl.create!(
-        context: course,
-        registration:,
-        deployment:
-      )
-
-      # Delete the course
-      course.destroy
-      expect(control.reload.workflow_state).to eq("deleted_with_context")
-
-      # Undelete the course
-      course.process_event(:undelete)
-      course.save!
-
-      expect(control.reload.workflow_state).to eq("active")
-    end
   end
 
   describe "#all_dates" do
@@ -7515,7 +6697,6 @@ describe Course do
       end
     end
   end
-
 
   describe "#active_now?" do
     let(:now) { Time.zone.now }

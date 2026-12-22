@@ -24,20 +24,17 @@ import {IconEditLine} from '@instructure/ui-icons'
 import {Flex} from '@instructure/ui-flex'
 
 import apiUserContent from '@canvas/util/jquery/apiUserContent'
-import {ImmersiveReaderButton} from '@canvas/immersive-reader/ImmersiveReader'
 
 interface OverviewPageProps {
   content: string
   url: string
   canEdit: boolean
-  showImmersiveReader: boolean
 }
 
 export default function OverviewPage({
   content,
   url,
   canEdit,
-  showImmersiveReader,
 }: OverviewPageProps) {
   const {t} = useTranslation('overview_page')
   const html = useMemo(() => apiUserContent.convert(content), [content])
@@ -52,15 +49,6 @@ export default function OverviewPage({
               href={url}
               withBackground={false}
               withBorder={false}
-            />
-          </Flex.Item>
-        )}
-        {showImmersiveReader && (
-          <Flex.Item margin="0 0 0 small">
-            <ImmersiveReaderButton
-              content={{content: () => html, title: t('Subject Home Page')}}
-              readerSDK={undefined}
-              breakpoints={undefined}
             />
           </Flex.Item>
         )}

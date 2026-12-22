@@ -185,7 +185,6 @@ const SubmissionManager = ({
   const [uploadingFiles, setUploadingFiles] = useState(false)
   const [peerReviewPromptModalOpen, setPeerReviewPromptModalOpen] = useState(false)
   const [activeSubmissionType, setActiveSubmissionType] = useState(null)
-  const [selectedExternalTool, setSelectedExternalTool] = useState(null)
   const [rubricData, setRubricData] = useState(null)
   const [peerReviewHeaderText, setPeerReviewHeaderText] = useState([])
   const [peerReviewSubHeaderText, setPeerReviewSubHeaderText] = useState([])
@@ -319,11 +318,10 @@ const SubmissionManager = ({
     )
   }
 
-  const updateActiveSubmissionType = (activeSubmissionType, selectedExternalTool = null) => {
+  const updateActiveSubmissionType = (activeSubmissionType) => {
     const focusAttemptOnInit = assignment.submissionTypes.length > 1
     setActiveSubmissionType(activeSubmissionType)
     setFocusAttemptOnInit(focusAttemptOnInit)
-    setSelectedExternalTool(selectedExternalTool)
   }
 
   const updateEditingDraft = editingDraft => {
@@ -381,17 +379,6 @@ const SubmissionManager = ({
     setIsSubmitting(true)
 
     switch (activeSubmissionType) {
-      case 'basic_lti_launch':
-        if (submission.submissionDraft.ltiLaunchUrl) {
-          await createSubmission(
-            prepareVariables({
-              resourceLinkLookupUuid: submission.submissionDraft.resourceLinkLookupUuid,
-              url: submission.submissionDraft.ltiLaunchUrl,
-              type: activeSubmissionType,
-            }),
-          )
-        }
-        break
       case 'media_recording':
         if (submission.submissionDraft.mediaObject?._id) {
           await createSubmission(
@@ -701,7 +688,6 @@ const SubmissionManager = ({
           onContentsChanged={() => {
             setDraftStatus('saving')
           }}
-          selectedExternalTool={selectedExternalTool || submission?.submissionDraft?.externalTool}
           submission={submission}
           updateActiveSubmissionType={updateActiveSubmissionType}
           updateEditingDraft={updateEditingDraft}

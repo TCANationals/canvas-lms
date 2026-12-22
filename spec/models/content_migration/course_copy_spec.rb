@@ -399,9 +399,6 @@ describe ContentMigration do
       quiz = @copy_from.quizzes.create!
       ag = @copy_from.assignment_groups.create!(name: "empty group")
       asmnt = @copy_from.assignments.create!(title: "some assignment")
-      tool = @copy_from.context_external_tools.create!(name: "new tool", consumer_key: "key", shared_secret: "secret", domain: "example.com", custom_fields: { "a" => "1", "b" => "2" })
-      tool.workflow_state = "public"
-      tool.save
       data = valid_rubric_attributes[:data]
       rub1 = @copy_from.rubrics.build(title: "rub1")
       rub1.data = data
@@ -419,7 +416,6 @@ describe ContentMigration do
       @copy_to.wiki_pages.where(migration_id: mig_id(wiki)).first.destroy
       @copy_to.rubrics.where(migration_id: mig_id(rub1)).first.destroy
       @copy_to.quizzes.where(migration_id: mig_id(quiz)).first.destroy
-      @copy_to.context_external_tools.where(migration_id: mig_id(tool)).first.destroy
       @copy_to.assignment_groups.where(migration_id: mig_id(ag)).first.destroy
       @copy_to.assignments.where(migration_id: mig_id(asmnt)).first.destroy
       @copy_to.grading_standards.where(migration_id: mig_id(gs)).first.destroy
@@ -442,7 +438,6 @@ describe ContentMigration do
       expect(rub2.workflow_state).to eq "active"
       expect(rub2.rubric_associations.first.bookmarked).to be true
       expect(@copy_to.quizzes.where(migration_id: mig_id(quiz)).first.workflow_state).to eq "unpublished"
-      expect(@copy_to.context_external_tools.where(migration_id: mig_id(tool)).first.workflow_state).to eq "public"
       expect(@copy_to.assignment_groups.where(migration_id: mig_id(ag)).first.workflow_state).to eq "available"
       expect(@copy_to.assignments.where(migration_id: mig_id(asmnt)).first.workflow_state).to eq asmnt.workflow_state
       expect(@copy_to.grading_standards.where(migration_id: mig_id(gs)).first.workflow_state).to eq "active"
@@ -489,28 +484,6 @@ describe ContentMigration do
       @copy_from.time_zone = "Alaska"
       @copy_from.save!
 
-      reg = lti_registration_with_tool(account: Account.default, configuration_params: {
-                                         target_link_uri: "https://example.com/1_3/launch",
-                                         domain: "example.com"
-                                       })
-
-      tool = reg.deployments.first
-      Lti::ContextControl.create!(course: @copy_from, deployment: tool, available: false)
-      reg.new_external_tool(@copy_from)
-
-      @copy_from.lti_resource_links.create!(
-        context_external_tool: tool,
-        custom: nil,
-        lookup_uuid: "1b302c1e-c0a2-42dc-88b6-c029699a7c7a",
-        url: "http://example.com/resource-link-url"
-      )
-      @copy_from.lti_resource_links.create!(
-        context_external_tool: tool,
-        custom: nil,
-        lookup_uuid: "1b302c1e-c0a2-42dc-88b6-c029699a7c7b",
-        url: nil
-      )
-
       run_course_copy
 
       # compare settings
@@ -537,16 +510,6 @@ describe ContentMigration do
         expect(@copy_to.send(att)).to eq(@copy_from.send(att)), "@copy_to.#{att}: expected #{@copy_from.send(att)}, got #{@copy_to.send(att)}"
       end
       expect(@copy_to.tab_configuration).to eq @copy_from.tab_configuration
-
-      expect(@copy_to.lti_resource_links.size).to eq 2
-      controls = Lti::ContextControl.where(context: @copy_to)
-      expect(controls.size).to eq 1
-      expect(controls.first.deployment.context).to eq @copy_to
-      rla = @copy_to.lti_resource_links.find { |rl| rl.lookup_uuid == "1b302c1e-c0a2-42dc-88b6-c029699a7c7a" }
-      expect(rla.url).to eq "http://example.com/resource-link-url"
-
-      rlb = @copy_to.lti_resource_links.find { |rl| rl.lookup_uuid == "1b302c1e-c0a2-42dc-88b6-c029699a7c7b" }
-      expect(rlb.url).to be_nil
     end
 
     context "with prevent_course_availability_editing_by_teachers on" do
@@ -664,19 +627,13 @@ describe ContentMigration do
 
       mod = @copy_from.context_modules.create!(name: "some module")
       tag1 = mod.add_item({ title: "Example 1", type: "external_url", url: "http://derp.derp/something" })
-      tool = @copy_from.context_external_tools.create!(name: "b", url: "http://derp.derp/somethingelse", consumer_key: "12345", shared_secret: "secret")
-      tag2 = mod.add_item type: "context_external_tool", id: tool.id, url: "#{tool.url}?queryyyyy=something"
 
       @copy_from.syllabus_body = "<p><a href=\"http://derp.derp/stuff\">this is a link to an insecure domain that could cause problems</a></p>"
 
       run_course_copy
 
-      tool_to = @copy_to.context_external_tools.where(migration_id: mig_id(tool)).first
-      expect(tool_to.url).to eq tool.url.sub("http://derp.derp", "https://derp.derp")
       tag1_to = @copy_to.context_module_tags.where(migration_id: mig_id(tag1)).first
       expect(tag1_to.url).to eq tag1.url.sub("http://derp.derp", "https://derp.derp")
-      tag2_to = @copy_to.context_module_tags.where(migration_id: mig_id(tag2)).first
-      expect(tag2_to.url).to eq tag2.url.sub("http://derp.derp", "https://derp.derp")
 
       expect(@copy_to.syllabus_body).to eq @copy_from.syllabus_body.sub("http://derp.derp", "https://derp.derp")
     end
@@ -1107,33 +1064,6 @@ describe ContentMigration do
       expect(new_tag2).to be_unpublished
     end
 
-    it "copies over link_settings of external tool items" do
-      link_settings = { selection_width: 456, selection_height: 789 }
-      tool = @copy_from.context_external_tools.create!(name: "b", url: "http://derp.derp/somethingelse", consumer_key: "12345", shared_secret: "secret")
-      mod = @copy_from.context_modules.create!(name: "some module")
-      tag = mod.add_item({ id: tool.id, type: "context_external_tool", url: tool.url, link_settings: })
-
-      run_course_copy
-
-      new_tag = @copy_to.context_module_tags.where(migration_id: mig_id(tag)).first
-      expect(new_tag.link_settings).to eq link_settings.stringify_keys
-    end
-
-    it "preserves publish state of external tool items" do
-      tool = @copy_from.context_external_tools.create!(name: "b", url: "http://derp.derp/somethingelse", consumer_key: "12345", shared_secret: "secret")
-      mod = @copy_from.context_modules.create!(name: "some module")
-      tag1 = mod.add_item type: "context_external_tool", id: tool.id, url: "#{tool.url}?queryyyyy=something"
-      tag1.publish!
-      tag2 = mod.add_item type: "context_external_tool", id: tool.id, url: "#{tool.url}?queryyyyy=something"
-
-      run_course_copy
-
-      new_tag1 = @copy_to.context_module_tags.where(migration_id: mig_id(tag1)).first
-      new_tag2 = @copy_to.context_module_tags.where(migration_id: mig_id(tag2)).first
-      expect(new_tag1).to be_published
-      expect(new_tag2).to be_unpublished
-    end
-
     it "does not try to translate links to similarishly looking urls" do
       body = %(<p>link to external thing <a href="https://someotherexampledomain.com/users/what">sad</a></p>
         <p>another link to external thing <a href="https://someotherexampledomain2.com/files">so sad</a></p>)
@@ -1310,58 +1240,6 @@ describe ContentMigration do
         expect(copied_page2).not_to be_nil
         expect(copied_page2.body).to include("https://www.google.com//")
       end
-    end
-
-    it "copies resource links with same lookup_uuid but different custom parameters" do
-      registration = lti_registration_with_tool(account: @copy_from.root_account, created_by: user_model)
-      tool = registration.deployments.first
-      lookup_uuid = "1b302c1e-c0a2-42dc-88b6-c029699a7c7a"
-
-      # Create first assignment with resource link
-      assignment1 = @copy_from.assignments.create!(
-        title: "Assignment 1",
-        submission_types: "external_tool",
-        external_tool_tag_attributes: { content: tool,
-                                        url: tool.url, },
-        points_possible: 10
-      )
-      resource_link1 = assignment1.lti_resource_links.first
-      resource_link1.update!(
-        lookup_uuid:,
-        custom: { "param1" => "value1", "assignment" => "first" }
-      )
-
-      # Create second assignment with resource link using same lookup_uuid
-      assignment2 = @copy_from.assignments.create!(
-        title: "Assignment 2",
-        submission_types: "external_tool",
-        external_tool_tag_attributes: { content: tool,
-                                        url: tool.url, },
-        points_possible: 15
-      )
-      resource_link2 = assignment2.lti_resource_links.first
-      resource_link2.update!(
-        lookup_uuid:,
-        custom: { "param1" => "value2", "assignment" => "second" }
-      )
-
-      run_course_copy
-
-      # Verify assignments were copied
-      copied_assignment1 = @copy_to.assignments.where(migration_id: mig_id(assignment1)).first
-      copied_assignment2 = @copy_to.assignments.where(migration_id: mig_id(assignment2)).first
-      expect(copied_assignment1).not_to be_nil
-      expect(copied_assignment2).not_to be_nil
-
-      # Verify resource links were copied with correct custom parameters
-      copied_resource_link1 = copied_assignment1.lti_resource_links.first
-      copied_resource_link2 = copied_assignment2.lti_resource_links.first
-
-      expect(copied_resource_link1.lookup_uuid).to eq lookup_uuid
-      expect(copied_resource_link1.custom).to eq({ "param1" => "value1", "assignment" => "first" })
-
-      expect(copied_resource_link2.lookup_uuid).to eq lookup_uuid
-      expect(copied_resource_link2.custom).to eq({ "param1" => "value2", "assignment" => "second" })
     end
   end
 end

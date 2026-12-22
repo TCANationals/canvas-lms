@@ -23,7 +23,6 @@ import numberHelper from '@canvas/i18n/numberHelper'
 import $ from 'jquery'
 import autoBlurActiveInput from './behaviors/autoBlurActiveInput'
 import {isEqual, clone} from 'es-toolkit/compat'
-import LDBLoginPopup from '../backbone/views/LDBLoginPopup'
 import quizTakingPolice from './quiz_taking_police'
 import QuizLogAuditing from '@canvas/quiz-log-auditing'
 import QuizLogAuditingEventDumper from '@canvas/quiz-log-auditing/jquery/dump_events'
@@ -45,7 +44,6 @@ RichContentEditor.preloadRemoteModule()
 $(document).ready(() => {
   let lastAnswerSelected = null
   let lastSuccessfulSubmissionData = null
-  let showDeauthorizedDialog
 
   const quizSubmission = (function () {
     let timeMod = 0
@@ -203,7 +201,6 @@ $(document).ready(() => {
               quizSubmission.currentlyBackingUp = false
 
               // has the user logged out?
-              // TODO: support this redirect in LDB, by getting out of high security mode.
               if (ec.status === 401 || resp.status === 'unauthorized') {
                 showDeauthorizedDialog()
                 // since we popped up our own "not logged in" modal, skip the default error handler
@@ -997,7 +994,7 @@ $(document).ready(() => {
     $submit_buttons.removeAttr('disabled')
   })
 
-  showDeauthorizedDialog = function () {
+  function showDeauthorizedDialog() {
     $('#deauthorized_dialog').dialog({
       modal: true,
       buttons: [
@@ -1019,19 +1016,6 @@ $(document).ready(() => {
       ],
       zIndex: 1000,
     })
-  }
-
-  if (ENV.LOCKDOWN_BROWSER) {
-    const ldbLoginPopup = new LDBLoginPopup()
-    ldbLoginPopup
-      .on('login_success.take_quiz', () => {
-        $.flashMessage(I18n.t('login_successful', 'Login successful.'))
-      })
-      .on('login_failure.take_quiz', () => {
-        $.flashError(I18n.t('login_failed', 'Login failed.'))
-      })
-
-    showDeauthorizedDialog = ldbLoginPopup.exec.bind(ldbLoginPopup)
   }
 
   $(() => {

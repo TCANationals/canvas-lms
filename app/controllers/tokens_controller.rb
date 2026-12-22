@@ -27,14 +27,13 @@
 #         "created_at": { "type": "string", "format": "date-time", "description": "The time the token was created." },
 #         "expires_at": { "type": ["string", "null"], "format": "date-time", "description": "The time the token will permanently expire, or null if it does not permanently expire." },
 #         "workflow_state": { "type": "string", "description": "The current state of the token. One of 'active', 'pending', 'disabled', or 'deleted'." },
-#         "remember_access": { "type": "boolean", "description": "Whether the token should be remembered across sessions. Only applicable for OAuth tokens." },
 #         "scopes": { "type": "array", "items": { "type": "string" }, "description": "The scopes associated with the token. If empty, there are no scope limitations." },
 #         "real_user_id": { "type": ["integer", "null"], "description": "If the token was created while masquerading, this is the ID of the real user. Otherwise, null." },
 #         "token": { "type": "string", "description": "The actual access token. Only included when the token is first created." },
 #         "token_hint": { "type": "string", "description": "A short, unique string that can be used to look up the token." },
 #         "user_id": { "type": "integer", "description": "The ID of the user the token belongs to." },
 #         "purpose": { "type": "string", "description": "The purpose of the token." },
-#         "app_name": { "type": ["string", "null"], "description": "If the token was created by an OAuth application, this is the name of that application. Otherwise, null." },
+#         "app_name": { "type": ["string", "null"], "description": "The application name associated with this access token, if any." },
 #         "can_manually_regenerate": { "type": "boolean", "description": "Whether the current user can manually regenerate this token." }
 #       }
 #     }

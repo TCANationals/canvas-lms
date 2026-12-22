@@ -31,10 +31,6 @@ const setUp = (props: ComponentProps = {}, courseId = 'test-course-id') => {
   const contextProps = {
     ...contextModuleDefaultProps,
     courseId,
-    moduleGroupMenuTools: [],
-    moduleMenuModalTools: [],
-    moduleMenuTools: [],
-    moduleIndexMenuModalTools: [],
   }
 
   const queryClient = new QueryClient({

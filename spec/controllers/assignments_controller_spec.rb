@@ -77,148 +77,6 @@ describe AssignmentsController do
       expect(assigns[:js_env][:HAS_ASSIGNMENTS]).to be(false)
     end
 
-    it "sets QUIZ_LTI_ENABLED in js_env if quizzes 2 is available" do
-      user_session @teacher
-      @course.context_external_tools.create!(
-        name: "Quizzes.Next",
-        consumer_key: "test_key",
-        shared_secret: "test_secret",
-        tool_id: "Quizzes 2",
-        url: "http://example.com/launch"
-      )
-      @course.root_account.settings[:provision] = { "lti" => "lti url" }
-      @course.root_account.save!
-      @course.root_account.enable_feature! :quizzes_next
-      @course.enable_feature! :quizzes_next
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:QUIZ_LTI_ENABLED]).to be true
-    end
-
-    it "does not set QUIZ_LTI_ENABLED in js_env if 'newquizzes_on_quiz_page' is enabled" do
-      user_session @teacher
-      @course.context_external_tools.create!(
-        name: "Quizzes.Next",
-        consumer_key: "test_key",
-        shared_secret: "test_secret",
-        tool_id: "Quizzes 2",
-        url: "http://example.com/launch"
-      )
-      @course.root_account.settings[:provision] = { "lti" => "lti url" }
-      @course.root_account.save!
-      @course.root_account.enable_feature! :quizzes_next
-      @course.root_account.enable_feature! :newquizzes_on_quiz_page
-      @course.enable_feature! :quizzes_next
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:QUIZ_LTI_ENABLED]).to be false
-    end
-
-    it "does not set QUIZ_LTI_ENABLED in js_env if url is voided" do
-      user_session @teacher
-      @course.context_external_tools.create!(
-        name: "Quizzes.Next",
-        consumer_key: "test_key",
-        shared_secret: "test_secret",
-        tool_id: "Quizzes 2",
-        url: "http://void.url.inseng.net"
-      )
-      @course.root_account.settings[:provision] = { "lti" => "lti url" }
-      @course.root_account.save!
-      @course.root_account.enable_feature! :quizzes_next
-      @course.enable_feature! :quizzes_next
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:QUIZ_LTI_ENABLED]).to be false
-    end
-
-    it "does not set QUIZ_LTI_ENABLED in js_env if quizzes 2 is not available" do
-      user_session @teacher
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:QUIZ_LTI_ENABLED]).to be false
-    end
-
-    it "does not set QUIZ_LTI_ENABLED in js_env if quizzes_next is not enabled" do
-      user_session @teacher
-      @course.context_external_tools.create!(
-        name: "Quizzes.Next",
-        consumer_key: "test_key",
-        shared_secret: "test_secret",
-        tool_id: "Quizzes 2",
-        url: "http://example.com/launch"
-      )
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:QUIZ_LTI_ENABLED]).to be false
-    end
-
-    it "sets FLAGS/newquizzes_on_quiz_page in js_env if 'newquizzes_on_quiz_page' is enabled" do
-      user_session @teacher
-      @course.context_external_tools.create!(
-        name: "Quizzes.Next",
-        consumer_key: "test_key",
-        shared_secret: "test_secret",
-        tool_id: "Quizzes 2",
-        url: "http://example.com/launch"
-      )
-      @course.root_account.enable_feature! :newquizzes_on_quiz_page
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:FLAGS][:newquizzes_on_quiz_page]).to be_truthy
-    end
-
-    it "does not set FLAGS/newquizzes_on_quiz_page in js_env if 'newquizzes_on_quiz_page' is disabled" do
-      user_session @teacher
-      @course.context_external_tools.create!(
-        name: "Quizzes.Next",
-        consumer_key: "test_key",
-        shared_secret: "test_secret",
-        tool_id: "Quizzes 2",
-        url: "http://example.com/launch"
-      )
-      @course.root_account.disable_feature! :newquizzes_on_quiz_page
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:FLAGS][:newquizzes_on_quiz_page]).to be_falsey
-    end
-
-    it "sets FLAGS/new_quizzes_by_default in js_env if 'new_quizzes_by_default' is enabled" do
-      user_session @teacher
-      @course.context_external_tools.create!(
-        name: "Quizzes.Next",
-        consumer_key: "test_key",
-        shared_secret: "test_secret",
-        tool_id: "Quizzes 2",
-        url: "http://example.com/launch"
-      )
-      @course.root_account.settings[:provision] = { "lti" => "lti url" }
-      @course.root_account.save!
-      @course.root_account.enable_feature! :quizzes_next
-      @course.enable_feature! :quizzes_next
-      @course.enable_feature!(:new_quizzes_by_default)
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:FLAGS][:new_quizzes_by_default]).to be_truthy
-    end
-
-    it "does not set FLAGS/new_quizzes_by_default in js_env if 'new_quizzes_by_default' is disabled" do
-      user_session @teacher
-      @course.context_external_tools.create!(
-        name: "Quizzes.Next",
-        consumer_key: "test_key",
-        shared_secret: "test_secret",
-        tool_id: "Quizzes 2",
-        url: "http://example.com/launch"
-      )
-      @course.root_account.settings[:provision] = { "lti" => "lti url" }
-      @course.root_account.save!
-      @course.root_account.enable_feature! :quizzes_next
-      @course.enable_feature! :quizzes_next
-      @course.disable_feature!(:new_quizzes_by_default)
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:FLAGS][:new_quizzes_by_default]).to be_falsey
-    end
-
-    it "does not set FLAGS/new_quizzes_by_default in js_env if new quizzes isn't set up and enabled" do
-      user_session @teacher
-      @course.enable_feature!(:new_quizzes_by_default)
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:FLAGS][:new_quizzes_by_default]).to be_falsey
-    end
-
     it "sets PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED in js_env as true if enabled" do
       user_session(@teacher)
       @course.enable_feature!(:peer_review_allocation_and_grading)
@@ -712,88 +570,6 @@ describe AssignmentsController do
       end
     end
 
-    context "when the assignment is an external tool" do
-      subject { get "show", params: { course_id: assignment.course.id, id: assignment.id } }
-
-      let(:assignment) { assignment_model }
-      let(:launch_url) { "https://www.my-tool.com/login" }
-      let(:external_tool) do
-        lti_registration_with_tool(
-          account: assignment.root_account,
-          configuration_params: {
-            domain: "www.my-tool.com",
-            target_link_uri: launch_url,
-            oidc_initiation_url: launch_url,
-            placements: [
-              {
-                placement: "course_navigation"
-              }
-            ]
-          },
-          developer_key_params: {
-            scopes: [
-              TokenScopes::LTI_AGS_LINE_ITEM_SCOPE,
-              TokenScopes::LTI_AGS_LINE_ITEM_READ_ONLY_SCOPE,
-              TokenScopes::LTI_AGS_RESULT_READ_ONLY_SCOPE,
-              TokenScopes::LTI_AGS_SCORE_SCOPE
-            ]
-          }
-        ).deployments.first
-      end
-
-      before do
-        # For this context, the assignment and tag must
-        # be created before the tool
-        user_session(assignment.course.teachers.first)
-        assignment.update!(
-          external_tool_tag: content_tag,
-          submission_types: "external_tool"
-        )
-        external_tool
-      end
-
-      context "and a default line item was never created" do
-        let(:content_tag) do
-          ContentTag.create!(
-            context: assignment,
-            content_type: "ContextExternalTool",
-            url: launch_url
-          )
-        end
-
-        it { is_expected.to be_successful }
-
-        it "creates the default line item" do
-          expect do
-            subject
-          end.to change {
-            Lti::LineItem.where(assignment:).count
-          }.from(0).to(1)
-        end
-      end
-
-      context "when the assignment is an external tool opened in a new tab" do
-        render_views
-
-        let(:content_tag) do
-          ContentTag.create!(
-            context: assignment,
-            content_type: "ContextExternalTool",
-            url: launch_url,
-            new_tab: true
-          )
-        end
-
-        it { is_expected.to be_successful }
-
-        it "creates a new tab iframe" do
-          subject
-          expect(assignment.external_tool_tag.new_tab).to be true
-          expect(response.body.scan('data-tool-launch-type="window"').count).to eq 1
-        end
-      end
-    end
-
     it "assigns submission variable if current user and submitted" do
       user_session(@student)
       @assignment.submit_homework(@student, submission_type: "online_url", url: "http://www.google.com")
@@ -894,7 +670,7 @@ describe AssignmentsController do
           @assignment.unlock_at = 1.week.from_now
           @assignment.lock_at = 2.weeks.from_now
           @assignment.due_at = 10.days.from_now
-          @assignment.submission_types = "text_tool"
+          @assignment.submission_types = "online_text_entry"
           @assignment.save!
 
           get "show", params: { course_id: @course.id, id: @assignment.id }
@@ -1173,61 +949,6 @@ describe AssignmentsController do
       end
     end
 
-    it "does not show locked external tool assignments" do
-      user_session(@student)
-
-      @assignment.lock_at = 1.week.ago
-      @assignment.due_at = 10.days.ago
-      @assignment.unlock_at = 2.weeks.ago
-      @assignment.submission_types = "external_tool"
-      @assignment.save
-      # This is usually a ContentExternalTool, but it only needs to
-      # be true here because we aren't redirecting to it.
-      allow_any_instance_of(Assignment).to receive(:external_tool_tag).and_return(true)
-
-      get "show", params: { course_id: @course.id, id: @assignment.id }
-
-      expect(assigns[:locked]).to be_truthy
-      # make sure that the show.html.erb template is rendered, because
-      # in normal cases we redirect to the assignment's external_tool_tag.
-      expect(response).to render_template("assignments/show")
-    end
-
-    it "requires login for external tools in a public course" do
-      @course.update_attribute(:is_public, true)
-      @course.context_external_tools.create!(
-        shared_secret: "test_secret",
-        consumer_key: "test_key",
-        name: "test tool",
-        domain: "example.com"
-      )
-      @assignment.submission_types = "external_tool"
-      @assignment.build_external_tool_tag(url: "http://example.com/test")
-      @assignment.save!
-
-      get "show", params: { course_id: @course.id, id: @assignment.id }
-      assert_require_login
-    end
-
-    it "sets tool identity and dimensions for external assignments in the teacher view" do
-      @course.context_external_tools.create!(
-        shared_secret: "test_secret",
-        consumer_key: "test_key",
-        name: "test tool",
-        domain: "example.com",
-        settings: { selection_width: 800, selection_height: 600 }
-      )
-      user_session(@teacher)
-      @assignment.submission_types = "external_tool"
-      @assignment.build_external_tool_tag(url: "http://example.com/test")
-      @assignment.save!
-
-      get "show", params: { course_id: @course.id, id: @assignment.id }
-      expect(assigns[:js_env][:LTI_TOOL_ID]).not_to be_nil
-      expect(assigns[:js_env][:LTI_TOOL_SELECTION_WIDTH]).to eq 800
-      expect(assigns[:js_env][:LTI_TOOL_SELECTION_HEIGHT]).to eq 600
-    end
-
     it "sets first_annotation_submission to true if it's the first submission and the assignment is annotatable" do
       user_session(@student)
       attachment = attachment_model(content_type: "application/pdf", display_name: "file.pdf", user: @teacher)
@@ -1265,39 +986,6 @@ describe AssignmentsController do
       get :show, params: { course_id: @course.id, id: assignment.id }
       expect(assigns(:first_annotation_submission)).to be false
       expect(assigns.dig(:js_env, :FIRST_ANNOTATION_SUBMISSION)).to be false
-    end
-
-    context "page views enabled" do
-      before do
-        Setting.set("enable_page_views", "db")
-        @old_thread_context = Thread.current[:context]
-        Thread.current[:context] = { request_id: SecureRandom.uuid }
-        allow(BasicLTI::Sourcedid).to receive(:encryption_secret) { "encryption-secret-5T14NjaTbcYjc4" }
-        allow(BasicLTI::Sourcedid).to receive(:signing_secret) { "signing-secret-vp04BNqApwdwUYPUI" }
-      end
-
-      after do
-        Thread.current[:context] = @old_thread_context
-      end
-
-      it "logs an AUA as an assignment view for an external tool assignment" do
-        user_session(@student)
-        @course.context_external_tools.create!(
-          shared_secret: "test_secret",
-          consumer_key: "test_key",
-          name: "test tool",
-          domain: "example.com"
-        )
-        @assignment.submission_types = "external_tool"
-        @assignment.build_external_tool_tag(url: "http://example.com/test")
-        @assignment.save!
-
-        get "show", params: { course_id: @course.id, id: @assignment.id }
-        expect(response).to be_successful
-        aua = AssetUserAccess.where(user_id: @student, context_type: "Course", context_id: @course).first
-        expect(aua.asset_category).to eq "assignments"
-        expect(aua.asset_code).to eq @assignment.asset_string
-      end
     end
 
     describe "js_env" do
@@ -1341,20 +1029,6 @@ describe AssignmentsController do
               expect(group_filter_setting).to be false
             end
 
-            it "is included when assignment is an external tool type" do
-              @course.context_external_tools.create!(
-                shared_secret: "test_secret",
-                consumer_key: "test_key",
-                name: "test tool",
-                domain: "example.com"
-              )
-              @assignment.submission_types = "external_tool"
-              @assignment.build_external_tool_tag(url: "http://example.com/test")
-              @assignment.save!
-
-              get :show, params: { course_id: @course.id, id: @assignment.id }
-              expect(assigns[:js_env][:SETTINGS]).to have_key(:filter_speed_grader_by_student_group)
-            end
           end
         end
 
@@ -1430,42 +1104,6 @@ describe AssignmentsController do
             expect(assigns[:js_env]).not_to include(:selected_student_group_id)
           end
 
-          it "includes group_categories when assignment is an external tool type" do
-            @course.context_external_tools.create!(
-              shared_secret: "test_secret",
-              consumer_key: "test_key",
-              name: "test tool",
-              domain: "example.com"
-            )
-            @assignment.submission_types = "external_tool"
-            @assignment.build_external_tool_tag(url: "http://example.com/test")
-            @assignment.save!
-            get :show, params: { course_id: @course.id, id: @assignment.id }
-            expect(assigns[:js_env]).to have_key(:group_categories)
-          end
-
-          it "includes selected_student_group_id when assignment is an external tool type" do
-            @course.context_external_tools.create!(
-              shared_secret: "test_secret",
-              consumer_key: "test_key",
-              name: "test tool",
-              domain: "example.com"
-            )
-            @assignment.submission_types = "external_tool"
-            @assignment.build_external_tool_tag(url: "http://example.com/test")
-            @assignment.save!
-            first_group_id = @course.groups.first.id.to_s
-            @teacher.preferences[:gradebook_settings] = {
-              @course.global_id => {
-                "filter_rows_by" => {
-                  "student_group_id" => first_group_id
-                }
-              }
-            }
-            get :show, params: { course_id: @course.id, id: @assignment.id }
-            expect(assigns[:js_env]).to have_key(:selected_student_group_id)
-          end
-
           context "differentiation tags" do
             before do
               Account.default.settings[:allow_assign_to_differentiation_tags] = { value: true }
@@ -1538,19 +1176,6 @@ describe AssignmentsController do
           expect(assigns[:js_env]).not_to have_key :speed_grader_url
         end
 
-        it "includes speed_grader_url when assignment is an external tool type" do
-          @course.context_external_tools.create!(
-            shared_secret: "test_secret",
-            consumer_key: "test_key",
-            name: "test tool",
-            domain: "example.com"
-          )
-          @assignment.submission_types = "external_tool"
-          @assignment.build_external_tool_tag(url: "http://example.com/test")
-          @assignment.save!
-          get :show, params: { course_id: @course.id, id: @assignment.id }
-          expect(assigns[:js_env]).to have_key(:speed_grader_url)
-        end
       end
 
       context "when viewing as a student with the assignments_2_student flag enabled" do
@@ -1692,23 +1317,6 @@ describe AssignmentsController do
           expect(assigns[:js_env][:rubric_association]).to be_nil
         end
 
-        it "sets assigned_rubric and rubric_association for external_tool assignments" do
-          @course.context_external_tools.create!(
-            shared_secret: "test_secret",
-            consumer_key: "test_key",
-            name: "test tool",
-            domain: "example.com"
-          )
-          @assignment.submission_types = "external_tool"
-          @assignment.build_external_tool_tag(url: "http://example.com/test")
-          @assignment.save!
-          get :show, params: { course_id: @course.id, id: @assignment.id }
-          expect(assigns[:js_env][:assigned_rubric][:id]).to eq @assignment.rubric_association.rubric_id
-          expect(assigns[:js_env][:assigned_rubric][:title]).to eq "Unnamed Course Rubric"
-          expect(assigns[:js_env][:assigned_rubric][:can_update]).to be_truthy
-          expect(assigns[:js_env][:assigned_rubric][:association_count]).to eq 1
-          expect(assigns[:js_env][:rubric_association][:id]).to eq @assignment.rubric_association.id
-        end
       end
     end
 
@@ -1840,42 +1448,6 @@ describe AssignmentsController do
     end
   end
 
-  describe "GET 'tool_launch'" do
-    subject { get "tool_launch", params: { course_id: @course.id, assignment_id: @assignment.id } }
-
-    context "with non-external_tool assignment" do
-      before do
-        @assignment.update(submission_types: "online_upload")
-      end
-
-      it "notifies user and redirects back to assignments page" do
-        user_session(@student)
-        subject
-        expect(response).to be_redirect
-        expect(flash[:error]).to match(/The assignment you requested is not associated with an LTI tool./)
-      end
-    end
-
-    context "with external_tool assignment" do
-      let(:url) { "http://example.com/test" }
-      let(:tool) { external_tool_model(context: @course, opts: { url:, assignment_selection: { enabled: true } }) }
-
-      before do
-        @assignment.update(submission_types: "external_tool")
-        @assignment.build_external_tool_tag(url:, content: tool)
-        @assignment.save!
-      end
-
-      it "renders the LTI tool launch associated with assignment" do
-        user_session(@student)
-        subject
-        expect(response).to be_successful
-        expect(assigns[:lti_launch]).to be_present
-        expect(assigns[:js_env][:LTI_TOOL]).to eq("true")
-      end
-    end
-  end
-
   describe "GET 'syllabus'" do
     it "requires authorization" do
       # controller.use_rails_error_handling!
@@ -1896,26 +1468,6 @@ describe AssignmentsController do
       user_session(@student)
       get "syllabus", params: { course_id: @course.id }
       expect(assigns[:syllabus_body]).not_to be_nil
-    end
-
-    context "assigning @course_home_sub_navigation" do
-      before :once do
-        @tool = external_tool_model(context: @course, opts: { course_home_sub_navigation: { enabled: true, visibility: "admins" } })
-      end
-
-      it "shows admin-level course_home_sub_navigation external tools for teachers" do
-        user_session(@teacher)
-
-        get "syllabus", params: { course_id: @course.id }
-        expect(assigns[:course_home_sub_navigation_tools].size).to eq 1
-      end
-
-      it "rejects admin-level course_home_sub_navigation external tools for students" do
-        user_session(@student)
-
-        get "syllabus", params: { course_id: @course.id }
-        expect(assigns[:course_home_sub_navigation_tools].size).to eq 0
-      end
     end
 
     context "with file links in syllabus body" do
@@ -2122,98 +1674,10 @@ describe AssignmentsController do
       expect(assigns[:js_env][:ROOT_FOLDER_ID]).to eq root_folder.id
     end
 
-    context "with ?quiz_lti query param" do
-      it "uses quizzes 2 if available" do
-        tool = @course.context_external_tools.create!(
-          name: "Quizzes.Next",
-          consumer_key: "test_key",
-          shared_secret: "test_secret",
-          tool_id: "Quizzes 2",
-          url: "http://example.com/launch"
-        )
-        user_session(@teacher)
-        get "new", params: { course_id: @course.id, quiz_lti: true }
-        expect(assigns[:assignment].quiz_lti?).to be true
-        expect(assigns[:assignment].external_tool_tag.content).to eq tool
-        expect(assigns[:assignment].external_tool_tag.url).to eq tool.url
-      end
-
-      it "falls back to normal behaviour if quizzes 2 is not set up" do
-        user_session(@teacher)
-        get "new", params: { course_id: @course.id, quiz: true }
-        expect(assigns[:assignment].quiz_lti?).to be false
-      end
-    end
-
     it "set active_tab to assignments" do
       user_session(@teacher)
-      get "new", params: { course_id: @course.id, quiz_lti: true }
+      get "new", params: { course_id: @course.id }
       expect(assigns[:active_tab]).to eq("assignments")
-    end
-
-    context "when newquizzes_on_quiz_page FF is set" do
-      before do
-        @course.context_external_tools.create!(
-          name: "Quizzes.Next",
-          consumer_key: "test_key",
-          shared_secret: "test_secret",
-          tool_id: "Quizzes 2",
-          url: "http://example.com/launch"
-        )
-        @course.root_account.settings[:provision] = { "lti" => "lti url" }
-        @course.root_account.save!
-        @course.root_account.enable_feature! :quizzes_next
-        @course.root_account.enable_feature! :newquizzes_on_quiz_page
-        @course.root_account.enable_feature! :instui_nav
-      end
-
-      it "sets active tab to quizzes for new quizzes" do
-        user_session(@teacher)
-        get "new", params: { course_id: @course.id, quiz_lti: true }
-        expect(assigns[:active_tab]).to eq("quizzes")
-      end
-
-      it "sets crumb to Quizzes for new quizzes" do
-        user_session(@teacher)
-        get "new", params: { course_id: @course.id, quiz_lti: true }
-        expect(assigns[:_crumbs]).to include(["Quizzes", "/courses/#{@course.id}/quizzes", {}])
-      end
-
-      it "sets crumb to Create Quiz for new quizzes" do
-        user_session(@teacher)
-        get "new", params: { course_id: @course.id, quiz_lti: true }
-        expect(assigns[:_crumbs]).to include(["Create Quiz", nil, {}])
-      end
-
-      it "sets crumb to Create Assignment for new assignments" do
-        user_session(@teacher)
-        get "new", params: { course_id: @course.id }
-        expect(assigns[:_crumbs]).to include(["Create New Assignment", nil, {}])
-      end
-
-      it "sets crumb to Edit Quiz for new quizzes" do
-        user_session(@teacher)
-        post "edit", params: { course_id: @course.id, id: @assignment.id, quiz_lti: true }
-        expect(assigns[:_crumbs]).to include(["Edit Quiz", nil, {}])
-      end
-
-      it "sets crumb to Edit Assignment for new assignments" do
-        user_session(@teacher)
-        post "edit", params: { course_id: @course.id, id: @assignment.id }
-        expect(assigns[:_crumbs]).to include(["Edit Assignment", nil, {}])
-      end
-
-      it "sets active tab to quizzes for editing quizzes" do
-        user_session(@teacher)
-        post "edit", params: { course_id: @course.id, id: @assignment.id, quiz_lti: true }
-        expect(assigns[:active_tab]).to eq("quizzes")
-      end
-
-      it "sets crumb to Quizzes for editing quizzes" do
-        user_session(@teacher)
-        post "new", params: { course_id: @course.id, id: @assignment.id, quiz_lti: true }
-        expect(assigns[:_crumbs]).to include(["Quizzes", "/courses/#{@course.id}/quizzes", {}])
-      end
     end
 
     it "js_env GROUP_CATEGORIES excludes non_collaborative and student_organized categories regardless of allow_assign_to_differentiation_tags? setting state" do
@@ -2239,14 +1703,6 @@ describe AssignmentsController do
   end
 
   describe "POST 'create'" do
-    it "sets the lti_context_id if provided" do
-      user_session(@student)
-      lti_context_id = SecureRandom.uuid
-      jwt = Canvas::Security.create_jwt(lti_context_id:)
-      post "create", params: { course_id: @course.id, assignment: { title: "some assignment", secure_params: jwt } }
-      expect(assigns[:assignment].lti_context_id).to eq lti_context_id
-    end
-
     it "requires authorization" do
       # controller.use_rails_error_handling!
       post "create", params: { course_id: @course.id, assignment: { title: "some assignment" } }
@@ -2307,33 +1763,6 @@ describe AssignmentsController do
       expect(assigns[:assignment].important_dates).to be true
     end
 
-    context "New Quizzes Surveys" do
-      before do
-        @course.context_external_tools.create!(
-          name: "Quizzes.Next",
-          consumer_key: "test_key",
-          shared_secret: "test_secret",
-          tool_id: "Quizzes 2",
-          url: "http://example.com/launch"
-        )
-      end
-
-      it "sets new quizzes survey attributes if provided" do
-        user_session(@teacher)
-        post "create", params: {
-          course_id: @course.id,
-          assignment: {
-            new_quizzes_quiz_type: "graded_survey",
-            new_quizzes_anonymous_submission: true
-          },
-          quiz_lti: 1
-        }
-        assignment = assigns[:assignment]
-        expect(assignment).not_to be_nil
-        expect(assignment.new_quizzes_type).to eq("graded_survey")
-        expect(assignment.anonymous_participants?).to be true
-      end
-    end
   end
 
   describe "GET 'edit'" do
@@ -2362,50 +1791,9 @@ describe AssignmentsController do
       end
     end
 
-    it "js_env CANCEL_TO points to quizzes when quiz_lti? is true" do
-      @course.context_external_tools.create!(
-        name: "Quizzes.Next",
-        consumer_key: "test_key",
-        shared_secret: "test_secret",
-        tool_id: "Quizzes 2",
-        url: "http://example.com/launch"
-      )
-      @course.root_account.enable_feature! :quizzes_next
-      @course.root_account.enable_feature! :newquizzes_on_quiz_page
-      @course.enable_feature! :quizzes_next
-      user_session(@teacher)
-      get "new", params: { course_id: @course.id, quiz_lti: true }
-      expect(assigns[:js_env][:CANCEL_TO]).to include("quizzes")
-    end
-
-    it "js_env CANCEL_TO points to assignments when quiz_lti? is not included" do
-      @course.context_external_tools.create!(
-        name: "Quizzes.Next",
-        consumer_key: "test_key",
-        shared_secret: "test_secret",
-        tool_id: "Quizzes 2",
-        url: "http://example.com/launch"
-      )
-      @course.root_account.enable_feature! :quizzes_next
-      @course.root_account.enable_feature! :newquizzes_on_quiz_page
-      @course.enable_feature! :quizzes_next
+    it "js_env CANCEL_TO points to assignments" do
       user_session(@teacher)
       get "new", params: { course_id: @course.id, id: @assignment.id }
-      expect(assigns[:js_env][:CANCEL_TO]).to include("assignments")
-    end
-
-    it "js_env CANCEL_TO points to assignments when newquizzes_on_quiz_page feature flag is off" do
-      @course.context_external_tools.create!(
-        name: "Quizzes.Next",
-        consumer_key: "test_key",
-        shared_secret: "test_secret",
-        tool_id: "Quizzes 2",
-        url: "http://example.com/launch"
-      )
-      @course.root_account.enable_feature! :quizzes_next
-      @course.enable_feature! :quizzes_next
-      user_session(@teacher)
-      get "new", params: { course_id: @course.id, quiz_lti: true }
       expect(assigns[:js_env][:CANCEL_TO]).to include("assignments")
     end
 
@@ -2614,135 +2002,6 @@ describe AssignmentsController do
       end
     end
 
-    context "when the root account does not have a default tool url set" do
-      subject { get :edit, params: { course_id: course.id, id: @assignment.id } }
-
-      let(:course) { @course }
-      let(:root_account) { course.root_account }
-
-      before do
-        user_session(@teacher)
-      end
-
-      context "js_env SUBMISSION_TYPE_SELECTION_TOOLS" do
-        let(:tool_settings) do
-          {
-            base_title: "my title",
-            external_url: "https://tool.launch.url",
-            selection_width: 750,
-            selection_height: 480,
-            icon_url: nil,
-          }
-        end
-
-        let(:domain) { "justanexamplenotarealwebsite.com" }
-
-        let(:tool) do
-          @course.context_external_tools.create!(
-            domain:,
-            url: "http://www.justanexamplenotarealwebsite.com/tool1",
-            shared_secret: "test123",
-            consumer_key: "test123",
-            name: tool_settings[:base_title],
-            settings: {
-              submission_type_selection: tool_settings
-            }
-          )
-        end
-
-        let(:tool_in_js_env) do
-          tool
-          subject
-          assigns[:js_env][:SUBMISSION_TYPE_SELECTION_TOOLS][0]
-        end
-
-        it "is correctly set" do
-          expect(tool_in_js_env).to include(
-            base_title: tool_settings[:base_title],
-            title: tool_settings[:base_title],
-            selection_width: tool_settings[:selection_width],
-            selection_height: tool_settings[:selection_height]
-          )
-        end
-
-        describe "require_resource_selection property" do
-          context "when not given in the settings" do
-            it "is not set in the js_env tool" do
-              expect(tool_in_js_env).not_to include(:require_resource_selection)
-            end
-          end
-
-          context "when set if set to false in the settings" do
-            let(:tool_settings) { super().merge(require_resource_selection: false) }
-
-            it "is set in the js_env tool" do
-              expect(tool_in_js_env).to include(require_resource_selection: false)
-            end
-          end
-
-          context "when set if set to true in the settings" do
-            let(:tool_settings) { super().merge(require_resource_selection: true) }
-
-            it "is set in the js_env tool" do
-              expect(tool_in_js_env).to include(require_resource_selection: true)
-            end
-          end
-        end
-
-        context "the tool includes a description propery" do
-          let(:description) { "This is a description" }
-          let(:tool_settings) { super().merge(description:) }
-
-          it "includes the launch points" do
-            expect(tool_in_js_env).to include(description:)
-          end
-        end
-      end
-
-      it 'does not set "DEFAULT_ASSIGNMENT_TOOL_URL"' do
-        expect(assigns.dig(:js_env, :DEFAULT_ASSIGNMENT_TOOL_URL)).to be_nil
-      end
-
-      it 'does not set "DEFAULT_ASSIGNMENT_TOOL_NAME"' do
-        expect(assigns.dig(:js_env, :DEFAULT_ASSIGNMENT_TOOL_NAME)).to be_nil
-      end
-    end
-
-    context "when the root account has a default tool url and name set" do
-      let(:course) { @course }
-      let(:root_account) { course.root_account }
-      let(:default_url) { "https://www.my-tool.com/blti" }
-      let(:default_name) { "Default Name" }
-      let(:button_text) { "Click Me" }
-      let(:info_message) { "Some information for you." }
-
-      before do
-        root_account.settings[:default_assignment_tool_url] = default_url
-        root_account.settings[:default_assignment_tool_name] = default_name
-        root_account.settings[:default_assignment_tool_button_text] = button_text
-        root_account.settings[:default_assignment_tool_info_message] = info_message
-        root_account.save!
-        user_session(@teacher)
-        get :edit, params: { course_id: course.id, id: @assignment.id }
-      end
-
-      it 'sets "DEFAULT_ASSIGNMENT_TOOL_URL"' do
-        expect(assigns.dig(:js_env, :DEFAULT_ASSIGNMENT_TOOL_URL)).to eq default_url
-      end
-
-      it 'sets "DEFAULT_ASSIGNMENT_TOOL_NAME"' do
-        expect(assigns.dig(:js_env, :DEFAULT_ASSIGNMENT_TOOL_NAME)).to eq default_name
-      end
-
-      it 'sets "DEFAULT_ASSIGNMENT_TOOL_BUTTON_TEXT"' do
-        expect(assigns.dig(:js_env, :DEFAULT_ASSIGNMENT_TOOL_BUTTON_TEXT)).to eq button_text
-      end
-
-      it 'sets "DEFAULT_ASSIGNMENT_TOOL_INFO_MESSAGE"' do
-        expect(assigns.dig(:js_env, :DEFAULT_ASSIGNMENT_TOOL_INFO_MESSAGE)).to eq info_message
-      end
-    end
-
     context "redirects" do
       before do
         user_session(@teacher)
@@ -2838,22 +2097,6 @@ describe AssignmentsController do
       it "contains the attachment context_id when the assignment is annotatable" do
         get :edit, params: { course_id: @course.id, id: @assignment.id }
         expect(assigns[:js_env][:ANNOTATED_DOCUMENT][:context_id]).to eq @attachment.context_id
-      end
-    end
-
-    describe "js_env NEW_QUIZZES_ASSIGNMENT_BUILD_BUTTON_ENABLED" do
-      it "sets NEW_QUIZZES_ASSIGNMENT_BUILD_BUTTON_ENABLED in js_env as true if enabled" do
-        user_session(@teacher)
-        Account.site_admin.enable_feature!(:new_quizzes_assignment_build_button)
-        get "edit", params: { course_id: @course.id, id: @assignment.id }
-        expect(assigns[:js_env][:NEW_QUIZZES_ASSIGNMENT_BUILD_BUTTON_ENABLED]).to be(true)
-      end
-
-      it "sets NEW_QUIZZES_ASSIGNMENT_BUILD_BUTTON_ENABLED in js_env as false if disabled" do
-        user_session(@teacher)
-        Account.site_admin.disable_feature!(:new_quizzes_assignment_build_button)
-        get "edit", params: { course_id: @course.id, id: @assignment.id }
-        expect(assigns[:js_env][:NEW_QUIZZES_ASSIGNMENT_BUILD_BUTTON_ENABLED]).to be(false)
       end
     end
 
@@ -2960,26 +2203,7 @@ describe AssignmentsController do
         user_session(@teacher)
       end
 
-      it "sets assigned_rubric and rubric_association in the ENV when FF is ON" do
-        allow_any_instance_of(Assignment).to receive(:quiz_lti?).and_return(true)
-        get :edit, params: { course_id: @course.id, id: @assignment.id, quiz_lti: true }
-        expect(assigns[:js_env][:assigned_rubric][:id]).to eq @assignment.rubric_association.rubric_id
-        expect(assigns[:js_env][:assigned_rubric][:title]).to eq "Unnamed Course Rubric"
-        expect(assigns[:js_env][:assigned_rubric][:can_update]).to be_truthy
-        expect(assigns[:js_env][:assigned_rubric][:association_count]).to eq 1
-        expect(assigns[:js_env][:rubric_association][:id]).to eq @assignment.rubric_association.id
-      end
-
       it "does not set assigned_rubric and rubric_association in the ENV when FF is OFF" do
-        allow_any_instance_of(Assignment).to receive(:quiz_lti?).and_return(true)
-        Account.site_admin.disable_feature!(:enhanced_rubrics_assignments)
-        get :edit, params: { course_id: @course.id, id: @assignment.id, quiz_lti: true }
-        expect(assigns[:js_env][:assigned_rubric]).to be_nil
-        expect(assigns[:js_env][:rubric_association]).to be_nil
-      end
-
-      it "does not set assigned_rubric and rubric_association in the ENV when FF is OFF and quiz_lti is false" do
-        allow_any_instance_of(Assignment).to receive(:quiz_lti?).and_return(false)
         Account.site_admin.disable_feature!(:enhanced_rubrics_assignments)
         get :edit, params: { course_id: @course.id, id: @assignment.id }
         expect(assigns[:js_env][:assigned_rubric]).to be_nil

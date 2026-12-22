@@ -19,8 +19,8 @@
 
 module Importers
   class AssignmentImporter < Importer
-    # Used to avoid adding duplicate line items when doing a re-import
-    LINE_ITEMS_EQUIVALENCY_FIELDS = %i[extensions label resource_id score_maximum tag].freeze
+    SUBMISSION_TYPES = %w[none not_graded on_paper online_quiz online_text_entry online_upload online_url
+                          media_recording student_annotation wiki_page peer_review].freeze
     ATTRIBUTES_FOR_DATE_SHIFT = %i[due_at lock_at unlock_at peer_reviews_due_at needs_update_cached_due_dates].freeze
 
     self.item_class = Assignment
@@ -77,17 +77,16 @@ module Importers
       context.clear_todo_list_cache(:admins) if context.is_a?(Course)
     end
 
-    def self.create_default_line_item(assignment, migration)
-      assignment.create_assignment_line_item!
-    rescue
-      migration.add_warning(
-        t('Error associating assignment "%{assignment_name}" with an LTI tool.', assignment_name: assignment.title)
-      )
-    end
-
     def self.import_from_migration(hash, context, migration, item = nil, quiz = nil)
       hash = hash.with_indifferent_access
-      return nil if hash[:submission_format] == "discussion_topic" || Array(hash[:submission_types]).any? { |types| types.to_s.split(",").include?("discussion_topic") }
+      return nil if hash[:submission_format] == "discussion_topic"
+
+      Array(hash[:submission_types]).each do |types|
+        types.to_s.split(",").each do |type|
+          return nil if type == "discussion_topic"
+          raise Canvas::Migration::Error, I18n.t("Unsupported assignment submission type.") unless SUBMISSION_TYPES.include?(type)
+        end
+      end
       return nil if hash[:migration_id] && hash[:assignments_to_import] && !hash[:assignments_to_import][hash[:migration_id]]
       Canvas::Migration::MigratorHelper.validate_common_dates!(hash)
 
@@ -107,7 +106,6 @@ module Importers
       item.time_zone_edited = hash[:time_zone_edited] if hash.key?(:time_zone_edited)
       item.migration_id = hash[:migration_id]
       if new_record || item.deleted? || master_migration
-        restore_lti_models(item) if item.deleted?
         item.workflow_state = if item.can_unpublish?
                                 hash[:workflow_state] || "published"
                               else
@@ -144,8 +142,6 @@ module Importers
         item.submission_types = "online_upload"
       elsif ["online_quiz"].include?(hash[:submission_format])
         item.submission_types = "online_quiz"
-      elsif ["external_tool"].include?(hash[:submission_format])
-        item.submission_types = "external_tool"
       end
       case item.submission_types
       when "online_quiz"
@@ -322,8 +318,6 @@ module Importers
         item.send(:"#{prop}=", hash[prop]) unless hash[prop].nil?
       end
 
-      import_new_quizzes_settings(hash, item)
-
       set_annotatable_attachment(item, hash, context)
 
       migration.add_imported_item(item)
@@ -345,9 +339,6 @@ module Importers
         item.save_without_broadcasting!
         item.skip_schedule_peer_reviews = nil
       end
-      item.lti_resource_link_lookup_uuid = hash["resource_link_lookup_uuid"]
-
-      create_lti_13_models(hash, context, migration, item)
 
       # Ensure anonymous and moderated assignments always start out manually
       # posted, even if the moderated assignment in the old course was switched
@@ -356,149 +347,6 @@ module Importers
       item.post_policy.update!(post_manually: !!post_manually)
 
       item
-    end
-
-    def self.import_new_quizzes_settings(hash, item)
-      updates = {
-        "type" => hash[:new_quizzes_type],
-        "anonymous_participants" => ActiveModel::Type::Boolean.new.cast(hash[:new_quizzes_anonymous_participants])
-      }.compact
-
-      return if updates.empty?
-
-      item.settings ||= {}
-      item.settings["new_quizzes"] ||= {}
-      item.settings["new_quizzes"].merge!(updates)
-    end
-
-    # Create the interrelated LTI 1.3 models (ContentTag, Lti::ResourceLink,
-    # Lti::LineItem) for the assignment, if necessary. These are necessary if:
-    # * submission type is "external_tool", OR
-    # * there are line items (submission type is "external_tool" or "none")
-    def self.create_lti_13_models(hash, context, migration, item)
-      tool = nil
-      primary_line_item = nil
-      previously_existing_line_items = item.line_items.pluck(*LINE_ITEMS_EQUIVALENCY_FIELDS)
-
-      if item.submission_types == "external_tool" && (hash[:external_tool_url] || hash[:external_tool_id] || hash[:external_tool_migration_id])
-        current_tag = item.external_tool_tag
-        needs_new_tag = !current_tag ||
-                        (hash[:external_tool_url] && current_tag.url != hash[:external_tool_url]) ||
-                        (hash[:external_tool_id] && current_tag.content_id != hash[:external_tool_id].to_i) ||
-                        (hash[:external_tool_migration_id] && current_tag.content&.migration_id != hash[:external_tool_migration_id])
-
-        if needs_new_tag
-          tag = current_tag || item.build_external_tool_tag
-          tag.mark_as_importing! migration
-
-          tag.update(migration_id: hash[:migration_id], url: hash[:external_tool_url], new_tab: hash[:external_tool_new_tab])
-          if hash[:external_tool_id] && migration && !migration.cross_institution?
-            tool_id = hash[:external_tool_id].to_i
-
-            # First check to see if there are any matching tools for the
-            # tool URL provided in the migration hash (giving preference
-            # to the tool ID provided in that same hash).
-            #
-            # In some cases the tool ID in the source context does not match the
-            # tool ID from the destination context. This check should help find
-            # a matching tool correctly.
-            tool = Lti::ToolFinder.from_url(hash[:external_tool_url], context, preferred_tool_id: tool_id)
-
-            # If no match is found in the first search, fall back on using the tool ID
-            # provided in the migration hash if a tool with that ID is present
-            # in the destination context.
-            tool ||= Lti::ContextToolFinder.all_tools_for(context).find_by(id: tool_id)
-
-            tag.content_id = tool&.id
-          elsif hash[:external_tool_migration_id]
-            tool = Lti::ContextToolFinder.only_for(context).where(migration_id: hash[:external_tool_migration_id]).first
-            tag.content_id = tool.id if tool
-          end
-          if hash[:external_tool_data_json]
-            tag.external_data = JSON.parse(hash[:external_tool_data_json])
-          end
-          if hash[:external_tool_link_settings_json]
-            tag.link_settings = JSON.parse(hash[:external_tool_link_settings_json])
-          end
-          tag.content_type = "ContextExternalTool"
-          unless tag.save
-            if tag.errors["url"]
-              migration.add_warning(t("errors.import.external_tool_url",
-                                      "The url for the external tool assignment \"%{assignment_name}\" wasn't valid.",
-                                      assignment_name: item.title))
-            end
-            item.association(:external_tool_tag).target = nil # otherwise it will trigger destroy on the tag
-          end
-        end
-
-        if current_tag && !hash[:external_tool_new_tab].nil? && current_tag.new_tab != hash[:external_tool_new_tab]
-          current_tag.mark_as_importing! migration
-
-          current_tag.update(new_tab: hash[:external_tool_new_tab])
-        end
-
-        # All external_tool assignments have at least one line item. Create the
-        # default one here; we may modify it or add more below if line items
-        # are explicitly provided in the imported data
-        create_default_line_item(item, migration)
-        primary_line_item = item.line_items.order(:created_at).first
-      end
-
-      if hash[:line_items].present?
-        any_coupled_line_items = hash["line_items"].any? { |li| li["coupled"] }
-
-        hash[:line_items].each do |li|
-          params = {
-            extensions: (li[:extensions] && JSON.parse(li[:extensions])) || {},
-            label: li[:label] || item.name,
-            resource_id: li[:resource_id],
-            score_maximum: li[:score_maximum] || item.points_possible,
-            tag: li[:tag],
-          }
-
-          # Do not create a line item if an equivalent one already existed
-          # before this import. Prevents re-imports from creating duplicate
-          # line items on existing assignments.
-          equivalency_field_values = LINE_ITEMS_EQUIVALENCY_FIELDS.map { |f| params[f] }
-          next if previously_existing_line_items.include?(equivalency_field_values)
-
-          params[:client_id] = li[:client_id] unless tool
-
-          if Account.site_admin.feature_enabled?(:blueprint_line_item_support) && migration&.for_master_course_import? && primary_line_item
-            params = clear_params_before_overwriting_child_li(params, primary_line_item, migration)
-            primary_line_item.mark_as_importing! migration
-          end
-
-          if primary_line_item&.coupled && (li[:coupled] || !any_coupled_line_items)
-            # Modify the default coupled line item if:
-            # * We are processing a coupled line item (need to replace properties
-            #   if they are explicitly given)
-            # * There are no coupled line items listed in the imported data,
-            #   but there is a default coupled line item created above. Once we
-            #   update the default one, primary_line_item will have
-            #   coupled==false and subsequent line items will be added below
-            #   instead of modified here.
-            primary_line_item.update! params.compact.merge(coupled: !!li[:coupled])
-          else
-            # Add a new line item if we are processing an uncoupled line item AND:
-            # * There is another coupled line item that should stay
-            #   (any_coupled_line_items)
-            # * primary_line_item was already changed to be uncoupled above by
-            #   another line item we processed (!primary_line_item.coupled)
-            # * There is no primary_line_item -- this happens when
-            #   submission_types=none.
-            params[:resource_link] = primary_line_item&.resource_link
-            Lti::LineItem.create_line_item! item, nil, tool, params
-          end
-        end
-      end
-    end
-
-    # Restore any deleted LTI models (Lti::ResourceLink, Lti::LineItem, ContentTag)
-    # for an existing assignment, if necessary.
-    def self.restore_lti_models(item)
-      item.lti_resource_links.find_each(&:undestroy)
-      item.external_tool_tag&.workflow_state = "active"
     end
 
     def self.set_annotatable_attachment(assignment, hash, context)
@@ -512,25 +360,6 @@ module Importers
       attachment.update!(folder: context.student_annotation_documents_folder)
       attachment.move_to_bottom if attachment.saved_change_to_folder_id?
       assignment.annotatable_attachment = attachment
-    end
-
-    def self.clear_params_before_overwriting_child_li(params, primary_line_item, migration)
-      return params unless (child_tag = migration.master_course_subscription&.content_tag_for(primary_line_item.assignment))
-      return params unless child_tag.downstream_changes.present?
-
-      primary_line_item.class.base_class.restricted_column_settings.each do |type, columns|
-        changed_columns = params.keys.map(&:to_s) & columns if child_tag.downstream_changes & ["lti_line_items_#{type}"] # changed restricted types
-
-        if changed_columns.any?
-          if primary_line_item.assignment.child_content_restrictions[type] # don't overwrite downstream changes _unless_ it's locked
-            child_tag.downstream_changes -= "lti_line_items_#{type}" # remove them from the downstream changes since we're going to overwrite
-            child_tag.save!
-          else
-            changed_columns.each { |cc| params.delete(cc.to_sym) } # if not locked then we should ignore the params in the category (content or settings)
-          end
-        end
-      end
-      params
     end
 
     def self.try_to_save_with_date_shift(item, migration)

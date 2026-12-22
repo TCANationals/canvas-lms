@@ -51,8 +51,6 @@ module Api::V1::MasterCourses
             course_question_bank_url(course_id: asset.context.id, id: asset.id)
           when "Attachment"
             course_file_url(course_id: asset.context.id, id: asset.id)
-          when "ContextExternalTool"
-            course_external_tool_url(course_id: asset.context.id, id: asset.id)
           when "CoursePace"
             course_course_pacing_url(course_id: @course.id)
           when "MediaTrack"

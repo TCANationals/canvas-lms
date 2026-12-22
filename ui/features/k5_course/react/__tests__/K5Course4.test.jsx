@@ -24,7 +24,6 @@ import {setupServer} from 'msw/node'
 import {K5Course} from '../K5Course'
 import {
   MOCK_ASSIGNMENT_GROUPS,
-  MOCK_COURSE_APPS,
   MOCK_COURSE_SYLLABUS,
   MOCK_COURSE_TABS,
   MOCK_ENROLLMENTS,
@@ -78,7 +77,6 @@ const defaultTabs = [
   {id: '10'},
   {id: '7'},
   {id: '5'},
-  {id: 'context_external_tool_1'},
 ]
 const defaultProps = {
   currentUser,
@@ -112,7 +110,6 @@ const defaultProps = {
   assignmentsCompletedForToday: {},
   currentUserRoles: ['user', 'student', 'teacher'],
   isMasterCourse: false,
-  showImmersiveReader: false,
 }
 
 const createModulesPartial = () => {
@@ -170,9 +167,6 @@ beforeEach(() => {
         return HttpResponse.json(MOCK_GRADING_PERIODS_EMPTY)
       }
       return HttpResponse.json({})
-    }),
-    http.get('*/api/v1/external_tools/visible_course_nav_tools', () => {
-      return HttpResponse.json(MOCK_COURSE_APPS)
     }),
     http.get('*/api/v1/courses/30/tabs', () => {
       return HttpResponse.json(MOCK_COURSE_TABS)

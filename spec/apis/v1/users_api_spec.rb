@@ -386,13 +386,6 @@ describe Api::V1::User do
       expect(@test_api.user_json(@student, @admin, {}, [], @course)).not_to have_key("uuid")
       expect(@test_api.user_json(@student, @admin, {}, ["uuid"], @course)).to have_key("uuid")
     end
-
-    it "outputs uuid and past_uuid in json with includes params present" do
-      expect(@test_api.user_json(@student, @admin, {}, ["uuid"], @course)).not_to have_key("past_uuid")
-      UserPastLtiId.create!(user: @student, context: @course, user_lti_id: "old_lti_id", user_lti_context_id: "old_lti_id", user_uuid: "old_uuid")
-      expect(@test_api.user_json(@student, @admin, {}, ["uuid"], @course)).to have_key("past_uuid")
-    end
-
     it "includes the user's account UUID when requested" do
       expect(@test_api.user_json(@student, @admin, {}, [], @course)).not_to have_key("account_uuid")
       expect(@test_api.user_json(@student, @admin, {}, ["uuid"], @course)).to have_key("account_uuid")

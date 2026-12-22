@@ -95,7 +95,5 @@ export function requirementTypesForResource(requirement: Requirement): Requireme
       return ['view', 'mark', 'contribute']
     case 'externalUrl':
       return ['view']
-    case 'externalTool':
-      return ['view']
   }
 }

@@ -23,7 +23,6 @@ require_relative "../views_helper"
 describe "context_modules/index" do
   before do
     assign(:body_classes, [])
-    assign(:menu_tools, Hash.new([].freeze))
     assign(:collapsed_modules, [])
   end
 
@@ -72,20 +71,6 @@ describe "context_modules/index" do
     context_module = @course.context_modules.create!
     module_item = context_module.add_item type: "context_module_sub_header"
     module_item.destroy
-    view_context(@course, @user)
-    assign(:modules, @course.context_modules.active)
-    render "context_modules/index"
-    expect(response).not_to be_nil
-    page = Nokogiri("<document>" + response.body + "</document>")
-    expect(page.css("#context_module_item_#{module_item.id}").length).to eq 0
-  end
-
-  it "does not show failed_to_duplicate content_tags" do
-    course_factory
-    context_module = @course.context_modules.create!
-    assignment = @course.assignments.create!(workflow_state: "failed_to_duplicate")
-    module_item = context_module.add_item(type: "assignment", id: assignment.id)
-
     view_context(@course, @user)
     assign(:modules, @course.context_modules.active)
     render "context_modules/index"

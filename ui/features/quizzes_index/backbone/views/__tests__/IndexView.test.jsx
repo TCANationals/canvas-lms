@@ -24,7 +24,6 @@ import $ from 'jquery'
 import 'jquery-migrate'
 import fakeENV from '@canvas/test-utils/fakeENV'
 import '@canvas/jquery/jquery.simulate'
-import * as CanvasReact from '@canvas/react'
 
 describe('IndexView', () => {
   let fixtures
@@ -65,11 +64,9 @@ describe('IndexView', () => {
     const permissions = {create: true, manage: true}
     const flags = {
       question_banks: true,
-      quiz_lti_enabled: ENV.flags?.quiz_lti_enabled || false,
     }
     const urls = {
       new_quiz_url: '/courses/1/quizzes/new?fresh=1',
-      new_assignment_url: '/courses/1/assignments/new',
       question_banks_url: '/courses/1/question_banks',
     }
 
@@ -101,14 +98,11 @@ describe('IndexView', () => {
       },
       flags: {
         question_banks: true,
-        quiz_lti_enabled: false,
       },
       urls: {
         new_quiz_url: '/courses/1/quizzes/new?fresh=1',
-        new_assignment_url: '/courses/1/assignments/new',
         question_banks_url: '/courses/1/question_banks',
       },
-      NEW_QUIZZES_SELECTED: null,
       horizon_course: false,
     })
   })
@@ -163,25 +157,11 @@ describe('IndexView', () => {
     expect(view.options.hasSurveys).toBeTruthy()
   })
 
-  it("shows modified '+ Quiz' button if quiz lti enabled", () => {
-    ENV.flags.quiz_lti_enabled = true
+  it('posts the creation form to the course quiz URL', () => {
     view = createIndexView()
-    const $button = view.$('.choose-quiz-engine')
-    expect($button).toHaveLength(1)
-  })
-
-  it("does not show modified '+ Quiz' button when quiz lti disabled", () => {
-    ENV.flags.quiz_lti_enabled = false
-    view = createIndexView()
-    expect(view.$('.choose-quiz-engine')).toHaveLength(0)
-  })
-
-  it('renders choose quiz engine modal', () => {
-    ENV.flags.quiz_lti_enabled = true
-    const mockRender = vi.spyOn(CanvasReact, 'legacyRender').mockImplementation(() => {})
-    view = createIndexView()
-    view.$('.choose-quiz-engine')[0].click()
-    expect(mockRender.mock.calls[0][0].props.setOpen).toBe(true)
+    const form = view.$('form.new-quiz-form')
+    expect(form.attr('method')).toBe('post')
+    expect(form.attr('action')).toBe('/courses/1/quizzes/new?fresh=1')
   })
 
   it('should render the view', () => {

@@ -23,7 +23,6 @@ import {showFlashError} from '@instructure/platform-alerts'
 import {Button} from '@instructure/ui-buttons'
 import {IconUploadLine} from '@instructure/ui-icons'
 import CreateFolderButton from './CreateFolderButton'
-import ExternalToolsButton from './ExternalToolsButton'
 import UploadButton from './UploadButton'
 import {Flex} from '@instructure/ui-flex'
 import {reloadWindow} from '@canvas/util/globalUtils'
@@ -47,12 +46,6 @@ const TopLevelButtons = ({
     if (shouldHideUploadButtons) return null
 
     return <CreateFolderButton buttonDisplay={buttonDisplay} />
-  }
-
-  const externalToolsButton = () => {
-    if (shouldHideUploadButtons) return null
-
-    return <ExternalToolsButton buttonDisplay={buttonDisplay} size={size} />
   }
 
   const uploadButton = () => {
@@ -113,7 +106,6 @@ const TopLevelButtons = ({
         {!isAccessRestricted && uploadButton()}
         {createFolderButton()}
         {allMyFilesButton()}
-        {externalToolsButton()}
         {switchUIButton()}
       </Flex>
     )
@@ -122,7 +114,6 @@ const TopLevelButtons = ({
   return (
     <Flex as="div" gap="small">
       {switchUIButton()}
-      {externalToolsButton()}
       {allMyFilesButton()}
       {createFolderButton()}
       {!isAccessRestricted && uploadButton()}

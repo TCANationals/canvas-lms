@@ -89,7 +89,7 @@ export function relativeHttpUrlForHostname<TInput extends string | null | undefi
 
   // Port checks are only needed if the port is not the default port for http or https.
   // If the port isn't an http port, then we don't want equivalence, especially for local origins,
-  // since you might be running canvas on "localhost:3000" and some LTI tool on "localhost:4000"
+  // since you might be running canvas on "localhost:3000" and another server on "localhost:4000"
   // But elsewhere, "http://canvas.com:80" and "http://canvas.com" are equivalent
   const urlUsesHttpPort = url.port === '80' || url.port === '443' || url.port === ''
   const originUsesHttpPort =

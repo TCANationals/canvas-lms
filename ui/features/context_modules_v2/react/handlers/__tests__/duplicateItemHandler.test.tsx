@@ -45,15 +45,9 @@ const baseProviderProps = {
   isMasterCourse: false,
   isChildCourse: false,
   permissions: contextModuleDefaultProps.permissions,
-  NEW_QUIZZES_ENABLED: contextModuleDefaultProps.NEW_QUIZZES_ENABLED,
-  NEW_QUIZZES_BY_DEFAULT: contextModuleDefaultProps.NEW_QUIZZES_BY_DEFAULT,
   teacherViewEnabled: true,
   studentViewEnabled: true,
   restrictQuantitativeData: false,
-  moduleMenuModalTools: [],
-  moduleGroupMenuTools: [],
-  moduleMenuTools: [],
-  moduleIndexMenuModalTools: [],
 }
 
 const server = setupServer(

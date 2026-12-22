@@ -30,7 +30,6 @@ import MarkAsDone from '@canvas/util/jquery/markAsDone'
 import CyoeStats from '@canvas/conditional-release-stats/react/index'
 import '@canvas/jquery/jquery.instructure_forms'
 import LockManager from '@canvas/blueprint-courses/react/components/LockManager/index'
-import AssignmentExternalTools from '@canvas/assignments/react/AssignmentExternalTools'
 import StudentGroupFilter from '@canvas/student-group-filter'
 import SpeedGraderLink from '@canvas/speed-grader-link'
 import DirectShareUserModal from '@canvas/direct-sharing/react/components/DirectShareUserModal'
@@ -175,35 +174,6 @@ function renderCoursePacingNotice() {
       })
   }
 }
-
-ready(() => {
-  // Attach the immersive reader button if enabled
-  const immersive_reader_mount_point = document.getElementById('immersive_reader_mount_point')
-  const immersive_reader_mobile_mount_point = document.getElementById(
-    'immersive_reader_mobile_mount_point',
-  )
-  if (immersive_reader_mount_point || immersive_reader_mobile_mount_point) {
-    import('@canvas/immersive-reader/ImmersiveReader')
-      .then(({initializeReaderButton}) => {
-        const content = () => document.querySelector('.description')?.innerHTML
-        const title = document.querySelector('.title')?.textContent
-
-        if (immersive_reader_mount_point) {
-          initializeReaderButton(immersive_reader_mount_point, {content, title})
-        }
-
-        if (immersive_reader_mobile_mount_point) {
-          initializeReaderButton(immersive_reader_mobile_mount_point, {
-            content,
-            title,
-          })
-        }
-      })
-      .catch(e => {
-        console.log('Error loading immersive readers.', e)
-      })
-  }
-})
 
 const promiseToGetModuleSequenceFooter = import('@canvas/module-sequence-footer')
 $(() => {
@@ -446,14 +416,6 @@ $(() => {
   const graphsRoot = document.getElementById('crs-graphs')
   const detailsParent = document.getElementById('not_right_side')
   CyoeStats.init(graphsRoot, detailsParent)
-  if (document.getElementById('assignment_external_tools')) {
-    AssignmentExternalTools.attach(
-      document.getElementById('assignment_external_tools'),
-      'assignment_view',
-      parseInt(String(ENV.COURSE_ID), 10),
-      parseInt(String(ENV.ASSIGNMENT_ID), 10),
-    )
-  }
 })
 
 ready(() => {

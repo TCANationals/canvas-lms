@@ -34,8 +34,7 @@ module CC
         @html_exporter = CCHelper::HtmlContentExporter.new(@exporter.course,
                                                            @exporter.user,
                                                            key_generator: @exporter,
-                                                           track_referenced_files: true,
-                                                           disable_content_rewriting: @exporter.disable_content_rewriting)
+                                                           track_referenced_files: true)
       end
 
       delegate :export_dir, to: :@exporter

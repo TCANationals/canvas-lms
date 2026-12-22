@@ -86,10 +86,7 @@ module Importers
           migration.find_source_course_for_import if migration.canvas_import?
           Importers::ContextModuleImporter.select_all_linked_module_items(data, migration)
           Importers::GradingStandardImporter.select_course_grading_standard(data, migration)
-          if migration.for_common_cartridge?
-            preserve_settings = ArchivePreflight.new(course, data, migration).check!
-            Lti::V1p1::Asset.opaque_identifier_for(course)
-          end
+          preserve_settings = ArchivePreflight.new(course, data, migration).check! if migration.for_common_cartridge?
           # These only need to be processed once
           process_migration_files(data, migration)
           migration.update_import_progress(18)
@@ -103,10 +100,8 @@ module Importers
         migration.update_import_progress(30)
         Importers::MediaTrackImporter.process_migration(data[:media_tracks], migration)
         migration.update_import_progress(35)
-        unless migration.quizzes_next_banks_migration?
-          question_data = Importers::AssessmentQuestionImporter.process_migration(data, migration)
-          migration.update_import_progress(45)
-        end
+        question_data = Importers::AssessmentQuestionImporter.process_migration(data, migration)
+        migration.update_import_progress(45)
         Importers::GroupImporter.process_migration(data, migration)
         migration.update_import_progress(50)
         Importers::RubricImporter.process_migration(data, migration)
@@ -117,21 +112,11 @@ module Importers
         Importers::GradingStandardImporter.process_migration(data, migration)
         migration.update_import_progress(58)
 
-        Importers::ContextExternalToolImporter.process_migration(data, migration)
-        migration.update_import_progress(60)
-        Importers::LtiContextControlImporter.process_migration(data, migration)
-        migration.update_import_progress(61)
-        Importers::ToolProfileImporter.process_migration(data, migration)
-        migration.update_import_progress(62)
-
         Assignment.suspend_due_date_caching do
           Importers::QuizImporter.process_migration(data, migration, question_data)
           migration.update_import_progress(65)
         end
 
-        Assignment.suspend_due_date_caching do
-          migration.update_import_progress(70)
-        end
         Importers::WikiPageImporter.process_migration(data, migration)
         migration.update_import_progress(75)
 
@@ -150,7 +135,6 @@ module Importers
 
         migration.update_import_progress(85)
         Importers::WikiPageImporter.process_migration_course_outline(data, migration)
-        Importers::LtiResourceLinkImporter.process_migration(data, migration)
         Importers::CoursePaceImporter.process_migration(data, migration)
 
         if migration.context.try(:horizon_course?)
@@ -202,7 +186,7 @@ module Importers
 
         # Translate file links in assessment questions to clone course/user/media attachments to question context
         # This must happen AFTER resolve_content_links! because QTI imports use placeholders that get resolved first
-        if migration.context.is_a?(Course) && !migration.quizzes_next_banks_migration?
+        if migration.context.is_a?(Course)
           # Get all assessment questions that were part of this migration
           # We can't use migration.imported_migration_items_by_class because assessment questions
           # imported via raw SQL don't get tracked there
@@ -234,7 +218,7 @@ module Importers
         migration.imported_migration_items_hash.each { |k, assets| imported_asset_hash[k] = assets.values.map(&:id).join(",") if assets.present? }
         migration.migration_settings[:imported_assets] = imported_asset_hash
         migration.migration_settings[:attachment_path_id_lookup] = migration.attachment_path_id_lookup
-        migration.workflow_state = :imported unless post_processing?(migration)
+        migration.workflow_state = :imported
         migration.save
 
         if migration.for_master_course_import? &&
@@ -253,9 +237,6 @@ module Importers
         clear_assignment_and_quiz_caches(migration)
       end
       Auditors::Course.record_copied(migration.source_course, course, migration.user, source: migration.initiated_source)
-      copied_at = (migration.started_at || Time.zone.now).iso8601
-      notice = Lti::Pns::LtiContextCopyNoticeBuilder.new(course:, copied_at:, source_course: migration.source_course)
-      Lti::PlatformNotificationService.notify_tools_in_course(course, notice)
 
       InstStatsd::Statsd.distributed_increment("content_migrations.import_success")
       duration = Time.zone.now - migration.created_at
@@ -417,10 +398,6 @@ module Importers
       Quizzes::Quiz.clear_cache_keys(quizzes, :availability) if quizzes.any?
     end
 
-    def self.post_processing?(migration)
-      migration.quizzes_next_import_process?
-    end
-
     def self.import_syllabus_from_migration(course, syllabus_body, migration)
       if migration.for_master_course_import?
         if course.account.feature_enabled?(:syllabus_versioning)
@@ -436,14 +413,6 @@ module Importers
       NavMenuLink.active.where(course_nav: true, context: [course, *course.account_chain]).to_a
     end
 
-    def self.all_tools_for_course(course:, migration:)
-      if migration.cross_institution?
-        Lti::ContextToolFinder.only_for(course).placements(:course_navigation)
-      else
-        Lti::ContextToolFinder.all_tools_for(course, placements: :course_navigation)
-      end
-    end
-
     # Find by saved (on DB) or calculated (based on ID) migration id
     def self.find_by_migration_id(items:, migration_id:)
       items.detect { |t| t.migration_id == migration_id } ||
@@ -454,16 +423,10 @@ module Importers
     end
 
     def self.build_tab_config(course, tab_configuration, migration)
-      all_tools = nil
       all_links = nil
 
       tab_configuration.filter_map do |tab|
         case tab["id"]
-        when /\Acontext_external_tool_(.+)/
-          all_tools ||= all_tools_for_course(course:, migration:)
-          if (tool = find_by_migration_id(items: all_tools, migration_id: $1))
-            tab.merge("id" => "context_external_tool_#{tool.id}")
-          end
         when /\Anav_menu_link_(.+)\z/
           next unless migration.context.root_account.feature_enabled?(:nav_menu_links)
 

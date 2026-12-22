@@ -25,15 +25,11 @@ import DraggableCollectionView from './DraggableCollectionView'
 import AssignmentListItemView from './AssignmentListItemView'
 import CreateGroupView from './CreateGroupView'
 import DeleteGroupView from './DeleteGroupView'
-import preventDefault from '@canvas/util/preventDefault'
 import template from '../../jst/AssignmentGroupListItem.handlebars'
 import AssignmentKeyBindingsMixin from '../mixins/AssignmentKeyBindingsMixin'
 import {shimGetterShorthand} from '@canvas/util/legacyCoffeesScriptHelpers'
 import React from 'react'
-import ReactDOM from 'react-dom'
-import ContentTypeExternalToolTray from '@canvas/trays/react/ContentTypeExternalToolTray'
 import RulesTooltip from '../../react/RulesTooltip'
-import {ltiState} from '@canvas/lti/jquery/messages'
 import CreateAssignmentViewAdapter from './CreateAssignmentViewAdapter'
 import {createRoot} from 'react-dom/client'
 
@@ -42,9 +38,6 @@ const I18n = createI18nScope('AssignmentGroupListItemView')
 extend(AssignmentGroupListItemView, DraggableCollectionView)
 
 function AssignmentGroupListItemView() {
-  this.setExternalToolTray = this.setExternalToolTray.bind(this)
-  this.reloadPage = this.reloadPage.bind(this)
-  this.openExternalTool = this.openExternalTool.bind(this)
   this.lastVisibleGroup = this.lastVisibleGroup.bind(this)
   this.focusOnFirstGroup = this.focusOnFirstGroup.bind(this)
   this.focusOnAssignment = this.focusOnAssignment.bind(this)
@@ -107,7 +100,6 @@ AssignmentGroupListItemView.prototype.events = {
   'keydown .assignment_group': 'handleKeys',
   'click .move_contents': 'onMoveContents',
   'click .move_group': 'onMoveGroup',
-  'click .ag-header-controls .menu_tool_link': 'openExternalTool',
   'click .add_assignment': 'addItem',
 }
 
@@ -186,7 +178,6 @@ AssignmentGroupListItemView.prototype.createRulesToolTip = function () {
 AssignmentGroupListItemView.prototype.initialize = function () {
   this.initializeCollection()
   AssignmentGroupListItemView.__super__.initialize.apply(this, arguments)
-  this.assignment_group_menu_tools = ENV.assignment_group_menu_tools || []
   this.initializeChildViews()
   // we need the following line in order to access this view later
   this.model.groupView = this
@@ -279,7 +270,6 @@ AssignmentGroupListItemView.prototype.toJSON = function () {
     toggleMessage: this.messages.toggleMessage,
     hasFrozenAssignments:
       this.model.hasFrozenAssignments != null && this.model.hasFrozenAssignments(),
-    assignmentGroupMenuPlacements: this.assignment_group_menu_tools,
     ENV,
   })
 }
@@ -705,67 +695,6 @@ AssignmentGroupListItemView.prototype.focusOnFirstGroup = function () {
 AssignmentGroupListItemView.prototype.lastVisibleGroup = function () {
   const last_group_index = this.visibleGroupsInCollection().length - 1
   return this.visibleGroupsInCollection()[last_group_index]
-}
-
-AssignmentGroupListItemView.prototype.openExternalTool = function (ev) {
-  if (ev !== null) {
-    ev.preventDefault()
-  }
-  const tool = this.assignment_group_menu_tools.find(
-    (function (_this) {
-      return function (t) {
-        return t.id === ev.target.dataset.toolId
-      }
-    })(this),
-  )
-  return this.setExternalToolTray(tool, this.$el.find('.al-trigger')[0])
-}
-
-AssignmentGroupListItemView.prototype.reloadPage = function () {
-  return window.location.reload()
-}
-
-/**
- * @type {null | import('react-dom/client').Root}
- */
-let root = null
-const getRoot = () => {
-  if (root === null) {
-    const mountPoint = $('#external-tool-mount-point')[0]
-    root = createRoot(mountPoint)
-  }
-  return root
-}
-
-AssignmentGroupListItemView.prototype.setExternalToolTray = function (tool, returnFocusTo) {
-  const handleDismiss = (function (_this) {
-    return function () {
-      let ref
-      _this.setExternalToolTray(null)
-      returnFocusTo.focus()
-      if (
-        ltiState != null ? ((ref = ltiState.tray) != null ? ref.refreshOnClose : void 0) : void 0
-      ) {
-        return _this.reloadPage()
-      }
-    }
-  })(this)
-  const groupData = {
-    id: this.model.get('id'),
-    name: this.model.get('name'),
-  }
-  const props = {
-    tool,
-    placement: 'assignment_group_menu',
-    acceptedResourceTypes: ['assignment'],
-    targetResourceType: 'assignment',
-    allowItemSelection: false,
-    selectableItems: [groupData],
-    onDismiss: handleDismiss,
-    open: tool !== null,
-  }
-  getRoot().render(React.createElement(ContentTypeExternalToolTray, props))
-  return root
 }
 
 export default AssignmentGroupListItemView

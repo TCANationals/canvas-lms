@@ -40,14 +40,6 @@ describe Api::V1::ContextModule do
       def course_context_modules_item_redirect_url(opts = {})
         "course_context_modules_item_redirect_url(:course_id => #{opts[:course_id]}, :id => #{opts[:id]}, :host => HostUrl.context_host(Course.find(#{opts[:course_id]}))"
       end
-
-      def api_v1_course_external_tool_sessionless_launch_url(context)
-        if context.context_module_tags != [] && context.context_module_tags.first.url
-          return context.context_module_tags.first.url
-        end
-
-        context.context_external_tools.first.url
-      end
     end
   end
 
@@ -62,35 +54,7 @@ describe Api::V1::ContextModule do
       @cm.prerequisites = { type: "context_module", name: "test", id: 1 }
       @cm.save!
 
-      @tool = @course.context_external_tools.create(name: "a", domain: "instructure.com", consumer_key: "12345", shared_secret: "secret", url: "http://www.toolurl.com")
-      @tool.save!
-
-      @content = @tool
-      allow(@content).to receive_messages(tool_id: 1)
-      @content.save!
-
-      @tg = ContentTag.new(context: @course, context_module: @cm, content_type: "ContextExternalTool", content: @content)
-      @tg.save!
-    end
-
-    it "uses the content tag's content url when the tag's url is not defined" do
-      json = subject.module_item_json(@tg, @user, @session, @cm)
-      expect(json[:url]).to eq "http://www.toolurl.com?id=#{@tool.id}&url=http%3A%2F%2Fwww.toolurl.com"
-    end
-
-    it "uses the content tag's url when the tag's url is defined" do
-      @tool.url = nil
-      @tool.save!
-
-      @tg.url = "http://www.tagurl.com"
-      @tg.save!
-
-      @cm = ContextModule.new(context: @course)
-      @cm.context.context_module_tags = [@tg]
-      @cm.save!
-
-      json = subject.module_item_json(@tg, @user, @session, @cm)
-      expect(json[:url]).to eq "http://www.tagurl.com?id=#{@tool.id}&url=http%3A%2F%2Fwww.tagurl.com"
+      @tg = @cm.add_item(type: "external_url", title: "Example", url: "https://example.com")
     end
 
     it "infers an indent value of 0" do
@@ -111,7 +75,7 @@ describe Api::V1::ContextModule do
 
       @assignment = @course.assignments.create!(name: "Suzaku Castle", points_possible: 10, due_at: 3.days.from_now)
 
-      @tg = ContentTag.new(context: @course, context_module: @cm, content_type: "ContextExternalTool", content: @assignment)
+      @tg = ContentTag.new(context: @course, context_module: @cm, content_type: "Assignment", content: @assignment)
       @tg.save!
     end
 

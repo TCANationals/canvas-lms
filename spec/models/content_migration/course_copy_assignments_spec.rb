@@ -488,9 +488,6 @@ describe ContentMigration do
       mod1.add_item({ id: att.id, type: "attachment" })
       mod1.add_item({ title: "Example 1", type: "external_url", url: "http://a.example.com/" })
       mod1.add_item type: "context_module_sub_header", title: "Sub Header"
-      tool = @copy_from.context_external_tools.create!(name: "b", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret")
-      tool2 = @copy_from.context_external_tools.create!(name: "b", url: "http://www.instructure.com", consumer_key: "12345", shared_secret: "secret")
-      mod1.add_item type: "context_external_tool", id: tool.id, url: tool.url
       topic = @copy_from.discussion_topics.create!(title: "topic")
       topic2 = @copy_from.discussion_topics.create!(title: "topic2")
       mod1.add_item type: "discussion_topic", id: topic.id
@@ -513,12 +510,11 @@ describe ContentMigration do
 
       mod1_copy = @copy_to.context_modules.where(migration_id: mig_id(mod1)).first
       expect(mod1_copy).not_to be_nil
-      expect(mod1_copy.content_tags.count).to eq 8
+      expect(mod1_copy.content_tags.count).to eq 7
 
       expect(@copy_to.assignments.where(migration_id: mig_id(asmnt1)).first).not_to be_nil
       expect(@copy_to.wiki_pages.where(migration_id: mig_id(page)).first).not_to be_nil
       expect(@copy_to.attachments.where(migration_id: mig_id(att)).first).not_to be_nil
-      expect(@copy_to.context_external_tools.where(migration_id: mig_id(tool)).first).not_to be_nil
       expect(@copy_to.discussion_topics.where(migration_id: mig_id(topic)).first).not_to be_nil
       expect(@copy_to.quizzes.where(migration_id: mig_id(quiz)).first).not_to be_nil
 
@@ -526,7 +522,6 @@ describe ContentMigration do
       expect(@copy_to.assignments.where(migration_id: mig_id(asmnt2)).first).to be_nil
       expect(@copy_to.attachments.where(migration_id: mig_id(att2)).first).to be_nil
       expect(@copy_to.wiki_pages.where(migration_id: mig_id(page2)).first).to be_nil
-      expect(@copy_to.context_external_tools.where(migration_id: mig_id(tool2)).first).to be_nil
       expect(@copy_to.discussion_topics.where(migration_id: mig_id(topic2)).first).to be_nil
       expect(@copy_to.quizzes.where(migration_id: mig_id(quiz2)).first).to be_nil
     end
@@ -888,111 +883,6 @@ describe ContentMigration do
         page_to = @copy_to.wiki_pages.find_by(migration_id: mig_id(a1.wiki_page))
         expect(page_to.assignment).to be_nil
         expect(@copy_to.assignments.where(migration_id: mig_id(a1)).exists?).to be false
-      end
-    end
-
-    context "lti 1.3 line items" do
-      let(:developer_key) { DeveloperKey.create!(account: @course.root_account) }
-
-      context "with one coupled and one coupled line item" do
-        let(:tool) { external_tool_model(context: @course.root_account, opts: { use_1_3: true, developer_key: }) }
-        let(:tag) { ContentTag.new(content: tool, url: tool.url, context: assignment) }
-        let(:assignment) do
-          @copy_from.assignments.create!(
-            name: "test assignment",
-            submission_types: "external_tool",
-            points_possible: 10
-          )
-        end
-
-        before do
-          assignment.update!(external_tool_tag: tag)
-          Lti::LineItem.create_line_item! assignment, nil, tool, {
-            tag: "tag2",
-            resource_id: "resource_id2",
-            extensions: { foo: "bar" },
-            label: "abc",
-            score_maximum: 123,
-          }
-        end
-
-        it "copies both coupled and uncoupled line items" do
-          run_course_copy
-          line_items = @copy_to.assignments.last.line_items
-          expect(line_items.where(coupled: true).pluck(
-                   :tag, :resource_id, :extensions, :label, :score_maximum
-                 )).to eq([
-                            [nil, nil, {}, "test assignment", 10],
-                          ])
-          expect(line_items.where(coupled: false).pluck(
-                   :tag, :resource_id, :extensions, :label, :score_maximum
-                 )).to eq([
-                            ["tag2", "resource_id2", { "foo" => "bar" }, "abc", 123],
-                          ])
-        end
-
-        context "when content tag has external_data" do
-          let(:ext_data) { { "key" => "https://canvas.instructure.com/lti/mastery_connect_assessment" } }
-          let(:tag) do
-            super().tap do |t|
-              t.external_data = ext_data
-              t.save!
-            end
-          end
-
-          it "copies external_data" do
-            run_course_copy
-            a_to = @copy_to.assignments.where(migration_id: mig_id(assignment)).first
-            expect(a_to.external_tool_tag.external_data).to eq ext_data
-          end
-        end
-
-        context "when content tag has link_settings" do
-          let(:link_settings) { { selection_height: 456, selection_width: 789 } }
-          let(:tag) do
-            super().tap do |t|
-              t.link_settings = link_settings
-              t.save!
-            end
-          end
-
-          it "copies link_settings" do
-            run_course_copy
-            a_to = @copy_to.assignments.where(migration_id: mig_id(assignment)).first
-            expect(a_to.external_tool_tag.link_settings).to eq link_settings.stringify_keys
-          end
-        end
-      end
-
-      context "with one uncoupled line item (submission_types=none)" do
-        let(:developer_key) { DeveloperKey.create!(account: @course.root_account) }
-        let(:assignment) do
-          @course.assignments.create!(
-            name: "test assignment",
-            submission_types: "none"
-          )
-        end
-
-        before do
-          Lti::LineItem.create_line_item! assignment, nil, nil, {
-            tag: "tag2",
-            resource_id: "resource_id2",
-            extensions: { foo: "bar" },
-            label: "abc",
-            score_maximum: 123,
-            client_id: developer_key.global_id,
-          }
-        end
-
-        it "copies the line item" do
-          run_course_copy
-          line_items = @copy_to.assignments.last.line_items
-          expect(line_items.pluck(
-                   :tag, :resource_id, :extensions, :label, :score_maximum
-                 )).to eq([
-                            ["tag2", "resource_id2", { "foo" => "bar" }, "abc", 123],
-                          ])
-        end
       end
     end
 

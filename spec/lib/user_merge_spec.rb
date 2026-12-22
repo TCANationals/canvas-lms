@@ -72,30 +72,6 @@ describe UserMerge do
       expect(user1.pseudonyms.map(&:unique_id)).to include("sam@yahoo.com")
     end
 
-    it "moves lti_id to the new users" do
-      user_1_old_lti = user1.lti_id
-      old_lti = user2.lti_id
-      old_lti_context = user2.lti_context_id
-      course1.enroll_user(user1)
-      course2.enroll_user(user2)
-      UserMerge.from(user2).into(user1)
-      expect(user1.reload.past_lti_ids.take.user_lti_id).to eq old_lti
-      expect(user1.past_lti_ids.take.user_lti_context_id).to eq old_lti_context
-      user3 = user_model
-      Lti::V1p1::Asset.opaque_identifier_for(user3)
-      UserMerge.from(user1).into(user3)
-      expect(user3.reload.past_lti_ids.find_by(context_id: course1).user_lti_id).to eq user_1_old_lti
-      expect(user3.past_lti_ids.find_by(context_id: course2).user_lti_id).to eq old_lti
-    end
-
-    it "moves past_lti_id to the new user multiple merges with conflict" do
-      course1.enroll_user(user1)
-      course2.enroll_user(user2)
-      UserPastLtiId.create!(user: user2, context: course2, user_uuid: "fake_uuid", user_lti_id: "fake_lti_id_from_old_merge")
-      UserMerge.from(user2).into(user1)
-      expect(user1.reload.past_lti_ids.take.user_lti_id).to eq "fake_lti_id_from_old_merge"
-    end
-
     it "moves admins to the new user" do
       account1 = account_model
       admin = account1.account_users.create(user: user2)
@@ -816,100 +792,6 @@ describe UserMerge do
 
   context "sharding" do
     specs_require_sharding
-
-    it "moves past_lti_id to the new user on other shard" do
-      @shard1.activate do
-        account = Account.create!
-        @user1 = user_with_pseudonym(username: "user1@example.com", active_all: 1, account:)
-        Lti::V1p1::Asset.opaque_identifier_for(@user1)
-      end
-      course = course_factory(active_all: true)
-      user2 = user_with_pseudonym(username: "user2@example.com", active_all: 1)
-      UserPastLtiId.create!(
-        user: user2,
-        context: course,
-        user_uuid: "fake_uuid",
-        user_lti_id: "fake_lti_id_from_old_merge"
-      )
-      UserMerge.from(user2).into(@user1)
-      expect(
-        UserPastLtiId.shard(course).find_by(user_id: @user1).user_lti_id
-      ).to eq "fake_lti_id_from_old_merge"
-    end
-
-    describe "move_lti_ids" do
-      before :once do
-        @shard1.activate do
-          account1 = Account.create!
-          @user1 = user_with_pseudonym(username: "user1@example.com", account: account1)
-          @lti_context_id_1 = Lti::V1p1::Asset.opaque_identifier_for(@user1)
-          @lti_id_1 = @user1.lti_id
-          @uuid1 = @user1.uuid
-          course_with_student account: account1, user: @user1, active_all: true
-        end
-        @user2 = user_with_pseudonym
-        @lti_id_2 = @user2.lti_id
-        @uuid2 = @user2.uuid
-      end
-
-      it "moves lti ids to the new user if possible" do
-        expect(@user1).to receive(:update_shadow_records_synchronously!).and_call_original
-        expect(@user2).to receive(:update_shadow_records_synchronously!).and_call_original
-        UserMerge.from(@user1).into(@user2)
-
-        expect(@user1.reload).to be_deleted
-        expect(@user1.lti_context_id).to be_nil
-        expect([@uuid1, @uuid2]).not_to include @user1.uuid
-
-        expect(@user2.reload.lti_context_id).to eq @lti_context_id_1
-        expect(@user2.lti_id).to eq @lti_id_1
-        expect(@user2.uuid).to eq @uuid1
-
-        merge_items = UserMergeData.active.find_by(user_id: @user2.id).items
-        expect(merge_items.find_by(item_type: "lti_id").item).to eq @lti_id_2
-        expect(merge_items.find_by(item_type: "uuid").item).to eq @uuid2
-      end
-
-      it "falls back on the old behavior if unique constraint check fails" do
-        # force a constraint violation by stubbing out the shadow record update
-        expect(@user1).to receive(:update_shadow_records_synchronously!).at_least(:once).and_return(nil)
-        allow(InstStatsd::Statsd).to receive(:distributed_increment)
-        expect { UserMerge.from(@user1).into(@user2) }.not_to raise_error
-        expect(InstStatsd::Statsd).to have_received(:distributed_increment).with("user_merge.move_lti_ids.unique_constraint_failure")
-        expect(@user1.reload).to be_deleted
-        expect(@user1.lti_context_id).to eq @lti_context_id_1
-        expect(@user2.past_lti_ids.shard(@shard1).where(user_lti_context_id: @lti_context_id_1)).to exist
-      end
-
-      it "doesn't move lti ids if the target user has enrollments" do
-        course_with_student(user: @user2, active_all: true)
-
-        UserMerge.from(@user1).into(@user2)
-
-        expect(@user1.reload.lti_context_id).to eq @lti_context_id_1
-        expect(@user1.lti_id).to eq @lti_id_1
-        expect(@user1.uuid).to eq @uuid1
-
-        expect(@user2.reload.lti_context_id).to be_nil
-        expect(@user2.lti_id).to eq @lti_id_2
-        expect(@user2.uuid).to eq @uuid2
-        expect(@user2.past_lti_ids.shard(@shard1).where(user_lti_context_id: @lti_context_id_1)).to exist
-
-        # ensure past lti ids aren't orphaned when another merge happens
-        user3 = user_with_pseudonym
-        uuid3 = user3.uuid
-        UserMerge.from(@user2).into(user3)
-        expect(user3.reload.uuid).to eq uuid3
-        expect(user3.past_lti_ids.shard(@shard1).where(user_lti_context_id: @lti_context_id_1)).to exist
-      end
-
-      it "doesn't move lti ids if the target user has an lti_context_id" do
-        lti_context_id_2 = Lti::V1p1::Asset.opaque_identifier_for(@user2)
-        UserMerge.from(@user1).into(@user2)
-        expect(@user1.reload.lti_context_id).to eq @lti_context_id_1
-        expect(@user2.reload.lti_context_id).to eq lti_context_id_2
-      end
-    end
 
     it "moves prefs over" do
       @shard1.activate do

@@ -59,11 +59,6 @@ describe('utils', () => {
       expect(screen.getByTestId('quiz-icon')).toBeInTheDocument()
     })
 
-    it('returns the correct icon for a new quiz', () => {
-      renderIcon({type: 'Assignment', isNewQuiz: true})
-      expect(screen.getByTestId('new-quiz-icon')).toBeInTheDocument()
-    })
-
     it('returns the correct icon for a file', () => {
       renderIcon({type: 'File'})
       expect(screen.getByTestId('attachment-icon')).toBeInTheDocument()
@@ -76,11 +71,6 @@ describe('utils', () => {
 
     it('returns the correct icon for an external URL', () => {
       renderIcon({type: 'ExternalUrl'})
-      expect(screen.getByTestId('url-icon')).toBeInTheDocument()
-    })
-
-    it('returns the correct icon for an external tool', () => {
-      renderIcon({type: 'ModuleExternalTool'})
       expect(screen.getByTestId('url-icon')).toBeInTheDocument()
     })
 
@@ -111,10 +101,6 @@ describe('utils', () => {
       expect(getItemTypeText({type: 'Assignment'})).toBe('Assignment')
     })
 
-    it('should return "New Quiz" for a new quiz', () => {
-      expect(getItemTypeText({type: 'Assignment', isNewQuiz: true})).toBe('New Quiz')
-    })
-
     it('should return "Quiz" for a quiz', () => {
       expect(getItemTypeText({type: 'Quiz'})).toBe('Quiz')
     })
@@ -143,9 +129,6 @@ describe('utils', () => {
       expect(getItemTypeText(null)).toBe('Unknown')
     })
 
-    it('should return "External Tool" for an external tool', () => {
-      expect(getItemTypeText({type: 'ModuleExternalTool'})).toBe('External Tool')
-    })
   })
 
   describe('validateModuleStudentRenderRequirements', () => {

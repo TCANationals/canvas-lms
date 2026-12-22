@@ -120,7 +120,7 @@ describe "Standard Common Cartridge importing" do
 
     mod1 = @course.context_modules.where(migration_id: "m3").first
     expect(mod1.name).to eq "Misc Module"
-    expect(mod1.content_tags.count).to eq 4
+    expect(mod1.content_tags.count).to eq 2
     tag = mod1.content_tags[0]
     expect(tag.content_type).to eq "ExternalUrl"
     expect(tag.title).to eq "Wikipedia - Sigmund Freud"
@@ -131,40 +131,6 @@ describe "Standard Common Cartridge importing" do
     expect(tag.title).to eq "Talk about the issues"
     expect(tag.content_id).to eq @course.discussion_topics.where(migration_id: "I_00009_R").first.id
     expect(tag.indent).to eq 0
-    tag = mod1.content_tags[2]
-    expect(tag.content_type).to eq "ContextExternalTool"
-    expect(tag.title).to eq "BLTI Test"
-    expect(tag.url).to eq "http://www.imsglobal.org/developers/BLTI/tool.php"
-    expect(tag.indent).to eq 0
-    tag = mod1.content_tags[3]
-    expect(tag.content_type).to eq "Assignment"
-    expect(tag.title).to eq "BLTI Assignment Test"
-    expect(tag.content_id).to eq @course.assignments.where(migration_id: "I_00011_R").first.id
-    expect(tag.indent).to eq 0
-  end
-
-  it "imports external tools" do
-    expect(@course.context_external_tools.count).to eq 2
-    et = @course.context_external_tools.where(migration_id: "I_00010_R").first
-    expect(et.name).to eq "BLTI Test"
-    expect(et.url).to eq "http://www.imsglobal.org/developers/BLTI/tool.php"
-    expect(et.settings[:custom_fields]).to eq({ "key1" => "value1", "key2" => "value2" })
-    expect(et.settings[:vendor_extensions]).to eq [{ platform: "my.lms.com", custom_fields: { "key" => "value" } }, { platform: "your.lms.com", custom_fields: { "key" => "value", "key2" => "value2" } }].map(&:with_indifferent_access)
-    expect(@migration.warnings.member?("The security parameters for the external tool \"#{et.name}\" may need to be set in Course Settings.")).to be_truthy
-
-    et = @course.context_external_tools.where(migration_id: "I_00011_R").first
-    expect(et.name).to eq "BLTI Assignment Test"
-    expect(et.url).to eq "http://www.imsglobal.org/developers/BLTI/tool2.php"
-    expect(et.settings[:custom_fields]).to eq({})
-    expect(et.settings[:vendor_extensions]).to eq [].map(&:with_indifferent_access)
-    expect(@migration.warnings.member?("The security parameters for the external tool \"#{et.name}\" may need to be set in Course Settings.")).to be_truthy
-
-    # That second tool had the assignment flag set, so an assignment for it should have been created
-    asmnt = @course.assignments.where(migration_id: "I_00011_R").first
-    expect(asmnt).not_to be_nil
-    expect(asmnt.points_possible).to eq 15.5
-    expect(asmnt.external_tool_tag.url).to eq et.url
-    expect(asmnt.external_tool_tag.content_type).to eq "ContextExternalTool"
   end
 
   it "imports assessment data" do
@@ -249,7 +215,6 @@ describe "Standard Common Cartridge importing" do
                             "6a35b0974f59819404dc86d48fe39fc3" => true,
                             "I_00001_R" => true },
                 "all_quizzes" => "1",
-                "all_context_external_tools" => "0",
                 "all_groups" => "0",
                 "all_context_modules" => "0",
                 "all_rubrics" => "0",
@@ -258,7 +223,6 @@ describe "Standard Common Cartridge importing" do
                 "all_attachments" => "0",
                 "all_assignments" => "1",
                 "topic_entries" => { "undefined" => true },
-                "context_external_tools" => { "I_00011_R" => true },
                 "shift_dates" => "0",
                 "all_discussion_topics" => "0",
                 "all_announcements" => "0",
@@ -275,8 +239,6 @@ describe "Standard Common Cartridge importing" do
       Importers::CourseContentImporter.import_content(@course, @course_data, nil, @migration)
 
       expect(@course.attachments.count).to eq 5
-      expect(@course.context_external_tools.count).to eq 1
-      expect(@course.context_external_tools.first.migration_id).to eq "I_00011_R"
       expect(@course.context_modules.count).to eq 1
       expect(@course.context_modules.first.migration_id).to eq "I_00000"
       expect(@course.wiki_pages.count).to eq 0
@@ -571,44 +533,6 @@ describe "non-ASCII attachment names" do
       zipcontents = zipfile.entries.map(&:name)
       expect(contents - zipcontents).to eql []
     end
-  end
-end
-
-describe "LTI tool combination" do
-  before(:once) do
-    archive_file_path = File.join(File.dirname(__FILE__) + "/../../../fixtures/migration/cc_lti_combine_test.zip")
-    unzipped_file_path = create_temp_dir!
-    converter = CC::Importer::Standard::Converter.new(export_archive_path: archive_file_path, course_name: "oi", base_download_dir: unzipped_file_path)
-    converter.export
-    @course_data = converter.course.with_indifferent_access
-    @course_data["all_files_export"] ||= {}
-    @course_data["all_files_export"]["file_path"] = @course_data["all_files_zip"]
-
-    @course = course_factory
-    @migration = ContentMigration.create(context: @course)
-    @migration.migration_type = "common_cartridge_importer"
-    @migration.migration_settings[:migration_ids_to_import] = { copy: {} }
-    Importers::CourseContentImporter.import_content(@course, @course_data, nil, @migration)
-  end
-
-  it "combines lti tools in cc packages when possible" do
-    expect(@course.context_external_tools.count).to eq 2
-    expect(@course.context_external_tools.map(&:migration_id).sort).to eq ["TOOL_1", "TOOL_3"]
-
-    combined_tool = @course.context_external_tools.where(migration_id: "TOOL_1").first
-    expect(combined_tool.domain).to eq "www.example.com"
-    other_tool = @course.context_external_tools.where(migration_id: "TOOL_3").first
-    expect(@course.context_module_tags.count).to eq 5
-
-    combined_tags = @course.context_module_tags.select { |ct| ct.url.start_with?("https://www.example.com") }
-    expect(combined_tags.count).to eq 4
-    combined_tags.each do |tag|
-      expect(tag.content).to eq combined_tool
-    end
-
-    other_tag = (@course.context_module_tags.to_a - combined_tags).first
-    expect(other_tag.url.start_with?("https://www.differentdomainexample.com")).to be_truthy
-    expect(other_tag.content).to eq other_tool
   end
 end
 

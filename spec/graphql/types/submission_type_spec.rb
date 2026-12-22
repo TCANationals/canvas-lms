@@ -101,19 +101,6 @@ describe Types::SubmissionType do
     end
   end
 
-  describe "external_tool_url" do
-    it "returns the URL for an LTI submission" do
-      @assignment.update!(submission_types: "external_tool")
-      @submission.update!(url: "https://example.com", submission_type: "basic_lti_launch")
-      expect(submission_type.resolve("externalToolUrl")).to eq "https://example.com"
-    end
-
-    it "returns nil if the submission has a URL but is not an LTI submission" do
-      @submission.update!(url: "https://example.com")
-      expect(submission_type.resolve("externalToolUrl")).to be_nil
-    end
-  end
-
   describe "sticker" do
     let(:sticker) { type.resolve("sticker") }
 
@@ -808,7 +795,7 @@ describe Types::SubmissionType do
       ).to eq [nil, @submission2.attempt + 1]
     end
 
-    it "returns nil for a submission draft not belonging to current user" do
+    it "hides the entire submission history from another student" do
       other_student = student_in_course(course: @course, active_all: true).user
       @submission.submission_drafts.create!(submission_attempt: 1)
       resolver = GraphQLTypeTester.new(@submission, current_user: other_student)
@@ -816,7 +803,7 @@ describe Types::SubmissionType do
         resolver.resolve(
           "submissionHistoriesConnection { nodes { submissionDraft { _id }}}"
         )
-      ).to eq [nil]
+      ).to be_nil
     end
   end
 
@@ -1042,18 +1029,6 @@ describe Types::SubmissionType do
           expect(
             legacy_resolver.resolve("submissionHistoriesConnection { nodes { previewUrl }}")
           ).to all(include("http://test.host/courses/#{@course.id}/assignments/#{legacy_assignment.id}/anonymous_submissions/#{legacy_submission.anonymous_id}"))
-        end
-      end
-
-      context "basic_lti_launch submission" do
-        let(:legacy_assignment) { @course.assignments.create!(name: "legacy lti", submission_types: "external_tool", points_possible: 10) }
-        let(:legacy_homework_opts) { { submission_type: "basic_lti_launch", url: "http://example.com/launch" } }
-
-        it "returns preview URLs for all submission histories" do
-          expect(legacy_submission.versions.map { |v| v.model.course_id }).to all(be_nil)
-          expect(
-            legacy_resolver.resolve("submissionHistoriesConnection { nodes { previewUrl }}")
-          ).to all(include("/courses/#{@course.id}/external_tools/retrieve"))
         end
       end
     end
@@ -1437,81 +1412,6 @@ describe Types::SubmissionType do
     it "returns nil when the student has not submitted but has been graded" do
       @assignment.grade_student(@student, score: 8, grader: @teacher)
       expect(preview_url).to be_nil
-    end
-
-    context "external tool submissions" do
-      before do
-        @assignment.update!(submission_types: "external_tool")
-      end
-
-      let(:query_params) { Rack::Utils.parse_query(URI(preview_url).query).with_indifferent_access }
-
-      it "returns the external tool URL" do
-        @assignment.submit_homework(
-          @student,
-          submission_type: "basic_lti_launch",
-          url: "http://anexternaltoolsubmission.com"
-        )
-        expect(preview_url).to include "/courses/#{@course.id}/external_tools/retrieve"
-      end
-
-      it "includes the grade_by_question_enabled query param when it's a new quiz" do
-        tool = @course.context_external_tools.create!(
-          name: "Quizzes.Next",
-          consumer_key: "test_key",
-          shared_secret: "test_secret",
-          tool_id: "Quizzes 2",
-          url: "http://somenewquiz.com/launch"
-        )
-        @assignment.update!(external_tool_tag_attributes: { content: tool })
-        url = "http://anexternaltoolsubmission.com"
-        @assignment.submit_homework(
-          @student,
-          submission_type: "basic_lti_launch",
-          url:
-        )
-        expect(query_params[:url]).to eq "#{url}?grade_by_question_enabled=false"
-      end
-
-      it "excludes the grade_by_question_enabled query param when it's not a new quiz" do
-        @assignment.submit_homework(
-          @student,
-          submission_type: "basic_lti_launch",
-          url: "http://anexternaltoolsubmission.com"
-        )
-        expect(query_params[:url]).not_to include "grade_by_question_enabled"
-      end
-
-      it "includes resource_link_lookup_uuid when present" do
-        uuid = SecureRandom.uuid
-        @assignment.submit_homework(
-          @student,
-          submission_type: "basic_lti_launch",
-          url: "http://anexternaltoolsubmission.com",
-          resource_link_lookup_uuid: uuid
-        )
-        expect(query_params[:resource_link_lookup_uuid]).to eq uuid
-        expect(preview_url).to include "resource_link_lookup_uuid=#{uuid}"
-      end
-
-      it "excludes resource_link_lookup_uuid when not present" do
-        @assignment.submit_homework(
-          @student,
-          submission_type: "basic_lti_launch",
-          url: "http://anexternaltoolsubmission.com"
-        )
-        expect(query_params[:resource_link_lookup_uuid]).to be_nil
-        expect(preview_url).not_to include "resource_link_lookup_uuid"
-      end
-
-      it "includes native experience sessionless override" do
-        @assignment.submit_homework(
-          @student,
-          submission_type: "basic_lti_launch",
-          url: "http://anexternaltoolsubmission.com"
-        )
-        expect(query_params[:new_quizzes_native_experience_sessionless]).to eq "false"
-      end
     end
 
     it "includes a 'version' query param that corresponds to the attempt number - 1 (and NOT the associated submission version number)" do

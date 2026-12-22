@@ -87,30 +87,7 @@ export interface EnvCourseSettings {
     manage_course_navigation: boolean
 
     manage_course_feature_options: boolean
-
-    add_tool_manually: boolean
-    edit_tool_manually: boolean
-    delete_tool_manually: boolean
   }
-  APP_CENTER: {
-    enabled: boolean
-  }
-
-  /**
-   * Example: "/courses/119048/lti/tool_proxy_registration",
-   */
-  LTI_LAUNCH_URL: string
-
-  /**
-   * Example: "https://school.instructure.com/courses/119048/external_tools",
-   */
-  EXTERNAL_TOOLS_CREATE_URL: string
-
-  /**
-   * Example: "https://school.instructure.com/api/lti/courses/119048/developer_keys/:developer_key_id/tool_configuration",
-   */
-  TOOL_CONFIGURATION_SHOW_URL: string
-  MEMBERSHIP_SERVICE_FEATURE_FLAG_ENABLED: boolean
   /**
    * Example: "/courses/119048"
    */

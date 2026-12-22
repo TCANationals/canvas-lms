@@ -26,18 +26,12 @@ import PublishCloud from '@canvas/files/react/components/PublishCloud'
 import PublishableModuleItem from '../backbone/models/PublishableModuleItem'
 import PublishIconView from '@canvas/publish-icon-view'
 import {underscoreString} from '@canvas/convert-case'
-import ContentTypeExternalToolTray from '@canvas/trays/react/ContentTypeExternalToolTray'
-import {ltiState} from '@canvas/lti/jquery/messages'
-import {addDeepLinkingListener} from '@canvas/deep-linking/DeepLinking'
-import ExternalToolModalLauncher from '@canvas/external-tools/react/components/ExternalToolModalLauncher'
-import {getResourceTypes} from '@canvas/util/resourceTypeUtil'
 import {addShowAllOrLess} from '../utils/showAllOrLess'
 
 const I18n = createI18nScope('context_modulespublic')
 
 const content_type_map = {
   page: 'wiki_page',
-  external_tool: 'context_external_tool',
   sub_header: 'context_module_sub_header',
 }
 
@@ -181,7 +175,6 @@ export function initPublishButton($el, data) {
     publishable: data.publishable,
     unpublishable: data.unpublishable,
     publish_at: data.publishAt,
-    quiz_lti: data.quizLti,
   })
 
   const viewOptions = {
@@ -436,38 +429,19 @@ export function itemContentKey(model) {
       content_id = attrs.page_url || attrs.id
     } else if (
       content_type === 'context_module_sub_header' ||
-      content_type === 'external_url' ||
-      content_type === 'context_external_tool'
+      content_type === 'external_url'
     ) {
       content_id = attrs.id
     }
 
-    let result = content_type + '_' + content_id
-    // moduleItems has differing keys for lti-quiz items depending on whether the module has been recently added
-    // to the DOM or whether it was there on page load. Here we add both keys to the list of keys to check for each
-    // iteration.
-    if (attrs.quiz_lti) {
-      result = [result, 'lti-quiz_' + content_id]
-    }
-    return result
+    return content_type + '_' + content_id
   }
 }
 
 export function updateModuleItem(moduleItems, attrs, model) {
   let i, item, parsedAttrs
-  const itemContentKeys = itemContentKey(attrs) || itemContentKey(model)
-  let items = []
-  // If the itemContentKeys is an array, we need to iterate over each key and concat the items together. This is because
-  // moduleItems has multiple keys for lti-quiz items depending on whether the module has been recently added to the DOM
-  // or whether it was there on page load.
-  if (Array.isArray(itemContentKeys)) {
-    items = itemContentKeys
-      .map(key => moduleItems[key])
-      .filter(mitem => mitem !== undefined)
-      .flat(1)
-  } else {
-    items = moduleItems[itemContentKeys]
-  }
+  const key = itemContentKey(attrs) || itemContentKey(model)
+  const items = moduleItems[key]
 
   if (items) {
     for (i = 0; i < items.length; i++) {
@@ -536,147 +510,4 @@ export function overrideModel(moduleItems, relock_modules_dialog, model, view) {
 
   moduleItems[contentKey] || (moduleItems[contentKey] = [])
   moduleItems[contentKey].push({model, view})
-}
-
-export function openExternalTool(ev) {
-  if (ev != null) {
-    ev.preventDefault()
-  }
-  const launchType = ev.target.dataset.toolLaunchType
-  // modal placements use ExternalToolModalLauncher which expects a tool in the launch_definition format
-  const idAttribute = launchType.includes('modal') ? 'definition_id' : 'id'
-  const tool = findToolFromEvent(ENV.MODULE_TOOLS[launchType], idAttribute, ev)
-
-  const currentModule = $(ev.target).parents('.context_module')
-  let currentModuleId =
-    currentModule.length > 0 ? currentModule.attr('id').substring('context_module_'.length) : null
-
-  if (window.ENV.FEATURES?.create_external_apps_side_tray_overrides) {
-    currentModuleId = $(ev.target).attr('id').substring('ui-id-'.length).split('-')[0]
-  }
-
-  const returnFocusTo = currentModuleId
-    ? $(`#context_module_${currentModuleId} .al-trigger`)[0]
-    : $('.al-trigger')[0]
-
-  if (launchType === 'module_index_menu_modal') {
-    setExternalToolModal({tool, launchType, returnFocusTo: $('.al-trigger')[0]})
-    return
-  }
-
-  if (launchType === 'module_menu_modal') {
-    setExternalToolModal({
-      tool,
-      launchType,
-      returnFocusTo: returnFocusTo,
-      contextModuleId: currentModuleId,
-    })
-    return
-  }
-
-  const moduleData = []
-  if (launchType === 'module_index_menu') {
-    // include all modules
-    moduleData.push({
-      course_id: ENV.COURSE_ID,
-      type: 'module',
-    })
-  } else if (launchType === 'module_group_menu') {
-    // just include the one module whose menu we're on
-    moduleData.push({
-      id: currentModuleId,
-      name: currentModule.find('.name').attr('title'),
-    })
-  }
-  setExternalToolTray(tool, moduleData, launchType, $('.al-trigger')[0])
-}
-
-let externalToolRoot = null
-const getExternalToolRoot = function () {
-  if (!externalToolRoot) {
-    externalToolRoot = render(<span />, $('#external-tool-mount-point')[0])
-  }
-  return externalToolRoot
-}
-
-function setExternalToolTray(tool, moduleData, placement = 'module_index_menu', returnFocusTo) {
-  const handleDismiss = () => {
-    setExternalToolTray(null)
-    returnFocusTo.focus()
-    if (ltiState?.tray?.refreshOnClose) {
-      window.location.reload()
-    }
-  }
-
-  const root = getExternalToolRoot()
-  rerender(
-    root,
-    <ContentTypeExternalToolTray
-      tool={tool}
-      placement={placement}
-      acceptedResourceTypes={getResourceTypes()}
-      targetResourceType="module"
-      allowItemSelection={placement === 'module_index_menu'}
-      selectableItems={moduleData}
-      onDismiss={handleDismiss}
-      open={tool !== null}
-    />,
-  )
-
-  const observer = new MutationObserver(() => {
-    const closeButton = document?.querySelector('button[data-cid="BaseButton"]')
-    if (closeButton) {
-      observer.disconnect()
-
-      setTimeout(() => {
-        requestAnimationFrame(() => {
-          closeButton.setAttribute('tabindex', '-1')
-          closeButton.focus()
-        })
-      }, 100)
-    }
-  })
-
-  observer.observe(document.body, {
-    childList: true,
-    subtree: true,
-  })
-}
-
-function setExternalToolModal({
-  tool,
-  launchType,
-  returnFocusTo,
-  isOpen = true,
-  contextModuleId = null,
-}) {
-  if (isOpen) {
-    addDeepLinkingListener(() => {
-      window.location.reload()
-    })
-  }
-
-  const handleDismiss = () => {
-    setExternalToolModal({tool, launchType, returnFocusTo, contextModuleId, isOpen: false})
-    returnFocusTo.focus()
-  }
-
-  const root = getExternalToolRoot()
-  rerender(
-    root,
-    <ExternalToolModalLauncher
-      tool={tool}
-      launchType={launchType}
-      isOpen={isOpen}
-      contextType="course"
-      contextId={parseInt(ENV.COURSE_ID, 10)}
-      title={tool.name}
-      onRequestClose={handleDismiss}
-      contextModuleId={contextModuleId}
-    />,
-  )
-}
-
-function findToolFromEvent(collection, idAttribute, event) {
-  return (collection || []).find(t => t[idAttribute] === event.target.dataset.toolId)
 }

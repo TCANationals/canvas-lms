@@ -21,10 +21,7 @@
 class Assignment < AbstractAssignment
   include Accessibility::Scannable
 
-  # Later versions of Rails try to read the attribute when setting an error for that attribute. In order to maintain
-  # backwards compatibility with error consumers, create a fake attribute :custom_params so it doesn't error out.
-  attr_reader :custom_params
-  attr_accessor :question_count, :skip_peer_review_sub_assignment_sync
+  attr_accessor :skip_peer_review_sub_assignment_sync
 
   has_one :peer_review_sub_assignment, -> { active }, foreign_key: :parent_assignment_id, inverse_of: :parent_assignment, dependent: :destroy
   has_many :allocation_rules,
@@ -136,36 +133,6 @@ class Assignment < AbstractAssignment
     }
   end
 
-  # Duplicates the course module content tags for the assignment to the new assignment.
-  # @param new_assignment [Assignment] the assignment to duplicate the content tags for
-  #
-  # @return [void]
-  def restore_module_content_tags_to(new_assignment:)
-    return if new_assignment.nil? || new_assignment.duplicate_of_id != duplicate_of_id || context_type != "Course"
-
-    # The original assignment is the one that the current assignment was copied from.
-    original_assignment = Assignment.unscoped.find_by(id: duplicate_of_id)
-    return if original_assignment.nil?
-
-    # The current assignment is the one that was copied, but got into a "failed" state.
-    # It has the context module tags that we want to restore
-    current_context_module_tags = ContentTag.where(
-      content_id: id,
-      content_type: "Assignment",
-      context_id:,
-      context_type:,
-      tag_type: "context_module"
-    )
-
-    # We need to duplicate the tags
-    # from the current assignment for the new assignment.
-    current_context_module_tags.each do |current_context_module_tag|
-      current_context_module_tag.content_id = new_assignment.id
-      current_context_module_tag.workflow_state = original_assignment.published? ? "active" : "unpublished"
-      current_context_module_tag.save!
-    end
-  end
-
   # Returns true if there are completed peer review submissions for this assignment.
   # Overrides the AbstractAssignment stub implementation.
   def peer_review_submissions?
@@ -173,7 +140,6 @@ class Assignment < AbstractAssignment
 
     AssessmentRequest.completed_for_assignment(id).exists?
   end
-
   def restore(from = nil)
     transaction do
       super
@@ -282,6 +248,6 @@ class Assignment < AbstractAssignment
   def excluded_from_accessibility_scan?
     # Check submission_types directly for online_quiz to catch assignments
     # created by quizzes before the quiz association is set
-    submission_types == "online_quiz" || external_tool?
+    submission_types == "online_quiz"
   end
 end

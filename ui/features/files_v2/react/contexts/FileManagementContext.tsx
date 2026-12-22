@@ -19,7 +19,6 @@
 import {createContext, useContext} from 'react'
 import {BBFolderWrapper} from 'features/files_v2/utils/fileFolderWrappers'
 import {type Folder} from 'features/files_v2/interfaces/File'
-import {type Tool} from '@canvas/files_v2/react/modules/filesEnvFactory.types'
 export interface FileManagementContextProps {
   folderId: string
   contextType: string
@@ -27,8 +26,6 @@ export interface FileManagementContextProps {
   showingAllContexts: boolean
   rootFolder?: Folder
   currentFolder?: BBFolderWrapper | null
-  fileIndexMenuTools: Tool[]
-  fileMenuTools: Tool[]
 }
 
 const FileManagementContext = createContext<FileManagementContextProps | null>(null)

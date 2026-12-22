@@ -121,158 +121,6 @@ describe "Canvas Cartridge importing" do
     expect(ag2_2.rules).to eq "drop_lowest:2\ndrop_highest:5\nnever_drop:%s\n" % a_2.id
   end
 
-  it "imports external tools" do
-    tool1 = @copy_from.context_external_tools.new
-    tool1.url = "http://instructure.com"
-    tool1.name = "instructure"
-    tool1.description = "description of boring"
-    tool1.privacy_level = "name_only"
-    tool1.consumer_key = "haha"
-    tool1.shared_secret = "don't share me"
-    tool1.tool_id = "test_tool"
-    tool1.settings[:custom_fields] = { "key1" => "value1", "key2" => "value2" }
-    tool1.settings[:user_navigation] = { url: "http://www.example.com", text: "hello", labels: { "en" => "hello", "es" => "hola" }, extra: "extra" }
-    tool1.settings[:course_navigation] = { text: "hello", labels: { "en" => "hello", "es" => "hola" }, default: "disabled", visibility: "members", extra: "extra", custom_fields: { "key3" => "value3" } }
-    tool1.settings[:account_navigation] = { url: "http://www.example.com", text: "hello", labels: { "en" => "hello", "es" => "hola" }, extra: "extra" }
-    tool1.settings[:resource_selection] = { url: "http://www.example.com", text: "hello", labels: { "en" => "hello", "es" => "hola" }, selection_width: 100, selection_height: 50, extra: "extra" }
-    tool1.settings[:editor_button] = { url: "http://www.example.com", text: "hello", labels: { "en" => "hello", "es" => "hola" }, selection_width: 100, selection_height: 50, icon_url: "http://www.example.com", extra: "extra" }
-    tool1.settings[:homework_submission] = { url: "http://www.example.com", text: "hello", labels: { "en" => "hello", "es" => "hola" }, selection_width: 100, selection_height: 50, extra: "extra" }
-    tool1.settings[:icon_url] = "http://www.example.com/favicon.ico"
-    tool1.save!
-    tool2 = @copy_from.context_external_tools.new
-    tool2.domain = "example.com"
-    tool2.name = "example"
-    tool2.description = "example.com? That's the best you could come up with?"
-    tool2.privacy_level = "anonymous"
-    tool2.consumer_key = "haha"
-    tool2.shared_secret = "don't share me"
-    tool2.settings[:vendor_extensions] = [{ platform: "my.lms.com", custom_fields: { "key" => "value" } }]
-    tool2.save!
-
-    # export to xml
-    @exporter.for_course_copy = false
-    builder = Builder::XmlMarkup.new(indent: 2)
-    @resource.create_blti_link(tool1, builder)
-    builder2 = Builder::XmlMarkup.new(indent: 2)
-    @resource.create_blti_link(tool2, builder2)
-
-    # convert to json
-    doc1 = Nokogiri::XML(builder.target!)
-    lti_converter = CC::Importer::BLTIConverter.new
-    tool1_hash = lti_converter.convert_blti_link(doc1)
-    tool1_hash["migration_id"] = CC::CCHelper.create_key(tool1)
-    doc2 = Nokogiri::XML(builder2.target!)
-    tool2_hash = lti_converter.convert_blti_link(doc2)
-    tool2_hash["migration_id"] = CC::CCHelper.create_key(tool2)
-    # import json into new course
-    Importers::ContextExternalToolImporter.process_migration({ "external_tools" => [tool1_hash, tool2_hash] }, @migration)
-    @copy_to.save!
-
-    # compare settings
-    t1 = @copy_to.context_external_tools.where(migration_id: CC::CCHelper.create_key(tool1)).first
-    expect(t1.url).to eq tool1.url
-    expect(t1.name).to eq tool1.name
-    expect(t1.description).to eq tool1.description
-    expect(t1.workflow_state).to eq tool1.workflow_state
-    expect(t1.domain).to be_nil
-    expect(t1.consumer_key).to eq "fake"
-    expect(t1.shared_secret).to eq "fake"
-    expect(t1.tool_id).to eq "test_tool"
-    expect(t1.settings[:icon_url]).to eq "http://www.example.com/favicon.ico"
-    %i[user_navigation course_navigation account_navigation].each do |type|
-      expect(t1.settings[type][:text]).to eq "hello"
-      expect(t1.settings[type][:labels][:en]).to eq "hello"
-      expect(t1.settings[type][:labels]["es"]).to eq "hola"
-      if type == :course_navigation
-        expect(t1.settings[type][:default]).to eq "disabled"
-        expect(t1.settings[type][:visibility]).to eq "members"
-        expect(t1.settings[type][:custom_fields]).to eq({ "key3" => "value3" })
-        expect(t1.settings[type].keys.map(&:to_s).sort).to eq %w[custom_fields default extra labels text visibility]
-      else
-        expect(t1.settings[type][:url]).to eq "http://www.example.com"
-        expect(t1.settings[type].keys.map(&:to_s).sort).to eq %w[extra labels text url]
-      end
-    end
-    %i[resource_selection editor_button homework_submission].each do |type|
-      expect(t1.settings[type][:url]).to eq "http://www.example.com"
-      expect(t1.settings[type][:text]).to eq "hello"
-      expect(t1.settings[type][:labels][:en]).to eq "hello"
-      expect(t1.settings[type][:labels]["es"]).to eq "hola"
-      expect(t1.settings[type][:selection_width]).to eq 100
-      expect(t1.settings[type][:selection_height]).to eq 50
-      if type == :editor_button
-        expect(t1.settings[type][:icon_url]).to eq "http://www.example.com"
-        expect(t1.settings[type].keys.map(&:to_s).sort).to eq %w[extra icon_url labels selection_height selection_width text url]
-      else
-        expect(t1.settings[type].keys.map(&:to_s).sort).to eq %w[extra labels selection_height selection_width text url]
-      end
-    end
-    expect(t1.settings[:custom_fields]).to eq({ "key1" => "value1", "key2" => "value2" })
-    expect(t1.settings[:vendor_extensions]).to eq []
-
-    t2 = @copy_to.context_external_tools.where(migration_id: CC::CCHelper.create_key(tool2)).first
-    expect(t2.domain).to eq tool2.domain
-    expect(t2.url).to be_nil
-    expect(t2.name).to eq tool2.name
-    expect(t2.description).to eq tool2.description
-    expect(t2.workflow_state).to eq tool2.workflow_state
-    expect(t2.consumer_key).to eq "fake"
-    expect(t2.shared_secret).to eq "fake"
-    expect(t2.tool_id).to be_nil
-    expect(t2.settings[:icon_url]).to be_nil
-    expect(t2.settings[:user_navigation]).to be_nil
-    expect(t2.settings[:course_navigation]).to be_nil
-    expect(t2.settings[:account_navigation]).to be_nil
-    expect(t2.settings[:resource_selection]).to be_nil
-    expect(t2.settings[:editor_button]).to be_nil
-    expect(t2.settings[:homework_submission]).to be_nil
-    expect(t2.settings.keys.map(&:to_s).sort).to eq ["custom_fields", "vendor_extensions"]
-    expect(t2.settings[:vendor_extensions]).to eq [{ "platform" => "my.lms.com", "custom_fields" => { "key" => "value" } }]
-    expect(t2.settings[:vendor_extensions][0][:platform]).to eq "my.lms.com"
-    expect(t2.settings[:vendor_extensions][0][:custom_fields]).to eq({ "key" => "value" })
-    expect(t2.settings[:custom_fields]).to eq({})
-  end
-
-  it "imports multiple module links to same external tool" do
-    tool_from = @copy_from.context_external_tools.create!(url: "http://example.com.ims/lti", name: "test", consumer_key: "key", shared_secret: "secret")
-    tool_mig_id = CC::CCHelper.create_key(tool_from)
-    tool_to = @copy_to.context_external_tools.create(url: "http://example.com.ims/lti", name: "test", consumer_key: "key", shared_secret: "secret")
-    tool_to.migration_id = tool_mig_id
-    tool_to.save!
-
-    mod1 = @copy_from.context_modules.create!(name: "some module")
-
-    mod1.add_item({ title: "test", type: "context_external_tool", url: "http://example.com.ims/lti", new_tab: true })
-    mod1.add_item({ title: "test2", type: "context_external_tool", url: "http://example.com.ims/lti" })
-    mod1.save!
-
-    expect(mod1.content_tags.count).to eq 2
-
-    # export to xml
-    builder = Builder::XmlMarkup.new(indent: 2)
-    @resource.create_module_meta(builder)
-    # convert to json
-    doc = Nokogiri::XML(builder.target!)
-    hash = @converter.convert_modules(doc)
-    # import json into new course
-    hash[0] = hash[0].with_indifferent_access
-    Importers::ContextModuleImporter.process_migration({ "modules" => hash }, @migration)
-    @copy_to.save!
-
-    mod1_2 = @copy_to.context_modules.where(migration_id: CC::CCHelper.create_key(mod1)).first
-    expect(mod1_2.content_tags.count).to eq mod1.content_tags.count
-    tag = mod1_2.content_tags.first
-    expect(tag.content_id).to eq tool_to.id
-    expect(tag.content_type).to eq "ContextExternalTool"
-    expect(tag.new_tab).to be true
-    expect(tag.url).to eq "http://example.com.ims/lti"
-    tag = mod1_2.content_tags.last
-    expect(tag.content_id).to eq tool_to.id
-    expect(tag.new_tab).not_to be true
-    expect(tag.content_type).to eq "ContextExternalTool"
-    expect(tag.url).to eq "http://example.com.ims/lti"
-  end
-
   it "imports grading standards" do
     gs = @copy_from.grading_standards.new
     gs.title = "Standard eh"
@@ -504,70 +352,6 @@ describe "Canvas Cartridge importing" do
       tag = mod4_2.content_tags.last
       expect(tag.content_type).to eq "Attachment"
       expect(tag.content_id).to eq att_3_2.id
-    end
-
-    context "and the module items are ContextExternalTools" do
-      let(:modules_doc) do
-        xml_builder = Builder::XmlMarkup.new(indent: 1)
-        @resource.create_module_meta(xml_builder)
-        Nokogiri::XML(xml_builder.target!)
-      end
-      let(:converted_modules) do
-        @converter.convert_modules(modules_doc)
-      end
-
-      context "that use LTI 1.3" do
-        let(:context_module) { @copy_from.context_modules.create!(name: "test module") }
-        let(:tool) { external_tool_1_3_model(context: @copy_from, opts: { developer_key: }) }
-        let(:developer_key) { lti_registration_with_tool(account: @copy_from.root_account).developer_key }
-        let(:content_tag) do
-          context_module.add_item({ name: "Test Tool",
-                                    content: tool,
-                                    url: tool.url,
-                                    type: "context_external_tool",
-                                    custom_params:,
-                                    id: tool.id })
-        end
-        let(:resource_link) { content_tag.associated_asset }
-        let(:custom_params) { { foo: "bar" } }
-        # I hate defining this hash manually, rather than testing writing to the file, but I don't
-        # actually need to test the resource link converter, as it has its own set of tests already.
-        let(:external_tools) do
-          builder = Builder::XmlMarkup.new(indent: 2)
-          @resource.create_blti_link(tool, builder)
-          doc = Nokogiri::XML(builder.target!)
-          lti_converter = CC::Importer::BLTIConverter.new
-          tool_data_hash = lti_converter.convert_blti_link(doc)
-          tool_data_hash["migration_id"] = CC::CCHelper.create_key(tool)
-          [tool_data_hash]
-        end
-        let(:data) do
-          {
-            modules: converted_modules,
-            lti_resource_links: [
-              {
-                custom: custom_params,
-                lookup_uuid: content_tag.associated_asset.lookup_uuid,
-                context_id: @copy_from.id,
-                context_type: "Course"
-              }
-            ],
-            external_tools:
-          }.with_indifferent_access
-        end
-
-        it "can copy over the UUID and custom params to the new Lti::ResourceLink" do
-          content_tag
-          Importers::CourseContentImporter.import_content(@copy_to,
-                                                          data,
-                                                          nil,
-                                                          @migration)
-          copied_module = @copy_to.context_modules.find_by(migration_id: CC::CCHelper.create_key(context_module))
-          copied_content_tag = copied_module.content_tags.find_by(migration_id: CC::CCHelper.create_key(content_tag))
-          expect(copied_content_tag.associated_asset.lookup_uuid).to eq resource_link.lookup_uuid
-          expect(copied_content_tag.associated_asset.custom).to eq resource_link.custom
-        end
-      end
     end
   end
 
@@ -878,27 +662,6 @@ describe "Canvas Cartridge importing" do
     end
   end
 
-  it "imports migrate inline external tool URLs in wiki pages" do
-    # make sure that the wiki page we're linking to in the test below exists
-    page = @copy_from.wiki_pages.create!(title: "blti-link", body: "<a href='/courses/#{@copy_from.id}/external_tools/retrieve?url=#{CGI.escape("http://www.example.com")}'>link</a>")
-    @copy_from.save!
-
-    # export to html file
-    migration_id = CC::CCHelper.create_key(page)
-    exported_html = CC::CCHelper::HtmlContentExporter.new(@copy_from, @from_teacher).html_page(page.body, page.title, identifier: migration_id)
-    # convert to json
-    doc = Nokogiri::HTML5(exported_html)
-    hash = @converter.convert_wiki(doc, "blti-link")
-    hash = hash.with_indifferent_access
-    # import into new course
-    Importers::WikiPageImporter.import_from_migration(hash, @copy_to, @migration)
-
-    page_2 = @copy_to.wiki_pages.where(migration_id:).first
-    expect(page_2.title).to eq page.title
-    expect(page_2.url).to eq page.url
-    expect(page_2.body).to match(%r{/courses/#{@copy_to.id}/external_tools/retrieve})
-  end
-
   it "imports assignments" do
     allow(PluginSetting).to receive(:settings_for_plugin).and_return({ "lock_at" => "yes",
                                                                        "assignment_group" => "yes",
@@ -966,196 +729,6 @@ describe "Canvas Cartridge importing" do
     expect(asmnt_2.freeze_on_copy).to be true
     expect(asmnt_2.copied).to be true
     expect(asmnt_2.time_zone_edited).to eq asmnt.time_zone_edited
-  end
-
-  it "imports external tool assignments" do
-    course_with_teacher
-    assignment_model(course: @copy_from, points_possible: 40, submission_types: "external_tool", grading_type: "points")
-    tag_from = @assignment.build_external_tool_tag(url: "http://example.com/one", new_tab: true)
-    tag_from.content_type = "ContextExternalTool"
-    tag_from.save!
-
-    # export to xml/html
-    migration_id = CC::CCHelper.create_key(@assignment)
-    builder = Builder::XmlMarkup.new(indent: 2)
-    builder.assignment("identifier" => migration_id) { |a| CC::AssignmentResources.create_canvas_assignment(a, @assignment) }
-    html = CC::CCHelper::HtmlContentExporter.new(@copy_from, @from_teacher).html_page(@assignment.description, "Assignment: " + @assignment.title)
-    # convert to json
-    meta_doc = Nokogiri::XML(builder.target!)
-    html_doc = Nokogiri::HTML5(html)
-    hash = @converter.parse_canvas_assignment_data(meta_doc, html_doc)
-    hash = hash.with_indifferent_access
-    # import
-    Importers::AssignmentImporter.import_from_migration(hash, @copy_to, @migration)
-
-    asmnt_2 = @copy_to.assignments.where(migration_id:).first
-    expect(asmnt_2.submission_types).to eq "external_tool"
-
-    expect(asmnt_2.external_tool_tag).not_to be_nil
-    tag_to = asmnt_2.external_tool_tag
-    expect(tag_to.content_type).to eq tag_from.content_type
-    expect(tag_to.url).to eq tag_from.url
-    expect(tag_to.new_tab).to eq tag_from.new_tab
-  end
-
-  it "adds error for invalid external tool urls" do
-    xml = <<~XML
-      <assignment identifier="ia24c092694901d2a5529c142accdaf0b">
-        <title>assignment title</title>
-        <points_possible>40</points_possible>
-        <grading_type>points</grading_type>
-        <submission_types>external_tool</submission_types>
-        <external_tool_url>/one</external_tool_url>
-        <external_tool_new_tab>true</external_tool_new_tab>
-      </assignment>
-    XML
-    # convert to json
-    meta_doc = Nokogiri::XML(xml)
-    html_doc = Nokogiri::HTML5("<html><head><title>value for title</title></head><body>haha</body></html>")
-    hash = @converter.parse_canvas_assignment_data(meta_doc, html_doc)
-    hash = hash.with_indifferent_access
-    # import
-    Importers::AssignmentImporter.import_from_migration(hash, @copy_to, @migration)
-
-    asmnt_2 = @copy_to.assignments.where(migration_id: "ia24c092694901d2a5529c142accdaf0b").first
-    expect(asmnt_2.submission_types).to eq "external_tool"
-
-    # the url was invalid so it won't be there
-    expect(asmnt_2.external_tool_tag).to be_nil
-    expect(@migration.warnings).to eq ["The url for the external tool assignment \"assignment title\" wasn't valid."]
-  end
-
-  it "imports announcements (discussion topics)" do
-    body_with_link = "<p>Watup? <strong>eh?</strong><a href=\"/courses/%s/assignments\">Assignments</a></p>"
-    dt = @copy_from.announcements.new
-    dt.title = "Topic"
-    dt.message = body_with_link % @copy_from.id
-    dt.delayed_post_at = 1.week.from_now
-    orig_posted_at = 1.day.ago
-    dt.posted_at = orig_posted_at
-    dt.save!
-
-    # export to xml
-    migration_id = CC::CCHelper.create_key(dt)
-    cc_topic_builder = Builder::XmlMarkup.new(indent: 2)
-    cc_topic_builder.topic("identifier" => migration_id) { |t| @resource.create_cc_topic(t, dt) }
-    canvas_topic_builder = Builder::XmlMarkup.new(indent: 2)
-    canvas_topic_builder.topicMeta { |t| @resource.create_canvas_topic(t, dt) }
-    # convert to json
-    cc_doc = Nokogiri::XML(cc_topic_builder.target!)
-    meta_doc = Nokogiri::XML(canvas_topic_builder.target!)
-    hash = @converter.convert_topic(cc_doc, meta_doc)
-    hash = hash.with_indifferent_access
-    # import
-    Importers::DiscussionTopicImporter.import_from_migration(hash, @copy_to, @migration)
-
-    dt_2 = @copy_to.discussion_topics.where(migration_id:).first
-    expect(dt_2.title).to eq dt.title
-    expect(dt_2.message).to eq body_with_link % @copy_to.id
-    expect(dt_2.delayed_post_at.to_i).to eq dt.delayed_post_at.to_i
-    expect(dt_2.type).to eq dt.type
-  end
-
-  it "imports assignment discussion topic" do
-    body_with_link = "<p>What do you think about the <a href=\"/courses/%s/grades\">grades?</a>?</p>"
-    dt = @copy_from.discussion_topics.new
-    dt.title = "Topic"
-    dt.message = body_with_link % @copy_from.id
-    dt.posted_at = 1.day.ago
-    dt.save!
-
-    assignment = @copy_from.assignments.build
-    assignment.submission_types = "discussion_topic"
-    assignment.assignment_group = @copy_from.assignment_groups.where(name: "Stupid Group").first_or_create
-    assignment.title = dt.title
-    assignment.points_possible = 13.37
-    assignment.due_at = 1.week.from_now
-    assignment.saved_by = :discussion_topic
-    assignment.save
-
-    dt.assignment = assignment
-    dt.save
-
-    # export to xml
-    migration_id = CC::CCHelper.create_key(dt)
-    cc_topic_builder = Builder::XmlMarkup.new(indent: 2)
-    cc_topic_builder.topic("identifier" => migration_id) { |t| @resource.create_cc_topic(t, dt) }
-    canvas_topic_builder = Builder::XmlMarkup.new(indent: 2)
-    canvas_topic_builder.topicMeta { |t| @resource.create_canvas_topic(t, dt) }
-    # convert to json
-    cc_doc = Nokogiri::XML(cc_topic_builder.target!)
-    meta_doc = Nokogiri::XML(canvas_topic_builder.target!)
-    hash = @converter.convert_topic(cc_doc, meta_doc)
-    hash = hash.with_indifferent_access
-    # have assignment group ready:
-    @copy_to.assignment_groups.where(name: "Distractor").first_or_create
-    ag1 = @copy_to.assignment_groups.new
-    ag1.name = "Stupid Group"
-    ag1.migration_id = CC::CCHelper.create_key(assignment.assignment_group)
-    ag1.save!
-    # import
-    Importers::DiscussionTopicImporter.import_from_migration(hash, @copy_to, @migration)
-
-    dt_2 = @copy_to.discussion_topics.where(migration_id:).first
-    expect(dt_2.title).to eq dt.title
-    expect(dt_2.message).to eq body_with_link % @copy_to.id
-    expect(dt_2.type).to eq dt.type
-
-    a = dt_2.assignment
-    expect(a.title).to eq assignment.title
-    expect(a.migration_id).to eq CC::CCHelper.create_key(assignment)
-    expect(a.due_at.to_i).to eq assignment.due_at.to_i
-    expect(a.points_possible).to eq assignment.points_possible
-    expect(a.discussion_topic).to eq dt_2
-    expect(a.assignment_group.id).to eq ag1.id
-  end
-
-  it "does not fail when importing discussion topic when both group_id and assignment are specified" do
-    body = "<p>What do you think about the stuff?</p>"
-    group = @copy_from.groups.create!(name: "group")
-    dt = group.discussion_topics.new
-    dt.title = "Topic"
-    dt.message = body
-    dt.posted_at = 1.day.ago
-    dt.save!
-
-    assignment = @copy_from.assignments.build
-    assignment.submission_types = "discussion_topic"
-    assignment.assignment_group = @copy_from.assignment_groups.where(name: "Stupid Group").first_or_create
-    assignment.title = dt.title
-    assignment.points_possible = 13.37
-    assignment.due_at = 1.week.from_now
-    assignment.saved_by = :discussion_topic
-    assignment.save
-
-    dt.assignment = assignment
-    dt.save
-
-    # export to xml
-    migration_id = CC::CCHelper.create_key(dt)
-    cc_topic_builder = Builder::XmlMarkup.new(indent: 2)
-    cc_topic_builder.topic("identifier" => migration_id) { |t| @resource.create_cc_topic(t, dt) }
-    canvas_topic_builder = Builder::XmlMarkup.new(indent: 2)
-    canvas_topic_builder.topicMeta { |t| @resource.create_canvas_topic(t, dt) }
-    # convert to json
-    cc_doc = Nokogiri::XML(cc_topic_builder.target!)
-    meta_doc = Nokogiri::XML(canvas_topic_builder.target!)
-    hash = @converter.convert_topic(cc_doc, meta_doc)
-    hash = hash.with_indifferent_access
-    @copy_to.groups.create!(name: "whatevs")
-
-    group2 = @copy_to.groups.create!(name: "group")
-    group2.migration_id = CC::CCHelper.create_key(group)
-    group2.save!
-    hash[:group_id] = group2.migration_id
-
-    @migration.copy_options = { everything: "1" }
-    Importers::DiscussionTopicImporter.process_discussion_topics_migration([hash], @migration)
-
-    dt_2 = group2.discussion_topics.where(migration_id:).first
-    expect(dt_2.title).to eq dt.title
-    expect(dt_2.message).to eq body
-    expect(dt_2.type).to eq dt.type
   end
 
   it "imports quizzes into correct assignment group" do
@@ -1328,29 +901,6 @@ describe "Canvas Cartridge importing" do
     expect(@copy_to.attachments.where(migration_id: "ghi").first).to be_deleted
   end
 
-  context "importing lti resource links" do
-    let(:data) do
-      {
-        "lti_resource_links" => [
-          {
-            "custom" => {
-              "param1" => "value1"
-            },
-            "lookup_uuid" => "1b302c1e-c0a2-42dc-88b6-c029699a7c7a",
-            "context_id" => @copy_from.id,
-            "context_type" => "Course"
-          }
-        ]
-      }
-    end
-
-    it "process migration from LtiResourceLinkImporter" do
-      expect(Importers::LtiResourceLinkImporter).to receive(:process_migration).once.with(data, @migration)
-
-      Importers::CourseContentImporter.import_content(@copy_to, data, nil, @migration)
-    end
-  end
-
   context "warnings for missing links in imported html" do
     it "adds warnings for assessment questions" do
       data = {
@@ -1434,48 +984,6 @@ describe "Canvas Cartridge importing" do
       expect(warning.fix_issue_html_url).to eq "/courses/#{@copy_to.id}/assignments/syllabus"
     end
 
-    it "adds warnings for discussion topics" do
-      data = {
-        "discussion_topics" => [{
-          "description" => "<a href='%24WIKI_REFERENCE%24/nope'>yet another bad link</a>",
-          "title" => "Two-Question Class Evaluation...",
-          "migration_id" => "iaccaf448c9f5218ff2a89d1d846b5224",
-          "type" => "announcement",
-          "posted_at" => 1_332_158_400_000,
-          "delayed_post_at" => 1_361_793_600_000,
-          "position" => 41
-        },
-                                {
-                                  "description" => "<a href='%24CANVAS_OBJECT_REFERENCE%24/stillnope'>was there ever any doubt?</a>",
-                                  "title" => "Two-Question Class Evaluation...",
-                                  "migration_id" => "iaccaf448c9f5218ff2a89d1d846b52242",
-                                  "type" => "discussion",
-                                  "posted_at" => 1_332_158_400_000,
-                                  "delayed_post_at" => 1_361_793_600_000,
-                                  "position" => 41
-                                }]
-      }.with_indifferent_access
-
-      @migration.migration_settings[:migration_ids_to_import] = { copy: { "everything" => 1 } }
-      Importers::CourseContentImporter.import_content(@copy_to, data, nil, @migration)
-
-      topic1 = @copy_to.discussion_topics.where(migration_id: "iaccaf448c9f5218ff2a89d1d846b5224").first
-      topic2 = @copy_to.discussion_topics.where(migration_id: "iaccaf448c9f5218ff2a89d1d846b52242").first
-
-      expect(@migration.migration_issues.count).to eq 2
-
-      warnings = @migration.migration_issues.sort_by(&:fix_issue_html_url)
-      warning1 = warnings[0]
-      expect(warning1.issue_type).to eq "warning"
-      expect(warning1.description.start_with?("Missing links found in imported content")).to be true
-      expect(warning1.fix_issue_html_url).to eq "/courses/#{@copy_to.id}/announcements/#{topic1.id}"
-
-      warning2 = warnings[1]
-      expect(warning2.issue_type).to eq "warning"
-      expect(warning2.description.start_with?("Missing links found in imported content")).to be true
-      expect(warning2.fix_issue_html_url).to eq "/courses/#{@copy_to.id}/discussion_topics/#{topic2.id}"
-    end
-
     it "adds warnings for quizzes" do
       data = {
         "assessments" => {
@@ -1496,8 +1004,6 @@ describe "Canvas Cartridge importing" do
             "due_at" => 1_360_220_340_000,
             "anonymous_submissions" => false,
             "show_correct_answers" => false,
-            "require_lockdown_browser" => false,
-            "require_lockdown_browser_for_results" => false,
             "shuffle_answers" => false,
             "available" => true,
             "cant_go_back" => false,
@@ -1546,8 +1052,6 @@ describe "Canvas Cartridge importing" do
             "due_at" => 1_360_220_340_000,
             "anonymous_submissions" => false,
             "show_correct_answers" => false,
-            "require_lockdown_browser" => false,
-            "require_lockdown_browser_for_results" => false,
             "shuffle_answers" => false,
             "available" => true,
             "cant_go_back" => false,
@@ -1680,42 +1184,4 @@ describe "Canvas Cartridge importing" do
     end
   end
 
-  describe "announcements vs. discussion topics" do
-    before(:once) do
-      archive_file_path = File.join(File.dirname(__FILE__) + "/../../../fixtures/migration/canvas_announcement.zip")
-      unzipped_file_path = create_temp_dir!
-      converter = CC::Importer::Canvas::Converter.new(export_archive_path: archive_file_path, course_name: "oi", base_download_dir: unzipped_file_path)
-      converter.export
-      @course_data = converter.course.with_indifferent_access
-    end
-
-    before do
-      @migration.migration_type = "canvas_cartridge_importer"
-    end
-
-    it "separates the announcements into a separate array in the course hash" do
-      expect(@course_data[:announcements].count).to eq 1
-      expect(@course_data[:discussion_topics].count).to eq 1
-    end
-
-    it "does not import announcements with discussion topics" do
-      @migration.migration_settings[:migration_ids_to_import] = { copy: { all_discussion_topics: "1" } }
-      enable_cache do
-        Importers::CourseContentImporter.import_content(@course, @course_data, nil, @migration)
-      end
-      expect(@migration.migration_issues.count).to eq 0
-      expect(@course.announcements.count).to eq 0
-      expect(@course.discussion_topics.only_discussion_topics.count).to eq 1
-    end
-
-    it "does not import discussion topics with announcements" do
-      @migration.migration_settings[:migration_ids_to_import] = { copy: { all_announcements: "1" } }
-      enable_cache do
-        Importers::CourseContentImporter.import_content(@course, @course_data, nil, @migration)
-      end
-      expect(@migration.migration_issues.count).to eq 0
-      expect(@course.announcements.count).to eq 1
-      expect(@course.discussion_topics.only_discussion_topics.count).to eq 0
-    end
-  end
 end

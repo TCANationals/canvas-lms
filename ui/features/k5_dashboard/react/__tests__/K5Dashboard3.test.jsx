@@ -50,8 +50,6 @@ const render = children =>
 const server = setupServer()
 
 // Track requests for assertions
-let requestLog = []
-const trackRequest = url => requestLog.push(url)
 
 // Mock data
 const gradeCourses = [
@@ -74,14 +72,6 @@ const syllabus = {
   id: '2',
   syllabus_body: "<p>Here's the grading scheme for this class.</p>",
 }
-const apps = [
-  {
-    id: '17',
-    course_navigation: {text: 'Google Apps', icon_url: 'google.png'},
-    context_id: '1',
-    context_name: 'Economics 101',
-  },
-]
 const staff = [
   {
     id: '1',
@@ -106,7 +96,6 @@ beforeAll(() => {
 })
 
 beforeEach(() => {
-  requestLog = []
 
   server.use(
     ...createPlannerMocks(),
@@ -114,10 +103,6 @@ beforeEach(() => {
     http.get('api/v1/courses/2', () =>
       HttpResponse.json({id: '2', syllabus_body: syllabus.syllabus_body}),
     ),
-    http.get(/\/api\/v1\/external_tools\/visible_course_nav_tools.*/, ({request}) => {
-      trackRequest(request.url)
-      return HttpResponse.json(apps)
-    }),
     http.get(/\/api\/v1\/courses\/2\/users.*/, () => HttpResponse.json(staff)),
     http.get(/\/api\/v1\/users\/self\/todo.*/, () => HttpResponse.json(MOCK_TODOS)),
     http.put('/api/v1/users/self/settings', () => HttpResponse.json({})),

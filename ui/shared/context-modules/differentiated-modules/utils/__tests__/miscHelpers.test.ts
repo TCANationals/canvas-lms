@@ -227,13 +227,4 @@ describe('requirementTypesForResource', () => {
       }),
     ).toEqual(['view'])
   })
-
-  it('returns types for externalTool', () => {
-    expect(
-      requirementTypesForResource({
-        ...baseRequirement,
-        resource: 'externalTool',
-      }),
-    ).toEqual(['view'])
-  })
 })

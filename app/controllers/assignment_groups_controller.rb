@@ -115,7 +115,7 @@ class AssignmentGroupsController < ApplicationController
   #  If "assignments" are included, optionally return only assignments having their ID in this array. This argument may also be passed as
   #  a comma separated string.
   #
-  # @argument exclude_assignment_submission_types[] [String, "online_quiz"|"wiki_page"|"external_tool"]
+  # @argument exclude_assignment_submission_types[] [String, "online_quiz"|"wiki_page"]
   #  If "assignments" are included, those with the specified submission types
   #  will be excluded from the assignment groups.
   #
@@ -320,7 +320,7 @@ class AssignmentGroupsController < ApplicationController
   end
 
   def assignment_includes
-    includes = [:context, :external_tool_tag, { quiz: :context }]
+    includes = [:context, { quiz: :context }]
     includes += [:rubric_association] if !assignment_excludes.include?("rubric") || include_params.include?("has_rubric")
     includes += [:rubric] unless assignment_excludes.include?("rubric")
     includes << :active_assignment_overrides if include_overrides?
@@ -451,7 +451,7 @@ class AssignmentGroupsController < ApplicationController
       groups,
       includes: assignment_includes,
       assignment_ids:
-    ).where("COALESCE(settings->'new_quizzes'->>'type', '') != 'ungraded_survey'")
+    )
 
     if value_to_boolean(params[:hide_zero_point_quizzes])
       assignments = assignments.not_hidden_in_gradebook
@@ -460,7 +460,7 @@ class AssignmentGroupsController < ApplicationController
     if params[:exclude_assignment_submission_types].present?
       exclude_types = params[:exclude_assignment_submission_types]
       exclude_types = Array.wrap(exclude_types) &
-                      %w[online_quiz wiki_page external_tool]
+                      %w[online_quiz wiki_page]
       assignments = assignments.where.not(submission_types: exclude_types)
     end
 

@@ -111,7 +111,6 @@ const translateTabId = id => {
   if (id === '10') return TAB_IDS.MODULES
   if (id === '7') return TAB_IDS.GROUPS
   if (id === '5') return TAB_IDS.GRADES
-  if (String(id).startsWith('context_external_tool_')) return TAB_IDS.RESOURCES
   if (String(id).startsWith('nav_menu_link_')) return TAB_IDS.RESOURCES
   return TAB_IDS.HOME
 }
@@ -410,7 +409,6 @@ export function K5Course({
   selfEnrollment,
   tabContentOnly,
   isMasterCourse,
-  showImmersiveReader,
   gradingScheme,
   pointsBasedGradingScheme,
   restrictQuantitativeData,
@@ -577,7 +575,6 @@ export function K5Course({
               content={courseOverview.body}
               url={`/courses/${id}/pages/${courseOverview.url}/edit`}
               canEdit={courseOverview.canEdit}
-              showImmersiveReader={showImmersiveReader}
             />
           ) : (
             <EmptyHome
@@ -666,7 +663,6 @@ K5Course.propTypes = {
   selfEnrollment: PropTypes.object,
   tabContentOnly: PropTypes.bool,
   isMasterCourse: PropTypes.bool.isRequired,
-  showImmersiveReader: PropTypes.bool.isRequired,
   gradingScheme: PropTypes.array,
   pointsBasedGradingScheme: PropTypes.bool,
   restrictQuantitativeData: PropTypes.bool,

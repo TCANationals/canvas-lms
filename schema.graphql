@@ -705,11 +705,6 @@ type Assignment implements AssignedDates & LegacyIDInterface & ModuleItemInterfa
   isLockedByMasterCourse: Boolean!
 
   """
-  Assignment is connected to a New Quiz
-  """
-  isNewQuiz: Boolean!
-
-  """
   the lock date (assignment is locked after this date)
   """
   lockAt(
@@ -729,7 +724,6 @@ type Assignment implements AssignedDates & LegacyIDInterface & ModuleItemInterfa
   muted: Boolean
   name: String
   needsGradingCount: Int
-  newQuizzesAnonymousParticipants: Boolean
   nonDigitalSubmission: Boolean
 
   """
@@ -1237,12 +1231,6 @@ States that an Assignment can be in
 """
 enum AssignmentState {
   deleted
-  duplicating
-  fail_to_import
-  failed_to_duplicate
-  failed_to_migrate
-  importing
-  migrating
   published
   unpublished
 }
@@ -1320,7 +1308,6 @@ type AuditEvent implements LegacyIDInterface & Timestamped {
   _id: ID!
   createdAt: DateTime
   eventType: AuditEventType!
-  externalTool: AuditEventExternalTool
   payload: JSON
   quiz: AuditEventQuiz
   updatedAt: DateTime
@@ -1360,15 +1347,6 @@ type AuditEventEdge {
   The item at the end of the edge.
   """
   node: AuditEvent
-}
-
-type AuditEventExternalTool implements LegacyIDInterface {
-  """
-  legacy canvas id
-  """
-  _id: ID!
-  name: String!
-  role: AuditEventRole!
 }
 
 type AuditEventQuiz implements LegacyIDInterface {
@@ -1513,7 +1491,7 @@ type CommentBankItemEdge {
   node: CommentBankItem
 }
 
-type Course implements AssetString & AssignmentsConnectionInterface & ExternalToolsConnectionInterface & FilesConnectionInterface & LegacyIDInterface & Node & PagesConnectionInterface & QuizzesConnectionInterface & Timestamped {
+type Course implements AssetString & AssignmentsConnectionInterface & FilesConnectionInterface & LegacyIDInterface & Node & PagesConnectionInterface & QuizzesConnectionInterface & Timestamped {
   """
   legacy canvas id
   """
@@ -1679,32 +1657,6 @@ type Course implements AssetString & AssignmentsConnectionInterface & ExternalTo
     """
     last: Int
   ): EnrollmentConnection
-
-  """
-  returns a list of external tools.
-  """
-  externalToolsConnection(
-    """
-    Returns the elements in the list that come after the specified cursor.
-    """
-    after: String
-
-    """
-    Returns the elements in the list that come before the specified cursor.
-    """
-    before: String
-    filter: ExternalToolFilterInput = {}
-
-    """
-    Returns the first _n_ elements from the list.
-    """
-    first: Int
-
-    """
-    Returns the last _n_ elements from the list.
-    """
-    last: Int
-  ): ExternalToolConnection
 
   """
   returns a list of files.
@@ -2498,7 +2450,6 @@ input CreateAssignmentInput {
   peerReviews: AssignmentPeerReviewsUpdate
   pointsPossible: Float
   position: Int
-  secureParams: String
   state: AssignmentState
   submissionTypes: [SubmissionType!]
   suppressAssignment: Boolean
@@ -2642,11 +2593,8 @@ input CreateSubmissionDraftInput {
   activeSubmissionType: DraftableSubmissionType!
   attempt: Int
   body: String
-  externalToolId: ID
   fileIds: [ID!]
-  ltiLaunchUrl: String
   mediaId: ID
-  resourceLinkLookupUuid: String
   submissionId: ID!
   url: String
 }
@@ -2668,7 +2616,6 @@ input CreateSubmissionInput {
   body: String
   fileIds: [ID!]
   mediaId: ID
-  resourceLinkLookupUuid: String
   studentId: ID
   submissionType: OnlineSubmissionType!
   url: String
@@ -2857,7 +2804,6 @@ type DeleteSubmissionDraftPayload {
 Types of submissions that can have a submission draft
 """
 enum DraftableSubmissionType {
-  basic_lti_launch
   media_recording
   online_text_entry
   online_upload
@@ -2992,145 +2938,6 @@ Specify sort field and direction for enrollments
 input EnrollmentsSortInputType {
   direction: EnrollmentsSortDirectionType
   field: EnrollmentsSortFieldType!
-}
-
-type ExternalTool implements LegacyIDInterface & ModuleItemInterface & PlacementsInterface & Timestamped {
-  """
-  legacy canvas id
-  """
-  _id: ID!
-  canDuplicate: Boolean
-  canManageAssignTo: Boolean
-
-  """
-  Whether the module item can be unpublished
-  """
-  canUnpublish: Boolean
-  createdAt: DateTime
-  description: String
-  domain: String
-  graded: Boolean
-  isLockedByMasterCourse: Boolean!
-  labelFor(placement: ExternalToolPlacement!): String
-  modules: [Module!]
-  name: String!
-
-  """
-  Placements for the external tool
-  """
-  placements: Placements!
-  pointsPossible: Float
-  published: Boolean
-  settings: ExternalToolSettings
-  state: ExternalToolState
-  title: String
-  type: String
-  updatedAt: DateTime
-  url: URL
-}
-
-"""
-The connection type for ExternalTool.
-"""
-type ExternalToolConnection {
-  """
-  A list of edges.
-  """
-  edges: [ExternalToolEdge]
-
-  """
-  A list of nodes.
-  """
-  nodes: [ExternalTool]
-
-  """
-  Information to aid in pagination.
-  """
-  pageInfo: PageInfo!
-}
-
-"""
-An edge in a connection.
-"""
-type ExternalToolEdge {
-  """
-  A cursor for use in pagination.
-  """
-  cursor: String!
-
-  """
-  The item at the end of the edge.
-  """
-  node: ExternalTool
-}
-
-input ExternalToolFilterInput {
-  placement: ExternalToolPlacement = null
-  placementList: [ExternalToolPlacement!] = null
-  state: ExternalToolState = null
-}
-
-"""
-Placements that an External Tool can have
-"""
-enum ExternalToolPlacement {
-  homework_submission
-  link_selection
-  resource_selection
-}
-
-type ExternalToolPlacements {
-  canvasIconClass: String
-  iconUrl: URL
-  messageType: String
-  text: String
-  url: URL
-}
-
-type ExternalToolSettings {
-  homeworkSubmission: ExternalToolPlacements
-  iconUrl: URL
-  selectionHeight: Int
-  selectionWidth: Int
-  text: String
-}
-
-"""
-States that an External Tool can be in
-"""
-enum ExternalToolState {
-  anonymous
-  email_only
-  name_only
-  public
-}
-
-interface ExternalToolsConnectionInterface {
-  """
-  returns a list of external tools.
-  """
-  externalToolsConnection(
-    """
-    Returns the elements in the list that come after the specified cursor.
-    """
-    after: String
-
-    """
-    Returns the elements in the list that come before the specified cursor.
-    """
-    before: String
-    filter: ExternalToolFilterInput = {}
-
-    """
-    Returns the first _n_ elements from the list.
-    """
-    first: Int
-
-    """
-    Returns the last _n_ elements from the list.
-    """
-    last: Int
-  ): ExternalToolConnection
 }
 
 type ExternalUrl implements LegacyIDInterface & ModuleItemInterface & Timestamped {
@@ -4253,35 +4060,6 @@ type ModuleEdge {
   node: Module
 }
 
-type ModuleExternalTool implements LegacyIDInterface & ModuleItemInterface & Timestamped {
-  """
-  legacy canvas id
-  """
-  _id: ID!
-  canDuplicate: Boolean
-  canManageAssignTo: Boolean
-
-  """
-  Whether the module item can be unpublished
-  """
-  canUnpublish: Boolean
-  createdAt: DateTime
-  domain: String
-  graded: Boolean
-  isLockedByMasterCourse: Boolean!
-  modules: [Module!]
-  pointsPossible: Float
-
-  """
-  Whether the module item is published
-  """
-  published: Boolean
-  title: String
-  type: String
-  updatedAt: DateTime
-  url: String
-}
-
 """
 Input type for filtering modules in a course
 """
@@ -4312,11 +4090,6 @@ type ModuleItem implements LegacyIDInterface & Node & Timestamped {
   Restrictions from master courses for this module item
   """
   masterCourseRestrictions: ModuleItemMasterCourseRestriction
-
-  """
-  Mastery path information for this module item
-  """
-  masteryPaths: ModuleItemMasteryPathInfo
   module: Module
   moduleItemUrl: URL
   newTab: Boolean
@@ -4488,36 +4261,6 @@ type ModuleItemMasterCourseRestriction {
   Whether settings are restricted
   """
   settings: Boolean
-}
-
-"""
-Mastery path information for a module item
-"""
-type ModuleItemMasteryPathInfo {
-  """
-  Number of assignment sets that can be selected
-  """
-  assignmentSetCount: Int
-
-  """
-  Whether the next assignment set can be chosen
-  """
-  awaitingChoice: Boolean
-
-  """
-  URL to expose next assignment set choice
-  """
-  chooseUrl: String
-
-  """
-  Indicates locked content
-  """
-  locked: Boolean
-
-  """
-  Indicates mastery path handler in-flight
-  """
-  stillProcessing: Boolean
 }
 
 type ModulePrerequisite {
@@ -5057,7 +4800,6 @@ type Noop {
 Types that can be submitted online
 """
 enum OnlineSubmissionType {
-  basic_lti_launch
   media_recording
   online_text_entry
   online_upload
@@ -5486,11 +5228,6 @@ type PeerReviewSubAssignment implements AssignedDates & LegacyIDInterface & Modu
   isLockedByMasterCourse: Boolean!
 
   """
-  Assignment is connected to a New Quiz
-  """
-  isNewQuiz: Boolean!
-
-  """
   the lock date (assignment is locked after this date)
   """
   lockAt(
@@ -5510,7 +5247,6 @@ type PeerReviewSubAssignment implements AssignedDates & LegacyIDInterface & Modu
   muted: Boolean
   name: String
   needsGradingCount: Int
-  newQuizzesAnonymousParticipants: Boolean
   nonDigitalSubmission: Boolean
 
   """
@@ -5680,63 +5416,6 @@ type PeerReviews {
   Boolean indicating if students must submit their assignment before they can do peer reviews
   """
   submissionRequired: Boolean
-}
-
-type Placement {
-  title: String!
-  url: String!
-}
-
-"""
-A placement for an external tool in Canvas
-"""
-type Placements {
-  """
-  Placement for assignment selection
-  """
-  assignmentSelection: Placement
-
-  """
-  Placement for course assignments menu
-  """
-  courseAssignmentsMenu: Placement
-
-  """
-  Placement for editor button
-  """
-  editorButton: Placement
-
-  """
-  Placement for link selection
-  """
-  linkSelection: Placement
-
-  """
-  Placement for module index menu modal
-  """
-  moduleIndexMenuModal: Placement
-
-  """
-  Placement for module menu modal
-  """
-  moduleMenuModal: Placement
-
-  """
-  Placement for resource selection
-  """
-  resourceSelection: Placement
-  title: String!
-  url: String!
-}
-
-"""
-Interface for placements
-"""
-interface PlacementsInterface {
-  """
-  Placements for the external tool
-  """
-  placements: Placements!
 }
 
 """
@@ -6182,11 +5861,6 @@ type Quiz implements AssignedDates & LegacyIDInterface & ModuleItemInterface & N
   Whether the module item is published
   """
   published: Boolean
-
-  """
-  The type of quiz: 'quiz' for regular quizzes, 'assignment' for LTI quiz assignments
-  """
-  quizType: String!
 
   """
   submissions for this quiz's assignment
@@ -7124,7 +6798,6 @@ type Submission implements LegacyIDInterface & Node & SubmissionInterface & Time
   excused assignments are ignored when calculating grades
   """
   excused: Boolean
-  externalToolUrl: String
   extraAttempts: Int
   feedbackForCurrentAttempt: Boolean!
   grade: String
@@ -7190,7 +6863,6 @@ type Submission implements LegacyIDInterface & Node & SubmissionInterface & Time
   proxySubmitterId: ID
   readState: String
   redoRequest: Boolean
-  resourceLinkLookupUuid: String
   rubricAssessmentsConnection(
     """
     Returns the elements in the list that come after the specified cursor.
@@ -7394,17 +7066,13 @@ type SubmissionDraft implements LegacyIDInterface {
   activeSubmissionType: DraftableSubmissionType
   attachments: [File!]
   body(rewriteUrls: Boolean): String
-  externalTool: ExternalTool
-  ltiLaunchUrl: URL
   mediaObject: MediaObject
   meetsAssignmentCriteria: Boolean!
-  meetsBasicLtiLaunchCriteria: Boolean!
   meetsMediaRecordingCriteria: Boolean!
   meetsStudentAnnotationCriteria: Boolean!
   meetsTextEntryCriteria: Boolean!
   meetsUploadCriteria: Boolean!
   meetsUrlCriteria: Boolean!
-  resourceLinkLookupUuid: String
   submissionAttempt: Int!
   url: URL
 }
@@ -7515,7 +7183,6 @@ type SubmissionHistory implements SubmissionInterface & Timestamped {
   excused assignments are ignored when calculating grades
   """
   excused: Boolean
-  externalToolUrl: String
   extraAttempts: Int
   feedbackForCurrentAttempt: Boolean!
   grade: String
@@ -7557,7 +7224,6 @@ type SubmissionHistory implements SubmissionInterface & Timestamped {
   proxySubmitter: String
   proxySubmitterId: ID
   redoRequest: Boolean
-  resourceLinkLookupUuid: String
 
   """
   The canvas legacy id of the root submission this history belongs to
@@ -7738,7 +7404,6 @@ interface SubmissionInterface {
   excused assignments are ignored when calculating grades
   """
   excused: Boolean
-  externalToolUrl: String
   extraAttempts: Int
   feedbackForCurrentAttempt: Boolean!
   grade: String
@@ -7780,7 +7445,6 @@ interface SubmissionInterface {
   proxySubmitter: String
   proxySubmitterId: ID
   redoRequest: Boolean
-  resourceLinkLookupUuid: String
   rubricAssessmentsConnection(
     """
     Returns the elements in the list that come after the specified cursor.
@@ -8007,9 +7671,6 @@ enum SubmissionStatusTagType {
 Types of submissions an assignment accepts
 """
 enum SubmissionType {
-  ams
-  basic_lti_launch
-  external_tool
   media_recording
   none
   not_graded

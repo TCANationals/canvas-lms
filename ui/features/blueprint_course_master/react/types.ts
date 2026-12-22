@@ -59,7 +59,6 @@ export type MigrationAssetType =
   | 'assignment'
   | 'assignment_group'
   | 'attachment'
-  | 'context_external_tool'
   | 'context_module'
   | 'course_pace'
   | 'folder'

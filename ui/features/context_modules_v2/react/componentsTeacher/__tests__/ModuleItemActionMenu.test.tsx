@@ -175,23 +175,6 @@ describe('ModuleItemActionMenu', () => {
     })
   })
 
-  it('hides specific menu items for ExternalTool itemType', () => {
-    assertMenuItems({
-      itemType: 'ExternalTool',
-      content: {},
-      visibleItems: ['Edit', 'Move to...', 'Decrease indent', 'Increase indent', 'Remove'],
-      hiddenItems: [
-        'SpeedGrader',
-        'Assign To...',
-        'Duplicate',
-        'Send To...',
-        'Copy To...',
-        'Add Mastery Paths',
-        'Edit Mastery Paths',
-      ],
-    })
-  })
-
   it('hides specific menu items for File itemType', () => {
     assertMenuItems({
       itemType: 'File',

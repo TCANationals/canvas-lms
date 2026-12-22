@@ -33,7 +33,6 @@ import {
   setupBasicFetchMocks,
   cleanupModulesContainer,
   FETCH_IMPORTANT_INFO_URL,
-  FETCH_APPS_URL,
 } from './K5CourseTestHelpers'
 
 import {showFlashError} from '@instructure/platform-alerts'
@@ -165,46 +164,15 @@ describe('K-5 Subject Course', () => {
       })
     })
 
-    describe('apps section', () => {
-      afterEach(() => {
-        fetchMock.restore()
-      })
-      it("displays user's apps", async () => {
-        const {getByText} = render(<K5Course {...defaultProps} defaultTab={TAB_IDS.RESOURCES} />)
-        await waitFor(() => {
-          expect(getByText('Studio')).toBeInTheDocument()
-          expect(getByText('Student Applications')).toBeInTheDocument()
-        })
-      })
-
-      it('shows some loading skeletons while apps are loading', async () => {
-        const {getAllByText, queryByText} = render(
-          <K5Course {...defaultProps} defaultTab={TAB_IDS.RESOURCES} />,
-        )
-        await waitFor(() => {
-          expect(getAllByText('Loading apps...')[0]).toBeInTheDocument()
-          expect(queryByText('Studio')).not.toBeInTheDocument()
-        })
-      })
-
-      it('shows an error if apps fail to load', async () => {
-        fetchMock.get(FETCH_APPS_URL, 400, {overwriteRoutes: true})
-        render(<K5Course {...defaultProps} defaultTab={TAB_IDS.RESOURCES} />)
-        await waitFor(() => expect(showFlashError).toHaveBeenCalledWith('Failed to load apps.'))
-      })
-    })
-
     it('does not load content until tab is active', async () => {
       const {getByText, findByText} = render(
         <K5Course {...defaultProps} defaultTab={TAB_IDS.HOME} />,
       )
       expect(getByText('Time to learn!')).toBeInTheDocument()
       expect(fetchMock.called(FETCH_IMPORTANT_INFO_URL)).toBeFalsy()
-      expect(fetchMock.called(FETCH_APPS_URL)).toBeFalsy()
       act(() => getByText('Resources').click())
       expect(await findByText('This is really important.')).toBeInTheDocument()
       expect(fetchMock.called(FETCH_IMPORTANT_INFO_URL)).toBeTruthy()
-      expect(fetchMock.called(FETCH_APPS_URL)).toBeTruthy()
     })
 
     describe('nav_menu_link custom links', () => {

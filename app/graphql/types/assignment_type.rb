@@ -40,12 +40,6 @@ module Types
       value "unpublished"
       value "published"
       value "deleted"
-      value "duplicating"
-      value "failed_to_duplicate"
-      value "importing"
-      value "fail_to_import"
-      value "migrating"
-      value "failed_to_migrate"
     end
 
     class AssignmentGradingType < Types::BaseEnum
@@ -492,7 +486,6 @@ module Types
     field :grades_published_at, String, null: true
     field :important_dates, Boolean, null: true
     field :in_closed_grading_period, Boolean, method: :in_closed_grading_period?, null: true
-    field :new_quizzes_anonymous_participants, Boolean, method: :new_quizzes_anonymous_participants?, null: true
     field :non_digital_submission, Boolean, method: :non_digital_submission?, null: true
     field :submissions_downloads, Int, null: true
     field :time_zone_edited, String, null: true
@@ -574,7 +567,7 @@ module Types
 
     field :supports_grade_by_question, Boolean, null: false
     def supports_grade_by_question
-      Promise.all([load_association(:quiz), load_association(:external_tool_tag)]).then do
+      load_association(:quiz).then do
         assignment.supports_grade_by_question?
       end
     end
@@ -880,11 +873,6 @@ module Types
       return nil unless assignment.context.grants_right?(current_user, :manage_grades)
 
       assignment.anonymous_student_identities.values
-    end
-
-    field :is_new_quiz, Boolean, null: false, description: "Assignment is connected to a New Quiz"
-    def is_new_quiz
-      assignment.quiz_lti?
     end
 
     field :module_items, [Types::ModuleItemType], null: true

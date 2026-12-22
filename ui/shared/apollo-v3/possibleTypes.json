@@ -20,9 +20,6 @@
     "AssignmentGroup",
     "Course"
   ],
-  "ExternalToolsConnectionInterface": [
-    "Course"
-  ],
   "FilesConnectionInterface": [
     "Course"
   ],
@@ -33,13 +30,11 @@
     "Assignment",
     "AssignmentGroup",
     "AuditEvent",
-    "AuditEventExternalTool",
     "AuditEventQuiz",
     "AuditEventUser",
     "CommentBankItem",
     "Course",
     "CustomGradeStatus",
-    "ExternalTool",
     "ExternalUrl",
     "File",
     "Folder",
@@ -51,7 +46,6 @@
     "InternalSetting",
     "MediaTrack",
     "Module",
-    "ModuleExternalTool",
     "ModuleItem",
     "ModuleProgression",
     "Page",
@@ -84,10 +78,8 @@
   ],
   "ModuleItemInterface": [
     "Assignment",
-    "ExternalTool",
     "ExternalUrl",
     "File",
-    "ModuleExternalTool",
     "Page",
     "PeerReviewSubAssignment",
     "Quiz",
@@ -130,9 +122,6 @@
   "PagesConnectionInterface": [
     "Course"
   ],
-  "PlacementsInterface": [
-    "ExternalTool"
-  ],
   "ProgressContext": [
     "Assignment",
     "Course",
@@ -157,7 +146,6 @@
     "CommentBankItem",
     "Course",
     "Enrollment",
-    "ExternalTool",
     "ExternalUrl",
     "File",
     "Folder",
@@ -167,7 +155,6 @@
     "GroupMembership",
     "InternalSetting",
     "Module",
-    "ModuleExternalTool",
     "ModuleItem",
     "ModuleProgression",
     "Page",

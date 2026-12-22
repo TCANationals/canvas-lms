@@ -54,7 +54,6 @@ gem "highline", "~> 3.0", require: false
 gem "httparty", "~> 0.24"
 gem "i18nliner", "~> 0.3"
 gem "diplomat", "~> 2.6", require: false
-gem "ims-lti", "~> 2.3", require: "ims"
 
 gem "inst_access", "0.4.4"
 gem "inst_statsd", "~> 3.0"
@@ -70,7 +69,6 @@ gem "mime-types", "~> 3.5"
 gem "mini_magick", "~> 5.0"
 gem "multi_json", "~> 1.19"
 gem "net-http", "~> 0.1", require: false
-gem "oauth", "~> 1.1", require: false
 gem "oj", "~> 3.16"
 gem "outrigger", "~> 3.0"
 gem "parallel", "~> 1.23", require: false
@@ -136,8 +134,6 @@ path "../gems" do
   gem "incoming_mail_processor"
   gem "json_token"
   gem "legacy_multipart"
-  gem "lti-advantage"
-  gem "lti_outbound"
   gem "paginated_collection"
   gem "request_context"
   gem "stringify_ids"

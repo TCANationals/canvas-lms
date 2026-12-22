@@ -40,7 +40,6 @@ import CourseFindSelectView from './backbone/views/subviews/CourseFindSelectView
 import DateShiftView from '@canvas/content-migrations/backbone/views/DateShiftView'
 import DaySubView from '@canvas/day-substitution/backbone/views/DaySubstitutionView'
 import OverwriteAssessmentContentView from '@canvas/content-migrations/backbone/views/subviews/OverwriteAssessmentContentView'
-import ImportQuizzesNextView from '@canvas/content-migrations/backbone/views/ImportQuizzesNextView'
 import extensions from '@canvas/bundles/extensions'
 import {subscribe} from 'jquery-tinypubsub'
 
@@ -157,18 +156,6 @@ ConverterViewControl.register({
       oldStartDate: ENV.OLD_START_DATE,
       oldEndDate: ENV.OLD_END_DATE,
     }),
-
-    importQuizzesNext: new ImportQuizzesNextView({
-      model: ConverterViewControl.getModel(),
-      quizzesNextEnabled: ENV.QUIZZES_NEXT_ENABLED,
-      migrationDefault: ENV.NEW_QUIZZES_MIGRATION_DEFAULT,
-      disableNQMigrationCheckbox: !ENV.QUIZZES_NEXT_ENABLED || ENV.NEW_QUIZZES_MIGRATION_REQUIRED,
-      unattachedBankMigrationsEnabled: ENV.NEW_QUIZZES_UNATTACHED_BANK_MIGRATIONS,
-      questionBank: null,
-    }),
-
-    quizzes_next_enabled: ENV.QUIZZES_NEXT_ENABLED,
-    new_quizzes_migration: ENV.NEW_QUIZZES_MIGRATION,
   }),
 })
 
@@ -182,15 +169,6 @@ ConverterViewControl.register({
 
     selectContent: new SelectContentCheckboxView({model: ConverterViewControl.getModel()}),
 
-    importQuizzesNext: new ImportQuizzesNextView({
-      model: ConverterViewControl.getModel(),
-      quizzesNextEnabled: ENV.QUIZZES_NEXT_ENABLED,
-      migrationDefault: ENV.NEW_QUIZZES_MIGRATION_DEFAULT,
-      disableNQMigrationCheckbox: !ENV.QUIZZES_NEXT_ENABLED || ENV.NEW_QUIZZES_MIGRATION_REQUIRED,
-      unattachedBankMigrationsEnabled: ENV.NEW_QUIZZES_UNATTACHED_BANK_MIGRATIONS,
-      questionBank: null,
-    }),
-
     dateShift: new DateShiftView({
       model: ConverterViewControl.getModel(),
       collection: daySubCollection,
@@ -198,9 +176,6 @@ ConverterViewControl.register({
       oldStartDate: ENV.OLD_START_DATE,
       oldEndDate: ENV.OLD_END_DATE,
     }),
-
-    quizzes_next_enabled: ENV.QUIZZES_NEXT_ENABLED,
-    new_quizzes_migration: ENV.NEW_QUIZZES_MIGRATION,
   }),
 })
 
@@ -216,15 +191,6 @@ ConverterViewControl.register({
 
     questionBank: questionBankView,
 
-    importQuizzesNext: new ImportQuizzesNextView({
-      model: ConverterViewControl.getModel(),
-      quizzesNextEnabled: ENV.QUIZZES_NEXT_ENABLED,
-      migrationDefault: ENV.NEW_QUIZZES_MIGRATION_DEFAULT,
-      disableNQMigrationCheckbox: !ENV.QUIZZES_NEXT_ENABLED || ENV.NEW_QUIZZES_MIGRATION_REQUIRED,
-      unattachedBankMigrationsEnabled: ENV.NEW_QUIZZES_UNATTACHED_BANK_MIGRATIONS,
-      questionBank: questionBankView,
-    }),
-
     overwriteAssessmentContent: new OverwriteAssessmentContentView({
       model: ConverterViewControl.getModel(),
     }),
@@ -236,9 +202,6 @@ ConverterViewControl.register({
       oldStartDate: ENV.OLD_START_DATE,
       oldEndDate: ENV.OLD_END_DATE,
     }),
-
-    quizzes_next_enabled: ENV.QUIZZES_NEXT_ENABLED,
-    quizzes_next_configured_root: ENV.NEW_QUIZZES_IMPORT,
   }),
 })
 

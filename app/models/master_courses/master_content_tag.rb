@@ -30,7 +30,6 @@ class MasterCourses::MasterContentTag < ApplicationRecord
                                      :assignment,
                                      :assignment_group,
                                      :attachment,
-                                     :context_external_tool,
                                      :context_module,
                                      :course,
                                      :course_pace,
@@ -113,15 +112,8 @@ class MasterCourses::MasterContentTag < ApplicationRecord
     hash
   end
 
-  def quiz_lti_content?
-    return false if content_type != Assignment.to_s
-
-    content.quiz_lti?
-  end
-
   def self.polymorphic_assoc_for(klass)
     return :quiz if klass == Quizzes::Quiz
-
     klass.name.underscore.to_sym
   end
 end

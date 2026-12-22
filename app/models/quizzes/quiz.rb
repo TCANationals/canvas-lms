@@ -37,7 +37,7 @@ class Quizzes::Quiz < ApplicationRecord
   include LinkedAttachmentHandler
 
   attr_readonly :context_id, :context_type
-  attr_accessor :notify_of_update, :saved_by, :saved_by_new_quizzes_migration
+  attr_accessor :notify_of_update, :saved_by
 
   has_many :quiz_questions, -> { order(:position) }, dependent: :destroy, class_name: "Quizzes::QuizQuestion", inverse_of: :quiz
   has_many :quiz_submissions, dependent: :destroy, class_name: "Quizzes::QuizSubmission"
@@ -116,8 +116,6 @@ class Quizzes::Quiz < ApplicationRecord
     cant_go_back
     access_code
     ip_filter
-    require_lockdown_browser
-    require_lockdown_browser_for_results
   ]
   restrict_assignment_columns
   restrict_columns :state, [:workflow_state]
@@ -151,7 +149,7 @@ class Quizzes::Quiz < ApplicationRecord
     end
     self.scoring_policy = "keep_highest" if scoring_policy.nil?
     self.ip_filter = nil if ip_filter && ip_filter.strip.empty?
-    if !available? && !survey? && !saved_by_new_quizzes_migration
+    if !available? && !survey?
       self.points_possible = current_points_possible
     end
     self.title = t("#quizzes.quiz.default_title", "Unnamed Quiz") if title.blank?
@@ -161,10 +159,6 @@ class Quizzes::Quiz < ApplicationRecord
       @old_assignment_id = assignment_id_was
       @assignment_to_set = assignment
       self.assignment_id = nil
-    end
-
-    unless require_lockdown_browser
-      self.require_lockdown_browser_for_results = false
     end
 
     self.assignment_group_id ||= assignment.assignment_group_id if assignment
@@ -177,11 +171,8 @@ class Quizzes::Quiz < ApplicationRecord
       disable_timer_autosubmission
       could_be_locked
       anonymous_submissions
-      require_lockdown_browser
-      require_lockdown_browser_for_results
       one_question_at_a_time
       cant_go_back
-      require_lockdown_browser_monitor
       only_visible_to_overrides
       one_time_results
       show_correct_answers_last_attempt
@@ -800,7 +791,7 @@ class Quizzes::Quiz < ApplicationRecord
     if opts[:persist] != false
       self.quiz_data = data
 
-      unless survey? || saved_by_new_quizzes_migration
+      unless survey?
         possible = self.class.count_points_possible(data)
         self.points_possible = [possible, 0].max
       end
@@ -1237,38 +1228,6 @@ class Quizzes::Quiz < ApplicationRecord
 
   def teachers
     context.teacher_enrollments.current.map(&:user)
-  end
-
-  def self.lockdown_browser_plugin_enabled?
-    Canvas::Plugin.all_for_tag(:lockdown_browser).any? { |p| Canvas::Plugin.value_to_boolean(p.settings[:enabled]) }
-  end
-
-  def lockdown_browser_use_lti_tool?
-    Canvas::Plugin.all_for_tag(:lockdown_browser).any? { |p| Canvas::Plugin.value_to_boolean(p.settings[:use_lti_tool]) }
-  end
-
-  def require_lockdown_browser
-    self[:require_lockdown_browser] && Quizzes::Quiz.lockdown_browser_plugin_enabled?
-  end
-
-  alias_method :require_lockdown_browser?, :require_lockdown_browser
-
-  def require_lockdown_browser_for_results
-    require_lockdown_browser &&
-      self[:require_lockdown_browser_for_results] &&
-      Quizzes::Quiz.lockdown_browser_plugin_enabled?
-  end
-
-  alias_method :require_lockdown_browser_for_results?, :require_lockdown_browser_for_results
-
-  def require_lockdown_browser_monitor
-    self[:require_lockdown_browser_monitor] && Quizzes::Quiz.lockdown_browser_plugin_enabled?
-  end
-
-  alias_method :require_lockdown_browser_monitor?, :require_lockdown_browser_monitor
-
-  def lockdown_browser_monitor_data
-    self[:lockdown_browser_monitor_data]
   end
 
   def self.non_shuffled_questions

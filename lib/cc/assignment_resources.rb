@@ -23,10 +23,6 @@ module CC
       # @user is nil if it's kicked off by the system, like a course template
       relation = @user ? Assignments::ScopedToUser.new(@course, @user).scope : @course.active_assignments
       relation.no_submittables.each do |assignment|
-        next if @course.assignments.where(id: assignment.id).type_quiz_lti.present? &&
-                Account.site_admin.feature_enabled?(:new_quizzes_common_cartridge) &&
-                @manifest.exporter.common_cartridge?
-
         next unless export_object?(assignment)
         next if @user && assignment.locked_for?(@user, check_policies: true)
 
@@ -52,9 +48,6 @@ module CC
 
       # Student Annotation assignments need to include the attachment they're using
       add_item_to_export(assignment.annotatable_attachment) if assignment.annotated_document?
-      if assignment.external_tool?
-        add_item_to_export(Lti::ToolFinder.from_content_tag(assignment.external_tool_tag, assignment.context))
-      end
       migration_id = create_key(assignment)
 
       lo_folder = File.join(@export_dir, migration_id)
@@ -242,70 +235,13 @@ module CC
       atts.each do |att|
         node.tag!(att, assignment.send(att)) if assignment.send(att) == false || assignment.send(att).present?
       end
-      if assignment.external_tool_tag
-        if (content = assignment.external_tool_tag.content) && content.is_a?(ContextExternalTool)
-          if content.context == assignment.context
-            node.external_tool_identifierref key_generator.create_key(content)
-          else
-            node.external_tool_external_identifier content.id
-          end
-        end
-        node.external_tool_url assignment.external_tool_tag.url
-        node.external_tool_data_json assignment.external_tool_tag.external_data.to_json if assignment.external_tool_tag.external_data
-        node.external_tool_link_settings_json assignment.external_tool_tag.link_settings.to_json if assignment.external_tool_tag.link_settings
-        node.external_tool_new_tab assignment.external_tool_tag.new_tab
-
-        # Exporting the lookup_id allows Canvas to rebind
-        # the custom params to the assignment on import.
-        resource_link = assignment.primary_resource_link
-        node.resource_link_lookup_uuid resource_link.lookup_uuid if resource_link.present?
-      end
-
-      export_new_quizzes_settings(assignment, node)
 
       if assignment.post_policy.present?
         node.post_policy { |policy| policy.post_manually(assignment.post_policy.post_manually?) }
       end
 
-      if assignment.line_items.any?
-        node.line_items do |line_items_node|
-          assignment.line_items.find_each do |line_item|
-            add_line_item(line_items_node, line_item, assignment) if line_item.active?
-          end
-        end
-      end
-
       if assignment.annotated_document? && assignment.annotatable_attachment
         node.annotatable_attachment_migration_id(key_generator.create_key(assignment.annotatable_attachment))
-      end
-    end
-
-    def self.export_new_quizzes_settings(assignment, node)
-      if assignment.settings&.dig("new_quizzes")
-        node.new_quizzes_type assignment.settings["new_quizzes"]["type"] if assignment.settings["new_quizzes"]["type"]
-        node.new_quizzes_anonymous_participants assignment.settings["new_quizzes"]["anonymous_participants"] unless assignment.settings["new_quizzes"]["anonymous_participants"].nil?
-      end
-    end
-
-    def self.add_line_item(line_items_node, line_item, assignment)
-      line_items_node.line_item do |li_node|
-        li_node.coupled line_item.coupled
-        li_node.tag line_item.tag if line_item.tag
-        li_node.resource_id line_item.resource_id if line_item.resource_id
-        li_node.extensions line_item.extensions.to_json if line_item.extensions.present?
-
-        # Include client ID if cannot be inferred from a tool tag (happens
-        # with AGS-created assignment with submission_types=none)
-        if line_item.client_id && !assignment.external_tool_tag
-          li_node.client_id line_item.client_id
-        end
-
-        # Include label & score_maximum if they are different from assignment's
-        # (should only happen in the case of multiple line items)
-        li_node.label line_item.label if line_item.label != assignment.name
-        if line_item.score_maximum != assignment.points_possible
-          li_node.score_maximum line_item.score_maximum
-        end
       end
     end
   end

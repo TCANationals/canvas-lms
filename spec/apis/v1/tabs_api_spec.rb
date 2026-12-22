@@ -174,9 +174,8 @@ describe TabsController, type: :request do
       tab = json.find { |t| t["id"] == "nav_menu_link_#{link.id}" }
       expect(tab["type"]).to eq "external"
       expect(tab["html_url"]).to eq "https://example.com"
-      expect(tab).not_to have_key("url") # Should not have sessionless_launch url
+      expect(tab).not_to have_key("url")
     end
-
     it "returns an absolute full_url for nav menu links with relative URLs" do
       course_with_teacher(active_all: true)
 
@@ -190,55 +189,6 @@ describe TabsController, type: :request do
       tab = json.find { |t| t["id"] == "nav_menu_link_#{link.id}" }
       expect(tab["html_url"]).to eql "/courses/#{@course.id}/assignments"
       expect(tab["full_url"]).to eql "#{HostUrl.protocol}://#{HostUrl.context_host(@course)}/courses/#{@course.id}/assignments"
-    end
-
-    it "includes external tools" do
-      course_with_teacher(active_all: true)
-      @tool = @course.context_external_tools.new({
-                                                   name: "Example",
-                                                   url: "http://www.example.com",
-                                                   consumer_key: "key",
-                                                   shared_secret: "secret",
-                                                 })
-      @tool.settings[:course_navigation] = {
-        enabled: "true",
-        url: "http://www.example.com",
-      }
-      @tool.save!
-
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course.id}/tabs",
-                      { controller: "tabs", action: "index", course_id: @course.to_param, format: "json" },
-                      { include: ["external"] })
-
-      external_tabs = json.select { |tab| tab["type"] == "external" }
-      expect(external_tabs.length).to eq 1
-      external_tabs.each do |tab|
-        expect(tab).to include("url")
-        uri = URI(tab["url"])
-        expect(uri.path).to eq "/api/v1/courses/#{@course.id}/external_tools/sessionless_launch"
-        expect(uri.query).to include("id=")
-        expect(uri.query).to include("launch_type=course_navigation")
-      end
-    end
-
-    it "launches account navigation external tools with launch_type=account_navigation" do
-      account_admin_user(active_all: true)
-      @account = @user.account
-      @tool = @account.context_external_tools.new(name: "Ex", url: "http://example.com", consumer_key: "k", shared_secret: "s")
-      @tool.settings[:account_navigation] = { enabled: "true", url: "http://example.com" }
-      @tool.save!
-      json = api_call(:get,
-                      "/api/v1/accounts/#{@account.id}/tabs",
-                      controller: "tabs",
-                      action: "index",
-                      account_id: @account.to_param,
-                      format: "json")
-      external_tabs = json.select { |tab| tab["type"] == "external" }
-      expect(external_tabs.length).to eq 1
-      expect(external_tabs.first["url"]).to match(
-        %r{/api/v1/accounts/#{@account.id}/external_tools/sessionless_launch\?.*launch_type=account_navigation}
-      )
     end
 
     it "lists navigation tabs for a group" do
@@ -370,22 +320,6 @@ describe TabsController, type: :request do
           "html_url" => "/accounts/#{@account.id}/brand_configs",
           "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@account)}/accounts/#{@account.id}/brand_configs",
           "label" => "Themes",
-          "visibility" => "public",
-          "type" => "internal"
-        },
-        {
-          "id" => "developer_keys",
-          "html_url" => "/accounts/#{@account.id}/developer_keys",
-          "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@account)}/accounts/#{@account.id}/developer_keys",
-          "label" => "Developer Keys",
-          "visibility" => "public",
-          "type" => "internal"
-        },
-        {
-          "id" => "apps",
-          "html_url" => "/accounts/#{@account.id}/apps",
-          "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@account)}/accounts/#{@account.id}/apps",
-          "label" => "Apps",
           "visibility" => "public",
           "type" => "internal"
         },
@@ -709,17 +643,6 @@ describe TabsController, type: :request do
     describe "user profile" do
       before { user_model }
 
-      let(:tool) do
-        Account.default.context_external_tools.new(
-          {
-            name: "Example",
-            url: "http://www.example.com",
-            consumer_key: "key",
-            shared_secret: "secret",
-          }
-        )
-      end
-
       it "returns 404 if current user is unauthorized" do
         target = user_model
         user_session(user_model)
@@ -731,59 +654,6 @@ describe TabsController, type: :request do
         expect(response).to have_http_status(:not_found)
       end
 
-      it "includes external tools" do
-        tool.settings[:user_navigation] = {
-          enabled: "true",
-          url: "http://www.example.com",
-        }
-        tool.save!
-
-        json = api_call(:get,
-                        "/api/v1/users/#{@user.id}/tabs",
-                        { controller: "tabs", action: "index", user_id: @user.to_param, format: "json" })
-
-        expect(json).to include(include("type" => "external", "label" => "Example"))
-      end
-
-      it "handles external tools with windowTarget: _blank" do
-        tool.settings[:user_navigation] = {
-          enable: true,
-          url: "http://www.example.com/foo",
-          windowTarget: "_blank"
-        }
-        tool.save!
-
-        json = api_call(:get,
-                        "/api/v1/users/#{@user.id}/tabs",
-                        { controller: "tabs", action: "index", user_id: @user.to_param, format: "json" })
-
-        tab = json.find { |j| j["type"] == "external" }
-        expect(tab["html_url"]).to match(%r{^/users/[0-9]+/external_tools/[0-9]+\?display=borderless$})
-        expect(tab["full_url"]).to match(%r{^http.*users/[0-9]+/external_tools/[0-9]+\?display=borderless$})
-      end
-
-      it "handles LTI 2 tools" do
-        course_model
-
-        expect(Lti::MessageHandler).to receive(:lti_apps_tabs).and_return([
-                                                                            {
-                                                                              id: "dontcare",
-                                                                              label: "dontcare",
-                                                                              css_class: "dontcare",
-                                                                              href: :course_basic_lti_launch_request_path,
-                                                                              visibility: nil,
-                                                                              external: true,
-                                                                              hidden: false,
-                                                                              args: { message_handler_id: 123, resource_link_fragment: "nav", course_id: @course.id }
-                                                                            }
-                                                                          ])
-        json = api_call(:get,
-                        "/api/v1/courses/#{@course.id}/tabs",
-                        { controller: "tabs", action: "index", course_id: @course.id, format: "json" })
-        expect(json.to_json).not_to include("internal_server_error")
-        tab = json.find { |j| j["id"] == "dontcare" }
-        expect(tab["html_url"]).to eql("/courses/#{@course.id}/lti/basic_lti_launch_request/123?resource_link_fragment=nav")
-      end
     end
   end
 
@@ -791,66 +661,6 @@ describe TabsController, type: :request do
     it "sets the people tab to hidden" do
       tab_id = "people"
       course_with_teacher(active_all: true)
-      json = api_call(:put, "/api/v1/courses/#{@course.id}/tabs/#{tab_id}", { controller: "tabs",
-                                                                              action: "update",
-                                                                              course_id: @course.to_param,
-                                                                              tab_id:,
-                                                                              format: "json",
-                                                                              hidden: true })
-      expect(json["hidden"]).to be true
-      expect(@course.reload.tab_configuration[json["position"] - 1]["hidden"]).to be true
-    end
-
-    it "only unhides one tab and not all when first updating" do
-      course_with_teacher(active_all: true)
-      tools = []
-
-      3.times do |i|
-        tool = @course.context_external_tools.new({
-                                                    name: "Example #{i}",
-                                                    url: "http://www.example.com",
-                                                    consumer_key: "key",
-                                                    shared_secret: "secret"
-                                                  })
-        tool.settings[:course_navigation] = {
-          default: "disabled",
-          url: "http://www.example.com",
-        }
-        tool.save!
-        tools << tool.reload
-      end
-
-      tab_id = "context_external_tool_#{tools.first.id}"
-      json = api_call(:put, "/api/v1/courses/#{@course.id}/tabs/#{tab_id}", { controller: "tabs",
-                                                                              action: "update",
-                                                                              course_id: @course.to_param,
-                                                                              tab_id:,
-                                                                              format: "json",
-                                                                              hidden: false })
-      expect(json["hidden"]).to be_nil
-      expect(@course.reload.tab_configuration[json["position"] - 1]["hidden"]).to be_nil
-      expect(@course.reload.tab_configuration.count { |t| t["hidden"] }).to eql(tools.count - 1)
-    end
-
-    it "allows updating new tabs not in the configuration yet" do
-      course_with_teacher(active_all: true)
-      tab_ids = [0, 1, 3, 5, 6, 2, 11, 4, 10, 13]
-      @course.tab_configuration = tab_ids.map { |id| { "id" => id } }
-      @course.save!
-
-      @tool = @course.context_external_tools.new({
-                                                   name: "Example",
-                                                   url: "http://www.example.com",
-                                                   consumer_key: "key",
-                                                   shared_secret: "secret",
-                                                 })
-      @tool.settings[:course_navigation] = {
-        enabled: "true",
-        url: "http://www.example.com",
-      }
-      @tool.save!
-      tab_id = "context_external_tool_#{@tool.id}"
-
       json = api_call(:put, "/api/v1/courses/#{@course.id}/tabs/#{tab_id}", { controller: "tabs",
                                                                               action: "update",
                                                                               course_id: @course.to_param,
@@ -922,35 +732,5 @@ describe TabsController, type: :request do
       expect(result).to eq 403
     end
 
-    it "allows updating tabs to a new LTI position when the penultimate tab is hidden" do
-      course_with_teacher(active_all: true)
-      tab_ids = [0, 1, 3, 5, 6, 2, 11, 4, 10, 13]
-      @course.tab_configuration = tab_ids.each_with_index.map do |id, i|
-        { "id" => id, "hidden" => (i == tab_ids.count - 2) }
-      end
-      @course.save!
-
-      @tool = @course.context_external_tools.new({
-                                                   name: "Example",
-                                                   url: "http://www.example.com",
-                                                   consumer_key: "key",
-                                                   shared_secret: "secret",
-                                                   course_navigation: {
-                                                     enabled: "true",
-                                                     url: "http://www.example.com",
-                                                   }
-                                                 })
-      @tool.save!
-      tab_id = "rubrics"
-      position = 12
-
-      json = api_call(:put, "/api/v1/courses/#{@course.id}/tabs/#{tab_id}", { controller: "tabs",
-                                                                              action: "update",
-                                                                              position:,
-                                                                              course_id: @course.to_param,
-                                                                              tab_id:,
-                                                                              format: "json" })
-      expect(json["position"]).to eq position
-    end
   end
 end

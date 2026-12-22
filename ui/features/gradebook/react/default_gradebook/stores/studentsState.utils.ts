@@ -69,7 +69,7 @@ export function reportCatch(error) {
 
 export const submissionsParams = {
   include: [],
-  exclude_response_fields: ['preview_url', 'external_tool_url', 'url'],
+  exclude_response_fields: ['preview_url', 'url'],
   grouped: 1,
   response_fields: [
     'assignment_id',

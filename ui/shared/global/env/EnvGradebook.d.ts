@@ -59,7 +59,6 @@ export interface EnvGradebookCommon {
   /**
    * From ApplicationController#set_student_context_cards_js_env
    */
-  student_context_card_tools: unknown
 }
 
 /**
@@ -82,7 +81,6 @@ export interface EnvGradebookSpeedGrader {
   final_grader_id: unknown
   grading_role: string
   grading_type: string
-  lti_retrieve_url: string
   course_id: string
   assignment_id: string
   assignment_title: string

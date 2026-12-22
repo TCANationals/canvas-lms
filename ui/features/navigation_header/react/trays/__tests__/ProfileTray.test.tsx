@@ -50,12 +50,6 @@ const profileTabs = [
     html_url: '/shared',
   },
   {
-    id: 'external_tool',
-    label: 'External Tool',
-    html_url: '/accounts/1/external_tools/1?display=borderless',
-    type: 'external',
-  },
-  {
     id: 'nav_menu_link_42',
     label: 'Custom Link',
     html_url: 'https://example.com',
@@ -90,13 +84,6 @@ describe('ProfileTray', () => {
     getByText('Sample Student')
   })
 
-  it('renders external tool tabs with correct target attributes', () => {
-    queryClient.setQueryData(['profile'], profileTabs)
-    const {getByText} = render(<ProfileTray />)
-    const toolLink = getByText('External Tool').closest('a')
-    expect(toolLink).toHaveAttribute('target', '_blank')
-  })
-
   describe('nav_menu_link tabs', () => {
     it('opens in new tab', () => {
       queryClient.setQueryData(['profile'], profileTabs)
@@ -111,14 +98,6 @@ describe('ProfileTray', () => {
       const link = getByText('Custom Link').closest('a')
       const icon = link?.querySelector("svg[name='IconExternalLink']")
       expect(icon).toBeInTheDocument()
-    })
-
-    it('does not show external link icon for LTI external tools', () => {
-      queryClient.setQueryData(['profile'], profileTabs)
-      const {getByText} = render(<ProfileTray />)
-      const link = getByText('External Tool').closest('a')
-      const icon = link?.querySelector("svg[name='IconExternalLink']")
-      expect(icon).not.toBeInTheDocument()
     })
   })
 

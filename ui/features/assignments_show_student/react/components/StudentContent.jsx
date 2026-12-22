@@ -30,7 +30,7 @@ import MarkAsDoneButton from './MarkAsDoneButton'
 import {LoadingIndicator} from '@instructure/platform-loading-indicator'
 import MissingPrereqs from './MissingPrereqs'
 import DateLocked from '../DateLocked'
-import React, {Suspense, lazy, useContext, useEffect, useState} from 'react'
+import React, {Suspense, lazy, useContext, useState} from 'react'
 import {Spinner} from '@instructure/ui-spinner'
 import {Submission} from '@canvas/assignments/graphql/student/Submission'
 import StudentFooter from './StudentFooter'
@@ -44,8 +44,6 @@ import VisualOnFocusMessage from './VisualOnFocusMessage'
 import {Flex} from '@instructure/ui-flex'
 import {arrayOf, func, bool} from 'prop-types'
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query'
-import {LtiToolIframe} from './LtiToolIframe'
-import AssignmentExternalTools from '@canvas/assignments/react/AssignmentExternalTools'
 import {SelfAssessmentButton} from './RubricSelfAssessment/SelfAssessmentButton'
 import {SelfAssessmentTrayClient} from './RubricSelfAssessment/SelfAssessmentTrayClient'
 import useStore from './stores/index'
@@ -255,8 +253,6 @@ function renderContentBaseOnAvailability(
             </View>
           )}
         </Flex>
-        <LtiToolIframe assignment={assignment} submission={submission} />
-        <div id="assignment_external_tools" />
         {assignment.expectsSubmission ? (
           <ContentTabs
             assignment={assignment}
@@ -293,48 +289,6 @@ function StudentContent(props) {
       props.assignment.env.peerReviewAvailable &&
       !props.assignment.rubric)
   const [commentTrayStatus, setCommentTrayStatus] = useState(initialCommentTrayState)
-
-  const {description, name} = props.assignment
-  useEffect(() => {
-    const setUpImmersiveReader = async () => {
-      const mountPoints = [
-        document.getElementById('immersive_reader_mount_point'),
-        document.getElementById('immersive_reader_mobile_mount_point'),
-      ].filter(element => element != null)
-
-      if (mountPoints.length === 0) {
-        return
-      }
-
-      import('@canvas/immersive-reader/ImmersiveReader')
-        .then(ImmersiveReader => {
-          mountPoints.forEach(mountPoint => {
-            ImmersiveReader.initializeReaderButton(mountPoint, {
-              content: () =>
-                description || I18n.t('No additional details were added for this assignment.'),
-              title: name,
-            })
-          })
-        })
-        .catch(e => {
-          console.log('Error loading immersive readers.', e)
-        })
-    }
-
-    setUpImmersiveReader()
-  }, [description, name])
-
-  useEffect(() => {
-    const element = document.getElementById('assignment_external_tools')
-    if (element) {
-      AssignmentExternalTools.attach(
-        element,
-        'assignment_view',
-        parseInt(ENV.COURSE_ID, 10),
-        parseInt(ENV.ASSIGNMENT_ID, 10),
-      )
-    }
-  }, [])
 
   const onSuccessfulPeerReview = assignedAssessments => {
     setAssignedAssessments(assignedAssessments)

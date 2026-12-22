@@ -111,16 +111,6 @@ describe('SubmissionManager', () => {
     resetStore()
 
     server.use(
-      graphql.query('ExternalTools', () => {
-        return HttpResponse.json({
-          data: {
-            course: {
-              __typename: 'Course',
-              externalToolsConnection: {__typename: 'ExternalToolConnection', nodes: []},
-            },
-          },
-        })
-      }),
       graphql.query('GetUserGroups', () => {
         return HttpResponse.json({
           data: {legacyNode: {__typename: 'User', groups: []}},
@@ -208,16 +198,6 @@ describe('SubmissionManager peer reviews with rubrics - submit button states', (
     resetStore()
 
     server.use(
-      graphql.query('ExternalTools', () => {
-        return HttpResponse.json({
-          data: {
-            course: {
-              __typename: 'Course',
-              externalToolsConnection: {__typename: 'ExternalToolConnection', nodes: []},
-            },
-          },
-        })
-      }),
       graphql.query('GetUserGroups', () => {
         return HttpResponse.json({
           data: {legacyNode: {__typename: 'User', groups: []}},
@@ -410,16 +390,6 @@ describe('SubmissionManager peer reviews with rubrics - modal and error handling
     resetStore()
 
     server.use(
-      graphql.query('ExternalTools', () => {
-        return HttpResponse.json({
-          data: {
-            course: {
-              __typename: 'Course',
-              externalToolsConnection: {__typename: 'ExternalToolConnection', nodes: []},
-            },
-          },
-        })
-      }),
       graphql.query('GetUserGroups', () => {
         return HttpResponse.json({
           data: {legacyNode: {__typename: 'User', groups: []}},

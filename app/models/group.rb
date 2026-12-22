@@ -39,7 +39,6 @@ class Group < ApplicationRecord
 
   has_many :group_memberships, -> { where("group_memberships.workflow_state<>'deleted'") }, dependent: :destroy
   has_many :users, -> { where("users.workflow_state<>'deleted'") }, through: :group_memberships
-  has_many :user_past_lti_ids, as: :context, inverse_of: :context
   has_many :participating_group_memberships, -> { where(workflow_state: "accepted") }, class_name: "GroupMembership"
   has_many :participating_users, source: :user, through: :participating_group_memberships
   belongs_to :context, polymorphic: [:course, { context_account: "Account" }]
@@ -64,11 +63,6 @@ class Group < ApplicationRecord
   has_many :usage_rights, as: :context, inverse_of: :context, class_name: "UsageRights", dependent: :destroy
   belongs_to :avatar_attachment, class_name: "Attachment"
   belongs_to :leader, class_name: "User"
-  has_many :lti_resource_links,
-           as: :context,
-           inverse_of: :context,
-           class_name: "Lti::ResourceLink",
-           dependent: :destroy
   has_many :favorites, as: :context, inverse_of: :context, dependent: :destroy
 
   before_validation :ensure_defaults
@@ -165,10 +159,6 @@ class Group < ApplicationRecord
 
   def group_category_limit_met?
     group_category&.group_limit && participating_users.size >= group_category.group_limit
-  end
-
-  def context_external_tools
-    ContextExternalTool.none
   end
 
   private :group_category_limit_met?

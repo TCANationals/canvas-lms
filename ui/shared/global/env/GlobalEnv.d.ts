@@ -19,7 +19,6 @@
 import {EnvContentMigrations} from './ContentMigrations'
 import {EnvAccessibilityChecker} from './EnvAccessibilityChecker'
 import {EnvAccounts} from './EnvAccounts'
-import {EnvAms} from './EnvAms'
 import {EnvAssignments} from './EnvAssignments'
 import {EnvChangePassword} from './EnvChangePassword'
 import {EnvCommon} from './EnvCommon'
@@ -27,15 +26,10 @@ import {EnvContextModules} from './EnvContextModules'
 import {EnvCourse} from './EnvCourse'
 import {EnvCourseLinkValidator} from './EnvCourseLinkValidator'
 import {EnvCoursePaces} from './EnvCoursePaces'
-import {EnvDeepLinking} from './EnvDeepLinking'
-import {EnvDeveloperKeys} from './EnvDeveloperKeys'
 import {EnvGradebook} from './EnvGradebook'
 import {EnvGradingStandards} from './EnvGradingStandards'
 import {EnvHorizon} from './EnvHorizon'
-import {EnvLtiRegistrations} from './EnvLtiRegistrations'
-import {EnvNewQuizzes} from './EnvNewQuizzes'
 import {EnvNotices} from './EnvNotices'
-import {EnvPlatformStorage} from './EnvPlatformStorage'
 import {EnvProfiles} from './EnvProfiles'
 import {EnvRce} from './EnvRce'
 import {EnvReleaseNotes} from './EnvReleaseNotes'
@@ -62,18 +56,14 @@ export type GlobalEnv =
     // Individual typescript files can narrow the type of ENV to include them
     Partial<
       EnvAccounts &
-        EnvAms &
         EnvAccessibilityChecker &
         EnvAssignments &
         EnvCourse &
         EnvCourseLinkValidator &
         EnvCoursePaces &
-        EnvDeepLinking &
         EnvGradebook &
         EnvGradingStandards &
-        EnvPlatformStorage &
         EnvRce &
-        EnvDeveloperKeys &
         EnvContextModules &
         EnvWikiPages &
         EnvContentMigrations &
@@ -81,11 +71,9 @@ export type GlobalEnv =
         EnvChangePassword &
         EnvReleaseNotes &
         EnvUserMerge &
-        EnvLtiRegistrations &
         EnvHorizon &
         EnvAuthentication &
         EnvWidgetDashboard &
-        EnvNewQuizzes &
         EnvNotices &
         EnvUsageMetrics &
         EnvPageViews

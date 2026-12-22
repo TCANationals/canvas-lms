@@ -57,29 +57,11 @@
 <% if can_do(@context, @current_user, :update) && !@context.elementary_homeroom_course? %>
   <% tabs << { id: "navigation", title: t('tabs.navigation', default: "Navigation"),       contentMount: "tab-navigation-mount" } %>
 <% end %>
-<% if can_do(@context, @current_user, :read_as_admin) && !@context.elementary_homeroom_course? %>
-  <% tabs << {
-      id:           "tools",
-      title:        t('tabs.apps',    default: "Apps"),
-      contentMount: "tab-tools-mount"
-    } %>
-<% end %>
-<% if @context.root_account.feature_enabled?(:lti_apps_page_instructors) && can_do(@context, @current_user, :read_as_admin) &&
-      !@context.elementary_homeroom_course? %>
-  <% tabs << {
-      id:           "apps",
-      title:        t('tabs.apps_new', default: "Apps (New)"),
-      contentMount: "tab-apps-mount"
-    } %>
-<% end %>
 <% if can_do(@context, @current_user, :view_feature_flags) && !@context.elementary_homeroom_course? %>
   <% tabs << { id: "features", title: t('tabs.feature_options', default: "Feature Options"), contentMount: "tab-features-mount" } %>
 <% end %>
 <% if @context.grants_right?(@current_user, session, :update) && @context.root_account.feature_enabled?(:microsoft_group_enrollments_syncing) %>
   <% tabs << { id: "integrations", title: t('tabs.integrations', default: "Integrations"), contentMount: "tab-integrations-mount" } %>
-<% end %>
-<% if @context.feature_enabled?(:ams_course_integration) %>
-  <% tabs << { id: "quiz_settings", title: t('tabs.quiz_settings', default: "Quiz Settings"), contentMount: "tab-quiz-settings-mount" } %>
 <% end %>
 <% if @context.account.feature_enabled?(:intelligent_insights_modernisation) %>
   <% tabs << { id: "criteria",   title: t('tabs.criteria',    default: "Course Criteria"),       contentMount: "tab-criteria-mount" } %>
@@ -616,26 +598,12 @@
   </div>
   <% end %>
 
-  <% if can_do(@context, @current_user, :read_as_admin) && !@context.elementary_homeroom_course? %>
-    <div id="tab-tools-mount">
-      <%= render :partial => 'external_tools/external_tools' %>
-    </div>
-  <% end %>
-
-  <% if @context.root_account.feature_enabled?(:lti_apps_page_instructors) && can_do(@context, @current_user, :read_as_admin) && !@context.elementary_homeroom_course? %>
-    <div id="tab-apps-mount"></div>
-  <% end %>
-
-
   <% if can_do(@context, @current_user, :view_feature_flags) && !@context.elementary_homeroom_course? %>
     <div id="tab-features-mount"></div>
   <% end %>
 
   <% if @context.grants_right?(@current_user, session, :update) && @context.root_account.feature_enabled?(:microsoft_group_enrollments_syncing) && !@context.elementary_homeroom_course? %>
     <div id="tab-integrations-mount"></div>
-  <% end %>
-  <% if @context.feature_enabled?(:ams_course_integration) %>
-    <div id="tab-quiz-settings-mount"></div>
   <% end %>
   <% if @context.account.feature_enabled?(:horizon_course_setting) && can_do(@context, @current_user, :read_as_admin) %>
     <% js_bundle :horizon_toggle %>

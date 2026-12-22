@@ -32,19 +32,6 @@ vi.mock('../AttemptSelect')
 
 vi.mock('../../apis/ContextModuleApi')
 
-vi.mock('../../../../../shared/immersive-reader/ImmersiveReader', () => {
-  return {
-    initializeReaderButton: vi.fn(),
-  }
-})
-
-vi.mock('@canvas/assignments/react/AssignmentExternalTools', () => ({
-  __esModule: true,
-  default: {
-    attach: vi.fn(),
-  },
-}))
-
 describe('StudentContent Attempt Select', () => {
   beforeEach(() => {
     fakeENV.setup({current_user: {id: '1'}})

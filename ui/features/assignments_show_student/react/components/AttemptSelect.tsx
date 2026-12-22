@@ -43,7 +43,6 @@ interface Submission {
   hideGradeFromStudent?: boolean
   latePolicyStatus?: string | null
   mediaObject?: any
-  resourceLinkLookupUuid?: string | null
   state: string
   sticker?: string | null
   submissionDraft?: any

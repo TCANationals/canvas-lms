@@ -34,11 +34,9 @@ class ContentMigration < ApplicationRecord
   belongs_to :root_account, class_name: "Account"
   has_one :content_export
   has_many :migration_issues, dependent: :destroy
-  has_many :quiz_migration_alerts, as: :migration, inverse_of: :migration, dependent: :destroy
   has_one :job_progress, class_name: "Progress", as: :context, inverse_of: :context
   serialize :migration_settings, yaml: { permitted_classes: [Symbol, Class] }
   cattr_accessor :export_file_path
-  before_save :assign_quiz_migration_limitation_alert
   before_save :set_started_at_and_finished_at
   after_save :handle_import_in_progress_notice
   after_save :check_for_blocked_migration
@@ -86,13 +84,6 @@ class ContentMigration < ApplicationRecord
       if failed? || imported?
         self.finished_at ||= Time.now.utc
       end
-    end
-  end
-
-  def assign_quiz_migration_limitation_alert
-    if workflow_state_changed? && imported? && quizzes_next_migration? &&
-       NewQuizzesFeaturesHelper.new_quizzes_bank_migrations_enabled?(context)
-      context.create_or_update_quiz_migration_alert(user_id, self)
     end
   end
 
@@ -571,8 +562,6 @@ class ContentMigration < ApplicationRecord
     capture_job_id
     save
 
-    Lti::V1p1::Asset.opaque_identifier_for(context) unless for_common_cartridge? && context.is_a?(Course)
-
     all_files_path = nil
     begin
       data = nil
@@ -675,8 +664,6 @@ class ContentMigration < ApplicationRecord
   end
 
   def apply_import(data)
-    return import_quizzes_next!(data) if quizzes_next_import_process?
-
     Importers.content_importer_for(context_type)
              .import_content(
                context,
@@ -687,38 +674,6 @@ class ContentMigration < ApplicationRecord
   end
 
   private :apply_import
-
-  def quizzes_next_import_process?
-    cc_qti_migration? || quizzes_next_migration?
-  end
-
-  def cc_qti_migration?
-    context.instance_of?(Course) &&
-      NewQuizzesFeaturesHelper.common_cartridge_qti_new_quizzes_import_enabled?(context) &&
-      for_common_cartridge?
-  end
-
-  def import_quizzes_next?
-    Canvas::Plugin.value_to_boolean(migration_settings[:import_quizzes_next])
-  end
-
-  def quizzes_next_migration?
-    context.instance_of?(Course) &&
-      context.feature_enabled?(:quizzes_next) &&
-      import_quizzes_next?
-  end
-
-  def quizzes_next_banks_migration?
-    quizzes_next_migration? && Account.site_admin.feature_enabled?(:new_quizzes_bank_migrations)
-  end
-
-  def import_quizzes_next!(data)
-    quizzes2_importer =
-      QuizzesNext::Importers::CourseContentImporter.new(data, self)
-    quizzes2_importer.import_content(
-      migration_settings[:migration_ids_to_import]
-    )
-  end
 
   def master_migration
     @master_migration ||= shard.activate { MasterCourses::MasterMigration.find(migration_settings[:master_migration_id]) }
@@ -1311,15 +1266,6 @@ class ContentMigration < ApplicationRecord
   def add_attachment_path(path, migration_id)
     self.attachment_path_id_lookup ||= {}
     self.attachment_path_id_lookup[path] = migration_id
-  end
-
-  def add_external_tool_translation(migration_id, target_tool, custom_fields)
-    @external_tool_translation_map ||= {}
-    @external_tool_translation_map[migration_id] = [target_tool.id, custom_fields]
-  end
-
-  def find_external_tool_translation(migration_id)
-    @external_tool_translation_map && migration_id && @external_tool_translation_map[migration_id]
   end
 
   def handle_import_in_progress_notice

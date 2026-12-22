@@ -36,19 +36,6 @@ vi.mock('../AttemptSelect')
 
 vi.mock('../../apis/ContextModuleApi')
 
-vi.mock('../../../../../shared/immersive-reader/ImmersiveReader', () => {
-  return {
-    initializeReaderButton: vi.fn(),
-  }
-})
-
-vi.mock('@canvas/assignments/react/AssignmentExternalTools', () => ({
-  __esModule: true,
-  default: {
-    attach: vi.fn(),
-  },
-}))
-
 describe('StudentContent Non-Digital Submissions', () => {
   let props
 
@@ -86,36 +73,7 @@ describe('StudentContent Non-Digital Submissions', () => {
     expect(queryByTestId('assignment-2-student-content-tabs')).not.toBeInTheDocument()
   })
 
-  it('renders only View Submission link when assignment accepts lti tool submissions and the submission is graded but LTI_TOOL is falsy', async () => {
-    props.assignment.submissionTypes = ['external_tool']
-    props.submission.state = 'graded'
-    // in this case, LTI_TOOL is null
-
-    const {getByTestId, queryByTestId} = render(
-      <MockedQueryProvider>
-        <StudentContent {...props} />
-      </MockedQueryProvider>,
-    )
-    const submissionDetailsLink = getByTestId('view-submission-link')
-    expect(submissionDetailsLink).toBeInTheDocument()
-    expect(queryByTestId('lti-external-tool')).not.toBeInTheDocument()
-  })
-
-  it('only the LTI tool iframe LTI_TOOL is true and the submission is not graded', async () => {
-    window.ENV.LTI_TOOL = 'true'
-    props.submission.state = 'unsubmitted'
-
-    const {queryByTestId, getByTestId} = render(
-      <MockedQueryProvider>
-        <StudentContent {...props} />
-      </MockedQueryProvider>,
-    )
-
-    expect(queryByTestId('view-submission-link')).not.toBeInTheDocument()
-    expect(getByTestId('lti-external-tool')).toBeInTheDocument()
-  })
-
-  it('neither renders the View Submission link nor the LTI iframe when LTI_TOOL is false, and assignment does not accept external_tool', async () => {
+  it('does not render the View Submission link for a file upload', async () => {
     props.submission.state = 'graded'
     props.assignment.submissionTypes = ['file_upload']
 
@@ -126,22 +84,6 @@ describe('StudentContent Non-Digital Submissions', () => {
     )
 
     expect(queryByTestId('view-submission-link')).not.toBeInTheDocument()
-    expect(queryByTestId('lti-external-tool')).not.toBeInTheDocument()
-  })
-
-  it('both LTI Iframe and submission link when all their requirements are true', async () => {
-    props.assignment.submissionTypes = ['external_tool']
-    props.submission.state = 'graded'
-    window.ENV.LTI_TOOL = 'true'
-    const {getByTestId} = render(
-      <MockedQueryProvider>
-        <StudentContent {...props} />
-      </MockedQueryProvider>,
-    )
-    const lti_external_tool = getByTestId('lti-external-tool')
-    expect(lti_external_tool).toBeInTheDocument()
-    const view_submission_link = getByTestId('view-submission-link')
-    expect(view_submission_link).toBeInTheDocument()
   })
 
   it('renders a "Mark as Done" button if the assignment is part of a module with a mark-as-done requirement', async () => {

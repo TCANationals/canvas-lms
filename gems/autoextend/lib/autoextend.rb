@@ -20,12 +20,15 @@
 require_relative "autoextend/extension"
 
 module Autoextend
+  module_name = Module.instance_method(:name)
   @trace = TracePoint.trace(:end) do |tp|
-    const = tp.binding.receiver
-    next unless const.name
+    const = tp.self
+    # A class may implement .name using state that is not initialized yet.
+    name = module_name.bind_call(const)
+    next unless name
 
     TracePoint.allow_reentry do
-      extensions_list = extensions_hash.fetch(const.name.to_sym, [])
+      extensions_list = extensions_hash.fetch(name.to_sym, [])
       sorted_extensions(extensions_list).each do |extension|
         extension.extend(const)
       end

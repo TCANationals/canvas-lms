@@ -103,7 +103,6 @@ export default function AssignmentInformation({
     online_quiz: I18n.t('Online quiz'),
     on_paper: I18n.t('On paper'),
     none: I18n.t('None'),
-    external_tool: I18n.t('External tool'),
     online_text_entry: I18n.t('Online text entry'),
     online_url: I18n.t('Online URL'),
     online_upload: I18n.t('Online upload'),

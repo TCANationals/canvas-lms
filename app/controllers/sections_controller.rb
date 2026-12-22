@@ -241,9 +241,7 @@ class SectionsController < ApplicationController
 
     includes = Array(params[:include])
     users = Api.paginate(users, self, api_v1_section_users_url)
-    UserPastLtiId.manual_preload_past_lti_ids(users, @context) if ["uuid", "lti_id"].any? { |id| includes.include? id }
     json_users = users_json(users, @current_user, session, includes, @context, nil, Array(params[:exclude]))
-
     render json: json_users
   end
 end

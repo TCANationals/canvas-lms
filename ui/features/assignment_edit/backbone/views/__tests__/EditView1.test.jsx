@@ -21,9 +21,6 @@ import 'jquery-migrate'
 import Assignment from '@canvas/assignments/backbone/models/Assignment'
 import AssignmentGroupSelector from '@canvas/assignments/backbone/views/AssignmentGroupSelector'
 import GradingTypeSelector from '@canvas/assignments/backbone/views/GradingTypeSelector'
-import QuizTypeSelector from '@canvas/assignments/backbone/views/QuizTypeSelector'
-import AnonymousSubmissionSelector from '@canvas/assignments/backbone/views/AnonymousSubmissionSelector'
-import PointsTooltip from '@canvas/assignments/backbone/views/PointsTooltip'
 import PeerReviewsSelector from '@canvas/assignments/backbone/views/PeerReviewsSelector'
 import DueDateOverrideView from '@canvas/due-dates'
 import DueDateList from '@canvas/due-dates/backbone/models/DueDateList'
@@ -71,15 +68,6 @@ const editView = (assignmentOpts = {}) => {
     parentModel: assignment,
     canEditGrades: ENV?.PERMISSIONS?.can_edit_grades,
   })
-  const quizTypeSelector = new QuizTypeSelector({
-    parentModel: assignment,
-  })
-  const anonymousSubmissionSelector = new AnonymousSubmissionSelector({
-    parentModel: assignment,
-  })
-  const pointsTooltip = new PointsTooltip({
-    parentModel: assignment,
-  })
   const groupCategorySelector = new GroupCategorySelector({
     parentModel: assignment,
     groupCategories: ENV?.GROUP_CATEGORIES || [],
@@ -96,9 +84,6 @@ const editView = (assignmentOpts = {}) => {
     model: assignment,
     assignmentGroupSelector,
     gradingTypeSelector,
-    quizTypeSelector,
-    anonymousSubmissionSelector,
-    pointsTooltip,
     groupCategorySelector,
     peerReviewsSelector,
     dueDateList,
@@ -117,8 +102,6 @@ const editView = (assignmentOpts = {}) => {
           <option value="online_text_entry">Text Entry</option>
           <option value="online_url">URL</option>
           <option value="online_upload">File Upload</option>
-          <option value="external_tool">External Tool</option>
-          <option value="external_tool_placement_123">External Tool Placement</option>
         </select>
         <div id="point_change_warning" role="alert"></div>
         <label for="assignment_points_possible">Points Possible</label>
@@ -127,8 +110,6 @@ const editView = (assignmentOpts = {}) => {
         <input type="text" id="assignment_name" aria-label="Assignment Name" />
         <label for="assignment_description">Description</label>
         <textarea id="assignment_description" aria-label="Assignment Description"></textarea>
-        <div id="hide_zero_point_quiz_box"></div>
-        <div id="assignment_external_tools"></div>
         <div id="assignment_group_selector"></div>
         <div id="grading_type_selector"></div>
         <div id="group_category_selector"></div>
@@ -145,7 +126,6 @@ const editView = (assignmentOpts = {}) => {
   app.$submissionType = app.$('#assignment_submission_type')
   app.$assignmentPointsPossible = app.$('#assignment_points_possible')
   app.$description = app.$('#assignment_description')
-  app.$hideZeroPointQuizzesBox = app.$('#hide_zero_point_quiz_box')
 
   return app
 }
@@ -184,13 +164,6 @@ describe.skip('EditView', () => {
         suppress_assignments: false,
       },
       GROUP_CATEGORIES: [],
-      SUBMISSION_TYPE_SELECTION_TOOLS: [
-        {
-          id: '123',
-          name: 'External Tool',
-          placement: 'external_tool_placement_123',
-        },
-      ],
     })
 
     view = editView()
@@ -273,12 +246,6 @@ describe.skip('EditView', () => {
     expect(view.$('#group_category_selector')).toHaveLength(0)
   })
 
-  it('does not show the "hide_zero_point_quiz" checkbox when it is not a quiz lti assignment', () => {
-    ENV.HIDE_ZERO_POINT_QUIZZES_OPTION_ENABLED = true
-    const view = editView({is_quiz_lti_assignment: false})
-    expect(view.$hideZeroPointQuizzesBox).toHaveLength(0)
-  })
-
   it('does not allow group assignment for anonymously graded assignments', () => {
     ENV.ANONYMOUS_GRADING_ENABLED = true
     const view = editView({anonymous_grading: true})
@@ -349,192 +316,10 @@ describe.skip('EditView', () => {
     expect(errors.points_possible[0].message).toBe('Points value must be 0 or greater')
   })
 
-  it('does not allow blank default external tool url', () => {
-    const view = editView()
-    const data = {submission_type: 'external_tool'}
-    const errors = view._validateExternalTool(data, [])
-    expect(errors['default-tool-launch-button'][0].message).toBe(
-      'External Tool URL cannot be left blank',
-    )
-  })
-
-  it('does not allow blank external tool url', () => {
-    const view = editView()
-    const data = {submission_type: 'external_tool'}
-    const errors = view._validateExternalTool(data, [])
-    expect(errors['external_tool_tag_attributes[url]'][0].message).toBe(
-      'External Tool URL cannot be left blank',
-    )
-  })
-
-  it('removes group_category_id if an external tool is selected', () => {
-    const view = editView()
-    let data = {
-      submission_type: 'external_tool',
-      group_category_id: '1',
-    }
-    data = view._unsetGroupsIfExternalTool(data)
-    expect(data.group_category_id).toBe(null)
-  })
-
   it('renders escaped angle brackets properly', () => {
     const desc = '<p>&lt;E&gt;</p>'
     const view = editView({description: '<p>&lt;E&gt;</p>'})
     expect(view.$description.val()).toMatch(desc)
-  })
-
-  describe('Submission Type Selection', () => {
-    beforeEach(() => {
-      ENV.SUBMISSION_TYPE_SELECTION_TOOLS = [
-        {
-          id: '123',
-          name: 'External Tool',
-          placement: 'external_tool_placement_123',
-        },
-      ]
-    })
-
-    it('when submission_type_selection tool chosen: sets selectedTool and sets content_type to context_external_tool', () => {
-      const view = editView()
-      view.afterRender()
-
-      view.$('#assignment_submission_type').val('external_tool_placement_123')
-      view.$('#assignment_submission_type').trigger('change')
-
-      expect(view.selectedTool).toBeDefined()
-      expect(view.selectedTool.id).toBe('123')
-      expect(view.selectedTool.name).toBe('External Tool')
-      expect(view.getFormData().submission_type).toBe('external_tool')
-    })
-
-    it('when a submission_type_selection sends back title and preserveExistingAssignmentName: shows resource and does not overwrite title', () => {
-      const view = editView()
-      view.afterRender()
-
-      // Set initial assignment name
-      view.$('#assignment_name').val('Original Assignment Name')
-
-      view.$('#assignment_submission_type').val('external_tool_placement_123')
-      view.$('#assignment_submission_type').trigger('change')
-
-      view.handleContentItem({
-        type: 'ltiResourceLink',
-        title: 'Tool Resource',
-        url: 'http://example.com/launch',
-        'https://canvas.instructure.com/lti/preserveExistingAssignmentName': true,
-      })
-
-      expect(view.$('#assignment_name').val()).toBe('Original Assignment Name')
-      expect(view.$('#assignment_external_tool_tag_attributes_url').val()).toBe(
-        'http://example.com/launch',
-      )
-    })
-
-    it('does not allow submission_type_selection tools (selectedTool set) with require_resource_selection=true when content type is context_external_tool', () => {
-      const view = editView()
-      view.selectedTool = {require_resource_selection: true}
-      const data = {
-        submission_type: 'external_tool',
-        external_tool_tag_attributes: {
-          content_type: 'context_external_tool',
-          title: "shouldn't look at this",
-        },
-      }
-      const errors = view._validateExternalTool(data, [])
-      expect(errors['assignment_submission_type_selection_launch_button'][0].message).toBe(
-        'Please click above to launch the tool and select a resource.',
-      )
-    })
-
-    it('allows submission_type_selection tools (selectedTool set) with require_resource_selection not set with no resource title', () => {
-      const view = editView()
-      view.selectedTool = {}
-      const data = {submission_type: 'external_tool'}
-      const errors = view._validateExternalTool(data, [])
-      expect(errors.assignment_submission_container).toBeUndefined()
-    })
-
-    it('allows submission_type_selection tools with require_resource_selection=true with a resource title', () => {
-      const view = editView()
-      view.selectedTool = {require_resource_selection: true}
-      const data = {
-        submission_type: 'external_tool',
-        external_tool_tag_attributes: {
-          content_type: 'ltiResourceLink',
-          title: 'some title',
-        },
-      }
-      const errors = view._validateExternalTool(data, [])
-      expect(errors.assignment_submission_container).toBeUndefined()
-    })
-
-    it('when a submission_type_selection tool is chosen and a resource selected: sets selectedTool, title, assignment name', () => {
-      const view = editView()
-      view.afterRender()
-      view.$('#assignment_submission_type').val('external_tool_placement_123')
-      view.$('#assignment_submission_type').trigger('change')
-      view.handleContentItem({
-        type: 'ltiResourceLink',
-        title: 'Tool Resource',
-        url: 'http://example.com/launch',
-      })
-      expect(view.$('#assignment_name').val()).toBe('Tool Resource')
-      expect(view.$('#assignment_external_tool_tag_attributes_url').val()).toBe(
-        'http://example.com/launch',
-      )
-    })
-
-    it('when a submission_type_selection tool is chosen and a resource w/o title selected: sets selectedTool and sets content type to ltiResourceLink', () => {
-      const view = editView()
-      view.afterRender()
-      view.$('#assignment_submission_type').val('external_tool_placement_123')
-      view.$('#assignment_submission_type').trigger('change')
-      view.handleContentItem({
-        type: 'ltiResourceLink',
-        url: 'http://example.com/launch',
-      })
-      expect(view.$('#assignment_external_tool_tag_attributes_content_type').val()).toBe(
-        'ltiResourceLink',
-      )
-    })
-
-    it('when a submission_type_selection tool chosen, a resource selected, and the resource removed: keeps selectedTool but clears out title and content type', () => {
-      const view = editView()
-      view.afterRender()
-      view.$('#assignment_submission_type').val('external_tool_placement_123')
-      view.$('#assignment_submission_type').trigger('change')
-      view.handleContentItem({
-        type: 'ltiResourceLink',
-        title: 'Tool Resource',
-        url: 'http://example.com/launch',
-      })
-      // Simulate removing content by triggering change with empty values
-      view.$('#assignment_external_tool_tag_attributes_content_type').val('').trigger('change')
-      view.$('#assignment_external_tool_tag_attributes_title').val('').trigger('change')
-      expect(view.$('#assignment_external_tool_tag_attributes_content_type').val()).toBe('')
-      expect(view.$('#assignment_external_tool_tag_attributes_title').val()).toBe('')
-    })
-
-    it('when a submission_type_selection tool chosen but changed back to generic "External Tool": URL and content type are reset', () => {
-      const view = editView()
-      view.afterRender()
-      view.$('#assignment_submission_type').val('external_tool_placement_123')
-      view.$('#assignment_submission_type').trigger('change')
-      view.handleContentItem({
-        type: 'ltiResourceLink',
-        title: 'Tool Resource',
-        url: 'http://example.com/launch',
-      })
-      // Reset the form and trigger all necessary changes
-      view.$('#assignment_external_tool_tag_attributes_content_type').val('context_external_tool')
-      view.$('#assignment_external_tool_tag_attributes_url').val('')
-      view.$('#assignment_submission_type').val('external_tool')
-      view.$('#assignment_submission_type').trigger('change')
-      expect(view.$('#assignment_external_tool_tag_attributes_url').val()).toBe('')
-      expect(view.$('#assignment_external_tool_tag_attributes_content_type').val()).toBe(
-        'context_external_tool',
-      )
-    })
   })
 
   it('does not validate allowed extensions if file uploads is not a submission type', () => {

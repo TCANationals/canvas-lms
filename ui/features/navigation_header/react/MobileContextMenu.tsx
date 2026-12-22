@@ -36,7 +36,6 @@ import {
   IconModuleLine,
   IconSyllabusLine,
   IconSettingsLine,
-  IconLtiLine,
   IconEmptyLine,
   IconExternalLinkLine,
   IconCoursesLine,
@@ -46,7 +45,6 @@ import {
   IconBankLine,
   IconMaterialsRequiredLine,
   IconLockLine,
-  IconStandardsLine,
   IconAnnotateLine,
   IconAnalyticsLine,
   IconAdminLine,
@@ -96,23 +94,16 @@ const icons: Record<string, React.ComponentType> = {
   terms: IconAnnotateLine,
   authentication: IconLockLine,
   brand_configs: IconMaterialsRequiredLine,
-  developer_keys: IconStandardsLine,
   notifications: IconAnnouncementLine,
   profile: IconUserLine,
   analytics_plugin: IconAnalyticsLine,
   analytics: IconAnalyticsLine,
   admin_tools: IconAdminLine,
-  plugins: IconLtiLine,
   jobs: IconHourGlassLine,
 }
 
 const getIcon = (tab: Tab): React.ComponentType =>
-  icons[tab.id] ||
-  (tab.type === 'external'
-    ? tab.id?.startsWith('nav_menu_link_')
-      ? IconExternalLinkLine
-      : IconLtiLine
-    : IconEmptyLine)
+  icons[tab.id] || (tab.type === 'external' ? IconExternalLinkLine : IconEmptyLine)
 
 function srText(tab: Tab): string {
   if (tab.hidden) return I18n.t('Disabled. Not visible to students.')

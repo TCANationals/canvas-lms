@@ -313,12 +313,9 @@
 #     }
 #
 class CoursesController < ApplicationController
-  include ContextExternalToolsHelper
   include CustomColorHelper
-  include CustomSidebarLinksHelper
   include SyllabusHelper
   include CoursesHelper
-  include NewQuizzesFeaturesHelper
   include DefaultDueTimeHelper
 
   skip_before_action :require_user, only: %i[api_settings
@@ -1060,7 +1057,7 @@ class CoursesController < ApplicationController
   # @argument section_ids[] [Integer]
   #   When set, only return users who are enrolled in the given section(s).
   #
-  # @argument include[] [String, "enrollments"|"locked"|"avatar_url"|"test_student"|"bio"|"custom_links"|"current_grading_period_scores"|"uuid"]
+  # @argument include[] [String, "enrollments"|"locked"|"avatar_url"|"test_student"|"bio"|"current_grading_period_scores"|"uuid"]
   #   - "enrollments":
   #   Optionally include with each Course the user's current and invited
   #   enrollments. If the user is enrolled as a student, and the account has
@@ -1072,8 +1069,6 @@ class CoursesController < ApplicationController
   #   - "bio": Optionally include each user's bio.
   #   - "test_student": Optionally include the course's Test Student,
   #   if present. Default is to not include Test Student.
-  #   - "custom_links": Optionally include plugin-supplied custom links for each student,
-  #   such as analytics information
   #   - "current_grading_period_scores": if enrollments is included as
   #   well as this directive, the scores returned in the enrollment
   #   will be for the current grading period if there is one. A
@@ -1152,7 +1147,6 @@ class CoursesController < ApplicationController
         # memberships for this course, load the data in a more targeted way.
         user_json_preloads(users, preload_email: includes.include?("email"), profile: @domain_root_account&.enable_profiles?)
         SisPseudonym.preload_enrollment_data(@context, users)
-        UserPastLtiId.manual_preload_past_lti_ids(users, @context) if ["uuid", "lti_id"].any? { |id| includes.include? id }
         include_group_ids = includes.delete("group_ids").present?
         include_diff_tags = can_do(@context, @current_user, :manage_tags_manage)
         if include_diff_tags
@@ -1382,14 +1376,14 @@ class CoursesController < ApplicationController
         bookmark = Plannable::Bookmarker.new(Assignment, false, [:due_at, :created_at], :id)
 
         grading_scope = @current_user.assignments_needing_grading(contexts: [@context], scope_only: true)
-                                     .reorder(:due_at, :id).preload(:external_tool_tag, :rubric_association, :rubric, :quiz, :duplicate_of)
+                                     .reorder(:due_at, :id).preload(:rubric_association, :rubric, :quiz, :duplicate_of)
         submitting_scope = @current_user
                            .assignments_needing_submitting(
                              contexts: [@context],
                              include_ungraded: true,
                              scope_only: true
                            )
-                           .reorder(:due_at, :id).preload(:external_tool_tag, :rubric_association, :rubric, :quiz).eager_load(:duplicate_of)
+                           .reorder(:due_at, :id).preload(:rubric_association, :rubric, :quiz).eager_load(:duplicate_of)
 
         grading_collection = BookmarkedCollection.wrap(bookmark, grading_scope)
         grading_collection = BookmarkedCollection.transform(grading_collection) do |a|
@@ -1552,9 +1546,6 @@ class CoursesController < ApplicationController
         manage: @context.grants_right?(@current_user, session, :manage),
         edit_course_availability: @context.grants_right?(@current_user, session, :edit_course_availability),
         can_allow_course_admin_actions: @context.grants_right?(@current_user, session, :allow_course_admin_actions),
-        add_tool_manually: @context.grants_right?(@current_user, session, :manage_lti_add),
-        edit_tool_manually: @context.grants_right?(@current_user, session, :manage_lti_edit),
-        delete_tool_manually: @context.grants_right?(@current_user, session, :manage_lti_delete),
         manage_course_content_edit: @context.grants_right?(@current_user, session, :manage_course_content_edit),
         manage_nav_menu_links: @context.grants_right?(@current_user, session, :manage_nav_menu_links),
         manage_course_details: @context.grants_right?(@current_user, session, :update_course_details),
@@ -1569,13 +1560,6 @@ class CoursesController < ApplicationController
                COURSE_ROOT_URL: "/courses/#{@context.id}",
                USER_PARAMS: { include: %w[email enrollments locked] },
                PERMISSIONS: js_permissions,
-               APP_CENTER: {
-                 enabled: Canvas::Plugin.find(:app_center).enabled?
-               },
-               LTI_LAUNCH_URL: course_tool_proxy_registration_path(@context),
-               EXTERNAL_TOOLS_CREATE_URL: url_for(controller: :external_tools, action: :create, course_id: @context.id),
-               TOOL_CONFIGURATION_SHOW_URL: course_show_tool_configuration_url(course_id: @context.id, developer_key_id: ":developer_key_id"),
-               MEMBERSHIP_SERVICE_FEATURE_FLAG_ENABLED: @context.root_account.feature_enabled?(:membership_service_for_lti_tools),
                CONTEXT_BASE_URL: "/courses/#{@context.id}",
                COURSE_COLOR: @context.elementary_enabled? && @context.course_color,
                PUBLISHING_ENABLED: @publishing_enabled,
@@ -1596,12 +1580,6 @@ class CoursesController < ApplicationController
                ARCHIVED_GRADING_SCHEMES_ENABLED: Account.site_admin.feature_enabled?(:archived_grading_schemes),
                COURSE_PUBLISHED: @context.published?,
              })
-      remote_env(ams:
-        {
-          launch_url: Services::Ams.launch_url,
-          api_url: Services::Ams.api_url
-        })
-
       if @context.account.feature_enabled?(:intelligent_insights_modernisation)
         remote_env(canvas_course_criteria:
           {
@@ -1635,51 +1613,6 @@ class CoursesController < ApplicationController
                USE_BLUEPRINT_RESTRICTIONS_BY_OBJECT_TYPE: master_template&.use_default_restrictions_by_type || false,
                BLUEPRINT_RESTRICTIONS_BY_OBJECT_TYPE: restrictions_by_object_type
              })
-
-      @course_settings_sub_navigation_tools = Lti::ContextToolFinder.new(
-        @context,
-        type: :course_settings_sub_navigation,
-        current_user: @current_user
-      ).all_tools_sorted_array(
-        exclude_admin_visibility: !@context.grants_right?(@current_user, session, :read_as_admin)
-      )
-    end
-  end
-
-  def update_user_engine_choice(course, selection_obj)
-    new_selections = {}
-    new_selections[:user_id] = {
-      newquizzes_engine_selected: selection_obj[:newquizzes_engine_selected],
-      expiration: selection_obj[:expiration]
-    }
-    new_selections.reverse_merge!(course.settings[:engine_selected])
-    new_selections
-  end
-
-  def new_quizzes_selection_update
-    @course = api_find(Course, params[:id])
-
-    return unless authorized_action(@course, @current_user, :manage_course_content_edit)
-
-    if @course.root_account.feature_enabled?(:newquizzes_on_quiz_page)
-      old_settings = @course.settings
-      key_exists = old_settings.key?(:engine_selected)
-      selection_obj = {
-        newquizzes_engine_selected: params[:newquizzes_engine_selected],
-        expiration: Time.zone.today + 30.days
-      }
-
-      new_settings = {}
-
-      new_settings[:engine_selected] = if key_exists
-                                         update_user_engine_choice(@course, selection_obj)
-                                       else
-                                         { user_id: selection_obj }
-                                       end
-      new_settings.reverse_merge!(old_settings)
-      @course.settings = new_settings
-      @course.save
-      render json: new_settings
     end
   end
 
@@ -2096,7 +2029,7 @@ class CoursesController < ApplicationController
   #
   # Accepts the same include[] parameters as the list action plus:
   #
-  # @argument include[] [String, "needs_grading_count"|"syllabus_body"|"public_description"|"total_scores"|"current_grading_period_scores"|"term"|"account"|"course_progress"|"sections"|"storage_quota_used_mb"|"total_students"|"favorites"|"teachers"|"all_courses"|"permissions"|"course_image"|"banner_image"|"concluded"|"lti_context_id"|"post_manually"]
+  # @argument include[] [String, "needs_grading_count"|"syllabus_body"|"public_description"|"total_scores"|"current_grading_period_scores"|"term"|"account"|"course_progress"|"sections"|"storage_quota_used_mb"|"total_students"|"favorites"|"teachers"|"all_courses"|"permissions"|"course_image"|"banner_image"|"concluded"|"post_manually"]
   #   - "all_courses": Also search recently deleted courses.
   #   - "permissions": Include permissions the current user has
   #     for the course.
@@ -2105,7 +2038,6 @@ class CoursesController < ApplicationController
   #     Elementary subject and a banner image has been set
   #   - "concluded": Optional information to include with Course. Indicates whether
   #     the course has been concluded, taking course and term dates into account.
-  #   - "lti_context_id": Include course LTI tool id.
   #   - "post_manually": Include course post policy. If the post policy is manually post grades,
   #     the value will be true. If the post policy is automatically post grades, the value will be false.
   #
@@ -2277,14 +2209,10 @@ class CoursesController < ApplicationController
           set_js_assignment_data
           js_env({
                    SHOW_SPEED_GRADER_LINK: @current_user.present? && context.allows_speed_grader? && context.grants_any_right?(@current_user, :manage_grades, :view_all_grades),
-                   QUIZ_LTI_ENABLED: @context.feature_enabled?(:quizzes_next) &&
-                     !@context.root_account.feature_enabled?(:newquizzes_on_quiz_page) &&
-                     @context.quiz_lti_tool.present?,
                    # Exposed at top level for consistency with other pages from which the AssignTo modal is accessed
                    # such as assignment index, modules, individual assignment and assignment create/edit pages
                    PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED: @context.feature_enabled?(:peer_review_allocation_and_grading),
                    FLAGS: {
-                     newquizzes_on_quiz_page: @context.root_account.feature_enabled?(:newquizzes_on_quiz_page),
                      show_additional_speed_grader_link: Account.site_admin.feature_enabled?(:additional_speedgrader_links),
                    },
                    COURSE_HOME: true
@@ -2320,15 +2248,6 @@ class CoursesController < ApplicationController
 
         flash.now[:notice] = t("notices.updated", "Course was successfully updated.") if params[:for_reload]
 
-        can_see_admin_tools = @context.grants_any_right?(
-          @current_user, session, *RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS
-        )
-        @course_home_sub_navigation_tools = Lti::ContextToolFinder.new(
-          @context,
-          type: :course_home_sub_navigation,
-          current_user: @current_user
-        ).all_tools_sorted_array(exclude_admin_visibility: !can_see_admin_tools)
-
         css_bundle :dashboard
         css_bundle :react_todo_sidebar if planner_enabled?
         case @course_home_view
@@ -2357,10 +2276,6 @@ class CoursesController < ApplicationController
               },
               moreMenu: {
                 label: t("Modules Settings"),
-                menuTools: {
-                  items: external_tools_menu_items_raw_with_modules(@menu_tools, %i[module_index_menu module_index_menu_modal]),
-                  visible: @allow_menu_tools,
-                },
               },
             }
             js_env({ CONTEXT_MODULES_HEADER_PROPS: context_modules_header_props })
@@ -2423,13 +2338,11 @@ class CoursesController < ApplicationController
                    STUDENT_PLANNER_ENABLED: planner_enabled?,
                    TABS: @context.tabs_available(@current_user, course_subject_tabs: true, session:),
                    TAB_CONTENT_ONLY: embed_mode,
-                   SHOW_IMMERSIVE_READER: show_immersive_reader?,
                    GRADING_SCHEME: grading_standard.data,
                    POINTS_BASED: grading_standard.points_based?,
                    SCALING_FACTOR: grading_standard.scaling_factor,
                    RESTRICT_QUANTITATIVE_DATA: @context.restrict_quantitative_data?(@current_user)
                  })
-
 
           course_env_variables.merge!({
                                         name: @context.nickname_for(@current_user),
@@ -2660,12 +2573,6 @@ class CoursesController < ApplicationController
     js_env({
              OLD_START_DATE: datetime_string(@context.start_at, :verbose),
              OLD_END_DATE: datetime_string(@context.conclude_at, :verbose),
-             QUIZZES_NEXT_ENABLED: new_quizzes_enabled?,
-             NEW_QUIZZES_IMPORT: new_quizzes_import_enabled?,
-             NEW_QUIZZES_MIGRATION: new_quizzes_migration_enabled?,
-             NEW_QUIZZES_MIGRATION_DEFAULT: new_quizzes_migration_default,
-             NEW_QUIZZES_MIGRATION_REQUIRED: new_quizzes_require_migration?,
-             NEW_QUIZZES_UNATTACHED_BANK_MIGRATIONS: new_quizzes_unattached_bank_migrations_enabled?
            })
   end
 
@@ -2724,7 +2631,6 @@ class CoursesController < ApplicationController
                           end
       )
       @content_migration.migration_settings[:source_course_id] = @context.id
-      @content_migration.migration_settings[:import_quizzes_next] = true if params.dig(:settings, :import_quizzes_next)
       @content_migration.migration_settings[:import_blueprint_settings] = true if params.dig(:settings, :import_blueprint_settings)
       @content_migration.workflow_state = "created"
       if (adjust_dates = params[:adjust_dates]) && Canvas::Plugin.value_to_boolean(adjust_dates[:enabled])
@@ -3646,7 +3552,7 @@ class CoursesController < ApplicationController
       SubmissionComment.where(provisional_grade_id: pg_scope).delete_all
       pg_scope.delete_all
       AnonymousOrModerationEvent.where(submission: @fake_student.all_submissions).destroy_all
-      @fake_student.all_submissions.preload(:all_submission_comments, :submission_drafts, :lti_result, :versions).destroy_all
+      @fake_student.all_submissions.preload(:all_submission_comments, :submission_drafts, :versions).destroy_all
       @fake_student.quiz_submissions.each { |qs| qs.events.destroy_all }
       @fake_student.quiz_submissions.destroy_all
 
@@ -3727,26 +3633,6 @@ class CoursesController < ApplicationController
       render json: progress_json(progress, @current_user, session)
     else
       render json: {}
-    end
-  end
-
-  # @API Remove quiz migration alert
-  #
-  # Remove alert about the limitations of quiz migrations that is displayed
-  # to a user in a course
-  #
-  # you must be logged in to use this endpoint
-  #
-  # @example_response
-  #   { "success": "true" }
-  def dismiss_migration_limitation_msg
-    @course = api_find(Course, params[:id])
-    quiz_migration_alert = @course.quiz_migration_alert_for_user(@current_user&.id)
-    if quiz_migration_alert
-      quiz_migration_alert.destroy
-      render json: { success: true }, status: :ok
-    else
-      render json: { message: "Quiz migration alert not found" }, status: :not_found
     end
   end
 
@@ -4041,7 +3927,6 @@ class CoursesController < ApplicationController
       :hide_final_grades,
       :hide_distribution_graphs,
       :hide_sections_on_course_users_page,
-      :quiz_engine_selected,
       :course_format,
       :time_zone,
       :allow_final_grade_override,

@@ -36,7 +36,6 @@ class SetReplicaIdentities < ActiveRecord::Migration[7.0]
     set_replica_identity :block_editors
     set_replica_identity :comment_bank_items
     set_replica_identity :content_tags
-    set_replica_identity :context_external_tools
     set_replica_identity :course_account_associations
     set_replica_identity :course_pace_module_items
     set_replica_identity :course_paces
@@ -57,18 +56,6 @@ class SetReplicaIdentities < ActiveRecord::Migration[7.0]
     set_replica_identity :group_memberships
     set_replica_identity :groups
     set_replica_identity :inbox_settings
-    set_replica_identity :lti_context_controls
-    set_replica_identity :lti_ims_registrations
-    set_replica_identity :lti_line_items
-    set_replica_identity :lti_notice_handlers
-    set_replica_identity :lti_overlays
-    set_replica_identity :lti_overlay_versions
-    set_replica_identity :lti_registrations
-    set_replica_identity :lti_registration_account_bindings
-    set_replica_identity :lti_registration_history_entries
-    set_replica_identity :lti_registration_update_requests
-    set_replica_identity :lti_resource_links
-    set_replica_identity :lti_results
     set_replica_identity :microsoft_sync_groups
     set_replica_identity :microsoft_sync_partial_sync_changes
     set_replica_identity :microsoft_sync_user_mappings

@@ -92,11 +92,6 @@
 #           "example": "10",
 #           "type": "integer"
 #         },
-#         "lti_guid": {
-#           "description": "The account's identifier that is sent as context_id in LTI launches.",
-#           "example": "123xyz",
-#           "type": "string"
-#         },
 #         "workflow_state": {
 #           "description": "The state of the account. Can be 'active' or 'deleted'.",
 #           "example": "active",
@@ -310,7 +305,6 @@ class AccountsController < ApplicationController
   around_action :add_career_params, only: [:update]
 
   include Api::V1::Account
-  include CustomSidebarLinksHelper
   include DefaultDueTimeHelper
   include Api::V1::QuizIpFilter
   include Api::V1::Progress
@@ -323,10 +317,9 @@ class AccountsController < ApplicationController
   # Typically, students and even teachers will get an empty list in response,
   # only account admins can view the accounts that they are in.
   #
-  # @argument include[] [String, "lti_guid"|"registration_settings"|"services"|"course_count"|"sub_account_count"]
+  # @argument include[] [String, "registration_settings"|"services"|"course_count"|"sub_account_count"]
   #   Array of additional information to include.
   #
-  #   "lti_guid":: the 'tool_consumer_instance_guid' that will be sent for this account on LTI launches
   #   "registration_settings":: returns info about the privacy policy and terms of use
   #   "services":: returns services and whether they are enabled (requires account management permissions)
   #   "course_count":: returns the number of courses directly under each account
@@ -362,10 +355,9 @@ class AccountsController < ApplicationController
   # Typically, students and even teachers will get an empty list in response,
   # only account admins can view the accounts that they are in.
   #
-  # @argument include[] [String, "lti_guid"|"registration_settings"|"services"|"course_count"|"sub_account_count"|"site_admin"]
+  # @argument include[] [String, "registration_settings"|"services"|"course_count"|"sub_account_count"|"site_admin"]
   #   Array of additional information to include.
   #
-  #   "lti_guid":: the 'tool_consumer_instance_guid' that will be sent for this account on LTI launches
   #   "registration_settings":: returns info about the privacy policy and terms of use
   #   "services":: returns services and whether they are enabled (requires account management permissions)
   #   "course_count":: returns the number of courses directly under each account
@@ -1426,15 +1418,12 @@ class AccountsController < ApplicationController
           params[:account].delete :services
         end
 
-
         emoji_deny_list = params[:account][:settings].try(:delete, :emoji_deny_list)
         if @account.feature_allowed?(:submission_comment_emojis) &&
            @account.primary_settings_root_account? &&
            !@account.site_admin?
           @account.settings[:emoji_deny_list] = emoji_deny_list
         end
-
-        set_app_center_access_token
 
         if @account.grants_right?(@current_user, :manage_site_settings)
           if @account.site_admin? && params[:account][:settings]
@@ -1575,7 +1564,6 @@ class AccountsController < ApplicationController
       end
       @account_users = @account_users.select(&:user).sort_by { |au| [order_hash[au.role_id] || CanvasSort::Last, Canvas::ICU.collation_key(au.user.sortable_name)] }
 
-
       @external_integration_keys = ExternalIntegrationKey.indexed_keys_for(@account)
 
       course_creation_settings = {}
@@ -1591,22 +1579,11 @@ class AccountsController < ApplicationController
 
       js_permissions = {
         manage_feature_flags: @account.grants_right?(@current_user, session, :manage_feature_flags),
-        add_tool_manually: @account.grants_right?(@current_user, session, :manage_lti_add),
-        edit_tool_manually: @account.grants_right?(@current_user, session, :manage_lti_edit),
-        delete_tool_manually: @account.grants_right?(@current_user, session, :manage_lti_delete),
         manage_nav_menu_links: @account.grants_right?(@current_user, session, :manage_nav_menu_links)
       }
 
-      can_set_token = %i[add_tool_manually edit_tool_manually delete_tool_manually].any? { |perm| js_permissions[perm] }
-
       js_env({
-               APP_CENTER: { enabled: Canvas::Plugin.find(:app_center).enabled?, can_set_token: },
-               LTI_LAUNCH_URL: account_tool_proxy_registration_path(@account),
-               EXTERNAL_TOOLS_CREATE_URL: url_for(controller: :external_tools, action: :create, account_id: @context.id),
-               TOOL_CONFIGURATION_SHOW_URL: account_show_tool_configuration_url(account_id: @context.id, developer_key_id: ":developer_key_id"),
-               MEMBERSHIP_SERVICE_FEATURE_FLAG_ENABLED: @account.root_account.feature_enabled?(:membership_service_for_lti_tools),
                CONTEXT_BASE_URL: "/accounts/#{@context.id}",
-               MASKED_APP_CENTER_ACCESS_TOKEN: @account.settings[:app_center_access_token].try(:[], 0...5),
                PERMISSIONS: js_permissions,
                CSP: {
                  enabled: @account.csp_enabled?,
@@ -2053,17 +2030,6 @@ class AccountsController < ApplicationController
     end
   end
 
-  def set_app_center_access_token
-    # not touching params will allow it to be set as usual
-    token = params.dig(:account, :settings)&.delete(:app_center_access_token)
-    return if token.nil?
-
-    return :unauthorized unless @account.grants_any_right?(@current_user, *RoleOverride::GRANULAR_MANAGE_LTI_PERMISSIONS)
-
-    @account.settings[:app_center_access_token] = token
-    :ok
-  end
-
   def set_course_template
     return unless params[:account]&.key?(:course_template_id)
 
@@ -2155,7 +2121,6 @@ class AccountsController < ApplicationController
                                    :login_handle_name,
                                    :mfa_settings,
                                    :no_enrollments_can_create_courses,
-                                   :mobile_qr_login_is_enabled,
                                    :microsoft_sync_enabled,
                                    :microsoft_sync_tenant,
                                    :microsoft_sync_login_attribute,
@@ -2185,8 +2150,6 @@ class AccountsController < ApplicationController
                                    :teachers_can_create_courses,
                                    :allow_name_pronunciation_edit_for_teachers,
                                    :trusted_referers,
-                                   :turnitin_host,
-                                   :turnitin_account_id,
                                    :users_can_edit_name,
                                    :users_can_edit_profile,
                                    :users_can_edit_bio,
@@ -2194,7 +2157,6 @@ class AccountsController < ApplicationController
                                    :users_can_edit_comm_channels,
                                    { usage_rights_required: [:value, :locked] }.freeze,
                                    { restrict_quantitative_data: [:value, :locked] }.freeze,
-                                   :app_center_access_token,
                                    :default_dashboard_view,
                                    :force_default_dashboard_view,
                                    :teachers_can_create_courses_anywhere,
@@ -2206,11 +2168,8 @@ class AccountsController < ApplicationController
                                    :enable_limited_access_for_students,
                                    :enable_as_k5_account,
                                    :use_classic_font_in_k5,
-                                   :show_sections_in_course_tray,
-                                   { decimal_separator: [:value] }.freeze,
-                                   { thousand_separator: [:value] }.freeze].freeze
+                                   :show_sections_in_course_tray].freeze
   private_constant :PERMITTED_SETTINGS_FOR_UPDATE
-
   def permitted_account_attributes
     [:name,
      :include_crosslisted_courses,

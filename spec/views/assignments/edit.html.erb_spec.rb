@@ -27,7 +27,7 @@ describe "assignments/edit" do
     group = @course.assignment_groups.create!(name: "some group")
     @assignment = @course.assignments.create!(
       title: "some assignment",
-      submission_types: "external_tool"
+      submission_types: "online_upload"
     )
     @assignment.assignment_group_id = group.id
     @assignment.save!
@@ -41,9 +41,4 @@ describe "assignments/edit" do
     expect(response).not_to be_nil # have_tag()
   end
 
-  it "renders rubrics" do
-    allow(@assignment).to receive(:quiz_lti?).and_return(true)
-    render "assignments/edit"
-    expect(response).to render_template(partial: "_rubrics_component")
-  end
 end

@@ -1,4 +1,4 @@
-import {cleanup, fireEvent, render, screen} from '@testing-library/react'
+import {fireEvent, render} from '@testing-library/react'
 /*
  * Copyright (C) 2016 - present Instructure, Inc.
  *
@@ -17,35 +17,8 @@ import {cleanup, fireEvent, render, screen} from '@testing-library/react'
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 import React from 'react'
-import {ltiState} from '@canvas/lti/jquery/messages'
-import {reloadWindow} from '@canvas/util/globalUtils'
 import IndexMenu from '../IndexMenu'
-import * as Actions from '../actions/IndexMenuActions'
-
-vi.mock('../actions/IndexMenuActions', async () => {
-  const actual = await vi.importActual('../actions/IndexMenuActions')
-  return {
-    ...actual,
-    SET_WEIGHTED: actual.default.SET_WEIGHTED,
-    default: {
-      ...actual.default,
-      apiGetLaunches: vi.fn(() => ({
-        type: 'STUB_API_GET_TOOLS',
-      })),
-    },
-  }
-})
-
-vi.mock('@canvas/lti/jquery/messages', () => ({
-  ltiState: {
-    tray: null,
-  },
-  onLtiClosePostMessage: vi.fn(),
-}))
-
-vi.mock('@canvas/util/globalUtils', () => ({
-  reloadWindow: vi.fn(),
-}))
+import Actions from '../actions/IndexMenuActions'
 
 function createFakeStore(initialState) {
   const store = {
@@ -68,14 +41,10 @@ function createFakeStore(initialState) {
 
 const generateProps = (overrides, initialState = {}) => {
   const state = {
-    externalTools: [],
-    selectedTool: null,
     ...initialState,
   }
   return {
     store: createFakeStore(state),
-    contextType: 'course',
-    contextId: 1,
     setTrigger: () => {},
     registerWeightToggle: () => {},
     hasAssignments: ENV.HAS_ASSIGNMENTS,
@@ -125,45 +94,6 @@ describe('AssignmentsIndexMenu', () => {
     expect(queryByText('Edit Assignment Dates')).toBeNull()
   })
 
-  it("doesn't show an LTI tool modal if modalIsOpen is not true", () => {
-    renderComponent()
-    expect(screen.queryByRole('dialog')).toBeNull()
-  })
-
-  it('shows the LTI tool modal state if modalIsOpen is true', () => {
-    renderComponent(
-      {},
-      {
-        modalIsOpen: true,
-        selectedTool: {
-          placements: {course_assignments_menu: {title: 'foo'}},
-          definition_id: 100,
-        },
-      },
-    )
-    expect(screen.queryByRole('dialog')).not.toBeNull()
-  })
-
-  it('renders no iframe when there is no selectedTool in state', () => {
-    const {container} = renderComponent({}, {selectedTool: null})
-    const iframes = container.querySelectorAll('iframe')
-    expect(iframes).toHaveLength(0)
-  })
-
-  it('renders iframe when there is a selectedTool in state', async () => {
-    const initialState = {
-      modalIsOpen: true,
-      selectedTool: {
-        placements: {course_assignments_menu: {title: 'foo'}},
-        definition_id: 100,
-      },
-    }
-    renderComponent({}, initialState)
-    const dialog = await screen.findByRole('dialog')
-    const iframes = dialog.querySelectorAll('iframe')
-    expect(iframes).toHaveLength(1)
-  })
-
   test('onWeightedToggle dispatches expected actions', () => {
     const props = generateProps()
     const store = props.store
@@ -181,73 +111,4 @@ describe('AssignmentsIndexMenu', () => {
     expect(store.dispatchedActions[actionsCount + 1].payload).toBe(false)
   })
 
-  describe('tool content return', () => {
-    const origin = 'http://example.com'
-
-    beforeEach(() => {
-      ENV.DEEP_LINKING_POST_MESSAGE_ORIGIN = origin
-
-      ENV.assignment_index_menu_tools = [
-        {id: '1', title: 'test', base_url: 'https://example.com/launch'},
-      ]
-    })
-
-    function makeMountPointUsedForTray(container) {
-      const mountPoint = document.createElement('div')
-      mountPoint.id = 'external-tool-mount-point'
-      container.appendChild(mountPoint)
-    }
-
-    function openTray(container) {
-      makeMountPointUsedForTray(container)
-      const links = container.querySelectorAll('a')
-      const link = Array.from(links).find(l => l.textContent === 'test')
-      fireEvent.click(link)
-    }
-
-    function sendExternalContentReadyMessage() {
-      const message = {
-        subject: 'externalContentReady',
-        contentItems: [],
-        msg: 'externalContentReady',
-        messageType: 'LtiDeepLinkingResponse',
-      }
-      const messageEvent = new MessageEvent('message', {
-        data: message,
-        origin,
-      })
-      window.dispatchEvent(messageEvent)
-    }
-
-    it('reloads the page when assignment_index_menu receives and LTI 1.1 externalContentReady message', () => {
-      const {container} = renderComponent()
-      openTray(container)
-
-      // Set the LTI state to indicate refresh is needed
-      ltiState.tray = {refreshOnClose: true}
-
-      // Close the tray which should trigger the reload
-      const closeButton = screen.getByRole('button', {name: /close/i})
-      fireEvent.click(closeButton)
-
-      // Verify that the LTI state was accessed
-      expect(ltiState.tray.refreshOnClose).toBe(true)
-      // Verify that reloadWindow was called
-      expect(reloadWindow).toHaveBeenCalled()
-    })
-
-    it('clears the window listener handler when unmounted', () => {
-      const {container} = renderComponent()
-      openTray(container)
-
-      // Set the LTI state to indicate refresh is needed
-      ltiState.tray = {refreshOnClose: true}
-
-      // Unmount the component
-      cleanup()
-
-      // Verify that the LTI state was accessed
-      expect(ltiState.tray.refreshOnClose).toBe(true)
-    })
-  })
 })

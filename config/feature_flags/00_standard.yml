@@ -41,13 +41,6 @@ disable_keyboard_shortcuts:
     Disable Canvas keyboard shortcuts. Some users using screenreaders or keyboard navigation
     will have an improved experience with these shortcuts turned off.
   applies_to: User
-disable_lti_post_only:
-  state: hidden
-  display_name: Don't Move LTI Query Params to POST Body
-  description: If enabled, query parameters will not be copied to the POST body during
-    an LTI launch.
-  applies_to: RootAccount
-  root_opt_in: true
 embedded_release_notes:
   type: setting
   state: allowed_on
@@ -126,19 +119,6 @@ k12:
       sense specifically in a K-12 environment.
   applies_to: RootAccount
   root_opt_in: true
-lti2_rereg:
-  state: hidden
-  display_name: LTI 2 Reregistration
-  description: Enable reregistration for LTI 2
-  applies_to: RootAccount
-  root_opt_in: true
-membership_service_for_lti_tools:
-  state: hidden
-  display_name: Membership Service Configuration
-  description: If enabled, OAuth 1.0a signing may be used by LTI tools to access the
-    Membership Service API
-  applies_to: RootAccount
-  root_opt_in: true
 new_user_tutorial:
   type: setting
   state: allowed
@@ -154,12 +134,6 @@ new_user_tutorial_on_off:
     opportunities on each page in Canvas. It is especially useful when you are new
     to Canvas or are setting up a new course for the first time in a long time.
   applies_to: User
-newquizzes_on_quiz_page:
-  state: hidden
-  display_name: New Quizzes on the Quizzes page
-  description: Show New Quizzes on the Quizzes page
-  applies_to: Account
-  root_opt_in: true
 non_scoring_rubrics:
   state: 'on'
   display_name: Non-scoring Rubrics
@@ -170,24 +144,6 @@ notification_service:
   state: hidden
   display_name: Use remote service for notifications
   description: Allow the ability to send notifications through our dispatch queue
-  applies_to: RootAccount
-  root_opt_in: true
-quizzes_next:
-  state: allowed
-  display_name:
-    features.quizzes.next: New Quizzes
-  description:
-    wrapper: <a target="blank" href="https://community.instructure.com/en/kb/articles/664245-faq-new-quizzes?utm_source=community-search&utm_medium=organic-search&utm_term=new+quizzes">\1</a>
-    new_quizzes_description: This feature enhances the Canvas experience for quizzing.
-      When this flag is enabled, the New Quizzes tool will be available. For full details,
-      please see the *New Quizzes FAQ* in the Instructure Community.
-  applies_to: Course
-  visible_on: quizzes_next_visible_on_hook
-quizzes_next_submission_history:
-  state: 'on'
-  display_name: New Quizzes submission history
-  description: If enabled, submission history for New Quizzes quizzes is dealt with
-    separately.
   applies_to: RootAccount
   root_opt_in: true
 rubric_criterion_range:
@@ -268,16 +224,6 @@ cookie_consent_necessary:
   description: Indicates if cookie consent is necessary
   applies_to: RootAccount
   shadow: true
-new_quiz_public_api:
-  applies_to: SiteAdmin
-  state: hidden
-  display_name: New Quizzes Public API
-  description: Enables access to the New Quizzes Public API through Canvas.
-  environments:
-    ci:
-      state: allowed_on
-    development:
-      state: allowed_on
 restrict_student_access:
   state: hidden
   display_name: Restricted File Movement

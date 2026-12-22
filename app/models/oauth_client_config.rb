@@ -17,21 +17,17 @@
 # You should have received a copy of the GNU Affero General Public License along
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 
-# OAuth parameters specific to any client identifier instead
-# of being tied to a DeveloperKey.
-#
-# Used to configure custom rate limiting parameters for
-# different types of API clients, defined in RequestThrottle.
+# Custom RequestThrottle parameters for API clients and sessions.
 class OAuthClientConfig < ApplicationRecord
   include Canvas::SoftDeletable
 
   # required to use `type` as a column name
   self.inheritance_column = nil
 
-  CLIENT_TYPES = %w[custom product client_id lti_advantage service_user_key token user tool session ip].freeze
+  CLIENT_TYPES = %w[custom client_id service_user_key token user session ip].freeze
   # Not all identifier types are allowed to override throttling parameters.
   # These are sorted by priority.
-  CUSTOM_THROTTLE_CLIENT_TYPES = %w[custom product client_id lti_advantage service_user_key token].freeze
+  CUSTOM_THROTTLE_CLIENT_TYPES = %w[custom client_id service_user_key token].freeze
 
   belongs_to :root_account, class_name: "Account", inverse_of: :oauth_client_configs, optional: false
   belongs_to :updated_by, class_name: "User", optional: false
@@ -276,7 +272,7 @@ class OAuthClientConfig < ApplicationRecord
       @memory_cache = {}
     end
 
-    HA_CACHED_CLIENT_TYPES = %w[custom product client_id].freeze
+    HA_CACHED_CLIENT_TYPES = %w[custom client_id].freeze
 
     def self.use_ha_cache?(client_identifier)
       HA_CACHED_CLIENT_TYPES.any? { |t| client_identifier.start_with?("#{t}:") }

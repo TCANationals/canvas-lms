@@ -297,7 +297,7 @@ describe Account do
       hash[k][:user] = user
     end
 
-    limited_access = %i[read read_as_admin manage update delete read_terms read_files launch_external_tool]
+    limited_access = %i[read read_as_admin manage update delete read_terms read_files]
     conditional_access = RoleOverride.permissions.select { |_, v| v[:account_allows] }.map(&:first)
     conditional_access += [:view_bounced_emails] # since this depends on :view_notifications
     disabled_by_default = RoleOverride.permissions.select { |_, v| v[:true_for].empty? }.map(&:first)
@@ -338,8 +338,8 @@ describe Account do
       next unless k == :site_admin || k == :root
 
       account = v[:account]
-      expect(account.check_policy(hash[:sub][:admin])).to match_array((k == :site_admin) ? [] : %i[read_terms launch_external_tool])
-      expect(account.check_policy(hash[:sub][:user])).to match_array((k == :site_admin) ? [] : %i[read_terms launch_external_tool])
+      expect(account.check_policy(hash[:sub][:admin])).to match_array((k == :site_admin) ? [] : %i[read_terms])
+      expect(account.check_policy(hash[:sub][:user])).to match_array((k == :site_admin) ? [] : %i[read_terms])
     end
     hash.each do |k, v|
       next if k == :site_admin || k == :root
@@ -387,8 +387,8 @@ describe Account do
       next unless k == :site_admin || k == :root
 
       account = v[:account]
-      expect(account.check_policy(hash[:sub][:admin])).to match_array((k == :site_admin) ? [] : %i[read_terms launch_external_tool])
-      expect(account.check_policy(hash[:sub][:user])).to match_array((k == :site_admin) ? [] : %i[read_terms launch_external_tool])
+      expect(account.check_policy(hash[:sub][:admin])).to match_array((k == :site_admin) ? [] : %i[read_terms])
+      expect(account.check_policy(hash[:sub][:user])).to match_array((k == :site_admin) ? [] : %i[read_terms])
     end
     hash.each do |k, v|
       next if k == :site_admin || k == :root
@@ -746,146 +746,6 @@ describe Account do
       @account = Account.default.sub_accounts.create!(name: "sub-account")
     end
 
-    it "includes 'Developer Keys' for the authorized users of the site_admin account" do
-      account_admin_user(account: Account.site_admin)
-      tabs = Account.site_admin.tabs_available(@admin)
-      expect(tabs.pluck(:id)).to include(Account::TAB_DEVELOPER_KEYS)
-
-      tabs = Account.site_admin.tabs_available(nil)
-      expect(tabs.pluck(:id)).not_to include(Account::TAB_DEVELOPER_KEYS)
-    end
-
-    it "includes 'Developer Keys' for the admin users of an account" do
-      account = Account.create!
-      account_admin_user(account:)
-      tabs = account.tabs_available(@admin)
-      expect(tabs.pluck(:id)).to include(Account::TAB_DEVELOPER_KEYS)
-
-      tabs = account.tabs_available(nil)
-      expect(tabs.pluck(:id)).not_to include(Account::TAB_DEVELOPER_KEYS)
-    end
-
-    it "does not include 'Developer Keys' for non-site_admin accounts" do
-      tabs = @account.tabs_available(nil)
-      expect(tabs.pluck(:id)).not_to include(Account::TAB_DEVELOPER_KEYS)
-
-      tabs = @account.root_account.tabs_available(nil)
-      expect(tabs.pluck(:id)).not_to include(Account::TAB_DEVELOPER_KEYS)
-    end
-
-    it "does not include external tools if not configured for account navigation" do
-      tool = @account.context_external_tools.new(name: "bob", consumer_key: "bob", shared_secret: "bob", domain: "example.com")
-      tool.user_navigation = { url: "http://www.example.com", text: "Example URL" }
-      tool.save!
-      expect(tool.has_placement?(:account_navigation)).to be false
-      tabs = @account.tabs_available(nil)
-      expect(tabs.pluck(:id)).not_to include(tool.asset_string)
-    end
-
-    it "includes active external tools if configured on the account" do
-      tools = Array.new(2) do
-        t = @account.context_external_tools.new(
-          name: "bob",
-          consumer_key: "bob",
-          shared_secret: "bob",
-          domain: "example.com"
-        )
-        t.account_navigation = {
-          text: "Example URL",
-          url: "http://www.example.com",
-        }
-        t.tap(&:save!)
-      end
-      tool1, tool2 = tools
-      tool2.destroy
-
-      tools.each { |t| expect(t.has_placement?(:account_navigation)).to be true }
-
-      tabs = @account.tabs_available
-      tab_ids = tabs.pluck(:id)
-      expect(tab_ids).to include(tool1.asset_string)
-      expect(tab_ids).not_to include(tool2.asset_string)
-      tab = tabs.detect { |t| t[:id] == tool1.asset_string }
-      expect(tab[:label]).to eq tool1.settings[:account_navigation][:text]
-      expect(tab[:href]).to eq :account_external_tool_path
-      expect(tab[:args]).to eq [@account.id, tool1.id]
-    end
-
-    it "includes external tools if configured on the root account" do
-      tool = @account.context_external_tools.new(name: "bob", consumer_key: "bob", shared_secret: "bob", domain: "example.com")
-      tool.account_navigation = { url: "http://www.example.com", text: "Example URL" }
-      tool.save!
-      expect(tool.has_placement?(:account_navigation)).to be true
-      tabs = @account.tabs_available(nil)
-      expect(tabs.pluck(:id)).to include(tool.asset_string)
-      tab = tabs.detect { |t| t[:id] == tool.asset_string }
-      expect(tab[:label]).to eq tool.settings[:account_navigation][:text]
-      expect(tab[:href]).to eq :account_external_tool_path
-      expect(tab[:args]).to eq [@account.id, tool.id]
-    end
-
-    it "does not include external tools for subaccounts if 'root_account_only' is used" do
-      expect(@account.root_account?).to be false
-      course_with_teacher(account: @account.root_account)
-      tool = @account.root_account.context_external_tools.new(name: "bob", consumer_key: "bob", shared_secret: "bob", domain: "example.com")
-      tool.account_navigation = { url: "http://www.example.com", text: "Example URL", root_account_only: true }
-      tool.save!
-      expect(@account.root_account.tabs_available(@teacher).pluck(:id)).to include(tool.asset_string)
-      expect(@account.tabs_available(@teacher).pluck(:id)).not_to include(tool.asset_string)
-    end
-
-    it "does not include external tools for non-admins if visibility is set" do
-      course_with_teacher(account: @account)
-      tool = @account.context_external_tools.new(name: "bob", consumer_key: "bob", shared_secret: "bob", domain: "example.com")
-      tool.account_navigation = { url: "http://www.example.com", text: "Example URL", visibility: "admins" }
-      tool.save!
-      expect(tool.has_placement?(:account_navigation)).to be true
-      tabs = @account.tabs_available(@teacher)
-      expect(tabs.pluck(:id)).not_to include(tool.asset_string)
-
-      admin = account_admin_user(account: @account)
-      tabs = @account.tabs_available(admin)
-      expect(tabs.pluck(:id)).to include(tool.asset_string)
-    end
-
-    it "uses localized labels" do
-      tool = @account.context_external_tools.new(name: "bob",
-                                                 consumer_key: "test",
-                                                 shared_secret: "secret",
-                                                 url: "http://example.com")
-
-      account_navigation = {
-        text: "this should not be the title",
-        url: "http://www.example.com",
-        labels: {
-          "en" => "English Label",
-          "sp" => "Spanish Label"
-        }
-      }
-
-      tool.settings[:account_navigation] = account_navigation
-      tool.save!
-
-      tabs = @account.external_tool_tabs({}, User.new)
-
-      expect(tabs.first[:label]).to eq "English Label"
-    end
-
-    it "includes message handlers" do
-      mock_tab = {
-        id: "1234",
-        label: "my_label",
-        css_class: "1234",
-        href: :launch_path_helper,
-        visibility: nil,
-        external: true,
-        hidden: false,
-        args: [1, 2]
-      }
-      allow(Lti::MessageHandler).to receive(:lti_apps_tabs).and_return([mock_tab])
-      expect(@account.tabs_available(nil)).to include(mock_tab)
-    end
-
     it "uses :manage_assignments_edit to determine question bank tab visibility" do
       account_admin_user_with_role_changes(account: @account, role_changes: { manage_assignments_edit: true, manage_grades: false })
       tabs = @account.tabs_available(@admin)
@@ -938,51 +798,6 @@ describe Account do
       user_factory
       account.account_users.create!(user: @user)
       expect(account.user_list_search_mode_for(@user)).to eq :preferred
-    end
-  end
-
-  context "permissions" do
-    before(:once) { Account.default }
-
-    shared_examples_for "a permission granted to account admins and enrollees" do |perm|
-      it "does not grant #{perm} to user's outside the account" do
-        expect(Account.default.grants_right?(User.new, perm)).to be_falsey
-      end
-
-      it "grants #{perm} to account admins" do
-        account_admin_user(account: Account.default)
-        expect(Account.default.grants_right?(@admin, perm)).to be_truthy
-      end
-
-      it "grants #{perm} to subaccount admins" do
-        account_admin_user(account: Account.default.sub_accounts.create!)
-        expect(Account.default.grants_right?(@admin, perm)).to be_truthy
-      end
-
-      it "grants #{perm} to enrollees in account courses" do
-        course_factory(account: Account.default)
-        teacher_in_course
-        student_in_course
-        expect(Account.default.grants_right?(@teacher, perm)).to be_truthy
-        expect(Account.default.grants_right?(@student, perm)).to be_truthy
-      end
-
-      it "grants #{perm} to enrollees in subaccount courses" do
-        course_factory(account: Account.default.sub_accounts.create!)
-        teacher_in_course
-        student_in_course
-        expect(Account.default.grants_right?(@teacher, perm)).to be_truthy
-        expect(Account.default.grants_right?(@student, perm)).to be_truthy
-      end
-
-      it "grants launch_external_tool to site admin users" do
-        sa_user = account_admin_user account: Account.site_admin
-        expect(Account.default.grants_right?(sa_user, perm)).to be_truthy
-      end
-    end
-
-    describe "launch_external_tool permission" do
-      it_behaves_like "a permission granted to account admins and enrollees", :launch_external_tool
     end
   end
 
@@ -1270,32 +1085,6 @@ describe Account do
     end
   end
 
-  describe "#update_lti_context_controls" do
-    let(:account) { account_model(parent_account:) }
-    let(:parent_account) { account_model }
-    let(:new_parent_account) { account_model }
-
-    before do
-      allow(Lti::ContextControl).to receive(:update_paths_for_reparent)
-    end
-
-    describe "when account parent changes" do
-      it "updates paths for Controls" do
-        account.update!(parent_account: new_parent_account)
-        expect(Lti::ContextControl).to have_received(:update_paths_for_reparent).with(account, parent_account.id, new_parent_account.id)
-      end
-    end
-
-    describe "with new account" do
-      let(:new_account) { account_model }
-
-      it "does not update paths" do
-        new_account
-        expect(Lti::ContextControl).not_to have_received(:update_paths_for_reparent)
-      end
-    end
-  end
-
   describe "default_time_zone" do
     context "root account" do
       before :once do
@@ -1344,19 +1133,6 @@ describe Account do
   end
 
   describe "#ensure_defaults" do
-    it "assigns an lti_guid postfixed by canvas-lms" do
-      account = Account.new
-      account.uuid = "12345"
-      account.ensure_defaults
-      expect(account.lti_guid).to eq "12345:canvas-lms"
-    end
-
-    it "does not change existing an lti_guid" do
-      account = Account.new
-      account.lti_guid = "12345"
-      account.ensure_defaults
-      expect(account.lti_guid).to eq "12345"
-    end
 
     it "removes carriage returns from the name" do
       account = Account.new
@@ -1713,7 +1489,6 @@ describe Account do
     expect(Account.default.settings[:blah]).to be true
   end
 
-
   describe "#default_dashboard_view" do
     before(:once) do
       @account = Account.create!
@@ -1953,48 +1728,6 @@ describe Account do
       expect(account_user2.reload.workflow_state).to eq "deleted"
     end
 
-    it "soft-deletes associated LTI context controls" do
-      user = user_model
-
-      registration = lti_registration_with_tool(account: @root_account)
-      deployment = registration.deployments.first
-
-      # But context controls can be on sub-accounts
-      control = Lti::ContextControl.create!(
-        context: @sub_account,
-        registration:,
-        deployment:
-      )
-
-      expect(control.workflow_state).to eq("active")
-
-      @sub_account.destroy(user:)
-
-      expect(control.reload.workflow_state).to eq("deleted_with_context")
-    end
-
-    it "restores LTI context controls when account is undeleted" do
-      user = user_model
-
-      registration = lti_registration_with_tool(account: @root_account)
-      deployment = registration.deployments.first
-
-      control = Lti::ContextControl.create!(
-        context: @sub_account,
-        registration:,
-        deployment:
-      )
-
-      # Delete the account
-      @sub_account.destroy(user:)
-      expect(control.reload.workflow_state).to eq("deleted_with_context")
-
-      # Undelete the account
-      @sub_account.process_event(:restore)
-      @sub_account.save!
-
-      expect(control.reload.workflow_state).to eq("active")
-    end
   end
 
   context "custom help link validation" do

@@ -61,7 +61,6 @@ const defaultProps = (props = {}) => {
       collection: new FilesCollection([{id: '1'}]),
       filesDirectoryRef: ref,
       currentFolder: folder,
-      externalToolsForContext: [],
       params: {},
       areAllItemsSelected: () => {},
       query: {},

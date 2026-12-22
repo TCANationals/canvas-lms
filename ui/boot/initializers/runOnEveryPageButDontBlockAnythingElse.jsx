@@ -34,7 +34,6 @@ import './toggleICSuperToggleWidgetsOnEnterKeyEvent'
 import '@canvas/common/loadInlineMediaComments'
 import './ping'
 import '@canvas/common/markBrokenImages'
-import '@canvas/common/activateLtiThumbnailLauncher'
 import './sanitizeCSSOverflow'
 
 if (ENV.page_view_update_url) {

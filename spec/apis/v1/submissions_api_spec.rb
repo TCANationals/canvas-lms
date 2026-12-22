@@ -4091,60 +4091,6 @@ describe "Submissions API", type: :request do
       expect(json["error"]).not_to be_nil
     end
 
-    it "allows a LTI launch URL to be assigned" do
-      json = api_call(
-        :put,
-        "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student.id}.json",
-        {
-          controller: "submissions_api",
-          action: "update",
-          format: "json",
-          course_id: @course.id.to_s,
-          assignment_id: @assignment.id.to_s,
-          user_id: @student.id.to_s
-        },
-        {
-          submission: {
-            posted_grade: "B",
-            submission_type: "basic_lti_launch",
-            url: "http://example.test"
-          },
-        }
-      )
-
-      expected_url = "http://www.example.com/courses/#{@course.id}/external_tools/retrieve?assignment_id=#{@assignment.id}&url=http%3A%2F%2Fexample.test"
-      expect(Submission.count).to eq 1
-      expect(json["submission_type"]).to eql "basic_lti_launch"
-      expect(json["url"]).to eq expected_url
-    end
-
-    it "does not allow a submission to be overwritten if type is a non-lti type" do
-      @assignment.submit_homework(@student, body: "what")
-      json = api_call(
-        :put,
-        "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student.id}.json",
-        {
-          controller: "submissions_api",
-          action: "update",
-          format: "json",
-          course_id: @course.id.to_s,
-          assignment_id: @assignment.id.to_s,
-          user_id: @student.id.to_s
-        },
-        {
-          submission: {
-            posted_grade: "B",
-            submission_type: "basic_lti_launch",
-            url: "http://example.test"
-          },
-        }
-      )
-
-      expect(Submission.count).to eq 1
-      expect(json["submission_type"]).to eql "online_text_entry"
-      expect(json["url"]).to be_nil
-    end
-
     context "group assignment submissions" do
       before :once do
         @group_category = @course.group_categories.create!(name: "Project Groups")
@@ -7102,43 +7048,6 @@ describe "Submissions API", type: :request do
         json = api_call_as_user(teacher, :get, path, params)
         expect(json.first.fetch("group").fetch("id")).to eq group.id
         expect(json.first.fetch("group").fetch("name")).to eq group.name
-      end
-
-      context "submission of type basic_lti_launch" do
-        let(:external_tool_url) { "http://www.test.com/basic-launch" }
-        let(:assignment) do
-          course.assignments.create!(
-            title: "group assignment",
-            grading_type: "points",
-            points_possible: 10,
-            submission_types: "basic_lti_launch",
-            group_category: group.group_category
-          )
-        end
-        let!(:submit_homework) { assignment.submit_homework(student1, submission_type: "basic_lti_launch", url: external_tool_url) }
-
-        it "includes the submission launch URL" do
-          expected_url = "http://www.example.com/courses/#{assignment.course.id}/external_tools/retrieve?assignment_id=#{assignment.id}&url=http%3A%2F%2Fwww.test.com%2Fbasic-launch"
-          submission_json = api_call_as_user(teacher, :get, path, params)
-          expect(submission_json.first["url"]).to eq expected_url
-        end
-
-        it "includes the external tool URL" do
-          submission_json = api_call_as_user(teacher, :get, path, params)
-          expect(submission_json.first["external_tool_url"]).to eq external_tool_url
-        end
-
-        it "optionally excludes the external tool URL" do
-          body_params = { exclude_response_fields: ["external_tool_url"] }
-          submission_json = api_call_as_user(teacher, :get, path, params, body_params)
-          expect(submission_json.first).not_to have_key "external_tool_url"
-        end
-
-        it "optionally excludes the url" do
-          body_params = { exclude_response_fields: ["url"] }
-          submission_json = api_call_as_user(teacher, :get, path, params, body_params)
-          expect(submission_json.first).not_to have_key "url"
-        end
       end
 
       describe "submission_status" do

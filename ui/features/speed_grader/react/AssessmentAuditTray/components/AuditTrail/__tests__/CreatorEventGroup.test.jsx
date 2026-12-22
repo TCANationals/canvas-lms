@@ -30,7 +30,6 @@ import buildAuditTrail from '../../../buildAuditTrail'
 
 describe('AssessmentAuditTray CreatorEventGroup', () => {
   let auditEvents
-  let externalTools
   let quizzes
   let users
   let props
@@ -42,12 +41,11 @@ describe('AssessmentAuditTray CreatorEventGroup', () => {
       buildEvent({id: '4903', userId: '1101', createdAt: '2018-09-02T12:00:00Z'}),
     ]
     users = [{id: '1101', name: 'Adam Jones', role: 'final_grader'}]
-    externalTools = [{id: '21', name: 'Bulldog Tool', role: 'grader'}]
     quizzes = [{id: '123', name: 'Unicorns', role: 'grader'}]
   })
 
   const renderComponent = () => {
-    const auditTrail = buildAuditTrail({auditEvents, users, externalTools, quizzes})
+    const auditTrail = buildAuditTrail({auditEvents, users, quizzes})
     props = {creatorEventGroup: auditTrail.creatorEventGroups[0]}
     return render(<CreatorEventGroup {...props} />)
   }

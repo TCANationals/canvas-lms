@@ -18,7 +18,6 @@
 
 import {showFlashError} from '@instructure/platform-alerts'
 import {datetimeString} from '@canvas/datetime/date-functions'
-import iframeAllowances from '@canvas/external-apps/iframeAllowances'
 import StatusPill from '@canvas/grading-status-pill'
 import GradeFormatHelper from '@canvas/grading/GradeFormatHelper'
 import {isGradingConflict, showGradingConflict} from '@canvas/grading/GradingConflict'
@@ -48,7 +47,6 @@ import qs from 'qs'
 import React, {useRef} from 'react'
 import {legacyUnmountComponentAtNode, legacyRender, render} from '@canvas/react'
 import JQuerySelectorCache from '../JQuerySelectorCache'
-import QuizzesNextSpeedGrading from '../QuizzesNextSpeedGrading'
 import {
   determineSubmissionSelection,
   makeSubmissionUpdateRequest,
@@ -145,8 +143,6 @@ import type {
 import {containsHtmlTags, formatMessage} from '@canvas/util/TextHelper'
 import {windowAlert} from '@canvas/util/globalUtils'
 import replaceTags from '@canvas/util/replaceTags'
-import type {Root} from 'react-dom/client'
-import {AmsLoader} from '@canvas/ams/react/AmsLoader'
 import sanitizeHtml from 'sanitize-html-with-tinymce'
 
 declare global {
@@ -211,8 +207,6 @@ let fileIndex: number
 let $add_attachment: JQuery
 let $submissions_container: JQuery
 let $iframe_holder: JQuery
-let $ams_grading_container: JQuery
-let amsGradingRoot: Root | null = null
 let $avatar_image: JQuery
 let $x_of_x_students: JQuery
 let $grded_so_far: JQuery
@@ -254,9 +248,6 @@ let studentLabel: string
 let groupLabel: string
 let gradeeLabel: string
 let isAdmin: boolean
-let showSubmissionOverride: (submission: Submission) => void
-let externalToolLaunchOptions = {singleLtiLaunch: false}
-let externalToolLoaded = false
 let provisionalGraderDisplayNames: Record<string, string | null>
 let EG: SpeedGrader
 
@@ -284,12 +275,7 @@ function setupBeforeLeavingSpeedgrader() {
   window.addEventListener('beforeunload', EG.beforeLeavingSpeedgrader)
 }
 
-function setupHandleSGMessages() {
-}
-
 function teardownBeforeLeavingSpeedgrader() {
-  externalToolLaunchOptions = {singleLtiLaunch: false}
-  externalToolLoaded = false
   window.removeEventListener('beforeunload', EG.beforeLeavingSpeedgrader)
 }
 
@@ -897,11 +883,6 @@ function setupHeader() {
       }
 
       const gradeByQuestion = !!$('#enable_speedgrader_grade_by_question').prop('checked')
-      if (gradeByQuestion !== ENV.GRADE_BY_QUESTION) {
-        ENV.GRADE_BY_QUESTION = gradeByQuestion
-        QuizzesNextSpeedGrading.postGradeByQuestionChangeMessage($iframe_holder, gradeByQuestion)
-      }
-
       $.post(ENV.settings_url, {
         enable_speedgrader_grade_by_question: gradeByQuestion,
       }).then(() => {
@@ -1593,7 +1574,6 @@ EG = {
       initDropdown()
       initGroupAssignmentMode()
       setupHandleStatePopped()
-      setupHandleSGMessages()
 
       if (ENV.student_group_reason_for_change != null) {
         SpeedGraderAlerts.showStudentGroupChangeAlert({
@@ -2133,12 +2113,7 @@ EG = {
         this.setActiveProvisionalGradeFields()
       }
     } else {
-      // showSubmissionOverride is optionally set if the user is
-      // using the quizzes.next lti tool. Rather than reload the tool based
-      // on a new URL, it just dispatches a message to tell the tool to
-      // change itself
-      const changeSubmission = showSubmissionOverride || this.showSubmission.bind(this)
-      changeSubmission(this.currentStudent.submission)
+      this.showSubmission()
     }
   },
 
@@ -2334,12 +2309,7 @@ EG = {
 
   updateWordCount(wordCount?: number | null) {
     let wordCountHTML = ''
-    if (
-      wordCount &&
-      !['basic_lti_launch', 'external_tool'].includes(
-        this.currentStudent.submission?.submission_type as string,
-      )
-    ) {
+    if (wordCount) {
       // xsslint safeString.method toLocaleString
       // xsslint safeString.method t
       wordCountHTML = `<label>${I18n.t('Word Count')}:</label> ${I18n.t('word', {
@@ -2418,7 +2388,7 @@ EG = {
         .data('attachment', attachment)
         .click(function (this: HTMLAnchorElement, event: JQuery.ClickEvent) {
           event.preventDefault()
-          EG.loadSubmissionPreview($(this).data('attachment'), null)
+          EG.loadSubmissionPreview($(this).data('attachment'))
           EG.updateWordCount(attachment.word_count)
         })
         .end()
@@ -2447,7 +2417,7 @@ EG = {
     const preview_attachment = inlineableAttachments[0] || browserableAttachments[0]
 
     // load up a preview of one of the attachments if we can.
-    this.loadSubmissionPreview(preview_attachment, submission)
+    this.loadSubmissionPreview(preview_attachment)
     renderSubmissionCommentsDownloadLink(submission)
     EG.updateWordCount(preview_attachment ? preview_attachment.word_count : submission.word_count)
 
@@ -2723,16 +2693,14 @@ EG = {
     }
   },
 
-  loadSubmissionPreview(attachment: Attachment | null, submission: HistoricalSubmission | null) {
+  loadSubmissionPreview(attachment: Attachment | null) {
     $submissions_container.children().hide()
     $('.speedgrader_alert').hide()
 
     const currentSubmission = this.currentStudent.submission
     if (!currentSubmission?.submission_type || currentSubmission.workflow_state === 'unsubmitted') {
       $this_student_does_not_have_a_submission.show()
-      if (!ENV.SINGLE_NQ_SESSION_ENABLED || !externalToolLaunchOptions.singleLtiLaunch) {
-        this.emptyIframeHolder()
-      }
+      this.emptyIframeHolder()
     } else if (
       this.currentStudent.submission &&
       this.currentStudent.submission.submitted_at &&
@@ -2742,22 +2710,7 @@ EG = {
       $this_student_has_a_submission.show()
     } else if (attachment) {
       this.renderAttachment(attachment)
-    } else if (submission && submission.submission_type === 'ams') {
-      this.renderAmsGrading(submission)
-    } else if (submission && submission.submission_type === 'basic_lti_launch') {
-      if (
-        !ENV.SINGLE_NQ_SESSION_ENABLED ||
-        !externalToolLoaded ||
-        !externalToolLaunchOptions.singleLtiLaunch
-      ) {
-        this.renderLtiLaunch($iframe_holder, ENV.lti_retrieve_url, submission)
-        externalToolLoaded = true
-      } else {
-        QuizzesNextSpeedGrading.postChangeSubmissionVersionMessage($iframe_holder, submission)
-        $iframe_holder.show()
-      }
     } else {
-      this.unmountAmsGrading()
       this.renderSubmissionPreview()
     }
   },
@@ -2765,7 +2718,6 @@ EG = {
   emptyIframeHolder(elem?: JQuery) {
     elem = elem || $iframe_holder
     elem.empty()
-    this.unmountAmsGrading()
   },
 
   // load in the iframe preview.  if we are viewing a past version of the file pass the version to preview in the url
@@ -2792,73 +2744,6 @@ EG = {
       domElement,
     )
     $iframe_holder.html(iframe).show()
-  },
-
-  renderLtiLaunch($div: JQuery, urlBase: string, submission: HistoricalSubmission) {
-    let externalToolUrl = submission.external_tool_url || submission.url
-
-    if (ENV.NQ_GRADE_BY_QUESTION_ENABLED && window.jsonData.quiz_lti && externalToolUrl) {
-      const quizToolUrl = new URL(externalToolUrl)
-      quizToolUrl.searchParams.set('grade_by_question_enabled', String(ENV.GRADE_BY_QUESTION))
-      externalToolUrl = quizToolUrl.href
-    }
-
-    urlBase += SpeedgraderHelpers.resourceLinkLookupUuidParam(submission)
-
-    this.emptyIframeHolder()
-    const launchUrl = `${urlBase}&url=${encodeURIComponent(externalToolUrl || '')}`
-    const iframe = SpeedgraderHelpers.buildIframe(htmlEscape(launchUrl), {
-      className: 'tool_launch',
-      allow: iframeAllowances(),
-      allowfullscreen: true,
-    })
-    $div.html(iframe).show()
-  },
-
-  renderAmsGrading(submission: HistoricalSubmission) {
-    this.emptyIframeHolder()
-    this.unmountAmsGrading()
-
-    if (!window.REMOTES?.ams?.launch_url) {
-      console.error('AMS not configured')
-      return
-    }
-
-    const container = document.getElementById('ams_grading_container')
-    if (!container) {
-      console.error('AMS grading container not found')
-      return
-    }
-
-    const handleAmsSubmissionUpdate = () => {
-      refreshGrades(() => {
-        this.updateStatsInHeader()
-      })
-    }
-
-    amsGradingRoot = render(
-      <AmsLoader
-        containerId="ams_grading_container"
-        gradingContext={{
-          assignmentId: String(window.jsonData.id),
-          studentId: String(this.currentStudent.id),
-          studentUuid: this.currentStudent.uuid,
-          submissionId: String(submission.id),
-        }}
-        onSubmissionUpdate={handleAmsSubmissionUpdate}
-      />,
-      container,
-    )
-
-    $ams_grading_container.show()
-  },
-
-  unmountAmsGrading() {
-    if (amsGradingRoot) {
-      amsGradingRoot.unmount()
-      amsGradingRoot = null
-    }
-    $ams_grading_container.hide()
   },
 
   renderAttachment(attachment: Attachment) {
@@ -3529,10 +3414,6 @@ EG = {
       submission.submission_history[historyIndex] = {submission: $.extend(true, {}, submission)}
     }
 
-    // update the nested submission in submission_history if needed, assuming we
-    // could map the submission we got to a specific attempt (notably, with
-    // Quizzes.Next submissions and possibly other LTIs we don't get an
-    // "attempt" field)
     if (
       foundMatchingSubmission &&
       student.submission?.submission_history?.[historyIndex]?.submission
@@ -4319,7 +4200,6 @@ function setupSelectors() {
   $grading_box_selected_grader = $('#grading-box-selected-grader')
   $grded_so_far = $('#x_of_x_graded')
   $iframe_holder = $('#iframe_holder')
-  $ams_grading_container = $('#ams_grading_container')
   $left_side = $('#left_side')
   $multiple_submissions = $('#multiple_submissions')
   $not_gradeable_message = $('#not_gradeable_message')
@@ -4403,19 +4283,6 @@ export default {
     if (ENV.can_view_audit_trail) {
       EG.setUpAssessmentAuditTray()
     }
-
-    function registerQuizzesNext(
-      overriddenShowSubmission: (submission: Submission) => void,
-      launchOptions: {
-        singleLtiLaunch: boolean
-      },
-    ) {
-      showSubmissionOverride = overriddenShowSubmission
-      if (launchOptions) {
-        externalToolLaunchOptions = launchOptions
-      }
-    }
-    QuizzesNextSpeedGrading.setup(EG, $iframe_holder, registerQuizzesNext, refreshGrades, window)
 
     // fire off the request to get the jsonData
     // @ts-expect-error

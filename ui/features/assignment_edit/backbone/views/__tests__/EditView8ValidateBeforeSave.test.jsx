@@ -106,7 +106,6 @@ const editView = (assignmentOpts = {}) => {
           <option value="online_text_entry">Text Entry</option>
           <option value="online_url">URL</option>
           <option value="online_upload">File Upload</option>
-          <option value="external_tool">External Tool</option>
         </select>
         <div id="point_change_warning" role="alert"></div>
         <label for="assignment_points_possible">Points Possible</label>
@@ -115,8 +114,6 @@ const editView = (assignmentOpts = {}) => {
         <input type="text" id="assignment_name" aria-label="Assignment Name" />
         <label for="assignment_description">Description</label>
         <textarea id="assignment_description" aria-label="Assignment Description"></textarea>
-        <div id="hide_zero_point_quiz_box"></div>
-        <div id="assignment_external_tools"></div>
         <div id="assignment_group_selector"></div>
         <div id="grading_type_selector"></div>
         <div id="group_category_selector"></div>
@@ -135,7 +132,6 @@ const editView = (assignmentOpts = {}) => {
   app.$submissionType = app.$('#assignment_submission_type')
   app.$assignmentPointsPossible = app.$('#assignment_points_possible')
   app.$description = app.$('#assignment_description')
-  app.$hideZeroPointQuizzesBox = app.$('#hide_zero_point_quiz_box')
 
   return app
 }

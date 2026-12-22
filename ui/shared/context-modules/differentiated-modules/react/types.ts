@@ -31,7 +31,6 @@ type ResourceType =
   | 'file'
   | 'page'
   | 'externalUrl'
-  | 'externalTool'
 
 export interface Module {
   id: string
@@ -82,14 +81,12 @@ interface DifferentiationTagOverride {
 export type ItemType =
   | 'assignment'
   | 'quiz'
-  | 'lti-quiz'
   | 'page'
   | 'wiki_page'
 
 export type IconType =
   | 'assignment'
   | 'quiz'
-  | 'lti-quiz'
   | 'page'
   | 'wiki_page'
   | null
@@ -142,15 +139,9 @@ interface ExternalUrlRequirement extends BaseRequirement {
   type: Extract<RequirementType, 'view'>
 }
 
-interface ExternalToolRequirement extends BaseRequirement {
-  resource: 'externalTool'
-  type: Extract<RequirementType, 'view'>
-}
-
 export type Requirement =
   | AssignmentRequirement
   | QuizRequirement
   | FileRequirement
   | PageRequirement
   | ExternalUrlRequirement
-  | ExternalToolRequirement

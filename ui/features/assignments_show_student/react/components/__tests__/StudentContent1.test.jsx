@@ -35,11 +35,6 @@ import ContextModuleApi from '../../apis/ContextModuleApi'
 injectGlobalAlertContainers()
 vi.mock('../AttemptSelect')
 vi.mock('../../apis/ContextModuleApi')
-vi.mock('../../../../../shared/immersive-reader/ImmersiveReader', () => {
-  return {
-    initializeReaderButton: vi.fn(),
-  }
-})
 function gradedOverrides() {
   return {
     Submission: {

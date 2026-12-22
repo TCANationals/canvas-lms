@@ -21,7 +21,6 @@ import {getDirection} from '@canvas/i18n/rtlHelper'
 export default class EditorConfig {
   public baseURL: string
 
-  public extraButtons: object[]
 
   /**
    * Create an editor config instance, with some internal state passed in
@@ -42,7 +41,6 @@ export default class EditorConfig {
     public readonly idAttribute: string,
   ) {
     this.baseURL = tinymce.baseURL
-    this.extraButtons = instConfig.editorButtons || []
   }
 
   /**

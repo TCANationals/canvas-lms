@@ -29,7 +29,6 @@ class PeerReview::PeerReviewUpdaterService < PeerReview::PeerReviewCommonService
 
   def run_validations
     validate_parent_assignment(@parent_assignment)
-    validate_assignment_submission_types(@parent_assignment)
     validate_feature_enabled(@parent_assignment)
     validate_peer_review_sub_assignment_exists(@parent_assignment)
     validate_grading_type(@grading_type) if @grading_type != NOT_PROVIDED

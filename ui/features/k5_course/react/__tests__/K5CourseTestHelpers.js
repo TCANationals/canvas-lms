@@ -20,7 +20,6 @@ import fetchMock from 'fetch-mock'
 import {http, HttpResponse} from 'msw'
 import {
   MOCK_COURSE_SYLLABUS,
-  MOCK_COURSE_APPS,
   MOCK_COURSE_TABS,
   MOCK_GRADING_PERIODS_EMPTY,
   MOCK_ASSIGNMENT_GROUPS,
@@ -70,7 +69,6 @@ export const defaultTabs = [
   {id: '10'},
   {id: '7'},
   {id: '5'},
-  {id: 'context_external_tool_1'},
 ]
 
 export const defaultProps = {
@@ -105,13 +103,10 @@ export const defaultProps = {
   assignmentsCompletedForToday: {},
   currentUserRoles: ['user', 'student', 'teacher'],
   isMasterCourse: false,
-  showImmersiveReader: false,
 }
 
 // API URLs
 export const FETCH_IMPORTANT_INFO_URL = encodeURI('/api/v1/courses/30?include[]=syllabus_body')
-export const FETCH_APPS_URL =
-  '/api/v1/external_tools/visible_course_nav_tools?context_codes[]=course_30'
 export const FETCH_TABS_URL = '/api/v1/courses/30/tabs'
 export const GRADING_PERIODS_URL = encodeURI(
   '/api/v1/courses/30?include[]=grading_periods&include[]=current_grading_period_scores&include[]=total_scores',
@@ -159,7 +154,6 @@ export const createStudentView = () => {
 
 export const setupBasicFetchMocks = () => {
   fetchMock.get(FETCH_IMPORTANT_INFO_URL, MOCK_COURSE_SYLLABUS)
-  fetchMock.get(FETCH_APPS_URL, MOCK_COURSE_APPS)
   fetchMock.get(FETCH_TABS_URL, MOCK_COURSE_TABS)
   fetchMock.get(GRADING_PERIODS_URL, MOCK_GRADING_PERIODS_EMPTY)
   fetchMock.get(ASSIGNMENT_GROUPS_URL, MOCK_ASSIGNMENT_GROUPS)

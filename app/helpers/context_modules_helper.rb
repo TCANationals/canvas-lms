@@ -38,7 +38,6 @@ module ContextModulesHelper
                          Time.zone,
                          Digest::SHA256.hexdigest([visible_assignments, @section_visibility].join("/"))]
       cache_key = cache_key_items.join("/")
-      cache_key = add_menu_tools_to_cache_key(cache_key)
       cache_key = add_mastery_paths_to_cache_key(cache_key, context, user)
       cache(cache_key, {}, &)
     else
@@ -65,13 +64,6 @@ module ContextModulesHelper
     tags_count = GuardRail.activate(:secondary) { context.module_items_visible_to(current_user).count }
     module_perf_threshold = Setting.get("module_perf_threshold", 100).to_i
     feature_flag && (tags_count > module_perf_threshold) # && request.path.include?("/modules")
-  end
-
-  def add_menu_tools_to_cache_key(cache_key)
-    tool_key = @menu_tools ? @menu_tools.values.flatten.map(&:cache_key).join("/") : ""
-    cache_key += Digest::SHA256.hexdigest(tool_key) if tool_key.present?
-    # should leave it alone if there are no tools
-    cache_key
   end
 
   def add_mastery_paths_to_cache_key(cache_key, context, user)
@@ -132,22 +124,15 @@ module ContextModulesHelper
 
   def preload_modules_content(modules)
     modules.each_slice(1000) do |slice|
-      ActiveRecord::Associations.preload(slice, content_tags: { content: %i[context external_tool_tag current_lookup wiki] })
+      ActiveRecord::Associations.preload(slice, content_tags: { content: %i[context current_lookup wiki] })
       assignmentable_content = slice.map(&:content_tags).flatten.select(&:can_have_assignment?)
       ActiveRecord::Associations.preload(assignmentable_content, content: { assignment: :context }) unless assignmentable_content.empty?
     end
     preload_can_unpublish(@context, modules) if @can_view
   end
 
-  def load_content_tags(context_module, current_user)
-    items = context_module.content_tags_visible_to(current_user)
-    items.reject do |item|
-      item.content.respond_to?(:hide_on_modules_view?) && item.content.hide_on_modules_view?
-    end
-  end
-
   def process_module_data(mod, current_user = nil, session = nil, student: false)
-    items = load_content_tags(mod, current_user)
+    items = mod.content_tags_visible_to(current_user)
     process_module_items_data(items, mod, current_user, session, student:)
   end
 
@@ -191,12 +176,8 @@ module ContextModulesHelper
     module_data
   end
 
-  def module_item_translated_content_type(item, student: false)
+  def module_item_translated_content_type(item)
     return "" unless item
-    if item.content_type_class == "lti-quiz"
-      return student ? I18n.t("Quiz") : I18n.t("New Quiz")
-    end
-
     Context.translated_content_type(item.content_type)
   end
 end

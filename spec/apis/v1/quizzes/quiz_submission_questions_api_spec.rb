@@ -635,36 +635,6 @@ describe Quizzes::QuizSubmissionQuestionsController, type: :request do
         expect(response.body).to match(/must be of type integer/i)
       end
 
-      # This is duplicated from QuizSubmissionsApiController spec and will be
-      # moved into a Controller Filter spec once CNVS-10071 is in.
-      #
-      # [Transient:CNVS-10071]
-      it "respects the quiz LDB requirement" do
-        question = create_question "multiple_choice"
-        @quiz.require_lockdown_browser = true
-        @quiz.save
-        generate_submission
-
-        allow(Quizzes::Quiz).to receive(:lockdown_browser_plugin_enabled?).and_return true
-
-        fake_plugin = Object.new
-        allow(fake_plugin).to receive_messages(authorized?: false, base: fake_plugin)
-
-        allow(subject).to receive(:ldb_plugin).and_return fake_plugin
-        allow(Canvas::LockdownBrowser).to receive(:plugin).and_return fake_plugin
-
-        api_answer({
-                     quiz_questions: [{
-                       id: question.id,
-                       answer: nil
-                     }]
-                   },
-                   { raw: true })
-
-        assert_forbidden
-        expect(response.body).to match(/requires the lockdown browser/i)
-      end
-
       it "supports answering multiple questions at the same time" do
         question1 = create_question "multiple_choice"
         question2 = create_question "numerical"

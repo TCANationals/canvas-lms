@@ -27,7 +27,7 @@ class Quizzes::TakeQuizPresenter
                 :submission_data,
                 :answers
 
-  delegate :one_question_at_a_time?, :cant_go_back?, :require_lockdown_browser?, to: :quiz
+  delegate :one_question_at_a_time?, :cant_go_back?, to: :quiz
 
   def initialize(quiz, submission, params)
     self.quiz = quiz
@@ -156,32 +156,24 @@ class Quizzes::TakeQuizPresenter
     course_quiz_question_path(ps)
   end
 
-  def form_action(session, user)
+  def form_action(user)
     if one_question_at_a_time? && next_question
-      next_question_form_action(session, user)
+      next_question_form_action(user)
     else
-      submit_form_action(session, user)
+      submit_form_action(user)
     end
   end
 
-  def submit_form_action(session, user)
-    course_quiz_quiz_submissions_path(quiz.context, quiz, form_action_params(session, user))
+  def submit_form_action(user)
+    course_quiz_quiz_submissions_path(quiz.context, quiz, user_id: user&.id)
   end
 
-  def next_question_form_action(session, user)
-    record_answer_course_quiz_quiz_submission_path(
-      quiz.context, quiz, submission, form_action_params(session, user).merge({
-                                                                                next_question_path:
-                                                                              })
-    )
+  def next_question_form_action(user)
+    record_answer_course_quiz_quiz_submission_path(quiz.context, quiz, submission, user_id: user&.id, next_question_path:)
   end
 
-  def previous_question_form_action(session, user)
-    record_answer_course_quiz_quiz_submission_path(
-      quiz.context, quiz, submission, form_action_params(session, user).merge({
-                                                                                next_question_path: previous_question_path
-                                                                              })
-    )
+  def previous_question_form_action(user)
+    record_answer_course_quiz_quiz_submission_path(quiz.context, quiz, submission, user_id: user&.id, next_question_path: previous_question_path)
   end
 
   private
@@ -192,14 +184,6 @@ class Quizzes::TakeQuizPresenter
       !submission_data[:"_question_#{question_id}_read"]
     end
     [submission.question(first_unread)] if first_unread
-  end
-
-  def form_action_params(session, user)
-    url_params = { user_id: user&.id }
-    if session["lockdown_browser_popup"]
-      url_params.merge!(Canvas::LockdownBrowser.plugin.base.quiz_exit_params)
-    end
-    url_params
   end
 
   # Build an optimized set of the so-far answered questions for quick access.

@@ -523,7 +523,7 @@ const ItemAssignToTrayContent = ({
             selectedOptionIds.push(...defaultOptions)
           })
         }
-        if (itemType === 'assignment' || itemType === 'quiz' || itemType === 'lti-quiz') {
+        if (itemType === 'assignment' || itemType === 'quiz') {
           cards.unshift(commonDatesCard(baseDates))
         }
         setModuleAssignees(allModuleAssignees)

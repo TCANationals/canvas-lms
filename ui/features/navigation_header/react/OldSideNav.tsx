@@ -48,7 +48,6 @@ const groupsNavLink = document.querySelector(`#global_nav_groups_link`)
 const profileNavLink = document.querySelector(`#global_nav_profile_link`)
 // const helpNavLink = document.querySelector(`#global_nav_help_link`)
 
-const EXTERNAL_TOOLS_REGEX = /^\/accounts\/[^\/]*\/(external_tools)/
 const ACTIVE_ROUTE_REGEX =
   /^\/(courses|groups|accounts|grades|profile)|^#history/
 // learning_passport is a temporary flag for a prototpye
@@ -70,7 +69,7 @@ function noop() {}
 
 function handleActiveItem() {
   const path = window.location.pathname
-  const matchData = path.match(EXTERNAL_TOOLS_REGEX) || path.match(ACTIVE_ROUTE_REGEX)
+  const matchData = path.match(ACTIVE_ROUTE_REGEX)
   return path === '/' && !matchData ? 'dashboard' : ((matchData && matchData[1]) as ActiveItem)
 }
 

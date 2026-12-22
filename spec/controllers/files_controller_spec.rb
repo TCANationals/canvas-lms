@@ -21,24 +21,6 @@
 require_relative "../helpers/k5_common"
 require "webmock/rspec"
 
-def new_valid_tool(course)
-  tool = course.context_external_tools.new(
-    name: "bob",
-    consumer_key: "bob",
-    shared_secret: "bob",
-    tool_id: "some_tool",
-    privacy_level: "public"
-  )
-  tool.url = "http://www.example.com/basic_lti"
-  tool.resource_selection = {
-    url: "http://#{HostUrl.default_host}/selection_test",
-    selection_width: 400,
-    selection_height: 400
-  }
-  tool.save!
-  tool
-end
-
 describe FilesController do
   include K5Common
 
@@ -188,15 +170,6 @@ describe FilesController do
       expect(response.code.to_i).to eq(400)
     end
 
-    it "does not show external tools in a group context" do
-      group_with_user_logged_in(group_context: Account.default)
-      new_valid_tool(@course)
-      user_file
-      @file.context = @group
-      get "index", params: { group_id: @group.id }
-      expect(assigns[:js_env][:FILES_CONTEXTS][0][:file_menu_tools]).to eq []
-    end
-
     it "redirects to course homepage if context is course in limited access for students account" do
       enable_limited_access_for_students
 
@@ -222,37 +195,6 @@ describe FilesController do
       user_session(@student)
       get "index", params: { group_id: @group.id }
       expect(response.code.to_i).to be 401
-    end
-
-    context "file menu tool visibility" do
-      before do
-        course_factory(active_all: true)
-        @tool = @course.context_external_tools.create!(name: "a", url: "http://google.com", consumer_key: "12345", shared_secret: "secret")
-        @tool.file_menu = {
-          visibility: "admins"
-        }
-        @tool.save!
-      end
-
-      before do
-        user_factory(active_all: true)
-        user_session(@user)
-      end
-
-      it "shows restricted external tools to teachers" do
-        @course.enroll_teacher(@user).accept!
-
-        get "index", params: { course_id: @course.id }
-        expect(assigns[:js_env][:FILES_CONTEXTS][0][:file_menu_tools].count).to eq 1
-      end
-
-      it "does not show restricted external tools to students" do
-        course_file
-        @course.enroll_student(@user).accept!
-
-        get "index", params: { course_id: @course.id }
-        expect(assigns[:js_env][:FILES_CONTEXTS][0][:file_menu_tools]).to eq []
-      end
     end
 
     describe "across shards" do
@@ -401,7 +343,7 @@ describe FilesController do
 
     end
 
-    describe "with an OAuth access token" do
+    describe "with an access token" do
       before do
         user_with_pseudonym
         pseudonym(@teacher)
@@ -2241,7 +2183,6 @@ describe FilesController do
           end
           let(:comment) { "my assignment comment" }
           let(:request) { post "api_capture", params: progress_params }
-
 
           it "submits the attachment if the submit_assignment flag is not provided" do
             expect(homework_service).to receive(:submit).with(comment)

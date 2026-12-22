@@ -37,32 +37,26 @@
     {{/if}}
   </div>
 
-  {{#unless isQuizLTIAssignment}}
-    <div class="control-group">
-      {{#ifIncludes frozenAttributes "description"}}
-        <div class="frozen-description user_content">
+  <div class="control-group">
+    {{#ifIncludes frozenAttributes "description"}}
+      <div class="frozen-description user_content">
+        {{convertApiUserContent description}}
+      </div>
+    {{else}}
+      {{#if lockedItems.content}}
+        <div id="assignment_description" class="assignment_description">
           {{convertApiUserContent description}}
         </div>
       {{else}}
-        {{#if lockedItems.content}}
-          <div id="assignment_description" class="assignment_description">
-            {{convertApiUserContent description}}
-          </div>
-        {{else}}
-          <textarea id="assignment_description"
-            name="description"
-            aria-label="{{#t "description"}}Description{{/t}}"
-            {{disabledIfIncludes frozenAttributes "description"}}>
-            {{convertApiUserContent description forEditing=1}}
-          </textarea>
-        {{/if}}
-      {{/ifIncludes}}
-    </div>
-  {{/unless}}
-
-  {{#if isQuizLTIAssignment}}
-    <div id="quiz_type_selector" class="control-group"></div>
-  {{/if}}
+        <textarea id="assignment_description"
+          name="description"
+          aria-label="{{#t "description"}}Description{{/t}}"
+          {{disabledIfIncludes frozenAttributes "description"}}>
+          {{convertApiUserContent description forEditing=1}}
+        </textarea>
+      {{/if}}
+    {{/ifIncludes}}
+  </div>
 
   <div class="control-group">
 
@@ -84,9 +78,6 @@
           {{/ifAny}}
           {{disabledIfIncludes frozenAttributes "points_possible"}}
         ></input>
-        {{#if isQuizLTIAssignment}}
-          <div id="points_tooltip"></div>
-        {{/if}}
       </div>
       <div id="points_possible_errors"></div>
       {{#unless lockedItems.points}}
@@ -99,10 +90,6 @@
     </div>
 
   </div>
-
-  {{#if isQuizLTIAssignment}}
-    <div id="anonymous_submission_selector" class="control-group" style="{{hiddenUnless showAnonymousSubmissionSelector}}"></div>
-  {{/if}}
 
   <div id="assignment_group_selector" class="control-group"></div>
 
@@ -146,34 +133,6 @@
         </div>
       </div>
     {{/if}}
-    {{#if hideZeroPointQuizzesOptionEnabled}}
-      {{#if isQuizLTIAssignment}}
-          <div id="assignment_hide_in_gradebook_option">
-            <div id="hide-in-gradebook-set">
-              <div class="form-column-left"></div>
-              <div id="hide_in_gradebook" class="form-column-right">
-                <label class="checkbox">
-                  {{#if inClosedGradingPeriod}}
-                    {{checkbox "hideInGradebook"
-                      id="assignment_hide_in_gradebook"
-                      name="hide_in_gradebook"
-                      readonly="readonly"
-                      aria-readonly="true"
-                    }}
-                  {{else}}
-                    {{checkbox "hideInGradebook"
-                      id="assignment_hide_in_gradebook"
-                      name="hide_in_gradebook"
-                    }}
-                  {{/if}}
-                  {{#t}}Do not display in gradebook or the student's grade page{{/t}}
-                </label>
-              </div>
-            </div>
-          </div>
-      {{/if}}
-    {{/if}}
-
     {{>ui/features/assignment_edit/jst/_submission_types_form.handlebars}}
 
     {{#if assignment_attempts}}
@@ -191,21 +150,17 @@
 
     {{#unless isLargeRoster}}
       <div id="group_category_selector"
-        class="control-group"
-        style="{{hiddenIf isExternalTool}}">
+        class="control-group">
       </div>
     {{/unless}}
 
     {{#unless isLargeRoster}}
       <div id="assignment_peer_reviews_fields"
-        class="control-group"
-        style="{{hiddenIf isExternalTool}}">
+        class="control-group">
       </div>
     {{/unless}}
 
-    {{#unless isQuizLTIAssignment}}
-      <span data-component="ModeratedGradingFormFieldGroup"></span>
-    {{/unless}}
+    <span data-component="ModeratedGradingFormFieldGroup"></span>
 
     {{#if anonymousGradingEnabled}}
       <div>
@@ -274,12 +229,6 @@
 </div>
 {{/if}}
 
-{{#if isQuizLTIAssignment}}
-  <input type="hidden" name="quiz_lti" value="1"></input>
-{{/if}}
-
-<div id="assignment_external_tools"></div>
-
 <div class="form-actions">
   <div class="pull-left">
     <label class="checkbox" style="text-align:left;" for="assignment_notify_of_update">
@@ -300,17 +249,8 @@
         </button>
       {{/unless}}
     {{/unless}}
-    {{#if showBuildButton}}
-      <button type="button" class="btn btn-default save_button">
-        {{#t "buttons.save"}}Save{{/t}}
-      </button>
-      <button type="submit" class="btn btn-primary build_button">
-        {{#t "buttons.build"}}Build{{/t}}
-      </button>
-    {{else}}
-      <button type="submit" class="btn btn-primary">
-        {{#t "buttons.save"}}Save{{/t}}
-      </button>
-    {{/if}}
+    <button type="submit" class="btn btn-primary">
+      {{#t "buttons.save"}}Save{{/t}}
+    </button>
   </div>
 </div>

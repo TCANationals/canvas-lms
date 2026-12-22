@@ -39,7 +39,6 @@ const resourceLabelMap: Record<NonNullable<ModuleItem['resource']>, string> = {
   file: I18n.t('Files'),
   page: I18n.t('Pages'),
   externalUrl: I18n.t('External URLs'),
-  externalTool: I18n.t('External Tools'),
 }
 
 const requirementTypeLabelMap: Record<Requirement['type'], string> = {

@@ -34,8 +34,6 @@ Rails.autoloaders.each do |autoloader|
     "api_serialization" => "APISerialization",
     "api_serializer" => "APISerializer",
     "aws" => "AWS",
-    "basic_lti" => "BasicLTI",
-    "basic_lti_links" => "BasicLTILinks",
     "brandable_css" => "BrandableCSS",
     "cc" => "CC",
     "cc_helper" => "CCHelper",

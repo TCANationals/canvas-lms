@@ -20,11 +20,9 @@
 
 $LOAD_PATH.unshift(File.join(File.dirname(__FILE__), "..", "..")) # doc/api/ directory
 $LOAD_PATH.unshift(File.join(File.dirname(__FILE__), "..", "html", "swagger"))
-$LOAD_PATH.unshift(File.join(File.dirname(__FILE__), "..", "html", "api_scopes"))
 $LOAD_PATH.unshift(File.join(File.dirname(__FILE__), "decorator"))
 
 require "controller_list_view"
-require "api_scope_mapping_writer"
 require "decorator"
 require "fileutils"
 require "nokogiri"
@@ -184,11 +182,8 @@ def init
                         .group_by { |o| o.tags("API").first.text }
                         .sort_by  { |o| o.first.downcase }
   generate_permissions_markdown_pages
-  scope_writer = ApiScopeMappingWriter.new(options[:resources])
-  scope_writer.generate_scope_mapper
 
   options[:page_title] = "Canvas LMS REST API Documentation"
-
   options[:json_objects_map], options[:json_objects] = DocumentationHelpers.build_json_objects_map(options[:resources])
 
   serialize_index

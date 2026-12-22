@@ -34,7 +34,6 @@ const defaultProps = (props = {}) => {
     {
       filesDirectoryRef: ref,
       currentFolder: folder,
-      externalToolsForContext: [],
       params: {},
       areAllItemsSelected: () => {},
       query: {},

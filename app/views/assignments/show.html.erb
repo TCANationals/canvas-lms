@@ -57,7 +57,7 @@
     <%= t("This assignment does not count toward the final grade.") %>
   </div>
 <% end %>
-<div id="assignment_show" class="assignment content_underline_links" data-lti-page-content="true">
+<div id="assignment_show" class="assignment content_underline_links">
   <% if can_do(@context, @current_user, :read_as_admin) %>
     <div class='assignment-title'>
       <div class='title-content'>
@@ -105,7 +105,7 @@
           </a>
         <% end %>
 
-        <% if @assignment_menu_tools.present? || @can_direct_share %>
+        <% if @can_link_to_speed_grader || @can_direct_share %>
           <button class="al-trigger btn" aria-haspopup="true" aria-owns="toolbar-1">
             <i class="icon-more" aria-hidden="true"></i>
             <span class="screenreader-only"><%= t('manage', 'Manage') %></span>
@@ -126,7 +126,6 @@
                 <a href="#" class="icon-duplicate direct-share-copy-to-menu-item"><%= t("Copy To...") %></a>
               </li>
             <% end %>
-            <%= external_tools_menu_items(@assignment_menu_tools, {link_class: "menu_tool_link", settings_key: :assignment_menu, in_list: true, url_params: {:assignments => [@assignment.id]}}) %>
           </ul>
         <% end %>
       </div>
@@ -159,10 +158,6 @@
   <% end %>
 
   <div class="clear"></div>
-
-  <% if @current_user_submission&.has_submission? && @domain_root_account&.feature_enabled?(:lti_before_assignment_results) %>
-  <div id="assignment_external_tools"></div>
-  <% end %>
 
   <% description = @assignment.description.present? ? user_content(@assignment.description, location: (@assignment.asset_string if @domain_root_account.feature_enabled?(:file_association_access))) : t("No additional details were added for this assignment.") %>
 
@@ -235,11 +230,7 @@
 
     <% if Rubric.enhanced_rubrics_assignments_enabled?(@context) %>
       <div id="enhanced-rubric-assignment-edit-mount-point"></div>
-      <% unless @current_user_submission&.has_submission? && @domain_root_account&.feature_enabled?(:lti_before_assignment_results) %>
-        <div id="assignment_external_tools"></div>
-      <% end %>
     <% end %>
-
     <% if show_rubric_section? && !Rubric.enhanced_rubrics_assignments_enabled?(@context) %>
       <div class="content-box" id="assignment-rubric-section">
         <a

@@ -43,9 +43,8 @@ describe('DateEventGroup', () => {
       buildEvent({id: '4903', userId: '1101', createdAt: '2018-09-01T16:56:00Z'}),
     ]
     const users = [{id: '1101', name: 'A stupefying student', role: 'student'}]
-    const externalTools = []
     const quizzes = []
-    const auditTrail = buildAuditTrail({auditEvents, users, externalTools, quizzes})
+    const auditTrail = buildAuditTrail({auditEvents, users, quizzes})
 
     defaultProps = {
       dateEventGroup: auditTrail.creatorEventGroups[0].dateEventGroups[0],

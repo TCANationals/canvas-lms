@@ -34,7 +34,6 @@ class ContentImportsController < ApplicationController
                   folders
                   attachments
                   wiki_pages
-                  context_external_tools
                   rubrics].freeze
 
   # these are deprecated, but leaving them for a while so existing links get redirected
@@ -102,11 +101,11 @@ class ContentImportsController < ApplicationController
   # @argument source_course [String]
   #   ID or SIS-ID of the course to copy the content from
   #
-  # @argument except[] [String, "course_settings"|"assignments"|"external_tools"|"files"|"quizzes"|"wiki_pages"|"modules"]
+  # @argument except[] [String, "course_settings"|"assignments"|"files"|"quizzes"|"wiki_pages"|"modules"]
   #   A list of the course content types to exclude, all areas not listed will
   #   be copied.
   #
-  # @argument only[] [String, "course_settings"|"assignments"|"external_tools"|"files"|"quizzes"|"wiki_pages"|"modules"]
+  # @argument only[] [String, "course_settings"|"assignments"|"files"|"quizzes"|"wiki_pages"|"modules"]
   #   A list of the course content types to copy, all areas not listed will not
   #   be copied.
   #
@@ -174,7 +173,6 @@ class ContentImportsController < ApplicationController
   end
 
   SELECTION_CONVERSIONS = {
-    "external_tools" => "context_external_tools",
     "files" => "attachments",
     "modules" => "context_modules"
   }.freeze

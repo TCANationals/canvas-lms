@@ -24,7 +24,6 @@ import {type BlockTemplate} from '../../types'
 import {transformTemplate} from '../../utils'
 
 import blank from './blank.json'
-import knowledgeCheck from './knowledgeCheck.json'
 import blankPage from './blankPage.json'
 import herosectiontwocolumn from './herosectiontwocolumn.json'
 import herosectionfullwidth from './herosectionfullwidth.json'
@@ -59,7 +58,6 @@ import moduleWrapUp2 from './moduleWrapUp2.json'
 export const getGlobalTemplates = (): Promise<BlockTemplate[]> => {
   return Promise.resolve([
     blank as unknown as BlockTemplate,
-    knowledgeCheck as unknown as BlockTemplate,
     herosectiontwocolumn as unknown as BlockTemplate,
     herosectionfullwidth as unknown as BlockTemplate,
     herosectionwithnavigation as unknown as BlockTemplate,

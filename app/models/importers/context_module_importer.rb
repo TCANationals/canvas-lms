@@ -21,8 +21,6 @@ module Importers
   class ContextModuleImporter < Importer
     self.item_class = ContextModule
 
-    MAX_URL_LENGTH = 2000
-
     def self.linked_resource_type_class(type)
       case type
       when /wiki_type|wikipage/i
@@ -33,8 +31,6 @@ module Importers
         Assignment
       when /assessment|quiz/i
         Quizzes::Quiz
-      when /contextexternaltool/i
-        ContextExternalTool
       end
     end
 
@@ -278,56 +274,6 @@ module Importers
             migration.add_import_warning(t(:migration_module_item_type, "Module Item"), hash[:title], "#{hash[:url]} is not a valid URL")
           end
         end
-      elsif resource_class == ContextExternalTool
-        # external tool
-        external_tool_id = nil
-        external_tool_url = hash[:url]
-
-        if hash[:linked_resource_global_id] && (!migration || !migration.cross_institution?)
-          external_tool_id = hash[:linked_resource_global_id]
-        elsif (arr = migration.find_external_tool_translation(hash[:linked_resource_id]))
-          external_tool_id = arr[0]
-          custom_fields = arr[1]
-          if custom_fields.present?
-            external_tool_url = add_custom_fields_to_url(hash[:url], custom_fields) || hash[:url]
-          end
-        elsif hash[:linked_resource_id] && (et = Lti::ContextToolFinder.only_for(context_module.context).active.where(migration_id: hash[:linked_resource_id]).first)
-          external_tool_id = et.id
-        end
-
-        if external_tool_url
-          title = hash[:title] || hash[:linked_resource_title] || hash["description"]
-
-          external_tool_url = migration.process_domain_substitutions(external_tool_url)
-          if external_tool_id.nil?
-            migration.add_warning(t(:foreign_lti_tool,
-                                    'The account External Tool for module item "%{title}" must be configured before the item can be launched',
-                                    title:))
-          end
-
-          item = context_module.add_item({
-                                           title:,
-                                           type: "context_external_tool",
-                                           indent: hash[:indent].to_i,
-                                           url: external_tool_url,
-                                           id: external_tool_id,
-                                           lti_resource_link_lookup_uuid: hash[:lti_resource_link_lookup_uuid]
-                                         },
-                                         existing_item,
-                                         position: context_module.migration_position)
-          if hash[:link_settings_json]
-            item.link_settings = JSON.parse(hash[:link_settings_json])
-          end
-          if item.associated_asset && item.associated_asset_id.nil?
-            migration.add_warning(
-              t(
-                "The External Tool resource link (including any possible custom " \
-                'parameters) could not be set for module item "%{title}"',
-                title:
-              )
-            )
-          end
-        end
       elsif resource_class == Quizzes::Quiz
         quiz = context_module.context.quizzes.where(migration_id: hash[:linked_resource_id]).first if hash[:linked_resource_id]
         if quiz
@@ -372,20 +318,6 @@ module Importers
         items.concat add_module_item_from_migration(context_module, tag_hash, level + 1, context, item_map, migration)
       end
       items
-    end
-
-    def self.add_custom_fields_to_url(original_url, custom_fields)
-      return nil unless (uri = URI.parse(original_url))
-
-      custom_fields_query = custom_fields.map { |k, v| "custom_#{CGI.escape(k)}=#{CGI.escape(v)}" }.join("&")
-      uri.query = uri.query.present? ? [uri.query, custom_fields_query].join("&") : custom_fields_query
-      new_url = uri.to_s
-
-      if new_url.length < MAX_URL_LENGTH
-        new_url
-      else
-        nil
-      end
     end
   end
 end

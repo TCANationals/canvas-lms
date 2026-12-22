@@ -55,7 +55,6 @@ class Course < ApplicationRecord
     sis_source_id
     stuck_sis_fields
     integration_id
-    lti_context_id
     workflow_state
     uuid
     indexed
@@ -170,7 +169,6 @@ class Course < ApplicationRecord
   has_many :current_users, -> { distinct }, through: :current_enrollments, source: :user
   has_many :all_current_users, -> { distinct }, through: :all_current_enrollments, source: :user
   has_many :active_users, -> { distinct }, through: :participating_enrollments, source: :user
-  has_many :user_past_lti_ids, as: :context, inverse_of: :context
   has_many :group_categories, -> { collaborative.where(deleted_at: nil) }, class_name: "GroupCategory", as: :context, inverse_of: :context
   has_many :all_group_categories, -> { collaborative }, class_name: "GroupCategory", as: :context, inverse_of: :context
   has_many :combined_group_and_differentiation_tag_categories, class_name: "GroupCategory", as: :context, inverse_of: :context
@@ -194,8 +192,6 @@ class Course < ApplicationRecord
   has_many :folders, -> { order("folders.name") }, as: :context, inverse_of: :context, dependent: :destroy
   has_many :active_folders, -> { where("folders.workflow_state<>'deleted'").order("folders.name") }, class_name: "Folder", as: :context, inverse_of: :context
   has_many :messages, as: :context, inverse_of: :context, dependent: :destroy
-  has_many :context_external_tools, -> { order(:name) }, as: :context, inverse_of: :context, dependent: :destroy
-  has_many :tool_proxies, class_name: "Lti::ToolProxy", as: :context, inverse_of: :context, dependent: :destroy
   belongs_to :wiki
   has_many :wiki_pages, as: :context, inverse_of: :context
   has_many :wiki_page_lookups, as: :context, inverse_of: :context
@@ -224,7 +220,6 @@ class Course < ApplicationRecord
 
   has_many :gradebook_filters, inverse_of: :course, dependent: :destroy
 
-
   has_many :content_participation_counts, as: :context, inverse_of: :context, dependent: :destroy
   has_many :poll_sessions, class_name: "Polling::PollSession", dependent: :destroy
   has_many :grading_period_groups, dependent: :destroy
@@ -242,7 +237,6 @@ class Course < ApplicationRecord
 
   has_many :master_course_subscriptions, class_name: "MasterCourses::ChildSubscription", foreign_key: "child_course_id", inverse_of: :child_course
   has_one :late_policy, dependent: :destroy, inverse_of: :course
-  has_many :quiz_migration_alerts, dependent: :destroy
 
   has_many :post_policies, dependent: :destroy, inverse_of: :course
   has_many :assignment_post_policies, -> { where.not(assignment_id: nil) }, class_name: "PostPolicy", inverse_of: :course
@@ -257,11 +251,6 @@ class Course < ApplicationRecord
            as: :context,
            inverse_of: :course,
            class_name: "Auditors::ActiveRecord::GradeChangeRecord",
-           dependent: :destroy
-  has_many :lti_resource_links,
-           as: :context,
-           inverse_of: :context,
-           class_name: "Lti::ResourceLink",
            dependent: :destroy
 
   has_many :conditional_release_rules, inverse_of: :course, class_name: "ConditionalRelease::Rule", dependent: :destroy
@@ -298,7 +287,6 @@ class Course < ApplicationRecord
   before_save :touch_root_folder_if_necessary
   after_save :update_final_scores_on_weighting_scheme_change
   after_save :update_account_associations_if_changed
-  after_save :update_lti_context_controls_if_necessary
   after_save :update_enrollment_states_if_necessary
   after_save :clear_caches_if_necessary
   after_save :log_published_assignment_count
@@ -494,24 +482,6 @@ class Course < ApplicationRecord
     if (saved_change_to_root_account_id? || saved_change_to_account_id?) && !self.class.skip_updating_account_associations?
       delay(synchronous: !Rails.env.production? || previously_new_record?).update_account_associations
     end
-  end
-
-  def update_lti_context_controls_if_necessary
-    # course has been reparented, and this is not a new record
-    if saved_change_to_account_id? && !saved_change_to_id?
-      Lti::ContextControl.update_paths_for_reparent(self, account_id_before_last_save, account_id)
-    end
-  end
-
-  def delete_lti_context_controls
-    updates = { workflow_state: "deleted_with_context", updated_at: Time.current }
-    Lti::ContextControl.where(course_id: id).active.in_batches.update_all(updates)
-  end
-
-  def undelete_lti_context_controls
-    updates = { workflow_state: "active", updated_at: Time.current }
-    # Only restore context controls that were deleted with the context (course)
-    Lti::ContextControl.where(course_id: id, workflow_state: "deleted_with_context").in_batches.update_all(updates)
   end
 
   def update_enrollment_states_if_necessary
@@ -1688,9 +1658,6 @@ class Course < ApplicationRecord
       event :offer, transitions_to: :available
       event :complete, transitions_to: :completed
       event :delete, transitions_to: :deleted
-      on_entry do |prior_state, _event|
-        undelete_lti_context_controls if prior_state == :deleted
-      end
     end
 
     state :available do
@@ -1708,7 +1675,6 @@ class Course < ApplicationRecord
 
     state :deleted do
       event :undelete, transitions_to: :claimed
-      on_entry { delete_lti_context_controls }
     end
   end
 
@@ -2310,21 +2276,6 @@ class Course < ApplicationRecord
     attachment.save!
   end
 
-  def create_or_update_quiz_migration_alert(user_id, migration)
-    quiz_migration_alert = quiz_migration_alerts.find_by(user_id:)
-
-    if quiz_migration_alert.nil?
-      new_quiz_migration_alert = quiz_migration_alerts.build(user_id:, migration:)
-      new_quiz_migration_alert.save
-    elsif quiz_migration_alert && quiz_migration_alert.migration != migration
-      quiz_migration_alert.update(migration:)
-    end
-  end
-
-  def quiz_migration_alert_for_user(user_id)
-    quiz_migration_alerts.find_by(user_id:)
-  end
-
   # included to make it easier to work with api, which returns
   # sis_source_id as sis_course_id.
   alias_attribute :sis_course_id, :sis_source_id
@@ -2915,7 +2866,6 @@ class Course < ApplicationRecord
   TAB_SCHEDULE = 19
   TAB_COURSE_PACES = 20
   TAB_ACCESSIBILITY = 22
-  TAB_ITEM_BANKS = 23
 
   CANVAS_K6_TAB_IDS = [TAB_HOME, TAB_GRADES, TAB_MODULES].freeze
   COURSE_SUBJECT_TAB_IDS = [TAB_HOME, TAB_SCHEDULE, TAB_MODULES, TAB_GRADES, TAB_GROUPS].freeze
@@ -3046,12 +2996,6 @@ class Course < ApplicationRecord
     tab && tab[:hidden]
   end
 
-  def external_tool_tabs(opts, user)
-    tools = Lti::ContextToolFinder.new(self, type: :course_navigation)
-                                  .all_tools_scope_union.to_unsorted_array.select { |t| t.permission_given?(:course_navigation, user, self) && t.feature_flag_enabled?(self) }
-    Lti::ExternalToolTab.new(self, :course_navigation, tools, opts[:language]).tabs
-  end
-
   def tabs_available(user = nil, opts = {})
     opts.reverse_merge!(include_external: true, include_hidden_unused: true)
     cache_key = [user, self, opts].cache_key
@@ -3109,17 +3053,7 @@ class Course < ApplicationRecord
       tabs = start_from_tab_config ? tab_configuration.compact : []
       home_tab = default_tabs.find { |t| t[:id] == TAB_HOME }
       settings_tab = default_tabs.find { |t| t[:id] == TAB_SETTINGS }
-      external_tool_tabs = if opts[:include_external]
-                             external_tool_tabs(opts, user) +
-                               Lti::MessageHandler.lti_apps_tabs(self, [Lti::ResourcePlacement::COURSE_NAVIGATION], opts)
-                           else
-                             []
-                           end
-      item_banks_tab = Lti::ResourcePlacement.update_tabs_and_return_item_banks_tab(external_tool_tabs)
-      external_tabs = external_tool_tabs
-      if opts[:include_external] && root_account.feature_enabled?(:nav_menu_links)
-        external_tabs += NavMenuLinkTabs.course_tabs(self)
-      end
+      external_tabs = opts[:include_external] && root_account.feature_enabled?(:nav_menu_links) ? NavMenuLinkTabs.course_tabs(self) : []
 
       tabs = tabs.map do |tab|
         default_tab = default_tabs.find { |t| t[:id] == tab[:id] } ||
@@ -3150,30 +3084,10 @@ class Course < ApplicationRecord
       tabs += default_tabs
       tabs += external_tabs
 
-      is_ams = root_account.feature_enabled?(:ams_root_account_integration) &&
-               feature_enabled?(:ams_course_integration)
-
-      item_bank_href_override = if is_ams
-                                  :course_item_banks_path
-                                elsif feature_enabled?(:new_quizzes_native_experience)
-                                  :course_new_quizzes_banks_path
-                                else
-                                  nil
-                                end
-
-      if item_bank_href_override
-        item_banks_tab = NewQuizzesHelper.override_item_banks_tab(
-          tabs:,
-          href: item_bank_href_override,
-          context: self,
-          css_class: is_ams ? "item_banks" : nil
-        ) || item_banks_tab
-      end
-
       tabs.delete_if { |t| t[:id] == TAB_SETTINGS }
       if course_subject_tabs
         # Don't show Settings, ensure that all
-        # external tool and nav menu links tools are at the bottom
+        # nav menu links are at the bottom
         # (with the exception of Groups, which should stick to the
         # end unless it has been re-ordered)
         ext_tabs = tabs.filter { |t| t[:external] }
@@ -3265,15 +3179,6 @@ class Course < ApplicationRecord
           end
         end
 
-        hidden_external_tabs = tabs.select do |t|
-          # Hidden tools do not show for admins. Hidden Nav Menu Links are
-          # shown with "crossed-out eye" icon like other tabs.
-          t[:external] &&
-            !NavMenuLinkTabs.nav_menu_link_tab_id?(t[:id]) &&
-            (start_from_tab_config ? t[:hidden] : hidden_tab_ids.include?(t[:id]))
-        end
-        tabs -= hidden_external_tabs if hidden_external_tabs.present? && !(opts[:api] && check_for_permission.call(:read_as_admin))
-
         delete_unless.call([TAB_GRADES], :read_grades, :view_all_grades, :manage_grades)
         delete_unless.call([TAB_GROUPS], :read_roster)
 
@@ -3282,10 +3187,6 @@ class Course < ApplicationRecord
         delete_unless.call([TAB_RUBRICS], :read_rubrics, :manage_rubrics)
         delete_unless.call([TAB_FILES], :read_files, *RoleOverride::GRANULAR_FILE_PERMISSIONS)
 
-        if item_banks_tab &&
-           !check_for_permission.call(*RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS, *RoleOverride::GRANULAR_MANAGE_ASSIGNMENT_PERMISSIONS)
-          tabs.reject! { |tab| tab[:id] == item_banks_tab[:id] }
-        end
         # remove hidden tabs from students
         additional_checks = {
           TAB_ASSIGNMENTS => [*RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS, *RoleOverride::GRANULAR_MANAGE_ASSIGNMENT_PERMISSIONS],
@@ -3389,7 +3290,6 @@ class Course < ApplicationRecord
   add_setting :filter_speed_grader_by_student_group, boolean: true, default: false
   add_setting :large_roster, boolean: true, default: ->(c) { c.root_account.large_course_rosters? }
   add_setting :course_format
-  add_setting :newquizzes_engine_selected
   add_setting :image_id
   add_setting :image_url
   add_setting :banner_image_id
@@ -3572,7 +3472,6 @@ class Course < ApplicationRecord
           wiki_id
           default_view
           tab_configuration
-          lti_context_id
           workflow_state
           grading_standard_id
         ]
@@ -3931,14 +3830,6 @@ class Course < ApplicationRecord
 
     @has_weighted_grading_periods = grading_period_groups.to_a.none? { |gpg| gpg.workflow_state == "active" } &&
                                     !!relevant_grading_period_group&.weighted?
-  end
-
-  def quiz_lti_tool
-    Lti::ContextToolFinder.ordered_by_context_for(self).quiz_lti.first
-  end
-
-  def has_new_quizzes?
-    assignments.active.quiz_lti.exists?
   end
 
   def find_or_create_progressions_for_user(user)

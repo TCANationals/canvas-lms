@@ -23,7 +23,6 @@ BrowserSupport = Struct.new(:browser, :version) do
   class << self
     def supported?(user_agent)
       browser = Browser.new(user_agent)
-      return true if respondus? browser
       return true if chrome_os_lts? browser
       return false if minimum_browsers.any? { |min| browser.send(:"#{min.browser}?", "<#{min.version}") }
 
@@ -43,17 +42,6 @@ BrowserSupport = Struct.new(:browser, :version) do
 
     def lts
       @lts = OpenStruct.new(configuration["chrome_os_lts"])
-    end
-
-    #
-    # Respondus lockdown browser includes a telltale in the User-Agent string which
-    # is platform-dependent. Hopefully this never needs to be modified.
-    #
-    def respondus?(browser)
-      return true if browser.platform.mac? && browser.ua.match(/ CMAC \d[.\d]+;/)
-      return true if browser.platform.windows? && browser.ua.match(/ CLDB \d[.\d]+;/)
-
-      false
     end
 
     #

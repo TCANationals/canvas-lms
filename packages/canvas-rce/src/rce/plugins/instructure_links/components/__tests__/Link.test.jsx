@@ -52,7 +52,6 @@ describe('RCE "Links" Plugin > Link', () => {
       {type: 'assignments', icon: 'IconAssignment'},
       {type: 'modules', icon: 'IconModule'},
       {type: 'quizzes', icon: 'IconQuiz', quiz_type: 'assignment'},
-      {type: 'quizzes', icon: 'IconQuiz', quiz_type: 'quizzes.next'},
       {type: 'wikiPages', icon: 'IconDocument'},
       {type: 'navigation', icon: 'IconBlank'},
     ]
@@ -73,9 +72,7 @@ describe('RCE "Links" Plugin > Link', () => {
         expect(queryIconByName(container, 'IconPublish')).toBeInTheDocument()
         const icon = queryIconByName(container, lt.icon)
         expect(icon).toBeInTheDocument()
-        expect(icon.getAttribute('data-type')).toEqual(
-          lt.type === 'quizzes' && lt.quiz_type === 'quizzes.next' ? 'quizzes.next' : lt.type,
-        )
+        expect(icon.getAttribute('data-type')).toEqual(lt.type)
       })
 
       it(`renders unpublished ${lt.type}`, () => {

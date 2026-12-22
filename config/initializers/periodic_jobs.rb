@@ -268,25 +268,6 @@ Rails.configuration.after_initialize do
     with_each_shard_by_database(ConcludedGradingStandardSetter, :preserve_grading_standard_inheritance)
   end
 
-  Delayed::Periodic.cron "Assignment.clean_up_duplicating_assignments", "*/15 * * * *", priority: Delayed::LOW_PRIORITY do
-    with_each_shard_by_database(Assignment, :clean_up_duplicating_assignments)
-  end
-
-  Delayed::Periodic.cron "Assignment.clean_up_importing_assignments", "*/15 * * * *", priority: Delayed::LOW_PRIORITY do
-    with_each_shard_by_database(Assignment, :clean_up_importing_assignments)
-  end
-
-  Delayed::Periodic.cron "Assignment.clean_up_migrating_assignments", "*/15 * * * *", priority: Delayed::LOW_PRIORITY do
-    with_each_shard_by_database(Assignment, :clean_up_migrating_assignments)
-  end
-
-  Delayed::Periodic.cron "Lti::KeyStorage.rotate_keys", "0 0 1 * *", priority: Delayed::LOW_PRIORITY do
-    Lti::KeyStorage.rotate_keys
-  end
-  Delayed::Periodic.cron "Canvas::OAuth::KeyStorage.rotate_keys", "0 0 1 * *", priority: Delayed::LOW_PRIORITY do
-    Canvas::OAuth::KeyStorage.rotate_keys
-  end
-
   Delayed::Periodic.cron "CanvasSecurity::ServicesJwt::KeyStorage.rotate_keys", "0 0 1 * *", priority: Delayed::LOW_PRIORITY do
     CanvasSecurity::ServicesJwt::KeyStorage.rotate_keys
   end

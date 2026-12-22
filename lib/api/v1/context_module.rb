@@ -22,7 +22,6 @@ module Api::V1::ContextModule
   include Api
   include Api::V1::Json
   include Api::V1::User
-  include Api::V1::ExternalTools::UrlHelpers
   include Api::V1::Locked
   include Api::V1::Assignment
   include ContextModulesHelper
@@ -124,26 +123,10 @@ module Api::V1::ContextModule
       api_url = api_v1_course_quiz_url(context_module.context, content_tag.content)
     when "Assignment", "WikiPage", "Attachment"
       api_url = polymorphic_url([:api_v1, context_module.context, content_tag.content])
-    when "ContextExternalTool"
-      if content_tag.content&.tool_id
-        api_url = sessionless_launch_url(context_module.context, id: content_tag.content.id, url: content_tag.url || content_tag.content.url)
-      elsif content_tag.content
-        if content_tag.content_id
-          options = {
-            launch_type: "module_item",
-            module_item_id: content_tag.id
-          }
-          api_url = sessionless_launch_url(context_module.context, options)
-        else
-          api_url = sessionless_launch_url(context_module.context, url: content_tag.url || content_tag.content.url)
-        end
-      else
-        api_url = sessionless_launch_url(context_module.context, url: content_tag.url)
-      end
     end
     hash["url"] = api_url if api_url
 
-    if ["ExternalUrl", "ContextExternalTool"].include?(content_tag.content_type)
+    if content_tag.content_type == "ExternalUrl"
       # add external_url, if applicable
       hash["external_url"] = content_tag.url
       # add new_tab, if applicable

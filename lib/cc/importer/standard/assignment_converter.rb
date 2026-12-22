@@ -95,9 +95,6 @@ module CC::Importer::Standard
       assignment["rubric_migration_id"] = get_node_val(meta_doc, "rubric_identifierref")
       assignment["quiz_migration_id"] = get_node_val(meta_doc, "quiz_identifierref")
       assignment["workflow_state"] = get_node_val(meta_doc, "workflow_state") if meta_doc.at_css("workflow_state")
-      assignment["external_tool_migration_id"] = get_node_val(meta_doc, "external_tool_identifierref") if meta_doc.at_css("external_tool_identifierref")
-      assignment["external_tool_id"] = get_node_val(meta_doc, "external_tool_external_identifier") if meta_doc.at_css("external_tool_external_identifier")
-      assignment["resource_link_lookup_uuid"] = get_node_val(meta_doc, "resource_link_lookup_uuid") if meta_doc.at_css("resource_link_lookup_uuid")
 
       if meta_doc.at_css("saved_rubric_comments comment")
         assignment[:saved_rubric_comments] = {}
@@ -111,9 +108,6 @@ module CC::Importer::Standard
          allowed_extensions
          grading_type
          submission_types
-         external_tool_url
-         external_tool_data_json
-         external_tool_link_settings_json
          time_zone_edited].each do |string_type|
         val = get_node_val(meta_doc, string_type)
         assignment[string_type] = val unless val.nil?
@@ -123,7 +117,6 @@ module CC::Importer::Standard
          anonymous_peer_reviews
          freeze_on_copy
          grade_group_students_individually
-         external_tool_new_tab
          rubric_hide_points
          rubric_use_for_grading
          rubric_hide_score_total
@@ -171,19 +164,6 @@ module CC::Importer::Standard
       end
       if meta_doc.at_css("post_policy")
         assignment[:post_policy] = { post_manually: get_bool_val(meta_doc, "post_policy post_manually") || false }
-      end
-      if meta_doc.at_css("line_items")
-        assignment[:line_items] = meta_doc.css("line_items line_item").map do |li_node|
-          {
-            client_id: get_int_val(li_node, "client_id"),
-            coupled: get_bool_val(li_node, "coupled"),
-            extensions: get_node_val(li_node, "extensions"),
-            label: get_node_val(li_node, "label"),
-            resource_id: get_node_val(li_node, "resource_id"),
-            score_maximum: get_float_val(li_node, "score_maximum"),
-            tag: get_node_val(li_node, "tag"),
-          }.compact
-        end
       end
       if meta_doc.at_css("annotatable_attachment_migration_id")
         assignment[:annotatable_attachment_migration_id] = get_node_val(meta_doc, "annotatable_attachment_migration_id")

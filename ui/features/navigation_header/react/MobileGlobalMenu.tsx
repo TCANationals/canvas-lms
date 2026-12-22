@@ -29,17 +29,14 @@ import {
   IconClockLine,
   IconCoursesLine,
   IconDashboardLine,
-  IconExternalLinkLine,
   IconGroupLine,
   IconHomeLine,
   IconLockLine,
   IconQuestionLine,
   IconXLine,
 } from '@instructure/ui-icons'
-import {Img} from '@instructure/ui-img'
 import {Link} from '@instructure/ui-link'
 import {List} from '@instructure/ui-list'
-import {SVGIcon} from '@instructure/ui-svg-images'
 import {Text} from '@instructure/ui-text'
 import {ToggleDetails} from '@instructure/ui-toggle-details'
 import {View} from '@instructure/ui-view'
@@ -53,7 +50,6 @@ import HistoryList from './lists/HistoryList'
 import ProfileTabsList from './lists/ProfileTabsList'
 import {useSwitchExperience} from './mutations/useSwitchExperience'
 import experienceSummaryQuery from './queries/experienceSummaryQuery'
-import {filterAndProcessTools, getExternalApps, type ProcessedTool} from './utils'
 
 const I18n = createI18nScope('MobileGlobalMenu')
 
@@ -71,18 +67,6 @@ export default function MobileGlobalMenu(props: Props) {
     display_name: string
     avatar_image_url: string
   } = window.ENV.current_user
-
-  const {data: externalToolsData} = useQuery({
-    queryKey: ['external_tools'],
-    queryFn: getExternalApps,
-    staleTime: 2 * 60 * 1000, // two minutes,
-    enabled: true,
-    persister: sessionStoragePersister.persisterFn,
-  })
-  const processedTools = useMemo(
-    () => filterAndProcessTools(externalToolsData || []),
-    [externalToolsData],
-  )
 
   const {data: hasCareerEnrollment} = useQuery({
     queryKey: ['experience_summary'],
@@ -243,34 +227,6 @@ export default function MobileGlobalMenu(props: Props) {
             </ToggleDetails>
           </List.Item>
         )}
-
-        {processedTools.map((tool: ProcessedTool) => (
-          <List.Item key={tool.toolId}>
-            <Link href={tool.href || '#'} isWithinText={false} display="block">
-              <Flex>
-                <Flex.Item width="3rem">
-                  {tool.svgPath ? (
-                    <SVGIcon
-                      size="small"
-                      viewBox="0 0 64 64"
-                      title="svg-external-tool"
-                      color="auto"
-                    >
-                      <path d={tool.svgPath} />
-                    </SVGIcon>
-                  ) : tool.toolImg ? (
-                    <Img width="26px" height="26px" src={tool.toolImg} alt="" />
-                  ) : (
-                    <IconExternalLinkLine data-testid="IconExternalLinkLine" size="small" />
-                  )}
-                </Flex.Item>
-                <Flex.Item>
-                  <Text size="medium">{tool.label}</Text>
-                </Flex.Item>
-              </Flex>
-            </Link>
-          </List.Item>
-        ))}
 
         <List.Item>
           <ToggleDetails

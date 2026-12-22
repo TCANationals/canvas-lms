@@ -23,7 +23,7 @@ import {useInlineSubmission, submitItemData} from './useInlineSubmission'
 import {useDefaultCourseFolder} from '../../hooks/mutations/useDefaultCourseFolder'
 import type {ContentItem} from '../queries/useModuleItemContent'
 import {useModules} from '../queries/useModules'
-import {ExternalToolUrl, ExternalUrl, FormState, NewItem} from '../../utils/types'
+import {ExternalUrl, FormState, NewItem} from '../../utils/types'
 import {navigateToLastPage} from '../../utils/pageNavigation'
 import {queryClient} from '@instructure/platform-query'
 import {MODULE_ITEMS, MODULE_ITEMS_ALL, MODULES} from '../../utils/constants'
@@ -41,10 +41,7 @@ const initialState: FormState = {
     newTab: false,
     isUrlValid: false,
   },
-  externalTool: {url: '', name: '', newTab: false, selectedToolId: '', isUrlValid: false},
   newItem: {name: '', assignmentGroup: '', file: null, folder: ''},
-  selectedItemId: '',
-  selectedItem: null,
   selectedItemIds: [],
   selectedItems: [],
   tabIndex: 0,
@@ -55,10 +52,7 @@ export type Action =
   | {type: 'SET_INDENTATION'; value: number}
   | {type: 'SET_TEXT_HEADER'; value: string}
   | {type: 'SET_EXTERNAL_URL'; field: keyof ExternalUrl; value: string | boolean}
-  | {type: 'SET_EXTERNAL_TOOL'; field: keyof ExternalToolUrl; value: string | boolean}
   | {type: 'SET_NEW_ITEM'; field: keyof NewItem; value: string | File | null}
-  | {type: 'SET_SELECTED_ITEM_ID'; value: string}
-  | {type: 'SET_SELECTED_ITEM'; value: ContentItem | null}
   | {type: 'SET_SELECTED_ITEM_IDS'; value: string[]}
   | {type: 'SET_SELECTED_ITEMS'; value: ContentItem[]}
   | {type: 'SET_TAB_INDEX'; value: number}
@@ -77,21 +71,11 @@ function reducer(state: FormState, action: Action): FormState {
         ...state,
         externalUrl: {...state.externalUrl, [action.field]: action.value},
       }
-    case 'SET_EXTERNAL_TOOL':
-      if (state.externalTool[action.field] === action.value) return state
-      return {
-        ...state,
-        externalTool: {...state.externalTool, [action.field]: action.value},
-      }
     case 'SET_NEW_ITEM':
       return {
         ...state,
         newItem: {...state.newItem, [action.field]: action.value},
       }
-    case 'SET_SELECTED_ITEM_ID':
-      return {...state, selectedItemId: action.value}
-    case 'SET_SELECTED_ITEM':
-      return {...state, selectedItem: action.value}
     case 'SET_SELECTED_ITEM_IDS':
       return {...state, selectedItemIds: action.value}
     case 'SET_SELECTED_ITEMS':
@@ -114,15 +98,13 @@ export function useAddModuleItem({
   itemType,
   moduleId,
   onRequestClose,
-  contentItems = [],
 }: {
   itemType: ModuleItemContentType
   moduleId: string
   onRequestClose?: () => void
-  contentItems: ContentItem[]
 }) {
   const [state, dispatch] = useReducer(reducer, initialState)
-  const {courseId, quizEngine} = useContextModule()
+  const {courseId} = useContextModule()
   const {defaultFolder} = useDefaultCourseFolder()
 
   const submitInlineItem = useInlineSubmission()
@@ -134,7 +116,7 @@ export function useAddModuleItem({
   const handleSubmit = async () => {
     dispatch({type: 'SET_LOADING', value: true})
 
-    const {externalUrl, externalTool, textHeader, indentation, tabIndex, newItem, selectedItems} =
+    const {externalUrl, textHeader, indentation, tabIndex, newItem, selectedItems} =
       state
 
     if (
@@ -145,17 +127,7 @@ export function useAddModuleItem({
       return
     }
 
-    if (
-      itemType === 'external_tool' &&
-      (!externalTool.url || !externalTool.name || !externalTool.isUrlValid)
-    ) {
-      dispatch({type: 'SET_LOADING', value: false})
-      return
-    }
-
-    const isSimple = ['context_module_sub_header', 'external_url', 'external_tool'].includes(
-      itemType,
-    )
+    const isSimple = ['context_module_sub_header', 'external_url'].includes(itemType)
 
     try {
       if (tabIndex === 0 && selectedItems.length > 0) {
@@ -164,12 +136,7 @@ export function useAddModuleItem({
             type: itemType,
             itemCount: totalCount + index,
             indentation,
-            quizEngine,
             selectedTabIndex: tabIndex,
-            textHeaderValue: textHeader,
-            externalUrlName: '',
-            externalUrlValue: '',
-            externalUrlNewTab: false,
             selectedItem,
           })
         })
@@ -193,50 +160,28 @@ export function useAddModuleItem({
         onRequestClose?.()
         navigateToLastPage(moduleId, totalCount + selectedItems.length)
       } else if (isSimple) {
-        const selectedItemId =
-          itemType === 'external_tool' ? state.externalTool.selectedToolId : state.selectedItemId
-
-        const selectedItem =
-          state.selectedItem || contentItems.find(item => item.id === selectedItemId) || null
-
-        const {name, url, newTab} = itemType === 'external_tool' ? externalTool : externalUrl
+        const {name, url, newTab} = externalUrl
 
         const itemData = prepareModuleItemData(moduleId, {
           type: itemType,
           itemCount: totalCount,
           indentation,
-          quizEngine,
           selectedTabIndex: tabIndex,
           textHeaderValue: textHeader,
           externalUrlName: name,
           externalUrlValue: url,
           externalUrlNewTab: newTab,
-          selectedItem,
         })
 
         await submitItemData(courseId, moduleId, itemData, onRequestClose)
         navigateToLastPage(moduleId, totalCount + 1)
       } else if (tabIndex === 1) {
         if (itemType !== 'file' || newItem.file) {
-          const selectedItemId =
-            itemType === 'external_tool' ? state.externalTool.selectedToolId : state.selectedItemId
-
-          const selectedItem =
-            state.selectedItem || contentItems.find(item => item.id === selectedItemId) || null
-
-          const {name, url, newTab} = itemType === 'external_tool' ? externalTool : externalUrl
-
           const itemData = prepareModuleItemData(moduleId, {
             type: itemType,
             itemCount: totalCount,
             indentation,
-            quizEngine,
             selectedTabIndex: tabIndex,
-            textHeaderValue: textHeader,
-            externalUrlName: name,
-            externalUrlValue: url,
-            externalUrlNewTab: newTab,
-            selectedItem,
           })
 
           await submitInlineItem({

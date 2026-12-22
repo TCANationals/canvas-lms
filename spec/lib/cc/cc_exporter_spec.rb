@@ -18,7 +18,6 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 
 require_relative "cc_spec_helper"
-require_relative "../../lti2_course_spec_helper"
 
 require "nokogiri"
 
@@ -93,8 +92,6 @@ describe "Common Cartridge exporting" do
 
     it "selectively exports all object types" do
       # create 2 of everything
-      @et = @course.context_external_tools.create!(name: "new tool", consumer_key: "key", shared_secret: "secret", domain: "example.com")
-      @et2 = @course.context_external_tools.create!(name: "new tool2", consumer_key: "key", shared_secret: "secret", domain: "example.com")
       @q1 = @course.quizzes.create!(title: "quiz1")
       @q2 = @course.quizzes.create!(title: "quiz2")
       @ag = @course.assignment_groups.create!(name: "group1")
@@ -126,7 +123,6 @@ describe "Common Cartridge exporting" do
 
       # only select one of each type
       @ce.selected_content = {
-        context_external_tools: { mig_id(@et) => "1" },
         quizzes: { mig_id(@q1) => "1" },
         assignment_groups: { mig_id(@ag) => "1" },
         assignments: { mig_id(@asmnt) => "1", mig_id(@asmnt2) => "0" },
@@ -143,8 +139,6 @@ describe "Common Cartridge exporting" do
       run_export
 
       # make sure only the selected one is exported by looking at export data
-      check_resource_node(@et, CC::CCHelper::BASIC_LTI)
-      check_resource_node(@et2, CC::CCHelper::BASIC_LTI, selected: false)
       check_resource_node(@q1, CC::CCHelper::ASSESSMENT_TYPE)
       check_resource_node(@q2, CC::CCHelper::ASSESSMENT_TYPE, selected: false)
       check_resource_node(@asmnt, CC::CCHelper::LOR)
@@ -932,24 +926,6 @@ describe "Common Cartridge exporting" do
       expect(@manifest_doc.at_css('resource[href="course_settings/syllabus.html"]')).not_to be_nil
     end
 
-    describe "tool proxies" do
-      include_context "lti2_course_spec_helper"
-
-      before do
-        tool_proxy.context = @course
-        tool_proxy.save!
-      end
-
-      it "exports tool profiles" do
-        run_export
-
-        resource = @manifest_doc.at_css('resource[type="tool_profile"]')
-        expect(resource).not_to be_nil
-        file_path = resource.at_css("file").attribute("href")
-        expect(@zip_file.find_entry(file_path)).not_to be_nil
-      end
-    end
-
     it "uses canvas_export.txt as flag" do
       run_export
 
@@ -1035,170 +1011,6 @@ describe "Common Cartridge exporting" do
       expect(variant_tag.attribute("identifierref").value).to eql assignment_id
       expect(variant_tag.next_element.name).to eq "file"
       expect(@zip_file.read("#{assignment_id}/test-assignment.html")).to include "what?"
-    end
-
-    context "LTI 1.3 Assignments" do
-      subject do
-        run_export(version:)
-        @manifest_doc
-      end
-
-      let(:assignment) do
-        @course.assignments.new(
-          name: "test assignment",
-          submission_types: "external_tool",
-          points_possible: 10
-        )
-      end
-
-      let(:non_assignment_link) do
-        Lti::ResourceLink.create!(
-          context: @course,
-          context_external_tool: tool,
-          custom: custom_params,
-          url: "http://www.example.com/launch"
-        )
-      end
-
-      let(:custom_params) { { foo: "bar " } }
-      let(:version) { "1.1.0" }
-      let(:developer_key) { DeveloperKey.create!(account: @course.root_account) }
-      let(:tag) { ContentTag.create!(context: assignment, content: tool, url: tool.url) }
-      let(:tool) { external_tool_model(context: @course, opts: { use_1_3: true }) }
-
-      before do
-        non_assignment_link
-        tool.update!(developer_key:)
-        assignment.external_tool_tag = tag
-        assignment.save!
-        assignment.primary_resource_link.update!(custom: { foo: "assignment" })
-      end
-
-      shared_examples_for "an export that includes lti resource links" do
-        it 'includes a "resource" element in the manifest for each link' do
-          expect(subject.css("resource[type='imsbasiclti_xmlv1p3']")).to have(2).items
-        end
-
-        it 'includes a "file" element pointing to the resource link document' do
-          resource_links = subject.css "resource[type='imsbasiclti_xmlv1p3']"
-
-          resource_links.each do |rl|
-            identifier = rl.get_attribute "identifier"
-            expect(rl.css("file").first.get_attribute("href")).to eq "lti_resource_links/#{identifier}.xml"
-          end
-        end
-
-        context "when an associated tool is not present" do
-          before { tool.destroy! }
-
-          it "does not export the resource links" do
-            expect(subject.css("resource[type='imsbasiclti_xmlv1p3']")).to be_blank
-          end
-        end
-
-        context "when the resource link does not include custom parameters" do
-          let(:custom_params) { nil }
-
-          it "exports resource links that have custom params and those that do not" do
-            expect(subject.css("resource[type='imsbasiclti_xmlv1p3']")).to have(2).items
-          end
-        end
-
-        context "when the resource link is not active" do
-          before do
-            Lti::ResourceLink.active.update_all(workflow_state: "deleted")
-          end
-
-          it "does not export the resource links" do
-            expect(subject.css("resource[type='imsbasiclti_xmlv1p3']")).to be_blank
-          end
-        end
-      end
-
-      it_behaves_like "an export that includes lti resource links"
-
-      context "with common cartridge 1.3" do
-        let(:version) { "1.3" }
-
-        it_behaves_like "an export that includes lti resource links"
-      end
-    end
-
-    context "with an LTI Context Control in the course" do
-      subject do
-        run_export
-        @manifest_doc
-      end
-
-      let_once(:account) { @course.root_account }
-      let_once(:course) { @course }
-      let_once(:registration) do
-        lti_developer_key_model(account:).tap do |k|
-          lti_tool_configuration_model(developer_key: k, lti_registration: k.lti_registration)
-        end.lti_registration
-      end
-      let_once(:tool) { registration.new_external_tool(course) }
-      let_once(:tool2) { registration.new_external_tool(course) }
-
-      it "includes the context control file in the manifest file" do
-        subject
-        expect(subject.at_css("file[href='course_settings/lti_context_controls.xml']")).to be_present
-      end
-
-      it "includes the context controls in the zip file" do
-        subject
-        doc = Nokogiri::XML(@zip_file.read("course_settings/lti_context_controls.xml"))
-        expect(doc).to be_present
-
-        expect(doc.at_css("lti_context_control[identifier=#{mig_id(tool.primary_context_control)}]")).to be_present
-        expect(doc.at_css("lti_context_control[identifier=#{mig_id(tool2.primary_context_control)}]")).to be_present
-      end
-
-      context "selectively exporting the tool" do
-        before do
-          @ce.selected_content = {
-            "context_external_tools" => { mig_id(tool) => "1" },
-          }
-          @ce.save!
-        end
-
-        it "only exports the selected tool's context control" do
-          subject
-          doc = Nokogiri::XML(@zip_file.read("course_settings/lti_context_controls.xml"))
-          expect(doc).to be_present
-
-          first_tool = doc.at_css("lti_context_control[identifier=#{mig_id(tool.primary_context_control)}]")
-          expect(first_tool).to be_present
-          expect(first_tool.at_css("deployment_migration_id").text).to eq mig_id(tool)
-          expect(doc.at_css("lti_context_control[identifier=#{mig_id(tool2.primary_context_control)}]")).to be_nil
-        end
-      end
-
-      context "only exporting course settings" do
-        before do
-          @ce.selected_content = {
-            all_course_settings: "1"
-          }
-          @ce.save!
-        end
-
-        let_once(:account_level_tool) do
-          registration.new_external_tool(account)
-        end
-        let_once(:course_control) do
-          account_level_tool.context_controls.create!(
-            course:,
-            registration: account_level_tool.lti_registration,
-            available: true
-          )
-        end
-
-        it "does not export any context controls when no tools are being exported" do
-          course_control
-          subject
-          expect(@zip_file.find_entry("course_settings/lti_context_controls.xml")).to be_nil
-        end
-      end
     end
 
     it "exports unpublished modules and items" do
@@ -1368,90 +1180,6 @@ describe "Common Cartridge exporting" do
         check_resource_node(@locked, CC::CCHelper::WEBCONTENT, selected: false)
       end
     end
-
-    describe "New Quizzes Common Cartridge" do
-      context "with new_quizzes_common_cartridge feature flag disabled" do
-        before do
-          @course.enable_feature!(:quizzes_next)
-          assignment_model(submission_types: "external_tool", course: @course)
-          tool = @c.context_external_tools.create!(
-            name: "Quizzes.Next",
-            consumer_key: "test_key",
-            shared_secret: "test_secret",
-            tool_id: "Quizzes 2",
-            url: "http://example.com/launch"
-          )
-          @a.external_tool_tag_attributes = { content: tool }
-          @a.save!
-
-          @course.root_account.settings[:provision] = { "lti" => "lti url" }
-          @course.root_account.save!
-          assignment = @course.assignments.last
-          assignment.title = "NewQuizzes"
-          assignment.save!
-
-          @ce.export_type = ContentExport::COMMON_CARTRIDGE
-          @ce.save!
-        end
-
-        it "should include the assignments settings and description html" do
-          run_export
-
-          assignment_id = @manifest_doc.at_css("resource[href*='newquizzes.html']").attr("href").chomp("/newquizzes.html")
-
-          doc = Nokogiri::XML.parse(@zip_file.read("#{assignment_id}/assignment_settings.xml"))
-          expect(doc).not_to be_nil
-        end
-      end
-
-      context "with new_quizzes_common_cartridge feature flag enabled" do
-        before do
-          Account.site_admin.enable_feature!(:new_quizzes_common_cartridge)
-
-          @course.enable_feature!(:quizzes_next)
-          assignment_model(submission_types: "external_tool", course: @course)
-          tool = @c.context_external_tools.create!(
-            name: "Quizzes.Next",
-            consumer_key: "test_key",
-            shared_secret: "test_secret",
-            tool_id: "Quizzes 2",
-            url: "http://example.com/launch"
-          )
-          @a.external_tool_tag_attributes = { content: tool }
-          @a.save!
-
-          @course.root_account.settings[:provision] = { "lti" => "lti url" }
-          @course.root_account.save!
-          assignment = @course.assignments.last
-          assignment.title = "NewQuizzes"
-          assignment.save!
-        end
-
-        it "should not include the assignments settings and description html" do
-          @ce.export_type = ContentExport::COMMON_CARTRIDGE
-          @ce.save!
-          run_export
-
-          assignment_id = @manifest_doc.at_css("resource[href*='newquizzes.html']")&.attr("href")&.chomp("/newquizzes.html")
-
-          expect(assignment_id).to be_nil
-        end
-
-        context "ContentExport::COURSE_COPY" do
-          it "should include the assignments settings and description html" do
-            @ce.export_type = ContentExport::COURSE_COPY
-            @ce.save!
-            run_export
-
-            assignment_id = @manifest_doc.at_css("resource[href*='newquizzes.html']").attr("href").chomp("/newquizzes.html")
-
-            doc = Nokogiri::XML.parse(@zip_file.read("#{assignment_id}/assignment_settings.xml"))
-            expect(doc).not_to be_nil
-          end
-        end
-      end
-    end
-
   end
 
   context "when adding files to zip" do
@@ -1488,29 +1216,6 @@ describe "Common Cartridge exporting" do
       entry = @zip_file.find_entry(file_path)
       expect(entry).not_to be_nil
       expect(entry.get_input_stream.read).to eq "test content"
-    end
-  end
-
-  describe "#disable_content_rewriting" do
-    subject { cc_exporter.disable_content_rewriting }
-
-    let(:content_export) { ContentExport.new(context: course_model) }
-    let(:cc_exporter) { CC::CCExporter.new(content_export) }
-
-    context "ContentExport disable_content_rewriting is true" do
-      before do
-        allow(content_export).to receive(:disable_content_rewriting?).and_return true
-      end
-
-      it { is_expected.to be true }
-    end
-
-    context "ContentExport disable_content_rewriting is false" do
-      before do
-        allow(content_export).to receive(:disable_content_rewriting?).and_return false
-      end
-
-      it { is_expected.to be false }
     end
   end
 end

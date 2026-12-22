@@ -124,7 +124,6 @@ class UsersController < ApplicationController
       @grades = grades_for_presenter(@presenter, @grading_periods)
       js_env({ grades_for_student_url: })
 
-
       @page_title = t(:page_title, "Grades")
       js_bundle :user_grades
       css_bundle :user_grades
@@ -328,7 +327,6 @@ class UsersController < ApplicationController
         css_bundle :educator_dashboard
         add_body_class "educator-dashboard"
         educator_config = @current_user.educator_dashboard_config
-
 
         js_env({
                  PREFERENCES: {
@@ -751,7 +749,7 @@ class UsersController < ApplicationController
       grading_scope = @current_user.assignments_needing_grading(
         scope_only: true,
         course_ids: course_ids_filter
-      ).reorder(:due_at, :id).preload(:external_tool_tag, :rubric_association, :rubric, :quiz, :duplicate_of)
+      ).reorder(:due_at, :id).preload(:rubric_association, :rubric, :quiz, :duplicate_of)
       submitting_scope = @current_user
                          .assignments_needing_submitting(
                            include_ungraded: true,
@@ -759,7 +757,7 @@ class UsersController < ApplicationController
                            course_ids: submitting_course_ids,
                            include_concluded: false
                          )
-                         .reorder(:due_at, :id).preload(:external_tool_tag, :rubric_association, :rubric, :quiz).eager_load(:duplicate_of)
+                         .reorder(:due_at, :id).preload(:rubric_association, :rubric, :quiz).eager_load(:duplicate_of)
 
       grading_collection = BookmarkedCollection.wrap(bookmark, grading_scope)
       grading_collection = BookmarkedCollection.filter(grading_collection) do |assignment|
@@ -1113,70 +1111,6 @@ class UsersController < ApplicationController
     else
       raise ActiveRecord::RecordNotFound
     end
-  end
-
-  def external_tool
-    timing_start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    placement = :user_navigation
-    @tool = Lti::ToolFinder.from_id!(params[:id], @domain_root_account, placement:)
-    @opaque_id = @tool.opaque_identifier_for(@current_user, context: @domain_root_account)
-    @resource_type = "user_navigation"
-
-    success_url = user_profile_url(@current_user)
-    @return_url = named_context_url(@current_user, :context_external_content_success_url, "external_tool_redirect", { include_host: true })
-    @redirect_return = true
-    @context = @current_user
-    js_env({
-             redirect_return_success_url: success_url,
-             redirect_return_cancel_url: success_url
-           })
-
-    @lti_launch = @tool.settings["post_only"] ? Lti::Launch.new(post_only: true) : Lti::Launch.new
-    opts = {
-      resource_type: @resource_type,
-      link_code: @opaque_id,
-      domain: HostUrl.context_host(@domain_root_account, request.host)
-    }
-
-    @tool_form_id = random_lti_tool_form_id
-    js_env({ LTI_TOOL_FORM_ID: @tool_form_id })
-
-    variable_expander = Lti::VariableExpander.new(@domain_root_account, @context, self, {
-                                                    current_user: @current_user,
-                                                    current_pseudonym: @current_pseudonym,
-                                                    tool: @tool,
-                                                    placement:
-                                                  })
-    adapter = if @tool.use_1_3?
-                Lti::LtiAdvantageAdapter.new(
-                  tool: @tool,
-                  user: @current_user,
-                  context: @domain_root_account,
-                  return_url: @return_url,
-                  expander: variable_expander,
-                  include_storage_target: !in_lti_mobile_webview?,
-                  opts:
-                )
-              else
-                Lti::LtiOutboundAdapter.new(@tool, @current_user, @domain_root_account).prepare_tool_launch(@return_url, variable_expander, opts)
-              end
-
-    @lti_launch.params = adapter.generate_post_payload
-    @lti_launch.resource_url = @tool.login_or_launch_url(extension_type: placement)
-    @lti_launch.link_text = @tool.label_for(placement, I18n.locale)
-    @lti_launch.analytics_id = @tool.tool_id
-    Lti::LogService.new(tool: @tool, context: @domain_root_account, user: @current_user, session_id: session[:session_id], placement:, launch_type: :direct_link, launch_url: @lti_launch.resource_url).call
-
-    set_active_tab @tool.asset_string
-    add_crumb(@current_user.short_name, user_profile_path(@current_user))
-
-    @display_override = if @tool.extension_setting("user_navigation", "windowTarget") == "_blank"
-                          "borderless"
-                        end
-
-    render Lti::AppUtil.display_template(@tool.display_type(placement), display_override: @display_override)
-    timing_end = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    InstStatsd::Statsd.timing("lti.user_external_tool.request_time", timing_end - timing_start, tags: { lti_version: @tool.lti_version })
   end
 
   include Api::V1::User
@@ -2144,22 +2078,6 @@ class UsersController < ApplicationController
   # Other notes:
   # Access Tokens are moved on merge.
   # Favorites are moved on merge.
-  # Courses will commonly use LTI tools. LTI tools reference the user with IDs
-  # that are stored on a user object. Merging users deletes one user and moves
-  # all records from the deleted user to the destination_user. These IDs are
-  # kept for all enrollments, group_membership, and account_users for the
-  # from_user at the time of the merge. When the destination_user launches an
-  # LTI tool from a course that used to be the from_user's, it doesn't appear as
-  # a new user to the tool provider. Instead it will send the stored ids. The
-  # destination_user's LTI IDs remain as they were for the courses that they
-  # originally had. Future enrollments for the destination_user will use the IDs
-  # that are on the destination_user object. LTI IDs that are kept and tracked
-  # per context include lti_context_id, lti_id and uuid. APIs that return the
-  # LTI ids will return the one for the context that it is called for, except
-  # for the user uuid. The user UUID will display the destination_users uuid,
-  # and when getting the uuid from an api that is in a context that was
-  # recorded from a merge event, an additional attribute is added as past_uuid.
-  #
   # When finding users by SIS ids in different accounts the
   # destination_account_id is required.
   #
@@ -2263,7 +2181,6 @@ class UsersController < ApplicationController
   # Other notes:
   # Access Tokens are moved back on split.
   # Favorites that existing at the time of merge are moved back on split.
-  # LTI ids are restored to how they were prior to merge.
   #
   # @example_request
   #     curl https://<canvas>/api/v1/users/<user_id>/split \
@@ -2628,9 +2545,7 @@ class UsersController < ApplicationController
     manage_user_logins = @context.grants_right?(@current_user, session, :manage_user_logins)
     allow_non_email_pseudonyms = !force_validations && manage_user_logins
 
-
     includes = %w[locale uuid]
-
     cc_params = params[:communication_channel]
 
     if cc_params

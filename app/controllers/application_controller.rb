@@ -283,8 +283,6 @@ class ApplicationController < ActionController::Base
           auto_show_cc: @current_user&.auto_show_cc?,
           disable_celebrations: @current_user&.prefers_no_celebrations?,
           disable_keyboard_shortcuts: @current_user&.prefers_no_keyboard_shortcuts?,
-          LTI_LAUNCH_FRAME_ALLOWANCES: Lti::Launch.iframe_allowances,
-          DEEP_LINKING_POST_MESSAGE_ORIGIN: request.base_url,
           comment_library_suggestions_enabled: @current_user&.comment_library_suggestions_enabled?,
           SETTINGS: {
             open_registration: @domain_root_account&.open_registration?,
@@ -419,7 +417,6 @@ class ApplicationController < ActionController::Base
         @js_env[:LOCALE_TRANSLATION_FILE] = helpers.path_to_asset("javascripts/translations/#{@js_env[:LOCALES].first}.json")
         @js_env[:ACCOUNT_ID] = effective_account_attribute(@context, :id)
         @js_env[:user_cache_key] = CanvasSecurity.hmac_sha512(@current_user.uuid) if @current_user.present?
-        @js_env[:top_navigation_tools] = external_tools_display_hashes(:top_navigation) if !!@domain_root_account&.feature_enabled?(:top_navigation_placement)
         @js_env[:horizon_course] = @context.is_a?(Course) && @context.horizon_course?
         @js_env[:has_courses] = @context.associated_courses.not_deleted.any? if @context.is_a?(Account)
         @js_env[:horizon_account_locked] = @context.horizon_account_locked? if @context.is_a?(Account)
@@ -524,11 +521,8 @@ class ApplicationController < ActionController::Base
   JS_ENV_SITE_ADMIN_FEATURES = %i[
     a11y_checker_ga2_features
     block_content_editor_toolbar_reorder
-    commons_new_quizzes
     courses_popout_sisid
-    create_external_apps_side_tray_overrides
     dashboard_graphql_integration
-    developer_key_user_agent_alert
     enhanced_course_creation_account_fetching
     explicit_latex_typesetting
     feature_flag_ui_sorting
@@ -539,8 +533,6 @@ class ApplicationController < ActionController::Base
     instui_for_import_page
     instui_header
     multiselect_gradebook_filters
-    new_quizzes_media_type
-    new_quizzes_navigation_updates
     permanent_page_links
     rce_a11y_resize
     rce_find_replace
@@ -551,10 +543,7 @@ class ApplicationController < ActionController::Base
   ].freeze
   JS_ENV_ROOT_ACCOUNT_FEATURES = %i[
     accessibility_automatic_scanning
-    ams_root_account_integration
-    ams_advanced_content_organization
     buttons_and_icons_root_account
-    canvas_apps_sub_account_access
     cookie_consent_necessary
     course_pace_allow_bulk_pace_assign
     course_pace_download_document
@@ -571,18 +560,6 @@ class ApplicationController < ActionController::Base
     grading_rubrics_pagination
     instui_nav
     login_registration_ui_identity
-    lock_lti_registrations
-    lti_apps_page_instructors
-    lti_deactivate_registrations
-    lti_link_to_apps_from_developer_keys
-    lti_registrations_next
-    lti_registrations_templates
-    lti_registrations_usage_data
-    lti_registrations_usage_data_dev
-    lti_registrations_usage_data_low_usage
-    lti_registrations_usage_tab
-    lti_toggle_placements
-    substitution_variable_display
     mobile_offline_mode
     modules_requirements_allow_percentage
     nav_menu_links
@@ -596,7 +573,6 @@ class ApplicationController < ActionController::Base
     scheduled_page_publication
     send_usage_metrics
     send_usage_metrics_after_consent
-    top_navigation_placement
     educator_dashboard
     widget_dashboard
     course_navigation_and_feature_options_permissions
@@ -729,90 +705,7 @@ class ApplicationController < ActionController::Base
   helper_method :conditional_release_js_env
 
   def set_student_context_cards_js_env
-    js_env({
-             STUDENT_CONTEXT_CARDS_ENABLED: true,
-             student_context_card_tools: external_tools_display_hashes(:student_context_card)
-           })
-  end
-
-  def external_tools_display_hashes(type, context = @context, custom_settings = [], tool_ids: nil)
-    return [] if context.is_a?(Group)
-
-    context = context.account if context.is_a?(User)
-    tools = GuardRail.activate(:secondary) do
-      Lti::ContextToolFinder.all_tools_for(context,
-                                           placements: type,
-                                           current_user: @current_user,
-                                           tool_ids:).to_a
-    end
-
-    tools.select! do |tool|
-      tool.visible_with_permission_check?(type, @current_user, context, session) &&
-        tool.feature_flag_enabled?(context)
-    end
-
-    tools.map do |tool|
-      external_tool_display_hash(tool, type, {}, context, custom_settings)
-    end
-  end
-  helper_method :external_tools_display_hashes
-
-  def external_tool_display_hash(tool, type, url_params = {}, context = @context, custom_settings = [])
-    hash = {
-      id: tool.id,
-      title: tool.label_for(type, I18n.locale),
-      base_url: polymorphic_url(
-        [context, :external_tool],
-        { id: tool.id, launch_type: type }.merge(url_params)
-      ),
-      tool_id: tool.tool_id.presence
-    }.compact
-
-    extension_settings = [:icon_url, :canvas_icon_class] | custom_settings
-    extension_settings.each do |setting|
-      hash[setting] = tool.extension_setting(type, setting)
-    end
-
-    hash[:base_title] = tool.default_label(I18n.locale) if custom_settings.include?(:base_title)
-    hash[:external_url] = tool.url if custom_settings.include?(:external_url)
-
-    if type == :submission_type_selection
-      hash.merge!({
-        description: tool.submission_type_selection[:description].presence,
-        require_resource_selection:
-          tool.submission_type_selection[:require_resource_selection]
-      }.compact)
-    end
-
-    if type == :top_navigation
-      hash[:pinned] = tool.top_nav_favorite_in_context?(context)
-      allow_fullscreen = tool.extension_setting(:top_navigation, "allow_fullscreen")
-      hash[:allow_fullscreen] = allow_fullscreen if allow_fullscreen.present?
-    end
-
-    # Add the tool's postmessage scopes to the JS environment, if present.
-    # These are used to authorize access to certain postMessage APIs.
-    tool_postmessage_scopes = tool.developer_key&.scopes&.intersection(TokenScopes::LTI_POSTMESSAGE_SCOPES)
-    if tool_postmessage_scopes.present?
-      add_lti_tool_scopes_to_js_env(tool.launch_url(extension_type: type), tool_postmessage_scopes)
-    end
-    launch_method = tool.extension_setting(type, "launch_method")
-    hash[:launch_method] = launch_method if launch_method
-
-    hash
-  end
-  helper_method :external_tool_display_hash
-
-  def add_lti_tool_scopes_to_js_env(tool_url, tool_scopes)
-    return unless tool_url && tool_scopes
-
-    uri = URI.parse(tool_url)
-    origin = URI("#{uri.scheme}://#{uri.host}:#{uri.port}").to_s
-
-    js_env_scopes = js_env[:LTI_TOOL_SCOPES] || {}
-    js_env_scopes[origin] = tool_scopes
-
-    js_env[:LTI_TOOL_SCOPES] = js_env_scopes
+    js_env({ STUDENT_CONTEXT_CARDS_ENABLED: true })
   end
 
   def k12?
@@ -925,27 +818,6 @@ class ApplicationController < ActionController::Base
     content.editing_restricted?(edit_type)
   end
   helper_method :editing_restricted?
-
-  def tool_dimensions
-    tool_dimensions = { selection_width: "100%", selection_height: "100%" }
-
-    link_settings = @tag&.link_settings || {}
-
-    tool_dimensions.each_key do |k|
-      # it may happen that we get "link_settings"=>{"selection_width"=>"", "selection_height"=>""}
-      if link_settings[k.to_s].present?
-        tool_dimensions[k] = link_settings[k.to_s]
-      elsif @tool.settings[k] && @tool.settings[k] != 0
-        # ContextExternalTool#normalize_sizes! converts settings[:selection_width] and settings[:selection_height] to integer
-        tool_dimensions[k] = @tool.settings[k]
-      end
-
-      tool_dimensions[k] = tool_dimensions[k].to_s << "px" unless /%|px/.match?(tool_dimensions[k].to_s)
-    end
-
-    tool_dimensions
-  end
-  private :tool_dimensions
 
   # Reject the request by halting the execution of the current handler
   # and returning a helpful error message (and HTTP status code).
@@ -1713,8 +1585,7 @@ class ApplicationController < ActionController::Base
   end
 
   def find_user_from_uuid(uuid)
-    @current_user = UserPastLtiId.find_by(user_uuid: uuid)&.user
-    @current_user ||= User.where(uuid:).first
+    @current_user = User.find_by(uuid:)
   end
 
   def discard_flash_if_xhr
@@ -2161,9 +2032,6 @@ class ApplicationController < ActionController::Base
       data = { errors: [{ message: "#{exception.param} is missing" }] }
     when BookmarkedCollection::InvalidPage
       data = { status: :bad_request, errors: [{ page: "Invalid page; please restart iteration and follow `next` links" }] }
-    when BasicLTI::BasicOutcomes::Unauthorized,
-        BasicLTI::BasicOutcomes::InvalidRequest
-      data = { errors: [{ message: exception.message }] }
     else
       status_code_string = if status_code.is_a?(Symbol)
                              status_code.to_s
@@ -2240,13 +2108,10 @@ class ApplicationController < ActionController::Base
     end
   end
 
-  def content_tag_redirect(context, tag, error_redirect_symbol, tag_type = nil)
+  def content_tag_redirect(context, tag, error_redirect_symbol)
     url_params = (tag.tag_type == "context_module") ? { module_item_id: tag.id } : {}
     if tag.content_type == "Assignment"
-      use_edit_url = params[:build].nil? && @context.grants_right?(@current_user, :manage_assignments_edit) && tag.quiz_lti
-      url_params[:quiz_lti] = true if use_edit_url
-      redirect_symbol = use_edit_url ? :edit_context_assignment_url : :context_assignment_url
-      redirect_to named_context_url(context, redirect_symbol, tag.content_id, url_params)
+      redirect_to named_context_url(context, :context_assignment_url, tag.content_id, url_params)
     elsif tag.content_type == "WikiPage"
       redirect_to polymorphic_url([context, tag.content], url_params)
     elsif tag.content_type == "Attachment"
@@ -2257,10 +2122,6 @@ class ApplicationController < ActionController::Base
       redirect_to named_context_url(context, :context_rubric_url, tag.content_id, url_params)
     elsif tag.content_type == "AssessmentQuestionBank"
       redirect_to named_context_url(context, :context_question_bank_url, tag.content_id, url_params)
-    elsif tag.content_type == "Lti::MessageHandler"
-      url_params[:module_item_id] = params[:module_item_id] if params[:module_item_id]
-      url_params[:resource_link_fragment] = "ContentTag:#{tag.id}"
-      redirect_to named_context_url(context, :context_basic_lti_launch_request_url, tag.content_id, url_params)
     elsif tag.content_type == "ExternalUrl"
       @tag = tag
       @module = tag.context_module
@@ -2275,229 +2136,11 @@ class ApplicationController < ActionController::Base
           render "context_modules/url_show"
         end
       end
-    elsif tag.content_type == "ContextExternalTool"
-      timing_start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      @tag = tag
-
-      if tag.locked_for? @current_user
-        return render "context_modules/lock_explanation"
-      end
-
-      if @tag.context.is_a?(Assignment)
-        @assignment = @tag.context
-
-        @resource_title = @assignment.title
-        @module_tag = if params[:module_item_id]
-                        @context.context_module_tags.not_deleted.find(params[:module_item_id])
-                      else
-                        @assignment.context_module_tags.first
-                      end
-      else
-        @module_tag = @tag
-        @resource_title = @tag.title
-      end
-      @resource_url = @tag.url
-      @tool = Lti::ToolFinder.from_content_tag(tag, context)
-
-      @assignment&.migrate_to_1_3_if_needed!(@tool)
-      tag.migrate_to_1_3_if_needed!(@tool)
-
-      tag.context_module_action(@current_user, :read)
-      if @tool
-        # Redirect to dedicated New Quizzes controller for native experience
-        if @tool.quiz_lti? && new_quizzes_native_experience_enabled?
-          redirect_params = request.query_parameters
-          return redirect_to Services::NewQuizzes::Routes::Redirects.assignment_launch(
-            context: @context,
-            assignment: @assignment,
-            **redirect_params
-          )
-        end
-
-        log_asset_access(@tool, "external_tools", "external_tools", overwrite: false)
-        @opaque_id = @tool.opaque_identifier_for(@tag)
-
-        launch_settings = @tool.settings["post_only"] ? { post_only: true, tool_dimensions: } : { tool_dimensions: }
-        @lti_launch = Lti::Launch.new(launch_settings)
-
-        success_url = case tag_type
-                      when :assignments
-                        named_context_url(@context, :context_assignments_url, include_host: true)
-                      when :modules
-                        named_context_url(@context, :context_context_modules_url, include_host: true)
-                      else
-                        named_context_url(@context, :context_url, include_host: true)
-                      end
-        if tag.new_tab
-          @lti_launch.launch_type = "window"
-          @return_url = success_url
-        else
-          @return_url = if @context
-                          set_return_url
-                        else
-                          external_content_success_url("external_tool_redirect")
-                        end
-          @redirect_return = true
-          js_env({ redirect_return_success_url: success_url,
-                   redirect_return_cancel_url: success_url })
-        end
-
-        opts = {
-          launch_url: @tool.login_or_launch_url(preferred_launch_url: @resource_url),
-          link_code: @opaque_id,
-          overrides: { "resource_link_title" => @resource_title },
-          domain: HostUrl.context_host(@domain_root_account, request.host),
-          include_module_context: true
-        }
-
-        @tool_form_id = random_lti_tool_form_id
-        js_env({ LTI_TOOL_FORM_ID: @tool_form_id })
-
-        variable_expander = Lti::VariableExpander.new(@domain_root_account, @context, self, {
-                                                        current_user: @current_user,
-                                                        current_pseudonym: @current_pseudonym,
-                                                        content_tag: @module_tag || tag,
-                                                        assignment: @assignment,
-                                                        launch: @lti_launch,
-                                                        tool: @tool,
-                                                        launch_url: @resource_url
-                                                      })
-
-        adapter = if @tool.use_1_3?
-                    # Use the resource URL as the target_link_uri
-                    opts[:launch_url] = @resource_url
-
-                    Lti::LtiAdvantageAdapter.new(
-                      tool: @tool,
-                      user: @current_user,
-                      context: @context,
-                      return_url: @return_url,
-                      expander: variable_expander,
-                      include_storage_target: !in_lti_mobile_webview?,
-                      opts: opts.merge(
-                        resource_link: @tag.associated_asset_lti_resource_link
-                      )
-                    )
-                  else
-                    Lti::LtiOutboundAdapter.new(@tool, @current_user, @context).prepare_tool_launch(@return_url, variable_expander, opts)
-                  end
-
-        if tag.try(:context_module)
-          # if you change this, see also url_show.html.erb
-          cu = context_url(@context, :context_context_modules_url)
-          cu = "#{cu}/#{tag.context_module.id}"
-          add_crumb tag.context_module.name, cu
-          add_crumb @tag.title
-        end
-
-        if @assignment
-          return unless require_user
-
-          add_crumb(@resource_title)
-          @mark_done = MarkDonePresenter.new(self, @context, params["module_item_id"], @current_user, @assignment)
-          @prepend_template = "assignments/lti_header" if render_external_tool_prepend_template?
-
-          can_read_submissions = @assignment.grants_right?(@current_user, session, :read_own_submission) && @context.grants_right?(@current_user, session, :read_grades)
-          if can_read_submissions
-            @assigned_assessments = @current_user_submission&.assigned_assessments&.select { |request| request.submission.grants_right?(@current_user, session, :read) } || []
-          end
-          begin
-            @lti_launch.params = lti_launch_params(adapter)
-          rescue Lti::IMS::AdvantageErrors::InvalidLaunchError
-            return render_error_with_details(
-              title: t("LTI Launch Error"),
-              summary: t("There was an error launching to the configured tool."),
-              directions: t("Please try re-establishing the connection to the tool by re-selecting the tool in the assignment or module item interface and saving.")
-            )
-          end
-        else
-          @lti_launch.params = adapter.generate_post_payload
-        end
-
-        @lti_launch.resource_url = @tool.login_or_launch_url(preferred_launch_url: @resource_url)
-        @lti_launch.link_text = @resource_title
-        @lti_launch.analytics_id = @tool.tool_id
-
-        Lti::LogService.new(tool: @tool, context:, user: @current_user, session_id: session[:session_id], placement: nil, launch_type: :content_item, launch_url: @resource_url).call
-
-        @append_template = "context_modules/tool_sequence_footer" if render_external_tool_append_template?
-        render Lti::AppUtil.display_template(external_tool_redirect_display_type)
-      else
-        flash[:error] = t "#application.errors.invalid_external_tool", "Couldn't find valid settings for this link"
-        redirect_to named_context_url(context, error_redirect_symbol)
-      end
-      timing_end = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      tags = @tool ? { lti_version: @tool.lti_version } : {}
-      InstStatsd::Statsd.timing("lti.content_tag_redirect_time", timing_end - timing_start, tags:)
     else
       flash[:error] = t "#application.errors.invalid_tag_type", "Didn't recognize the item type for this tag"
       redirect_to named_context_url(context, error_redirect_symbol)
     end
   end
-
-  def set_return_url
-    ref = request.referer
-    # when flag is enabled, new quizzes quiz creation can only be initiated from quizzes page
-    # but we still use the assignment#new page to create the quiz.
-    # also handles launch from existing quiz on quizzes page.
-    if ref.present? && @assignment&.quiz_lti?
-      if (ref.include?("assignments/new") || ref =~ %r{courses/(\d+/quizzes.?|.*\?quiz_lti)}) && @context.root_account.feature_enabled?(:newquizzes_on_quiz_page)
-        return polymorphic_url([@context, :quizzes])
-      end
-
-      if %r{courses/\d+/gradebook}i.match?(ref)
-        return polymorphic_url([@context, :gradebook])
-      end
-
-      if %r{courses/\d+$}i.match?(ref)
-        return polymorphic_url([@context])
-      end
-
-      if %r{courses/(\d+/modules.?|.*\?module_item_id=)}.match?(ref)
-        return polymorphic_url([@context, :context_modules])
-      end
-
-      if %r{/courses/.*\?quiz_lti}.match?(ref)
-        return polymorphic_url([@context, :quizzes])
-      end
-
-      if %r{courses/\d+/assignments}.match?(ref)
-        return polymorphic_url([@context, :assignments])
-      end
-    end
-    named_context_url(@context, :context_external_content_success_url, "external_tool_redirect", include_host: true)
-  end
-  public :set_return_url
-
-  def lti_launch_params(adapter)
-    adapter.generate_post_payload_for_assignment(@assignment, lti_grade_passback_api_url(@tool), blti_legacy_grade_passback_api_url(@tool))
-  end
-  private :lti_launch_params
-
-  def external_tool_redirect_display_type
-    if params["display"].present?
-      params["display"]
-    elsif @assignment&.quiz_lti? && @module_tag
-      "in_nav_context"
-    else
-      @tool&.extension_setting(:assignment_selection)&.dig("display_type")
-    end
-  end
-  private :external_tool_redirect_display_type
-
-  def render_external_tool_prepend_template?
-    display_types = %w[full_width in_nav_context borderless full_width_with_nav]
-
-    !display_types.include?(external_tool_redirect_display_type)
-  end
-  private :render_external_tool_prepend_template?
-
-  def render_external_tool_append_template?
-    display_types = %w[full_width borderless full_width_with_nav]
-
-    !display_types.include?(external_tool_redirect_display_type)
-  end
-  private :render_external_tool_append_template?
 
   # pass it a context or an array of contexts and it will give you a link to the
   # person's files browser for the supplied contexts.
@@ -2602,11 +2245,6 @@ class ApplicationController < ActionController::Base
     @domain_root_account&.service_enabled?(service)
   end
   helper_method :service_enabled?
-
-  def random_lti_tool_form_id
-    rand(0..999).to_s
-  end
-  helper_method :random_lti_tool_form_id
 
   def temporary_user_code(generate: true)
     if generate
@@ -3043,24 +2681,6 @@ class ApplicationController < ActionController::Base
     params[:mobile] || request.user_agent.to_s =~ /ipod|iphone|ipad|Android/i
   end
 
-  # returns true only if request is (to launch an LTI tool) from a webview inside an iOS or Android app.
-  #   * android: all user agents since Lollipop include `wv)`
-  #       https://developer.chrome.com/docs/multidevice/user-agent/
-  #   * iOS: the embedded Safari view uses the same user agent as standard
-  #       mobile Safari, but will pass platform=mobile for all LTI tool
-  #       launches within that view. It's unfortunate that there isn't the
-  #       same confidence level as Android, so this will have to do
-  # returns false for:
-  #   * non-LTI-related iOS mobile app requests
-  #   * mobile browser requests (iOS Safari, Android Chrome)
-  #   * all non-mobile requests
-  def in_lti_mobile_webview?
-    in_android_app = request.user_agent.to_s =~ /wv\)/i
-    in_ios_app = params[:platform] == "mobile"
-
-    !!(mobile_device? && (in_android_app || in_ios_app))
-  end
-
   def ms_office?
     request.user_agent.to_s.include?("ms-office") ||
       request.user_agent.to_s.match?(%r{Word/\d+\.\d+})
@@ -3207,10 +2827,6 @@ class ApplicationController < ActionController::Base
              PERMISSIONS: permissions,
              HAS_GRADING_PERIODS: @context.grading_periods?,
              VALID_DATE_RANGE: CourseDateRange.new(@context),
-             assignment_menu_tools: external_tools_display_hashes(:assignment_menu),
-             assignment_index_menu_tools: external_tools_display_hashes(:assignment_index_menu),
-             assignment_group_menu_tools: external_tools_display_hashes(:assignment_group_menu),
-             quiz_menu_tools: external_tools_display_hashes(:quiz_menu),
              apply_assignment_group_weights: @context.apply_group_weights?,
            })
 
@@ -3298,51 +2914,15 @@ class ApplicationController < ActionController::Base
   def show_student_view_button?
     return false unless @context.is_a?(Course) && can_do(@context, @current_user, :use_student_view)
 
-    return false if new_quizzes_navigation_updates? && new_quizzes_lti_tool?
-
     controller_action = "#{params[:controller]}##{params[:action]}"
     STUDENT_VIEW_PAGES.key?(controller_action) && (STUDENT_VIEW_PAGES[controller_action].nil? || !@context.tab_hidden?(STUDENT_VIEW_PAGES[controller_action]))
   end
   helper_method :show_student_view_button?
 
-  def new_quizzes_navigation_updates?
-    Account.site_admin.feature_enabled?(:new_quizzes_navigation_updates)
-  end
-
-  def new_quizzes_lti_tool?
-    @tool&.quiz_lti?
-  end
-
-  def new_quizzes_native_experience_enabled?
-    return false unless @context.respond_to?(:feature_enabled?)
-
-    @context.feature_enabled?(:new_quizzes_native_experience)
-  end
-
   def show_blueprint_button?
     @context.is_a?(Course) && MasterCourses::MasterTemplate.is_master_course?(@context)
   end
   helper_method :show_blueprint_button?
-
-  def show_immersive_reader?
-    return false if @current_user.blank?
-
-    controller_action = "#{params[:controller]}##{params[:action]}"
-    immersive_reader_pages = %w[assignments#show courses#show assignments#syllabus wiki_pages#front_page wiki_pages#show].freeze
-
-    return false unless immersive_reader_pages.include?(controller_action)
-
-    @context&.root_account&.feature_enabled?(:immersive_reader_wiki_pages) ||
-      @current_user.feature_enabled?(:user_immersive_reader_wiki_pages)
-  end
-  helper_method :show_immersive_reader?
-
-  def should_show_migration_limitation_message
-    @context.is_a?(Course) && @context.user_is_instructor?(@current_user) &&
-      @context.quiz_migration_alert_for_user(@current_user.id).present? &&
-      %r{^/courses/\d+(/assignments|/quizzes|/modules|.?)$}.match?(request.path)
-  end
-  helper_method :should_show_migration_limitation_message
 
   def k5_disabled?
     K5::UserService.new(@current_user, @domain_root_account).k5_disabled?

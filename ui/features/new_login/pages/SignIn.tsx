@@ -132,7 +132,7 @@ const SignIn = () => {
         } else if (response.data?.location) {
           isRedirectingRef.current = true
           // location is always present for successful logins, including:
-          // standard logins, cross-account redirects, OAuth flows,
+          // standard logins, cross-account redirects,
           // course-based logins, and registration confirmations
           assignLocation(response.data.location)
         } else {

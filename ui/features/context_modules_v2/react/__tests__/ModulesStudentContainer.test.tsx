@@ -74,15 +74,9 @@ const contextModuleDefaultProps = {
     canViewUnpublished: false,
     canDirectShare: false,
   },
-  NEW_QUIZZES_ENABLED: false,
-  NEW_QUIZZES_BY_DEFAULT: false,
   teacherViewEnabled: false,
   studentViewEnabled: false,
   restrictQuantitativeData: false,
-  moduleMenuModalTools: [],
-  moduleGroupMenuTools: [],
-  moduleMenuTools: [],
-  moduleIndexMenuModalTools: [],
 }
 
 describe('ModulesStudentContainer', () => {

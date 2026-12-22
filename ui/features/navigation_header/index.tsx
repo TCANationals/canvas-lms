@@ -25,7 +25,6 @@ import Navigation from './react/OldSideNav'
 import MobileNavigation from './react/MobileNavigation'
 import ready from '@instructure/ready'
 import {QueryClientProvider} from '@tanstack/react-query'
-import {getExternalTools} from './react/utils'
 import {AlertManager} from '@instructure/platform-alerts'
 import {queryClient} from '@instructure/platform-query'
 
@@ -79,7 +78,7 @@ ready(() => {
     if (mobileContextNavContainer) {
       render(
         <QueryClientProvider client={queryClient}>
-          <SideNav externalTools={getExternalTools()} />
+          <SideNav />
         </QueryClientProvider>,
         mobileContextNavContainer,
       )

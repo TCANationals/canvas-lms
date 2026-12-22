@@ -194,42 +194,6 @@ describe CourseLinkValidator do
     expect(links).to match_array [unpublished_link, deleted_link]
   end
 
-  it "works more betterer with external_tools/retrieve" do
-    course_factory
-
-    tool_1_1 = @course.context_external_tools.create!(name: "blah1",
-                                                      url: "https://blah1.example.com",
-                                                      shared_secret: "123",
-                                                      consumer_key: "456")
-    tool_1_3 = @course.context_external_tools.create!(name: "blah2",
-                                                      url: "https://blah1.example.com",
-                                                      shared_secret: "123",
-                                                      consumer_key: "456",
-                                                      lti_version: "1.3")
-    resource_link = Lti::ResourceLink.create!(
-      context: @course,
-      lookup_uuid: "90abc684-0f4f-11ed-861d-0242ac120002",
-      context_external_tool: tool_1_3
-    )
-
-    active_link_1_1 = "/courses/#{@course.id}/external_tools/retrieve?url=#{CGI.escape(tool_1_1.url)}"
-    active_link_1_3 = "/courses/#{@course.id}/external_tools/retrieve?display=borderless&resource_link_lookup_uuid=#{resource_link.lookup_uuid}"
-    nonsense_link = "/courses/#{@course.id}/external_tools/retrieve?url=#{CGI.escape("https://lolwut.beep")}"
-
-    message = <<~HTML
-      <a href='#{active_link_1_1}'>link</a>
-      <a href='#{active_link_1_3}'>link</a>
-      <a href='#{nonsense_link}'>link</a>
-    HTML
-    @course.syllabus_body = message
-    @course.save!
-
-    CourseLinkValidator.queue_course(@course)
-    run_jobs
-    links = CourseLinkValidator.current_progress(@course).results[:issues].first[:invalid_links].pluck(:url)
-    expect(links).to eq([nonsense_link])
-  end
-
   it "works with absolute links to local objects" do
     course_factory
     deleted = @course.assignments.create!(title: "blah")
@@ -488,7 +452,7 @@ describe CourseLinkValidator do
       depth.times do
         html += "<div>"
       end
-      nonsense_link = "/courses/#{@course.id}/external_tools/retrieve?url=#{CGI.escape("https://lolwut.beep")}"
+      nonsense_link = "/courses/#{@course.id}/assignments/999999999"
       html += "<a href='#{nonsense_link}'>link</a>"
       depth.times do
         html += "</div>"

@@ -346,20 +346,6 @@ content_is_locked = !!js_env.dig(:MASTER_COURSE_DATA, "is_master_course_child_co
                 </div>
               </div>
             </div>
-            <% if feature_enabled?(:lockdown_browser) && !@quiz.lockdown_browser_use_lti_tool? %>
-              <div class="option-group">
-                <label class="checkbox" for="quiz_require_lockdown_browser">
-                  <%= check_box :quiz, :require_lockdown_browser %>
-                  <%= t("Require Respondus LockDown Browser") %>
-                </label>
-                <div id="lockdown_browser_suboptions" class="options" style="display: none;">
-                  <label class="checkbox" for="quiz_require_lockdown_browser_for_results">
-                    <%= check_box :quiz, :require_lockdown_browser_for_results %>
-                    <%= t("Required to view quiz results") %>
-                  </label>
-                </div>
-              </div>
-            <% end %>
           </div>
         </div>
       </fieldset>
@@ -386,5 +372,4 @@ content_is_locked = !!js_env.dig(:MASTER_COURSE_DATA, "is_master_course_child_co
       <% end %>
     </div>
   <% end %>
-  <%= prefetch_assignment_external_tools %>
 </div>

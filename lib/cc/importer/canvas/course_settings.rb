@@ -43,7 +43,6 @@ module CC::Importer::Canvas
         @course[:course][:syllabus_body] = convert_syllabus(doc)
       end
       @course[:assignment_groups] = convert_assignment_groups(settings_doc(ASSIGNMENT_GROUPS))
-      @course[:external_tools] = convert_external_tools(settings_doc(EXTERNAL_TOOLS))
       @course[:grading_standards] = convert_grading_standards(settings_doc(GRADING_STANDARDS))
       @course[:nav_menu_links] = convert_nav_menu_links(settings_doc(NAV_MENU_LINKS))
       @course[:modules] = convert_modules(settings_doc(MODULE_META))
@@ -157,26 +156,6 @@ module CC::Importer::Canvas
       end
 
       groups
-    end
-
-    # This is deprecated in favor of 'extensions' on the normal CC:BLTI xml format
-    def convert_external_tools(doc)
-      tools = []
-      return tools unless doc
-
-      doc.css("externalTool").each do |node|
-        tool = {}
-        tool["migration_id"] = node["identifier"]
-        tool["title"] = get_node_val(node, "title")
-        tool["description"] = get_node_val(node, "description")
-        tool["domain"] = get_node_val(node, "domain")
-        tool["url"] = get_node_val(node, "url")
-        tool["privacy_level"] = get_node_val(node, "privacy_level")
-
-        tools << tool
-      end
-
-      tools
     end
 
     def convert_grading_standards(doc)

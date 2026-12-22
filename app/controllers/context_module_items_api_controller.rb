@@ -126,7 +126,7 @@
 #           "type": "integer"
 #         },
 #         "type": {
-#           "description": "the type of object referred to one of 'File', 'Page', 'Assignment', 'Quiz', 'SubHeader', 'ExternalUrl', 'ExternalTool'",
+#           "description": "the type of object referred to one of 'File', 'Page', 'Assignment', 'Quiz', 'SubHeader', 'ExternalUrl'",
 #           "example": "Assignment",
 #           "type": "string",
 #           "allowableValues": {
@@ -136,13 +136,12 @@
 #               "Assignment",
 #               "Quiz",
 #               "SubHeader",
-#               "ExternalUrl",
-#               "ExternalTool"
+#               "ExternalUrl"
 #             ]
 #           }
 #         },
 #         "content_id": {
-#           "description": "the id of the object referred to applies to 'File', 'Assignment', 'Quiz', 'ExternalTool' types",
+#           "description": "the id of the object referred to applies to 'File', 'Assignment', 'Quiz' types",
 #           "example": 1337,
 #           "type": "integer"
 #         },
@@ -162,12 +161,12 @@
 #           "type": "string"
 #         },
 #         "external_url": {
-#           "description": "(only for 'ExternalUrl' and 'ExternalTool' types) external url that the item points to",
+#           "description": "(only for 'ExternalUrl' types) external url that the item points to",
 #           "example": "https://www.example.com/externalurl",
 #           "type": "string"
 #         },
 #         "new_tab": {
-#           "description": "(only for 'ExternalTool' type) whether the external tool opens in a new tab",
+#           "description": "(only for 'ExternalUrl' type) whether the external URL opens in a new tab",
 #           "example": false,
 #           "type": "boolean"
 #         },
@@ -350,7 +349,7 @@ class ContextModuleItemsApiController < ApplicationController
   # @argument module_item[title] [String]
   #   The name of the module item and associated content
   #
-  # @argument module_item[type] [Required, String, "File"|"Page"|"Assignment"|"Quiz"|"SubHeader"|"ExternalUrl"|"ExternalTool"]
+  # @argument module_item[type] [Required, String, "File"|"Page"|"Assignment"|"Quiz"|"SubHeader"|"ExternalUrl"]
   #   The type of content linked to the item
   #
   # @argument module_item[content_id] [Required, String]
@@ -368,12 +367,10 @@ class ContextModuleItemsApiController < ApplicationController
   #   type.
   #
   # @argument module_item[external_url] [String]
-  #   External url that the item points to. [Required for 'ExternalUrl' and
-  #   'ExternalTool' types.
+  #   External URL that the item points to. Required for 'ExternalUrl'.
   #
   # @argument module_item[new_tab] [Boolean]
-  #   Whether the external tool opens in a new tab. Only applies to
-  #   'ExternalTool' type.
+  #   Whether the external URL opens in a new tab.
   #
   # @argument module_item[completion_requirement][type] [String, "must_view"|"must_contribute"|"must_submit"|"must_mark_done"]
   #   Completion requirement for this module item.
@@ -387,25 +384,16 @@ class ContextModuleItemsApiController < ApplicationController
   #   Minimum score required to complete. Required for completion_requirement
   #   type 'min_score'.
   #
-  # @argument module_item[iframe][width] [Integer]
-  #   Width of the ExternalTool on launch
-  #
-  # @argument module_item[iframe][height] [Integer]
-  #   Height of the ExternalTool on launch
-  #
   # @example_request
   #
   #     curl https://<canvas>/api/v1/courses/<course_id>/modules/<module_id>/items \
   #       -X POST \
   #       -H 'Authorization: Bearer <token>' \
   #       -d 'module_item[title]=module item' \
-  #       -d 'module_item[type]=ExternalTool' \
+  #       -d 'module_item[type]=Assignment' \
   #       -d 'module_item[content_id]=10' \
   #       -d 'module_item[position]=2' \
-  #       -d 'module_item[indent]=1' \
-  #       -d 'module_item[new_tab]=true' \
-  #       -d 'module_item[iframe][width]=300' \
-  #       -d 'module_item[iframe][height]=200'
+  #       -d 'module_item[indent]=1'
   #
   # @returns ModuleItem
   def create
@@ -437,10 +425,6 @@ class ContextModuleItemsApiController < ApplicationController
           end
 
           item_params[:url] = module_item_params[:external_url]
-
-          if (iframe = module_item_params[:iframe])
-            item_params[:link_settings] = { selection_width: iframe[:width], selection_height: iframe[:height] }
-          end
 
           @tag = @module.add_item(item_params, nil, resolve_conflicts: true)
           if @tag&.persisted?
@@ -493,8 +477,7 @@ class ContextModuleItemsApiController < ApplicationController
   #   External url that the item points to. Only applies to 'ExternalUrl' type.
   #
   # @argument module_item[new_tab] [Boolean]
-  #   Whether the external tool opens in a new tab. Only applies to
-  #   'ExternalTool' type.
+  #   Whether the external URL opens in a new tab.
   #
   # @argument module_item[completion_requirement][type] [String, "must_view"|"must_contribute"|"must_submit"|"must_mark_done"]
   #   Completion requirement for this module item.
@@ -531,9 +514,8 @@ class ContextModuleItemsApiController < ApplicationController
       return render json: { message: "missing module item parameter" }, status: :bad_request unless params[:module_item]
 
       @tag.title = params[:module_item][:title] if params[:module_item][:title]
-      if %w[ExternalUrl ContextExternalTool].include?(@tag.content_type) && params[:module_item][:external_url]
+      if @tag.content_type == "ExternalUrl" && params[:module_item][:external_url]
         @tag.url = params[:module_item][:external_url]
-        @tag.reassociate_external_tool = true
       end
       @tag.indent = params[:module_item][:indent] if params[:module_item][:indent]
       @tag.new_tab = value_to_boolean(params[:module_item][:new_tab]) if params[:module_item][:new_tab]
@@ -697,7 +679,7 @@ class ContextModuleItemsApiController < ApplicationController
   # Given an asset in a course, find the ModuleItem it belongs to, the previous and next Module Items
   # in the course sequence, and also any applicable mastery path rules
   #
-  # @argument asset_type [String, "ModuleItem"|"File"|"Page"|"Assignment"|"Quiz"|"ExternalTool"]
+  # @argument asset_type [String, "ModuleItem"|"File"|"Page"|"Assignment"|"Quiz"]
   #   The type of asset to find module sequence information for. Use the ModuleItem if it is known
   #   (e.g., the user navigated from a module item), since this will avoid ambiguity if the asset
   #   appears more than once in the module sequence.

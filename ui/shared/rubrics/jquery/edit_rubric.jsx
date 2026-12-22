@@ -1270,35 +1270,11 @@ rubricEditing.init = function () {
       ) {
         skipPointsUpdate = true
       } else if (data['rubric_association[use_for_grading]'] === '1') {
-        const toolFormId = ENV.LTI_TOOL_FORM_ID
-          ? `#tool_form_${ENV.LTI_TOOL_FORM_ID}`
-          : '#tool_form'
-        const externalToolPoints = $(
-          `${toolFormId} #custom_canvas_assignment_points_possible`,
-        ).val()
-        let assignmentPoints
-        if (externalToolPoints) {
-          assignmentPoints = numberHelper.parse(externalToolPoints)
-        } else {
-          assignmentPoints = numberHelper.parse(
-            $(
-              '#assignment_show .points_possible, #rubrics.rubric_dialog .assignment_points_possible',
-            ).text(),
-          )
-        }
-
-        if (Number.isNaN(assignmentPoints)) {
-          // For N.Q assignments, we show the rubric from the assignment edit screen instead of
-          // the show screen used for other assignments.
-          assignmentPoints = numberHelper.parse(
-            $('#edit_assignment_header input[id="assignment_points_possible"]').val(),
-          )
-        }
-
-        if (Number.isNaN(assignmentPoints) && ENV.ASSIGNMENT_POINTS_POSSIBLE) {
-          // For 1.3 external tool assignments, we grab the points from an env variable
-          assignmentPoints = numberHelper.parse(ENV.ASSIGNMENT_POINTS_POSSIBLE)
-        }
+        const assignmentPoints = numberHelper.parse(
+          $(
+            '#assignment_show .points_possible, #rubrics.rubric_dialog .assignment_points_possible',
+          ).text(),
+        )
         const rubricPoints = parseFloat(data.points_possible)
         if (
           assignmentPoints !== null &&

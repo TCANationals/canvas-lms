@@ -92,7 +92,6 @@ ShowFolder.renderFolderChildOrEmptyContainer = function () {
         userCanDeleteFilesForContext={this.props.userCanDeleteFilesForContext}
         userCanRestrictFilesForContext={this.props.userCanRestrictFilesForContext}
         usageRightsRequiredForContext={this.props.usageRightsRequiredForContext}
-        externalToolsForContext={this.props.externalToolsForContext}
         previewItem={this.props.previewItem.bind(null, child)}
         dndOptions={this.props.dndOptions}
         modalOptions={this.props.modalOptions}

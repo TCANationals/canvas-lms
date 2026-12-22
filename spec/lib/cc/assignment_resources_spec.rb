@@ -33,10 +33,6 @@ describe CC::AssignmentResources do
       Nokogiri::XML(xml) { |c| c.nonet.strict }
     end
 
-    it "does not set the resource link lookup uuid" do
-      expect(subject.at("resource_link_lookup_uuid")).to be_blank
-    end
-
     context "with annotatable document assignments" do
       it "will export assignments with hidden attachments" do
         assignment.update!(
@@ -74,89 +70,6 @@ describe CC::AssignmentResources do
         it "does not set the time_zone_edited" do
           expect(subject.at("time_zone_edited")).to be_nil
         end
-      end
-    end
-
-    context "with an associated LTI 1.3 tool" do
-      let(:assignment) do
-        course.assignments.new(
-          name: "test assignment",
-          submission_types: "external_tool",
-          points_possible: 10
-        )
-      end
-
-      let(:course) { course_model }
-      let(:custom_params) { { foo: "bar " } }
-      let(:developer_key) { DeveloperKey.create!(account: course.root_account) }
-      let(:tag) { ContentTag.create!(context: assignment, content: tool, url: tool.url) }
-      let(:tool) { external_tool_model(context: course, opts: { use_1_3: true }) }
-
-      before do
-        tool.update!(developer_key:)
-        assignment.external_tool_tag = tag
-        assignment.save!
-        assignment.primary_resource_link.update!(custom: custom_params)
-      end
-
-      it "sets the resource link lookup uuid" do
-        expect(subject.at("resource_link_lookup_uuid").text).to eq(
-          assignment.primary_resource_link.lookup_uuid
-        )
-      end
-
-      it "does not set the link_settings" do
-        expect(subject.at("external_tool_link_settings_json")).to be_nil
-      end
-
-      context "when tag has link_settings" do
-        let(:link_settings) { { selection_width: 456, selection_height: 789 } }
-        let(:tag) do
-          t = super()
-          t.link_settings = link_settings
-          t.save!
-          t
-        end
-
-        it "sets the link_settings in json format" do
-          expect(subject.at("external_tool_link_settings_json").text).to eq link_settings.to_json
-        end
-      end
-    end
-
-    context "export new quizzes settings" do
-      it "does not export new_quizzes_type when settings are not present" do
-        expect(subject.at("new_quizzes_type")).to be_nil
-      end
-
-      it "does not export new_quizzes_anonymous_participants when settings are not present" do
-        expect(subject.at("new_quizzes_anonymous_participants")).to be_nil
-      end
-
-      it "exports new_quizzes_type when present in settings" do
-        assignment.settings = { "new_quizzes" => { "type" => "graded_quiz" } }
-        assignment.save!
-        expect(subject.at("new_quizzes_type").text).to eq("graded_quiz")
-      end
-
-      it "exports new_quizzes_anonymous_participants when present in settings" do
-        assignment.settings = { "new_quizzes" => { "anonymous_participants" => true } }
-        assignment.save!
-        expect(subject.at("new_quizzes_anonymous_participants").text).to eq("true")
-      end
-
-      it "exports both type and anonymous_participants when both are present" do
-        assignment.settings = { "new_quizzes" => { "type" => "graded_survey", "anonymous_participants" => false } }
-        assignment.save!
-        expect(subject.at("new_quizzes_type").text).to eq("graded_survey")
-        expect(subject.at("new_quizzes_anonymous_participants").text).to eq("false")
-      end
-
-      it "does not export anonymous_participants when it is nil" do
-        assignment.settings = { "new_quizzes" => { "type" => "ungraded_survey", "anonymous_participants" => nil } }
-        assignment.save!
-        expect(subject.at("new_quizzes_type").text).to eq("ungraded_survey")
-        expect(subject.at("new_quizzes_anonymous_participants")).to be_nil
       end
     end
   end

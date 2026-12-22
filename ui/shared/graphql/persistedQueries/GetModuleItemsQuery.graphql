@@ -33,7 +33,6 @@ query GetModuleItemsQuery($moduleId: ID!, $cursor: String, $first: Int) {
                 dueAt(applyOverrides: false)
                 lockAt(applyOverrides: false)
                 unlockAt(applyOverrides: false)
-                isNewQuiz
                 canUnpublish
                 isLockedByMasterCourse
                 canDuplicate
@@ -150,17 +149,6 @@ query GetModuleItemsQuery($moduleId: ID!, $cursor: String, $first: Int) {
                 type: __typename
                 canUnpublish
                 newTab
-                graded
-              }
-              ... on ModuleExternalTool {
-                title
-                type: __typename
-                canUnpublish
-                graded
-              }
-              ... on ExternalTool {
-                type: __typename
-                canUnpublish
                 graded
               }
               ... on SubHeader {

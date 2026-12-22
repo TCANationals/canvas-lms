@@ -34,7 +34,6 @@ import {showFlashError} from '@instructure/platform-alerts'
 import {setupServer} from 'msw/node'
 import {http, HttpResponse} from 'msw'
 import userEvent from '@testing-library/user-event'
-import {assignLocation} from '@canvas/util/globalUtils'
 import {downloadZip} from '../../../../utils/downloadUtils'
 
 const server = setupServer()
@@ -46,10 +45,6 @@ vi.mock('@instructure/platform-alerts', async () => {
     showFlashError: vi.fn().mockReturnValue(() => {}),
   }
 })
-
-vi.mock('@canvas/util/globalUtils', () => ({
-  assignLocation: vi.fn(),
-}))
 
 vi.mock('../../../../utils/downloadUtils', () => ({
   downloadZip: vi.fn(),
@@ -313,39 +308,6 @@ describe('ActionMenuButton', () => {
       await user.click(await renameButton())
       expect(await input()).toHaveValue(FAKE_FILES[0].name)
     })
-
-    it('launches LTI on click', async () => {
-      const user = userEvent.setup()
-      const fileMenuTools = [
-        {
-          id: '1',
-          title: 'Tool',
-          base_url: 'http://example.com',
-          icon_url: '',
-        },
-      ]
-      renderComponent({...defaultProps}, {fileMenuTools})
-      const menuButton = screen.getByTestId('action-menu-button-large')
-      await user.click(menuButton)
-
-      const toolButton = await screen.findByText('Tool')
-      await user.click(toolButton)
-
-      expect(assignLocation).toHaveBeenCalledWith(`http://example.com&files[]=${FAKE_FILES[0].id}`)
-    })
-
-    it('displays multiple LTI tools', async () => {
-      const user = userEvent.setup()
-      const fileMenuTools = [
-        {id: '1', title: 'Tool1', base_url: 'http://toolone.com', icon_url: ''},
-        {id: '2', title: 'Tool2', base_url: 'http://tooltwo.com', icon_url: ''},
-      ]
-      renderComponent({...defaultProps}, {fileMenuTools})
-      const menuButton = screen.getByTestId('action-menu-button-large')
-      await user.click(menuButton)
-      expect(await screen.findByText('Tool1')).toBeInTheDocument()
-      expect(await screen.findByText('Tool2')).toBeInTheDocument()
-    })
   })
 
   describe('when item is a folder', () => {
@@ -416,19 +378,6 @@ describe('ActionMenuButton', () => {
       await waitFor(() => {
         expect(screen.getByRole('heading', {name: 'Rename'})).toBeInTheDocument()
       })
-    })
-
-    it('does not display LTI button', async () => {
-      const user = userEvent.setup()
-      const fileMenuTools = [
-        {id: '1', title: 'Tool1', base_url: 'http://toolone.com', icon_url: ''},
-      ]
-      renderComponent(folderProps, {fileMenuTools})
-      const menuButton = screen.getByTestId('action-menu-button-large')
-      await user.click(menuButton)
-      // necessary to make sure the menu is open
-      expect(await screen.findByText('Rename')).toBeInTheDocument()
-      expect(screen.queryByText('Tool1')).not.toBeInTheDocument()
     })
   })
 

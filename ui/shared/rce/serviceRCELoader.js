@@ -167,7 +167,6 @@ const RCELoader = {
       textareaId: textarea.id,
       trayProps: getRCSProps(),
       liveRegion: () => document.getElementById('flash_screenreader_holder'),
-      ltiTools: window.INST?.editorButtons,
       autosave: tinyMCEInitOptions.autosave || autosave,
       instRecordDisabled: ENV.RICH_CONTENT_INST_RECORD_TAB_DISABLED,
       maxInitRenderedRCEs: tinyMCEInitOptions.maxInitRenderedRCEs,
@@ -183,16 +182,9 @@ const RCELoader = {
       flashAlertTimeout: ENV?.flashAlertTimeout || 10000,
       timezone: ENV?.TIMEZONE,
       userCacheKey: ENV?.user_cache_key,
-      canvasOrigin: ENV?.DEEP_LINKING_POST_MESSAGE_ORIGIN || window.location?.origin || '',
+      canvasOrigin: window.location?.origin || '',
       resourceType: tinyMCEInitOptions.resourceType,
       resourceId: tinyMCEInitOptions.resourceId,
-      externalToolsConfig: {
-        ltiIframeAllowances: window.ENV?.LTI_LAUNCH_FRAME_ALLOWANCES,
-        isA2StudentView: window.ENV?.a2_student_view,
-        maxMruTools: window.ENV?.MAX_MRU_LTI_TOOLS,
-        resourceSelectionUrlOverride:
-          $('#context_external_tool_resource_selection_url').attr('href') || null,
-      },
     }
   },
 }

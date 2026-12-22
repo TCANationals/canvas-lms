@@ -49,34 +49,6 @@ module AttachmentHelper
     @sf_verifier_match ||= @access_verifier && access_permission.include?(access_type.to_s) && @access_verifier[:attachment_id] == attachment.global_id.to_s
   end
 
-  def jwt_resource_match(attachment)
-    # If we're getting a JWT token from New Quizzes, the file might be in a an item
-    # bank, which can be used in multiple contexts, and we need to give access to
-    # it in all of them, even if the user doesn't have access to the context the file
-    # original comes from.
-    @jwt_resource_match ||= ensure_token_resource_link(@token, attachment)
-  end
-
-  def ensure_token_resource_link(token, attachment)
-    return false unless token.respond_to?(:jwt_payload)
-    return false unless (resource = token.jwt_payload[:resource])
-    return false unless (tenant_auth = token.jwt_payload[:tenant_auth])
-    return false unless InstFS.enabled?
-    return false unless params[:instfs_id]
-
-    parsed_file_url = Rails.application.routes.recognize_path(resource)
-    file_id = parsed_file_url[:attachment_id] || parsed_file_url[:file_id] || parsed_file_url[:id]
-    return false unless file_id == (params[:attachment_id] || params[:file_id] || params[:id])
-
-    attachment.instfs_uuid = params[:instfs_id] if params[:instfs_id]
-    attachment.instfs_tenant_auth = tenant_auth
-    metadata = InstFS.get_file_metadata(attachment)
-    @attachment_authorization = { attachment:, permission: :download } if metadata.present?
-    metadata.present?
-  rescue ActionController::RoutingError, InstFS::MetadataError
-    false
-  end
-
   def attachment_locked?(attachment)
     cct = MasterCourses::ChildContentTag.where(content_type: "Attachment", content_id: attachment.id).first
     return false unless cct
@@ -116,7 +88,7 @@ module AttachmentHelper
   end
 
   def access_allowed(attachment:, user:, access_type:, no_error_on_failure: false)
-    return true if sf_verifier_match?(attachment, access_type) || jwt_resource_match(attachment) || access_via_location?(attachment, user, access_type)
+    return true if sf_verifier_match?(attachment, access_type) || access_via_location?(attachment, user, access_type)
 
     if params[:verifier] && !params[:location]
       verifier_checker = Attachments::Verification.new(attachment)

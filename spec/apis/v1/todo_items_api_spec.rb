@@ -29,11 +29,6 @@ describe UsersController, type: :request do
     @a2_json["assignment"] = controller.assignment_json(@a2, @user, session, include_all_dates: true).as_json
   end
 
-  def strip_secure_params(json)
-    json["assignment"].delete("secure_params")
-    json
-  end
-
   before :once do
     course_with_teacher(active_all: true, course_name: "Teacher Course", course_code: "Teacher_C1", user: user_with_pseudonym(active_all: true))
     @teacher_course = @course
@@ -148,8 +143,8 @@ describe UsersController, type: :request do
                     format: "json")
     update_assignment_json
     json = json.sort_by { |t| t["assignment"]["id"] }
-    expect(strip_secure_params(json.first)).to eq strip_secure_params(@a1_json)
-    expect(strip_secure_params(json.second)).to eq strip_secure_params(@a2_json)
+    expect(json.first).to eq @a1_json
+    expect(json.second).to eq @a2_json
   end
 
   context "educator_dashboard feature flag" do
@@ -245,7 +240,7 @@ describe UsersController, type: :request do
            .first
 
     update_assignment_json
-    expect(strip_secure_params(json)).to eq strip_secure_params(@a1_json)
+    expect(json).to eq @a1_json
   end
 
   it "returns a course-specific todo list for a teacher" do
@@ -257,7 +252,7 @@ describe UsersController, type: :request do
                     course_id: @teacher_course.to_param)
            .first
     update_assignment_json
-    expect(strip_secure_params(json)).to eq strip_secure_params(@a2_json)
+    expect(json).to eq @a2_json
   end
 
   it "returns a list for users who are both teachers and students" do
@@ -271,8 +266,8 @@ describe UsersController, type: :request do
     @a1_json.deep_merge!({ "assignment" => { "needs_grading_count" => 0 } })
     json = json.sort_by { |t| t["assignment"]["id"] }
     update_assignment_json
-    expect(strip_secure_params(json.first)).to eq strip_secure_params(@a1_json)
-    expect(strip_secure_params(json.second)).to eq strip_secure_params(@a2_json)
+    expect(json.first).to eq @a1_json
+    expect(json.second).to eq @a2_json
   end
 
   it "does not crash when mixing items with/without due dates (users controller)" do
@@ -359,9 +354,8 @@ describe UsersController, type: :request do
     @a2_json["needs_grading_count"] = 2
     @a2_json["assignment"]["needs_grading_count"] = 2
     update_assignment_json
-    expect(strip_secure_params(json.first)).to eq strip_secure_params(@a2_json)
+    expect(json.first).to eq @a2_json
   end
-
   it "supports ignore for peer review sub assignments" do
     @teacher_course.account.enable_feature!(:peer_review_allocation_and_grading)
     peer_assignment = @teacher_course.assignments.create!(

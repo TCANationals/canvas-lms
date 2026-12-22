@@ -32,7 +32,7 @@ declare global {
 
     /**
      * Like flashMessage, but escapes html even if 'html' field given
-     * To be used when the input comes from an external source (e.g. an LTI tool)
+     * To be used when the input comes from an external source
      */
     flashMessageSafe: (message: FlashNotificationContent, timeout?: number) => void
 
@@ -43,7 +43,7 @@ declare global {
 
     /**
      * Like flashError, but escapes html even if 'html' field given
-     * To be used when the input comes from an external source (e.g. an LTI tool)
+     * To be used when the input comes from an external source
      */
     flashErrorSafe: (message: FlashNotificationContent, timeout?: number) => void
 
@@ -54,7 +54,7 @@ declare global {
 
     /**
      * Like flashWarning, but escapes html even if 'html' field given
-     * To be used when the input comes from an external source (e.g. an LTI tool)
+     * To be used when the input comes from an external source
      */
     flashWarningSafe: (message: FlashNotificationContent, timeout?: number) => void
 
@@ -92,7 +92,7 @@ $.flashMessage = function (content, timeout = 3000) {
 }
 
 // Like flashMessage, but escapes html even if 'html' field given
-// To be used when the input comes from an external source (e.g. an LTI tool)
+// To be used when the input comes from an external source
 $.flashMessageSafe = function (contentString, timeout) {
   contentString = makeSafeHtml(contentString)
   $.flashMessage(contentString.toString(), timeout)
@@ -105,7 +105,7 @@ $.flashError = function (content, timeout) {
 }
 
 // Like flashError, but escapes html even if 'html' field given
-// To be used when the input comes from an external source (e.g. an LTI tool)
+// To be used when the input comes from an external source
 $.flashErrorSafe = function (contentString, timeout) {
   contentString = makeSafeHtml(contentString)
   $.flashError(contentString.toString(), timeout)
@@ -118,7 +118,7 @@ $.flashWarning = function (content, timeout = 3000) {
 }
 
 // Like flashWarning, but escapes html even if 'html' field given
-// To be used when the input comes from an external source (e.g. an LTI tool)
+// To be used when the input comes from an external source
 $.flashWarningSafe = function (contentString, timeout) {
   contentString = makeSafeHtml(contentString)
   $.flashWarning(contentString.toString(), timeout)

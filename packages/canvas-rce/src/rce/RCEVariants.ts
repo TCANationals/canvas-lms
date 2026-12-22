@@ -82,7 +82,7 @@ export function getMenuForVariant(variant: RCEVariant): MenusSpec {
       },
       tools: {
         title: formatMessage('Tools'),
-        items: 'instructure_wordcount lti_tools_menuitem instructure_search_and_replace',
+        items: 'instructure_wordcount instructure_search_and_replace',
       },
       view: {
         title: formatMessage('View'),
@@ -95,7 +95,6 @@ export function getMenuForVariant(variant: RCEVariant): MenusSpec {
 
 export function getToolbarForVariant(
   variant: RCEVariant,
-  ltiToolFavorites: string[] = [],
 ): ToolbarGroupSetting[] {
   if (variant === 'lite') {
     return [
@@ -230,10 +229,6 @@ export function getToolbarForVariant(
         'instructure_documents',
         'instructure_icon_maker',
       ],
-    },
-    {
-      name: formatMessage('External Tools'),
-      items: [...ltiToolFavorites, 'lti_tool_dropdown', 'lti_mru_button'],
     },
     {
       name: formatMessage('Alignment and Lists'),

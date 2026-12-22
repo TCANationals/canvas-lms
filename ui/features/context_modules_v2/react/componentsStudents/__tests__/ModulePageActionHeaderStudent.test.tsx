@@ -43,19 +43,6 @@ const contextModuleHeaderDefaultProps = {
   },
   moreMenu: {
     label: 'More',
-    menuTools: {
-      items: [
-        {
-          href: '#url',
-          'data-tool-id': 1,
-          'data-tool-launch-type': null,
-          class: null,
-          icon: null,
-          title: 'External Tool',
-        },
-      ],
-      visible: true,
-    },
     exportCourseContent: {
       label: 'Export Course Content',
       url: '/courses/1/modules/export',
@@ -119,10 +106,6 @@ const setupTest = (
       <ContextModuleProvider
         {...contextModuleDefaultProps}
         courseId={courseId}
-        moduleMenuModalTools={[]}
-        moduleGroupMenuTools={[]}
-        moduleMenuTools={[]}
-        moduleIndexMenuModalTools={[]}
       >
         <ModulePageActionHeaderStudent {...props} />
       </ContextModuleProvider>

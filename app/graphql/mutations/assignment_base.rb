@@ -69,7 +69,6 @@ class Mutations::AssignmentBase::AssignmentInputBase < GraphQL::Schema::InputObj
   argument :only_visible_to_overrides, Boolean, required: false
   argument :peer_reviews, Mutations::AssignmentBase::AssignmentPeerReviewsUpdate, required: false
   argument :points_possible, Float, required: false
-  argument :secure_params, String, required: false
   argument :suppress_assignment, Boolean, required: false
   argument :unlock_at, Types::DateTimeType, required: false
 end

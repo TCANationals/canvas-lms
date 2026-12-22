@@ -128,8 +128,7 @@ export default function CanvasTray({
   }
 
   // We want the content area to at least take up all the vertical space below the header so that
-  // the children of this component can size and position themselves. This is useful for LTI trays
-  // that want to display a full-height iframe. To accomplish this, there are a bunch of nested divs
+  // the children of this component can size and position themselves. To accomplish this, there are a bunch of nested divs
   // and Views in this component because Flex.Items don't know how to position themselves, Views
   // don't know how to flex-direction: column, and divs don't know how to interpret InstUI padding
   // properties. As a result, we have to nest various types of elements to interpret everything

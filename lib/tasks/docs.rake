@@ -39,7 +39,6 @@ begin
       end
 
       t.before = proc { FileUtils.rm_rf(API_DOC_DIR) }
-      t.before = proc { `script/generate_lti_variable_substitution_markdown` }
       t.before = proc do
         lib_dir_is_loaded = CanvasRails::Application.autoloaders.any? do |autoloader|
           lib_path = Rails.root.join("lib").to_s

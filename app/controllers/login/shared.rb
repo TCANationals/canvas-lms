@@ -172,7 +172,6 @@ module Login::Shared
   def logout_current_user
     reset_authenticity_token!
     Auditors::Authentication.record(@current_pseudonym, "logout")
-    Lti::LogoutService.queue_callbacks(@current_pseudonym)
     super
     session[:just_logged_out] = Time.now.utc if @current_pseudonym&.account&.feature_enabled?(:force_login_after_logout)
   end

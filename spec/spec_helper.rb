@@ -993,7 +993,6 @@ module DeveloperKeyStubs
       testkey = DeveloperKey.where(name: default_key_name).first_or_initialize
       return nil if testkey.new_record? && !create_if_missing
 
-      testkey.auto_expire_tokens = false if testkey.new_record?
       testkey.sns_arn = "arn:aws:s3:us-east-1:12345678910:foo/bar"
       testkey.save! if testkey.changed?
       return @special_keys[default_key_name] = testkey
@@ -1006,18 +1005,12 @@ def enable_developer_key_account_binding!(developer_key)
   developer_key.developer_key_account_bindings.first.update!(
     workflow_state: "on"
   )
-  if developer_key.is_lti_key
-    developer_key.lti_registration&.activate
-  end
 end
 
 def disable_developer_key_account_binding!(developer_key)
   developer_key.developer_key_account_bindings.first.update!(
     workflow_state: "off"
   )
-  if developer_key.is_lti_key
-    developer_key.lti_registration&.deactivate
-  end
 end
 
 def enable_default_developer_key!

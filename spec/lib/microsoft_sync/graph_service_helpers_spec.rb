@@ -189,12 +189,9 @@ describe MicrosoftSync::GraphServiceHelpers do
     it "maps course fields to Microsoft fields" do
       course_model(public_description: "classic", name: "algebra", sis_source_id: "ALG-101")
       # force generation of lti context id (normally done lazily)
-      lti_context_id = Lti::V1p1::Asset.opaque_identifier_for(@course)
-      expect(lti_context_id).not_to be_nil
       expect(graph_service.groups).to receive(:update).with(
         "msgroupid",
         microsoft_EducationClassLmsExt: {
-          ltiContextId: lti_context_id,
           lmsCourseId: @course.uuid,
           lmsCourseName: "algebra",
           lmsCourseDescription: "classic",
@@ -214,13 +211,6 @@ describe MicrosoftSync::GraphServiceHelpers do
           microsoft_EducationClassLmsExt: hash_including(props)
         )
       )
-    end
-
-    it "forces generation of lti_context_id if needed" do
-      course_model
-      expect(Lti::V1p1::Asset).to receive(:opaque_identifier_for).with(@course).and_return("abcdef")
-      expect_lms_ext_properties(ltiContextId: "abcdef")
-      update_group
     end
 
     it "truncates course descriptions longer than 256 characters" do

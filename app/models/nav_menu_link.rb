@@ -116,10 +116,6 @@ class NavMenuLink < ApplicationRecord
       end
       where(context:, id: link_ids_to_remove.to_a).destroy_all if link_ids_to_remove.any?
     end
-
-    if link_ids_to_remove.any? || new_links.any?
-      Lti::NavigationCache.new(context.root_account).invalidate_cache_key
-    end
   end
   private_class_method :sync_with_link_objects
 end

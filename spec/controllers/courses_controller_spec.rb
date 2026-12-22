@@ -1046,7 +1046,6 @@ describe CoursesController do
     end
   end
 
-
   describe "GET 'settings'" do
     subject do
       user_session user
@@ -1088,34 +1087,7 @@ describe CoursesController do
       expect(controller.js_env[:MSFT_SYNC_CAN_BYPASS_COOLDOWN]).to be false
     end
 
-    it "sets ams remote settings in the remote env" do
-      subject
-      expect(controller.remote_env[:ams]).not_to be_nil
-    end
-
-    it "sets the external tools create url" do
-      user_session(@teacher)
-      get "settings", params: { course_id: @course.id }
-      expect(controller.js_env[:EXTERNAL_TOOLS_CREATE_URL]).to eq(
-        "http://test.host/courses/#{@course.id}/external_tools"
-      )
-    end
-
-    it "sets the tool configuration show url" do
-      user_session(@teacher)
-      get "settings", params: { course_id: @course.id }
-      expect(controller.js_env[:TOOL_CONFIGURATION_SHOW_URL]).to eq(
-        "http://test.host/api/lti/courses/#{@course.id}/developer_keys/:developer_key_id/tool_configuration"
-      )
-    end
-
-    it "sets tool creation permissions true for roles that are granted rights" do
-      user_session(@teacher)
-      get "settings", params: { course_id: @course.id }
-      expect(controller.js_env[:PERMISSIONS][:add_tool_manually]).to be(true)
-    end
-
-    it "does not set tool creation permissions for roles not granted rights" do
+    it "does not set settings permissions for roles not granted rights" do
       user_session(@student)
       get "settings", params: { course_id: @course.id }
       expect(controller.js_env[:PERMISSIONS]).to be_nil
@@ -1230,20 +1202,6 @@ describe CoursesController do
       assert_status(401)
       expect(assigns[:unauthorized_reason]).to eq(:unpublished)
       expect(@enrollment.reload.last_activity_at).to be_nil
-    end
-
-    it "assigns active course_settings_sub_navigation external tools" do
-      user_session(@teacher)
-      shared_settings = { consumer_key: "test", shared_secret: "secret", url: "http://example.com/lti" }
-      inactive_tool = @course.context_external_tools.create(shared_settings.merge(name: "inactive", course_settings_sub_navigation: { enabled: true }))
-      active_tool = @course.context_external_tools.create(shared_settings.merge(name: "active", course_settings_sub_navigation: { enabled: true }))
-      inactive_tool.workflow_state = "deleted"
-      inactive_tool.save!
-
-      get "settings", params: { course_id: @course.id }
-      expect(assigns[:course_settings_sub_navigation_tools].size).to eq 1
-      assigned_tool = assigns[:course_settings_sub_navigation_tools].first
-      expect(assigned_tool.id).to eq active_tool.id
     end
 
     it "sets COURSE_DEFAULT_GRADING_SCHEME_ID when grading_scheme_updates feature is enabled" do
@@ -1489,19 +1447,6 @@ describe CoursesController do
 
       get "show", params: { id: @c2.id }
       assert_unauthorized
-    end
-
-    it "includes admin analytics link if installed" do
-      tool = admin_analytics_tool_factory(context: @course)
-      @course.enable_feature!(:analytics_2)
-
-      get "show", params: { id: @course.id }
-      expect(controller.course_custom_links).to include({
-                                                          text: "Admin Analytics",
-                                                          url: "http://test.host/courses/#{@course.id}/external_tools/#{tool.id}?launch_type=course_navigation",
-                                                          icon_class: "icon-analytics",
-                                                          tool_id: ContextExternalTool::ADMIN_ANALYTICS
-                                                        })
     end
 
     def check_course_show(should_show)
@@ -1927,14 +1872,6 @@ describe CoursesController do
       expect(assigns(:js_env)[:COURSE_ID]).to eq @course.id.to_s
     end
 
-    it "sets new_quizzes flags for assignments view" do
-      course_with_teacher_logged_in(active_all: true)
-      @course.default_view = "assignments"
-      @course.save!
-      get "show", params: { id: @course.id }
-      expect(assigns(:js_env)[:FLAGS].keys).to include :newquizzes_on_quiz_page
-    end
-
     it "sets SpeedGrader link flags for assignments view" do
       course_with_teacher_logged_in(active_all: true)
       @course.default_view = "assignments"
@@ -2025,30 +1962,6 @@ describe CoursesController do
         aua = AssetUserAccess.where(user_id: @student, context_type: "Course", context_id: @course).first
         expect(aua.asset_category).to eq "home"
         expect(aua.membership_type).to eq "StudentEnrollment"
-      end
-    end
-
-    context "course_home_sub_navigation" do
-      before :once do
-        @tool = @course.context_external_tools.create(consumer_key: "test",
-                                                      shared_secret: "secret",
-                                                      url: "http://example.com/lti",
-                                                      name: "tool",
-                                                      course_home_sub_navigation: { enabled: true, visibility: "admins" })
-      end
-
-      it "shows admin-level course_home_sub_navigation external tools for teachers" do
-        user_session(@teacher)
-
-        get "show", params: { id: @course.id }
-        expect(assigns[:course_home_sub_navigation_tools].size).to eq 1
-      end
-
-      it "rejects admin-level course_home_sub_navigation external tools for students" do
-        user_session(@student)
-
-        get "show", params: { id: @course.id }
-        expect(assigns[:course_home_sub_navigation_tools].size).to eq 0
       end
     end
 
@@ -2165,15 +2078,6 @@ describe CoursesController do
         expect(assigns[:js_env][:COURSE][:has_syllabus_body]).to be_falsey
       end
 
-
-      it "sets ENV.SHOW_IMMERSIVE_READER when user flag is enabled" do
-        @student.enable_feature!(:user_immersive_reader_wiki_pages)
-        user_session(@student)
-
-        get "show", params: { id: @course.id }
-        expect(assigns[:js_env][:SHOW_IMMERSIVE_READER]).to be_truthy
-      end
-
       describe "embed mode" do
         it "sets ENV.TAB_CONTENT_ONLY appropriately" do
           user_session(@student)
@@ -2244,7 +2148,6 @@ describe CoursesController do
         expect(controller.js_env[:COURSE][:is_published]).to be(false)
       end
     end
-
 
     context "differentiation tag rollback" do
       before do
@@ -2452,7 +2355,6 @@ describe CoursesController do
       expect(@course.students.map(&:name)).to include("Sam")
       expect(@course.student_enrollments.find_by(role_id: role.id)).not_to be_nil
     end
-
 
     it "will use json for limit_privileges_to_course_section param" do
       user_session(@teacher)
@@ -2743,7 +2645,6 @@ describe CoursesController do
       expect(json["errors"]["start_at"][0]["message"]).to eq "must be in ISO8601 format"
     end
 
-
     it "allows setting course default grading scheme back to default canvas grading scheme" do
       user_session(@teacher)
 
@@ -2927,30 +2828,6 @@ describe CoursesController do
       expect(@course.workflow_state).to eq "deleted"
     end
 
-    it "soft-deletes associated LTI context controls when course is deleted" do
-      @course.root_account.role_overrides.create!(
-        role: teacher_role,
-        permission: "manage_courses_delete",
-        enabled: true
-      )
-      user_session(@teacher)
-
-      registration = lti_registration_with_tool(account: @course.account)
-      deployment = registration.deployments.first
-
-      control = Lti::ContextControl.create!(
-        context: @course,
-        registration:,
-        deployment:
-      )
-
-      expect(control.workflow_state).to eq("active")
-
-      put "update", params: { id: @course.id, course: { event: "delete" }, format: :json }
-
-      expect(control.reload.workflow_state).to eq("deleted_with_context")
-    end
-
     it "doesn't delete course if :manage_courses_delete is not enabled" do
       @course.root_account.role_overrides.create!(
         role: teacher_role,
@@ -2980,79 +2857,6 @@ describe CoursesController do
       expect(json["course"]["workflow_state"]).to eq "claimed"
       @course.reload
       expect(@course.workflow_state).to eq "claimed"
-    end
-
-    it "restores LTI context controls when course is undeleted" do
-      @course.root_account.role_overrides.create!(
-        role: admin_role,
-        permission: "manage_courses_delete",
-        enabled: true
-      )
-      admin = account_admin_user
-      user_session(admin)
-
-      registration = lti_registration_with_tool(account: @course.account)
-      deployment = registration.deployments.first
-
-      control = Lti::ContextControl.create!(
-        context: @course,
-        registration:,
-        deployment:
-      )
-
-      # Delete the course
-      put "update", params: { id: @course.id, course: { event: "delete" }, format: :json }
-      expect(control.reload.workflow_state).to eq("deleted_with_context")
-
-      # Undelete the course
-      put "update", params: { id: @course.id, course: { event: "undelete" }, format: :json }
-
-      expect(control.reload.workflow_state).to eq("active")
-    end
-
-    it "does not restore context controls that were independently deleted before course deletion" do
-      @course.root_account.role_overrides.create!(
-        role: admin_role,
-        permission: "manage_courses_delete",
-        enabled: true
-      )
-      admin = account_admin_user
-      user_session(admin)
-
-      registration1 = lti_registration_with_tool(account: @course.account)
-      deployment1 = registration1.deployments.first
-      registration2 = lti_registration_with_tool(account: @course.account)
-      deployment2 = registration2.deployments.first
-
-      control1 = Lti::ContextControl.create!(
-        context: @course,
-        registration: registration1,
-        deployment: deployment1
-      )
-      control2 = Lti::ContextControl.create!(
-        context: @course,
-        registration: registration2,
-        deployment: deployment2
-      )
-
-      # Delete control1 as though it was deleted in the Apps UI,
-      # not via course deletion.
-      control1.update!(workflow_state: "deleted")
-
-      # Delete the course (which will delete control2)
-      put "update", params: { id: @course.id, course: { event: "delete" }, format: :json }
-      # control1 is in normal "deleted" state
-      expect(control1.reload.workflow_state).to eq("deleted")
-      # control1 is "deleted_with_context" because it was deleted along with a course
-      expect(control2.reload.workflow_state).to eq("deleted_with_context")
-
-      # Undelete the course
-      put "update", params: { id: @course.id, course: { event: "undelete" }, format: :json }
-
-      # control1 should remain deleted
-      expect(control1.reload.workflow_state).to eq("deleted")
-      # control2 should be restored
-      expect(control2.reload.workflow_state).to eq("active")
     end
 
     it "returns an error if a bad event is given" do
@@ -3418,7 +3222,6 @@ describe CoursesController do
         expect(response).to have_http_status :bad_request
         expect(response.body).to include "Cannot have a blueprint course with students"
       end
-
 
       it "does not allow a minion course to be set as a master course" do
         c1 = @course
@@ -3860,7 +3663,6 @@ describe CoursesController do
       expect(@course.conclude_at).to be_nil
     end
   end
-
 
   describe "POST 'reset_content'" do
     before :once do
@@ -4747,49 +4549,6 @@ describe CoursesController do
     end
   end
 
-  describe "POST 'dismiss_migration_limitation_msg'" do
-    before do
-      course_with_teacher(name: "search teacher", active_all: true)
-      @quiz_migration_alert =
-        QuizMigrationAlert.create!(user_id: @teacher.id, course_id: @course.id, migration_id: "10000000000040")
-    end
-
-    context "when the current user has a quiz migration alert for the course" do
-      before do
-        user_session(@teacher)
-      end
-
-      it "returns a successful response" do
-        post "dismiss_migration_limitation_msg", params: { id: @course.id }
-        expect(response).to be_successful
-      end
-
-      it "destroys the quiz migration alert" do
-        expect do
-          post "dismiss_migration_limitation_msg", params: { id: @course.id }
-        end.to change { @teacher.quiz_migration_alerts.count }.from(1).to(0)
-      end
-    end
-
-    context "when the current user does not have a quiz migration alert for the course" do
-      before do
-        other_user = user_model
-        user_session(other_user)
-      end
-
-      it "returns a not_found response" do
-        post "dismiss_migration_limitation_msg", params: { id: @course.id }
-        expect(response).to be_not_found
-      end
-
-      it "does not destroy quiz migration alerts" do
-        expect do
-          post "dismiss_migration_limitation_msg", params: { id: @course.id }
-        end.to not_change { QuizMigrationAlert.count }
-      end
-    end
-  end
-
   describe "#re_send_invitations" do
     before :once do
       @notification = Notification.create!(name: "Enrollment Invitation")
@@ -4826,7 +4585,6 @@ describe CoursesController do
       expect(response).to redirect_to(course_url(@course))
     end
   end
-
 
   context "attachments to syllabus body with location tagging" do
     def file_params(atta)

@@ -149,7 +149,6 @@ export type Submission = {
   latePolicyStatus: LatePolicyStatus | null
   mediaObject: MediaObject | null
   proxySubmitter: string | null
-  resourceLinkLookupUuid: string | null
   score: number | null
   state: string
   submissionDraft: SubmissionDraft | null
@@ -160,7 +159,6 @@ export type Submission = {
 }
 
 export type SubmissionType =
-  | 'basic_lti_launch'
   | 'media_recording'
   | 'online_text_entry'
   | 'online_upload'
@@ -168,7 +166,6 @@ export type SubmissionType =
   | 'student_annotation'
 
 export type SubmissionDraft = {
-  meetsBasicLtiLaunchCriteria: boolean
   meetsMediaRecordingCriteria: boolean
   meetsTextEntryCriteria: boolean
   meetsUploadCriteria: boolean

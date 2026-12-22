@@ -443,62 +443,6 @@ describe AccountsController do
   end
 
   describe "update" do
-    it "updates 'app_center_access_token'" do
-      account_with_admin_logged_in
-      @account = @account.sub_accounts.create!
-      access_token = SecureRandom.uuid
-      post "update", params: { id: @account.id,
-                               account: {
-                                 settings: {
-                                   app_center_access_token: access_token
-                                 }
-                               } }
-      @account.reload
-      expect(@account.settings[:app_center_access_token]).to eq access_token
-    end
-
-    it "does not clear 'app_center_access_token'" do
-      account_with_admin_logged_in
-      @account = @account.sub_accounts.create!
-      access_token = @account.settings[:app_center_access_token]
-      post "update", params: { id: @account.id,
-                               account: {
-                                 settings: {
-                                   setting: :set
-                                 }
-                               } }
-      @account.reload
-      expect(@account.settings[:app_center_access_token]).to eq access_token
-    end
-
-    context "when user does not have manage LTI permissions" do
-      let(:role_changes) do
-        {
-          manage_lti_add: false,
-          manage_lti_edit: false,
-          manage_lti_delete: false,
-        }
-      end
-
-      before do
-        account_with_admin_logged_in
-        account_with_role_changes(user: @admin, role_changes:)
-      end
-
-      it "does not update 'app_center_access_token'" do
-        @account = @account.sub_accounts.create!
-        access_token = SecureRandom.uuid
-        post "update", params: { id: @account.id,
-                                 account: {
-                                   settings: {
-                                     app_center_access_token: access_token
-                                   }
-                                 } }
-        @account.reload
-        expect(@account.settings[:app_center_access_token]).to be_nil
-      end
-    end
-
     it "updates 'emoji_deny_list'" do
       account_with_admin_logged_in
       @account.allow_feature!(:submission_comment_emojis)
@@ -1312,20 +1256,6 @@ describe AccountsController do
       let(:account) do
         account_with_admin_logged_in
         @account
-      end
-
-      it "sets the external tools create url" do
-        get "settings", params: { account_id: account.id }
-        expect(assigns.dig(:js_env, :EXTERNAL_TOOLS_CREATE_URL)).to eq(
-          "http://test.host/accounts/#{account.id}/external_tools"
-        )
-      end
-
-      it "sets the tool configuration show url" do
-        get "settings", params: { account_id: account.id }
-        expect(assigns.dig(:js_env, :TOOL_CONFIGURATION_SHOW_URL)).to eq(
-          "http://test.host/api/lti/accounts/#{account.id}/developer_keys/:developer_key_id/tool_configuration"
-        )
       end
 
       it "sets microsoft sync values" do
@@ -2548,18 +2478,6 @@ describe AccountsController do
         expect(response.body).to match(/"name":"copied course"/)
       end
 
-      it "is able to filter courses by a copied external tool" do
-        @c1 = course_factory(account: @account, course_name: "source course")
-        asset = @c1.context_external_tools.create!(name: "a", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret")
-        @c2 = course_factory(account: @account, course_name: "copied course")
-        migration_id = CC::CCHelper.create_key(asset, global: true)
-        @c2.context_external_tools.create!(name: "a", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret", migration_id:)
-        admin_logged_in(@account)
-
-        get "courses_api", params: { account_id: @account.id, copied_asset: "external_tool_#{asset.id}" }
-        expect(response.body).to match(/"name":"copied course"/)
-      end
-
       it "is able to filter courses by a copied attachment" do
         @c1 = course_factory(account: @account, course_name: "source course")
         asset = @c1.attachments.create!(filename: "coolpdf.pdf", uploaded_data: StringIO.new("test"))
@@ -2749,7 +2667,6 @@ describe AccountsController do
       end
     end
   end
-
 
   describe "#accessibility" do
     before(:once) do

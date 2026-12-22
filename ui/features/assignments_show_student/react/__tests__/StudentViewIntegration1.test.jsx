@@ -72,9 +72,6 @@ describe('student view integration tests', () => {
           modules: [],
         })
       }),
-      http.get('*/courses/*/lti_apps/launch_definitions*', () => {
-        return HttpResponse.json([])
-      }),
     )
   })
 

@@ -110,11 +110,7 @@ module Api::V1::QuizQuestion
         question_data = quiz_data&.find { |data_question| data_question[:id] == question[:id] } || question.question_data
         json[field] = question_data[field]
       end
-      if Account.site_admin.feature_enabled?(:ams_add_question_bank_to_quiz_question)
-        json[:assessment_question_bank_id] = question&.assessment_question_bank&.id
-      end
     end
-
     user ||= @current_user
     unless includes.include?(:plain_html)
       hsh = handle_question_html_content(hsh, @context, user, location)

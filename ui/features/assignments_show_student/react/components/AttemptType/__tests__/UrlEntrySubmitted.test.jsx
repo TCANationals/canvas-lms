@@ -16,7 +16,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {EXTERNAL_TOOLS_QUERY, USER_GROUPS_QUERY} from '@canvas/assignments/graphql/student/Queries'
+import {USER_GROUPS_QUERY} from '@canvas/assignments/graphql/student/Queries'
 import {render} from '@testing-library/react'
 import React from 'react'
 import {mockAssignmentAndSubmission, mockQuery} from '@canvas/assignments/graphql/studentMocks'
@@ -24,27 +24,11 @@ import {MockedProvider} from '@apollo/client/testing'
 
 import UrlEntry from '../UrlEntry'
 
-async function createGraphqlMocks(overrides = {}) {
+async function createGraphqlMocks() {
   const userGroupOverrides = [{Node: () => ({__typename: 'User'})}]
-  userGroupOverrides.push(overrides)
 
-  const externalToolsResult = await mockQuery(EXTERNAL_TOOLS_QUERY, overrides, {courseID: '1'})
   const userGroupsResult = await mockQuery(USER_GROUPS_QUERY, userGroupOverrides, {userID: '1'})
   return [
-    {
-      request: {
-        query: EXTERNAL_TOOLS_QUERY,
-        variables: {courseID: '1'},
-      },
-      result: externalToolsResult,
-    },
-    {
-      request: {
-        query: EXTERNAL_TOOLS_QUERY,
-        variables: {courseID: '1'},
-      },
-      result: externalToolsResult,
-    },
     {
       request: {
         query: USER_GROUPS_QUERY,
@@ -104,12 +88,7 @@ describe('UrlEntry - Graded', () => {
         attempt: 0,
       },
     })
-    const overrides = {
-      ExternalToolConnection: {
-        nodes: [{}],
-      },
-    }
-    const mocks = await createGraphqlMocks(overrides)
+    const mocks = await createGraphqlMocks()
     const {getByTestId} = render(
       <MockedProvider mocks={mocks}>
         <UrlEntry {...props} />

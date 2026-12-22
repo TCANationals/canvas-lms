@@ -23,7 +23,6 @@ class UserProfile < ApplicationRecord
 
   delegate :short_name, :name, :asset_string, :opaque_identifier, to: :user
 
-
   validates :title,
             length: {
               maximum: maximum_string_length, too_long: "%{count} characters is the maximum allowed"
@@ -43,7 +42,6 @@ class UserProfile < ApplicationRecord
   TAB_PROFILE = 0
   TAB_FILES = 2
   TAB_PROFILE_SETTINGS = 4
-  TAB_QR_MOBILE_LOGIN = 6
   TAB_CONTENT_SHARES = 8
 
   BASE_TABS = [
@@ -63,16 +61,6 @@ class UserProfile < ApplicationRecord
     }.freeze
   ].freeze
 
-  set_policy do
-    given do |user, account|
-      return unless user
-
-      user_roles = Lti::SubstitutionsHelper.new(account, account.root_account, user).all_roles
-      user_roles.include?("urn:lti:instrole:ims/lis/Administrator")
-    end
-    can :view_lti_tool
-  end
-
   def tabs_available(user = nil, opts = {})
     @tabs ||=
       begin
@@ -84,9 +72,7 @@ class UserProfile < ApplicationRecord
           end
         insert_profile_tab(tabs, user, opts)
         insert_content_shares_tab(tabs, user, opts)
-        insert_lti_tool_tabs(tabs, user, opts) if user && opts[:root_account]
         tabs = tabs.slice(0, 2) if user&.fake_student?
-        insert_qr_mobile_login_tab(tabs, user, opts)
         insert_nav_menu_link_tabs(tabs, opts)
         tabs
       end
@@ -120,32 +106,6 @@ class UserProfile < ApplicationRecord
     end
   end
 
-  def insert_lti_tool_tabs(tabs, user, opts)
-    tools = Lti::ContextToolFinder.new(opts[:root_account], type: :user_navigation).all_tools_scope_union.to_unsorted_array
-                                  .select { |t| t.permission_given?(:user_navigation, user, opts[:root_account]) }
-    tabs.concat(
-      Lti::ExternalToolTab.new(user, :user_navigation, tools, opts[:language]).tabs
-        .find_all { |tab| show_lti_tab?(tab, user, opts[:root_account]) }
-    )
-  end
-
-  def show_lti_tab?(tab, user, account)
-    tab[:visibility] != "admins" || grants_right?(user, account, :view_lti_tool)
-  end
-
-  def insert_qr_mobile_login_tab(tabs, user, opts)
-    if user && instructure_misc_plugin_available? && opts[:root_account]&.mobile_qr_login_is_enabled?
-      tabs <<
-        {
-          id: TAB_QR_MOBILE_LOGIN,
-          label: I18n.t("#tabs.qr_mobile_login", "QR for Mobile Login"),
-          css_class: "qr_mobile_login",
-          href: :qr_mobile_login_path,
-          no_args: true
-        }
-    end
-  end
-
   def insert_nav_menu_link_tabs(tabs, opts)
     root_account = opts[:root_account]
     return unless root_account&.feature_enabled?(:nav_menu_links)
@@ -153,8 +113,3 @@ class UserProfile < ApplicationRecord
     tabs.concat(NavMenuLinkTabs.user_tabs(root_account))
   end
 end
-
-def instructure_misc_plugin_available?
-  Object.const_defined?(:InstructureMiscPlugin)
-end
-private :instructure_misc_plugin_available?

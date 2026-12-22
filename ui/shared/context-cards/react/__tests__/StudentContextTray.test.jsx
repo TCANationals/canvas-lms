@@ -212,27 +212,6 @@ describe('StudentContextTray', () => {
       expect(analyticsButton).not.toBeTruthy()
     })
 
-    it('renders analytics 2 button (only) if the tool is installed', () => {
-      const userWithAnalytics = {...user, analytics}
-      props.data = {loading: false, user: userWithAnalytics, course}
-      props.externalTools = [
-        {
-          title: 'Analytics Beta',
-          base_url:
-            'http://example.com/courses/1/external_tools/29?launch_type=student_context_card',
-          tool_id: 'fd75124a-140e-470f-944c-114d2d93bb40',
-          icon_url: null,
-          canvas_icon_class: 'icon-analytics',
-        },
-      ]
-      const {getByText} = render(<StudentContextTray {...props} />)
-      const analyticsButton = getByText('Analytics Beta')
-      expect(analyticsButton).toBeTruthy()
-      expect(analyticsButton.closest('a').href).toBe(
-        'http://example.com/courses/1/external_tools/29?launch_type=student_context_card&student_id=1',
-      )
-    })
-
     it('does not render without analytics data', () => {
       props.data = {loading: false, user, course}
       const {container} = render(<StudentContextTray {...props} />)

@@ -67,7 +67,6 @@ import './supercalc'
 import 'jquery-scroll-to-visible/jquery.scrollTo'
 import 'jqueryui/sortable'
 import 'jqueryui/tabs'
-import AssignmentExternalTools from '@canvas/assignments/react/AssignmentExternalTools'
 import {underscoreString} from '@canvas/convert-case'
 import replaceTags from '@canvas/util/replaceTags'
 import * as returnToHelper from '@canvas/util/validateReturnToURL'
@@ -2098,15 +2097,6 @@ ready(function () {
   timeLimitValidation.init()
   renderDueDates(lockedItems)
 
-  if ($('#assignment_external_tools').length) {
-    AssignmentExternalTools.attach(
-      $('#assignment_external_tools')[0],
-      'assignment_edit',
-      parseInt(ENV.COURSE_ID, 10),
-      parseInt(ENV.ASSIGNMENT_ID, 10),
-    )
-  }
-
   $('#quiz_tabs').tabs()
   $('#editor_tabs').show()
 
@@ -2291,11 +2281,6 @@ ready(function () {
     restoreOriginalMessage($('#add_question_group_dialog .points'))
   })
 
-  $('#quiz_require_lockdown_browser').change(function () {
-    $('#lockdown_browser_suboptions').showIf($(this).prop('checked'))
-    $('#quiz_require_lockdown_browser_for_results').prop('checked', true).change()
-  })
-
   $('.questions_number').on('input', function () {
     clearQuestionGroupError(QUESTIONS_NUMBER, $(this).closest('.group_edit'))
   })
@@ -2303,8 +2288,6 @@ ready(function () {
   $('.question_points').on('input', function () {
     clearQuestionGroupError(QUESTION_POINTS, $(this).closest('.group_edit'))
   })
-
-  $('#lockdown_browser_suboptions').showIf($('#quiz_require_lockdown_browser').prop('checked'))
 
   $('#ip_filters_dialog').on('click', '.ip_filter', function (event) {
     event.preventDefault()

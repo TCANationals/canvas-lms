@@ -225,39 +225,6 @@ BASE_PERMISSIONS = {
         description: -> { I18n.t("Allows user to manage the Visibility options in Course Settings or when creating a new course.") } }
     ]
   },
-  manage_developer_keys: {
-    label: -> { I18n.t("Developer Keys - manage ") },
-    account_only: true,
-    true_for: %w[AccountAdmin],
-    available_to: %w[AccountAdmin AccountMembership],
-    account_details: [
-      { title: -> { I18n.t("Developer Keys") },
-        description: -> { I18n.t("Allows user to create developer keys for accounts.") } }
-    ],
-    account_considerations: [
-      { title: -> { I18n.t("Developer Keys") },
-        description: -> { I18n.t("Required fields include key name, owner email, tool ID, redirect URL, and icon URL.") } },
-      { title: -> { I18n.t("Subaccounts") },
-        description: -> { I18n.t("Not available at the subaccount level.") } }
-    ]
-  },
-  modify_site_admin_developer_keys: {
-    label: -> { I18n.t("Developer Keys - modify Site Admin developer keys") },
-    account_only: :site_admin,
-    true_for: %w[AccountAdmin],
-    available_to: %w[AccountAdmin AccountMembership],
-    account_details: [
-      { title: -> { I18n.t("Developer Keys") },
-        description: -> { I18n.t("Allows user to create, modify, and delete global (Site Admin) developer keys and LTI configurations.") } },
-      { description: -> { I18n.t("This permission controls access to Site Admin developer keys that are inherited by all accounts. Root Account-level keys are unaffected.") } }
-    ],
-    account_considerations: [
-      { title: -> { I18n.t("Developer Keys") },
-        description: -> { I18n.t("Developer Keys - manage must also be enabled to access the Developer Keys page.") } },
-      { title: -> { I18n.t("Site Admin") },
-        description: -> { I18n.t("This permission is only available in Site Admin and controls access to global developer keys.") } }
-    ]
-  },
   moderate_user_content: {
     label: -> { I18n.t("Users - moderate content") },
     account_only: true,
@@ -305,20 +272,6 @@ BASE_PERMISSIONS = {
     account_only: :site_admin,
     true_for: %w[AccountAdmin],
     available_to: %w[AccountAdmin AccountMembership],
-  },
-  manage_lti_registrations: {
-    label: -> { I18n.t("LTI Registrations - Manage") },
-    account_only: true,
-    true_for: %w[AccountAdmin],
-    available_to: %w[AccountAdmin AccountMembership],
-    account_details: [
-      { title: -> { I18n.t("LTI Registrations - Manage") },
-        description: -> { I18n.t("Allows users to view, add, modify, and delete LTI 1.3 tool registrations on the new Apps page.") } }
-    ],
-    account_considerations: [
-      { title: -> { I18n.t("Additional Requirements") },
-        description: -> { I18n.t("The Developer Keys - Manage permission must also be enabled for the Apps link to appear.") } }
-    ]
   },
   manage_release_notes: {
     label: -> { I18n.t("Manage release notes") },
@@ -613,24 +566,6 @@ BASE_PERMISSIONS = {
         description: -> { I18n.t("Not available at the subaccount level.") } }
     ]
   },
-  manage_lti_add: {
-    label: -> { I18n.t("LTI - add") },
-    group: :manage_lti,
-    available_to: %w[TeacherEnrollment TaEnrollment DesignerEnrollment AccountAdmin AccountMembership],
-    true_for: %w[TeacherEnrollment TaEnrollment DesignerEnrollment AccountAdmin]
-  },
-  manage_lti_edit: {
-    label: -> { I18n.t("LTI - edit") },
-    group: :manage_lti,
-    available_to: %w[TeacherEnrollment TaEnrollment DesignerEnrollment AccountAdmin AccountMembership],
-    true_for: %w[TeacherEnrollment TaEnrollment DesignerEnrollment AccountAdmin]
-  },
-  manage_lti_delete: {
-    label: -> { I18n.t("LTI - delete") },
-    group: :manage_lti,
-    available_to: %w[TeacherEnrollment TaEnrollment DesignerEnrollment AccountAdmin AccountMembership],
-    true_for: %w[TeacherEnrollment TaEnrollment DesignerEnrollment AccountAdmin]
-  },
   allow_course_admin_actions: {
     label: -> { I18n.t("Users - allow administrative actions in courses") },
     available_to: %w[TaEnrollment DesignerEnrollment TeacherEnrollment AccountAdmin AccountMembership],
@@ -776,41 +711,6 @@ BASE_PERMISSIONS = {
     true_for: %w[AccountAdmin],
     group: :manage_course_templates,
     account_only: true
-  },
-  manage_account_banks: {
-    label: -> { I18n.t("Item Banks - manage account") },
-    available_to: %w[DesignerEnrollment TeacherEnrollment AccountAdmin AccountMembership],
-    true_for: %w[AccountAdmin],
-    account_details: [
-      { title: -> { I18n.t("Item Banks") },
-        description: -> { I18n.t("Allows a user to view and manage all item banks in an account directly from within a course and account.") } }
-    ],
-    course_details: [
-      { title: -> { I18n.t("Item Banks") },
-        description: -> { I18n.t("Allows a user to view and manage all item banks in an account from directly within a course.") } }
-    ],
-    considerations: [
-      { title: -> { I18n.t("Item Banks") },
-        description: -> { I18n.t("This permission must be disabled for users to only view item banks created by them, shared with them from another user, or shared indirectly via the course they are enrolled in as an instructor.") } }
-    ]
-  },
-  share_banks_with_subaccounts: {
-    label: -> { I18n.t("Item Banks - share with subaccounts") },
-    available_to: %w[DesignerEnrollment TaEnrollment TeacherEnrollment AccountAdmin AccountMembership],
-    true_for: %w[AccountAdmin],
-    account_allows: ->(_a) { Account.site_admin.feature_enabled?(:new_quizzes_subaccount_sharing_permission) },
-    details: [
-      { title: -> { I18n.t("Item Banks") },
-        description: -> { I18n.t("Allows a user to manage sharing of item banks with subaccounts.") } }
-    ],
-    account_considerations: [
-      { title: -> { I18n.t("Item Banks") },
-        description: -> { I18n.t("If this permission is disabled, users cannot share item banks to subaccounts. When a user with an admin role is granted this permission, the user can share item banks to subaccounts they administer.") } }
-    ],
-    course_considerations: [
-      { title: -> { I18n.t("Item Banks") },
-        description: -> { I18n.t("If this permission is disabled, users cannot share item banks to subaccounts. When a user with a course role is granted this permission, the user can share item banks to subaccounts they are associated with.") } }
-    ]
   },
   manage_files_add: {
     label: -> { I18n.t("Course Files - add") },
@@ -1125,15 +1025,6 @@ BASE_PERMISSIONS = {
                      AccountMembership],
     true_for: %w[TaEnrollment TeacherEnrollment DesignerEnrollment AccountAdmin],
     group: :manage_wiki,
-  },
-  new_quizzes_view_ip_address: {
-    label: -> { I18n.t("New Quizzes - view IP address") },
-    available_to: %w[AccountAdmin AccountMembership],
-    true_for: %w[AccountAdmin],
-    account_details: [
-      { title: -> { I18n.t("New Quizzes") },
-        description: -> { I18n.t("This permission allows users to view IP address information on the activity log.") } }
-    ]
   },
   proxy_assignment_submission: {
     label: -> { I18n.t("Submission - Submit on behalf of student") },
@@ -1646,19 +1537,6 @@ BASE_PERMISSIONS = {
     course_details: [
       { title: -> { I18n.t("Block Editor Templates - global edit") },
         description: -> { I18n.t("Allows user to create and edit global templates from within the Block Editor.") } }
-    ]
-  },
-  new_quizzes_multiple_session_detection: {
-    label: -> { I18n.t("New Quizzes - view multi session information") },
-    available_to: %w[TeacherEnrollment AccountAdmin AccountMembership],
-    true_for: %w[AccountAdmin],
-    details: [
-      { title: -> { I18n.t("New Quizzes") },
-        description: -> { I18n.t("This permission allows users to view multi-session activity information on the activity log and the moderate page.") } }
-    ],
-    considerations: [
-      { title: -> { I18n.t("Quiz settings") },
-        description: -> { I18n.t("Educators can enable the Detect Multiple Sessions setting on their quizzes to collect multi-session information on student submissions. This permission determines who can view this data in the activity log and moderate page.") } }
     ]
   },
   manage_users_in_bulk: {

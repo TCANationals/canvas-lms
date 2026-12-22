@@ -35,14 +35,6 @@ describe AnonymousOrModerationEvent do
     end
     let(:assignment) { course.assignments.create!(name: "assignment") }
     let(:quiz) { quiz_model }
-    let(:external_tool) do
-      Account.default.context_external_tools.create!(
-        name: "Undertow",
-        url: "http://www.example.com",
-        consumer_key: "12345",
-        shared_secret: "secret"
-      )
-    end
 
     it { is_expected.to be_valid }
 
@@ -53,12 +45,6 @@ describe AnonymousOrModerationEvent do
         expect(AnonymousOrModerationEvent.new(params)).to be_valid
       end
 
-      it "is valid with a external tool and no other owners" do
-        params.delete(:user_id)
-        params[:context_external_tool_id] = external_tool.id
-        expect(AnonymousOrModerationEvent.create!(params)).to be_valid
-      end
-
       it "is valid with a quiz and no other owners" do
         # remove user_id from param, add quiz
         params.delete(:user_id)
@@ -66,19 +52,7 @@ describe AnonymousOrModerationEvent do
         expect(AnonymousOrModerationEvent.create!(params)).to be_valid
       end
 
-      it "is invalid with multiple owners of user and tool" do
-        params[:context_external_tool_id] = external_tool.id
-        expect(AnonymousOrModerationEvent.new(params)).not_to be_valid
-      end
-
       it "is invalid with multiple owners of user and quiz" do
-        params[:quiz_id] = quiz.id
-        expect { AnonymousOrModerationEvent.create!(params) }.to raise_error(ActiveRecord::RecordInvalid)
-      end
-
-      it "is invalid with multiple owners of tool and quiz" do
-        params.delete(:user_id)
-        params[:context_external_tool_id] = external_tool.id
         params[:quiz_id] = quiz.id
         expect { AnonymousOrModerationEvent.create!(params) }.to raise_error(ActiveRecord::RecordInvalid)
       end

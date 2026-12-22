@@ -1752,7 +1752,6 @@ class Attachment < ApplicationRecord
     if instfs_hosted? && InstFS.enabled?
       tenant_auth = { location: }
       if context.present?
-        tenant_auth[:application] = Lti::Oauth2::AccessToken::ISS
         tenant_auth[:context_type] = context.table_name
         tenant_auth[:context_uuid] = context.uuid
         tenant_auth[:account_uuid] = context.account.uuid

@@ -110,8 +110,6 @@ module Api::V1::Attachment
           h[:location] = url_options[:location]
         end
 
-        h.merge!(options.slice(:access_token, :instfs_id)) if options[:access_token].present? && options[:instfs_id].present?
-
         final_options = url_options.is_a?(Hash) ? url_options.dup : url_options.to_h
         final_options.merge!(h)
 
@@ -174,9 +172,6 @@ module Api::V1::Attachment
       url_opts[:verifier] ||= attachment.uuid if downloadable && !options[:omit_verifier_in_app] && !((respond_to?(:in_app?, true) && in_app?) || @authenticated_with_jwt)
       url_opts[:location] = url_options[:location] if url_options[:location].present?
 
-      if options[:access_token].present? && options[:instfs_id].present?
-        url_opts.merge!(options.slice(:access_token, :instfs_id))
-      end
       hash["preview_url"] = context_url(attachment.context, :context_file_file_preview_url, attachment, url_opts)
     end
     if includes.include? "usage_rights"
@@ -319,15 +314,8 @@ module Api::V1::Attachment
       end
     end
 
-    # allow uploading a file for a user, specifically for the LTI workflow.
-    # the Assignment and Grade Service (app/controllers/lti/ims) uses this
-    # to allow LTI tools to upload a file on behalf of a student as part
-    # of submitting an assignment.
-    current_user = opts[:override_current_user_with] || @current_user
-    # since the LTI service has no concept of masquerading, this user should
-    # be considered both current and logged in. `logged_in_user` is nil during
-    # an LTI request
-    actual_user = opts[:override_logged_in_user] ? current_user : logged_in_user
+    current_user = @current_user
+    actual_user = logged_in_user
 
     # user must have permission on folder to use a custom folder other
     # than the "preferred" folder (that specified by the caller).

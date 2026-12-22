@@ -168,9 +168,7 @@ export default class ModuleSequenceFooter {
     Page: 'icon-document',
     Assignment: 'icon-assignment',
     Quiz: 'icon-quiz',
-    ExternalTool: 'icon-link',
     ExternalUrl: 'icon-link',
-    'Lti::MessageHandler': 'icon-link',
   }
 
   // Sets up the class variables and generates a url. Fetch should be

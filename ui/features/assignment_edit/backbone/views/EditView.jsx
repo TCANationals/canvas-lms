@@ -21,7 +21,7 @@ import React from 'react'
 import {render, rerender} from '@canvas/react'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import ValidatedFormView from '@canvas/forms/backbone/views/ValidatedFormView'
-import {each, find, keys, includes, filter, pick} from 'es-toolkit/compat'
+import {each, keys, includes, filter, pick} from 'es-toolkit/compat'
 import $, {param} from 'jquery'
 import pluralize from '@canvas/util/stringPluralize'
 import numberHelper from '@canvas/i18n/numberHelper'
@@ -40,19 +40,13 @@ import ConditionalRelease from '@canvas/conditional-release-editor'
 import deparam from 'deparam'
 import ModeratedGradingFormFieldGroup from '../../react/ModeratedGradingFormFieldGroup'
 import AllowedAttemptsWithState from '../../react/allowed_attempts/AllowedAttemptsWithState'
-import {AssignmentSubmissionTypeContainer} from '../../react/AssignmentSubmissionTypeContainer'
-import DefaultToolForm from '../../react/DefaultToolForm'
 import UsageRightsSelectBox from '@canvas/files/react/components/UsageRightsSelectBox'
-import AssignmentExternalTools from '@canvas/assignments/react/AssignmentExternalTools'
-import ExternalToolModalLauncher from '@canvas/external-tools/react/components/ExternalToolModalLauncher'
 import * as returnToHelper from '@canvas/util/validateReturnToURL'
 import setUsageRights from '@canvas/files/util/setUsageRights'
 import '@canvas/jquery/jquery.toJSON'
 import '@canvas/rails-flash-notifications'
 import '@canvas/common/activateTooltips'
 import {AnnotatedDocumentSelector} from '../../react/EditAssignment'
-import {selectContentDialog} from '@canvas/select-content-dialog'
-import {addDeepLinkingListener} from '@canvas/deep-linking/DeepLinking'
 import {queryClient} from '@instructure/platform-query'
 import YAML from 'yaml'
 import FormattedErrorMessage from '@canvas/assignments/react/FormattedErrorMessage'
@@ -65,11 +59,8 @@ const I18n = createI18nScope('assignment_editview')
 const slice = [].slice
 
 const ASSIGNMENT_GROUP_SELECTOR = '#assignment_group_selector'
-const QUIZ_TYPE_SELECTOR = '#quiz_type_selector'
-const ANONYMOUS_SUBMISSION_SELECTOR = '#anonymous_submission_selector'
 const DESCRIPTION = '[name="description"]'
 const SUBMISSION_TYPE = '[name="submission_type"]'
-const SUBMISSION_TYPE_FIELDS = '#submission_type_fields'
 const ONLINE_SUBMISSION_TYPES = '#assignment_online_submission_types'
 const NAME = '[name="name"]'
 const ALLOW_FILE_UPLOADS = '#assignment_online_upload'
@@ -81,54 +72,26 @@ const ANNOTATED_DOCUMENT_OPTIONS = '#annotated_document_chooser_container'
 const ALLOWED_EXTENSIONS = '#allowed_extensions_container'
 const GRADING_TYPE_SELECTOR = '#grading_type_selector'
 const GRADED_ASSIGNMENT_FIELDS = '#graded_assignment_fields'
-const EXTERNAL_TOOL_SETTINGS = '#assignment_external_tool_settings'
-const EXTERNAL_TOOL_SETTINGS_NEW_TAB = '#external_tool_new_tab_container'
-const DEFAULT_EXTERNAL_TOOL_CONTAINER = '#default_external_tool_container'
-const EXTERNAL_TOOL_PLACEMENT_LAUNCH_CONTAINER =
-  '#assignment_submission_type_selection_tool_launch_container'
-
-const EXTERNAL_TOOL_DATA = '#assignment_submission_type_external_data'
 const ALLOWED_ATTEMPTS_CONTAINER = '#allowed_attempts_fields'
 const GROUP_CATEGORY_SELECTOR = '#group_category_selector'
 const PEER_REVIEWS_FIELDS = '#assignment_peer_reviews_fields'
-const EXTERNAL_TOOLS_URL = '#assignment_external_tool_tag_attributes_url'
-const EXTERNAL_TOOLS_TITLE = '#assignment_external_tool_tag_attributes_title'
-const EXTERNAL_TOOLS_CONTENT_TYPE = '#assignment_external_tool_tag_attributes_content_type'
-const EXTERNAL_TOOLS_CONTENT_ID = '#assignment_external_tool_tag_attributes_content_id'
-const EXTERNAL_TOOLS_NEW_TAB = '#assignment_external_tool_tag_attributes_new_tab'
-const EXTERNAL_TOOLS_IFRAME_WIDTH = '#assignment_external_tool_tag_attributes_iframe_width'
-const EXTERNAL_TOOLS_IFRAME_HEIGHT = '#assignment_external_tool_tag_attributes_iframe_height'
-const EXTERNAL_TOOLS_CUSTOM_PARAMS = '#assignment_external_tool_tag_attributes_custom_params'
-const EXTERNAL_TOOLS_LINE_ITEM = '#assignment_external_tool_tag_attributes_line_item'
 const ASSIGNMENT_POINTS_POSSIBLE = '#assignment_points_possible'
 const ASSIGNMENT_POINTS_CHANGE_WARN = '#point_change_warning'
-const POINTS_TOOLTIP = '#points_tooltip'
 const PEER_REVIEWS_BOX = '#assignment_peer_reviews'
 const PEER_REVIEWS_ALLOCATION_AND_GRADING_BOX = '#assignment_peer_reviews_checkbox'
 const INTRA_GROUP_PEER_REVIEWS = '#intra_group_peer_reviews_toggle'
 const GROUP_CATEGORY_BOX = '#has_group_category'
 const CONDITIONAL_RELEASE_TARGET = '#conditional_release_target'
 const ANONYMOUS_GRADING_BOX = '#assignment_anonymous_grading'
-const HIDE_ZERO_POINT_QUIZZES_BOX = '#assignment_hide_in_gradebook'
-const HIDE_ZERO_POINT_QUIZZES_OPTION = '#assignment_hide_in_gradebook_option'
-const OMIT_FROM_FINAL_GRADE_BOX = '#assignment_omit_from_final_grade'
 const SUPPRESS_FROM_GRADEBOOK = '#assignment_suppress_from_gradebook'
-const ASSIGNMENT_EXTERNAL_TOOLS = '#assignment_external_tools'
 const USAGE_RIGHTS_CONTAINER = '#annotated_document_usage_rights_container'
 const USAGE_RIGHTS_SELECTOR = '#usageRightSelector'
 const COPYRIGHT_HOLDER = '#copyrightHolder'
 const CREATIVE_COMMONS_SELECTION = '#creativeCommonsSelection'
-const LTI_EXT_MASTERY_CONNECT = 'https://canvas.instructure.com/lti/mastery_connect_assessment'
-
-const DEFAULT_SUBMISSION_TYPE_SELECTION_CONTENT_TYPE = 'context_external_tool'
-
 const ASSIGNMENT_NAME_INPUT_NAME = 'name'
 const POINTS_POSSIBLE_INPUT_NAME = 'points_possible'
-const EXTERNAL_TOOL_URL_INPUT_NAME = 'external_tool_tag_attributes[url]'
 const ALLOWED_EXTENSIONS_INPUT_NAME = 'allowed_extensions'
 const ONLINE_SUBMISSION_CHECKBOXES_GROUP = 'online_submission_types[online_text_entry]'
-const DEFAULT_TOOL_LAUNCH_BUTTON = 'default-tool-launch-button'
-const SUBMISSION_TYPE_SELECTION_LAUNCH_BUTTON = 'assignment_submission_type_selection_launch_button'
 const USAGE_RIGHTS_SELECT = 'usage_rights_use_justification'
 
 function syncRender(existingRoot, element, container) {
@@ -152,7 +115,6 @@ function EditView() {
     this.handleGraderCommentsVisibleToGradersChanged.bind(this)
   this.handleModeratedGradingChanged = this.handleModeratedGradingChanged.bind(this)
   this._validateAllowedAttempts = this._validateAllowedAttempts.bind(this)
-  this._validateExternalTool = this._validateExternalTool.bind(this)
   this._validatePointsPossible = this._validatePointsPossible.bind(this)
   this._validateAllowedExtensions = this._validateAllowedExtensions.bind(this)
   this._validateSubmissionTypes = this._validateSubmissionTypes.bind(this)
@@ -160,11 +122,9 @@ function EditView() {
   this.validateGraderCount = this.validateGraderCount.bind(this)
   this.validateFinalGrader = this.validateFinalGrader.bind(this)
   this.validateBeforeSave = this.validateBeforeSave.bind(this)
-  this._unsetGroupsIfExternalTool = this._unsetGroupsIfExternalTool.bind(this)
   this._filterAllowedExtensions = this._filterAllowedExtensions.bind(this)
   this._inferSubmissionTypes = this._inferSubmissionTypes.bind(this)
   this.onSaveFail = this.onSaveFail.bind(this)
-  this.handleSave = this.handleSave.bind(this)
   this.submit = this.submit.bind(this)
   this.saveFormData = this.saveFormData.bind(this)
   this.getFormData = this.getFormData.bind(this)
@@ -173,23 +133,9 @@ function EditView() {
   this._attachEditorToDescription = this._attachEditorToDescription.bind(this)
   this.toJSON = this.toJSON.bind(this)
   this.afterRender = this.afterRender.bind(this)
-  this.handleExternalContentReady = this.handleExternalContentReady.bind(this)
-  this.renderSubmissionTypeSelectionDialog = this.renderSubmissionTypeSelectionDialog.bind(this)
-  this.handleSubmissionTypeSelectionDialogClose =
-    this.handleSubmissionTypeSelectionDialogClose.bind(this)
-  this.handleSubmissionTypeSelectionLaunch = this.handleSubmissionTypeSelectionLaunch.bind(this)
-  this.handlePlacementExternalToolSelect = this.handlePlacementExternalToolSelect.bind(this)
-  this.handleRemoveResource = this.handleRemoveResource.bind(this)
   this.handleSubmissionTypeChange = this.handleSubmissionTypeChange.bind(this)
   this.handleGradingTypeChange = this.handleGradingTypeChange.bind(this)
-  this.handleQuizTypeChange = this.handleQuizTypeChange.bind(this)
   this.handleRestrictFileUploadsChange = this.handleRestrictFileUploadsChange.bind(this)
-  this.renderDefaultExternalTool = this.renderDefaultExternalTool.bind(this)
-  this.renderAssignmentSubmissionTypeContainer =
-    this.renderAssignmentSubmissionTypeContainer.bind(this)
-  this.defaultExternalToolName = this.defaultExternalToolName.bind(this)
-  this.defaultExternalToolUrl = this.defaultExternalToolUrl.bind(this)
-  this.defaultExternalToolEnabled = this.defaultExternalToolEnabled.bind(this)
   this.unmountAnnotatedDocumentUsageRightsSelectBox =
     this.unmountAnnotatedDocumentUsageRightsSelectBox.bind(this)
   this.renderAnnotatedDocumentUsageRightsSelectBox =
@@ -205,9 +151,6 @@ function EditView() {
   this.getAnnotatedDocumentContainer = this.getAnnotatedDocumentContainer.bind(this)
   this.toggleAnnotatedDocument = this.toggleAnnotatedDocument.bind(this)
   this.toggleRestrictFileUploads = this.toggleRestrictFileUploads.bind(this)
-  this.showExternalToolsDialog = this.showExternalToolsDialog.bind(this)
-  this.handleAssignmentSelectionSubmit = this.handleAssignmentSelectionSubmit.bind(this)
-  this.handleContentItem = this.handleContentItem.bind(this)
   this.cacheAssignmentSettings = this.cacheAssignmentSettings.bind(this)
   this.setDefaultsIfNew = this.setDefaultsIfNew.bind(this)
   this.togglePeerReviewsAndGroupCategoryEnabled =
@@ -230,10 +173,8 @@ EditView.prototype.els = {
   ...EditView.prototype.els,
   ...(function () {
     const els = {}
-    els['' + ASSIGNMENT_GROUP_SELECTOR] = '$assignmentGroupSelector'
     els['' + DESCRIPTION] = '$description'
     els['' + SUBMISSION_TYPE] = '$submissionType'
-    els['' + SUBMISSION_TYPE_FIELDS] = '$submissionTypeFields'
     els['' + ONLINE_SUBMISSION_TYPES] = '$onlineSubmissionTypes'
     els['' + NAME] = '$name'
     els['' + ALLOW_FILE_UPLOADS] = '$allowFileUploads'
@@ -243,33 +184,13 @@ EditView.prototype.els = {
     els['' + RESTRICT_FILE_UPLOADS_OPTIONS] = '$restrictFileUploadsOptions'
     els['' + ANNOTATED_DOCUMENT_OPTIONS] = '$annotatedDocumentOptions'
     els['' + ALLOWED_EXTENSIONS] = '$allowedExtensions'
-    els['' + GRADING_TYPE_SELECTOR] = '$gradingTypeSelector'
     els['' + GRADED_ASSIGNMENT_FIELDS] = '$gradedAssignmentFields'
-    els['' + EXTERNAL_TOOL_SETTINGS] = '$externalToolSettings'
-    els['' + GROUP_CATEGORY_SELECTOR] = '$groupCategorySelector'
     els['' + PEER_REVIEWS_FIELDS] = '$peerReviewsFields'
-    els['' + EXTERNAL_TOOLS_URL] = '$externalToolsUrl'
-    els['' + EXTERNAL_TOOLS_TITLE] = '$externalToolsTitle'
-    els['' + EXTERNAL_TOOLS_NEW_TAB] = '$externalToolsNewTab'
-    els['' + EXTERNAL_TOOLS_IFRAME_WIDTH] = '$externalToolsIframeWidth'
-    els['' + EXTERNAL_TOOLS_IFRAME_HEIGHT] = '$externalToolsIframeHeight'
-    els['' + EXTERNAL_TOOLS_LINE_ITEM] = '$externalToolsLineItem'
-    els['' + EXTERNAL_TOOLS_CONTENT_TYPE] = '$externalToolsContentType'
-    els['' + EXTERNAL_TOOLS_CUSTOM_PARAMS] = '$externalToolsCustomParams'
-    els['' + EXTERNAL_TOOLS_CONTENT_ID] = '$externalToolsContentId'
-    els['' + EXTERNAL_TOOL_DATA] = '$externalToolExternalData'
-    els['' + EXTERNAL_TOOL_SETTINGS_NEW_TAB] = '$externalToolNewTabContainer'
-    els['' + DEFAULT_EXTERNAL_TOOL_CONTAINER] = '$defaultExternalToolContainer'
-    els['' + EXTERNAL_TOOL_PLACEMENT_LAUNCH_CONTAINER] = '$externalToolPlacementLaunchContainer'
     els['' + ALLOWED_ATTEMPTS_CONTAINER] = '$allowedAttemptsContainer'
     els['' + ASSIGNMENT_POINTS_POSSIBLE] = '$assignmentPointsPossible'
     els['' + ASSIGNMENT_POINTS_CHANGE_WARN] = '$pointsChangeWarning'
     els['' + CONDITIONAL_RELEASE_TARGET] = '$conditionalReleaseTarget'
     els['' + ANONYMOUS_GRADING_BOX] = '$anonymousGradingBox'
-    els['' + ASSIGNMENT_EXTERNAL_TOOLS] = '$assignmentExternalTools'
-    els['' + HIDE_ZERO_POINT_QUIZZES_BOX] = '$hideZeroPointQuizzesBox'
-    els['' + HIDE_ZERO_POINT_QUIZZES_OPTION] = '$hideZeroPointQuizzesOption'
-    els['' + OMIT_FROM_FINAL_GRADE_BOX] = '$omitFromFinalGradeBox'
     els['' + SUPPRESS_FROM_GRADEBOOK] = '$suppressAssignment'
     return els
   })(),
@@ -281,21 +202,17 @@ EditView.prototype.events = {
     const events = {}
     events['click .cancel_button'] = 'handleCancel'
     events['click .save_and_publish'] = 'saveAndPublish'
-    events['click .save_button'] = 'handleSave'
     events['change ' + SUBMISSION_TYPE] = 'handleSubmissionTypeChange'
     events['change ' + RESTRICT_FILE_UPLOADS] = 'handleRestrictFileUploadsChange'
     events['change ' + ALLOW_FILE_UPLOADS] = 'toggleRestrictFileUploads'
     events['change ' + ALLOW_ANNOTATED_DOCUMENT] = 'toggleAnnotatedDocument'
-    events['click ' + EXTERNAL_TOOLS_URL + '_find'] = 'showExternalToolsDialog'
     events['change #assignment_points_possible'] = 'handlePointsChange'
     events['change ' + PEER_REVIEWS_BOX] = 'togglePeerReviewsAndGroupCategoryEnabled'
     events['change ' + PEER_REVIEWS_ALLOCATION_AND_GRADING_BOX] =
       'togglePeerReviewsAndGroupCategoryEnabled'
     events['change ' + GROUP_CATEGORY_BOX] = 'handleGroupCategoryChange'
     events['change ' + ANONYMOUS_GRADING_BOX] = 'handleAnonymousGradingChange'
-    events['change ' + HIDE_ZERO_POINT_QUIZZES_BOX] = 'handleHideZeroPointQuizChange'
     events['change ' + SUPPRESS_FROM_GRADEBOOK] = 'handlesuppressFromGradebookChange'
-    events['input ' + `[name="${EXTERNAL_TOOL_URL_INPUT_NAME}"]`] = 'clearErrorsOnInput'
     events['input ' + `[name="${ASSIGNMENT_NAME_INPUT_NAME}"]`] = 'validateInput'
     events['input ' + `[name="${ALLOWED_EXTENSIONS_INPUT_NAME}"]`] = 'validateInput'
     events['input ' + `[name="${POINTS_POSSIBLE_INPUT_NAME}"]`] = 'validateInput'
@@ -310,12 +227,6 @@ EditView.prototype.events = {
 }
 
 EditView.child('assignmentGroupSelector', '' + ASSIGNMENT_GROUP_SELECTOR)
-
-EditView.child('quizTypeSelector', '' + QUIZ_TYPE_SELECTOR)
-
-EditView.child('pointsTooltip', '' + POINTS_TOOLTIP)
-
-EditView.child('anonymousSubmissionSelector', '' + ANONYMOUS_SUBMISSION_SELECTOR)
 
 EditView.child('gradingTypeSelector', '' + GRADING_TYPE_SELECTOR)
 
@@ -367,15 +278,6 @@ EditView.prototype.initialize = function (options) {
   if (ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED) {
     this.gradingTypeSelector.on('change:gradingType', this.onChange)
   }
-  if (this.quizTypeSelector) {
-    this.quizTypeSelector.on('change:quizType', this.handleQuizTypeChange)
-  }
-  if (this.anonymousSubmissionSelector) {
-    this.anonymousSubmissionSelector.on(
-      'change:anonymousSubmission',
-      this.handleAnonymousSubmissionChange,
-    )
-  }
   this.lockedItems = options.lockedItems || {}
   return (this.cannotEditGrades = !options.canEditGrades)
 }
@@ -414,23 +316,15 @@ EditView.prototype.clearGroupSetErrors = function (_e) {
 }
 
 EditView.prototype.handlePointsChange = function (ev) {
-  let newPoints
   ev.preventDefault()
   if (numberHelper.validate(this.$assignmentPointsPossible.val())) {
-    newPoints = round(numberHelper.parse(this.$assignmentPointsPossible.val()), 2)
+    const newPoints = round(numberHelper.parse(this.$assignmentPointsPossible.val()), 2)
     this.$assignmentPointsPossible.val(I18n.n(newPoints))
   }
   if (this.assignment.hasSubmittedSubmissions()) {
     return this.$pointsChangeWarning.toggleAccessibly(
       this.$assignmentPointsPossible.val() !== '' + this.assignment.pointsPossible(),
     )
-  }
-  if (newPoints === 0) {
-    this.$hideZeroPointQuizzesOption.toggleAccessibly(true)
-  } else {
-    this.$hideZeroPointQuizzesBox.prop('checked', false)
-    this.$hideZeroPointQuizzesOption.toggleAccessibly(false)
-    this.handleHideZeroPointQuizChange()
   }
 }
 
@@ -441,7 +335,6 @@ EditView.prototype.checkboxAccessibleAdvisory = function (box) {
     box === this.$peerReviewsBox ||
     box === this.$groupCategoryBox ||
     box === this.$anonymousGradingBox ||
-    box === this.$omitFromFinalGradeBox ||
     box === this.$suppressAssignment
       ? ''
       : 'screenreader-only'
@@ -516,15 +409,9 @@ EditView.prototype.enablePeerReviewsCheckbox = function () {
   window.top.postMessage({subject: SETTING_MESSAGES.TOGGLE_PEER_REVIEWS, enabled: true}, '*')
 }
 
-EditView.prototype.isExternalToolSubmissionType = function () {
-  const subVal = this.$submissionType.val()
-  return subVal === 'external_tool' || subVal.includes('external_tool_placement')
-}
-
 EditView.prototype.canEnablePeerReviews = function () {
   if (this.assignment.moderatedGrading()) return false
   if ($('#assignment_grading_type').val() === 'not_graded') return false
-  if (this.isExternalToolSubmissionType()) return false
 
   return true
 }
@@ -582,20 +469,6 @@ EditView.prototype.handleAnonymousGradingChange = function () {
     } else if (this.model.canGroup()) {
       return this.enableCheckbox(this.$groupCategoryBox)
     }
-  }
-}
-
-EditView.prototype.handleHideZeroPointQuizChange = function () {
-  if (this.$hideZeroPointQuizzesBox.prop('checked')) {
-    this.$omitFromFinalGradeBox.prop('checked', true)
-    return this.disableCheckbox(
-      this.$omitFromFinalGradeBox,
-      I18n.t(
-        'This is enabled by default as assignments can not be withheld from the gradebook and still count towards it.',
-      ),
-    )
-  } else {
-    return this.enableCheckbox(this.$omitFromFinalGradeBox)
   }
 }
 
@@ -669,124 +542,6 @@ EditView.prototype.cacheAssignmentSettings = function () {
   const keys = slice.call(this.settingsToCache())
   const new_assignment_settings = pick(formData, ...keys)
   return userSettings.contextSet('new_assignment_settings', new_assignment_settings)
-}
-
-EditView.prototype.handleAssignmentSelectionSubmit = function (data) {
-  // data comes in a funky format from SelectContentDialog,
-  // so reconstruct it into a ResourceLinkContentItem
-  const contentItem = {
-    id: data['item[id]'],
-    type: data['item[type]'],
-    title: data['item[title]'],
-    text: data['item[description]'],
-    url: data['item[url]'],
-    custom: tryJsonParse(data['item[custom_params]']),
-    window: {
-      targetName: data['item[new_tab]'] === '1' ? '_blank' : '_self',
-    },
-    iframe: {
-      width: data['item[iframe][width]'],
-      height: data['item[iframe][height]'],
-    },
-    lineItem: tryJsonParse(data['item[line_item]']),
-    'https://canvas.instructure.com/lti/preserveExistingAssignmentName': tryJsonParse(
-      data['item[preserveExistingAssignmentName]'],
-    ),
-  }
-  this.handleContentItem(contentItem)
-}
-
-/**
- * Sets assignment values based on LTI 1.3 deep linking Content Item.
- * Values are stored in form fields that get rolled up in getFormData
- * when Save is clicked.
- * @param {ResourceLinkContentItem} item
- */
-EditView.prototype.handleContentItem = function (item) {
-  this.$externalToolsCustomParams.val(JSON.stringify(item.custom))
-  this.$externalToolsContentType.val(item.type)
-  this.$externalToolsContentId.val(item.id || this.selectedTool?.id)
-  this.$externalToolsUrl.val(item.url)
-  this.$externalToolsTitle.val(item.title)
-  this.$externalToolsNewTab.prop('checked', item.window?.targetName === '_blank')
-  this.$externalToolsIframeWidth.val(item.iframe?.width)
-  this.$externalToolsIframeHeight.val(item.iframe?.height)
-
-  const lineItem = item.lineItem
-  if (lineItem) {
-    this.$externalToolsLineItem.val(JSON.stringify(lineItem))
-    if ('scoreMaximum' in lineItem) this.$assignmentPointsPossible.val(lineItem.scoreMaximum)
-  }
-
-  const newAssignmentName = lineItem && 'label' in lineItem ? lineItem.label : item.title
-  const replaceAssignmentName =
-    !item['https://canvas.instructure.com/lti/preserveExistingAssignmentName']
-  if (newAssignmentName && (replaceAssignmentName || this.$name.val() === ''))
-    this.$name.val(newAssignmentName)
-
-  if (item.text) RichContentEditor.callOnRCE(this.$description, 'set_code', item.text)
-
-  this.renderAssignmentSubmissionTypeContainer()
-
-  // TODO: add date prefill here
-}
-
-EditView.prototype.setDefaultSubmissionTypeSelectionContentType = function () {
-  return this.$externalToolsContentType.val(DEFAULT_SUBMISSION_TYPE_SELECTION_CONTENT_TYPE)
-}
-
-EditView.prototype.submissionTypeSelectionHasResource = function () {
-  return this.$externalToolsContentType.val() !== DEFAULT_SUBMISSION_TYPE_SELECTION_CONTENT_TYPE
-}
-
-// used when loading an existing assignment with a resource link. otherwise
-// this is set in deep linking response
-EditView.prototype.setHasResourceLink = function () {
-  return this.$externalToolsContentType.val('ltiResourceLink')
-}
-
-EditView.prototype.handleRemoveResource = function () {
-  // Restore things to how they were before the user pushed the button to
-  // launch the submission_type_selection tool
-  this.setDefaultSubmissionTypeSelectionContentType()
-  this.$externalToolsUrl.val(this.selectedTool.external_url)
-  this.$externalToolsTitle.val('')
-  this.$externalToolsCustomParams.val('')
-  this.$externalToolsIframeWidth.val('')
-  this.$externalToolsIframeHeight.val('')
-
-  this.renderAssignmentSubmissionTypeContainer()
-}
-
-/**
- * Attempts to JSON.parse the input, returning undefined if
- * it's not possible
- * @param {string} jsonStr
- * @returns {unknown}
- */
-function tryJsonParse(jsonStr) {
-  try {
-    return JSON.parse(jsonStr)
-  } catch {
-    return undefined
-  }
-}
-
-EditView.prototype.showExternalToolsDialog = function () {
-  const onClose = () => {
-    $('#assignment_external_tool_tag_attributes_url_find').focus()
-  }
-
-  return selectContentDialog({
-    dialog_title: I18n.t('select_external_tool_dialog_title', 'Configure External Tool'),
-    select_button_text: I18n.t('buttons.select_url', 'Select'),
-    no_name_input: true,
-    ariaModal: 'true',
-    submit: data => {
-      this.handleAssignmentSelectionSubmit(data)
-    },
-    close: onClose,
-  })
 }
 
 EditView.prototype.clearAllowedExtensionsAndErrors = function () {
@@ -990,34 +745,6 @@ EditView.prototype.unmountAnnotatedDocumentUsageRightsSelectBox = function () {
   return this.setAnnotatedDocumentUsageRights(null)
 }
 
-EditView.prototype.defaultExternalToolEnabled = function () {
-  return !!this.defaultExternalToolUrl()
-}
-
-EditView.prototype.defaultExternalToolUrl = function () {
-  return ENV.DEFAULT_ASSIGNMENT_TOOL_URL
-}
-
-EditView.prototype.defaultExternalToolName = function () {
-  return ENV.DEFAULT_ASSIGNMENT_TOOL_NAME
-}
-
-EditView.prototype.renderDefaultExternalTool = function () {
-  const props = {
-    toolDialog: $('#resource_selection_dialog'),
-    courseId: ENV.COURSE_ID,
-    toolUrl: this.defaultExternalToolUrl(),
-    toolName: this.defaultExternalToolName(),
-    toolButtonText: ENV.DEFAULT_ASSIGNMENT_TOOL_BUTTON_TEXT,
-    toolInfoMessage: ENV.DEFAULT_ASSIGNMENT_TOOL_INFO_MESSAGE,
-    previouslySelected: this.assignment.defaultToolSelected(),
-    hideErrors: this.hideErrors,
-  }
-  const element = React.createElement(DefaultToolForm, props)
-  const container = document.querySelector('[data-component="DefaultToolForm"]')
-  this.defaultToolFormRoot = syncRender(this.defaultToolFormRoot, element, container)
-}
-
 EditView.prototype.handleRestrictFileUploadsChange = function () {
   const fileUploadsRestricted = this.$restrictFileUploads.prop('checked')
   if (fileUploadsRestricted) this.clearAllowedExtensionsAndErrors()
@@ -1043,83 +770,17 @@ EditView.prototype.handleGradingTypeChange = function (gradingType) {
   return this.handleSubmissionTypeChange(null)
 }
 
-EditView.prototype.handleQuizTypeChange = function (quizType) {
-  // Hide points field when ungraded survey is selected
-  const isUngradedSurvey = quizType === 'ungraded_survey'
-  this.$assignmentPointsPossible.closest('.control-group').toggleAccessibly(!isUngradedSurvey)
-
-  // Set points to 0 for ungraded surveys
-  if (isUngradedSurvey) {
-    this.$assignmentPointsPossible.val('0')
-  }
-
-  const isGradedSurvey = quizType === 'graded_survey'
-  const isSurvey = isUngradedSurvey || isGradedSurvey
-
-  this.$assignmentGroupSelector.toggleAccessibly(!isUngradedSurvey)
-  this.$gradingTypeSelector.toggleAccessibly(!isSurvey)
-  this.$submissionTypeFields.toggleAccessibly(!isSurvey)
-  this.$gradedAssignmentFields.toggleAccessibly(!isSurvey)
-  this.anonymousSubmissionSelector.$el.closest('.control-group').toggleAccessibly(isSurvey)
-
-  this.pointsTooltip.updateComponent(quizType)
-}
-
-EditView.prototype.handleAnonymousSubmissionChange = function (isAnonymous) {
-  // Store the value in the model
-  this.assignment.newQuizzesAnonymousSubmission(isAnonymous)
-}
-
-EditView.prototype.hasMasteryConnectData = function () {
-  // Some places check for this data before clearing/overwriting...
-  // It's not clear the reasoning behind this, but I'm for leaving as-is for now.
-  // If some of the resulting odd behavior (switching to MasteryCoinnect from another submission type placement tool) surfaces, revisit with Mastery Connect team (git ref ef3249f62f)
-  return !!this.$externalToolExternalData.val()
-}
-
 EditView.prototype.handleSubmissionTypeChange = function (_ev) {
   if (this.$submissionType.length === 0) return
   const subVal = this.$submissionType.val()
   this.$onlineSubmissionTypes.toggleAccessibly(subVal === 'online')
-  this.$externalToolSettings.toggleAccessibly(subVal === 'external_tool')
-  const isPlacementTool = subVal.includes('external_tool_placement')
-
-  if (this.isExternalToolSubmissionType()) {
-    if (this.isPeerReviewChecked()) {
-      if (!this.showGradedPeerReviewSettings()) {
-        this.$peerReviewsBox.prop('checked', false)
-        this.togglePeerReviewsAndGroupCategoryEnabled()
-      }
-      this.disablePeerReviewsCheckbox()
-      $('#peer_reviews_details')?.toggleAccessibly(false)
-    }
-  } else if (this.showGradedPeerReviewSettings() && this.canEnablePeerReviews()) {
+  if (this.showGradedPeerReviewSettings() && this.canEnablePeerReviews()) {
     this.enablePeerReviewsCheckbox()
   }
-  this.$externalToolPlacementLaunchContainer.toggleAccessibly(isPlacementTool)
-
-  if (isPlacementTool) {
-    this.handlePlacementExternalToolSelect(subVal)
-  } else if (this.selectedTool && subVal === 'external_tool' && !this.hasMasteryConnectData()) {
-    // Moving from a submission_type_placement tool to generic
-    // "External Tool" type: empty out the fields. this prevents people
-    // from working around the "require_resource_selection" field just
-    // by choosing the tool and then choosing "External Tool"
-    this.handleRemoveResource()
-    this.$externalToolsUrl.val('')
-    this.selectedTool = undefined
-  }
-  this.$groupCategorySelector.toggleAccessibly(subVal !== 'external_tool' && !isPlacementTool)
   const gradingType = $('#assignment_grading_type').val()
   const isNotGraded = gradingType === 'not_graded'
-  this.$peerReviewsFields.toggleAccessibly(
-    subVal !== 'external_tool' && !isPlacementTool && !isNotGraded,
-  )
-  this.$defaultExternalToolContainer.toggleAccessibly(subVal === 'default_external_tool')
-  this.$allowedAttemptsContainer.toggleAccessibly(
-    subVal === 'online' || subVal === 'external_tool' || isPlacementTool,
-  )
-  return this.$externalToolNewTabContainer.toggleAccessibly(subVal.includes('external_tool'))
+  this.$peerReviewsFields.toggleAccessibly(!isNotGraded)
+  this.$allowedAttemptsContainer.toggleAccessibly(subVal === 'online')
 }
 
 EditView.prototype.validateGuidData = function (event) {
@@ -1148,149 +809,6 @@ EditView.prototype.handleMessageEvent = function (event) {
   }
 }
 
-EditView.prototype.handlePlacementExternalToolSelect = function (selection) {
-  const toolId = selection.replace('external_tool_placement_', '')
-  this.$externalToolsContentId.val(toolId)
-  this.setDefaultSubmissionTypeSelectionContentType()
-  this.selectedTool = find(this.model.submissionTypeSelectionTools(), function (tool) {
-    return toolId === tool.id
-  })
-
-  const toolIdsMatch = toolId === this.assignment.selectedSubmissionTypeToolId()
-  const extToolUrlsMatch = this.$externalToolsUrl.val() === this.assignment.externalToolUrl()
-
-  if (!this.hasMasteryConnectData() && !(toolIdsMatch && extToolUrlsMatch)) {
-    // When switching to a submission_type_selection tool in the dropdown, set
-    // the URL of the tool. Don't set if we are just editing the assignment
-    // (toolIdsMatch and extToolUrlsMatch).
-
-    this.$externalToolsUrl.val(this.selectedTool.external_url)
-    // Ensure that custom params & other stuff left over from another previous
-    // deep link response get cleared out when the user chooses a tool:
-    this.$externalToolsCustomParams.val('')
-    this.$externalToolsIframeWidth.val('')
-    this.$externalToolsIframeHeight.val('')
-    this.$externalToolsTitle.val('')
-  } else if (this.assignment.resourceLink()) {
-    this.setHasResourceLink()
-    if (this.assignment.resourceLink().title) {
-      this.$externalToolsTitle.val(this.assignment.resourceLink().title)
-    }
-  }
-
-  this.renderAssignmentSubmissionTypeContainer()
-}
-
-EditView.prototype.renderAssignmentSubmissionTypeContainer = function () {
-  const resource = this.submissionTypeSelectionHasResource()
-    ? {title: this.$externalToolsTitle.val()}
-    : undefined
-
-  const props = {
-    tool: this.selectedTool,
-    resource,
-    onRemoveResource: this.handleRemoveResource,
-    onLaunchButtonClick: this.handleSubmissionTypeSelectionLaunch,
-  }
-
-  const element = React.createElement(AssignmentSubmissionTypeContainer, props)
-  const container = document.querySelector('[data-component="AssignmentSubmissionTypeContainer"]')
-  this.submissionTypeContainerRoot = syncRender(
-    this.submissionTypeContainerRoot,
-    element,
-    container,
-  )
-}
-
-EditView.prototype.handleSubmissionTypeSelectionLaunch = function () {
-  // clear any errors
-  this.hideErrors(`${SUBMISSION_TYPE_SELECTION_LAUNCH_BUTTON}_errors`)
-  const removeListener = addDeepLinkingListener(event => {
-    if (event.data.content_items?.length >= 1) {
-      this.handleContentItem(event.data.content_items[0])
-    }
-
-    removeListener()
-    this.handleSubmissionTypeSelectionDialogClose()
-  })
-
-  return this.renderSubmissionTypeSelectionDialog(true)
-}
-
-EditView.prototype.handleSubmissionTypeSelectionDialogClose = function () {
-  return this.renderSubmissionTypeSelectionDialog(false)
-}
-
-EditView.prototype.renderSubmissionTypeSelectionDialog = function (open) {
-  const contextInfo = ENV.context_asset_string.split('_')
-  const contextType = contextInfo[0]
-  const contextId = parseInt(contextInfo[1], 10)
-  const props = {
-    tool: {
-      definition_id: this.selectedTool.id,
-      placements: {
-        submission_type_selection: {
-          launch_width: this.selectedTool.selection_width,
-          launch_height: this.selectedTool.selection_height,
-        },
-      },
-    },
-    title: this.selectedTool.title,
-    isOpen: open,
-    onRequestClose: this.handleSubmissionTypeSelectionDialogClose,
-    contextType,
-    contextId,
-    launchType: 'submission_type_selection',
-    onExternalContentReady: this.handleExternalContentReady,
-  }
-  const container = document.querySelector('#assignment_submission_type_selection_tool_dialog')
-  const element = React.createElement(ExternalToolModalLauncher, props)
-  this.submissionTypeSelectionDialogRoot = syncRender(
-    this.submissionTypeSelectionDialogRoot,
-    element,
-    container,
-  )
-}
-
-EditView.prototype.handleExternalContentReady = function (data) {
-  if (!data.contentItems || data.contentItems.length === 0) {
-    return
-  }
-  let student_count_text
-  const item = data.contentItems[0]
-  this.$externalToolsUrl.val(item.url)
-  this.$externalToolsTitle.val(item.title)
-  if (item.title) {
-    this.$name.val(item.title)
-  }
-  const mc_ext = item[LTI_EXT_MASTERY_CONNECT]
-  if (mc_ext) {
-    mc_ext.key = LTI_EXT_MASTERY_CONNECT
-    this.$assignmentPointsPossible.val(mc_ext.points)
-    this.$externalToolExternalData.val(JSON.stringify(mc_ext))
-    $('#mc_external_data_assessment').text(item.title)
-    $('#mc_external_data_points').text(mc_ext.points + ' ' + I18n.t('points'))
-    $('#mc_external_data_objectives').text(mc_ext.objectives)
-    $('#mc_external_data_tracker').text(mc_ext.trackerName)
-    $('#mc_external_data_tracker_alignment').text(mc_ext.trackerAlignment)
-    student_count_text = I18n.t(
-      {
-        zero: '0 Students',
-        one: '1 Student',
-        other: '%{count} Students',
-      },
-      {
-        count: mc_ext.studentCount,
-      },
-    )
-    $('#mc_external_data_students').text(student_count_text)
-    return showFlashAlert({
-      message: I18n.t('Assignment details updated'),
-      type: 'info',
-    })
-  }
-}
-
 EditView.prototype.afterRender = function () {
   this.$peerReviewsBox = $('' + PEER_REVIEWS_BOX)
   this.$intraGroupPeerReviews = $('' + INTRA_GROUP_PEER_REVIEWS)
@@ -1300,22 +818,12 @@ EditView.prototype.afterRender = function () {
   this.renderAllowedAttempts()
   this.$graderCommentsVisibleToGradersBox = $('#assignment_grader_comment_visibility')
   this.$gradersAnonymousToGradersLabel = $('label[for="assignment_graders_anonymous_to_graders"]')
-  if (this.$assignmentExternalTools.length > 0) {
-    this.AssignmentExternalTools = AssignmentExternalTools.attach(
-      this.$assignmentExternalTools.get(0),
-      'assignment_edit',
-      parseInt(ENV.COURSE_ID, 10),
-      parseInt(this.assignment.id, 10),
-    )
-  }
 
   this._attachEditorToDescription()
   this.togglePeerReviewsAndGroupCategoryEnabled()
   this.handleSubmissionTypeChange()
   this.handleGroupCategoryChange()
   this.handleAnonymousGradingChange()
-  this.$hideZeroPointQuizzesOption.toggleAccessibly(this.$assignmentPointsPossible.val() === '0')
-  this.handleHideZeroPointQuizChange()
   if (ENV.ANNOTATED_DOCUMENT) {
     this.setAnnotatedDocument({
       id: ENV.ANNOTATED_DOCUMENT.id,
@@ -1346,31 +854,6 @@ EditView.prototype.afterRender = function () {
   if (this.assignment.inClosedGradingPeriod()) {
     this.disableFields()
   }
-  if (this.defaultExternalToolEnabled()) {
-    this.renderDefaultExternalTool()
-  }
-
-  // Show/hide fields based on survey type on initial load
-  if (this.quizTypeSelector) {
-    const currentQuizType = this.assignment.newQuizzesType() || 'graded_quiz'
-    const isGradedSurvey = currentQuizType === 'graded_survey'
-    const isUngradedSurvey = currentQuizType === 'ungraded_survey'
-
-    if (isGradedSurvey || isUngradedSurvey) {
-      this.$assignmentGroupSelector.toggleAccessibly(isGradedSurvey)
-      this.$gradingTypeSelector.toggleAccessibly(false)
-      this.$submissionTypeFields.toggleAccessibly(false)
-      // Hide graded assignment fields for surveys
-      this.$gradedAssignmentFields.toggleAccessibly(false)
-      this.anonymousSubmissionSelector.$el.closest('.control-group').toggleAccessibly(true)
-    }
-
-    if (isUngradedSurvey) {
-      this.$assignmentPointsPossible.closest('.control-group').toggleAccessibly(false)
-      this.$assignmentPointsPossible.val('0')
-    }
-  }
-
   return this
 }
 
@@ -1394,17 +877,8 @@ EditView.prototype.toJSON = function () {
         : void 0) || false,
     lockedItems: this.lockedItems,
     cannotEditGrades: this.cannotEditGrades,
-    anonymousGradingEnabled:
-      (typeof ENV !== 'undefined' && ENV !== null
-        ? this.assignment.isQuizLTIAssignment() && !ENV.NEW_QUIZZES_ANONYMOUS_GRADING_ENABLED
-          ? void 0
-          : ENV.ANONYMOUS_GRADING_ENABLED
-        : void 0) || false,
+    anonymousGradingEnabled: !!ENV.ANONYMOUS_GRADING_ENABLED,
     is_horizon_course: !!ENV.horizon_course,
-    showAnonymousSubmissionSelector:
-      this.assignment.isQuizLTIAssignment() &&
-      (this.assignment.newQuizzesType() === 'graded_survey' ||
-        this.assignment.newQuizzesType() === 'ungraded_survey'),
   })
 }
 
@@ -1455,10 +929,8 @@ EditView.prototype._adjustDateValue = function (newDate, originalDate) {
 EditView.prototype.getFormData = function () {
   let data
   data = EditView.__super__.getFormData.apply(this, arguments)
-  data.submission_type = this.toolSubmissionType(data.submission_type)
   data = this._inferSubmissionTypes(data)
   data = this._filterAllowedExtensions(data)
-  data = this._unsetGroupsIfExternalTool(data)
   data.ab_guid = this.assignment.get('ab_guid')
   if (
     this.groupCategorySelector &&
@@ -1499,19 +971,6 @@ EditView.prototype.getFormData = function () {
     data.peer_review_count = numberHelper.parse(data.peer_review_count)
   }
   const $grader_count = $('#grader_count')
-  // The custom_params are stored as a JSONified string in a hidden input, but the API uses an
-  // actual JSON object, so we have to convert.
-  if (data.external_tool_tag_attributes.custom_params.trim()) {
-    data.external_tool_tag_attributes.custom_params = tryJsonParse(
-      data.external_tool_tag_attributes.custom_params,
-    )
-  }
-  if (data.external_tool_tag_attributes.line_item.trim()) {
-    data.external_tool_tag_attributes.line_item = tryJsonParse(
-      data.external_tool_tag_attributes.line_item,
-    )
-  }
-
   if ($grader_count.length > 0) {
     data.grader_count = numberHelper.parse($grader_count[0].value)
   }
@@ -1637,28 +1096,11 @@ EditView.prototype.submit = function (event) {
   }
 }
 
-EditView.prototype.toolSubmissionType = function (submissionType) {
-  if (
-    submissionType === 'default_external_tool' ||
-    submissionType.includes('external_tool_placement')
-  ) {
-    return 'external_tool'
-  } else {
-    return submissionType
-  }
-}
-
 EditView.prototype.saveAndPublish = function (event) {
   this.shouldPublish = true
   this.disableWhileLoadingOpts = {
     buttons: ['.save_and_publish'],
   }
-  this.preventBuildNavigation = true
-  return this.submit(event)
-}
-
-EditView.prototype.handleSave = function (event) {
-  this.preventBuildNavigation = true
   return this.submit(event)
 }
 
@@ -1707,14 +1149,6 @@ EditView.prototype._filterAllowedExtensions = function (data) {
   return data
 }
 
-EditView.prototype._unsetGroupsIfExternalTool = function (data) {
-  if (data.submission_type === 'external_tool') {
-    data.group_category_id = null
-  }
-  return data
-}
-
-// Pre-Save Validations
 EditView.prototype.fieldSelectors = Object.assign(
   AssignmentGroupSelector.prototype.fieldSelectors,
   GroupCategorySelector.prototype.fieldSelectors,
@@ -1757,15 +1191,12 @@ EditView.prototype.showErrors = function (errors) {
         'final_grader_id',
         'grader_count',
         ONLINE_SUBMISSION_CHECKBOXES_GROUP,
-        SUBMISSION_TYPE_SELECTION_LAUNCH_BUTTON,
       ].includes(key)
       const marginTop = [
-        EXTERNAL_TOOL_URL_INPUT_NAME,
         ASSIGNMENT_NAME_INPUT_NAME,
         POINTS_POSSIBLE_INPUT_NAME,
         ALLOWED_EXTENSIONS_INPUT_NAME,
         GROUP_CATEGORY_SELECT,
-        DEFAULT_TOOL_LAUNCH_BUTTON,
       ].includes(key)
       const errorElement = (
         <FormattedErrorMessage
@@ -1786,21 +1217,14 @@ EditView.prototype.showErrors = function (errors) {
 
         if (
           [
-            EXTERNAL_TOOL_URL_INPUT_NAME,
             ASSIGNMENT_NAME_INPUT_NAME,
             POINTS_POSSIBLE_INPUT_NAME,
             ALLOWED_EXTENSIONS_INPUT_NAME,
             GROUP_CATEGORY_SELECT,
-            DEFAULT_TOOL_LAUNCH_BUTTON,
-            SUBMISSION_TYPE_SELECTION_LAUNCH_BUTTON,
             USAGE_RIGHTS_SELECT,
           ].includes(key)
         ) {
-          const selector =
-            key === EXTERNAL_TOOL_URL_INPUT_NAME
-              ? 'assignment_external_tool_tag_attributes_url_container'
-              : key
-          this.getElement(selector)?.classList.add('error-outline')
+          this.getElement(key)?.classList.add('error-outline')
         }
 
         if (shouldFocus) {
@@ -1871,11 +1295,6 @@ EditView.prototype.getElement = function (key) {
   return null
 }
 
-EditView.prototype.clearErrorsOnInput = function (event) {
-  const key = event.target.name
-  this.hideErrors(`${key}_errors`)
-}
-
 EditView.prototype.hideErrors = function (containerId) {
   if (containerId) {
     this.errorRoots[containerId]?.unmount()
@@ -1884,20 +1303,14 @@ EditView.prototype.hideErrors = function (containerId) {
     const key = containerId.replace(/_errors$/, '')
     if (
       [
-        EXTERNAL_TOOL_URL_INPUT_NAME,
         ASSIGNMENT_NAME_INPUT_NAME,
         POINTS_POSSIBLE_INPUT_NAME,
         ALLOWED_EXTENSIONS_INPUT_NAME,
         GROUP_CATEGORY_SELECT,
-        SUBMISSION_TYPE_SELECTION_LAUNCH_BUTTON,
         USAGE_RIGHTS_SELECT,
       ].includes(key)
     ) {
-      const selector =
-        key === EXTERNAL_TOOL_URL_INPUT_NAME
-          ? 'assignment_external_tool_tag_attributes_url_container'
-          : key
-      const element = this.getElement(selector)
+      const element = this.getElement(key)
       element?.classList.remove('error-outline')
     }
     if (key === ASSIGNMENT_NAME_INPUT_NAME) {
@@ -1921,7 +1334,6 @@ EditView.prototype.validateBeforeSave = function (data, errors) {
     errors = this.groupCategorySelector.validateBeforeSave(data, errors)
   }
   errors = this._validatePointsPossible(data, errors)
-  errors = this._validateExternalTool(data, errors)
   errors = this._validateAllowedAttempts(data, errors)
   const data2 = {
     assignment_overrides: this.dueDateOverrideView.getAllDates(),
@@ -2140,52 +1552,6 @@ EditView.prototype._validatePointsPossible = function (data, errors) {
   return errors
 }
 
-EditView.prototype._validateExternalTool = function (data, errors) {
-  if (data.submission_type !== 'external_tool') {
-    return errors
-  }
-
-  let message
-  let longMessage = false
-  const toolUrl = data.external_tool_tag_attributes?.url?.toString()?.trim() || ''
-  if (data.grading_type !== 'not_graded' && !toolUrl) {
-    message = I18n.t('External Tool URL cannot be left blank')
-  } else {
-    // We are moving the url input validation to this method so we can display our own
-    // errors instead of the native browser tooltip error.
-    try {
-      new URL(toolUrl)
-      // do nothing if it is a valid url
-    } catch {
-      message = I18n.t('Enter a valid URL or use "Find" button to search for an external tool')
-      longMessage = true
-    }
-  }
-
-  if (message) {
-    errors[EXTERNAL_TOOL_URL_INPUT_NAME] = [{message, longMessage}]
-    errors[DEFAULT_TOOL_LAUNCH_BUTTON] = [{message, longMessage}]
-  }
-
-  // This can happen when:
-  // * user chooses a tool in the submission type dropdown (Submission Type
-  //   Selection placement) but doesn't launch the tool and finish deep linking
-  //   flow
-  // * user edits assignment and removes resource by clicking the 'x'
-  //   (we reset content_type back to 'context_external_tool' then)
-  if (
-    typeof data.external_tool_tag_attributes === 'object' &&
-    this.selectedTool?.require_resource_selection &&
-    data.external_tool_tag_attributes.content_type ===
-      DEFAULT_SUBMISSION_TYPE_SELECTION_CONTENT_TYPE
-  ) {
-    message = I18n.t('Please click above to launch the tool and select a resource.')
-    errors[SUBMISSION_TYPE_SELECTION_LAUNCH_BUTTON] = [{message, longMessage: true}]
-  }
-
-  return errors
-}
-
 EditView.prototype._validateAllowedAttempts = function (data, errors) {
   if (!(typeof ENV !== 'undefined' && ENV !== null ? ENV.assignment_attempts_enabled : void 0)) {
     return errors
@@ -2215,14 +1581,9 @@ EditView.prototype.redirectAfterSave = function () {
 }
 
 EditView.prototype.locationAfterSave = function (params) {
-  if (returnToHelper.isValid(params.return_to) && !this.assignment.showBuildButton()) {
+  if (returnToHelper.isValid(params.return_to)) {
     return params.return_to
   }
-  const useCancelLocation = this.assignment.showBuildButton() && this.preventBuildNavigation
-  if (useCancelLocation) {
-    return this.locationAfterCancel(deparam())
-  }
-
   try {
     queryClient.invalidateQueries({
       queryKey: ['assignment-self-assessment-settings', this.assignment.id],
@@ -2232,18 +1593,7 @@ EditView.prototype.locationAfterSave = function (params) {
     console.error('Error invalidating query, error:', error)
   }
 
-  const htmlUrl = this.model.get('html_url')
-
-  const additionalParams = {}
-  if (this.assignment.showBuildButton()) {
-    let displayType = 'full_width'
-    if (ENV.FEATURES.new_quizzes_navigation_updates) {
-      displayType = 'full_width_with_nav'
-    }
-    additionalParams.display = displayType
-  }
-
-  return getUrlWithHorizonParams(htmlUrl, additionalParams)
+  return getUrlWithHorizonParams(this.model.get('html_url'))
 }
 
 EditView.prototype.redirectAfterCancel = function () {
@@ -2346,7 +1696,7 @@ EditView.prototype.uncheckAndHideGraderAnonymousToGraders = function () {
 }
 
 EditView.prototype.renderModeratedGradingFormFieldGroup = function () {
-  if (!ENV.MODERATED_GRADING_ENABLED || this.assignment.isQuizLTIAssignment()) {
+  if (!ENV.MODERATED_GRADING_ENABLED) {
     return
   }
   const clearNumberInputErrors = () => {

@@ -112,7 +112,6 @@ class GradeSummaryPresenter
       :rubric_association,
       :quiz,
       :wiki_page,
-      { external_tool_tag: :content },
     ]
 
     includes << :assignment_group if @assignment_order == :assignment_group
@@ -164,7 +163,6 @@ class GradeSummaryPresenter
       :quiz,
       :rubric_association,
       :wiki_page,
-      { external_tool_tag: :content }
     ]
 
     peer_reviews = PeerReviewSubAssignment

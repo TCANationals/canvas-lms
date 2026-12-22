@@ -757,45 +757,6 @@ class ContextModule < ApplicationRecord
       added_item.context_module_id = id
       added_item.indent = params[:indent] || 0
       added_item.workflow_state = "unpublished" if added_item.new_record?
-    when "context_external_tool", "external_tool", "lti/message_handler"
-      title = params[:title]
-      added_item ||= content_tags.build(context:)
-
-      content = if params[:type] == "lti/message_handler"
-                  Lti::MessageHandler.for_context(context).where(id: params[:id]).first
-                else
-                  Lti::ToolFinder.from_url(params[:url], context, preferred_tool_id: params[:id].to_i) || ContextExternalTool.new.tap { |tool| tool.id = 0 }
-                end
-      attributes_hash = {
-        content:,
-        url: params[:url],
-        new_tab: params[:new_tab],
-        tag_type: "context_module",
-        title:,
-        indent: params[:indent]
-      }
-      attributes_hash[:position] = position unless position.nil?
-      added_item.attributes = attributes_hash
-      added_item.context_module_id = id
-      added_item.indent = params[:indent] || 0
-      added_item.workflow_state = "unpublished" if added_item.new_record?
-      added_item.link_settings = params[:link_settings]
-      if content.is_a?(ContextExternalTool) && content.use_1_3? && content.id != 0
-        # This method is called both to create a module item and to update one
-        # (e.g. in a blueprint course sync.)
-        #
-        # For new module items (or old module items that don't have a resource
-        # link), we create a new ResourceLink if one cannot be found for the
-        # lookup_uuid, or if lookup_uuid is not given.
-        added_item.associated_asset ||=
-          Lti::ResourceLink.find_or_initialize_for_context_and_lookup_uuid(
-            context:,
-            lookup_uuid: params[:lti_resource_link_lookup_uuid].presence,
-            custom: Lti::DeepLinkingUtil.validate_custom_params(params[:custom_params]),
-            context_external_tool: content,
-            url: params[:url]
-          )
-      end
     when "context_module_sub_header", "sub_header"
       title = params[:title]
       added_item ||= content_tags.build(context:)
@@ -846,7 +807,7 @@ class ContextModule < ApplicationRecord
     new_tags = []
     items.each do |item|
       next unless item.is_a?(ActiveRecord::Base)
-      next unless %w[Attachment Assignment WikiPage Quizzes::Quiz ContextExternalTool].include?(item.class_name)
+      next unless %w[Attachment Assignment WikiPage Quizzes::Quiz].include?(item.class_name)
 
       item = item.submittable_object if item.is_a?(Assignment) && item.submittable_object
       next if tags.any? { |tag| tag.content_type == item.class_name && tag.content_id == item.id }

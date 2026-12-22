@@ -18,7 +18,6 @@
 
 import 'jquery-migrate'
 import '@canvas/jquery/jquery.ajaxJSON'
-import fakeENV from '@canvas/test-utils/fakeENV'
 import Assignment from '../Assignment'
 
 describe('Assignment', () => {
@@ -30,15 +29,6 @@ describe('Assignment', () => {
 
       assignment.set('submission_types', ['on_paper'])
       expect(assignment.isQuiz()).toBe(false)
-    })
-
-    it('identifies external tool assignments', () => {
-      const assignment = new Assignment({name: 'foo'})
-      assignment.submissionTypes(['external_tool'])
-      expect(assignment.isExternalTool()).toBe(true)
-
-      assignment.submissionTypes(['on_paper'])
-      expect(assignment.isExternalTool()).toBe(false)
     })
 
     it('identifies not graded assignments', () => {
@@ -53,123 +43,22 @@ describe('Assignment', () => {
   })
 
   describe('default submission types', () => {
-    beforeEach(() => {
-      fakeENV.setup({
-        DEFAULT_ASSIGNMENT_TOOL_NAME: 'Default Tool',
-        DEFAULT_ASSIGNMENT_TOOL_URL: 'https://www.test.com/blti',
-      })
-    })
-
-    afterEach(() => {
-      fakeENV.teardown()
-    })
-
     it('handles none submission type', () => {
       const assignment = new Assignment({name: 'foo'})
       assignment.submissionTypes(['none'])
       expect(assignment.defaultToNone()).toBe(true)
-
-      const newAssignment = new Assignment()
-      expect(newAssignment.defaultToNone()).toBe(false)
     })
 
     it('handles online submission type', () => {
       const assignment = new Assignment({name: 'foo'})
       assignment.submissionTypes(['online'])
       expect(assignment.defaultToOnline()).toBe(true)
-
-      const newAssignment = new Assignment()
-      expect(newAssignment.defaultToOnline()).toBe(false)
     })
 
     it('handles on_paper submission type', () => {
       const assignment = new Assignment({name: 'foo'})
       assignment.submissionTypes(['on_paper'])
       expect(assignment.defaultToOnPaper()).toBe(true)
-
-      const newAssignment = new Assignment()
-      expect(newAssignment.defaultToOnPaper()).toBe(false)
-    })
-  })
-
-  describe('external tool behavior', () => {
-    beforeEach(() => {
-      fakeENV.setup({
-        DEFAULT_ASSIGNMENT_TOOL_NAME: 'Default Tool',
-        DEFAULT_ASSIGNMENT_TOOL_URL: 'https://www.test.com/blti',
-      })
-    })
-
-    afterEach(() => {
-      fakeENV.teardown()
-    })
-
-    it('identifies default external tool assignments', () => {
-      const assignment = new Assignment({
-        name: 'foo',
-        external_tool_tag_attributes: {
-          url: 'https://www.test.com/blti?foo',
-        },
-      })
-      assignment.submissionTypes(['external_tool'])
-      expect(assignment.isDefaultTool()).toBe(true)
-
-      const defaultTypeAssignment = new Assignment({name: 'foo'})
-      defaultTypeAssignment.submissionTypes(['default_external_tool'])
-      expect(defaultTypeAssignment.isDefaultTool()).toBe(true)
-    })
-
-    it('identifies generic external tool assignments', () => {
-      const assignment = new Assignment({
-        name: 'foo',
-        external_tool_tag_attributes: {
-          url: 'https://www.non-default.com/blti?foo',
-        },
-      })
-      assignment.submissionTypes(['external_tool'])
-      expect(assignment.isGenericExternalTool()).toBe(true)
-
-      const plainAssignment = new Assignment({name: 'foo'})
-      plainAssignment.submissionTypes(['external_tool'])
-      expect(plainAssignment.isGenericExternalTool()).toBe(true)
-    })
-  })
-
-  describe('default tool name handling', () => {
-    describe('with HTML in tool name', () => {
-      beforeEach(() => {
-        fakeENV.setup({
-          DEFAULT_ASSIGNMENT_TOOL_NAME: 'Default Tool <a href="https://www.somethingbad.com">',
-        })
-      })
-
-      afterEach(() => {
-        fakeENV.teardown()
-      })
-
-      it('escapes HTML in the tool name', () => {
-        const assignment = new Assignment({name: 'foo'})
-        expect(assignment.defaultToolName()).toBe(
-          'Default Tool %3Ca href%3D%22https%3A//www.somethingbad.com%22%3E',
-        )
-      })
-    })
-
-    describe('with undefined tool name', () => {
-      beforeEach(() => {
-        fakeENV.setup({
-          DEFAULT_ASSIGNMENT_TOOL_NAME: undefined,
-        })
-      })
-
-      afterEach(() => {
-        fakeENV.teardown()
-      })
-
-      it('preserves undefined value', () => {
-        const assignment = new Assignment({name: 'foo'})
-        expect(assignment.defaultToolName()).toBeUndefined()
-      })
     })
   })
 

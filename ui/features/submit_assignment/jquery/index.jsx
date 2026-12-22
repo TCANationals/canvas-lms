@@ -21,7 +21,6 @@
 import {useScope as createI18nScope} from '@canvas/i18n'
 import $ from 'jquery'
 import axios from '@canvas/axios'
-import HomeworkSubmissionLtiContainer from '../backbone/HomeworkSubmissionLtiContainer'
 import RichContentEditor from '@canvas/rce/RichContentEditor'
 import '@canvas/rails-flash-notifications'
 import '@canvas/jquery/jquery.ajaxJSON'
@@ -66,7 +65,6 @@ ready(function () {
 
   const submissionForm = $('.submit_assignment_form')
 
-  const homeworkSubmissionLtiContainer = new HomeworkSubmissionLtiContainer()
 
   // Add screen reader message for student annotation assignments
   const accessibilityAlert = I18n.t(
@@ -500,14 +498,6 @@ ready(function () {
 
   function createSubmitAssignmentTabs() {
     $('#submit_assignment_tabs').tabs({
-      beforeActivate(event, ui) {
-        // determine if this is an external tool
-        const $tabLink = ui.newTab.children('a:first-child')
-        if ($tabLink.hasClass('external-tool')) {
-          const externalToolId = $tabLink.data('id')
-          homeworkSubmissionLtiContainer.embedLtiLaunch(externalToolId)
-        }
-      },
       activate(event, ui) {
         if (ui.newTab.find('a').hasClass('submit_online_text_entry_option')) {
           const $el = $('#submit_online_text_entry_form textarea:first')
@@ -517,11 +507,6 @@ ready(function () {
               resourceType: 'assignment.submission',
             })
           }
-        }
-
-        const $tabLink = ui.newTab.children('a:first-child')
-        if ($tabLink.hasClass('external-tool')) {
-          $tabLink.trigger('click')
         }
       },
       create(event, ui) {

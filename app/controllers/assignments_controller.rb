@@ -26,7 +26,6 @@ class AssignmentsController < ApplicationController
   include Api::V1::AssignmentGroup
   include Api::V1::GroupCategory
   include Api::V1::ModerationGrader
-  include Api::V1::ExternalTools
   include Api::V1::ContextModule
   include Api::V1::Rubric
   include Api::V1::RubricAssociation
@@ -47,8 +46,7 @@ class AssignmentsController < ApplicationController
     proc { t "#crumbs.assignments", "Assignments" },
     except: %i[destroy syllabus index new edit]
   ) { |c| c.send :course_assignments_path, c.instance_variable_get(:@context) }
-  before_action(except: [:new, :edit]) { |c| c.active_tab = "assignments" }
-  before_action(only: [:new, :edit]) { |c| setup_active_tab(c) }
+  before_action { |c| c.active_tab = "assignments" }
   before_action :normalize_title_param, only: [:new, :edit]
 
   def index
@@ -76,20 +74,16 @@ class AssignmentsController < ApplicationController
           CAN_MANAGE_DIFFERENTIATION_TAGS: @context.grants_any_right?(@current_user, *RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS),
           PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED: @context.feature_enabled?(:peer_review_allocation_and_grading),
           WEIGHT_FINAL_GRADES: @context.apply_group_weights?,
-          QUIZ_LTI_ENABLED: quiz_lti_tool_enabled?,
           MODERATED_GRADING_GRADER_LIMIT: Course::MODERATED_GRADING_GRADER_LIMIT,
           SHOW_SPEED_GRADER_LINK: @current_user.present? && context.allows_speed_grader? && context.grants_any_right?(@current_user, :manage_grades, :view_all_grades),
           FLAGS: {
-            newquizzes_on_quiz_page: @context.root_account.feature_enabled?(:newquizzes_on_quiz_page),
             show_additional_speed_grader_link: Account.site_admin.feature_enabled?(:additional_speedgrader_links),
-            new_quizzes_by_default: @context.feature_enabled?(:new_quizzes_by_default)
           },
           grading_scheme: grading_standard.data,
           points_based: grading_standard.points_based?,
           scaling_factor: grading_standard.scaling_factor
         }
 
-        set_default_tool_env!(@context, hash)
         append_default_due_time_js_env(@context, hash)
 
         js_env(hash)
@@ -238,24 +232,6 @@ class AssignmentsController < ApplicationController
     render html: "", layout: true
   end
 
-  # Provide an easy entry point for A2 or other consumers to directly launch the LTI tool associated with
-  # an assignment, while reusing the authorization and business logic of #show.
-  # Hacky; relies on
-  #   - content_tag_redirect reads `display` directly for rendering the LTI tool
-  #   - assignments_2=false shortcircuits the A2 rendering in #show so that content_tag_redirect can be called
-  def tool_launch
-    @assignment = @context.assignments.find(params[:assignment_id])
-
-    unless @assignment.submission_types == "external_tool" && @assignment.external_tool_tag
-      flash[:error] = t "The assignment you requested is not associated with an LTI tool."
-      return redirect_to named_context_url(@context, :context_assignments_url)
-    end
-
-    params[:display] = "borderless" # render the LTI launch full screen, without any Canvas chrome
-    params[:assignments_2] = false # bypass A2 rendering to get to the call to content_tag_redirect
-    show
-  end
-
   def show
     unless request.format.html?
       return render body: "endpoint does not support #{request.format.symbol}", status: :bad_request
@@ -288,18 +264,6 @@ class AssignmentsController < ApplicationController
         @assignment.ensure_assignment_group
 
         @locked = @assignment.locked_for?(@current_user, check_policies: true, deep_check_if_needed: true)
-        @unlocked = !@locked || @assignment.grants_right?(@current_user, session, :update)
-
-        if @assignment.external_tool? && @unlocked
-          @tool = Lti::ToolFinder.from_assignment(@assignment)
-
-          js_env({ LTI_TOOL: "true", LTI_TOOL_ID: @tool&.id, LTI_TOOL_SELECTION_WIDTH: @tool&.settings&.dig("selection_width"), LTI_TOOL_SELECTION_HEIGHT: @tool&.settings&.dig("selection_height") })
-        end
-
-        if @assignment.external_tool?
-          js_env({ ASSIGNMENT_POINTS_POSSIBLE: @assignment.points_possible })
-        end
-
         unless @assignment.new_record? || (@locked && !@locked[:can_view])
           GuardRail.activate(:primary) do
             @assignment.context_module_action(@current_user, :read)
@@ -387,17 +351,6 @@ class AssignmentsController < ApplicationController
         elsif @context.conditional_release? && @assignment.wiki_page? &&
               @assignment.wiki_page.grants_right?(@current_user, session, :read)
           return redirect_to named_context_url(@context, :context_wiki_page_url, @assignment.wiki_page.id)
-        elsif @assignment.submission_types == "external_tool" && @assignment.external_tool_tag && @unlocked
-          permissions = {
-            manage_rubrics: @assignment.can_manage_rubrics?(@current_user, session)
-          }
-          hash = {
-            PERMISSIONS: permissions,
-          }
-          js_env(hash)
-          enhanced_rubrics_assignments_js_env(@assignment) if Rubric.enhanced_rubrics_assignments_enabled?(@context)
-          tag_type = params[:module_item_id].present? ? :modules : :assignments
-          return content_tag_redirect(@context, @assignment.external_tool_tag, :context_url, tag_type)
         end
 
         @page_title = if @assignment.new_record?
@@ -441,12 +394,6 @@ class AssignmentsController < ApplicationController
           @assigned_assessments = @current_user_submission&.assigned_assessments&.select { |request| request.submission.grants_right?(@current_user, session, :read) } || []
         end
 
-        @external_tools = if @assignment.submission_types.include?("online_upload") || @assignment.submission_types.include?("online_url")
-                            Lti::ContextToolFinder.all_tools_for(@context, current_user: @current_user, placements: :homework_submission)
-                          else
-                            []
-                          end
-
         context_rights = @context.rights_status(@current_user, session, :read_as_admin, :manage_assignments_edit)
         permissions = {
           context: context_rights,
@@ -456,7 +403,6 @@ class AssignmentsController < ApplicationController
         }
 
         hash = {
-          EXTERNAL_TOOLS: external_tools_json(@external_tools, @context, @current_user, session),
           PERMISSIONS: permissions,
           CONFETTI_ENABLED: @domain_root_account&.feature_enabled?(:confetti_for_assignments),
           EMOJIS_ENABLED: @context.feature_enabled?(:submission_comment_emojis),
@@ -481,8 +427,6 @@ class AssignmentsController < ApplicationController
 
         @can_direct_share = @context.grants_right?(@current_user, session, :direct_share)
         @can_link_to_speed_grader = Account.site_admin.feature_enabled?(:additional_speedgrader_links) && @assignment.can_view_speed_grader?(@current_user)
-
-        @assignment_menu_tools = external_tools_display_hashes(:assignment_menu)
 
         @mark_done = MarkDonePresenter.new(self, @context, params["module_item_id"], @current_user, @assignment)
 
@@ -725,15 +669,6 @@ class AssignmentsController < ApplicationController
         t("#crumbs.syllabus", "Syllabus")
       end
     )
-    can_see_admin_tools = @context.grants_any_right?(
-      @current_user, session, *RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS
-    )
-    @course_home_sub_navigation_tools = Lti::ContextToolFinder.new(
-      @context,
-      type: :course_home_sub_navigation,
-      current_user: @current_user
-    ).all_tools_sorted_array(exclude_admin_visibility: !can_see_admin_tools)
-
     if authorized_action(@context, @current_user, [:read, :read_syllabus])
       return unless tab_enabled?(@context.class::TAB_SYLLABUS)
 
@@ -781,14 +716,6 @@ class AssignmentsController < ApplicationController
     @assignment ||= @context.assignments.build(strong_assignment_params.merge(defaults))
     return render json: @assignment.errors, status: :bad_request unless submission_types_valid?(@assignment, params.require(:assignment))
 
-    if params[:assignment][:secure_params]
-      secure_params = Canvas::Security.decode_jwt params[:assignment][:secure_params]
-      @assignment.lti_context_id = secure_params[:lti_context_id]
-    end
-
-    @assignment.quiz_lti! if params.key?(:quiz_lti) || params[:assignment][:quiz_lti]
-    update_new_quizzes_params(@assignment, params[:assignment])
-
     @assignment.workflow_state = "unpublished"
     @assignment.updating_user = @current_user
     @assignment.content_being_saved_by(@current_user)
@@ -814,12 +741,10 @@ class AssignmentsController < ApplicationController
   def new
     @assignment ||= @context.assignments.temp_record
     @assignment.workflow_state = "unpublished"
-    add_crumb_on_new_quizzes(true)
 
     if @context.conditional_release? && params[:submission_types] == "wiki_page"
       redirect_to new_polymorphic_url([@context, :wiki_page], index_edit_params)
     else
-      @assignment.quiz_lti! if params.key?(:quiz_lti)
       edit
     end
   end
@@ -827,7 +752,10 @@ class AssignmentsController < ApplicationController
   def edit
     rce_js_env
     @assignment ||= @context.assignments.active.preload(:peer_review_sub_assignment).find(params[:id])
-    add_crumb_on_new_quizzes(false)
+    add_crumb(t("#crumbs.assignments", "Assignments"), course_assignments_path(@context))
+    if @assignment.new_record?
+      add_crumb(@context.root_account.feature_enabled?(:instui_nav) ? t("Create New Assignment") : t("Create new"))
+    end
 
     if @context.root_account.feature_enabled?(:assignment_edit_enhancements_teacher_view) &&
        authorized_action(@assignment, @current_user, @assignment.new_record? ? :create : :update)
@@ -899,8 +827,6 @@ class AssignmentsController < ApplicationController
           manage_rubrics: @assignment.can_manage_rubrics?(@current_user, session)
         },
         VALID_DATE_RANGE: CourseDateRange.new(@context),
-        NEW_QUIZZES_ASSIGNMENT_BUILD_BUTTON_ENABLED:
-          Account.site_admin.feature_enabled?(:new_quizzes_assignment_build_button),
         HIDE_ZERO_POINT_QUIZZES_OPTION_ENABLED:
           Account.site_admin.feature_enabled?(:hide_zero_point_quizzes_option),
         GRADING_SCHEME_UPDATES_ENABLED:
@@ -910,11 +836,7 @@ class AssignmentsController < ApplicationController
       }
 
       if @context.root_account.feature_enabled?(:instui_nav)
-        if on_quizzes_page? && params.key?(:quiz_lti)
-          add_crumb(t("Edit Quiz")) unless @assignment.new_record?
-        else
-          add_crumb(t("Edit Assignment")) unless @assignment.new_record?
-        end
+        add_crumb(t("Edit Assignment")) unless @assignment.new_record?
       else
         add_crumb(@assignment.title, polymorphic_url([@context, @assignment])) unless @assignment.new_record?
       end
@@ -923,7 +845,7 @@ class AssignmentsController < ApplicationController
       hash[:ASSIGNMENT][:has_submitted_submissions] = @assignment.has_submitted_submissions?
       hash[:URL_ROOT] = polymorphic_url([:api_v1, @context, :assignments])
       hash[:CANCEL_TO] = set_cancel_to_url
-      hash[:CAN_CANCEL_TO] = generate_cancel_to_urls
+      hash[:CAN_CANCEL_TO] = [hash[:CANCEL_TO]]
       hash[:CONTEXT_ID] = @context.id
       hash[:CONTEXT_ACTION_SOURCE] = :assignments
       hash[:MODERATED_GRADING_GRADER_LIMIT] = Course::MODERATED_GRADING_GRADER_LIMIT
@@ -935,17 +857,10 @@ class AssignmentsController < ApplicationController
         hash[:active_grading_periods] = GradingPeriod.json_for(@context, @current_user)
       end
 
-      set_default_tool_env!(@context, hash)
       append_default_due_time_js_env(@context, hash)
 
       hash[:ANONYMOUS_GRADING_ENABLED] = @context.feature_enabled?(:anonymous_marking)
       hash[:MODERATED_GRADING_ENABLED] = @context.feature_enabled?(:moderated_grading)
-      hash[:NEW_QUIZZES_ANONYMOUS_GRADING_ENABLED] = Account.site_admin.feature_enabled?(:anonymous_grading_with_new_quizzes)
-      hash[:SUBMISSION_TYPE_SELECTION_TOOLS] = external_tools_display_hashes(
-        :submission_type_selection,
-        @context,
-        %i[base_title external_url selection_width selection_height]
-      )
       if context.is_a?(Course)
         hash[:allow_self_signup] = true # for group creation
         hash[:group_user_type] = "student"
@@ -967,10 +882,6 @@ class AssignmentsController < ApplicationController
       hash[:USAGE_RIGHTS_REQUIRED] = @context.try(:usage_rights_required?)
       hash[:restrict_quantitative_data] = @context.is_a?(Course) ? @context.restrict_quantitative_data?(@current_user) : false
 
-      if @assignment.quiz_lti? && @assignment.persisted? && Rubric.enhanced_rubrics_assignments_enabled?(@context)
-        enhanced_rubrics_assignments_js_env(@assignment)
-      end
-
       js_env(hash)
       conditional_release_js_env(@assignment)
       set_master_course_js_env_data(@assignment, @context)
@@ -980,22 +891,7 @@ class AssignmentsController < ApplicationController
   end
 
   def set_cancel_to_url
-    if @assignment.quiz_lti? && @context.root_account.feature_enabled?(:newquizzes_on_quiz_page)
-      return polymorphic_url([@context, :quizzes])
-    end
-
     @assignment.new_record? ? polymorphic_url([@context, :assignments]) : polymorphic_url([@context, @assignment])
-  end
-
-  def generate_cancel_to_urls
-    if @assignment.quiz_lti?
-      quizzes_url = polymorphic_url([@context, :quizzes])
-      assignments_url = polymorphic_url([@context, :assignments])
-      modules_url = polymorphic_url([@context, :context_modules])
-      gradebook_url = polymorphic_url([@context, :gradebook])
-      return [quizzes_url, assignments_url, modules_url, gradebook_url]
-    end
-    [@assignment.new_record? ? polymorphic_url([@context, :assignments]) : polymorphic_url([@context, @assignment])]
   end
 
   # @API Delete an assignment
@@ -1061,16 +957,6 @@ class AssignmentsController < ApplicationController
 
   protected
 
-  def set_default_tool_env!(context, hash)
-    root_account_settings = context.root_account.settings
-    if root_account_settings[:default_assignment_tool_url] && root_account_settings[:default_assignment_tool_name]
-      hash[:DEFAULT_ASSIGNMENT_TOOL_URL] = root_account_settings[:default_assignment_tool_url]
-      hash[:DEFAULT_ASSIGNMENT_TOOL_NAME] = root_account_settings[:default_assignment_tool_name]
-      hash[:DEFAULT_ASSIGNMENT_TOOL_BUTTON_TEXT] = root_account_settings[:default_assignment_tool_button_text]
-      hash[:DEFAULT_ASSIGNMENT_TOOL_INFO_MESSAGE] = root_account_settings[:default_assignment_tool_info_message]
-    end
-  end
-
   def show_moderate_env
     can_view_grader_identities = @assignment.can_view_other_grader_identities?(@current_user)
 
@@ -1135,7 +1021,6 @@ class AssignmentsController < ApplicationController
                   :time_zone_edited,
                   :context,
                   :position,
-                  :external_tool_tag_attributes,
                   :freeze_on_copy,
                   :only_visible_to_overrides,
                   :sis_assignment_id,
@@ -1166,55 +1051,12 @@ class AssignmentsController < ApplicationController
     params.permit(:title, :due_at, :points_possible, :assignment_group_id, :return_to)
   end
 
-  def quiz_lti_tool_enabled?
-    quiz_lti_tool = @context.quiz_lti_tool
-
-    # The void url here is the default voided url as set by the beta refresh.
-    # Rather than using the rails env (beta/test) to determine whether or not
-    # the tool should be enabled, this URL was chosen because we sometimes
-    # want the tool enabled in beta or test. NOTE: This is a stop-gap until
-    # Quizzes.Next has a beta env.
-    !@context.root_account.feature_enabled?(:newquizzes_on_quiz_page) &&
-      @context.feature_enabled?(:quizzes_next) &&
-      quiz_lti_tool.present? &&
-      quiz_lti_tool.url != "http://void.url.inseng.net"
-  end
-
   def filter_speed_grader_by_student_group?
     # Group assignments only need to filter if they show individual students
     return false if @assignment.group_category_id && !@assignment.grade_group_students_individually?
 
     @context.filter_speed_grader_by_student_group?
   end
-
-  def add_crumb_on_new_quizzes(new_quiz)
-    return if !new_quiz && @assignment.new_record?
-
-    if on_quizzes_page? && params.key?(:quiz_lti)
-      add_crumb(t("#crumbs.quizzes", "Quizzes"), course_quizzes_path(@context))
-      add_crumb(t("Create Quiz")) if new_quiz && @context.root_account.feature_enabled?(:instui_nav)
-    else
-      add_crumb(t("#crumbs.assignments", "Assignments"), course_assignments_path(@context))
-      add_crumb(t("Create New Assignment")) if new_quiz && @context.root_account.feature_enabled?(:instui_nav)
-    end
-
-    add_crumb(t("Create new")) if new_quiz && !@context.root_account.feature_enabled?(:instui_nav)
-  end
-
-  def setup_active_tab(controller)
-    if on_quizzes_page? && params.key?(:quiz_lti)
-      controller.active_tab = "quizzes"
-      return
-    end
-
-    controller.active_tab = "assignments"
-  end
-
-  def on_quizzes_page?
-    @context.root_account.feature_enabled?(:newquizzes_on_quiz_page) &&
-      @context.feature_enabled?(:quizzes_next) && @context.quiz_lti_tool.present?
-  end
-
   def set_section_list_js_env
     js_env({
              SECTION_LIST: @context.course_sections.active.map do |section|

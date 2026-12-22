@@ -53,7 +53,6 @@ describe('SpeedGrader Grading Functionality', () => {
       show_help_menu_item: false,
       RUBRIC_ASSESSMENT: {},
       force_anonymous_grading: false,
-      SINGLE_NQ_SESSION_ENABLED: true,
     }
   })
 
@@ -79,10 +78,6 @@ describe('SpeedGrader Grading Functionality', () => {
       expect(SpeedGrader.EG.shouldParseGrade()).toBe(true)
     })
 
-    it('returns false when submission type is basic_lti_launch', () => {
-      SpeedGrader.EG.currentStudent.submission.submission_type = 'basic_lti_launch'
-      expect(SpeedGrader.EG.shouldParseGrade()).toBe(false)
-    })
   })
 
   describe('formatGradeForSubmission', () => {

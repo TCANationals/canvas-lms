@@ -16,7 +16,6 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import $ from 'jquery'
 
 import React, {forwardRef, type MutableRefObject, useCallback, useEffect, useState} from 'react'
 import {createChainedFunction} from '@instructure/ui-utils'
@@ -109,7 +108,7 @@ const CanvasRce = forwardRef(function CanvasRce(
     <RCE
       ref={magicRef}
       autosave={autosave_}
-      canvasOrigin={ENV.DEEP_LINKING_POST_MESSAGE_ORIGIN || window.location?.origin || ''}
+      canvasOrigin={window.location?.origin || ''}
       defaultContent={defaultContent}
       editorOptions={tinymceConfig}
       highContrastCSS={
@@ -130,8 +129,6 @@ const CanvasRce = forwardRef(function CanvasRce(
       // @ts-expect-error
       userCacheKey={window.ENV?.user_cache_key}
       liveRegion={() => document.getElementById('flash_screenreader_holder')}
-      // @ts-expect-error
-      ltiTools={window.INST?.editorButtons}
       maxInitRenderedRCEs={props.maxInitRenderedRCEs ?? -1}
       mirroredAttrs={mirroredAttrs ?? {}}
       readOnly={readOnly ?? false}
@@ -149,16 +146,6 @@ const CanvasRce = forwardRef(function CanvasRce(
       resourceId={resourceId}
       flashAlertTimeout={flashAlertTimeout ?? ENV?.flashAlertTimeout ?? 10000}
       features={features ?? window.ENV?.FEATURES ?? {}}
-      externalToolsConfig={{
-        ltiIframeAllowances: window.ENV?.LTI_LAUNCH_FRAME_ALLOWANCES,
-        // @ts-expect-error
-        isA2StudentView: window.ENV?.a2_student_view,
-        // @ts-expect-error
-        maxMruTools: window.ENV?.MAX_MRU_LTI_TOOLS,
-        // @ts-expect-error
-        resourceSelectionUrlOverride:
-          $('#context_external_tool_resource_selection_url').attr('href') || null,
-      }}
       {...rest}
     />
   )

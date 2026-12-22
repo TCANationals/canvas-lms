@@ -33,9 +33,6 @@ const itemTypeLabels = {
   get attachment() {
     return I18n.t('File')
   },
-  get context_external_tool() {
-    return I18n.t('External Tool')
-  },
   get context_module() {
     return I18n.t('Module')
   },

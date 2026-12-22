@@ -19,7 +19,6 @@
 #
 
 class ContextController < ApplicationController
-  include CustomSidebarLinksHelper
   include GroupPermissionHelper
 
   before_action :require_context, except: :object_snippet
@@ -32,7 +31,6 @@ class ContextController < ApplicationController
   protect_from_forgery except: [:object_snippet], with: :exception
 
   include K5Mode
-
 
   # safely render object and embed tags as part of user content, by using a
   # iframe pointing to the separate files domain that doesn't contain a user's

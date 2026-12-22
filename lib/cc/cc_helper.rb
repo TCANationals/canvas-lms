@@ -30,7 +30,6 @@ module CC
     IMS_DATETIME = "%Y-%m-%dT%H:%M:%S"
     CC_EXTENSION = "imscc"
     QTI_EXTENSION = ".xml.qti"
-    CANVAS_PLATFORM = "canvas.instructure.com"
 
     # Common Cartridge 1.0
     # associatedcontent/imscc_xmlv1p0/learning-application-resource
@@ -45,9 +44,6 @@ module CC
     LOR = "associatedcontent/imscc_xmlv1p1/learning-application-resource"
     WEB_LINK = "imswl_xmlv1p1"
     WEBCONTENT = "webcontent"
-    BASIC_LTI = "imsbasiclti_xmlv1p0"
-    BASIC_LTI_1_DOT_3 = "imsbasiclti_xmlv1p3"
-    BLTI_NAMESPACE = "http://www.imsglobal.org/xsd/imsbasiclti_v1p0"
 
     # Common Cartridge 1.2
     # associatedcontent/imscc_xmlv1p2/learning-application-resource
@@ -55,7 +51,6 @@ module CC
     # imswl_xmlv1p2
     # imsqti_xmlv1p2/imscc_xmlv1p2/assessment
     # imsqti_xmlv1p2/imscc_xmlv1p2/question-bank
-    # imsbasiclti_xmlv1p0
 
     # Common Cartridge 1.3
     ASSIGNMENT_TYPE = "assignment_xmlv1p0"
@@ -81,14 +76,11 @@ module CC
     COURSE_SETTINGS_DIR = "course_settings"
     GRADING_STANDARDS = "grading_standards.xml"
     LATE_POLICY = "late_policy.xml"
-    LTI_CONTEXT_CONTROLS = "lti_context_controls.xml"
-    LTI_CONTEXT_CONTROLS_FOLDER = "lti_context_controls"
     MANIFEST = "imsmanifest.xml"
     MODULE_META = "module_meta.xml"
     COURSE_PACES = "course_paces.xml"
     RUBRICS = "rubrics.xml"
     NAV_MENU_LINKS = "nav_menu_links.xml"
-    EXTERNAL_TOOLS = "external_tools.xml"
     FILES_META = "files_meta.xml"
     SYLLABUS = "syllabus.html"
     WEB_RESOURCES_FOLDER = "web_resources"
@@ -98,7 +90,6 @@ module CC
     MEDIA_TRACKS = "media_tracks.xml"
     ASSIGNMENT_XML = "assignment.xml"
     EXTERNAL_CONTENT_FOLDER = "external_content"
-    RESOURCE_LINK_FOLDER = "lti_resource_links"
     BLUEPRINT_SETTINGS = "blueprint.xml"
     CONTEXT_INFO = "context.xml"
 
@@ -213,7 +204,6 @@ module CC
         @for_course_copy = opts[:for_course_copy]
         @key_generator = opts[:key_generator] || CC::CCHelper
         @referenced_files = {}
-        @disable_content_rewriting = !!opts[:disable_content_rewriting] || false
 
         @rewriter.set_handler("file_contents") do |match|
           if match.url =~ %r{/media_objects/(\d_\w+)}
@@ -403,11 +393,11 @@ module CC
       end
 
       def translate_url(url)
-        @disable_content_rewriting ? url : @rewriter.translate_url(url)
+        @rewriter.translate_url(url)
       end
 
       def html_content(html)
-        return html if @disable_content_rewriting || html.blank?
+        return html if html.blank?
 
         html = @rewriter.translate_content(html)
         return html if html.blank?

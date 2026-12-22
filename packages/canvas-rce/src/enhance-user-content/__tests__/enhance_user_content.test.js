@@ -294,59 +294,6 @@ describe('enhanceUserContent()', () => {
     })
   })
 
-  describe('when given a containingCanvasLtiToolId', () => {
-    const opts = {
-      canvasOrigin: 'https://canvas.is.here:2000/',
-      containingCanvasLtiToolId: 'toolid',
-    }
-
-    it('adds parent_frame_context to relative canvas urls', () => {
-      subject('<iframe id="iframe" src="/media_object_iframe" />')
-
-      enhanceUserContent(document, opts)
-
-      expect(document.getElementById('iframe').src).toEqual(
-        'https://canvas.is.here:2000/media_object_iframe?parent_frame_context=toolid',
-      )
-    })
-
-    it('adds parent_frame_context to absolute canvas urls', () => {
-      subject('<iframe id="iframe" src="https://canvas.is.here:2000/files/1?download_frd=1" />')
-
-      enhanceUserContent(document, opts)
-
-      expect(document.getElementById('iframe').getAttribute('src')).toEqual(
-        'https://canvas.is.here:2000/files/1?download_frd=1&parent_frame_context=toolid',
-      )
-    })
-
-    it('does not add parent_frame_context to non-canvas urls', () => {
-      subject('<iframe id="iframe" src="https://canvas.is.not.here:3000/files/1?download_frd=1" />')
-
-      enhanceUserContent(document, opts)
-
-      expect(document.getElementById('iframe').getAttribute('src')).toEqual(
-        'https://canvas.is.not.here:3000/files/1?download_frd=1',
-      )
-    })
-  })
-
-  describe('when tool launch iframe has display=in_rce', () => {
-    const canvasOrigin = 'https://canvas.is.here:2000/'
-
-    it('replaces with display=borderless', () => {
-      subject(
-        `<iframe id="iframe" src="${canvasOrigin}courses/1/external_tools/retrieve?display=in_rce" />`,
-      )
-
-      enhanceUserContent(document, {canvasOrigin})
-
-      expect(document.getElementById('iframe').getAttribute('src')).toEqual(
-        `${canvasOrigin}courses/1/external_tools/retrieve?display=borderless`,
-      )
-    })
-  })
-
   describe('external links', () => {
     it('adds the exernal link icon', () => {
       subject('<a href="https://instructure.com/">external link</a>')

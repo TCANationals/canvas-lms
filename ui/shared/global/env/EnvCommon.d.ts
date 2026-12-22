@@ -42,18 +42,6 @@ type Role = {
   plural_label: string
 }
 
-type ToolPlacement = 'top_navigation'
-
-export type Tool = {
-  id: string
-  title: string
-  base_url: string
-  icon_url: string
-  pinned?: boolean
-  placement?: ToolPlacement
-  allow_fullscreen?: boolean
-}
-
 export type GroupOutcome = {
   id: string
   title: string
@@ -156,9 +144,6 @@ export interface EnvCommon {
   auto_show_cc: boolean
   disable_celebrations: boolean
   disable_keyboard_shortcuts: boolean
-  LTI_LAUNCH_FRAME_ALLOWANCES: string[]
-  LTI_TOOL_SCOPES?: {[key: string]: string[]}
-  DEEP_LINKING_POST_MESSAGE_ORIGIN: string
   CAREER_THEME_URL?: string
   CAREER_DARK_THEME_URL?: string
   comment_library_suggestions_enabled: boolean
@@ -266,24 +251,7 @@ export interface EnvCommon {
   breadcrumbs?: {name: string; url: string}[]
   enhanced_rubrics_enabled?: boolean
 
-  /**
-   * Used by ui/features/top_navigation_tools/react/TopNavigationTools.tsx
-   * and ui/shared/trays/react/ContentTypeExternalToolDrawer.tsx
-   */
-  top_navigation_tools: Tool[]
-
-  /**
-   * Used by ui/features/assignment_index/react/IndexMenu.tsx
-   * Set in ApplicationController#js_env
-   */
-  assignment_index_menu_tools?: Tool[]
-
   BLUEPRINT_COURSES_DATA: BlueprintCoursesData | undefined
-
-  /**
-   * Used by ContentTypeExternalToolDrawer for mutex management
-   */
-  INIT_DRAWER_LAYOUT_MUTEX?: string
 }
 
 /**
@@ -294,9 +262,7 @@ export type SiteAdminFeatureId =
   | 'a11y_checker_close_issues'
   | 'a11y_checker_ga2_features'
   | 'courses_popout_sisid'
-  | 'create_external_apps_side_tray_overrides'
   | 'dashboard_graphql_integration'
-  | 'developer_key_user_agent_alert'
   | 'enhanced_course_creation_account_fetching'
   | 'explicit_latex_typesetting'
   | 'feature_flag_ui_sorting'
@@ -307,7 +273,6 @@ export type SiteAdminFeatureId =
   | 'instui_header'
   | 'instui_nav'
   | 'multiselect_gradebook_filters'
-  | 'new_quizzes_navigation_updates'
   | 'permanent_page_links'
   | 'render_both_to_do_lists'
   | 'scheduled_feedback_releases'
@@ -318,10 +283,7 @@ export type SiteAdminFeatureId =
  */
 export type RootAccountFeatureId =
   | 'accessibility_automatic_scanning'
-  | 'ams_root_account_integration'
-  | 'ams_advanced_content_organization'
   | 'buttons_and_icons_root_account'
-  | 'canvas_apps_sub_account_access'
   | 'course_pace_allow_bulk_pace_assign'
   | 'course_pace_download_document'
   | 'course_pace_draft_state'
@@ -336,16 +298,6 @@ export type RootAccountFeatureId =
   | 'grading_rubrics_pagination'
   | 'instui_nav'
   | 'login_registration_ui_identity'
-  | 'lti_link_to_apps_from_developer_keys'
-  | 'lti_deactivate_registrations'
-  | 'lock_lti_registrations'
-  | 'lti_registrations_next'
-  | 'lti_registrations_templates'
-  | 'lti_dr_registrations_update'
-  | 'lti_registrations_usage_data'
-  | 'lti_registrations_usage_data_dev'
-  | 'lti_registrations_usage_data_low_usage'
-  | 'lti_registrations_usage_tab'
   | 'mobile_offline_mode'
   | 'modules_requirements_allow_percentage'
   | 'nav_menu_links'
@@ -378,7 +330,6 @@ export type BrandAccountFeatureId = 'embedded_release_notes'
  * JS_ENV_SITE_ADMIN_FEATURES or JS_ENV_ROOT_ACCOUNT_FEATURES or JS_ENV_BRAND_ACCOUNT_FEATURES
  */
 export type OtherFeatureId =
-  | 'ams_course_integration'
   | 'canvas_k6_theme'
   | 'new_math_equation_handling'
   | 'peer_review_allocation_and_grading'

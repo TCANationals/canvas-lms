@@ -18,68 +18,17 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 
 describe TokenScopes do
-  before do
-    # We want to force the usage of the fallback scope mapper here, not the generated version
-    stub_const("ApiScopeMapper", ApiScopeMapperFallback)
-  end
-
-  describe ".named_scopes" do
-    let!(:user_info_scope) { TokenScopes.named_scopes.find { |s| s[:scope] == TokenScopes::USER_INFO_SCOPE[:scope] } }
-
-    it "includes the resource_name" do
-      expect(user_info_scope[:resource_name].to_s).to eq "oauth2"
-    end
-
-    it "includes the resource" do
-      expect(user_info_scope[:resource].to_s).to eq "oauth2"
-    end
-
-    it "includes a CD2 Peer Services scope" do
-      scope = TokenScopes.named_scopes.find { |s| s[:scope] == TokenScopes::CD2_SCOPE[:scope] }
-      expect(scope).not_to be_nil
-      expect(scope[:resource_name].to_s).to eq "peer_services"
-    end
-
-    it "doesn't include scopes without a name" do
-      TokenScopes.instance_variable_set(:@_named_scopes, nil) # we need to make sure that we generate a new list
-      allow(ApiScopeMapper).to receive(:name_for_resource).and_return(nil)
-      expect(TokenScopes.named_scopes).to eq []
-      TokenScopes.instance_variable_set(:@_named_scopes, nil) # we don't want to have this version stored
-    end
-
+  describe ".api_routes" do
     it "exposes the classic quizzes API without the external quiz service" do
-      paths = TokenScopes.named_scopes.filter_map { |scope| scope[:path] }
+      paths = TokenScopes.api_routes.pluck(:path)
       expect(paths).to include("/api/v1/courses/:course_id/quizzes")
       expect(paths.grep(%r{^/api/quiz/v1/})).to be_empty
     end
   end
 
   describe ".all_scopes" do
-    it "includes the userinfo scope" do
-      expect(TokenScopes.all_scopes).to include TokenScopes::USER_INFO_SCOPE[:scope]
-    end
-
-    it "includes the hidden scope" do
-      expect(TokenScopes.all_scopes).to include(*TokenScopes::LTI_HIDDEN_SCOPES.keys)
-    end
-
-    it "includes the lti scopes" do
-      expect(TokenScopes.all_scopes).to include(*TokenScopes::LTI_SCOPES.keys)
-    end
-
-    it "includes the postMessage scopes" do
-      expect(TokenScopes.all_scopes).to include(*TokenScopes::LTI_POSTMESSAGE_SCOPES)
-    end
-
     describe "generated_scopes" do
-      let!(:generated_scopes) do
-        TokenScopes.all_scopes - [
-          TokenScopes::USER_INFO_SCOPE[:scope],
-          TokenScopes::CD2_SCOPE[:scope],
-          *TokenScopes::LTI_SCOPES.keys,
-          *TokenScopes::LTI_HIDDEN_SCOPES.keys
-        ]
-      end
+      let(:generated_scopes) { TokenScopes.all_scopes }
 
       it "formats the scopes with url:http_verb|api_path and url:http|file_access_path" do
         generated_scopes.each do |scope|
@@ -110,73 +59,6 @@ describe TokenScopes do
       # result[key] should be an array of objects; each object should contain :method
       # and :path
       expect(result[key].first).to include(:method, :path)
-    end
-  end
-
-  describe "testing scopes in sync with documentation and typescript scopes (via YAML file)" do
-    let(:tools_intro_md_content) { Rails.root.join("doc/api/tools_intro.md").read }
-
-    let(:scopes_from_yaml_file) do
-      arr = YAML.load_file(Rails.root.join("spec/fixtures/lti/lti_scopes.yml"))
-      arr.to_h { |scope| [scope["scope"], scope.except("scope")] }
-    end
-
-    let(:documented_scopes_and_descs) do
-      scopes_from_yaml_file
-        .reject { |_scope, obj| obj["undocumented"] }
-        .transform_values { it["description"] }
-    end
-
-    let(:undocumented_hidden_scopes_and_descs) do
-      scopes_from_yaml_file
-        .select { |_scope, obj| obj["undocumented"] }
-        .transform_values { it["description"] }
-    end
-
-    describe "LTI_SCOPES" do
-      it "contains exactly the documented scopes in the YAML file" do
-        expect(TokenScopes::LTI_SCOPES.keys).to match_array(documented_scopes_and_descs.keys)
-      end
-
-      it "matches the descriptions of the scopes in the YAML file (except the Ruby descriptions have a trailing period)" do
-        TokenScopes::LTI_SCOPES.each do |scope, description|
-          expect(description).to eq(documented_scopes_and_descs[scope] + ".")
-        end
-      end
-
-      it "matches the list and documentation in tools_intro.md" do
-        TokenScopes::LTI_SCOPES.each do |scope, description|
-          expect(tools_intro_md_content).to include(scope)
-          desc_without_period = description.gsub(/\.$/, "")
-          expect(tools_intro_md_content).to include(desc_without_period)
-        end
-      end
-    end
-
-    describe "LTI_HIDDEN_SCOPES" do
-      it "contains exactly the undocumented hidden scopes in the YAML file" do
-        expect(TokenScopes::LTI_HIDDEN_SCOPES.keys).to match_array(undocumented_hidden_scopes_and_descs.keys)
-      end
-
-      it "matches the descriptions of the undocumented hidden scopes in the YAML file (except the Ruby descriptions have a trailing period)" do
-        TokenScopes::LTI_HIDDEN_SCOPES.each do |scope, description|
-          expect(description).to eq(undocumented_hidden_scopes_and_descs[scope] + ".")
-        end
-      end
-
-      it "contains only scopes that are not documented in tools_intro.md" do
-        TokenScopes::LTI_HIDDEN_SCOPES.each do |scope, description|
-          expect(tools_intro_md_content).not_to include(scope)
-          desc_without_period = description.gsub(/\.$/, "")
-          expect(tools_intro_md_content).not_to include(desc_without_period)
-        end
-      end
-    end
-
-    describe "ALL_LTI_SCOPES" do
-      it "consists of LTI_SCOPES and LTI_HIDDEN_SCOPES keys" do
-        expect(TokenScopes::ALL_LTI_SCOPES).to match_array(TokenScopes::LTI_SCOPES.keys + TokenScopes::LTI_HIDDEN_SCOPES.keys)
-      end
     end
   end
 end

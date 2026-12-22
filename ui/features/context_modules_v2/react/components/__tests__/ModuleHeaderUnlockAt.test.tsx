@@ -33,10 +33,6 @@ const setUp = (props: ModuleHeaderUnlockAtProps, courseId = 'test-course-id') =>
   const contextProps = {
     ...contextModuleDefaultProps,
     courseId,
-    moduleGroupMenuTools: [],
-    moduleMenuModalTools: [],
-    moduleMenuTools: [],
-    moduleIndexMenuModalTools: [],
   }
 
   return render(

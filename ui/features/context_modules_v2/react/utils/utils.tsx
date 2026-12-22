@@ -21,7 +21,6 @@ import {
   IconPaperclipLine,
   IconAssignmentLine,
   IconQuizLine,
-  IconQuizSolid,
   IconLinkLine,
 } from '@instructure/ui-icons'
 import {useScope as createI18nScope} from '@canvas/i18n'
@@ -31,7 +30,6 @@ import moment from 'moment'
 import {ModuleItemContentType} from '../hooks/queries/useModuleItemContent'
 import {
   EXTERNAL_NEW_ITEM_FIELDS,
-  EXTERNAL_TOOL_NEW_ITEM_FIELDS,
   ITEM_TYPE,
   ItemType,
   TYPES_WITH_CREATE_NAME,
@@ -68,19 +66,13 @@ export const getItemIcon = (
 
   switch (type) {
     case 'Assignment':
-      return content.isNewQuiz ? (
-        <IconQuizSolid color={color} data-testid="new-quiz-icon" />
-      ) : (
-        <IconAssignmentLine color={color} data-testid="assignment-icon" />
-      )
+      return <IconAssignmentLine color={color} data-testid="assignment-icon" />
     case 'Quiz':
       return <IconQuizLine color={color} data-testid="quiz-icon" />
     case 'File':
     case 'Attachment':
       return <IconPaperclipLine color={color} data-testid="attachment-icon" />
     case 'ExternalUrl':
-    case 'ModuleExternalTool':
-    case 'ExternalTool':
       return <IconLinkLine color={color} data-testid="url-icon" />
     case 'Page':
       return <IconDocumentLine color={color} data-testid="page-icon" />
@@ -96,7 +88,7 @@ export const getItemTypeText = (content: ModuleItemContent) => {
 
   switch (content.type) {
     case 'Assignment':
-      return content.isNewQuiz ? I18n.t('New Quiz') : I18n.t('Assignment')
+      return I18n.t('Assignment')
     case 'Quiz':
       return I18n.t('Quiz')
     case 'File':
@@ -106,9 +98,6 @@ export const getItemTypeText = (content: ModuleItemContent) => {
       return I18n.t('External Url')
     case 'Page':
       return I18n.t('Page')
-    case 'ModuleExternalTool':
-    case 'ExternalTool':
-      return I18n.t('External Tool')
     default:
       return I18n.t('Unknown')
   }
@@ -367,8 +356,6 @@ export function getItemTypeLabel(type: ModuleItemContentType): string {
       return I18n.t('Page')
     case ITEM_TYPE.EXTERNAL_URL:
       return I18n.t('External URL')
-    case ITEM_TYPE.EXTERNAL_TOOL:
-      return I18n.t('External Tool')
     case ITEM_TYPE.CONTEXT_MODULE_SUB_HEADER:
       return I18n.t('Header')
     default: {
@@ -404,10 +391,4 @@ export const isExternalNewItemField = (
   field: string,
 ): field is (typeof EXTERNAL_NEW_ITEM_FIELDS)[number] => {
   return (EXTERNAL_NEW_ITEM_FIELDS as readonly string[]).includes(field)
-}
-
-export const isExternalToolNewItemField = (
-  field: string,
-): field is (typeof EXTERNAL_TOOL_NEW_ITEM_FIELDS)[number] => {
-  return (EXTERNAL_TOOL_NEW_ITEM_FIELDS as readonly string[]).includes(field)
 }

@@ -163,9 +163,6 @@ const FilesApp = ({folders, isUserContext, size}: FilesAppProps) => {
     userCanAddFilesForContext || userCanEditFilesForContext || userCanDeleteFilesForContext
   const usageRightsRequiredForContext =
     filesEnv.contextFor({contextType, contextId})?.usage_rights_required || false
-  const fileIndexMenuTools =
-    filesEnv.contextFor({contextType, contextId})?.file_index_menu_tools || []
-  const fileMenuTools = filesEnv.contextFor({contextType, contextId})?.file_menu_tools || []
 
   const [selectionAnnouncement, setSelectionAnnouncement] = useState<string>('')
 
@@ -215,8 +212,6 @@ const FilesApp = ({folders, isUserContext, size}: FilesAppProps) => {
         showingAllContexts,
         currentFolder: currentFolderWrapper.current,
         rootFolder: folders[0],
-        fileIndexMenuTools,
-        fileMenuTools,
       }}
     >
       <RowFocusProvider value={{setRowToFocus, handleActionButtonRef}}>

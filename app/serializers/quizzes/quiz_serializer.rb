@@ -57,10 +57,6 @@ module Quizzes
                :all_dates,
                :can_unpublish,
                :can_update,
-               :require_lockdown_browser,
-               :require_lockdown_browser_for_results,
-               :require_lockdown_browser_monitor,
-               :lockdown_browser_monitor_data,
                :speed_grader_url,
                :permissions,
                :quiz_reports_url,
@@ -295,19 +291,6 @@ module Quizzes
       quiz.available_question_count
     end
 
-    def require_lockdown_browser
-      quiz.require_lockdown_browser?
-    end
-
-    def require_lockdown_browser_for_results
-      quiz.require_lockdown_browser_for_results?
-    end
-
-    def require_lockdown_browser_monitor
-      quiz.require_lockdown_browser_monitor?
-    end
-
-    delegate lockdown_browser_monitor_data: :quiz
 
     def serializable_object(...)
       hash = super

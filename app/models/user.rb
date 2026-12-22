@@ -26,7 +26,6 @@ class User < ApplicationRecord
                                created_at
                                id
                                initial_enrollment_type
-                               lti_id
                                name
                                preferences
                                reminder_time_for_due_dates
@@ -56,12 +55,10 @@ class User < ApplicationRecord
   include UserLearningObjectScopes
   include PermissionsHelper
 
-  attr_accessor :default_name, :previous_id, :gradebook_importer_submissions, :prior_enrollment, :override_lti_id_lock, :trusted_account, :impersonated
+  attr_accessor :default_name, :previous_id, :gradebook_importer_submissions, :prior_enrollment, :trusted_account, :impersonated
 
   before_save :infer_defaults
-  before_validation :ensure_lti_id, on: :update
   after_update :clear_cached_short_name, if: ->(user) { user.saved_change_to_short_name? || (user["short_name"].nil? && user.saved_change_to_name?) }
-  validate :preserve_lti_id, on: :update
 
   serialize :preferences
   include TimeZoneHelper
@@ -107,9 +104,6 @@ class User < ApplicationRecord
   has_many :access_tokens, -> { where(workflow_state: ["active", "pending"]) }, inverse_of: :user, multishard: true
   has_many :masquerade_tokens, -> { where(workflow_state: "active") }, class_name: "AccessToken", inverse_of: :real_user
   has_many :notification_endpoints, through: :access_tokens, multishard: true
-  has_many :context_external_tools, -> { order(:name) }, as: :context, inverse_of: :context, dependent: :destroy
-  has_many :lti_results, inverse_of: :user, class_name: "Lti::Result", dependent: :destroy
-  has_many :lti_registration_history_entries, inverse_of: :created_by, class_name: "Lti::RegistrationHistoryEntry", foreign_key: "created_by_id"
 
   has_many :student_enrollments
   has_many :ta_enrollments
@@ -170,7 +164,6 @@ class User < ApplicationRecord
 
   has_many :progresses, as: :context, inverse_of: :context
   has_many :one_time_passwords, -> { order(:id) }, inverse_of: :user
-  has_many :past_lti_ids, class_name: "UserPastLtiId", inverse_of: :user
   has_many :user_preference_values, inverse_of: :user
 
   has_many :auditor_authentication_records,
@@ -200,24 +193,11 @@ class User < ApplicationRecord
            class_name: "Auditors::ActiveRecord::AccountUserRecord",
            dependent: :nullify,
            inverse_of: :performing_user
-  has_many :created_lti_registrations, class_name: "Lti::Registration", foreign_key: "created_by_id", inverse_of: :created_by
-  has_many :updated_lti_registrations, class_name: "Lti::Registration", foreign_key: "updated_by_id", inverse_of: :updated_by
-  has_many :created_lti_registration_account_bindings,
-           class_name: "Lti::RegistrationAccountBinding",
-           foreign_key: :created_by_id,
-           inverse_of: :created_by
-  has_many :updated_lti_registration_account_bindings,
-           class_name: "Lti::RegistrationAccountBinding",
-           foreign_key: :updated_by_id,
-           inverse_of: :updated_by
-  has_many :lti_overlays, class_name: "Lti::Overlay", foreign_key: :updated_by_id, inverse_of: :updated_by
-  has_many :lti_overlay_versions, class_name: "Lti::OverlayVersion", inverse_of: :created_by, dependent: :destroy
 
   has_many :comment_bank_items, -> { where("workflow_state<>'deleted'") }, multishard: true
   has_many :microsoft_sync_partial_sync_changes, class_name: "MicrosoftSync::PartialSyncChange", dependent: :destroy, inverse_of: :user
 
   has_many :gradebook_filters, inverse_of: :user, dependent: :destroy
-  has_many :quiz_migration_alerts, dependent: :destroy
   has_many :custom_data, class_name: "CustomData"
 
   has_many :assessor_allocation_rules,
@@ -331,10 +311,6 @@ class User < ApplicationRecord
         visibilities
       end
     end
-  end
-
-  def self.public_lti_id
-    [Canvas::Security.config["lti_iss"], "public_user"].join("/")
   end
 
   def self.order_by_sortable_name(options = {})
@@ -944,25 +920,7 @@ class User < ApplicationRecord
     self.reminder_time_for_due_dates ||= 48.hours.to_i
     self.reminder_time_for_grading ||= 0
     self.initial_enrollment_type = nil unless %w[student teacher ta].include?(initial_enrollment_type)
-    self.lti_id ||= SecureRandom.uuid
     true
-  end
-
-  # Because some user's can have old lti ids that differ from self.lti_id,
-  # which also depends on the current context.
-  def lookup_lti_id(context)
-    old_lti_id = context.shard.activate do
-      past_lti_ids.find_by(context:)&.user_lti_id
-    end
-    old_lti_id || self.lti_id
-  end
-
-  def preserve_lti_id
-    errors.add(:lti_id, "Cannot change lti_id!") if lti_id_changed? && !lti_id_was.nil? && !override_lti_id_lock
-  end
-
-  def ensure_lti_id
-    self.lti_id ||= SecureRandom.uuid
   end
 
   def sortable_name
@@ -3343,7 +3301,6 @@ class User < ApplicationRecord
                            end
     { can_create:, restrict_to_mcc: mcc_only, viewable_account_ids: }
   end
-
 
   # Returns all sub accounts that the user can administer
   # On the shard the starting_root_account resides on.

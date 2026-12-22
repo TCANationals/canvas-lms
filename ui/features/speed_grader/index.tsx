@@ -22,7 +22,6 @@ import {legacyRender} from '@canvas/react'
 import {captureException} from '@sentry/browser'
 import {Spinner} from '@instructure/ui-spinner'
 import ready from '@instructure/ready'
-import iframeAllowances from '@canvas/external-apps/iframeAllowances'
 
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {GenericErrorPage} from '@instructure/platform-generic-error-page'
@@ -33,7 +32,6 @@ import {initializePendo} from '@canvas/pendo'
 import speedGrader from './jquery/speed_grader'
 import SGUploader from './sg_uploader'
 import getRCSProps from '@canvas/rce/getRCSProps'
-import * as amsAuth from '@canvas/ams/react/auth'
 
 const I18n = createI18nScope('speed_grader')
 
@@ -46,23 +44,14 @@ ready(() => {
     })
 
     const params = new URLSearchParams(window.location.search)
-    const postMessageAliases = {
-      'quizzesNext.register': 'tool.register',
-      'quizzesNext.nextStudent': 'tool.nextStudent',
-      'quizzesNext.previousStudent': 'tool.previousStudent',
-      'quizzesNext.submissionUpdate': 'tool.submissionUpdate',
-    }
     const sgUploader = new SGUploader()
 
     return {
       executeQuery,
       platform: 'canvas',
-      postMessageAliases,
       mutationFns: {
         postSubmissionCommentMedia: sgUploader?.doUploadByFile,
       },
-      amsRemote: window.REMOTES?.ams || null,
-      amsAuth,
       context: {
         userId: window.ENV.current_user_id,
         assignmentId: params.get('assignment_id'),
@@ -83,7 +72,6 @@ ready(() => {
         disableKeyboardShortcuts: window.ENV.disable_keyboard_shortcuts ?? false,
         commentLibrarySuggestionsEnabled: window.ENV.comment_library_suggestions_enabled ?? false,
         lateSubmissionInterval: window.ENV.late_policy?.late_submission_interval || 'day',
-        ltiIframeAllowances: iframeAllowances(),
         pendo,
         permissions: {
           canViewAuditTrail: window.ENV.can_view_audit_trail ?? false,

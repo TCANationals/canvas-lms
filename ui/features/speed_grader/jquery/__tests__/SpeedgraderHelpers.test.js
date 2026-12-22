@@ -313,17 +313,3 @@ describe('SpeedgraderHelpers#submissionState', () => {
     expect(SpeedgraderHelpers.submissionState(student, 'teacher')).toBe('graded')
   })
 })
-
-describe('SpeedGraderHelpers.resourceLinkLookupUuidParam', () => {
-  test('returns an empty string when submission resource_link_lookup_uuid does not exists', () => {
-    const submission = {}
-    expect(SpeedgraderHelpers.resourceLinkLookupUuidParam(submission)).toBe('')
-  })
-
-  test('returns resource_link_lookup_uuid param when submission resource_link_lookup_uuid exists', () => {
-    const submission = {resource_link_lookup_uuid: 'test-uuid'}
-    expect(SpeedgraderHelpers.resourceLinkLookupUuidParam(submission)).toBe(
-      '&resource_link_lookup_uuid=test-uuid',
-    )
-  })
-})

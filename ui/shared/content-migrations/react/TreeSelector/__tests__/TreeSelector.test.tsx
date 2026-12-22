@@ -698,8 +698,6 @@ describe('TreeSelector', () => {
       {type: 'quizzes', iconName: 'IconQuiz'},
       {type: 'assessment_question_banks', iconName: 'IconCollection'},
       {type: 'wiki_pages', iconName: 'IconNote'},
-      {type: 'context_external_tools', iconName: 'IconLti'},
-      {type: 'tool_profiles', iconName: 'IconLti'},
       {type: 'rubrics', iconName: 'IconRubric'},
       {type: 'groups', iconName: 'IconGroup'},
       {type: 'learning_outcomes', iconName: 'IconOutcomes'},

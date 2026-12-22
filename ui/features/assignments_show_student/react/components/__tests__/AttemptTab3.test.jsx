@@ -19,7 +19,6 @@
 import $ from 'jquery'
 import * as uploadFileModule from '@canvas/upload-file'
 import AttemptTab from '../AttemptTab'
-import {EXTERNAL_TOOLS_QUERY} from '@canvas/assignments/graphql/student/Queries'
 import TextEntry from '../AttemptType/TextEntry'
 import {render, waitFor} from '@testing-library/react'
 import {mockAssignmentAndSubmission} from '@canvas/assignments/graphql/studentMocks'
@@ -61,15 +60,6 @@ const server = setupServer(
   }),
 )
 
-const defaultMocks = (result = {data: {course: {externalToolsConnection: {nodes: []}}}}) => [
-  {
-    request: {
-      query: EXTERNAL_TOOLS_QUERY,
-      variables: {courseID: '1'},
-    },
-    result,
-  },
-]
 const CUSTOM_TIMEOUT_LIMIT = 1000
 describe('ContentTabs', () => {
   beforeAll(() => {
@@ -121,7 +111,7 @@ describe('ContentTabs', () => {
 
   const renderAttemptTab = async props => {
     const retval = render(
-      <MockedProvider mocks={defaultMocks()}>
+      <MockedProvider>
         <AttemptTab {...props} focusAttemptOnInit={false} />
       </MockedProvider>,
     )
@@ -268,7 +258,7 @@ describe('ContentTabs', () => {
 
           // Wrap in MockedProvider to ensure consistent context
           const {findByTestId} = render(
-            <MockedProvider mocks={defaultMocks()}>
+            <MockedProvider>
               <StudentViewContext.Provider value={{allowChangesToSubmission: false}}>
                 <AttemptTab {...props} focusAttemptOnInit={false} />
               </StudentViewContext.Provider>

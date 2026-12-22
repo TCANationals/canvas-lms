@@ -79,12 +79,12 @@ describe('editItemHandlers', () => {
   })
 
   describe('transformModuleItemsForTray', () => {
-    it('maps new quiz engine items to resource "quiz" and stringifies points', () => {
+    it('maps quiz items to resource "quiz" and stringifies points', () => {
       const raw = [
         {
           _id: '1',
-          title: 'New Quiz',
-          content: {isNewQuiz: true, graded: true, pointsPossible: 10},
+          title: 'Quiz',
+          content: {type: 'Quiz', graded: true, pointsPossible: 10},
         },
       ]
 
@@ -93,7 +93,7 @@ describe('editItemHandlers', () => {
       expect(result).toEqual([
         {
           id: '1',
-          name: 'New Quiz',
+          name: 'Quiz',
           resource: 'quiz',
           graded: true,
           pointsPossible: '10',
@@ -101,15 +101,14 @@ describe('editItemHandlers', () => {
       ])
     })
 
-    it('derives resource from content.type (case-insensitive) when not a new quiz', () => {
+    it('derives resource from content.type (case-insensitive)', () => {
       const raw = [
         {_id: '2', title: 'File Item', content: {type: 'File', graded: false}},
         {_id: '3', title: 'Page Item', content: {type: 'page', graded: false}},
         {_id: '4', title: 'External Url', content: {type: 'externalurl', graded: false}},
         {_id: '5', title: 'Page Item', content: {type: 'wiki_page', graded: false}},
         {_id: '6', title: 'Assignment Item', content: {type: 'assignment', graded: false}},
-        {_id: '7', title: 'External Tool', content: {type: 'context_external_tool', graded: false}},
-        {_id: '8', title: 'Quiz (old engine)', content: {type: 'quiz', graded: false}},
+        {_id: '8', title: 'Quiz', content: {type: 'quiz', graded: false}},
       ]
 
       const result = transformModuleItemsForTray(raw)
@@ -120,7 +119,6 @@ describe('editItemHandlers', () => {
       expect(get('4')).toBe('externalUrl')
       expect(get('5')).toBe('page')
       expect(get('6')).toBe('assignment')
-      expect(get('7')).toBe('externalTool')
       expect(get('8')).toBe('quiz')
     })
 
@@ -160,9 +158,9 @@ describe('editItemHandlers', () => {
   describe('transformRequirementsForTray', () => {
     const rawModuleItems = [
       {
-        _id: 'nq1',
-        title: 'Graded New Quiz',
-        content: {isNewQuiz: true, graded: true, pointsPossible: 15},
+        _id: 'q1',
+        title: 'Graded Quiz',
+        content: {type: 'Quiz', graded: true, pointsPossible: 15},
       },
       {
         _id: 'oq1',
@@ -182,7 +180,7 @@ describe('editItemHandlers', () => {
     ]
 
     const moduleItems = [
-      {id: 'nq1', name: 'Graded New Quiz', resource: 'quiz', graded: true, pointsPossible: '15'},
+      {id: 'q1', name: 'Graded Quiz', resource: 'quiz', graded: true, pointsPossible: '15'},
       {id: 'oq1', name: 'Classic Quiz', resource: 'quiz', graded: false, pointsPossible: '5'},
       {
         id: 'as1',
@@ -202,18 +200,11 @@ describe('editItemHandlers', () => {
         pointsPossible: '',
       },
       {id: 'e1', name: 'External Url', resource: 'externalUrl', graded: false, pointsPossible: ''},
-      {
-        id: 't1',
-        name: 'External Tool',
-        resource: 'externalTool',
-        graded: false,
-        pointsPossible: '',
-      },
     ]
 
     it('maps requirement types and resolves names/fields from corresponding items', () => {
       const completionRequirements = [
-        {id: 'nq1', type: 'must_submit'},
+        {id: 'q1', type: 'must_submit'},
         {id: 'oq1', type: 'must_view', minScore: 0},
         {id: 'as1', type: 'min_score', minScore: 12},
       ]
@@ -226,8 +217,8 @@ describe('editItemHandlers', () => {
 
       expect(result).toEqual([
         {
-          id: 'nq1',
-          name: 'Graded New Quiz',
+          id: 'q1',
+          name: 'Graded Quiz',
           type: 'submit',
           resource: 'quiz',
           graded: true,
@@ -341,7 +332,6 @@ describe('editItemHandlers', () => {
         {id: 'f1', type: 'must_view'},
         {id: 'd1', type: 'must_contribute'},
         {id: 'e1', type: 'must_view'},
-        {id: 't1', type: 'must_view'},
       ]
       const result = transformRequirementsForTray(
         completionRequirements,
@@ -354,7 +344,6 @@ describe('editItemHandlers', () => {
       expect(get('f1')).toMatchObject({resource: 'file', type: 'view'})
       expect(get('d1')).toMatchObject({resource: 'page', type: 'contribute'})
       expect(get('e1')).toMatchObject({resource: 'externalUrl', type: 'view'})
-      expect(get('t1')).toMatchObject({resource: 'externalTool', type: 'view'})
     })
   })
 })

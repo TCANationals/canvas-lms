@@ -31,9 +31,6 @@ const ZGradingType = z.enum([
 ])
 
 export const ZSubmissionType = z.enum([
-  'ams',
-  'basic_lti_launch',
-  'external_tool',
   'media_recording',
   'none',
   'not_graded',
@@ -52,9 +49,7 @@ const ZAssignmentState = z.enum([
   'duplicating',
   'fail_to_import',
   'failed_to_duplicate',
-  'failed_to_migrate',
   'importing',
-  'migrating',
   'published',
   'unpublished',
 ])
@@ -87,7 +82,6 @@ const assignmentBaseShape = {
     .nullable(),
   muted: z.boolean().nullable(),
   name: z.string().nullable(),
-  newQuizzesAnonymousParticipants: z.boolean().nullable(),
   omitFromFinalGrade: z.boolean().nullable(),
   onlyVisibleToOverrides: z.boolean(),
   peerReviews: z

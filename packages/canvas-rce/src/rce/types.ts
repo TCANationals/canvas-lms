@@ -60,28 +60,6 @@ export type RCETrayProps = {
   themeUrl?: string
 }
 
-/**
- * Subset of TinyMCE used by the ExternalTools dialog. Used to document the subset of the API that we use so
- * it's easier to test.
- */
-export interface ExternalToolsEditor {
-  id: string
-  selection?: {
-    getContent(): string
-  }
-  getContent(): string
-  focus(): void
-  editorContainer: HTMLElement
-  $: Editor['$']
-  ui: Editor['ui']
-}
-
-export interface ExternalToolData {
-  id: string | number
-  on_by_default?: boolean | null
-  favorite?: boolean | null
-}
-
 // Extend Document interface to include webkit-specific fullscreen properties
 declare global {
   interface Document {

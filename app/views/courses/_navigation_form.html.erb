@@ -30,11 +30,6 @@ navigation_help_text =
     <p style="margin: 0">
       <%= navigation_help_text %>
     </p>
-    <% if @context.elementary_subject_course? %>
-      <p style="font-size: 0.8em; margin: 6px 0 0">
-        <%= t("help.edit_navigation_info_k5", "If enabled, LTI tools will always appear last under the Resources tab in the order you choose.") %>
-      </p>
-    <% end %>
   </div>
   <h3 class="screenreader-only"><%= t('Enabled Links') %></h3>
   <ul id="nav_enabled_list" class="nav_list connectedSortable">

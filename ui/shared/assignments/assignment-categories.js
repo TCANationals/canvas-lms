@@ -38,7 +38,6 @@ const Categories = {
         'online_text_entry',
         'online_url',
         'on_paper',
-        'external_tool',
         'not_graded',
         'media_recording',
         'none',

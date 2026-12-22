@@ -50,7 +50,6 @@ class PeerReviewSubAssignment < AbstractAssignment
             comparison: { other_than: :id, message: ->(_object, _data) { I18n.t("cannot reference self") }, allow_blank: true }
   validates :grading_type, exclusion: { in: ["not_graded"], message: ->(_object, _data) { I18n.t("cannot be not_graded for peer review sub assignments") } }
   validate  :context_matches_parent_assignment, if: :context_explicitly_provided?
-  validate  :parent_assignment_not_external_tool
   validate  :points_possible_changes_ok?
 
   after_initialize :set_default_context
@@ -164,14 +163,6 @@ class PeerReviewSubAssignment < AbstractAssignment
     return true if context_id == parent_assignment&.context_id
 
     errors.add(:context, I18n.t("must match parent assignment context"))
-  end
-
-  def parent_assignment_not_external_tool
-    return if will_save_change_to_workflow_state?(to: "deleted")
-
-    if parent_assignment&.external_tool?
-      errors.add(:parent_assignment, I18n.t("cannot be an external tool"))
-    end
   end
 
   def soft_deleted?

@@ -388,10 +388,10 @@ describe ActiveRecord::Base do
       arr2 = ["4", "5;", nil, "string with \t tab and \n newline and slash \\"]
       now = Time.now.utc
       DeveloperKey.bulk_insert [
-        { name: "bulk_insert_1", workflow_state: "registered", redirect_uris: arr1, root_account_id: Account.default.id, created_at: now, updated_at: now },
-        { name: "bulk_insert_2", workflow_state: "registered", redirect_uris: arr2, root_account_id: Account.default.id, created_at: now, updated_at: now }
+        { name: "bulk_insert_1", workflow_state: "registered", allowed_audiences: arr1, root_account_id: Account.default.id, created_at: now, updated_at: now },
+        { name: "bulk_insert_2", workflow_state: "registered", allowed_audiences: arr2, root_account_id: Account.default.id, created_at: now, updated_at: now }
       ]
-      names = DeveloperKey.order(:name).pluck(:redirect_uris)
+      names = DeveloperKey.order(:name).pluck(:allowed_audiences)
       expect(names).to include(arr1.map(&:to_s))
       expect(names).to include(arr2)
     end

@@ -104,8 +104,6 @@ ContentCheckboxView.prototype.iconClasses = {
   quizzes: 'icon-quiz',
   assessment_question_banks: 'icon-collection',
   wiki_pages: 'icon-note-light',
-  context_external_tools: 'icon-lti',
-  tool_profiles: 'icon-lti',
   rubrics: 'icon-rubric',
   groups: 'icon-group',
   learning_outcomes: 'icon-outcomes',

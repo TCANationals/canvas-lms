@@ -24,8 +24,6 @@ import AssessmentAuditTray from '../react/AssessmentAuditTray'
 // fields marked as z.null() can be improved in subsequent commits
 
 export const ZSubmissionType = z.union([
-  z.literal('ams'),
-  z.literal('basic_lti_launch'),
   z.literal('media_recording'),
   z.literal('online_quiz'),
   z.literal('online_text_entry'),
@@ -123,7 +121,6 @@ const ZBaseSubmission = z.object({
   entered_grade: z.string().nullish(),
   entered_score: z.string().nullish(),
   excused: z.boolean().nullable(),
-  external_tool_url: z.string().nullable(),
   final_provisional_grade: z
     .object({
       grade: z.string(),
@@ -148,7 +145,6 @@ const ZBaseSubmission = z.object({
   proxy_submitter_id: z.string().nullable(),
   proxy_submitter: z.boolean().nullish(),
   redo_request: z.boolean(),
-  resource_link_lookup_uuid: z.string().nullish(),
   score: z.number().nullish(),
   seconds_late: z.number().optional(),
   show_grade_in_dropdown: z.boolean().optional(),
@@ -177,7 +173,6 @@ export const ZSubmissionHistoryEntry = z.object({
   entered_grade: z.string().nullish(),
   entered_score: z.string().nullish(),
   excused: z.boolean().optional(),
-  external_tool_url: z.string().optional(),
   from_enrollment_type: z.string().optional(),
   grade_matches_current_submission: z.boolean().nullish(),
   grade: z.string().optional(),
@@ -193,7 +188,6 @@ export const ZSubmissionHistoryEntry = z.object({
   proxy_submitter_id: z.string().optional(),
   proxy_submitter: z.boolean().nullish(),
   redo_request: z.boolean().optional(),
-  resource_link_lookup_uuid: z.string().optional(),
   score: z.number().nullish(),
   seconds_late: z.number().optional(),
   submission: ZHistoricalSubmission,
@@ -277,7 +271,6 @@ export const ZAssignment = z.object({
   is_quiz_assignment: z.boolean(),
   lock_at: z.string().nullable(),
   locked_for_user: z.boolean(),
-  lti_context_id: z.string(),
   max_name_length: z.number(),
   moderated_grading: z.boolean(),
   module_ids: z.array(z.string()).nullable(),
@@ -289,14 +282,10 @@ export const ZAssignment = z.object({
   original_assignment_id: z.string().nullable(),
   original_assignment_name: z.string().nullable(),
   original_course_id: z.string().nullable(),
-  original_lti_resource_link_id: z.string().nullable(),
-  original_quiz_id: z.string().nullable(),
   peer_reviews: z.boolean(),
   points_possible: z.number(),
   position: z.number(),
   published: z.boolean(),
-  require_lockdown_browser: z.boolean(),
-  secure_params: z.string(),
   sis_assignment_id: z.string().nullable(),
   submission_types: z.array(z.string()),
   submissions_download_url: z.string(),
@@ -506,11 +495,6 @@ export type SpeedGrader = {
   showSubmission: () => void
   showSubmissionDetails: () => void
   tearDownAssessmentAuditTray?: () => void
-  renderLtiLaunch: (
-    $iframe_holder: JQuery,
-    lti_retrieve_url: string,
-    submission: HistoricalSubmission,
-  ) => void
   setCurrentStudentAvatar: () => void
   setActiveProvisionalGradeFields: (options?: {
     grade?: null | Partial<ProvisionalGrade>
@@ -567,10 +551,7 @@ export type SpeedGrader = {
   compareStudentsBy: (
     f: (student1: StudentWithSubmission) => number,
   ) => (studentA: StudentWithSubmission, studentB: StudentWithSubmission) => any
-  loadSubmissionPreview: (
-    attachment: Attachment | null,
-    submission: HistoricalSubmission | null,
-  ) => void
+  loadSubmissionPreview: (attachment: Attachment | null) => void
   hasUnsubmittedRubric: (originalRubric: any) => boolean
   refreshGrades: (
     callback: (submission: Submission) => void,
@@ -582,8 +563,6 @@ export type SpeedGrader = {
     retryDelay?: number,
   ) => void
   setState: (state: any) => void
-  renderAmsGrading: (submission: HistoricalSubmission) => void
-  unmountAmsGrading: () => void
 }
 
 export type Grade = {
@@ -709,13 +688,7 @@ export const ZSpeedGraderResponse = z
     integration_data: z.object({}), // not used in SpeedGrader
     integration_id: z.string().nullable(),
     intra_group_peer_reviews: z.boolean(), // not used in SpeedGrader
-    line_item_resource_id: z.string().nullable(), // not used in SpeedGrader
-    line_item_tag: z.null(), // not used in SpeedGrader
     lock_at: z.null(), // not used in SpeedGrader
-    lti_context_id: z.string(), // not used in SpeedGrader
-    lti_resource_link_custom_params: z.null(), // not used in SpeedGrader
-    lti_resource_link_lookup_uuid: z.string().nullish(), // not used in SpeedGrader
-    lti_resource_link_url: z.null(), // not used in SpeedGrader
     mastery_score: z.null(), // not used in SpeedGrader
     max_score: z.null(), // not used in SpeedGrader
     migrate_from_id: z.string().nullable(), // not used in SpeedGrader
@@ -733,7 +706,6 @@ export const ZSpeedGraderResponse = z
     points_possible: z.number(),
     position: z.number(),
     post_manually: z.boolean(), // not used in SpeedGrader
-    quiz_lti: z.boolean(),
     root_account_id: z.string(),
     settings: z.null(),
     sis_source_id: z.string().nullable(), // not used in SpeedGrader

@@ -379,31 +379,6 @@ module Canvas::Migration
           end
         end
       end
-      if @course[:external_tools]
-        @overview[:external_tools] = []
-        @course[:external_tools].each do |ct|
-          next unless ct
-
-          tool = {}
-          @overview[:external_tools] << tool
-          tool[:migration_id] = ct[:migration_id]
-          tool[:title] = ct[:title]
-        end
-      end
-
-      if @course[:tool_profiles]
-        @overview[:tool_profiles] = []
-        @course[:tool_profiles].each do |tool_profile|
-          title = tool_profile.dig("tool_profile", "product_instance", "product_info", "product_name", "default_value")
-          next unless title
-
-          profile = {
-            migration_id: tool_profile["migration_id"],
-            title:
-          }
-          @overview[:tool_profiles] << profile
-        end
-      end
 
       unless dates.empty?
         @overview[:start_timestamp] ||= dates.min

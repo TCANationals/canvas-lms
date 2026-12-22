@@ -50,7 +50,6 @@ module Api::V1::Account
       hash["default_time_zone"] = account.default_time_zone.tzinfo.name
       hash["sis_account_id"] = account.sis_source_id if !account.root_account? && account.root_account.grants_any_right?(user, :read_sis, :manage_sis)
       hash["integration_id"] = account.integration_id if !account.root_account? && account.root_account.grants_any_right?(user, :read_sis, :manage_sis)
-      hash["lti_guid"] = account.lti_guid if includes.include?("lti_guid")
       hash["site_admin"] = true if includes.include?("site_admin") && account.site_admin?
       hash["course_template_id"] = account.course_template_id
       if includes.include?("registration_settings")

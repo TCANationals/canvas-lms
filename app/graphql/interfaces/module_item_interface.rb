@@ -33,20 +33,7 @@ module Interfaces::ModuleItemInterface
   field :can_duplicate, Boolean, null: true
   def can_duplicate
     if object.respond_to?(:can_duplicate?)
-      if object.is_a?(Assignment)
-        # Use loader to batch load external_tool_tag associations
-        Loaders::AssignmentExternalToolTagLoader.for.load(object.id).then do |external_tool_tag|
-          # Set the association target to prevent re-querying
-          if external_tool_tag
-            object.association(:external_tool_tag).target = external_tool_tag
-          else
-            object.association(:external_tool_tag).loaded!
-          end
-          object.can_duplicate?
-        end
-      else
-        object.can_duplicate?
-      end
+      object.can_duplicate?
     else
       object.is_a?(WikiPage)
     end

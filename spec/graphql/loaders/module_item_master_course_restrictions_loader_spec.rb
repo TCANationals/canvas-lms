@@ -122,13 +122,6 @@ describe Loaders::ModuleItemMasterCourseRestrictionsLoader do
     end
 
     it "returns nil for unsupported content types" do
-      # Create an unsupported content type
-      @child_url = @child_course.context_external_tools.create!(
-        name: "External URL",
-        consumer_key: "test",
-        shared_secret: "secret",
-        url: "http://example.com"
-      )
       @child_url_tag = @child_module.add_item(type: "external_url", url: "http://example.com")
 
       loader = Loaders::ModuleItemMasterCourseRestrictionsLoader.new(@user)

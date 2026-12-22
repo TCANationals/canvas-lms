@@ -25,7 +25,6 @@ import ReactDOM from 'react-dom'
 import preventDefault from '@canvas/util/preventDefault'
 import customPropTypes from '@canvas/files/react/modules/customPropTypes'
 import filesEnv from '@canvas/files/react/modules/filesEnv'
-import File from '@canvas/files/backbone/models/File'
 import Folder from '@canvas/files/backbone/models/Folder'
 import UsageRightsDialog from '@canvas/files/react/components/UsageRightsDialog'
 import openMoveDialog from '../../openMoveDialog'
@@ -105,35 +104,6 @@ class ItemCog extends React.Component {
   }
 
   render() {
-    let externalToolMenuItems
-    if (this.props.model instanceof File) {
-      externalToolMenuItems = this.props.externalToolsForContext.map(tool => {
-        if (this.props.model.externalToolEnabled(tool)) {
-          return (
-            <li key={tool.title} role="presentation">
-              <a
-                href={`${tool.base_url}&files[]=${this.props.model.id}`}
-                role="menuitem"
-                tabIndex="-1"
-              >
-                {tool.title}
-              </a>
-            </li>
-          )
-        } else {
-          return (
-            <li key={tool.title} role="presentation">
-              <a href="#" className="disabled" role="menuitem" tabIndex="-1" aria-disabled="true">
-                {tool.title}
-              </a>
-            </li>
-          )
-        }
-      })
-    } else {
-      externalToolMenuItems = []
-    }
-
     const wrap = (fn, params = {}) =>
       preventDefault(_event => {
         const singularContextType =
@@ -295,7 +265,7 @@ class ItemCog extends React.Component {
       }
     }
 
-    if (menuItems.concat(externalToolMenuItems).length === 0) {
+    if (menuItems.length === 0) {
       return null
     }
 
@@ -325,7 +295,7 @@ class ItemCog extends React.Component {
           aria-expanded="false"
           tabIndex="0"
         >
-          {menuItems.concat(externalToolMenuItems)}
+          {menuItems}
         </ul>
       </div>
     )

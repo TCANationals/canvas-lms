@@ -31,7 +31,6 @@ module Context
     AssignmentGroup: :AssignmentGroup,
     Attachment: :Attachment,
     ContentTag: :ContentTag,
-    ContextExternalTool: :ContextExternalTool,
     ContextModule: :ContextModule,
     Folder: :Folder,
     MediaObject: :MediaObject,
@@ -191,11 +190,6 @@ module Context
     Canvas::ICU.collate_by(contexts) { |r| r[:name] }
   end
 
-  def ams_integration_enabled?
-    respond_to?(:root_account) && root_account.feature_enabled?(:ams_root_account_integration) &&
-      is_a?(Course) && feature_enabled?(:ams_course_integration)
-  end
-
   def active_record_types(only_check: nil)
     only_check = only_check.sort if only_check.present? # so that we always have consistent cache keys
     @active_record_types ||= {}
@@ -204,11 +198,7 @@ module Context
     possible_types = {
       files: -> { respond_to?(:attachments) && attachments.active.exists? },
       modules: -> { respond_to?(:context_modules) && context_modules.active.exists? },
-      quizzes: lambda do
-                 (respond_to?(:quizzes) && quizzes.active.exists?) ||
-                   (respond_to?(:assignments) && assignments.active.quiz_lti.exists?) ||
-                   ams_integration_enabled?
-               end,
+      quizzes: -> { respond_to?(:quizzes) && quizzes.active.exists? },
       assignments: -> { respond_to?(:assignments) && assignments.active.exists? },
       pages: -> { respond_to?(:wiki_pages) && wiki_pages.active.exists? }
     }
@@ -312,9 +302,7 @@ module Context
     return nil unless klass
 
     res = nil
-    if context && klass == ContextExternalTool
-      res = Lti::ToolFinder.from_id(id, context)
-    elsif context && (klass.column_names & ["context_id", "context_type"]).length == 2
+    if context && (klass.column_names & ["context_id", "context_type"]).length == 2
       res = klass.where(context:, id:).first
     else
       res = klass.find_by(id:)
@@ -363,22 +351,6 @@ module Context
       if !object && params[:id].to_s.include?("+") # maybe it really is a "+"
         object = context.wiki.find_page(CGI.unescape(params[:id].to_s.gsub("+", "%2B")), include_deleted: true)
       end
-    when "external_tools"
-      if params[:action] == "retrieve"
-        query_params = CGI.parse(uri.query)
-        tool_url = query_params["url"]&.first
-        resource_link_lookup_uuid = query_params["resource_link_lookup_uuid"]&.first
-        object = if tool_url
-                   Lti::ToolFinder.from_url(tool_url, context)
-                 elsif resource_link_lookup_uuid
-                   Lti::ResourceLink.where(
-                     lookup_uuid: resource_link_lookup_uuid,
-                     context:
-                   ).active.take&.current_external_tool(context)
-                 end
-      elsif params[:id]
-        object = Lti::ToolFinder.from_id(params[:id], context)
-      end
     when "context_modules"
       object = if %w[item_redirect item_redirect_mastery_paths choose_mastery_path].include?(params[:action])
                  context.context_module_tags.find_by(id: params[:id])
@@ -423,8 +395,6 @@ module Context
       I18n.t("Assignment")
     when "Attachment"
       I18n.t("Attachment")
-    when "ContextExternalTool"
-      I18n.t("External Tool")
     when "ContextModuleSubHeader"
       I18n.t("Context Module Sub Header")
     when "ExternalUrl"

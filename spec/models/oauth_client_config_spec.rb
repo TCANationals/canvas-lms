@@ -77,7 +77,7 @@ describe OAuthClientConfig do
       config.type = "user"
       config.throttle_maximum = 10
       expect(config).not_to be_valid
-      expect(config.errors[:type]).to include("custom throttle parameters can only be set for client types: custom, product, client_id, lti_advantage, service_user_key, token")
+      expect(config.errors[:type]).to include("custom throttle parameters can only be set for client types: custom, client_id, service_user_key, token")
 
       config.type = "client_id"
       expect(config).to be_valid
@@ -87,7 +87,7 @@ describe OAuthClientConfig do
   describe ".find_by_cached" do
     let(:root_account) { account_model }
     let(:user) { user_model }
-    let(:client_identifiers) { ["product:1234"] }
+    let(:client_identifiers) { ["client_id:1234"] }
 
     it "returns nil when no config exists" do
       expect(OAuthClientConfig.find_by_cached(root_account, ["nonexistent"])).to be_nil
@@ -103,8 +103,8 @@ describe OAuthClientConfig do
       specs_require_sharding
 
       let(:local_user) { @shard2.activate { user_model } }
-      let!(:local_config) { @shard2.activate { OAuthClientConfig.create!(root_account:, type: :product, identifier: "1234", throttle_high_water_mark: 10, updated_by: local_user) } }
-      let!(:site_admin_config) { OAuthClientConfig.create!(root_account: Account.site_admin, type: :product, identifier: "1234", throttle_high_water_mark: 5, updated_by: user) }
+      let!(:local_config) { @shard2.activate { OAuthClientConfig.create!(root_account:, type: :client_id, identifier: "1234", throttle_high_water_mark: 10, updated_by: local_user) } }
+      let!(:site_admin_config) { OAuthClientConfig.create!(root_account: Account.site_admin, type: :client_id, identifier: "1234", throttle_high_water_mark: 5, updated_by: user) }
 
       it "prefers the site admin config" do
         @shard2.activate do
@@ -123,9 +123,9 @@ describe OAuthClientConfig do
     end
 
     context "with multiple identifiers" do
-      let(:client_identifiers) { ["token:abcd", "product:1234", "service_user_key:xyz"] }
+      let(:client_identifiers) { ["token:abcd", "client_id:1234", "service_user_key:xyz"] }
       let!(:low_priority_config) { OAuthClientConfig.create!(root_account:, type: :service_user_key, identifier: "xyz", throttle_high_water_mark: 100, updated_by: user) }
-      let!(:high_priority_config) { OAuthClientConfig.create!(root_account:, type: :product, identifier: "1234", throttle_high_water_mark: 500, updated_by: user) }
+      let!(:high_priority_config) { OAuthClientConfig.create!(root_account:, type: :client_id, identifier: "1234", throttle_high_water_mark: 500, updated_by: user) }
 
       it "returns the highest-priority config" do
         config = OAuthClientConfig.find_by_cached(root_account, client_identifiers)
@@ -153,7 +153,7 @@ describe OAuthClientConfig do
 
     let(:root_account) { account_model }
     let(:user) { user_model }
-    let(:client_identifiers) { ["custom:test", "token:abcd", "product:1234", "service_user_key:xyz"] }
+    let(:client_identifiers) { ["custom:test", "token:abcd", "client_id:1234", "service_user_key:xyz"] }
     let(:custom_config) { OAuthClientConfig.create!(root_account:, type: :custom, identifier: "test", throttle_high_water_mark: 1, updated_by: user) }
     let(:token_config) { OAuthClientConfig.create!(root_account:, type: :token, identifier: "abcd", throttle_high_water_mark: 2, updated_by: user) }
 
@@ -194,30 +194,30 @@ describe OAuthClientConfig do
 
         it "only hits DB for uncached configs" do
           subject
-          new_identifiers = client_identifiers + ["product:4567"]
+          new_identifiers = client_identifiers + ["client_id:4567"]
           allow(OAuthClientConfig::Cache).to receive(:read_all_from_cache).and_call_original
           allow(OAuthClientConfig).to receive(:find_for_identifiers).and_call_original
 
           OAuthClientConfig.find_all_cached(root_account, new_identifiers)
           expect(OAuthClientConfig::Cache).to have_received(:read_all_from_cache).twice
-          expect(OAuthClientConfig).to have_received(:find_for_identifiers).with(root_account, ["product:4567"])
+          expect(OAuthClientConfig).to have_received(:find_for_identifiers).with(root_account, ["client_id:4567"])
         end
       end
     end
 
     context "with all matching configs" do
-      let(:product_config) { OAuthClientConfig.create!(root_account:, type: :product, identifier: "1234", throttle_high_water_mark: 3, updated_by: user) }
+      let(:client_id_config) { OAuthClientConfig.create!(root_account:, type: :client_id, identifier: "1234", throttle_high_water_mark: 3, updated_by: user) }
       let(:service_user_key_config) { OAuthClientConfig.create!(root_account:, type: :service_user_key, identifier: "xyz", throttle_high_water_mark: 4, updated_by: user) }
 
       before do
         custom_config
         token_config
-        product_config
+        client_id_config
         service_user_key_config
       end
 
       it "returns all the matching configs" do
-        expect(subject).to match_array([custom_config, token_config, product_config, service_user_key_config])
+        expect(subject).to match_array([custom_config, token_config, client_id_config, service_user_key_config])
       end
 
       context "when called again" do
@@ -265,7 +265,7 @@ describe OAuthClientConfig do
     describe ".cache_for" do
       it "uses MultiCache for special client identifiers" do
         expect(OAuthClientConfig::Cache.cache_for("client_id:1234")).to eq(MultiCache.cache)
-        expect(OAuthClientConfig::Cache.cache_for("product:1234")).to eq(MultiCache.cache)
+        expect(OAuthClientConfig::Cache.cache_for("client_id:1234")).to eq(MultiCache.cache)
       end
 
       it "uses Rails.cache for other client identifiers" do
@@ -426,12 +426,12 @@ describe OAuthClientConfig do
         end
 
         context "when some identifiers are not cached" do
-          let(:client_identifiers) { ["client_id:1", "token:2", "product:3"] }
+          let(:client_identifiers) { ["client_id:1", "token:2", "client_id:3"] }
 
           it "falls back to the DB to get them" do
             block = lambda do |missing|
-              expect(missing).to eq(["product:3"])
-              { "product:3" => "value3" }
+              expect(missing).to eq(["client_id:3"])
+              { "client_id:3" => "value3" }
             end
             result = OAuthClientConfig::Cache.fetch_all(client_identifiers, &block)
             expect(result).to eq(%w[value1 value2 value3])
@@ -445,8 +445,8 @@ describe OAuthClientConfig do
           OAuthClientConfig::Cache.memory_cache["token:2"] = "value2"
         end
 
-        let(:block) { ->(_missing) { { "product:3" => "value3" } } }
-        let(:client_identifiers) { ["client_id:1", "token:2", "product:3"] }
+        let(:block) { ->(_missing) { { "client_id:3" => "value3" } } }
+        let(:client_identifiers) { ["client_id:1", "token:2", "client_id:3"] }
 
         it "returns all values" do
           result = OAuthClientConfig::Cache.fetch_all(client_identifiers, &block)
@@ -455,15 +455,15 @@ describe OAuthClientConfig do
 
         it "writes all values to memory cache" do
           OAuthClientConfig::Cache.fetch_all(client_identifiers, &block)
-          expect(OAuthClientConfig::Cache.memory_cache).to include("client_id:1" => "value1", "token:2" => "value2", "product:3" => "value3")
+          expect(OAuthClientConfig::Cache.memory_cache).to include("client_id:1" => "value1", "token:2" => "value2", "client_id:3" => "value3")
         end
 
         it "writes all values to the appropriate underlying cache" do
           OAuthClientConfig::Cache.fetch_all(client_identifiers, &block)
-          expect(ha_cache).to have_received(:write_multi).with(a_hash_including(OAuthClientConfig::Cache.cache_key("client_id:1") => "value1", OAuthClientConfig::Cache.cache_key("product:3") => "value3"))
+          expect(ha_cache).to have_received(:write_multi).with(a_hash_including(OAuthClientConfig::Cache.cache_key("client_id:1") => "value1", OAuthClientConfig::Cache.cache_key("client_id:3") => "value3"))
           expect(standard_cache).to have_received(:write_multi).with(a_hash_including(OAuthClientConfig::Cache.cache_key("token:2") => "value2"))
           expect(ha_cache.fetch(OAuthClientConfig::Cache.cache_key("client_id:1"))).to eq("value1")
-          expect(ha_cache.fetch(OAuthClientConfig::Cache.cache_key("product:3"))).to eq("value3")
+          expect(ha_cache.fetch(OAuthClientConfig::Cache.cache_key("client_id:3"))).to eq("value3")
           expect(standard_cache.fetch(OAuthClientConfig::Cache.cache_key("token:2"))).to eql "value2"
         end
       end

@@ -44,10 +44,10 @@ describe('useTabListsStore', () => {
     makeExistingTab(1, 'Home', {hidden: false}),
     makeExistingTab(2, 'Assignments', {hidden: false}),
     makeExistingTab(3, 'Quizzes', {hidden: false}),
-    makeExistingTab('context_external_tool_1', 'External Tool', {hidden: false}),
+    makeExistingTab(6, 'Pages', {hidden: false}),
     makeExistingTab(4, 'Grades', {hidden: true}),
     makeExistingTab(5, 'People', {hidden: true}),
-    makeExistingTab('context_external_tool_2', 'Another Tool', {hidden: true}),
+    makeExistingTab(7, 'Syllabus', {hidden: true}),
   ]
 
   beforeEach(() => {
@@ -67,8 +67,8 @@ describe('useTabListsStore', () => {
 
       expect(state.enabledTabs).toHaveLength(4)
       expect(state.disabledTabs).toHaveLength(3)
-      expect(state.enabledTabs.map(t => t.externalId)).toEqual([1, 2, 3, 'context_external_tool_1'])
-      expect(state.disabledTabs.map(t => t.externalId)).toEqual([4, 5, 'context_external_tool_2'])
+      expect(state.enabledTabs.map(t => t.externalId)).toEqual([1, 2, 3, 6])
+      expect(state.disabledTabs.map(t => t.externalId)).toEqual([4, 5, 7])
     })
 
     it('should handle empty COURSE_SETTINGS_NAVIGATION_TABS', () => {
@@ -94,7 +94,7 @@ describe('useTabListsStore', () => {
       })
 
       let state = useTabListsStore.getState()
-      expect(state.enabledTabs.map(t => t.externalId)).toEqual([2, 3, 1, 'context_external_tool_1'])
+      expect(state.enabledTabs.map(t => t.externalId)).toEqual([2, 3, 1, 6])
 
       moveTab({
         source: {droppableId: 'enabled-tabs', index: 2},
@@ -102,7 +102,7 @@ describe('useTabListsStore', () => {
       })
 
       state = useTabListsStore.getState()
-      expect(state.enabledTabs.map(t => t.externalId)).toEqual([1, 2, 3, 'context_external_tool_1'])
+      expect(state.enabledTabs.map(t => t.externalId)).toEqual([1, 2, 3, 6])
     })
 
     it('should reorder tabs within disabled list', () => {
@@ -114,7 +114,7 @@ describe('useTabListsStore', () => {
       })
 
       const state = useTabListsStore.getState()
-      expect(state.disabledTabs.map(t => t.externalId)).toEqual([5, 4, 'context_external_tool_2'])
+      expect(state.disabledTabs.map(t => t.externalId)).toEqual([5, 4, 7])
     })
 
     it('should not change order if source and destination are the same', () => {
@@ -141,12 +141,12 @@ describe('useTabListsStore', () => {
       })
 
       const state = useTabListsStore.getState()
-      expect(state.enabledTabs.map(t => t.externalId)).toEqual([1, 3, 'context_external_tool_1'])
+      expect(state.enabledTabs.map(t => t.externalId)).toEqual([1, 3, 6])
       expect(state.disabledTabs.map(t => t.externalId)).toEqual([
         2,
         4,
         5,
-        'context_external_tool_2',
+        7,
       ])
       expect(state.disabledTabs[0].hidden).toBe(true)
     })
@@ -165,9 +165,9 @@ describe('useTabListsStore', () => {
         4,
         2,
         3,
-        'context_external_tool_1',
+        6,
       ])
-      expect(state.disabledTabs.map(t => t.externalId)).toEqual([5, 'context_external_tool_2'])
+      expect(state.disabledTabs.map(t => t.externalId)).toEqual([5, 7])
       expect(state.enabledTabs[1].hidden).toBe(false)
     })
 
@@ -180,11 +180,11 @@ describe('useTabListsStore', () => {
       })
 
       const state = useTabListsStore.getState()
-      expect(state.enabledTabs.map(t => t.externalId)).toEqual([2, 3, 'context_external_tool_1'])
+      expect(state.enabledTabs.map(t => t.externalId)).toEqual([2, 3, 6])
       expect(state.disabledTabs.map(t => t.externalId)).toEqual([
         4,
         5,
-        'context_external_tool_2',
+        7,
         1,
       ])
     })
@@ -244,11 +244,11 @@ describe('useTabListsStore', () => {
       toggleTabEnabled('2') // Toggle "Assignments"
 
       const state = useTabListsStore.getState()
-      expect(state.enabledTabs.map(t => t.externalId)).toEqual([1, 3, 'context_external_tool_1'])
+      expect(state.enabledTabs.map(t => t.externalId)).toEqual([1, 3, 6])
       expect(state.disabledTabs.map(t => t.externalId)).toEqual([
         4,
         5,
-        'context_external_tool_2',
+        7,
         2,
       ])
       expect(state.disabledTabs[3].hidden).toBe(true)
@@ -264,10 +264,10 @@ describe('useTabListsStore', () => {
         1,
         2,
         3,
-        'context_external_tool_1',
+        6,
         4,
       ])
-      expect(state.disabledTabs.map(t => t.externalId)).toEqual([5, 'context_external_tool_2'])
+      expect(state.disabledTabs.map(t => t.externalId)).toEqual([5, 7])
       expect(state.enabledTabs[4].hidden).toBe(false)
     })
 
@@ -481,11 +481,11 @@ describe('useTabListsStore', () => {
       // Move Home to disabled
       state.toggleTabEnabled('1')
       state = useTabListsStore.getState()
-      expect(state.enabledTabs.map(t => t.externalId)).toEqual([2, 3, 'context_external_tool_1'])
+      expect(state.enabledTabs.map(t => t.externalId)).toEqual([2, 3, 6])
       expect(state.disabledTabs.map(t => t.externalId)).toEqual([
         4,
         5,
-        'context_external_tool_2',
+        7,
         1,
       ])
 
@@ -495,13 +495,13 @@ describe('useTabListsStore', () => {
         destination: {droppableId: 'enabled-tabs', index: 1},
       })
       state = useTabListsStore.getState()
-      expect(state.enabledTabs.map(t => t.externalId)).toEqual([3, 2, 'context_external_tool_1'])
+      expect(state.enabledTabs.map(t => t.externalId)).toEqual([3, 2, 6])
 
       // Move Grades back to enabled
       state.toggleTabEnabled('4')
       state = useTabListsStore.getState()
-      expect(state.enabledTabs.map(t => t.externalId)).toEqual([3, 2, 'context_external_tool_1', 4])
-      expect(state.disabledTabs.map(t => t.externalId)).toEqual([5, 'context_external_tool_2', 1])
+      expect(state.enabledTabs.map(t => t.externalId)).toEqual([3, 2, 6, 4])
+      expect(state.disabledTabs.map(t => t.externalId)).toEqual([5, 7, 1])
     })
 
     it('should preserve tab properties when moving between lists', () => {
@@ -541,10 +541,10 @@ describe('useTabListsStore', () => {
         {id: 1},
         {id: 2},
         {id: 3},
-        {id: 'context_external_tool_1'},
+        {id: 6},
         {id: 4, hidden: true},
         {id: 5, hidden: true},
-        {id: 'context_external_tool_2', hidden: true},
+        {id: 7, hidden: true},
       ])
     })
 
@@ -596,14 +596,14 @@ describe('useTabListsStore', () => {
       const {deleteTab} = useTabListsStore.getState()
       deleteTab('2') // Delete "Assignments"
       const state = useTabListsStore.getState()
-      expect(state.enabledTabs.map(t => t.externalId)).toEqual([1, 3, 'context_external_tool_1'])
+      expect(state.enabledTabs.map(t => t.externalId)).toEqual([1, 3, 6])
     })
 
     it('should remove tab from disabled list', () => {
       const {deleteTab} = useTabListsStore.getState()
       deleteTab('4') // Delete "Grades"
       const state = useTabListsStore.getState()
-      expect(state.disabledTabs.map(t => t.externalId)).toEqual([5, 'context_external_tool_2'])
+      expect(state.disabledTabs.map(t => t.externalId)).toEqual([5, 7])
     })
   })
 })

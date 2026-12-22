@@ -141,7 +141,6 @@ class SubmissionsController < SubmissionsBaseController
     "online_url" => ["url"].freeze,
     "online_upload" => ["file_ids"].freeze,
     "media_recording" => ["media_comment_id", "media_comment_type"].freeze,
-    "basic_lti_launch" => ["url"].freeze,
     "student_annotation" => ["annotatable_attachment_id"].freeze
   }.freeze
 
@@ -165,7 +164,7 @@ class SubmissionsController < SubmissionsBaseController
   #   to false). Ignored if this is not a group assignment or if no text_comment
   #   is provided.
   #
-  # @argument submission[submission_type] [Required, String, "online_text_entry"|"online_url"|"online_upload"|"media_recording"|"basic_lti_launch"|"student_annotation"]
+  # @argument submission[submission_type] [Required, String, "online_text_entry"|"online_url"|"online_upload"|"media_recording"|"student_annotation"]
   #   The type of submission being made. The assignment submission_types must
   #   include this submission type as an allowed option, or the submission will be rejected with a 400 error.
   #
@@ -173,8 +172,6 @@ class SubmissionsController < SubmissionsBaseController
   #   used. For instance, to submit a URL, +submission[submission_type]+ must be
   #   set to "online_url", otherwise the +submission[url]+ parameter will be
   #   ignored.
-  #
-  #   "basic_lti_launch" requires the assignment submission_type "online" or "external_tool"
   #
   # @argument submission[body] [String]
   #   Submit the assignment as an HTML document snippet. Note this HTML snippet
@@ -186,7 +183,7 @@ class SubmissionsController < SubmissionsBaseController
   #   Submit the assignment as a URL. The URL scheme must be "http" or "https",
   #   no "ftp" or other URL schemes are allowed. If no scheme is given (e.g.
   #   "www.example.com") then "http" will be assumed. Requires a submission_type
-  #   of "online_url" or "basic_lti_launch".
+  #   of "online_url".
   #
   # @argument submission[file_ids][] [Integer]
   #   Submit the assignment as a set of one or more previously uploaded files
@@ -287,10 +284,6 @@ class SubmissionsController < SubmissionsBaseController
       end
     end
 
-    # When the `resource_link_lookup_uuid` is given, we need to validate if it exists,
-    # in case not, we'll return an error and won't record the submission.
-    return unless valid_resource_link_lookup_uuid?
-
     submission_params = params[:submission].permit(
       :body,
       :url,
@@ -300,7 +293,6 @@ class SubmissionsController < SubmissionsBaseController
       :group_comment,
       :media_comment_type,
       :media_comment_id,
-      :resource_link_lookup_uuid,
       :annotatable_attachment_id,
       attachment_ids: []
     )
@@ -519,35 +511,10 @@ class SubmissionsController < SubmissionsBaseController
   private :valid_text_entry?
 
   def always_permitted_create_params
-    always_permitted_params = %i[comment group_comment submitted_at resource_link_lookup_uuid should_redirect_to_assignment].freeze
+    always_permitted_params = %i[comment group_comment submitted_at should_redirect_to_assignment].freeze
     params.require(:submission).permit(always_permitted_params)
   end
   private :always_permitted_create_params
-
-  def valid_resource_link_lookup_uuid?
-    return true if params[:submission][:resource_link_lookup_uuid].nil?
-
-    resource_link = Lti::ResourceLink.find_by(
-      lookup_uuid: params[:submission][:resource_link_lookup_uuid],
-      context: @context
-    )
-
-    return true if resource_link
-
-    message = t("Resource link not found for given `resource_link_lookup_uuid`")
-
-    # Homework submission is done by API request, but I saw other parts of code
-    # that are handling HTML and JSON format. So, I kept the same logic here...
-    if api_request?
-      render(json: { message: }, status: :bad_request)
-    else
-      flash[:error] = message
-      redirect_to named_context_url(@context, :context_assignment_url, @assignment)
-    end
-
-    false
-  end
-  private :valid_resource_link_lookup_uuid?
 
   protected
 

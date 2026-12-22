@@ -91,11 +91,6 @@ module Api
           expect(endpoint_info["data-api-endpoint"]).to eq("http://example.com/api/v1/files/1")
         end
 
-        it "unescapes urls for sessionless launch endpoints" do
-          endpoint_info = proxy.api_endpoint_info("/courses/2/external_tools/retrieve?url=https%3A%2F%2Flti-tool-provider.herokuapp.com%2Flti_tool")
-          expect(endpoint_info["data-api-returntype"]).to eq("SessionlessLaunchUrl")
-          expect(endpoint_info["data-api-endpoint"]).to eq("http://example.com/api/v1/courses/2/external_tools/sessionless_launch?url=https%3A%2F%2Flti-tool-provider.herokuapp.com%2Flti_tool")
-        end
       end
     end
   end

@@ -80,7 +80,6 @@ class RoleOverride < ApplicationRecord
   GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS =
     %i[manage_course_content_add manage_course_content_edit manage_course_content_delete].freeze
   GRANULAR_MANAGE_GROUPS_PERMISSIONS = %i[manage_groups_add manage_groups_manage manage_groups_delete].freeze
-  GRANULAR_MANAGE_LTI_PERMISSIONS = %i[manage_lti_add manage_lti_edit manage_lti_delete].freeze
   GRANULAR_MANAGE_USER_PERMISSIONS = %i[
     allow_course_admin_actions
     add_student_to_course

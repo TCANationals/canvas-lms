@@ -51,7 +51,6 @@ const QuantitativeDataOptions = React.lazy(
 )
 const CourseDefaultDueTime = React.lazy(() => import('./react/components/CourseDefaultDueTime'))
 const Integrations = React.lazy(() => import('@canvas/integrations/react/courses/Integrations'))
-const CourseApps = React.lazy(() => import('./react/components/CourseApps'))
 const CourseNavigationSettings = React.lazy(
   () => import('./react/components/CourseNavigationSettings'),
 )
@@ -201,18 +200,6 @@ ready(() => {
         </ErrorBoundary>
       </Suspense>,
       integrationsContainer,
-    )
-  }
-
-  const appsMountpoint = document.getElementById('tab-apps-mount')
-  if (appsMountpoint) {
-    render(
-      <Suspense fallback={<Loading />}>
-        <ErrorBoundary errorComponent={<ErrorMessage />}>
-          <CourseApps />
-        </ErrorBoundary>
-      </Suspense>,
-      appsMountpoint,
     )
   }
 

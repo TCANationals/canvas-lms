@@ -34,7 +34,6 @@ describe('titleConflicts', () => {
 
   beforeEach(() => {
     window.ENV.TITLE_AVAILABILITY_PATH = '/title_availability'
-    window.ENV.DEEP_LINKING_POST_MESSAGE_ORIGIN = 'https://canvas.com'
     window.ENV.context_asset_string = 'course_1'
     expect.hasAssertions()
   })
@@ -70,7 +69,7 @@ describe('titleConflicts', () => {
     it('generates the correct url with the provided title', () => {
       const title = 'i like dogs'
       const url = new URL(generateUrl(title))
-      expect(url.origin).toEqual(window.ENV.DEEP_LINKING_POST_MESSAGE_ORIGIN)
+      expect(url.origin).toEqual(window.location.origin)
       expect(url.pathname).toEqual(window.ENV.TITLE_AVAILABILITY_PATH)
       expect(url.searchParams).toEqual(new URLSearchParams({title}))
     })
@@ -85,7 +84,7 @@ describe('titleConflicts', () => {
     it('returns true if the title is already used', async () => {
       const title = 'anything'
       server.use(
-        http.get('https://canvas.com/title_availability', ({request}) => {
+        http.get('/title_availability', ({request}) => {
           const url = new URL(request.url)
           if (url.searchParams.get('title') === title) {
             return HttpResponse.json({conflict: true})
@@ -100,7 +99,7 @@ describe('titleConflicts', () => {
     it('returns false if the title is unused', async () => {
       const title = 'something else'
       server.use(
-        http.get('https://canvas.com/title_availability', ({request}) => {
+        http.get('/title_availability', ({request}) => {
           const url = new URL(request.url)
           if (url.searchParams.get('title') === title) {
             return HttpResponse.json({conflict: false})
@@ -116,7 +115,7 @@ describe('titleConflicts', () => {
       const title = 'uh oh'
       const message = 'not found'
       server.use(
-        http.get('https://canvas.com/title_availability', ({request}) => {
+        http.get('/title_availability', ({request}) => {
           const url = new URL(request.url)
           if (url.searchParams.get('title') === title) {
             return HttpResponse.json({errors: [{message}]}, {status: 404})
@@ -138,7 +137,7 @@ describe('titleConflicts', () => {
     it('calls the callback with the conflict message if the title is already used', async () => {
       const title = 'anything'
       server.use(
-        http.get('https://canvas.com/title_availability', ({request}) => {
+        http.get('/title_availability', ({request}) => {
           const url = new URL(request.url)
           if (url.searchParams.get('title') === title) {
             return HttpResponse.json({conflict: true})
@@ -160,7 +159,7 @@ describe('titleConflicts', () => {
     it('calls the callback with [] if the title is unused', async () => {
       const title = 'something else'
       server.use(
-        http.get('https://canvas.com/title_availability', ({request}) => {
+        http.get('/title_availability', ({request}) => {
           const url = new URL(request.url)
           if (url.searchParams.get('title') === title) {
             return HttpResponse.json({conflict: false})
@@ -176,7 +175,7 @@ describe('titleConflicts', () => {
       const consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
       const title = 'uh oh'
       server.use(
-        http.get('https://canvas.com/title_availability', ({request}) => {
+        http.get('/title_availability', ({request}) => {
           const url = new URL(request.url)
           if (url.searchParams.get('title') === title) {
             return HttpResponse.json({errors: [{message: 'not found'}]}, {status: 404})

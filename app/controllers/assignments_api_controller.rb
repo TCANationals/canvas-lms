@@ -22,29 +22,6 @@
 #
 # API for accessing assignment information.
 #
-# @model ExternalToolTagAttributes
-#     {
-#       "id": "ExternalToolTagAttributes",
-#       "description": "",
-#       "properties": {
-#         "url": {
-#           "description": "URL to the external tool",
-#           "example": "http://instructure.com",
-#           "type": "string"
-#         },
-#         "new_tab": {
-#           "description": "Whether or not there is a new tab for the external tool",
-#           "example": false,
-#           "type": "boolean"
-#         },
-#         "resource_link_id": {
-#           "description": "the identifier for this tool_tag",
-#           "example": "ab81173af98b8c33e66a",
-#           "type": "string"
-#         }
-#       }
-#     }
-#
 # @model LockInfo
 #     {
 #       "id": "LockInfo",
@@ -322,10 +299,6 @@
 #           "example": false,
 #           "type": "boolean"
 #         },
-#         "external_tool_tag_attributes": {
-#           "description": "(Optional) assignment's settings for external tools if submission_types include 'external_tool'. Only url and new_tab are included (new_tab defaults to false).  Use the 'External Tools' API if you need more information about an external tool.",
-#           "$ref": "ExternalToolTagAttributes"
-#         },
 #         "peer_reviews": {
 #           "description": "Boolean indicating if peer reviews are required for this assignment",
 #           "example": false,
@@ -391,7 +364,7 @@
 #           "type": "number"
 #         },
 #         "submission_types": {
-#           "description": "the types of submissions allowed for this assignment list containing one or more of the following: 'online_quiz', 'on_paper', 'none', 'external_tool', 'online_text_entry', 'online_url', 'online_upload', 'media_recording', 'student_annotation'",
+#           "description": "the types of submissions allowed for this assignment list containing one or more of the following: 'online_quiz', 'on_paper', 'none', 'online_text_entry', 'online_url', 'online_upload', 'media_recording', 'student_annotation'",
 #           "example": ["online_text_entry"],
 #           "type": "array",
 #           "items": {"type": "string"},
@@ -401,7 +374,6 @@
 #               "on_paper",
 #               "not_graded",
 #               "none",
-#               "external_tool",
 #               "online_text_entry",
 #               "online_url",
 #               "online_upload",
@@ -622,11 +594,6 @@
 #           "example": false,
 #           "type": "boolean"
 #         },
-#         "is_quiz_assignment": {
-#           "description": "Boolean indicating whether this is a quiz lti assignment.",
-#           "example": false,
-#           "type": "boolean"
-#         },
 #         "in_closed_grading_period": {
 #           "description": "Boolean indicating whether this assignment is in a closed grading period.",
 #           "example": false,
@@ -647,20 +614,10 @@
 #           "example": 4,
 #           "type": "integer"
 #         },
-#         "original_lti_resource_link_id": {
-#           "description": "If this assignment is a duplicate, it is the original assignment's lti_resource_link_id",
-#           "example": 4,
-#           "type": "integer"
-#         },
 #         "original_assignment_name": {
 #           "description": "If this assignment is a duplicate, it is the original assignment's name",
 #           "example": "some assignment",
 #           "type": "string"
-#         },
-#         "original_quiz_id": {
-#           "description": "If this assignment is a duplicate, it is the original assignment's quiz_id",
-#           "example": 4,
-#           "type": "integer"
 #         },
 #         "workflow_state": {
 #           "description": "String indicating what state this assignment is in.",
@@ -696,7 +653,6 @@ class AssignmentsApiController < ApplicationController
   include Api::V1::Assignment
   include Api::V1::Submission
   include Api::V1::AssignmentOverride
-  include Api::V1::Quiz
   include Api::V1::Progress
   include Api::V1::AccessibilityResourceScan
 
@@ -722,9 +678,6 @@ class AssignmentsApiController < ApplicationController
   # @argument assignment_ids[] if set, return only assignments specified
   # @argument order_by [String, "position"|"name"|"due_at"]
   #   Determines the order of the assignments. Defaults to "position".
-  # @argument new_quizzes [Boolean]
-  #   Return only New Quizzes assignments
-  # @returns [Assignment]
   def index
     GuardRail.activate(:secondary) do
       error_or_array = get_assignments(@current_user)
@@ -746,30 +699,15 @@ class AssignmentsApiController < ApplicationController
 
   # @API Duplicate assignment
   #
-  # Duplicate an assignment and return a json based on result_type argument.
-  #
-  # @argument result_type [String, "Quiz"]
-  #   Optional information:
-  #   When the root account has the feature `newquizzes_on_quiz_page` enabled
-  #   and this argument is set to "Quiz" the response will be serialized into a
-  #   {file:quizzes.html#Quiz quiz format};
-  #   When this argument isn't specified the response will be serialized into an
-  #   assignment format;
+  # Duplicate an assignment.
   #
   # @example_request
   #     curl -X POST -H 'Authorization: Bearer <token>' \
   #     https://<canvas>/api/v1/courses/123/assignments/123/duplicate
   #
-  # @example_request
-  #     curl -X POST -H 'Authorization: Bearer <token>' \
-  #     https://<canvas>/api/v1/courses/123/assignments/123/duplicate?result_type=Quiz
-  #
   # @returns Assignment
   def duplicate
-    # see private methods for definitions
-    old_assignment = old_assignment_for_duplicate
-    target_assignment = target_assignment_for_duplicate
-    target_course = target_course_for_duplicate
+    old_assignment = @context.active_assignments.find_by(id: params[:assignment_id])
 
     if !old_assignment || old_assignment.workflow_state == "deleted"
       return render json: { error: t("assignment does not exist") }, status: :bad_request
@@ -781,71 +719,18 @@ class AssignmentsApiController < ApplicationController
 
     return unless authorized_action(old_assignment, @current_user, :create)
 
-    if target_course.present?
-      return unless authorized_action(target_course, @current_user, :manage_assignments_add)
-    end
+    return unless authorized_action(@context, @current_user, :manage_assignments_add)
 
-    new_assignment = old_assignment.duplicate(
-      user: @current_user,
-      # in case of failure retry, just reuse the title of failed assignment
-      # otherwise, we will have "assignment copy copy..." with multiple retries
-      copy_title: failure_retry? ? target_assignment.title : nil,
-      target_context: course_copy_retry? ? target_course : nil
-    )
-
-    # if duplicated assignment is expected to be in a different course (course copy)
-    # set context and assignment_group
-    if course_copy_retry?
-      new_assignment.context = target_course
-      new_assignment.assignment_group = target_assignment.assignment_group
-      set_assignment_asset_map(new_assignment) if new_assignment.quiz_lti?
-    else
-      new_assignment.resource_map = Assignment::DUPLICATED_IN_CONTEXT
-    end
-
-    is_blueprint_retry = (target_assignment.migration_id || "").start_with?("mastercourse_") &&
-                         target_assignment.workflow_state == "failed_to_duplicate"
-
+    new_assignment = old_assignment.duplicate(user: @current_user)
     # Specify the updating user to ensure that audit events are created
     # for anonymous or moderated assignments (we need to do it before the
     # insert_at since that could save the record)
     new_assignment.updating_user = @current_user
-    new_assignment.insert_at(target_assignment.position + 1)
-    if is_blueprint_retry
-      new_assignment.migration_id = target_assignment.migration_id
-      set_assignment_asset_map(new_assignment) if new_assignment.quiz_lti?
-    end
+    new_assignment.insert_at(old_assignment.position + 1)
     new_assignment.save!
 
-    if is_blueprint_retry
-      target_content_tag = ContentTag.unscoped.where(context_id: target_assignment.id, context_type: "Assignment").first
-      new_content_tag =  ContentTag.unscoped.where(context_id: new_assignment.id, context_type: "Assignment").first
-      if target_content_tag
-        target_content_tag.migration_id = nil
-        target_content_tag.save!
-        mc_cctt = MasterCourses::ChildContentTag.unscoped.where(content_type: "ContentTag", content_id: target_content_tag.id).first&.dup
-        if mc_cctt
-          mc_cctt.content_id = new_content_tag.id
-          mc_cctt.save!
-        end
-      end
-      if new_content_tag
-        new_content_tag.migration_id = target_assignment.migration_id
-        new_content_tag.workflow_state = "active"
-        new_content_tag.save!
-      end
-      mc_ccta = MasterCourses::ChildContentTag.unscoped.where(content_type: "Assignment", content_id: target_assignment.id).first&.dup
-      if mc_ccta
-        mc_ccta.content_id = new_assignment.id
-        mc_ccta.save!
-      end
-      target_assignment.migration_id = nil
-      target_assignment.save!
-
-      target_assignment.restore_module_content_tags_to(new_assignment:)
-    end
     positions_in_group = Assignment.active.where(
-      assignment_group_id: target_assignment.assignment_group_id
+      assignment_group_id: old_assignment.assignment_group_id
     ).pluck("id", "position")
     positions_hash = {}
     positions_in_group.each do |id_pos_pair|
@@ -853,15 +738,7 @@ class AssignmentsApiController < ApplicationController
     end
 
     if new_assignment
-      # return assignment json based on requested result type
-      # Serializing an assignment into a quiz format is required by N.Q Quiz shells on Quizzes Page
-      result_json = if use_quiz_json?
-                      quiz_json(new_assignment, @context, @current_user, session, {}, QuizzesNext::QuizSerializer)
-                    else
-                      # Include the updated positions in the response so the frontend can
-                      # update them appropriately
-                      assignment_json(new_assignment, @current_user, session)
-                    end
+      result_json = assignment_json(new_assignment, @current_user, session)
 
       result_json["new_positions"] = positions_hash
       render json: result_json
@@ -890,10 +767,6 @@ class AssignmentsApiController < ApplicationController
         rescue SortsAssignments::InvalidBucketError
           return invalid_bucket_error
         end
-      end
-
-      if params[:new_quizzes]
-        scope = scope.type_quiz_lti
       end
 
       if params[:assignment_ids]
@@ -1084,13 +957,7 @@ class AssignmentsApiController < ApplicationController
         include_peer_review: included_params.include?("peer_review"),
       }
 
-      result_json = if use_quiz_json?
-                      quiz_json(@assignment, @context, @current_user, session, {}, QuizzesNext::QuizSerializer)
-                    else
-                      assignment_json(@assignment, @current_user, session, options)
-                    end
-
-      render json: result_json
+      render json: assignment_json(@assignment, @current_user, session, options)
     end
   end
 
@@ -1104,7 +971,7 @@ class AssignmentsApiController < ApplicationController
   #   The position of this assignment in the group when displaying
   #   assignment lists.
   #
-  # @argument assignment[submission_types][] [String, "online_quiz"|"none"|"on_paper"|"external_tool"|"online_upload"|"online_text_entry"|"online_url"|"media_recording"|"student_annotation"]
+  # @argument assignment[submission_types][] [String, "online_quiz"|"none"|"on_paper"|"online_upload"|"online_text_entry"|"online_url"|"media_recording"|"student_annotation"]
   #   List of supported submission types for the assignment.
   #   Unless the assignment is allowing online submissions, the array should
   #   only have one element.
@@ -1114,7 +981,6 @@ class AssignmentsApiController < ApplicationController
   #     "none"
   #     "on_paper"
   #     "discussion_topic"
-  #     "external_tool"
   #
   #   If you are allowing online submissions, you can have one or many
   #   allowed submission types:
@@ -1138,8 +1004,8 @@ class AssignmentsApiController < ApplicationController
   #   Unique ID from third party integrations
   #
   # @argument assignment[peer_reviews] [Boolean]
-  #   If submission_types does not include external_tool,
-  #   online_quiz, or on_paper, determines whether or not peer reviews
+  #   If submission_types does not include
+  #   online_quiz or on_paper, determines whether or not peer reviews
   #   will be turned on for the assignment.
   #
   # @argument assignment[automatic_peer_reviews] [Boolean]
@@ -1160,10 +1026,6 @@ class AssignmentsApiController < ApplicationController
   #   students individually. If false, Canvas will apply the assignment's
   #   score to each member of the group. If true, the teacher can manually
   #   assign scores to each member of the group.
-  #
-  # @argument assignment[external_tool_tag_attributes]
-  #   Hash of external tool parameters if submission_types is ["external_tool"].
-  #   See Assignment object definition for format.
   #
   # @argument assignment[points_possible] [Float]
   #   The maximum points possible on the assignment.
@@ -1212,12 +1074,6 @@ class AssignmentsApiController < ApplicationController
   #
   # @argument assignment[hide_in_gradebook] [Boolean]
   #   Whether this assignment is shown in the gradebook.
-  #
-  # @argument assignment[quiz_lti] [Boolean]
-  #   Whether this assignment should use the Quizzes 2 LTI tool. Sets the
-  #   submission type to 'external_tool' and configures the external tool
-  #   attributes to use the Quizzes 2 LTI tool configured for this course.
-  #   Has no effect if no Quizzes 2 LTI tool is configured.
   #
   # @argument assignment[moderated_grading] [Boolean]
   #   Whether this assignment is moderated.
@@ -1317,7 +1173,7 @@ class AssignmentsApiController < ApplicationController
   #   The position of this assignment in the group when displaying
   #   assignment lists.
   #
-  # @argument assignment[submission_types][] [String, "online_quiz"|"none"|"on_paper"|"external_tool"|"online_upload"|"online_text_entry"|"online_url"|"media_recording"|"student_annotation"]
+  # @argument assignment[submission_types][] [String, "online_quiz"|"none"|"on_paper"|"online_upload"|"online_text_entry"|"online_url"|"media_recording"|"student_annotation"]
   #   Only applies if the assignment doesn't have student submissions.
   #
   #   List of supported submission types for the assignment.
@@ -1328,7 +1184,6 @@ class AssignmentsApiController < ApplicationController
   #     "online_quiz"
   #     "none"
   #     "on_paper"
-  #     "external_tool"
   #
   #   If you are allowing online submissions, you can have one or many
   #   allowed submission types:
@@ -1358,8 +1213,8 @@ class AssignmentsApiController < ApplicationController
   #   Unique ID from third party integrations
   #
   # @argument assignment[peer_reviews] [Boolean]
-  #   If submission_types does not include external_tool,
-  #   online_quiz, or on_paper, determines whether or not peer reviews
+  #   If submission_types does not include
+  #   online_quiz or on_paper, determines whether or not peer reviews
   #   will be turned on for the assignment.
   #
   # @argument assignment[automatic_peer_reviews] [Boolean]
@@ -1380,10 +1235,6 @@ class AssignmentsApiController < ApplicationController
   #   students individually. If false, Canvas will apply the assignment's
   #   score to each member of the group. If true, the teacher can manually
   #   assign scores to each member of the group.
-  #
-  # @argument assignment[external_tool_tag_attributes]
-  #   Hash of external tool parameters if submission_types is ["external_tool"].
-  #   See Assignment object definition for format.
   #
   # @argument assignment[points_possible] [Float]
   #   The maximum points possible on the assignment.
@@ -1649,57 +1500,6 @@ class AssignmentsApiController < ApplicationController
     end
 
     changing_grade_attr && @assignment.submissions.graded.exists?
-  end
-
-  # old_assignment is the assignement we want to copy from
-  def old_assignment_for_duplicate
-    @_old_assignment_for_duplicate ||= begin
-      assignment_id = params[:assignment_id]
-      @context.active_assignments.find_by(id: assignment_id)
-    end
-  end
-
-  # target assignment is:
-  #   - used to postion newly created assignments
-  #   - an assignment(failed to duplicate) in target course (course/assignment copy)
-  #   - different from old_assignment, in case of "Retry" in course/assignment copy
-  #   - same as old_assignment for the initial try of duplicating
-  # in a failure retry, we place a new assignment next to the failed assignments
-  # in an initial dup request, a new assignment will be placed next to old_assignment
-  def target_assignment_for_duplicate
-    target_assignment_id = params[:target_assignment_id]
-    return old_assignment_for_duplicate if target_assignment_id.blank?
-
-    @target_assignment_for_duplicate ||= target_course_for_duplicate.active_assignments.find_by(id: target_assignment_id)
-  end
-
-  # target course is:
-  #   - the course in which an assignment is duplicated
-  #   - different from @context, in case of "Retry" in course copy
-  #   - the same @course for assignment copy
-  def target_course_for_duplicate
-    target_course_id = params[:target_course_id]
-    return @context if target_course_id.blank?
-
-    @target_course_for_duplicate ||= Course.find_by(id: target_course_id)
-  end
-
-  def failure_retry?
-    target_assignment_for_duplicate != old_assignment_for_duplicate
-  end
-
-  def course_copy_retry?
-    target_course_for_duplicate != @context
-  end
-
-  def use_quiz_json?
-    params[:result_type] == "Quiz" && @context.root_account.feature_enabled?(:newquizzes_on_quiz_page)
-  end
-
-  def set_assignment_asset_map(assignment)
-    assignment.shard.activate do
-      assignment.resource_map = ContentMigration.find_most_recent_by_course_ids(@context.global_id, assignment.context.global_id)&.asset_map_url
-    end
   end
 
   def track_update_metrics(assignment, _params)

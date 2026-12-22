@@ -60,12 +60,6 @@ export default class StudentContextTray extends React.Component {
     studentId: PropTypes.string.isRequired,
     returnFocusTo: PropTypes.func.isRequired,
     data: dataShape.isRequired,
-    externalTools: PropTypes.arrayOf(
-      PropTypes.shape({
-        base_url: PropTypes.string.isRequired,
-        title: PropTypes.string.isRequired,
-      }),
-    ),
   }
 
   // @ts-expect-error TS7006 (typescriptify)
@@ -163,24 +157,9 @@ export default class StudentContextTray extends React.Component {
 
           () => course.permissions.manage_grades || course.permissions.view_all_grades,
         )}
-        {/* @ts-expect-error TS2339 (typescriptify) */}
-        {this.props.externalTools
-          ? // @ts-expect-error TS2339,TS7006 (typescriptify)
-            this.props.externalTools.map((tool, i) => {
-              return StudentContextTray.renderQuickLink(
-                `tool${i}`,
-                tool.title,
-                tool.title,
-                // @ts-expect-error TS2339 (typescriptify)
-                `${tool.base_url}&student_id=${this.props.studentId}`,
-                () => true,
-              )
-            })
-          : null}
       </section>
     ) : null
   }
-
   // @ts-expect-error TS7006 (typescriptify)
   renderTags(user) {
     const tags = user.differentiationTagsConnection?.edges || []

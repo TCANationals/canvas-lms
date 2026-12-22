@@ -42,11 +42,10 @@ describe('AssessmentAuditTray AuditTrail', () => {
       {id: '1103', name: 'A querulous final-grader', role: 'final_grader'},
     ]
 
-    const externalTools = []
     const quizzes = []
 
     return {
-      auditTrail: buildAuditTrail({auditEvents, users, externalTools, quizzes}),
+      auditTrail: buildAuditTrail({auditEvents, users, quizzes}),
     }
   }
 

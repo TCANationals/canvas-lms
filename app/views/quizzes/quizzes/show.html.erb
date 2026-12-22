@@ -257,7 +257,6 @@
               <%= render :partial => 'direct_share_buttons' %>
             <% end %>
 
-            <%= external_tools_menu_items((@quiz_menu_tools || []), {link_class: "menu_tool_link", settings_key: :quiz_menu, in_list: true, url_params: {:quizzes => [@quiz.id]}}) %>
           </ul>
         </div>
 
@@ -369,7 +368,7 @@
           <div class="lock_explanation">
             <%= t "This quiz has been excused" %>
           </div>
-        <% elsif can_do(@quiz, @current_user, :submit) && !@lockdown_browser_authorized_to_view %>
+        <% elsif can_do(@quiz, @current_user, :submit) %>
           <div class="take_quiz_button">
             <%= link_to_take_or_retake_poll('class' => "btn btn-primary", 'id' => "take_quiz_link") %>
           </div>
@@ -415,10 +414,7 @@
     <%= render 'cant_go_back_warning', preview: preview_mode %>
   <% end %>
 
-  <%= prefetch_assignment_external_tools %>
-
   <div id="module_sequence_footer"></div>
-
   <% if can_do(@quiz, @current_user, :update) && @assignment && Rubric.enhanced_rubrics_assignments_enabled?(@context) %>
     <div id="enhanced-rubric-assignment-edit-mount-point"></div>
   <% end %>

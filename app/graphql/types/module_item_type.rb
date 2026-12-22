@@ -42,7 +42,6 @@ module Types
     graphql_name "ModuleItem"
 
     include ApplicationHelper
-    include CyoeHelper
     include Rails.application.routes.url_helpers
 
     implements GraphQL::Types::Relay::Node
@@ -148,9 +147,7 @@ module Types
 
     field :content, Interfaces::ModuleItemInterface, null: true
     def content
-      # External Urls don't have a seperate content_id, and external tools don't
-      # always have an external content id. In those cases we generate the content
-      # directly from this content tag
+      # External URLs use the content tag itself rather than a separate record.
       if content_tag.content_id == 0 || content_tag.content_id.nil?
         content_tag
       else
@@ -172,16 +169,5 @@ module Types
       Loaders::ModuleItemMasterCourseRestrictionsLoader.for(current_user).load(content_tag)
     end
 
-    field :mastery_paths, Types::ModuleItemMasteryPathInfo, null: true, description: "Mastery path information for this module item"
-    def mastery_paths
-      course = object.context
-      user = context[:current_user]
-      session = context[:session]
-
-      rules = cyoe_rules(course, user, session)
-      is_student = course.grants_right?(user, session, :participate_as_student)
-      path_opts = { conditional_release_rules: rules, is_student:, context: course, user: }
-      conditional_release_rule_for_module_item(object, path_opts)
-    end
   end
 end

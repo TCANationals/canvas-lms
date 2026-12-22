@@ -75,7 +75,6 @@ describe "Api::V1::Assignment" do
       json = api.assignment_json(assignment, user, session, { override_dates: false })
       expect(json["needs_grading_count"]).to eq(0)
       expect(json["needs_grading_count_by_section"]).to be_nil
-      expect(json["new_quizzes_anonymous_participants"]).to be false
     end
 
     it "includes section-based counts when grading flag is passed" do
@@ -86,14 +85,6 @@ describe "Api::V1::Assignment" do
                                  { override_dates: false, needs_grading_count_by_section: true })
       expect(json["needs_grading_count"]).to eq(0)
       expect(json["needs_grading_count_by_section"]).to eq []
-    end
-
-    it "includes new_quizzes_anonymous_participants when set to true" do
-      assignment.settings = { "new_quizzes" => { "anonymous_participants" => true } }
-      assignment.save!
-
-      json = api.assignment_json(assignment, user, session)
-      expect(json["new_quizzes_anonymous_participants"]).to be true
     end
 
     it "includes an associated planner override when flag is passed" do
@@ -117,21 +108,6 @@ describe "Api::V1::Assignment" do
       json = api.assignment_json(assignment, user, session, { include_planner_override: true })
       expect(json).to have_key("planner_override")
       expect(json["planner_override"]).to be_nil
-    end
-
-    it "includes the original assignment's lti_resource_link_id if the assignment is a duplicate" do
-      original_assignment = assignment_model
-      allow(original_assignment).to receive(:lti_resource_link_id).and_return("b85797748e3f0ffc2d0c21eb9865e76676cf67d0")
-      assignment.update!(duplicate_of: original_assignment)
-      json = api.assignment_json(assignment, user, session, { override_dates: false })
-
-      expect(json["original_lti_resource_link_id"]).to eq "b85797748e3f0ffc2d0c21eb9865e76676cf67d0"
-    end
-
-    it "returns nil for lti_resource_link_id if the assignment is not a duplicate" do
-      json = api.assignment_json(assignment, user, session, { override_dates: false })
-
-      expect(json["original_lti_resource_link_id"]).to be_nil
     end
 
     describe "the allowed_attempts attribute" do
@@ -477,50 +453,6 @@ describe "Api::V1::Assignment" do
       end
     end
 
-    describe "N.Q respondus setting" do
-      context "when N.Q respondus setting is on" do
-        before do
-          assignment.settings = {
-            "lockdown_browser" => {
-              "require_lockdown_browser" => true
-            }
-          }
-          assignment.save!
-        end
-
-        it "serializes require_lockdown_browser to be true" do
-          json = api.assignment_json(assignment, user, session, {})
-          expect(json).to have_key("require_lockdown_browser")
-          expect(json["require_lockdown_browser"]).to be_truthy
-        end
-      end
-
-      context "when N.Q respondus setting is off" do
-        before do
-          assignment.settings = {
-            "lockdown_browser" => {
-              "require_lockdown_browser" => false
-            }
-          }
-          assignment.save!
-        end
-
-        it "serializes require_lockdown_browser to be false" do
-          json = api.assignment_json(assignment, user, session, {})
-          expect(json).to have_key("require_lockdown_browser")
-          expect(json["require_lockdown_browser"]).to be_falsy
-        end
-      end
-
-      context "when N.Q respondus setting is off (default)" do
-        it "serializes require_lockdown_browser to be false" do
-          json = api.assignment_json(assignment, user, session, {})
-          expect(json).to have_key("require_lockdown_browser")
-          expect(json["require_lockdown_browser"]).to be_falsy
-        end
-      end
-    end
-
     context "in a horizon course" do
       let(:account) { Account.create!(name: "Horizon Account", horizon_account: true) }
       let(:course) { Course.create!(horizon_course: true, account:) }
@@ -829,62 +761,6 @@ describe "Api::V1::Assignment" do
     end
   end
 
-  describe "update lockdown browser settings" do
-    let(:course) { Course.create! }
-    let(:teacher) { course.enroll_teacher(User.create!, enrollment_state: "active").user }
-
-    let(:initial_lockdown_browser_params) do
-      ActionController::Parameters.new({
-                                         "require_lockdown_browser" => "true",
-                                         "require_lockdown_browser_for_results" => "false",
-                                         "require_lockdown_browser_monitor" => "true",
-                                         "lockdown_browser_monitor_data" => "some monitor data",
-                                         "access_code" => "magggic code"
-                                       })
-    end
-
-    let(:lockdown_browser_params) do
-      ActionController::Parameters.new({
-                                         "require_lockdown_browser_for_results" => "true",
-                                         "lockdown_browser_monitor_data" => "some monitor data cchanges",
-                                         "access_code" => "magggic coddddde"
-                                       })
-    end
-
-    let(:assignment) do
-      course.assignments.create!(
-        title: "hi",
-        moderated_grading: true,
-        grader_count: 1,
-        final_grader: teacher
-      )
-    end
-
-    before do
-      allow(course).to receive(:account_membership_allows).and_return(false)
-    end
-
-    it "creates and updates lockdown browser settings" do
-      api.update_api_assignment(assignment, initial_lockdown_browser_params, teacher)
-      expect(assignment.settings["lockdown_browser"]).to eq(
-        "require_lockdown_browser" => true,
-        "require_lockdown_browser_for_results" => false,
-        "require_lockdown_browser_monitor" => true,
-        "lockdown_browser_monitor_data" => "some monitor data",
-        "access_code" => "magggic code"
-      )
-
-      api.update_api_assignment(assignment, lockdown_browser_params, teacher)
-      expect(assignment.settings["lockdown_browser"]).to eq(
-        "require_lockdown_browser" => true,
-        "require_lockdown_browser_for_results" => true,
-        "require_lockdown_browser_monitor" => true,
-        "lockdown_browser_monitor_data" => "some monitor data cchanges",
-        "access_code" => "magggic coddddde"
-      )
-    end
-  end
-
   describe "Updating submission type" do
     let(:user) { user_model }
     let(:course) { course_factory }
@@ -905,30 +781,6 @@ describe "Api::V1::Assignment" do
 
         expect(response).to eq :ok
         expect(assignment.submission_types).to eq "on_paper"
-      end
-    end
-
-    context "when the assignment is an external tool do not allow peer reviews" do
-      before do
-        assignment.update!(peer_reviews: true)
-      end
-
-      let(:assignment_update_params) do
-        ActionController::Parameters.new(
-          name: "Edited name",
-          submission_types: ["external_tool"],
-          peer_reviews: true
-        )
-      end
-
-      it "allows updating the submission_types field" do
-        expect(assignment.external_tool?).to be false
-
-        response = api.update_api_assignment(assignment, assignment_update_params, user)
-
-        expect(response).to eq :ok
-        expect(assignment.external_tool?).to be true
-        expect(assignment.peer_reviews).to be false
       end
     end
 
@@ -996,190 +848,6 @@ describe "Api::V1::Assignment" do
     end
   end
 
-  describe "update with the 'duplicated_successfully' parameter" do
-    let(:user) { user_model }
-    let(:assignment) { assignment_model(workflow_state:, duplicate_of: original_assignment) }
-
-    let(:assignment_update_params) do
-      ActionController::Parameters.new(
-        # the 'duplicated_successfully' param is provided by Quiz LTI
-        # and triggers the .finish_duplicating action on the assignment
-        duplicated_successfully: true
-      )
-    end
-
-    shared_examples "retains the original publication state" do
-      ["published", "unpublished"].each do |original_state|
-        context "the orignal assignment state is '#{original_state}'" do
-          let(:original_assignment) { assignment_model(workflow_state: original_state) }
-
-          it "sets workflow_state to '#{original_state}'" do
-            expect do
-              api.update_api_assignment(assignment, assignment_update_params, user)
-            end.to change { assignment.workflow_state }.to(original_state)
-          end
-        end
-      end
-    end
-
-    shared_examples "falls back to 'unpublished' state" do
-      context "when the original assignment state is other than 'published' or 'unpublished'" do
-        let(:original_assignment) { assignment_model }
-
-        before do
-          original_assignment.update!(workflow_state: "importing")
-        end
-
-        it "sets workflow_state to 'unpublished'" do
-          expect do
-            api.update_api_assignment(assignment, assignment_update_params, user)
-          end.to change { assignment.workflow_state }.to("unpublished")
-        end
-      end
-
-      context "when duplicate_of is nil" do
-        let(:original_assignment) { nil }
-
-        it "sets workflow_state to 'unpublished'" do
-          expect do
-            api.update_api_assignment(assignment, assignment_update_params, user)
-          end.to change { assignment.workflow_state }.to("unpublished")
-        end
-      end
-    end
-
-    context "when workflow_state is 'duplicating'" do
-      let(:workflow_state) { "duplicating" }
-
-      it_behaves_like "retains the original publication state"
-      it_behaves_like "falls back to 'unpublished' state"
-    end
-
-    context "when workflow_state is 'failed_to_duplicate'" do
-      let(:workflow_state) { "failed_to_duplicate" }
-
-      it_behaves_like "retains the original publication state"
-      it_behaves_like "falls back to 'unpublished' state"
-    end
-
-    context "when workflow_state is other that 'duplicating' or 'failed_to_duplicate'" do
-      let(:original_assignment) { assignment_model(workflow_state: "published") }
-      let(:workflow_state) { "failed_to_migrate" }
-
-      it "does not transition to another state" do
-        expect do
-          api.update_api_assignment(assignment, assignment_update_params, user)
-        end.not_to change { assignment.workflow_state }
-      end
-    end
-
-    context "when there are submissions for the assignment" do
-      let(:original_assignment) { assignment_model(workflow_state: "unpublished") }
-      let(:workflow_state) { "duplicating" }
-
-      before do
-        allow(assignment).to receive(:has_student_submissions?).and_return(true)
-      end
-
-      it "sets workflow_state to 'published' regardless of the original assignment state" do
-        api.update_api_assignment(assignment, assignment_update_params, user)
-
-        expect(assignment.duplicate_of.workflow_state).to eq "unpublished"
-        expect(assignment.workflow_state).to eq "published"
-      end
-    end
-  end
-
-  describe "#create_api_assignment" do
-    subject do
-      api.create_api_assignment(assignment, assignment_create_params, user, assignment.context)
-      Assignment.last
-    end
-
-    let_once(:registration) do
-      lti_registration_with_tool(account:)
-    end
-    let_once(:tool) { registration.deployments.first }
-    let_once(:assignment_create_params) do
-      ActionController::Parameters.new(
-        name: "New Assignment",
-        submission_types: ["external_tool"],
-        external_tool_tag_attributes: {
-          url: tool.url
-        }
-      )
-    end
-    let_once(:assignment) { Assignment.new(context: course) }
-    let_once(:course) { course_model }
-    let_once(:account) { assignment.root_account }
-    let_once(:user) { user_model }
-
-    context "external tool url" do
-      it "creates the assignment with the passed in URL" do
-        expect { subject }.to change { Assignment.count }.by(1)
-        expect(subject.external_tool_tag.content).to eq tool
-      end
-
-      it "still creates the assignment if the URL is not passed in" do
-        assignment_create_params[:external_tool_tag_attributes].delete(:url)
-        expect { subject }.to change { Assignment.count }.by(1)
-      end
-    end
-
-    context "external tool title" do
-      let(:title) { "title" }
-      let(:assignment_create_params) do
-        ActionController::Parameters.new(
-          name: "New Assignment",
-          submission_types: ["external_tool"],
-          external_tool_tag_attributes: {
-            url: tool.url,
-            title:
-          }
-        )
-      end
-
-      it "sets the resource link title to the passed in value" do
-        expect(subject.primary_resource_link.title).to eq title
-      end
-
-      it "doesn't set the resource link title if an empty string is passed in" do
-        assignment_create_params[:external_tool_tag_attributes][:title] = ""
-
-        expect(subject.primary_resource_link.title).to be_nil
-      end
-
-      it "doesn't set the resource link title if it's not passed in" do
-        assignment_create_params[:external_tool_tag_attributes].delete(:title)
-
-        expect(subject.primary_resource_link.title).to be_nil
-      end
-    end
-
-    context "external tool custom_params" do
-      let(:custom_params) { { "custom_param" => "value" } }
-      let(:assignment_create_params) do
-        ActionController::Parameters.new(
-          name: "New Assignment",
-          submission_types: ["external_tool"],
-          external_tool_tag_attributes: {
-            url: tool.url,
-            custom_params:
-          }
-        )
-      end
-
-      it "creates the assignment if the custom params are valid" do
-        expect(subject.primary_resource_link.custom).to eq custom_params
-      end
-
-      it "doesn't create the assignment if the custom params are invalid" do
-        assignment_create_params[:external_tool_tag_attributes][:custom_params] = "invalid"
-        expect { subject }.not_to change { Assignment.count }
-      end
-    end
-  end
-
   describe "#update_api_assignment" do
     subject { api.update_api_assignment(assignment, assignment_update_params, user, assignment.context, opts) }
 
@@ -1220,65 +888,6 @@ describe "Api::V1::Assignment" do
 
         it "sets updated_at" do
           expect { subject }.to change { assignment.updated_at }
-        end
-      end
-    end
-
-    context "when param[migrated_urls_report_url] is set" do
-      let(:report_url) { "http://example.com/some-report.json" }
-      let(:session) { Object.new }
-
-      let(:assignment_update_params) do
-        ActionController::Parameters.new(
-          migrated_urls_report_url: report_url
-        )
-      end
-
-      context "and no assignment changes are made" do
-        it "does create migration" do
-          wiki_page = assignment.context.wiki_pages.build(title: "title")
-          wiki_page.body = "body"
-          wiki_page.workflow_state = "active"
-          wiki_page.save!
-
-          response_body = { "courses/#{assignment.context.id}/pages/#{wiki_page.url}" => "" }.to_json
-          stub_request(:get, report_url).to_return(status: 200, body: response_body, headers: {})
-
-          expect { subject }.not_to change { assignment.updated_at }
-
-          expect(subject).to eq :ok
-
-          json = api.assignment_json(assignment, user, session, opts)
-          expect(json).to be_a(Hash)
-          expect(json).to have_key "migrated_urls_content_migration_id"
-        end
-      end
-
-      context "and no migration urls are present" do
-        it "does not create migration" do
-          response_body = { "" => "" }.to_json
-          stub_request(:get, report_url).to_return(status: 200, body: response_body, headers: {})
-
-          expect(subject).to eq :ok
-
-          json = api.assignment_json(assignment, user, session, opts)
-          expect(json).to be_a(Hash)
-          expect(json).not_to have_key "migrated_urls_content_migration_id"
-        end
-      end
-
-      context "and migration urls only contains urls for files which belong to the user" do
-        it "does not create migration" do
-          attachment = Attachment.create!(context: user, filename: "user_avatar_pic", uploaded_data: StringIO.new("sometextgoeshere"))
-
-          response_body = { "users/#{user.id}/files/#{attachment.id}" => "" }.to_json
-          stub_request(:get, report_url).to_return(status: 200, body: response_body, headers: {})
-
-          expect(subject).to eq :ok
-
-          json = api.assignment_json(assignment, user, session, opts)
-          expect(json).to be_a(Hash)
-          expect(json).not_to have_key "migrated_urls_content_migration_id"
         end
       end
     end
@@ -1339,132 +948,6 @@ describe "Api::V1::Assignment" do
 
           it "removes the estimated duration" do
             expect { subject }.to change { estimated_duration.destroyed? }.to(true)
-          end
-        end
-      end
-    end
-  end
-
-  describe "#update_new_quizzes_params" do
-    let(:assignment_params) { {} }
-
-    context "when assignment is not a quiz_lti assignment" do
-      before do
-        allow(assignment).to receive(:quiz_lti?).and_return(false)
-      end
-
-      it "returns without modifying new quizzes type" do
-        expect(assignment).not_to receive(:new_quizzes_type=)
-        api.update_new_quizzes_params(assignment, assignment_params)
-      end
-
-      it "does not modify assignment new quizzes type even with valid type" do
-        assignment_params[:new_quizzes_quiz_type] = "graded_quiz"
-        expect(assignment).not_to receive(:new_quizzes_type=)
-        api.update_new_quizzes_params(assignment, assignment_params)
-      end
-    end
-
-    context "when assignment is a quiz_lti assignment" do
-      before do
-        allow(assignment).to receive(:quiz_lti?).and_return(true)
-      end
-
-      context "when assignment is not a new record" do
-        before do
-          allow(assignment).to receive(:new_record?).and_return(false)
-        end
-
-        it "does not modify assignment settings" do
-          assignment_params[:new_quizzes_quiz_type] = "ungraded_survey"
-
-          expect(assignment).not_to receive(:new_quizzes_type=)
-          api.update_new_quizzes_params(assignment, assignment_params)
-        end
-      end
-
-      context "when assignment is a new record" do
-        before do
-          allow(assignment).to receive(:new_record?).and_return(true)
-        end
-
-        context "when new_quizzes_quiz_type param is not present" do
-          it "does not modify assignment settings" do
-            expect(assignment).not_to receive(:new_quizzes_type=)
-            api.update_new_quizzes_params(assignment, assignment_params)
-          end
-        end
-
-        context "when new_quizzes_quiz_type param is blank" do
-          it "does not modify assignment settings" do
-            assignment_params[:new_quizzes_quiz_type] = ""
-
-            expect(assignment).not_to receive(:new_quizzes_type=)
-            api.update_new_quizzes_params(assignment, assignment_params)
-          end
-        end
-
-        context "when new_quizzes_quiz_type param is nil" do
-          it "does not modify assignment settings" do
-            assignment_params[:new_quizzes_quiz_type] = nil
-
-            expect(assignment).not_to receive(:new_quizzes_type=)
-            api.update_new_quizzes_params(assignment, assignment_params)
-          end
-        end
-
-        context "edge cases" do
-          it "ignores string keys in assignment_params" do
-            assignment_params["new_quizzes_quiz_type"] = "ungraded_survey"
-
-            api.update_new_quizzes_params(assignment, assignment_params)
-
-            # graded_quiz is the default value
-            expect(assignment.new_quizzes_type).to eq("graded_quiz")
-          end
-        end
-
-        context "when new_quizzes_quiz_type param has content" do
-          context "when quiz type is ungraded_survey" do
-            before do
-              assignment_params[:new_quizzes_quiz_type] = "ungraded_survey"
-            end
-
-            it "sets hide_in_gradebook and omit_from_final_grade to true" do
-              api.update_new_quizzes_params(assignment, assignment_params)
-
-              expect(assignment.new_quizzes_type).to eq "ungraded_survey"
-              expect(assignment.hide_in_gradebook).to be true
-              expect(assignment.omit_from_final_grade).to be true
-            end
-          end
-
-          context "when quiz type is graded_quiz" do
-            before do
-              assignment_params[:new_quizzes_quiz_type] = "graded_quiz"
-            end
-
-            it "does not set hide_in_gradebook and omit_from_final_grade to true" do
-              api.update_new_quizzes_params(assignment, assignment_params)
-
-              expect(assignment.new_quizzes_type).to eq "graded_quiz"
-              expect(assignment.hide_in_gradebook).to be false
-              expect(assignment.omit_from_final_grade).to be false
-            end
-          end
-
-          context "when quiz type is graded_survey" do
-            before do
-              assignment_params[:new_quizzes_quiz_type] = "graded_survey"
-            end
-
-            it "does not set hide_in_gradebook and omit_from_final_grade to true" do
-              api.update_new_quizzes_params(assignment, assignment_params)
-
-              expect(assignment.new_quizzes_type).to eq "graded_survey"
-              expect(assignment.hide_in_gradebook).to be false
-              expect(assignment.omit_from_final_grade).to be false
-            end
           end
         end
       end

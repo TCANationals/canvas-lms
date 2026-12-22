@@ -74,7 +74,6 @@ describe "assignments/show" do
     assign(:assignment, a.overridden_for(@student))
     assign(:assignment_groups, [g])
     assign(:current_user_rubrics, [])
-    assign(:external_tools, [])
     allow(view).to receive_messages(show_moderation_link: true, show_confetti: false)
     render "assignments/show"
     expect(response).to have_tag(".attachment_wrapper")

@@ -52,7 +52,6 @@ const transformAssignmentBase = (
     module_positions: (it.moduleItems ?? []).map(moduleItem => moduleItem.position),
     muted: it.muted ?? false,
     name: it.name ?? '',
-    new_quizzes_anonymous_participants: it.newQuizzesAnonymousParticipants ?? false,
     omit_from_final_grade: it.omitFromFinalGrade ?? false,
     only_visible_to_overrides: it.onlyVisibleToOverrides,
     peer_reviews: it.peerReviews?.enabled ?? false,
@@ -81,15 +80,10 @@ const transformAssignmentBase = (
     integration_id: undefined as any,
     is_quiz_assignment: undefined as any,
     locked_for_user: undefined as any,
-    lti_context_id: undefined as any,
     max_name_length: undefined as any,
     original_assignment_id: undefined as any,
     original_assignment_name: undefined as any,
     original_course_id: undefined as any,
-    original_lti_resource_link_id: undefined as any,
-    original_quiz_id: undefined as any,
-    require_lockdown_browser: undefined as any,
-    secure_params: undefined as any,
     sis_assignment_id: undefined as any,
     submissions_download_url: undefined as any,
     unpublishable: undefined as any,
@@ -114,5 +108,3 @@ export const transformAssignment = (it: Assignment): ApiAssignment => {
 // The following attributes are not fetched on purpose:
 // - inClosedGradingPeriod is excluded by the original query
 // - overrides are not included if not defined explictly
-
-// TODO: hide_zero_point_quizzes handle!!!

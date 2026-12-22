@@ -74,7 +74,6 @@ class SplitUsers
         records = check_and_update_local_ids(records) if merge_data.from_user_id > Shard::IDS_PER_SHARD
         records = records.preload(:context)
         restore_merge_items
-        undo_move_lti_ids
         move_records_to_old_user(records, pseudonyms)
         # update account associations for each split out user
         users = [restored_user, source_user]
@@ -91,41 +90,14 @@ class SplitUsers
   MERGE_ITEM_TYPES = { access_token: :user_id,
                        favorite: :user_id,
                        ignore: :user_id,
-                       user_past_lti_id: :user_id,
                        "Polling::Poll": :user_id }.freeze
   private_constant :MERGE_ITEM_TYPES
 
   def restore_merge_items
-    Shard.with_each_shard(restored_user.associated_shards + restored_user.associated_shards(:weak) + restored_user.associated_shards(:shadow)) do
-      UserPastLtiId.where(user: source_user, user_lti_id: restored_user.lti_id).delete_all
-    end
-    source_user.shard.activate do
-    end
     MERGE_ITEM_TYPES.each do |klass, user_attr|
       ids = merge_data.items.find_by(item_type: klass.to_s + "_ids")&.item
       Shard.partition_by_shard(ids) { |shard_ids| klass.to_s.classify.constantize.where(id: shard_ids).update_all(user_attr => restored_user.id) } if ids
     end
-  end
-
-  def undo_move_lti_ids
-    old_lti_id = merge_data.items.where(item_type: "lti_id").pick(:item)
-    old_uuid = merge_data.items.where(item_type: "uuid").pick(:item)
-    if old_lti_id && old_uuid
-      # if these merge items are here, we moved LTI IDs as part of the merge
-      # and we need to move them back now
-      UserMerge.from(source_user).move_lti_ids_to(restored_user)
-      # ask for a real sub-transaction to avoid rolling back the parent transaction
-      User.transaction(requires_new: true) do
-        source_user.override_lti_id_lock = true
-        source_user.update!(lti_id: old_lti_id, uuid: old_uuid)
-      end
-    end
-  rescue ActiveRecord::RecordNotUnique
-    # if we get a unique constraint failure, track via a statsd counter
-    # and move on. this is a rare case, but it can happen if we swap source user lti/uuid
-    # values (to the restored/target user) that match the merge data items we're trying to restore
-    # to the source user.
-    InstStatsd::Statsd.distributed_increment("split_users.undo_move_lti_ids.unique_constraint_failure")
   end
 
   def check_and_update_local_ids(records)

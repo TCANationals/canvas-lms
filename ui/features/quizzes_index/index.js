@@ -82,21 +82,10 @@ ready(() => {
     },
 
     loadOverrides() {
-      const newQuizzes = []
-      const classicQuizzes = []
-      const quizTypes = ['assignment', 'open', 'surveys']
-      quizTypes.forEach(quizType => {
-        this.quizzes[quizType].collection.models.forEach(model => {
-          if (model.attributes.quiz_type === 'quizzes.next') {
-            newQuizzes.push(model)
-          } else {
-            classicQuizzes.push(model)
-          }
-        })
-      })
-
-      QuizOverrideLoader.loadQuizOverrides(newQuizzes, ENV.URLS.new_quizzes_assignment_overrides)
-      return QuizOverrideLoader.loadQuizOverrides(classicQuizzes, ENV.URLS.assignment_overrides)
+      const quizzes = ['assignment', 'open', 'surveys'].flatMap(
+        type => this.quizzes[type].collection.models,
+      )
+      return QuizOverrideLoader.loadQuizOverrides(quizzes, ENV.URLS.assignment_overrides)
     },
 
     createQuizItemGroupView(collection, title, type) {

@@ -60,10 +60,6 @@ context_modules_header_props = {
   },
   moreMenu: {
     label: t("Modules Settings"),
-    menuTools: {
-      items: external_tools_menu_items_raw_with_modules(@menu_tools, %i[module_index_menu module_index_menu_modal]),
-      visible: @allow_menu_tools,
-    },
   },
 }
 %>
@@ -97,25 +93,11 @@ context_modules_header_props = {
           <%= t('Module') %>
         </button>
       <% end %>
-      <% if @context.grants_right?(@current_user, session, :manage_course_content_add) && (@menu_tools[:module_index_menu].present? || @menu_tools[:module_index_menu_modal].present?) %>
-        <div class="inline-block module_index_tools">
-          <a class="al-trigger btn" role="button" aria-haspopup="true" aria-owns="toolbar-1" href="#" data-popup-collision="flip">
-            <i class="icon-more" aria-hidden="true"></i>
-            <span class="screenreader-only"><%= t("Modules Settings") %></span>
-          </a>
-
-          <ul id="toolbar-1" class="al-options" role="menu" aria-hidden="true" aria-expanded="false">
-            <%= external_tools_menu_items(@menu_tools[:module_index_menu], {link_class: "menu_tray_tool_link", settings_key: :module_index_menu, in_list: true}) %>
-            <%= external_tools_menu_items(@menu_tools[:module_index_menu_modal], {link_class: "menu_tray_tool_link", settings_key: :module_index_menu_modal, in_list: true}) %>
-          </ul>
-        </div>
-      <% end %>
     </div>
   </div>
 </div>
 <% end %>
 
-<div id="external-tool-mount-point"></div>
 <div id="direct-share-mount-point"></div>
 <div id="differentiated-modules-mount-point"></div>
 <div id="vdd_tooltip_mount"></div>
@@ -194,7 +176,7 @@ context_modules_header_props = {
 
 <% if @can_add || @can_edit %>
 
-  <%= render :partial => "shared/select_content_dialog", :locals => {:for_modules => true, lti_app_placements: [Lti::ResourcePlacement::LINK_SELECTION, Lti::ResourcePlacement::RESOURCE_SELECTION] }  %>
+<%= render :partial => "shared/select_content_dialog", :locals => {:for_modules => true} %>
   <div id="edit_item_dialog" style="display: none;">
     <%= form_for :content_tag, :url => "", :html => {:id => "edit_item_form", :method => :put, :style => "margin: 20px 10px;"} do |f| %>
       <p tabindex="0"> </p>

@@ -46,14 +46,6 @@ export type ExternalUrl = {
   isUrlValid?: boolean
 }
 
-export type ExternalToolUrl = {
-  url: string
-  name: string
-  newTab: boolean
-  selectedToolId?: string
-  isUrlValid?: boolean
-}
-
 export type NewItem = {
   name: string
   assignmentGroup: string
@@ -65,10 +57,7 @@ export type FormState = {
   indentation: number
   textHeader: string
   externalUrl: ExternalUrl
-  externalTool: ExternalToolUrl
   newItem: NewItem
-  selectedItemId: string
-  selectedItem: any | null
   selectedItemIds: string[]
   selectedItems: any[]
   tabIndex: number
@@ -96,8 +85,6 @@ export type ModuleItemContent = {
     | 'ExternalUrl'
     | 'Attachment'
     | 'SubHeader'
-    | 'ModuleExternalTool'
-    | 'ExternalTool'
   pointsPossible?: number
   title?: string
   canUnpublish?: boolean
@@ -136,7 +123,6 @@ export type ModuleItemContent = {
     assignmentOverrides?: AssignmentOverrideGraphQLResult
     assignedToDates?: StandardizedDateHash[]
   }
-  isNewQuiz?: boolean
 } | null
 
 interface AssignmentOverrideGraphQLResult {
@@ -300,15 +286,6 @@ export interface ModuleItem {
   masterCourseRestrictions: ModuleItemMasterCourseRestrictionType | null
   newTab?: boolean
   published?: boolean
-  masteryPaths?: ModuleItemMasteryPath
-}
-
-export interface ModuleItemMasteryPath {
-  awaitingChoice?: boolean
-  chooseUrl?: string
-  locked?: boolean
-  stillProcessing?: boolean
-  assignmentSetCount?: number
 }
 
 export type ModuleAction = 'move_module' | 'move_module_item' | 'move_module_contents'
@@ -319,59 +296,6 @@ export interface Folder {
   fullName: string
   id: string
   name: string
-}
-
-export type ExternalToolPlacementType =
-  | 'module_group_menu'
-  | 'module_menu_modal'
-  | 'module_menu'
-  | 'module_index_menu_modal'
-
-export interface ExternalToolPlacement {
-  message_type?: string
-  url?: string
-  title?: string
-  selection_width?: number
-  selection_height?: number
-  launch_width?: number
-  launch_height?: number
-}
-
-export interface ExternalToolTrayItem {
-  id: string
-  title: string
-  base_url: string
-  icon_url?: string | null
-  canvas_icon_class?: string | null
-}
-
-export interface ExternalToolModalItem {
-  definition_type: string
-  definition_id: string | number
-  url?: string
-  name: string
-  description?: string
-  domain?: string | null
-  placements: {
-    assignmentSelection?: ExternalToolPlacement
-    linkSelection?: ExternalToolPlacement
-    moduleGroupMenu?: ExternalToolPlacement
-    moduleMenuModal?: ExternalToolPlacement
-    moduleMenu?: ExternalToolPlacement
-    moduleIndexMenuModal?: ExternalToolPlacement
-    [key: string]: ExternalToolPlacement | undefined
-  }
-}
-
-export type ModuleCursorState = Record<string, string | null>
-
-export type ExternalTool = ExternalToolTrayItem | ExternalToolModalItem
-
-export interface ExternalToolLaunchOptions {
-  moduleId: string
-  placement: ExternalToolPlacementType
-  display?: 'borderless' | 'full'
-  contextModuleId?: string
 }
 
 export interface ModuleItemMasterCourseRestrictionType {
@@ -413,8 +337,6 @@ interface PaginatedNavigationGraphQLResult {
   legacyNode?: LegacyNodeModuleItemsConnection
   errors?: GraphQLError[]
 }
-
-export type QuizEngine = 'new' | 'classic'
 
 export type ModuleKBActionEvent = 'module-action'
 export type ModuleKBAction = 'edit' | 'delete' | 'new'

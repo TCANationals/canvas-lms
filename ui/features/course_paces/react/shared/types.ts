@@ -37,7 +37,6 @@ export interface BlackoutDateState {
   blackoutDates: BlackoutDate[]
 }
 
-export type CourseExternalToolStatus = 'OFF' | 'ON' | 'HIDE'
 export type InputInteraction = 'enabled' | 'disabled' | 'readonly'
 
 export interface Course {

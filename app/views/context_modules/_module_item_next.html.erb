@@ -28,7 +28,6 @@
     'indent' => "<i class='icon-arrow-right'></i>".html_safe,
     'outdent' => "<i class='icon-arrow-left'></i>".html_safe,
     'edit' => "<i class='icon-edit'></i>".html_safe,
-    'quiz' => "<i class='icon-quiz'></i>".html_safe,
     'delete' => "<i class='icon-end'></i>".html_safe,
     'duplicate' => "<i class='icon-copy-course'></i>".html_safe,
     'copy_to' => "<i class='icon-duplicate'></i>".html_safe,
@@ -36,13 +35,6 @@
     'speed_grader' => "<i class='icon-speed-grader'></i>".html_safe,
     'assign_to' => "<i class='icon-permissions'></i>".html_safe,
     'move_to' => "<i class='icon-updown'></i>".html_safe
-  }
-
-  menu_type_to_class = {
-    :assignment_menu => Assignment,
-    :file_menu => Attachment,
-    :quiz_menu => Quizzes::Quiz,
-    :wiki_page_menu => WikiPage
   }
 %>
 
@@ -55,12 +47,7 @@
     <% if module_item&.content&.respond_to?("can_duplicate?") %>
       <%= 'cannot-duplicate' if !module_item&.content&.can_duplicate?%>
     <% end %>
-    <% if module_item&.content&.is_a?(Assignment) %>
-      <% if !module_item.content.quiz_lti? || Account.site_admin.feature_enabled?(:commons_new_quizzes) %>
-        <%= 'show_assignment_menu' %>
-      <% end %>
-    <% end %>
-    <%= module_item.content_type_class(is_student: @is_student) if module_item %>
+    <%= module_item.content_type_class if module_item %>
     <%= 'also_assignment' if module_item && module_item.graded? %>
     indent_<%= @context.horizon_course? ? '0' : (module_item.try_rescue(:indent) || '0') %>
     <%= 'progression_requirement' if criterion %>
@@ -81,8 +68,8 @@
     </div>
     <% end %>
 
-    <span class="type_icon" title="<%= module_item_translated_content_type(module_item, student: @is_student) %>" role="none">
-      <span class="screenreader-only"><%= module_item_translated_content_type(module_item, student: @is_student) %></span>
+    <span class="type_icon" title="<%= module_item_translated_content_type(module_item) %>" role="none">
+      <span class="screenreader-only"><%= module_item_translated_content_type(module_item) %></span>
       <span class="ig-type-icon" aria-hidden="true">
         <i class="icon-document"></i>
         <i class="icon-paperclip"></i>
@@ -236,7 +223,6 @@
           </span>
         </div> <!-- requirement description end -->
         <div class="estimated_duration_display ig-details__item"></div>
-        <div class="mc_objectives ig-details__item"></div>
       </div>
       <% if module_item && module_item.content_type == 'ContextModuleSubHeader' %>
         </h3>
@@ -289,14 +275,9 @@
               <% if @can_edit || module_item.nil? %>
                 <li role="presentation"><a href="<%= context_url(@context, :context_url) %>/modules/items/<%= module_item ? module_item.id : "{{ id }}" %>" class="edit_item_link edit_link" title="<%= t('Edit item details') %>"><%= @module_item_image_tags['edit'] %> <%= t('Edit') %></a></li>
               <% end %>
-              <% if @can_add || module_item.nil? %>
-                <% if module_item && module_item.quiz_lti %>
-                  <li role="presentation"><a href="<%= context_url(@context, :context_url) %>/modules/items/<%= module_item ? module_item.id : "{{ id }}" %>?build=true" title="<%= t('Build quiz') %>"><%= @module_item_image_tags['quiz'] %> <%= t('Build') %></a></li>
-                <%end%>
-              <% end %>
               <% if @context.allows_speed_grader? && @context.grants_any_right?(@current_user, :manage_grades, :view_all_grades)%>
                 <% speed_grader_id = module_item ? "#{module_item.content_type_class}-#{module_item.content_id}" : "blank" %>
-                <li id="<%="speed-grader-container-#{speed_grader_id}"%>" role='presentation' class="speed-grader-link-container <%= module_item&.assignment&.id && ['assignment', 'quiz','lti-quiz'].include?(module_item.content_type_class) && item_data[:published_status] == 'published' ? '' : 'hidden' %>">
+                <li id="<%="speed-grader-container-#{speed_grader_id}"%>" role='presentation' class="speed-grader-link-container <%= module_item&.assignment&.id && ['assignment', 'quiz'].include?(module_item.content_type_class) && item_data[:published_status] == 'published' ? '' : 'hidden' %>">
                   <a href="<%= context_url(@context, :context_url) %>/gradebook/speed_grader?assignment_id=<%= module_item&.assignment&.present? ? module_item.assignment.id : "{{ assignment_id }}" %>" target="_blank" rel="noopener" title="<%= t('SpeedGrader')%>"><%= @module_item_image_tags['speed_grader'] %> <%= t('SpeedGrader') %></a>
                 </li>
               <% end %>
@@ -357,21 +338,6 @@
                   </a>
                 </li>
               <% end %>
-              <% if @can_view || module_item.nil? %>
-                <% menu_type_to_class.each do |menu_type, content_class| %>
-                  <% if !module_item || module_item.content.is_a?(content_class) %>
-                    <%
-                      launch_options = {}
-                      if menu_type == :file_menu
-                        launch_options[:files] = [module_item ? module_item.content_id : "{{ content_id }}"]
-                      else
-                        launch_options[:module_items] = [module_item ? module_item.id : "{{ id }}"]
-                      end
-                    %>
-                    <%= external_tools_menu_items(@menu_tools[menu_type], {link_class: "menu_tool_link", settings_key: menu_type, in_list: true, url_params: launch_options}) %>
-                  <% end %>
-                <% end %>
-              <% end %>
               <% if @can_delete || module_item.nil? %>
                 <% unless @context.horizon_course? && module_item && module_item.published? %>
                   <li role="presentation"><a href="<%= context_url(@context, :context_url) %>/modules/items/<%= module_item ? module_item.id : "{{ id }}" %>" class="delete_item_link delete_link" title="<%= t('Remove this item from the module') %>"><i class="icon-trash"></i> <%= t('Remove') %></a></li>
@@ -393,9 +359,6 @@
                 <li role="presentation"><a href="<%= context_url(@context, :context_url) %>/modules/items/<%= module_item ? module_item.id : "{{ id }}" %>" class="indent_item_link" title="<%= t('Increase indent') %>"><%= @module_item_image_tags['indent'] %> <%= t('Increase indent') %></a></li>
               <%end%>
               <% if @can_add || module_item.nil? %>
-                <% if module_item && module_item.quiz_lti %>
-                  <li role="presentation"><a href="<%= context_url(@context, :context_url) %>/modules/items/<%= module_item ? module_item.id : "{{ id }}" %>?build=true" title="<%= t('Build quiz') %>"><%= @module_item_image_tags['quiz'] %> <%= t('Build') %></a></li>
-                <%end%>
                 <li class="dupe-option" role="presentation"><a href="/api/v1<%= context_url(@context, :context_url) %>/modules/items/<%= module_item ? module_item.id : "{{ id }}" %>/duplicate" class="duplicate_item_link" title="<%= t('Duplicate Item') %>"><%= @module_item_image_tags['duplicate'] %> <%= t('Duplicate') %></a></li>
               <%end%>
               <% if @can_delete || module_item.nil? %>
@@ -424,21 +387,6 @@
                     ><%= @module_item_image_tags['copy_to'] %> <%= t('Copy To...') %>
                   </a>
                 </li>
-              <% end %>
-              <% if @can_view || module_item.nil? %>
-                <% menu_type_to_class.each do |menu_type, content_class| %>
-                  <% if !module_item || module_item.content.is_a?(content_class) %>
-                    <%
-                      launch_options = {}
-                      if menu_type == :file_menu
-                        launch_options[:files] = [module_item ? module_item.content_id : "{{ content_id }}"]
-                      else
-                        launch_options[:module_items] = [module_item ? module_item.id : "{{ id }}"]
-                      end
-                    %>
-                    <%= external_tools_menu_items(@menu_tools[menu_type], {link_class: "menu_tool_link", settings_key: menu_type, in_list: true, url_params: launch_options}) %>
-                  <% end %>
-                <% end %>
               <% end %>
             </ul>
           <% end %>

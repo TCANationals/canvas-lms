@@ -16,7 +16,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import React, {useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useState} from 'react'
+import React, {useCallback, useEffect, useLayoutEffect, useReducer, useState} from 'react'
 import {SideNavBar} from '@instructure/ui-side-nav-bar'
 import {Badge} from '@instructure/ui-badge'
 import {CloseButton} from '@instructure/ui-buttons'
@@ -31,7 +31,6 @@ import {
   IconClockLine,
   IconCoursesLine,
   IconDashboardLine,
-  IconExternalLinkLine,
   IconFolderLine,
   IconHomeLine,
   IconInfoLine,
@@ -43,16 +42,13 @@ import {AccessibleContent, ScreenReaderContent} from '@instructure/ui-a11y-conte
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {getUnreadCount} from './queries/unreadCountQuery'
-import type {ExternalTool} from './utils'
 import {
-  filterAndProcessTools,
   getActiveItem,
   getTrayLabel,
   getTrayPortal,
   sideNavReducer,
 } from './utils'
 import {getSettingAsync, setSetting} from '@canvas/settings-query/react/settingsQuery'
-import {SVGIcon} from '@instructure/ui-svg-images'
 import {sessionStoragePersister} from '@instructure/platform-query'
 import {useBroadcastQuery} from '@instructure/platform-query/broadcast'
 
@@ -80,15 +76,11 @@ const initialState = {
   selectedNavItem: defaultActiveItem,
   previousSelectedNavItem: defaultActiveItem,
 }
-interface ISideNav {
-  externalTools?: Array<ExternalTool>
-}
 
-const SideNav: React.FC<ISideNav> = ({externalTools = []}) => {
+const SideNav: React.FC = () => {
   const [collapseSideNav, setCollapseSideNav] = useState(window.ENV.SETTINGS.collapse_global_nav)
   const [state, dispatch] = useReducer(sideNavReducer, initialState)
   const {isTrayOpen, activeTray, selectedNavItem, previousSelectedNavItem} = state
-  const processedTools = useMemo(() => filterAndProcessTools(externalTools), [externalTools])
 
   const {mutate: setCollapseGlobalNav} = useMutation({
     mutationFn: setSetting,
@@ -362,37 +354,6 @@ const SideNav: React.FC<ISideNav> = ({externalTools = []}) => {
             }}
             minimized={collapseSideNav}
           />
-
-          {processedTools.map(tool => {
-            let toolHref = tool.href?.toString() || '#'
-            if (!tool.href?.includes('toolId')) {
-              toolHref += `&toolId=${tool.toolId}`
-            }
-            return (
-              <SideNavBar.Item
-                key={tool.toolId}
-                id={`${tool.toolId}-external-tool-tray`}
-                icon={
-                  tool.svgPath ? (
-                    <SVGIcon viewBox="0 0 64 64" src={tool.svgPath} title="svg-external-tool" />
-                  ) : tool.toolImg ? (
-                    <Img width="26px" height="26px" src={tool.toolImg} alt="" />
-                  ) : (
-                    <IconExternalLinkLine data-testid="IconExternalLinkLine" size="small" />
-                  )
-                }
-                label={tool.label}
-                href={toolHref}
-                onClick={() => handleActiveTray(tool.toolId)}
-                selected={selectedNavItem === tool.toolId}
-                data-selected={selectedNavItem === tool.toolId}
-                themeOverride={{
-                  fontWeight: 400,
-                }}
-                minimized={collapseSideNav}
-              />
-            )
-          })}
 
           <SideNavBar.Item
             id="help-tray"

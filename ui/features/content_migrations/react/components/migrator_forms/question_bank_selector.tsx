@@ -16,12 +16,11 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import React, {useCallback, useEffect, useState} from 'react'
+import React, {useCallback, useState} from 'react'
 import {SimpleSelect} from '@instructure/ui-simple-select'
 import {TextInput} from '@instructure/ui-text-input'
 import {View} from '@instructure/ui-view'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {Text} from '@instructure/ui-text'
 import type {QuestionBankSettings} from '../types'
 
 const I18n = createI18nScope('content_migrations_redesign')
@@ -36,14 +35,12 @@ type QuestionBank = {
 type QuestionBankSelectorProps = {
   onChange: (settings: QuestionBankSettings | null) => void
   disable?: boolean
-  notCompatible?: boolean
   questionBankSettings?: QuestionBankSettings | null
 }
 
 const QuestionBankSelector = ({
   onChange,
   disable = false,
-  notCompatible = false,
   questionBankSettings,
 }: QuestionBankSelectorProps) => {
   const [showQuestionInput, setShowQuestionInput] = useState<boolean>(false)
@@ -61,13 +58,6 @@ const QuestionBankSelector = ({
     },
     [onChange, questionBankSettings],
   )
-
-  useEffect(() => {
-    if (notCompatible) {
-      setShowQuestionInput(false)
-      onChange(null)
-    }
-  }, [notCompatible, onChange])
 
   return (
     <>
@@ -102,11 +92,6 @@ const QuestionBankSelector = ({
             </SimpleSelect.Option>
           ))}
         </SimpleSelect>
-        {!!notCompatible && (
-          <Text lineHeight="double">
-            {I18n.t('This option is not compatible with New Quizzes')}
-          </Text>
-        )}
       </View>
       {showQuestionInput && (
         <View as="div" maxWidth="46.5rem">

@@ -19,7 +19,6 @@
 import 'jquery'
 import * as uploadFileModule from '@canvas/upload-file'
 import AttemptTab from '../AttemptTab'
-import {EXTERNAL_TOOLS_QUERY} from '@canvas/assignments/graphql/student/Queries'
 import {act, fireEvent, render, waitFor} from '@testing-library/react'
 import {mockAssignmentAndSubmission} from '@canvas/assignments/graphql/studentMocks'
 import {MockedProvider} from '@apollo/client/testing'
@@ -42,15 +41,6 @@ vi.mock('@canvas/lazy-load', () => ({
   },
 }))
 
-const defaultMocks = (result = {data: {}}) => [
-  {
-    request: {
-      query: EXTERNAL_TOOLS_QUERY,
-      variables: {courseID: '1'},
-    },
-    result,
-  },
-]
 const CUSTOM_TIMEOUT_LIMIT = 1000
 describe('ContentTabs', () => {
   beforeAll(() => {
@@ -82,7 +72,7 @@ describe('ContentTabs', () => {
 
   const renderAttemptTab = async props => {
     const retval = render(
-      <MockedProvider mocks={defaultMocks()}>
+      <MockedProvider>
         <AttemptTab {...props} focusAttemptOnInit={false} />
       </MockedProvider>,
     )
@@ -107,7 +97,7 @@ describe('ContentTabs', () => {
           Assignment: {submissionTypes: ['online_text_entry', 'online_upload']},
         })
         const {getByTestId} = render(
-          <MockedProvider mocks={defaultMocks()}>
+          <MockedProvider>
             <AttemptTab {...props} focusAttemptOnInit={false} />
           </MockedProvider>,
         )
@@ -121,7 +111,7 @@ describe('ContentTabs', () => {
         })
 
         const {getAllByRole} = render(
-          <MockedProvider mocks={defaultMocks()}>
+          <MockedProvider>
             <AttemptTab {...props} focusAttemptOnInit={false} />
           </MockedProvider>,
         )
@@ -137,7 +127,7 @@ describe('ContentTabs', () => {
           Assignment: {submissionTypes: ['online_text_entry', 'online_upload']},
         })
         const {getByText} = render(
-          <MockedProvider mocks={defaultMocks()}>
+          <MockedProvider>
             <StudentViewContext.Provider value={{allowChangesToSubmission: true}}>
               <AttemptTab {...props} focusAttemptOnInit={false} />
             </StudentViewContext.Provider>
@@ -167,7 +157,7 @@ describe('ContentTabs', () => {
         Assignment: {submissionTypes: ['online_text_entry', 'online_upload']},
       })
       const {getByRole} = render(
-        <MockedProvider mocks={defaultMocks()}>
+        <MockedProvider>
           <AttemptTab
             {...props}
             updateActiveSubmissionType={mockedUpdateActiveSubmissionType}
@@ -190,7 +180,7 @@ describe('ContentTabs', () => {
         Assignment: {submissionTypes: ['online_url']},
       })
       const {findByTestId} = render(
-        <MockedProvider mocks={defaultMocks()}>
+        <MockedProvider>
           <AttemptTab {...props} activeSubmissionType="online_url" focusAttemptOnInit={false} />
         </MockedProvider>,
       )
@@ -206,7 +196,7 @@ describe('ContentTabs', () => {
         },
       })
       const {queryByTestId} = render(
-        <MockedProvider mocks={defaultMocks()}>
+        <MockedProvider>
           <AttemptTab {...props} focusAttemptOnInit={false} />
         </MockedProvider>,
       )
@@ -223,7 +213,7 @@ describe('ContentTabs', () => {
         },
       })
       const {queryByTestId} = render(
-        <MockedProvider mocks={defaultMocks()}>
+        <MockedProvider>
           <AttemptTab {...props} focusAttemptOnInit={false} />
         </MockedProvider>,
       )
@@ -240,7 +230,7 @@ describe('ContentTabs', () => {
         },
       })
       const {queryByTestId} = render(
-        <MockedProvider mocks={defaultMocks()}>
+        <MockedProvider>
           <AttemptTab {...props} focusAttemptOnInit={false} />
         </MockedProvider>,
       )
@@ -282,7 +272,7 @@ describe('ContentTabs', () => {
       })
 
       const {getByText} = render(
-        <MockedProvider mocks={defaultMocks()}>
+        <MockedProvider>
           <StudentViewContext.Provider value={{allowChangesToSubmission: true}}>
             <AttemptTab {...props} focusAttemptOnInit={false} />
           </StudentViewContext.Provider>
@@ -303,7 +293,7 @@ describe('ContentTabs', () => {
       })
 
       const {queryByText} = render(
-        <MockedProvider mocks={defaultMocks()}>
+        <MockedProvider>
           <StudentViewContext.Provider value={{allowChangesToSubmission: true}}>
             <AttemptTab {...props} focusAttemptOnInit={false} />
           </StudentViewContext.Provider>
@@ -329,7 +319,7 @@ describe('ContentTabs', () => {
       })
 
       const {queryByText} = render(
-        <MockedProvider mocks={defaultMocks()}>
+        <MockedProvider>
           <StudentViewContext.Provider value={{allowChangesToSubmission: true}}>
             <AttemptTab {...props} focusAttemptOnInit={false} />
           </StudentViewContext.Provider>

@@ -392,16 +392,6 @@ describe "Accounts API", type: :request do
       )
     end
 
-    it "returns the lti_guid" do
-      @a1.lti_guid = "hey"
-      @a1.save!
-      json = api_call(:get,
-                      "/api/v1/accounts?include[]=lti_guid",
-                      { controller: "accounts", action: "index", format: "json", include: ["lti_guid"] },
-                      {})
-      expect(json[0]["lti_guid"]).to eq "hey"
-    end
-
     it "includes course count if requested" do
       2.times { course_factory(active_all: true, account: @a1) }
       json = api_call(:get,
@@ -438,13 +428,11 @@ describe "Accounts API", type: :request do
     end
 
     it "honors deprecated includes parameter" do
-      @a1.lti_guid = "hey"
-      @a1.save!
       json = api_call(:get,
-                      "/api/v1/accounts?includes[]=lti_guid",
-                      { controller: "accounts", action: "index", format: "json", includes: ["lti_guid"] },
+                      "/api/v1/accounts?includes[]=course_count",
+                      { controller: "accounts", action: "index", format: "json", includes: ["course_count"] },
                       {})
-      expect(json[0]["lti_guid"]).to eq "hey"
+      expect(json[0]["course_count"]).to be_a(Integer)
     end
 
     describe "horizon_account field" do
@@ -617,15 +605,13 @@ describe "Accounts API", type: :request do
 
     it "supports include parameters" do
       @a1.settings[:horizon_account_ids] = [@a1.id]
-      @a1.lti_guid = "test-guid"
       @a1.save!
 
       json = api_call(:get,
-                      "/api/v1/horizon_accounts?include[]=lti_guid",
-                      { controller: "accounts", action: "horizon_accounts", format: "json", include: ["lti_guid"] })
+                      "/api/v1/horizon_accounts?include[]=course_count",
+                      { controller: "accounts", action: "horizon_accounts", format: "json", include: ["course_count"] })
 
-      expect(json[0]).to have_key("lti_guid")
-      expect(json[0]["lti_guid"]).to eq "test-guid"
+      expect(json[0]).to have_key("course_count")
     end
 
     it "returns empty array when user is not logged in" do
@@ -642,17 +628,14 @@ describe "Accounts API", type: :request do
 
     it "honors the deprecated includes parameter" do
       @a1.settings[:horizon_account_ids] = [@a1.id]
-      @a1.lti_guid = "test-guid"
       @a1.save!
 
       json = api_call(:get,
-                      "/api/v1/horizon_accounts?includes[]=lti_guid",
-                      { controller: "accounts", action: "horizon_accounts", format: "json", includes: ["lti_guid"] })
+                      "/api/v1/horizon_accounts?includes[]=course_count",
+                      { controller: "accounts", action: "horizon_accounts", format: "json", includes: ["course_count"] })
 
-      expect(json[0]).to have_key("lti_guid")
-      expect(json[0]["lti_guid"]).to eq "test-guid"
+      expect(json[0]).to have_key("course_count")
     end
-
     it "doesn't include deleted accounts" do
       @a1.settings[:horizon_account_ids] = [@a1.id, @a2.id]
       @a1.save!

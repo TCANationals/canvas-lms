@@ -138,28 +138,6 @@ module Canvas::Plugins::DefaultPlugins
                               settings: nil
                             })
 
-    Canvas::Plugin.register("app_center", nil, {
-                              name: -> { t :name, "App Center" },
-                              description: -> { t :description, "App Center for tracking/installing external tools in Canvas" },
-                              settings_partial: "plugins/app_center_settings",
-                              settings: {
-                                base_url: "https://www.eduappcenter.com",
-                                token: nil,
-                                apps_index_endpoint: "/api/v1/lti_apps",
-                                app_reviews_endpoint: "/api/v1/lti_apps/:id/reviews"
-                              },
-                              validator: "AppCenterValidator"
-                            })
-    Canvas::Plugin.register("learnplatform", nil, {
-                              name: -> { t :name, "LearnPlatform" },
-                              description: -> { t :description, "Enable access to the LearnPlatform API to pull product information" },
-                              author: "Instructure",
-                              settings_partial: "plugins/learn_platform_settings",
-                              settings: {
-                                base_url: "https://app.learnplatform.com",
-                              },
-                              encrypted_settings: [:jwt_issuer, :jwt_secret]
-                            })
     Canvas::Plugin.register("pandapub", nil, {
                               name: -> { t :name, "PandaPub" },
                               description: -> { t :description, "Pub/Sub service" },

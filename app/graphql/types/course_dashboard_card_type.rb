@@ -200,7 +200,6 @@ module Types
     def get_path(tab)
       href = tab[:href]
       args = tab[:args]
-      args = args.symbolize_keys if href.to_s == "course_basic_lti_launch_request_path"
       args.instance_of?(Hash) ? send(href, args) : send(href, *path_args(tab))
     end
 

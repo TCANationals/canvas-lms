@@ -63,7 +63,6 @@ class ContentExportsController < ApplicationController
         else
           export.export_type = ContentExport::COMMON_CARTRIDGE
           export.selected_content = { everything: true }
-          export.prepare_new_quizzes_export
         end
       when User
         export.export_type = ContentExport::USER_DATA
@@ -71,7 +70,7 @@ class ContentExportsController < ApplicationController
 
       export.progress = 0
       if export.save
-        export.export unless export.waiting_for_external_tool?
+        export.export
         render_export(export)
       else
         render json: { error_message: t("errors.couldnt_create", "Couldn't create content export.") }

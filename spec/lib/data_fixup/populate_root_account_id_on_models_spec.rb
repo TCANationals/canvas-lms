@@ -746,11 +746,11 @@ describe DataFixup::PopulateRootAccountIdOnModels do
 
     it "replaces account association with both root_account_id and id" do
       expect(DataFixup::PopulateRootAccountIdOnModels.replace_polymorphic_associations(
-               ContextExternalTool, { course: :root_account_id, account: :root_account_id }
+               Course, { root_account: :root_account_id, account: :root_account_id }
              )).to eq(
                {
                  account: Account.resolved_root_account_id_sql,
-                 course: :root_account_id
+                 root_account: :root_account_id
                }
              )
     end

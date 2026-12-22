@@ -160,7 +160,6 @@ PERMISSION_GROUPS = {
       { description: -> { I18n.t("Allows user to access the Chat tool.") } },
       { description: -> { I18n.t("Allows user to view and list content migrations.") } },
       { description: -> { I18n.t("Allows user to view a content migration content list by type.") } },
-      { description: -> { I18n.t("Allows user access to LTI sub navigation tool selection for assignment syllabus configuration.") } },
       { description: -> { I18n.t("Allows user to view or retrieve a list of assignment blackout dates.") } },
       { description: -> { I18n.t("Allows user to view a content migration notice to an \"import in progress\".") } },
       { description: -> { I18n.t("Allows user to view and list course paces via Course Pacing.") } },
@@ -515,33 +514,6 @@ PERMISSION_GROUPS = {
         description: -> { I18n.t("To view all student groups in a course, Groups - view all student groups must also be enabled.") } },
       { description: -> { I18n.t("By default, students can always create groups in a course. To restrict students from creating groups, Courses - manage must be enabled, and the Let students organize their own groups checkbox in Course Settings must not be selected.") } },
       { description: -> { I18n.t("To access the People page and view course groups, Users - view list must also be enabled.") } }
-    ]
-  },
-  manage_lti: {
-    label: -> { I18n.t("Manage LTI") },
-    subtitle: -> { I18n.t("add / delete / edit") },
-    account_details: [
-      { title: -> { I18n.t("LTI - add") },
-        description: -> { I18n.t("Allows user to manually add an app in Account Settings.") } },
-      { description: -> { I18n.t("Allows user to add external app icons to the Rich Content Editor toolbar.") } },
-      { description: -> { I18n.t("Allows user to manually add an app in Course Settings.") } },
-      { title: -> { I18n.t("LTI - delete") },
-        description: -> { I18n.t("Allows user to manually delete an app in Account Settings.") } },
-      { description: -> { I18n.t("Allows user to manually delete an app in Course Settings.") } },
-      { title: -> { I18n.t("LTI - edit") },
-        description: -> { I18n.t("Allows user to edit configurations for manually added external apps.") } }
-    ],
-    course_details: [
-      { title: -> { I18n.t("LTI - add") },
-        description: -> { I18n.t("Allows user to manually add an app in Course Settings.") } },
-      { title: -> { I18n.t("LTI - delete") },
-        description: -> { I18n.t("Allows user to manually delete an app in Course Settings.") } },
-      { title: -> { I18n.t("LTI - edit") },
-        description: -> { I18n.t("Allows user to edit configurations for manually added external apps.") } }
-    ],
-    considerations: [
-      { title: -> { I18n.t("External Apps") },
-        description: -> { I18n.t("If LTI - add is disabled, users can still install approved apps through the Canvas App Center (if enabled for your institution). However, if LTI - delete is not enabled, they cannot delete manually added external apps.") } }
     ]
   },
   manage_sections: {

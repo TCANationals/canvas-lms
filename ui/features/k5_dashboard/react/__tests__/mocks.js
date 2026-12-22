@@ -201,18 +201,6 @@ export const k5DashboardSyllabus = {
   syllabus_body: "<p>Here's the grading scheme for this class.</p>",
 }
 
-export const k5DashboardApps = [
-  {
-    id: '17',
-    course_navigation: {
-      text: 'Google Apps',
-      icon_url: 'google.png',
-    },
-    context_id: '1',
-    context_name: 'Economics 101',
-  },
-]
-
 export const k5DashboardStaff = [
   {
     id: '1',
@@ -277,7 +265,6 @@ export function createK5DashboardMocks(overrides = {}) {
   const {
     gradeCourses = k5DashboardGradeCourses,
     syllabus = k5DashboardSyllabus,
-    apps = k5DashboardApps,
     staff = k5DashboardStaff,
     todos = MOCK_TODOS,
   } = overrides
@@ -291,9 +278,6 @@ export function createK5DashboardMocks(overrides = {}) {
       }
       return HttpResponse.json({id: '2'})
     }),
-    http.get(/\/api\/v1\/external_tools\/visible_course_nav_tools.*/, () =>
-      HttpResponse.json(apps),
-    ),
     http.get(/\/api\/v1\/courses\/2\/users.*/, () => HttpResponse.json(staff)),
     http.get(/\/api\/v1\/users\/self\/todo.*/, () => HttpResponse.json(todos)),
     http.put('/api/v1/users/self/settings', () => HttpResponse.json({})),

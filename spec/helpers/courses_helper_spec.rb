@@ -199,57 +199,6 @@ describe CoursesHelper do
   end
 
   describe "#sortable_tabs" do
-    it "returns tool tabs" do
-      tool = external_tool_model(context: course_model)
-      tool.course_navigation = { enabled: true }
-      tool.save
-      controller = CoursesController.new
-      controller.instance_variable_set(:@context, tool.context)
-      tabs = controller.sortable_tabs
-
-      tool_tab = tabs.find { |t| Lti::ExternalToolTab.tool_for_tab(t) == tool }
-      expect(tool_tab[:args][1]).to eq(tool.id)
-    end
-
-    context "when given a quizzes tool tab" do
-      before do
-        allow_any_instance_of(ContextExternalTool).to receive(:quiz_lti?).and_return(true)
-      end
-
-      context "quizzes is enabled for the course" do
-        it "includes the tab" do
-          tool = external_tool_model(context: course_model)
-          tool.course_navigation = { enabled: true }
-          tool.save
-          controller = CoursesController.new
-          controller.instance_variable_set(:@context, tool.context)
-
-          Account.site_admin.enable_feature! :assignments_2_teacher
-          allow(controller).to receive(:new_quizzes_navigation_placements_enabled?).with(tool.context).and_return(true)
-
-          tabs = controller.sortable_tabs
-          tool_tab = tabs.find { |t| Lti::ExternalToolTab.tool_for_tab(t) == tool }
-          expect(tool_tab[:args][1]).to eq(tool.id)
-        end
-      end
-
-      context "quizzes is disabled for the account/course" do
-        it "doesn't include the tab" do
-          tool = external_tool_model(context: course_model)
-          tool.course_navigation = { enabled: true }
-          tool.save
-          controller = CoursesController.new
-          controller.instance_variable_set(:@context, tool.context)
-
-          Account.site_admin.disable_feature! :assignments_2_teacher
-
-          tabs = controller.sortable_tabs
-          tool_tab = tabs.find { |t| Lti::ExternalToolTab.tool_for_tab(t) == tool }
-          expect(tool_tab).to be_nil
-        end
-      end
-    end
-
     context "with course setup" do
       before(:once) do
         course_with_teacher(active_all: true)
@@ -321,7 +270,7 @@ describe CoursesHelper do
 
     it "returns external tab message for external tabs" do
       allow(@context).to receive(:elementary_subject_course?).and_return(false)
-      tab = { id: "external_tool_1", external: true }
+      tab = { id: "nav_menu_link_1", external: true }
       expect(I18n).to receive(:t).with("courses.settings.tab_hidden_if_disabled", "Page disabled, won't appear in navigation").and_return("External disabled")
       expect(sortable_tabs_tab_disabled_message(tab)).to eq "External disabled"
     end

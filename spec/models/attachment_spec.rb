@@ -1154,7 +1154,7 @@ describe Attachment do
         expect(attachment2.grants_right?(student, :download)).to be false
       end
 
-      context "submission attachments with an attachment context (LTI submissions?)" do
+      context "submission attachments with an attachment context" do
         before :once do
           @submission = @assignment.submit_homework(student, attachments: [attachment_model(context: @assignment)])
         end

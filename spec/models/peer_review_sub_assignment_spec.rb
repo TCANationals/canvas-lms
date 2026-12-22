@@ -109,29 +109,6 @@ RSpec.describe PeerReviewSubAssignment do
       end
     end
 
-    describe "#parent_assignment_not_external_tool" do
-      it "is not valid when parent assignment is an external tool" do
-        external_tool_assignment = assignment_model(course:, title: "External Tool Assignment", submission_types: "external_tool")
-        peer_review_sub_assignment = PeerReviewSubAssignment.new(parent_assignment: external_tool_assignment)
-        expect(peer_review_sub_assignment).not_to be_valid
-        expect(peer_review_sub_assignment.errors[:parent_assignment]).to include(I18n.t("cannot be an external tool"))
-      end
-
-      it "is valid when parent assignment is not an external tool" do
-        regular_assignment = assignment_model(course:, title: "Regular Assignment", submission_types: "online_text_entry")
-        peer_review_sub_assignment = PeerReviewSubAssignment.new(parent_assignment: regular_assignment)
-        expect(peer_review_sub_assignment).to be_valid
-      end
-
-      it "skips validation when workflow_state is changing to deleted" do
-        peer_review_sub_assignment = PeerReviewSubAssignment.create!(parent_assignment:)
-        parent_assignment.update!(submission_types: "external_tool")
-
-        expect { peer_review_sub_assignment.destroy }.not_to raise_error
-        expect(peer_review_sub_assignment.workflow_state).to eq("deleted")
-      end
-    end
-
     describe "#points_possible_changes_ok?" do
       let(:peer_review_sub_assignment) do
         PeerReviewSubAssignment.create!(

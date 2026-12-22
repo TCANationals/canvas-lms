@@ -732,7 +732,6 @@ export function getOverriddenAssignees(overrides?: DateDetailsOverride[]) {
 export const itemTypeToApiURL = (courseId: string, itemType: ItemType, itemId: string) => {
   switch (itemType) {
     case 'assignment':
-    case 'lti-quiz':
       return `/api/v1/courses/${courseId}/assignments/${itemId}/date_details`
     case 'quiz':
       return `/api/v1/courses/${courseId}/quizzes/${itemId}/date_details`

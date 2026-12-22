@@ -79,7 +79,6 @@
                     <li><a href="#" class="icon-user direct-share-send-to-menu-item">{{#t}}Send To...{{/t}}</a></li>
                     <li><a href="#" class="icon-duplicate direct-share-copy-to-menu-item">{{#t}}Copy To...{{/t}}</a></li>
                   {{/if}}
-                  {{>ui/shared/external-tools/jst/_external_tools_menu.handlebars wiki_page_menu_tools}}
                 </ul>
               </div>
             {{/if}}
@@ -93,7 +92,7 @@
 <div id="direct-share-mount-point"></div>
 {{/if}}
 
-<div class="show-content user_content clearfix" data-resource-type="wiki_page.body" data-resource-id="{{page_id}}" data-lti-page-content="true">
+<div class="show-content user_content clearfix" data-resource-type="wiki_page.body" data-resource-id="{{page_id}}">
   {{#if explicit_latex_typesetting}}
     <h1 class="page-title mathjax_ignore">{{title}}</h1>
   {{else}}

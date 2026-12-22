@@ -34,7 +34,6 @@ export default class PublishableModuleItem extends Model {
       bulkPublishInFlight: false,
       publish_at: null,
       module_item_name: null,
-      quiz_lti: false,
     }
 
     this.prototype.urls = {
@@ -91,7 +90,7 @@ export default class PublishableModuleItem extends Model {
   }
 
   branch(key) {
-    const moduleType = this.get('module_type') === 'lti-quiz' ? 'quiz' : this.get('module_type')
+    const moduleType = this.get('module_type')
     return (this[key][moduleType] || this[key].generic).call(this)
   }
 

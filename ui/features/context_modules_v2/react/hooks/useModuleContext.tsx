@@ -18,11 +18,9 @@
 
 import {createContext, useContext, useState} from 'react'
 import {
-  ExternalTool,
   ModuleCursorState,
   MenuItemActionState,
   PerModuleState,
-  QuizEngine,
 } from '../utils/types'
 
 const ContextModule = createContext<{
@@ -33,20 +31,12 @@ const ContextModule = createContext<{
   teacherViewEnabled: boolean
   studentViewEnabled: boolean
   restrictQuantitativeData: boolean
-  externalTools: ExternalTool[]
-  moduleMenuModalTools: ExternalTool[]
-  moduleGroupMenuTools: ExternalTool[]
-  moduleMenuTools: ExternalTool[]
-  moduleIndexMenuModalTools: ExternalTool[]
   menuItemLoadingState: PerModuleState<MenuItemActionState>
   setMenuItemLoadingState: React.Dispatch<React.SetStateAction<PerModuleState<MenuItemActionState>>>
   moduleCursorState: ModuleCursorState
   setModuleCursorState: React.Dispatch<React.SetStateAction<ModuleCursorState>>
   modulesArePaginated: boolean
   pageSize: number
-  showQuizzesEngineSelection: boolean
-  quizEngine: QuizEngine
-  setQuizEngine: React.Dispatch<React.SetStateAction<QuizEngine>>
 }>(
   {} as {
     courseId: string
@@ -56,11 +46,6 @@ const ContextModule = createContext<{
     teacherViewEnabled: boolean
     studentViewEnabled: boolean
     restrictQuantitativeData: boolean
-    externalTools: ExternalTool[]
-    moduleMenuModalTools: ExternalTool[]
-    moduleGroupMenuTools: ExternalTool[]
-    moduleMenuTools: ExternalTool[]
-    moduleIndexMenuModalTools: ExternalTool[]
     menuItemLoadingState: PerModuleState<MenuItemActionState>
     setMenuItemLoadingState: React.Dispatch<
       React.SetStateAction<PerModuleState<MenuItemActionState>>
@@ -69,9 +54,6 @@ const ContextModule = createContext<{
     setModuleCursorState: React.Dispatch<React.SetStateAction<ModuleCursorState>>
     modulesArePaginated: boolean
     pageSize: number
-    showQuizzesEngineSelection: boolean
-    quizEngine: QuizEngine
-    setQuizEngine: React.Dispatch<React.SetStateAction<QuizEngine>>
   },
 )
 
@@ -81,15 +63,9 @@ export const ContextModuleProvider = ({
   isMasterCourse,
   isChildCourse,
   permissions,
-  NEW_QUIZZES_ENABLED,
-  NEW_QUIZZES_BY_DEFAULT,
   teacherViewEnabled,
   studentViewEnabled,
   restrictQuantitativeData,
-  moduleMenuModalTools,
-  moduleGroupMenuTools,
-  moduleMenuTools,
-  moduleIndexMenuModalTools,
   modulesArePaginated,
   pageSize,
 }: {
@@ -108,15 +84,9 @@ export const ContextModuleProvider = ({
         canDirectShare: boolean
       }
     | undefined
-  NEW_QUIZZES_ENABLED: boolean | undefined
-  NEW_QUIZZES_BY_DEFAULT: boolean | undefined
   teacherViewEnabled: boolean
   studentViewEnabled: boolean
   restrictQuantitativeData: boolean | undefined
-  moduleMenuModalTools: ExternalTool[]
-  moduleGroupMenuTools: ExternalTool[]
-  moduleMenuTools: ExternalTool[]
-  moduleIndexMenuModalTools: ExternalTool[]
   modulesArePaginated?: boolean
   pageSize?: number
 }) => {
@@ -124,11 +94,6 @@ export const ContextModuleProvider = ({
     PerModuleState<MenuItemActionState>
   >({})
   const [moduleCursorState, setModuleCursorState] = useState<ModuleCursorState>({})
-
-  const initialQuizEngine = NEW_QUIZZES_ENABLED ? 'new' : 'classic'
-  const [quizEngine, setQuizEngine] = useState<QuizEngine>(initialQuizEngine)
-
-  const showQuizzesEngineSelection = !!(NEW_QUIZZES_ENABLED && !NEW_QUIZZES_BY_DEFAULT)
 
   return (
     <ContextModule.Provider
@@ -140,20 +105,12 @@ export const ContextModuleProvider = ({
         teacherViewEnabled,
         studentViewEnabled,
         restrictQuantitativeData: restrictQuantitativeData ?? false,
-        externalTools: moduleMenuModalTools,
-        moduleMenuModalTools,
-        moduleGroupMenuTools,
-        moduleMenuTools,
-        moduleIndexMenuModalTools,
         menuItemLoadingState,
         setMenuItemLoadingState,
         moduleCursorState,
         setModuleCursorState,
         modulesArePaginated: modulesArePaginated ?? false,
         pageSize: pageSize ?? 10,
-        showQuizzesEngineSelection: showQuizzesEngineSelection,
-        quizEngine,
-        setQuizEngine,
       }}
     >
       {children}
@@ -179,16 +136,9 @@ export const contextModuleDefaultProps = {
     readAsAdmin: true,
     canManageSpeedGrader: true,
   },
-  NEW_QUIZZES_BY_DEFAULT: true,
-  NEW_QUIZZES_ENABLED: false,
   teacherViewEnabled: false,
   studentViewEnabled: false,
   restrictQuantitativeData: false,
-  externalTools: [],
-  moduleMenuModalTools: [],
-  moduleGroupMenuTools: [],
-  moduleMenuTools: [],
-  moduleIndexMenuModalTools: [],
   menuItemLoadingState: {},
   setMenuItemLoadingState: () => {},
   moduleCursorState: {},

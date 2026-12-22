@@ -58,7 +58,6 @@ class Quizzes::QuizSubmissionQuestionsController < ApplicationController
   before_action :require_quiz_submission, :export_scopes
   before_action :require_question, only: %i[flag formatted_answer unflag]
   before_action :prepare_service, only: %i[answer flag unflag]
-  before_action :validate_ldb_status!, only: %i[answer flag unflag]
 
   # @API Get all quiz submission questions.
   #
@@ -277,24 +276,6 @@ class Quizzes::QuizSubmissionQuestionsController < ApplicationController
     require_overridden_quiz
 
     @context = @quiz.context
-  end
-
-  # This is duplicated from QuizSubmissionsApiController and will be moved into
-  # a Controller Filter once CNVS-10071 is in.
-  #
-  # [Transient:CNVS-10071]
-  def validate_ldb_status!(quiz = @quiz)
-    if quiz.require_lockdown_browser? && !ldb_plugin.authorized?(self)
-      reject! "this quiz requires the lockdown browser", 403
-    end
-  end
-
-  # This is duplicated from QuizSubmissionsApiController and will be moved into
-  # a Controller Filter once CNVS-10071 is in.
-  #
-  # [Transient:CNVS-10071]
-  def ldb_plugin
-    Canvas::LockdownBrowser.plugin.base
   end
 
   # Toggle a question's "flagged" status.

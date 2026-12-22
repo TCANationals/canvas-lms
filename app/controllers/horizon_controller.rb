@@ -43,9 +43,8 @@ class HorizonController < ApplicationController
 
     # we will not convert quizzes, just return if there are still classic quizzes
     if errors[:quizzes].present?
-      return render json: { errors: t("There are still classic quizzes in the course. Please convert them to new quizzes first.") }
+      return render json: { errors: t("Courses with quizzes cannot be converted.") }
     end
-
     progress = Progress.create!(context: @context, user: @current_user, tag: :convert_course_to_horizon)
 
     convert_params = {

@@ -45,7 +45,6 @@ beforeEach(() => {
     ...createPlannerMocks(),
     // Use minimal mocks - empty arrays to avoid unnecessary async work
     http.get(/\/api\/v1\/users\/self\/courses.*/, () => HttpResponse.json([])),
-    http.get(/\/api\/v1\/external_tools\/visible_course_nav_tools.*/, () => HttpResponse.json([])),
     http.put(/\/api\/v1\/users\/\d+\/colors.*/, () => HttpResponse.json([])),
   )
   fakeENV.setup(defaultEnv)

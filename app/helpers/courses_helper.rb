@@ -179,13 +179,7 @@ module CoursesHelper
         course_subject_tabs: @context.try(:elementary_subject_course?)
       )
 
-    tabs = tabs.select do |tab|
-      if Lti::ExternalToolTab.tool_for_tab(tab)&.quiz_lti?
-        new_quizzes_navigation_placements_enabled?(@context)
-      else
-        !tab_is?(tab, :TAB_SETTINGS)
-      end
-    end
+    tabs = tabs.reject { |tab| tab_is?(tab, :TAB_SETTINGS) }
 
     tabs.map do |tab|
       tab.merge({

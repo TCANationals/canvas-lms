@@ -23,17 +23,6 @@ import React, {createRef} from 'react'
 import TextEntry, {ERROR_MESSAGE} from '../TextEntry'
 import StudentViewContext from '@canvas/assignments/react/StudentViewContext'
 
-vi.mock(
-  '@instructure/canvas-rce/es/rce/plugins/instructure_rce_external_tools/lti11-content-items/RceLti11ContentItem',
-  () => ({
-    RceLti11ContentItem: {
-      fromJSON: contentItem => ({
-        codePayload: `<a href="${contentItem.url}" title="${contentItem.title}" target="${contentItem.linkTarget}">${contentItem.title}</a>`,
-      }),
-    },
-  }),
-)
-
 // Mock getTranslations to resolve immediately, avoiding the "Loading..." state in RCE
 vi.mock('@instructure/canvas-rce/es/getTranslations', async importOriginal => {
   const original = await importOriginal()
@@ -300,64 +289,6 @@ describe('TextEntry', () => {
 
       rerender(<TextEntry {...newProps} />)
       expect(fakeEditor.setContent).not.toHaveBeenCalled()
-    })
-  })
-
-  describe('receiving messages', () => {
-    let insertCode
-
-    const fakeEvent = {
-      subject: 'ContentDefinitelyNotReady',
-      content_items: [
-        {
-          '@type': 'LtiLinkItem',
-          linkTarget: '_blank',
-          title: 'a fake item',
-          url: 'http://localhost',
-        },
-      ],
-    }
-
-    const realEvent = {
-      subject: 'A2ExternalContentReady',
-      content_items: [
-        {
-          '@type': 'LtiLinkItem',
-          linkTarget: '_blank',
-          title: 'first item',
-          url: 'http://localhost:3000/item1',
-        },
-        {
-          '@type': 'LtiLinkItem',
-          linkTarget: '_blank',
-          title: 'second item',
-          url: 'http://localhost:3000/item2',
-        },
-      ],
-    }
-
-    beforeEach(async () => {
-      await renderEditor()
-      // At the moment, the fake editor throws an error if we call insertCode,
-      // so we mock it out. For now this is fine since we don't actually care
-      // about the implementation (only that it was called).
-      insertCode = vi.fn()
-      fakeEditor.rceWrapper.insertCode = insertCode
-    })
-
-    it('does nothing if the message is not A2ExternalContentReady', async () => {
-      window.postMessage(fakeEvent, '*')
-      expect(insertCode).not.toHaveBeenCalled()
-    })
-
-    it('inserts a link for each content item if the message is A2ExternalContentReady', async () => {
-      window.postMessage(realEvent, '*')
-      await act(async () => vi.runOnlyPendingTimers())
-      await waitFor(() => {
-        expect(insertCode).toHaveBeenCalledTimes(2)
-        expect(insertCode).toHaveBeenNthCalledWith(1, expect.stringContaining('first item'))
-        expect(insertCode).toHaveBeenNthCalledWith(2, expect.stringContaining('second item'))
-      })
     })
   })
 

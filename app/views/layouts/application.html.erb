@@ -19,11 +19,6 @@
   css_bundle(:new_user_tutorials) if tutorials_enabled?
   js_bundle(:navigation_header) unless @headers == false
 
-  if @domain_root_account&.feature_enabled?(:top_navigation_placement)
-    js_env({ INIT_DRAWER_LAYOUT_MUTEX: "init-drawer-layout" })
-    js_bundle(:top_navigation_tools)
-  end
-
   load_blueprint_courses_ui
   @has_content_notices = load_content_notices
   provide :head, include_common_stylesheets
@@ -104,9 +99,6 @@
 <%# Flash messages must be outside of #application or they won't work in screenreaders with modals open. %>
 <%= render :partial => 'shared/static_notices' unless @content_only %>
 <%= render :partial => 'shared/flash_notices' %>
-<%if !@content_only && @domain_root_account&.feature_enabled?(:top_navigation_placement) %>
-  <div id="drawer-layout-mount-point"></div>
-<% end %>
 <div id="application" class="ic-app <%= 'content-only' if @content_only %>">
   <%= render(:partial => 'shared/new_nav_header') unless @headers == false || @content_only %>
 
@@ -156,12 +148,6 @@
                 <i class="icon-student-view"></i> <%= student_view_text %>
               <% end %>
             <% end %>
-            <% if show_immersive_reader? %>
-              <div id="immersive_reader_mount_point"></div>
-            <% end %>
-            <%if @domain_root_account&.feature_enabled?(:top_navigation_placement) %>
-              <div id="top-nav-tools-mount-point"></div>
-            <% end %>
             <% if tutorials_enabled? %>
               <div class="TutorialToggleHolder"></div>
             <% end %>
@@ -202,31 +188,6 @@
       <% end %>
       <div id="not_right_side" class="ic-app-main-content">
         <div id="content-wrapper" class="ic-Layout-contentWrapper">
-          <% if should_show_migration_limitation_message %>
-            <% js_bundle :quiz_migration_alerts %>
-            <div class="ic-notification ic-notification--info quiz_migration_notification">
-              <div class="ic-notification__icon" role="presentation">
-                <i class="icon-info"></i>
-                <span class="screenreader-only">
-                  <%= accessible_message_icon_text('information') %>
-                </span>
-              </div>
-              <div class="ic-notification__content">
-                <div class="ic-notification__message notification_message" style="margin-bottom:1rem;">
-                  <%= t 'Your Classic Quizzes have been migrated to New Quizzes! ' %><br />
-                </div>
-                <div class="ic-notification__actions">
-                  <a href="#"
-                    rel="<%= api_v1_course_dismiss_migration_limitation_msg_url(@context.id) %>"
-                    class="close_migration_notification_link Button Button--info"
-                    role="button"
-                  >
-                    <%= t('Close') %>
-                  </a>
-                </div>
-              </div>
-            </div>
-          <% end %>
           <%= render :partial => 'shared/content_notices' if @has_content_notices && @show_left_side %>
           <div id="content" class="ic-Layout-contentMain" role="main">
             <%= yield %>

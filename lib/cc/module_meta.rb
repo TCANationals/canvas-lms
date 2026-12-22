@@ -77,7 +77,6 @@ module CC
             end
 
             ct_id_map = {}
-            new_quizzes_common_cartridge_enabled = Account.site_admin.feature_enabled?(:new_quizzes_common_cartridge)
 
             m_node.items do |items_node|
               cm.content_tags.not_deleted.each do |ct|
@@ -92,29 +91,14 @@ module CC
                     add_item_to_export(ct.content)
                   end
 
-                  is_new_quiz = ct.content.instance_of?(Assignment) && ct.content.quiz_lti?
-                  if is_new_quiz && new_quizzes_common_cartridge_enabled && @for_common_cartridge
-                    item_node.content_type Quizzes::Quiz.to_s
-                  else
-                    item_node.content_type ct.content_type
-                  end
+                  item_node.content_type ct.content_type
                   item_node.workflow_state ct.workflow_state
                   item_node.title ct.title
                   item_node.identifierref create_key(ct.content_or_self) unless ct.content_type == "ContextModuleSubHeader"
-                  if ct.content_type == "ContextExternalTool"
-                    item_node.url ct.url
-                    if ct.content && ct.content.context != @course
-                      item_node.global_identifierref ct.content.id
-                    end
-                    if ct.associated_asset.instance_of?(Lti::ResourceLink)
-                      item_node.lti_resource_link_lookup_uuid ct.associated_asset.lookup_uuid
-                    end
-                  end
                   item_node.url ct.url if ct.content_type == "ExternalUrl"
                   item_node.position ct.position
                   item_node.new_tab ct.new_tab
                   item_node.indent ct.indent
-                  item_node.link_settings_json ct.link_settings.to_json
                 end
               end
             end

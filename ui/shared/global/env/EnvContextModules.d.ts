@@ -53,9 +53,6 @@ export interface EnvContextModules {
         canManageSpeedGrader: boolean
       }
     | undefined
-  NEW_QUIZZES_BY_DEFAULT: boolean | undefined
-  NEW_QUIZZES_ENABLED: boolean | undefined
-  MODULE_TOOLS: Record<string, unknown>
 
   MASTER_COURSE_SETTINGS?: {
     IS_MASTER_COURSE: boolean

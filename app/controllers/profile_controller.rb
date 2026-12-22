@@ -71,9 +71,6 @@
 #           "example": "sis1",
 #           "type": "string"
 #         },
-#         "lti_user_id": {
-#           "type": "string"
-#         },
 #         "avatar_url": {
 #           "description": "The avatar_url can change over time, so we recommend not caching it for more than a few hours",
 #           "example": "..url..",
@@ -160,7 +157,7 @@ class ProfileController < ApplicationController
   include HorizonMode
   include StudentEnrollmentHelper
 
-  before_action :load_canvas_career, only: %i[show settings content_shares qr_mobile_login]
+  before_action :load_canvas_career, only: %i[show settings content_shares]
 
   include Api::V1::Avatar
   include Api::V1::CommunicationChannel
@@ -201,9 +198,6 @@ class ProfileController < ApplicationController
 
   # @API Get user profile
   # Returns user profile data, including user id, name, and profile pic.
-  #
-  # When requesting the profile for the user accessing the API, the user's
-  # LTI user id will be returned as well.
   #
   # @argument include[] [String, "uuid"]
   #   Array of additional information to include.
@@ -479,25 +473,4 @@ class ProfileController < ApplicationController
     render :content_shares
   end
 
-  def qr_mobile_login
-    unless instructure_misc_plugin_available? && !!@domain_root_account&.mobile_qr_login_is_enabled?
-      head :not_found
-      return
-    end
-
-    @user ||= @current_user
-    set_active_tab "qr_mobile_login"
-    @context = @user.profile if @user == @current_user
-
-    add_crumb(@user.short_name, profile_path)
-    add_crumb(t("crumbs.mobile_qr_login", "QR for Mobile Login"))
-
-    page_has_instui_topnav
-    render html: "", layout: true
-  end
 end
-
-def instructure_misc_plugin_available?
-  Object.const_defined?(:InstructureMiscPlugin)
-end
-private :instructure_misc_plugin_available?

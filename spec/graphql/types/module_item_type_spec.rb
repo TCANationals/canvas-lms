@@ -19,7 +19,6 @@
 #
 
 require_relative "../graphql_spec_helper"
-require_relative "../../conditional_release_spec_helper"
 
 describe Types::ModuleItemType do
   let_once(:course) do
@@ -237,24 +236,6 @@ describe Types::ModuleItemType do
       verify_module_item_works(module_item)
     end
 
-    it "works for external tools" do
-      external_tool = external_tool_model(context: course)
-      module_item = module1.add_item({ type: "ContextExternalTool", id: external_tool.id }, nil, position: 1)
-      verify_module_item_works(module_item)
-    end
-
-    it "works for module external tools" do
-      module_item = module1.content_tags.create!(
-        tag_type: "context_module",
-        content_type: "ContextExternalTool",
-        context_id: course.id,
-        context_type: "Course",
-        title: "Test Title",
-        url: "https://google.com"
-      )
-      verify_module_item_works(module_item)
-    end
-
     it "works for sub headings" do
       module_item = module1.add_item({ type: "SubHeader", title: "WHOA!" }, nil, position: 1)
       expect(
@@ -349,24 +330,6 @@ describe Types::ModuleItemType do
       resolver = GraphQLTypeTester.new(module_item, current_user: @teacher)
       expect(resolver.resolve("moduleItemUrl")).to eq external_url
     end
-
-    it "returns the external tool URL for external tool module items" do
-      external_tool = external_tool_model(context: course, opts: { url: "https://tool.example.com/launch" })
-      module_item_url = "https://different.example.com/custom"
-      module_item = module1.content_tags.create!(
-        tag_type: "context_module",
-        content_type: "ContextExternalTool",
-        context_id: course.id,
-        context_type: "Course",
-        title: "Test External Tool",
-        url: module_item_url,
-        content_id: external_tool.id
-      )
-
-      resolver = GraphQLTypeTester.new(module_item, current_user: @teacher)
-      expect(resolver.resolve("moduleItemUrl")).to eq module_item_url
-      expect(module_item_url).not_to eq external_tool.url
-    end
   end
 
   context "blueprint courses" do
@@ -441,18 +404,4 @@ describe Types::ModuleItemType do
     end
   end
 
-  context "mastery path triggers" do
-    before :once do
-      setup_course_with_native_conditional_release
-      @course.context_modules.first.add_item({ type: "Assignment", id: @trigger_assmt.id }, nil, position: 2)
-      course_with_student(course: @course)
-    end
-
-    it "includes mastery_path property" do
-      module_item = @course.context_modules.first.content_tags.last
-      resolver = GraphQLTypeTester.new(module_item, current_user: @student)
-
-      expect(resolver.resolve("masteryPaths { locked chooseUrl awaitingChoice stillProcessing assignmentSetCount }")).not_to be_nil
-    end
-  end
 end

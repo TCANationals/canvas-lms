@@ -199,7 +199,6 @@ export type Assignment = Readonly<{
   lock_at: null | string
   has_rubric: null | boolean
   locked_for_user: boolean
-  lti_context_id: string
   max_name_length: number
   moderated_grading: boolean
   module_ids?: string[]
@@ -211,8 +210,6 @@ export type Assignment = Readonly<{
   original_assignment_id: null | string
   original_assignment_name: null | string
   original_course_id: null | string
-  original_lti_resource_link_id: null | string
-  original_quiz_id: null | string
   peer_reviews: boolean
   peer_review_sub_assignment: PeerReviewSubAssignment | null
   parent_assignment_id?: string
@@ -220,8 +217,6 @@ export type Assignment = Readonly<{
   points_possible: number | null
   position: number
   published: boolean
-  require_lockdown_browser: boolean
-  secure_params: string
   sis_assignment_id: null | string
   submission_types: string[]
   suppress_assignment: boolean
@@ -234,7 +229,6 @@ export type Assignment = Readonly<{
 }> & {
   anonymize_students: boolean
   assignment_visibility: string[]
-  new_quizzes_anonymous_participants: boolean
   post_manually: boolean
 } & Partial<{
     assignment_group: AssignmentGroup
@@ -363,8 +357,6 @@ export type SubmissionType =
   | null
   | ''
   | 'none'
-  | 'basic_lti_launch'
-  | 'external_tool'
   | 'media_recording'
   | 'on_paper'
   | 'online_quiz'
@@ -422,7 +414,6 @@ export type Submission = Readonly<{
 }> & {
   assignedAssessments?: AssignedAssessments[]
   excused: boolean
-  external_tool_url?: string
   grade: string | null
   graded_at: string | null
   gradingType: GradingType
@@ -685,7 +676,6 @@ export type YoutubeScanWorkflowState =
   | 'failed'
   | 'queued'
   | 'running'
-  | 'waiting_for_external_tool'
 
 export type YoutubeScanResultReport = Readonly<{
   workflow_state: YoutubeScanWorkflowState | null

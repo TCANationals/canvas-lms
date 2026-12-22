@@ -19,24 +19,10 @@
 import {tabIdFromElement} from '../course_settings_helper'
 
 describe('course_settings_helper', () => {
-  test('non LTI 2 tools', () => {
-    const externalTool = document.createElement('li')
-    externalTool.id = 'nav_edit_tab_id_context_external_tool_165'
-    const tabId = tabIdFromElement(externalTool)
-    expect(tabId).toBe('context_external_tool_165')
-  })
-
-  test('LTI 2 tools', () => {
-    const externalTool = document.createElement('li')
-    externalTool.id = 'nav_edit_tab_id_lti/message_handler_1'
-    const tabId = tabIdFromElement(externalTool)
-    expect(tabId).toBe('lti/message_handler_1')
-  })
-
   test('standard navigation items', () => {
-    const externalTool = document.createElement('li')
-    externalTool.id = 'nav_edit_tab_id_4'
-    const tabId = tabIdFromElement(externalTool)
+    const tab = document.createElement('li')
+    tab.id = 'nav_edit_tab_id_4'
+    const tabId = tabIdFromElement(tab)
     expect(tabId).toBe(4)
   })
 })

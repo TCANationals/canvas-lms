@@ -65,17 +65,6 @@ vi.mock('@canvas/rce/RichContentEditor', () => ({
   destroyRCE: vi.fn(),
 }))
 
-// Mock the external tool launcher
-vi.mock('@canvas/external-tools/react/components/ExternalToolModalLauncher', () => ({
-  __esModule: true,
-  default: () => <div />,
-}))
-
-// Mock the submission type container
-vi.mock('../../../react/AssignmentSubmissionTypeContainer', () => ({
-  AssignmentSubmissionTypeContainer: () => <div />,
-}))
-
 let fixtures
 
 // Helper function to set up fake environment
@@ -99,7 +88,6 @@ const setupFakeEnv = (envOptions = {}) => {
     RICH_CONTENT_INST_RECORD_TAB_DISABLED: false,
     GROUP_CATEGORIES: [{id: '1', name: 'Group Category #1'}],
     ANONYMOUS_GRADING_ENABLED: false,
-    NEW_QUIZZES_ANONYMOUS_GRADING_ENABLED: true,
     SETTINGS: {
       suppress_assignments: false,
     },
@@ -213,31 +201,6 @@ describe.skip('EditView: anonymous grading', () => {
     expect($anonymousGradingBox.prop('disabled')).toBe(true)
   })
 
-  it('is still enabled when editing a quiz lti assignment with anonymous grading turned on', () => {
-    setupFakeEnv({ANONYMOUS_GRADING_ENABLED: true})
-    const view = createEditView({
-      is_quiz_lti_assignment: true,
-      anonymous_grading: true,
-      id: '1',
-    })
-    view.$el.appendTo($('#fixtures'))
-    view.afterRender()
-    const $anonymousGradingBox = view.$el.find('input#assignment_anonymous_grading')
-    expect($anonymousGradingBox.prop('disabled')).toBe(false)
-  })
-
-  it('is enabled when creating a quiz lti assignment with anonymous grading turned on', () => {
-    setupFakeEnv({ANONYMOUS_GRADING_ENABLED: true})
-    const view = createEditView({
-      is_quiz_lti_assignment: true,
-      anonymous_grading: true,
-      id: null,
-    })
-    view.$el.appendTo($('#fixtures'))
-    view.afterRender()
-    const $anonymousGradingBox = view.$el.find('input#assignment_anonymous_grading')
-    expect($anonymousGradingBox.prop('disabled')).toBe(false)
-  })
 })
 describe.skip('EditView: Anonymous Moderated Marking', () => {
   beforeEach(() => {

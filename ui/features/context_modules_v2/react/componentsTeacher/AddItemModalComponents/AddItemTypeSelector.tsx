@@ -54,9 +54,6 @@ const AddItemTypeSelector: React.FC<AddItemTypeSelectorProps> = ({itemType, onCh
       <SimpleSelect.Option id="external_url" value="external_url">
         {I18n.t('External URL')}
       </SimpleSelect.Option>
-      <SimpleSelect.Option id="external_tool" value="external_tool">
-        {I18n.t('External Tool')}
-      </SimpleSelect.Option>
     </SimpleSelect>
   )
 }

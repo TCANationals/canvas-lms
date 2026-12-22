@@ -88,8 +88,6 @@ const ignoredErrors = [
 const globalWarn = global.console.warn
 const ignoredWarnings = [
   /Store interaction failed/,
-  /Found bad LTI MRU data/,
-  /Cannot save LTI MRU list/,
   /clicked sidebar (link|image) without a focused editor/,
   /Translation for/,
   /Exactly one focusable child is required/,

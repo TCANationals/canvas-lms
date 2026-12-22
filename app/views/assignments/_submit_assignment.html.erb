@@ -56,12 +56,6 @@
       <% if @assignment.submission_types && @assignment.submission_types.match(/media_recording/) %>
         <li><a href="#submit_media_recording_form" class="submit_media_recording_option"><%= t 'links.submit.media', "Media" %></a></li>
       <% end %>
-      <% (@external_tools || []).each do |external_tool| %>
-        <li><a href="#submit_from_external_tool_form_<%= external_tool.id %>"
-          class="external-tool"
-          data-id="<%= external_tool.id %>"
-          data-name="<%= external_tool.name %>"><%= external_tool.label_for(:homework_submission, I18n.locale) %></a></li>
-      <% end %>
     </ul>
     <% if @assignment.submission_types && @assignment.submission_types.match(/online_upload/) %>
       <%= render :partial => 'assignments/submit_online_upload' %>
@@ -201,10 +195,6 @@
           </tr>
         </table>
        <% end %>
-    <% end %>
-
-    <% (@external_tools || []).each do |external_tool| %>
-      <div id="submit_from_external_tool_form_<%= external_tool.id %>" style="padding: 5px 5px 0 5px;"></div>
     <% end %>
   </div>
 </div>

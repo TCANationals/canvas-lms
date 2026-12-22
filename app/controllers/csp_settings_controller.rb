@@ -40,9 +40,6 @@ class CspSettingsController < ApplicationController
   # @response_field inherited Whether the current CSP settings are inherited from a parent account.
   # @response_field settings_locked Whether current CSP settings can be overridden by sub-accounts and courses.
   # @response_field effective_whitelist If enabled, lists the currently allowed domains
-  #   (includes domains automatically allowed through external tools).
-  # @response_field tools_whitelist (Account-only) Lists the automatically allowed domains with
-  #   their respective external tools
   # @response_field current_account_whitelist (Account-only) Lists the current list of domains
   #   explicitly allowed by this account. (Note: this list will not take effect unless
   #   CSP is explicitly enabled on this account)
@@ -194,15 +191,8 @@ class CspSettingsController < ApplicationController
       inherited: @context.csp_inherited?,
       settings_locked: @context.csp_locked?,
     }
-    json[:effective_whitelist] = @context.csp_whitelisted_domains(request, include_files: false, include_tools: true) if @context.csp_enabled?
+    json[:effective_whitelist] = @context.csp_whitelisted_domains(request, include_files: false) if @context.csp_enabled?
     if @context.is_a?(Account)
-      tools_whitelist = {}
-      @context.csp_tools_grouped_by_domain.each do |domain, tools|
-        tools_whitelist[domain] = tools.map do |tool|
-          { id: tool.id, name: tool.name, account_id: tool.context_id }
-        end
-      end
-      json[:tools_whitelist] = tools_whitelist
       json[:current_account_whitelist] = @context.csp_domains.active.pluck(:domain).sort
     end
     json

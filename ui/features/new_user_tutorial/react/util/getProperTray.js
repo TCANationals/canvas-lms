@@ -30,7 +30,6 @@ import SyllabusTray from '../trays/SyllabusTray'
 import ImportTray from '../trays/ImportTray'
 import OutcomesTray from '../trays/OutcomesTray'
 import RubricsTray from '../trays/RubricsTray'
-import NewAnalyticsTray from '../trays/NewAnalyticsTray'
 
 const I18n = createI18nScope('new_user_tutorials')
 
@@ -66,18 +65,6 @@ const getProperTray = (path = window.location.pathname) => {
     return generateObject(OutcomesTray, I18n.t('Outcomes Tutorial Tray'), 'outcomes')
   } else if (path.includes('rubrics')) {
     return generateObject(RubricsTray, I18n.t('Rubrics Tutorial Tray'), 'rubrics')
-  }
-  if (path.includes('external_tools')) {
-    // We are in an LTI App. Check the resource URL
-    if (window.ENV.LTI_LAUNCH_RESOURCE_URL.includes('canvas-analytics')) {
-      return generateObject(
-        NewAnalyticsTray,
-        I18n.t('New Analytics Tutorial Tray'),
-        'new-analytics',
-      )
-    }
-    // Return null if we don't have a tutorial tray
-    return null
   }
   return generateObject(HomeTray, I18n.t('Home Tutorial Tray'), 'home')
 }

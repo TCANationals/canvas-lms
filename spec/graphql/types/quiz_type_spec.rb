@@ -86,14 +86,14 @@ describe Types::QuizType do
   end
 
   describe "assignedToDates field" do
-    it "includes quiz overrides when present" do
+    it "keeps targeted quiz dates on the common schedule" do
       student = student_in_course(course: @course, active_all: true).user
-      override = assignment_override_model(assignment: quiz, due_at: 2.weeks.from_now)
+      quiz.update!(due_at: 2.weeks.from_now)
+      override = assignment_override_model(assignment: quiz)
       override.assignment_override_students.create!(user: student)
 
-      result = quiz_type.resolve("assignedToDates { id dueAt title base }")
-      expect(result).to be_an(Array)
-      expect(result.length).to be > 0
+      result = quiz_type.resolve("assignedToDates { dueAt }")
+      expect(result.uniq).to eq [quiz.due_at.iso8601]
     end
   end
 end

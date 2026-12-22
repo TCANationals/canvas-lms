@@ -112,16 +112,6 @@ export const fetchCourseInstructors = courseId =>
     ),
   )
 
-export const fetchCourseApps = courseIds =>
-  asJson(
-    window.fetch(
-      `/api/v1/external_tools/visible_course_nav_tools?${courseIds
-        .map(id => `context_codes[]=course_${id}`)
-        .join('&')}`,
-      defaultFetchOptions(),
-    ),
-  )
-
 export const fetchCourseTabs = courseId =>
   asJson(window.fetch(`/api/v1/courses/${courseId}/tabs`, defaultFetchOptions()))
 

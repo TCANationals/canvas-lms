@@ -34,8 +34,6 @@ import {setupServer} from 'msw/node'
 import {http, HttpResponse} from 'msw'
 
 vi.mock('@canvas/rce/serviceRCELoader')
-vi.mock('@canvas/external-tools/react/components/ExternalToolModalLauncher')
-vi.mock('../../../react/AssignmentSubmissionTypeContainer')
 vi.mock('@canvas/jquery/jquery.instructure_misc_helpers', () => ({}))
 vi.mock('@canvas/common/activateTooltips', () => ({
   __esModule: true,
@@ -86,9 +84,6 @@ const server = setupServer(
     return HttpResponse.json([])
   }),
   http.all('http://localhost/*', () => {
-    return HttpResponse.json([])
-  }),
-  http.get(/\/api\/v1\/courses\/\d+\/lti_apps\/launch_definitions/, () => {
     return HttpResponse.json([])
   }),
   http.get(/\/api\/v1\/courses\/\d+\/assignments\/\d+/, () => {
@@ -202,13 +197,10 @@ describe('EditView#handleModeratedGradingChanged', () => {
         <input type="hidden" id="annotatable_attachment_input" value="" />
         <div id="annotated_document_usage_rights_container"></div>
         <div id="assignment_graded_assignment_fields"></div>
-        <div id="assignment_external_tools"></div>
         <div id="assignment_peer_reviews_fields"></div>
         <div id="assignment_group_selector"></div>
         <div id="grading_type_selector"></div>
         <fieldset id="submission_type_fields"></fieldset>
-        <div id="quiz_type_selector"></div>
-        <div id="anonymous_submission_selector"></div>
         <div id="group_category_selector"></div>
         <input type="checkbox" id="assignment_graders_anonymous_to_graders" />
         <label for="assignment_graders_anonymous_to_graders" style="display: none;">Graders Anonymous to Graders</label>
@@ -267,13 +259,10 @@ describe('EditView#handleGraderCommentsVisibleToGradersChanged', () => {
         <input type="hidden" id="annotatable_attachment_input" value="" />
         <div id="annotated_document_usage_rights_container"></div>
         <div id="assignment_graded_assignment_fields"></div>
-        <div id="assignment_external_tools"></div>
         <div id="assignment_peer_reviews_fields"></div>
         <div id="assignment_group_selector"></div>
         <div id="grading_type_selector"></div>
         <fieldset id="submission_type_fields"></fieldset>
-        <div id="quiz_type_selector"></div>
-        <div id="anonymous_submission_selector"></div>
         <div id="group_category_selector"></div>
         <input type="checkbox" id="assignment_graders_anonymous_to_graders" />
         <label for="assignment_graders_anonymous_to_graders" style="display: none;">Graders Anonymous to Graders</label>
@@ -344,13 +333,10 @@ describe('EditView#uncheckAndHideGraderAnonymousToGraders', () => {
         <input type="hidden" id="annotatable_attachment_input" value="" />
         <div id="annotated_document_usage_rights_container"></div>
         <div id="assignment_graded_assignment_fields"></div>
-        <div id="assignment_external_tools"></div>
         <div id="assignment_peer_reviews_fields"></div>
         <div id="assignment_group_selector"></div>
         <div id="grading_type_selector"></div>
         <fieldset id="submission_type_fields"></fieldset>
-        <div id="quiz_type_selector"></div>
-        <div id="anonymous_submission_selector"></div>
         <div id="group_category_selector"></div>
         <input type="checkbox" id="assignment_graders_anonymous_to_graders" />
         <label for="assignment_graders_anonymous_to_graders" style="display: none;">Graders Anonymous to Graders</label>

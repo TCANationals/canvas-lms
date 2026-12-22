@@ -21,7 +21,6 @@
 module Types
   class OnlineSubmissionType < Types::BaseEnum
     VALID_SUBMISSION_TYPES = %w[
-      basic_lti_launch
       student_annotation
       media_recording
       online_text_entry
@@ -53,7 +52,6 @@ class Mutations::CreateSubmission < Mutations::BaseMutation
            required: false,
            prepare: GraphQLHelpers.relay_or_legacy_ids_prepare_func("Attachment")
   argument :media_id, ID, required: false
-  argument :resource_link_lookup_uuid, String, required: false
   argument :student_id, ID, required: false
   argument :submission_type, Types::OnlineSubmissionType, required: true
   argument :url, String, required: false
@@ -83,13 +81,6 @@ class Mutations::CreateSubmission < Mutations::BaseMutation
       url: nil
     }
     case submission_type
-    when "basic_lti_launch"
-      if input[:url].blank?
-        return validation_error(I18n.t("LTI submissions require a URL to submit"))
-      end
-
-      submission_params[:url] = input[:url]
-      submission_params[:resource_link_lookup_uuid] = input[:resource_link_lookup_uuid]
     when "student_annotation"
       if assignment.annotatable_attachment_id.blank?
         return validation_error(

@@ -45,8 +45,7 @@ module CC::Importer::Canvas
          ip_filter
          quiz_type
          scoring_policy
-         hide_results
-         lockdown_browser_monitor_data].each do |string_type|
+         hide_results].each do |string_type|
         val = get_node_val(doc, string_type)
         quiz[string_type] = val unless val.nil?
       end
@@ -63,14 +62,11 @@ module CC::Importer::Canvas
         could_be_locked
         anonymous_submissions
         show_correct_answers
-        require_lockdown_browser
-        require_lockdown_browser_for_results
         shuffle_answers
         disable_timer_autosubmission
         available
         cant_go_back
         one_question_at_a_time
-        require_lockdown_browser_monitor
         one_time_results
         show_correct_answers_last_attempt
         only_visible_to_overrides

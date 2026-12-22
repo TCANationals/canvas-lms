@@ -186,7 +186,6 @@ CreateAssignmentView.prototype.toJSON = function () {
     uniqLabel,
     disableDueAt: this.disableDueAt(),
     isInClosedPeriod: this.model.inClosedGradingPeriod(),
-    defaultToolName: ENV.DEFAULT_ASSIGNMENT_TOOL_NAME,
     small_tablet: isSmallTablet,
   })
   // # master_course_restrictions only apply if this is a child course

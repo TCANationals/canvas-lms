@@ -35,7 +35,6 @@ export const IconImageLine = mockIcon
 export const IconIndentLine = mockIcon
 export const IconItalicLine = mockIcon
 export const IconLinkLine = mockIcon
-export const IconLtiLine = mockIcon
 export const IconNumberedListLine = mockIcon
 export const IconOutdentLine = mockIcon
 export const IconRemoveLinkLine = mockIcon

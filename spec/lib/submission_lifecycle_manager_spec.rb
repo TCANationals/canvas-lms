@@ -24,37 +24,6 @@ describe SubmissionLifecycleManager do
     assignment_model(course: @course)
   end
 
-  def create_checkpoints_and_submissions
-    @course.account.enable_feature!(:discussion_checkpoints)
-    topic = DiscussionTopic.create_graded_topic!(course: @course, title: "checkpoint discussion")
-    @checkpoint1 = Checkpoints::DiscussionCheckpointCreatorService.call(
-      discussion_topic: topic,
-      checkpoint_label: CheckpointLabels::REPLY_TO_TOPIC,
-      dates: [{ type: "everyone", due_at: 1.week.from_now }],
-      points_possible: 5
-    )
-
-    @checkpoint2 = Checkpoints::DiscussionCheckpointCreatorService.call(
-      discussion_topic: topic,
-      checkpoint_label: CheckpointLabels::REPLY_TO_ENTRY,
-      dates: [{ type: "everyone", due_at: 2.weeks.from_now }],
-      points_possible: 10,
-      replies_required: 2
-    )
-    @parent_assignment = topic.assignment
-
-    @student1 = @student
-    @student2 = student_in_course(active_all: true, course: @course).user
-
-    # Create submissions for both students
-    @parent_assignment.submissions.find_or_create_by!(user: @student1)
-    @parent_assignment.submissions.find_or_create_by!(user: @student2)
-    @checkpoint1.submissions.find_or_create_by!(user: @student1)
-    @checkpoint1.submissions.find_or_create_by!(user: @student2)
-    @checkpoint2.submissions.find_or_create_by!(user: @student1)
-    @checkpoint2.submissions.find_or_create_by!(user: @student2)
-  end
-
   describe ".recompute" do
     before do
       @instance = instance_double(SubmissionLifecycleManager, recompute: nil)
@@ -691,58 +660,6 @@ describe SubmissionLifecycleManager do
       end
     end
 
-    describe "re-adding removed students from a lti quiz" do
-      before :once do
-        Account.site_admin.enable_feature!(:new_quiz_deleted_workflow_restore_pending_review_state)
-
-        account = Account.create!
-        course_with_student(active_all: true, account:)
-        @new_quiz = new_quizzes_assignment(course: @course, title: "Some New Quiz")
-        @new_quiz.workflow_state = "available"
-        @new_quiz.save!
-      end
-
-      it "assigns the correct workflow state to the new quiz submission if pending_review" do
-        submission = @new_quiz.submit_homework(@student)
-        submission.workflow_state = "pending_review"
-        submission.save!
-        Version.create!(versionable: submission, model: submission)
-
-        submission.update_columns(grade: "5", workflow_state: "deleted")
-
-        expect { SubmissionLifecycleManager.new(@course, @new_quiz).recompute }.to change {
-          submission.reload.workflow_state
-        }.from("deleted").to("pending_review")
-      end
-
-      it "assigns the correct workflow state to the new quiz submission if graded" do
-        submission = @new_quiz.submit_homework(@student)
-        submission.workflow_state = "graded"
-        submission.save!
-        Version.create!(versionable: submission, model: submission)
-
-        submission.update_columns(grade: "5", workflow_state: "deleted")
-
-        expect { SubmissionLifecycleManager.new(@course, @new_quiz).recompute }.to change {
-          submission.reload.workflow_state
-        }.from("deleted").to("graded")
-      end
-
-      it "does not assign workflow to pending_review when feature flag off" do
-        Account.site_admin.disable_feature!(:new_quiz_deleted_workflow_restore_pending_review_state)
-        submission = @new_quiz.submit_homework(@student)
-        submission.workflow_state = "pending_review"
-        submission.save!
-        Version.create!(versionable: submission, model: submission)
-
-        submission.update_columns(grade: "5", workflow_state: "deleted")
-
-        expect { SubmissionLifecycleManager.new(@course, @new_quiz).recompute }.to change {
-          submission.reload.workflow_state
-        }.from("deleted").to("graded")
-      end
-    end
-
     describe "updated_at" do
       it "updates the updated_at when the workflow_state of a submission changes" do
         submission.update!(workflow_state: "deleted")
@@ -853,8 +770,6 @@ describe SubmissionLifecycleManager do
 
         it "creates submissions for enrollments that are overridden" do
           assignment_override_model(assignment: @assignment, set: @course.default_section)
-          @override.override_due_at(@assignment.due_at + 1.day)
-          @override.save!
           Submission.destroy_all
 
           expect { cacher.recompute }.to change {
@@ -893,8 +808,6 @@ describe SubmissionLifecycleManager do
 
       it "does not create another submission for enrollments that have a submission, even with an overridden" do
         assignment_override_model(assignment: @assignment, set: @course.default_section)
-        @override.override_due_at(@assignment.due_at + 1.day)
-        @override.save!
 
         expect { cacher.recompute }.not_to change {
           Submission.active.where(assignment_id: @assignment.id).count
@@ -948,292 +861,43 @@ describe SubmissionLifecycleManager do
         end
       end
 
-      context "one applicable override" do
-        before do
-          assignment_override_model(
-            assignment: @assignment,
-            set: @course.default_section
-          )
-        end
+      context "common contest deadlines" do
+        before { @assignment.update!(due_at: 2.days.from_now.change(usec: 0)) }
 
-        it "prefers override's due_at over assignment's due_at" do
-          @override.override_due_at(@assignment.due_at - 1.day)
-          @override.save!
-
+        it "keeps the current date when an individual deadline is rejected" do
+          assignment_override_model(assignment: @assignment, set: @course.default_section)
+          @override.override_due_at(@assignment.due_at + 1.day)
+          expect(@override.save).to be(false)
+          expect(@override.errors[:due_at]).to be_present
           cacher.recompute
-          expect(submission.reload.cached_due_date).to eq @override.due_at.change(usec: 0)
+          expect(@assignment.submissions.find_by!(user: @student).cached_due_date).to eq @assignment.due_at
         end
 
-        it "prefers override's due_at over assignment's nil" do
-          @override.override_due_at(@assignment.due_at - 1.day)
-          @override.save!
-
-          @assignment.due_at = nil
-          @assignment.save!
-
-          cacher.recompute
-          expect(submission.reload.cached_due_date).to eq @override.due_at.change(usec: 0)
-        end
-
-        it "prefers override's nil over assignment's due_at" do
-          @override.override_due_at(nil)
-          @override.save!
-
-          cacher.recompute
-          expect(submission.reload.cached_due_date).to eq @override.due_at
-        end
-
-        it "does not apply override if it doesn't override due_at" do
-          @override.clear_due_at_override
-          @override.save!
-
-          cacher.recompute
-          expect(submission.reload.cached_due_date).to eq @assignment.due_at.change(usec: 0)
-        end
-      end
-
-      context "adhoc override" do
-        before do
-          @student1 = @student
-          @student2 = user_factory
-          @course.enroll_student(@student2, enrollment_state: "active")
-
-          assignment_override_model(
-            assignment: @assignment,
-            due_at: @assignment.due_at + 1.day
-          )
-          @override.assignment_override_students.create!(user: @student2)
-
-          @submission1 = submission_model(assignment: @assignment, user: @student1)
-          @submission2 = submission_model(assignment: @assignment, user: @student2)
+        it "recomputes distinct assignment dates for the same student in one batch" do
+          first = @assignment
+          second = assignment_model(course: @course, due_at: first.due_at + 1.day)
+          assignment_override_model(assignment: first, set: @course.default_section)
           Submission.update_all(cached_due_date: nil)
+          SubmissionLifecycleManager.new(@course, [first, second]).recompute
+          [first, second].each do |assignment|
+            expect(assignment.submissions.find_by!(user: @student).cached_due_date).to eq assignment.due_at
+          end
         end
 
-        it "applies to students in the adhoc set" do
-          cacher.recompute
-          expect(@submission2.reload.cached_due_date).to eq @override.due_at.change(usec: 0)
-        end
-
-        it "does not apply to students not in the adhoc set" do
-          cacher.recompute
-          expect(@submission1.reload.cached_due_date).to eq @assignment.due_at.change(usec: 0)
-        end
-      end
-
-      context "section override" do
-        before do
-          @student1 = @student
-          @student2 = user_factory
-
-          add_section("second section")
-          @course.enroll_student(@student2, enrollment_state: "active", section: @course_section)
-
-          assignment_override_model(
-            assignment: @assignment,
-            due_at: @assignment.due_at + 1.day,
-            set: @course_section
-          )
-
-          @submission1 = submission_model(assignment: @assignment, user: @student1)
-          @submission2 = submission_model(assignment: @assignment, user: @student2)
+        it "keeps team members and other students on the same assignment deadline" do
+          teammate = user_factory
+          @course.enroll_student(teammate, enrollment_state: "active")
+          @assignment.update!(group_category: group_category)
+          group_with_user(group_context: @course, group_category: @assignment.group_category, user: teammate, active_all: true)
+          assignment_override_model(assignment: @assignment, set: @group)
+          @override.override_due_at(@assignment.due_at + 1.day)
+          expect(@override.save).to be(false)
+          expect(@override.errors[:due_at]).to be_present
           Submission.update_all(cached_due_date: nil)
-
           cacher.recompute
-        end
-
-        it "applies to students in that section" do
-          expect(@submission2.reload.cached_due_date).to eq @override.due_at.change(usec: 0)
-        end
-
-        it "does not apply to students in other sections" do
-          expect(@submission1.reload.cached_due_date).to eq @assignment.due_at.change(usec: 0)
-        end
-
-        it "does not apply to non-active enrollments in that section" do
-          @course.enroll_student(@student1,
-                                 enrollment_state: "deleted",
-                                 section: @course_section,
-                                 allow_multiple_enrollments: true)
-          expect(@submission1.reload.cached_due_date).to eq @assignment.due_at.change(usec: 0)
+          expect(@assignment.submissions.active.pluck(:cached_due_date)).to match_array([@assignment.due_at, @assignment.due_at])
         end
       end
-
-      context "group override" do
-        before do
-          @student1 = @student
-          @student2 = user_factory
-          @course.enroll_student(@student2, enrollment_state: "active")
-
-          @assignment.group_category = group_category
-          @assignment.save!
-
-          group_with_user(
-            group_context: @course,
-            group_category: @assignment.group_category,
-            user: @student2,
-            active_all: true
-          )
-
-          assignment_override_model(
-            assignment: @assignment,
-            due_at: @assignment.due_at + 1.day,
-            set: @group
-          )
-
-          @submission1 = submission_model(assignment: @assignment, user: @student1)
-          @submission2 = submission_model(assignment: @assignment, user: @student2)
-          Submission.update_all(cached_due_date: nil)
-        end
-
-        it "applies to students in that group" do
-          cacher.recompute
-          expect(@submission2.reload.cached_due_date).to eq @override.due_at.change(usec: 0)
-        end
-
-        it "does not apply to students not in the group" do
-          cacher.recompute
-          expect(@submission1.reload.cached_due_date).to eq @assignment.due_at.change(usec: 0)
-        end
-
-        it "does not apply to non-active memberships in that group" do
-          cacher.recompute
-          @group.add_user(@student1, "deleted")
-          expect(@submission1.reload.cached_due_date).to eq @assignment.due_at.change(usec: 0)
-        end
-      end
-
-      context "multiple overrides" do
-        before do
-          add_section("second section")
-          multiple_student_enrollment(@student, @course_section)
-
-          @override1 = assignment_override_model(
-            assignment: @assignment,
-            due_at: @assignment.due_at + 1.day,
-            set: @course.default_section
-          )
-
-          @override2 = assignment_override_model(
-            assignment: @assignment,
-            due_at: @assignment.due_at + 1.day,
-            set: @course_section
-          )
-        end
-
-        it "prefers first override's due_at if latest" do
-          @override1.override_due_at(@assignment.due_at + 2.days)
-          @override1.save!
-
-          cacher.recompute
-          expect(submission.reload.cached_due_date).to eq @override1.due_at.change(usec: 0)
-        end
-
-        it "prefers second override's due_at if latest" do
-          @override2.override_due_at(@assignment.due_at + 2.days)
-          @override2.save!
-
-          cacher.recompute
-          expect(submission.reload.cached_due_date).to eq @override2.due_at.change(usec: 0)
-        end
-
-        it "is nil if first override's nil" do
-          @override1.override_due_at(nil)
-          @override1.save!
-
-          cacher.recompute
-          expect(submission.reload.cached_due_date).to be_nil
-        end
-
-        it "is nil if second override's nil" do
-          @override2.override_due_at(nil)
-          @override2.save!
-
-          cacher.recompute
-          expect(submission.reload.cached_due_date).to be_nil
-        end
-      end
-
-      context "multiple submissions with selective overrides" do
-        before do
-          @student1 = @student
-          @student2 = user_factory
-          @student3 = user_factory
-
-          add_section("second section")
-          @course.enroll_student(@student2, enrollment_state: "active", section: @course_section)
-          @course.enroll_student(@student3, enrollment_state: "active")
-          multiple_student_enrollment(@student3, @course_section)
-
-          @override1 = assignment_override_model(
-            assignment: @assignment,
-            due_at: @assignment.due_at + 2.days,
-            set: @course.default_section
-          )
-
-          @override2 = assignment_override_model(
-            assignment: @assignment,
-            due_at: @assignment.due_at + 2.days,
-            set: @course_section
-          )
-
-          @submission1 = submission_model(assignment: @assignment, user: @student1)
-          @submission2 = submission_model(assignment: @assignment, user: @student2)
-          @submission3 = submission_model(assignment: @assignment, user: @student3)
-          Submission.update_all(cached_due_date: nil)
-        end
-
-        it "uses first override where second doesn't apply" do
-          @override1.override_due_at(@assignment.due_at + 1.day)
-          @override1.save!
-
-          cacher.recompute
-          expect(@submission1.reload.cached_due_date).to eq @override1.due_at.change(usec: 0)
-        end
-
-        it "uses second override where the first doesn't apply" do
-          @override2.override_due_at(@assignment.due_at + 1.day)
-          @override2.save!
-
-          cacher.recompute
-          expect(@submission2.reload.cached_due_date).to eq @override2.due_at.change(usec: 0)
-        end
-
-        it "uses the best override where both apply" do
-          @override1.override_due_at(@assignment.due_at + 1.day)
-          @override1.save!
-
-          cacher.recompute
-          expect(@submission2.reload.cached_due_date).to eq @override2.due_at.change(usec: 0)
-        end
-      end
-
-      context "multiple assignments, only one overridden" do
-        before do
-          @assignment1 = @assignment
-          @assignment2 = assignment_model(course: @course)
-
-          assignment_override_model(
-            assignment: @assignment1,
-            due_at: @assignment1.due_at + 1.day
-          )
-          @override.assignment_override_students.create!(user: @student)
-
-          @submission1 = submission_model(assignment: @assignment1, user: @student)
-          @submission2 = submission_model(assignment: @assignment2, user: @student)
-          Submission.update_all(cached_due_date: nil)
-
-          SubmissionLifecycleManager.new(@course, [@assignment1, @assignment2]).recompute
-        end
-
-        it "applies to submission on the overridden assignment" do
-          expect(@submission1.reload.cached_due_date).to eq @override.due_at.change(usec: 0)
-        end
-
-        it "does not apply to apply to submission on the other assignment" do
-          expect(@submission2.reload.cached_due_date).to eq @assignment.due_at.change(usec: 0)
-        end
-      end
-
       it "kicks off a LatePolicyApplicator job on completion when called with a single assignment" do
         expect(LatePolicyApplicator).to receive(:for_assignment).with(@assignment)
 
@@ -1322,31 +986,6 @@ describe SubmissionLifecycleManager do
           submission_count = Submission.active.where(assignment: @assignment, user_id: new_student_ids).count
           expect(submission_count).to eq 2
         end
-      end
-    end
-
-    describe "cached_quiz_lti" do
-      let_once(:tool) do
-        @course.context_external_tools.create!(
-          name: "Quizzes.Next",
-          consumer_key: "test_key",
-          shared_secret: "test_secret",
-          tool_id: "Quizzes 2",
-          url: "http://example.com/launch"
-        )
-      end
-
-      it "sets cached_quiz_lti to false if the assignment is not a Quizzes.Next assignment" do
-        cacher.recompute
-        expect(submission).not_to be_cached_quiz_lti
-      end
-
-      it "sets cached_quiz_lti to true if the assignment's external tool identifies itself as Quizzes 2" do
-        @assignment.update!(submission_types: "external_tool")
-        tool.content_tags.create!(context: @assignment)
-
-        cacher.recompute
-        expect(submission).to be_cached_quiz_lti
       end
     end
 

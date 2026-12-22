@@ -25,11 +25,7 @@ describe RequestThrottle do
   let(:root_account) { account_model }
   let(:request_user_1) { base_req.merge({ "REMOTE_ADDR" => "1.2.3.4", "rack.session" => { user_id: 1 } }) }
   let(:request_user_2) { base_req.merge({ "REMOTE_ADDR" => "4.3.2.1", "rack.session" => { user_id: 2 } }) }
-  let(:token1) do
-    AccessToken.create!(user: user_factory, purpose: "token1").tap do |token|
-      token.developer_key.update(unified_tool_id: "sample_utid")
-    end
-  end
+  let(:token1) { AccessToken.create!(user: user_factory, purpose: "token1") }
   let(:token2) { AccessToken.create!(user: user_factory, purpose: "token2") }
   let(:token_sasu) { AccessToken.create!(developer_key: developer_key_sasu, user: site_admin_service_user) }
   let(:request_query_token) { request_user_1.merge({ "REMOTE_ADDR" => "1.2.3.4", "QUERY_STRING" => "access_token=#{token1.full_token}" }) }
@@ -152,49 +148,6 @@ describe RequestThrottle do
     it "falls back to ip" do
       expect(throttler.client_identifier(req(request_no_session))).to eq "ip:#{request_no_session["REMOTE_ADDR"]}"
     end
-
-    it "can find tool ids" do
-      tool = ContextExternalTool.create!(domain: "domain", context: Account.default, consumer_key: "key", shared_secret: "secret", name: "tool")
-      request_grade_passback = base_req.merge("REQUEST_METHOD" => "POST", "PATH_INFO" => "/api/lti/v1/tools/#{tool.id}/grade_passback")
-      expect(throttler.client_identifier(req(request_grade_passback))).to eq "tool:domain"
-    end
-
-    it "ignores non-ID tools" do
-      request_grade_passback = base_req.merge("REQUEST_METHOD" => "POST", "PATH_INFO" => "/api/lti/v1/tools/garbage/grade_passback")
-      expect(ContextExternalTool).not_to receive(:find_by)
-      expect(throttler.client_identifier(req(request_grade_passback))).to be_nil
-    end
-
-    it "ignores non-existent tools" do
-      request_grade_passback = base_req.merge("REQUEST_METHOD" => "POST", "PATH_INFO" => "/api/lti/v1/tools/5/grade_passback")
-      expect(ContextExternalTool).to receive(:find_by).once.with(id: "5")
-      expect(throttler.client_identifier(req(request_grade_passback))).to be_nil
-    end
-
-    it "ignores non-POST to tools" do
-      tool = ContextExternalTool.create!(domain: "domain", context: Account.default, consumer_key: "key", shared_secret: "secret", name: "tool")
-      request_grade_passback = base_req.merge("REQUEST_METHOD" => "GET", "PATH_INFO" => "/api/lti/v1/tools/#{tool.id}/grade_passback")
-      expect(ContextExternalTool).not_to receive(:find_by)
-      expect(throttler.client_identifier(req(request_grade_passback))).to be_nil
-    end
-
-    it "uses client_id+cluster for LTI Advantage endpoints" do
-      request = req(
-        base_req.merge(
-          "canvas.domain_root_account" => Account.default,
-          "PATH_INFO" => "/api/lti/courses/2/line_items/327/results"
-        )
-      )
-
-      mock_token = instance_double(Lti::IMS::AdvantageAccessToken, client_id: "10000000000007")
-      expect(Lti::IMS::AdvantageAccessTokenRequestHelper).to receive(:token)
-        .with(request)
-        .and_return(mock_token)
-      expect(Account.default.shard).to receive(:database_server_id).and_return "cluster123"
-
-      result = throttler.client_identifier(request)
-      expect(result).to eq "lti_advantage:10000000000007-cluster123"
-    end
   end
 
   describe "#client_identifiers_for_overrides" do
@@ -202,33 +155,16 @@ describe RequestThrottle do
 
     let(:request_hash) { request_query_token }
 
-    it "includes product identifier when unified_tool_id is present" do
-      # token1 has unified_tool_id set to "sample_utid" in the let block
-      expect(subject).to include("product:sample_utid")
-    end
-
     it "includes client id" do
       expect(subject).to include("client_id:#{token1.global_developer_key_id}")
-    end
-
-    context "when unified_tool_id is not present" do
-      # token2 does not have unified_tool_id set
-      let(:request_hash) { request_header_token }
-
-      it "does not use product identifier when unified_tool_id is not present" do
-        product_identifiers = subject.select { |id| id.start_with?("product:") }
-        expect(product_identifiers).to be_empty
-      end
     end
 
     context "when no access token present" do
       let(:request_hash) { request_user_2 }
 
-      it "does not use product or developer key identifiers when no access token present" do
+      it "does not use developer key identifiers when no access token present" do
         identifiers = subject
-        product_identifiers = identifiers.select { |id| id.start_with?("product:") }
         developer_key_identifiers = identifiers.select { |id| id.start_with?("client_id:") }
-        expect(product_identifiers).to be_empty
         expect(developer_key_identifiers).to be_empty
         expect(identifiers).to eq(throttler.client_identifiers(req(request_hash)))
       end
@@ -239,11 +175,11 @@ describe RequestThrottle do
     subject { throttler.client_overrides(req(request_query_token)) }
 
     let(:updated_by) { user_model }
-    let(:product_override) { OAuthClientConfig.create!(root_account:, type: :product, identifier: "sample_utid", throttle_high_water_mark: 300, updated_by:) }
+    let(:token_override) { OAuthClientConfig.create!(root_account:, type: :token, identifier: AccessToken.hashed_token(token1.full_token), throttle_high_water_mark: 300, updated_by:) }
     let(:client_id_override) { OAuthClientConfig.create!(root_account:, type: :client_id, identifier: token1.global_developer_key_id, throttle_high_water_mark: 200, updated_by:) }
 
     before do
-      product_override
+      token_override
       client_id_override
     end
 
@@ -251,16 +187,16 @@ describe RequestThrottle do
       before { Setting.set("request_throttle.use_custom_overrides", "true") }
 
       it "uses the identifier with the highest priority" do
-        expect(subject).to eq product_override.as_throttle_config
+        expect(subject).to eq client_id_override.as_throttle_config
       end
 
       context "with only lower priority override" do
         before do
-          product_override.destroy
+          client_id_override.destroy
         end
 
         it "uses the lower priority override" do
-          expect(subject).to eq client_id_override.as_throttle_config
+          expect(subject).to eq token_override.as_throttle_config
         end
       end
     end
@@ -273,7 +209,7 @@ describe RequestThrottle do
 
     context "with deleted overrides" do
       before do
-        product_override.destroy
+        token_override.destroy
         client_id_override.destroy
       end
 
@@ -481,7 +417,6 @@ describe RequestThrottle do
       allow(RequestContext::Generator).to receive(:add_meta_header).with(any_args)
       expect(RequestContext::Generator).to receive(:add_meta_header).with("at", token1.global_id)
       expect(RequestContext::Generator).to receive(:add_meta_header).with("dk", token1.global_developer_key_id)
-      expect(RequestContext::Generator).to receive(:add_meta_header).with("utid", token1.developer_key.unified_tool_id)
 
       throttler.call(request_query_token)
     end

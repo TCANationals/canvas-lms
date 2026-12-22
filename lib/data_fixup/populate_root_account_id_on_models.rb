@@ -71,7 +71,6 @@ module DataFixup::PopulateRootAccountIdOnModels
       ContentParticipation => :content,
       ContentParticipationCount => :course,
       ContentShare => [:course, :group],
-      ContextExternalTool => :context,
       ContextModule => :context,
       ContextModuleProgression => :context_module,
       CourseAccountAssociation => :account,
@@ -89,9 +88,6 @@ module DataFixup::PopulateRootAccountIdOnModels
       GroupCategory => :context,
       GroupMembership => :group,
       LatePolicy => :course,
-      Lti::LineItem => :assignment,
-      Lti::ResourceLink => :context_external_tool,
-      Lti::Result => :line_item,
       MasterCourses::ChildContentTag => :child_subscription,
       MasterCourses::ChildSubscription => :child_course,
       MasterCourses::MasterContentTag => :master_template,
@@ -315,11 +311,6 @@ module DataFixup::PopulateRootAccountIdOnModels
   # aren't present
   # Accounts are a special case, since subaccounts will have a root_account_id but root accounts
   # have a 0 root_account_id and will just use their id instead
-  # Eg: ContextExternalTool with association of {context: :root_account_id} becomes
-  # {
-  #   :account=>[:root_account_id, :id],
-  #   :course=>:root_account_id
-  # }
   def self.replace_polymorphic_associations(table, association_hash)
     association_hash.each_with_object({}) do |(assoc, columns), memo|
       # ignore non-association dependencies

@@ -23,8 +23,6 @@ class Account < ApplicationRecord
   include Pronouns
   include SearchTermHelper
 
-  INSTANCE_GUID_SUFFIX = "canvas-lms"
-
   self.ignored_columns += [:equella_endpoint]
 
   include Workflow
@@ -71,7 +69,6 @@ class Account < ApplicationRecord
   has_many :user_account_associations
   has_many :all_users, -> { distinct }, through: :user_account_associations, source: :user
   has_many :users, through: :active_account_users
-  has_many :user_past_lti_ids, as: :context, inverse_of: :context
   has_many :pseudonyms, -> { preload(:user) }, inverse_of: :account
   has_many :pseudonym_users, through: :pseudonyms, source: :user
   has_many :role_overrides, as: :context, inverse_of: :context
@@ -84,11 +81,6 @@ class Account < ApplicationRecord
   has_many :active_folders, -> { where("folder.workflow_state<>'deleted'").order("folders.name") }, class_name: "Folder", as: :context, inverse_of: :context
   has_many :developer_keys
   has_many :developer_key_account_bindings, inverse_of: :account, dependent: :destroy
-  has_many :lti_registration_account_bindings, class_name: "Lti::RegistrationAccountBinding", inverse_of: :account, dependent: :destroy
-  has_many :lti_overlays, class_name: "Lti::Overlay", inverse_of: :account, dependent: :destroy
-  has_many :lti_overlay_versions, class_name: "Lti::OverlayVersion", inverse_of: :account, dependent: :destroy
-  has_many :lti_registration_history_entries, class_name: "Lti::RegistrationHistoryEntry", inverse_of: :root_account
-  has_many :lti_notice_handlers, class_name: "Lti::NoticeHandler", inverse_of: :account, dependent: :destroy
   has_many :authentication_providers,
            -> { ordered },
            inverse_of: :account,
@@ -135,12 +127,6 @@ class Account < ApplicationRecord
            foreign_key: "root_account_id",
            class_name: "Auditors::ActiveRecord::PseudonymRecord",
            inverse_of: :root_account
-  has_many :lti_resource_links,
-           as: :context,
-           inverse_of: :context,
-           class_name: "Lti::ResourceLink",
-           dependent: :destroy
-  has_many :lti_registrations, class_name: "Lti::Registration", inverse_of: :account, dependent: :destroy
   has_many :block_editor_templates, class_name: "BlockEditorTemplate", as: :context, inverse_of: :context
   has_many :oauth_client_configs, class_name: "OAuthClientConfig", inverse_of: :root_account
   belongs_to :course_template, class_name: "Course", inverse_of: :templated_accounts
@@ -160,7 +146,6 @@ class Account < ApplicationRecord
 
   include RubricContext
 
-  has_many :context_external_tools, -> { order(:name) }, as: :context, inverse_of: :context, dependent: :destroy
   has_many :error_reports
   has_many :external_integration_keys, as: :context, inverse_of: :context, dependent: :destroy
   has_many :shared_brand_configs
@@ -173,7 +158,6 @@ class Account < ApplicationRecord
   before_save :denormalize_horizon_account_if_changed
   before_create :enable_sis_imports, if: :root_account?
   after_save :update_account_associations_if_changed
-  after_save :update_lti_context_controls_if_necessary
   after_save :check_downstream_caches
 
   before_save :setup_cache_invalidation
@@ -246,7 +230,6 @@ class Account < ApplicationRecord
   add_setting :sub_account_includes, boolean: true, default: false
   add_setting :restrict_quantitative_data, boolean: true, default: false, inheritable: true
 
-
   # Microsoft Sync Account Settings
   add_setting :microsoft_sync_enabled, root_only: true, boolean: true, default: false
   add_setting :microsoft_sync_tenant, root_only: true
@@ -294,7 +277,6 @@ class Account < ApplicationRecord
   add_setting :enable_profiles, boolean: true, root_only: true, default: false
   add_setting :suppress_assignments, boolean: true, root_only: true, default: false
   add_setting :mfa_settings, root_only: true
-  add_setting :mobile_qr_login_is_enabled, boolean: true, root_only: true, default: true
   add_setting :admins_can_change_passwords, boolean: true, root_only: true, default: false
   add_setting :admins_can_view_notifications, boolean: true, root_only: true, default: false
   # Terms of Use and Privacy Policy settings for the root account
@@ -329,9 +311,6 @@ class Account < ApplicationRecord
   add_setting :limit_parent_app_web_access, boolean: true, default: false, root_only: true
   add_setting :kill_joy, boolean: true, default: false, root_only: true
 
-  add_setting :rce_favorite_tool_ids, inheritable: true
-  add_setting :top_nav_favorite_tool_ids, inheritable: true
-
   add_setting :enable_as_k5_account, boolean: true, default: false, inheritable: true
   add_setting :use_classic_font_in_k5, boolean: true, default: false, inheritable: true
 
@@ -357,7 +336,6 @@ class Account < ApplicationRecord
   add_setting :allow_name_pronunciation_edit_for_admins, boolean: true, root_only: true, default: false
   add_setting :allow_name_pronunciation_edit_for_students, boolean: true, root_only: true, default: false
   add_setting :allow_name_pronunciation_edit_for_teachers, boolean: true, root_only: true, default: false
-
 
   # Password Policy settings
   add_setting :password_policy, root_only: true, hash: true, values: %i[allow_login_suspension
@@ -578,7 +556,6 @@ class Account < ApplicationRecord
   def ensure_defaults
     name&.delete!("\r")
     self.uuid ||= CanvasSlug.generate_securish_uuid if has_attribute?(:uuid)
-    self.lti_guid ||= "#{self.uuid}:#{INSTANCE_GUID_SUFFIX}" if has_attribute?(:lti_guid)
     self.root_account_id ||= parent_account.root_account_id if parent_account && !parent_account.root_account?
     self.root_account_id ||= parent_account_id
     self.parent_account_id ||= self.root_account_id unless root_account?
@@ -616,24 +593,6 @@ class Account < ApplicationRecord
         delay_if_production.update_account_associations
       end
     end
-  end
-
-  def update_lti_context_controls_if_necessary
-    # if the account structure changed, but this is _not_ a new object
-    if saved_change_to_parent_account_id? && !saved_change_to_id?
-      Lti::ContextControl.update_paths_for_reparent(self, parent_account_id_before_last_save, parent_account_id)
-    end
-  end
-
-  def delete_lti_context_controls
-    updates = { workflow_state: "deleted_with_context", updated_at: Time.current }
-    Lti::ContextControl.where(account_id: id).active.in_batches.update_all(updates)
-  end
-
-  def undelete_lti_context_controls
-    updates = { workflow_state: "active", updated_at: Time.current }
-    # Only restore context controls that were deleted with the context (account)
-    Lti::ContextControl.where(account_id: id, workflow_state: "deleted_with_context").in_batches.update_all(updates)
   end
 
   def check_downstream_caches
@@ -1415,11 +1374,7 @@ class Account < ApplicationRecord
   end
 
   workflow do
-    state :active do
-      on_entry do |prior_state, _event|
-        undelete_lti_context_controls if prior_state == :deleted
-      end
-    end
+    state :active
     state :deleted
   end
 
@@ -1543,7 +1498,6 @@ class Account < ApplicationRecord
       delete
       read_terms
       read_files
-      launch_external_tool
     ]
 
     given { |user| root_account? && cached_all_account_users_for(user).any? { |au| au.permitted_for_account?(self).success? } }
@@ -1555,9 +1509,6 @@ class Account < ApplicationRecord
     # allow teachers to view term dates
     given { |user| root_account? && !site_admin? && enrollments.active.of_instructor_type.where(user_id: user).exists? }
     can :read_terms
-
-    given { |user| user && user_account_associations.where(user_id: user).exists? }
-    can :launch_external_tool
 
     # any user with an admin enrollment in one of the courses can read
     given { |user| !site_admin? && user && courses.where(id: user.enrollments.active.admin.pluck(:course_id)).exists? }
@@ -1587,7 +1538,6 @@ class Account < ApplicationRecord
   def destroy(user: nil)
     transaction do
       account_users.update_all(workflow_state: "deleted")
-      delete_lti_context_controls
       self.workflow_state = "deleted"
       self.deleted_at = Time.now.utc
       save!
@@ -1985,22 +1935,7 @@ class Account < ApplicationRecord
   # site admin tabs
   TAB_PLUGINS = 14
   TAB_JOBS = 15
-  TAB_DEVELOPER_KEYS = 16
   TAB_RELEASE_NOTES = 17
-  TAB_APPS = 18
-
-  def external_tool_tabs(opts, user)
-    tools = Lti::ContextToolFinder
-            .new(self, type: :account_navigation)
-            .all_tools_scope_union.to_unsorted_array
-            .select { |t| t.permission_given?(:account_navigation, user, self) && t.feature_flag_enabled?(self) }
-
-    unless root_account?
-      tools.reject! { |t| t.account_navigation[:root_account_only].to_s.downcase == "true" }
-    end
-
-    Lti::ExternalToolTab.new(self, :account_navigation, tools, opts[:language]).tabs
-  end
 
   def tabs_available(user = nil, opts = {})
     manage_settings = user && grants_right?(user, :manage_account_settings)
@@ -2039,30 +1974,7 @@ class Account < ApplicationRecord
 
     tabs << { id: TAB_BRAND_CONFIGS, label: t("#account.tab_brand_configs", "Themes"), css_class: "brand_configs", href: :account_brand_configs_path } if manage_settings && branding_allowed?
 
-    if root_account? && grants_right?(user, :manage_developer_keys)
-      tabs << { id: TAB_DEVELOPER_KEYS, label: t("#account.tab_developer_keys", "Developer Keys"), css_class: "developer_keys", href: :account_developer_keys_path, account_id: root_account.id }
-    end
-
-    if root_account? && grants_right?(user, :manage_developer_keys)
-      registrations_path = :account_lti_registrations_path
-      tabs << { id: TAB_APPS, label: t("#account.tab_apps", "Apps"), css_class: "apps", href: registrations_path, account_id: root_account.id }
-    elsif root_account.feature_enabled?(:canvas_apps_sub_account_access) && root_account.feature_enabled?(:lti_registrations_usage_data) && !root_account? && grants_right?(user, :manage_lti_registrations)
-      # Sub-account admins can access Canvas Apps when feature flag is enabled
-      tabs << { id: TAB_APPS, label: t("#account.tab_apps", "Apps"), css_class: "apps", href: :account_lti_registrations_path, account_id: id }
-    end
-
-    tabs += external_tool_tabs(opts, user)
-    tabs += Lti::MessageHandler.lti_apps_tabs(self, [Lti::ResourcePlacement::ACCOUNT_NAVIGATION], opts)
     tabs += NavMenuLinkTabs.account_tabs(self) if root_account.feature_enabled?(:nav_menu_links)
-    Lti::ResourcePlacement.update_tabs_and_return_item_banks_tab(tabs)
-
-    if feature_enabled?(:new_quizzes_native_experience)
-      NewQuizzesHelper.override_item_banks_tab(
-        tabs:,
-        href: :account_new_quizzes_banks_path,
-        context: self
-      )
-    end
 
     tabs << { id: TAB_ADMIN_TOOLS, label: t("#account.tab_admin_tools", "Admin Tools"), css_class: "admin_tools", href: :account_admin_tools_path } if can_see_admin_tools_tab?(user)
     tabs << { id: TAB_SETTINGS, label: t("#account.tab_settings", "Settings"), css_class: "settings", href: :account_settings_path }
@@ -2498,16 +2410,6 @@ class Account < ApplicationRecord
     roles.select do |role|
       RoleOverride.permission_for(self, permission, role, self, caching: false)[:enabled]
     end
-  end
-
-  def get_rce_favorite_tool_ids
-    rce_favorite_tool_ids[:value] ||
-      Lti::ContextToolFinder.all_tools_for(self, placements: [:editor_button]) # TODO: remove after datafixup and the is_rce_favorite column is removed
-                            .where(is_rce_favorite: true).pluck(:id).map { |id| Shard.global_id_for(id) }
-  end
-
-  def get_top_nav_favorite_tool_ids
-    top_nav_favorite_tool_ids[:value] || []
   end
 
   def effective_course_template

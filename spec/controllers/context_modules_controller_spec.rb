@@ -46,91 +46,12 @@ describe ContextModulesController do
       expect(response).to be_successful
     end
 
-    it "@combined_active_quizzes should return id, title, type for all classic and lti quizzes sorted by title" do
+    it "lists active quizzes by title for the module picker" do
       user_session(@teacher)
       q1 = @course.quizzes.create!(title: "A")
       q2 = @course.quizzes.create!(title: "C")
-      a1 = new_quizzes_assignment(course: @course, title: "B")
       get "index", params: { course_id: @course.id }
-      combined_active_quizzes = controller.instance_variable_get(:@combined_active_quizzes)
-      expect(combined_active_quizzes).to eq [
-        [q1.id, "A", "quiz"],
-        [a1.id, "B", "assignment"],
-        [q2.id, "C", "quiz"]
-      ]
-    end
-
-    it "@combined_active_quizzes_includes_both_types should return true when classic and new quizzes are included" do
-      user_session(@teacher)
-      @course.quizzes.create!(title: "A")
-      @course.quizzes.create!(title: "C")
-      new_quizzes_assignment(course: @course, title: "B")
-      get "index", params: { course_id: @course.id }
-      combined_active_quizzes_includes_both_types = controller.instance_variable_get(:@combined_active_quizzes_includes_both_types)
-      expect(combined_active_quizzes_includes_both_types).to be true
-    end
-
-    it "@combined_active_quizzes_includes_both_types should return false when only classic quizzes are included" do
-      user_session(@teacher)
-      @course.quizzes.create!(title: "A")
-      @course.quizzes.create!(title: "C")
-      get "index", params: { course_id: @course.id }
-      combined_active_quizzes_includes_both_types = controller.instance_variable_get(:@combined_active_quizzes_includes_both_types)
-      expect(combined_active_quizzes_includes_both_types).to be false
-    end
-
-    it "@combined_active_quizzes_includes_both_types should return false when only new quizzes are included" do
-      user_session(@teacher)
-      new_quizzes_assignment(course: @course, title: "B")
-      get "index", params: { course_id: @course.id }
-      combined_active_quizzes_includes_both_types = controller.instance_variable_get(:@combined_active_quizzes_includes_both_types)
-      expect(combined_active_quizzes_includes_both_types).to be false
-    end
-
-    describe "index quizzes engine js_env" do
-      before do
-        user_session(@teacher)
-        @course.root_account.settings[:provision] = { "lti" => "lti url" }
-        @course.root_account.save!
-        @course.root_account.enable_feature! :quizzes_next
-        @course.enable_feature! :quizzes_next
-        @course.enable_feature!(:new_quizzes_by_default)
-      end
-
-      it "new quizzes enabled if flag on and context_external_tools present" do
-        @course.context_external_tools.create!(
-          name: "Quizzes.Next",
-          consumer_key: "test_key",
-          shared_secret: "test_secret",
-          tool_id: "Quizzes 2",
-          url: "http://example.com/launch"
-        )
-
-        get "index", params: { course_id: @course.id }
-        js_env = controller.js_env
-        expect(js_env[:NEW_QUIZZES_ENABLED]).to be true
-      end
-
-      it "new quizzes by default enabled if flag on and new quizzes enabled" do
-        @course.context_external_tools.create!(
-          name: "Quizzes.Next",
-          consumer_key: "test_key",
-          shared_secret: "test_secret",
-          tool_id: "Quizzes 2",
-          url: "http://example.com/launch"
-        )
-
-        get "index", params: { course_id: @course.id }
-        js_env = controller.js_env
-        expect(js_env[:NEW_QUIZZES_BY_DEFAULT]).to be true
-      end
-
-      it "new quizzes and new quizzes by default disabled if context_external_tools NOT present" do
-        get "index", params: { course_id: @course.id }
-        js_env = controller.js_env
-        expect(js_env[:NEW_QUIZZES_ENABLED]).to be false
-        expect(js_env[:NEW_QUIZZES_BY_DEFAULT]).to be false
-      end
+      expect(assigns(:active_quizzes)).to eq [[q1.id, "A"], [q2.id, "C"]]
     end
 
     it "touches modules if necessary" do
@@ -584,46 +505,6 @@ describe ContextModulesController do
       end
     end
 
-    context "tool definitions for placements" do
-      subject { get "index", params: { course_id: @course.id } }
-
-      let(:tool) do
-        t = @course.context_external_tools.create!(name: "a", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret")
-        t.module_index_menu = { enabled: true, message_type: "LtiResourceLinkRequest" }
-        t.module_index_menu_modal = { enabled: true, message_type: "LtiDeepLinkingRequest" }
-        t.save!
-        t
-      end
-      let(:tool_definitions) { controller.js_env[:MODULE_TOOLS] }
-
-      before do
-        user_session(@teacher)
-        tool
-        subject
-      end
-
-      it "sends tray placement tool definitions" do
-        expect(tool_definitions[:module_index_menu].first[:id]).to eq tool.id
-      end
-
-      it "sends modal placement tool definitions" do
-        expect(tool_definitions[:module_index_menu_modal].first[:definition_id]).to eq tool.id
-      end
-
-      context "when tool does not have placement configured" do
-        let(:tool) do
-          t = super()
-          t.module_index_menu_modal = nil
-          t.save
-          t
-        end
-
-        it "is ignored" do
-          expect(tool_definitions[:module_index_menu_modal]).to eq []
-        end
-      end
-    end
-
     context "student viewing modules" do
       before :once do
         course_with_student(active_all: true)
@@ -782,67 +663,6 @@ describe ContextModulesController do
 
       get "item_redirect", params: { course_id: @course.id, id: assignmentTag1.id }
       assert_unauthorized
-    end
-
-    context "ContextExternalTool" do
-      it "finds a matching tool" do
-        user_session(@student)
-
-        @module = @course.context_modules.create!
-        @tool1 = @course.context_external_tools.create!(name: "a", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret")
-        @tool2 = @course.context_external_tools.create!(name: "b", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret")
-
-        tag1 = @module.add_item type: "context_external_tool", id: @tool1.id, url: @tool1.url
-        expect(tag1.content_id).to eq @tool1.id
-        tag1.publish if tag1.unpublished?
-        tag2 = @module.add_item type: "context_external_tool", id: @tool2.id, url: @tool2.url
-        expect(tag2.content_id).to eq @tool2.id
-        tag2.publish if tag2.unpublished?
-
-        get "item_redirect", params: { course_id: @course.id, id: tag1.id }
-        expect(response).not_to be_redirect
-        expect(assigns[:tool]).to eq @tool1
-
-        get "item_redirect", params: { course_id: @course.id, id: tag2.id }
-        expect(response).not_to be_redirect
-        expect(assigns[:tool]).to eq @tool2
-      end
-
-      it "generate lti params" do
-        user_session(@student)
-
-        @module = @course.context_modules.create!
-        @tool = @course.context_external_tools.create!(
-          name: "a",
-          url: "http://www.google.com",
-          consumer_key: "12345",
-          shared_secret: "secret",
-          custom_fields: { "canvas_module_id" => "$Canvas.module.id", "canvas_module_item_id" => "$Canvas.moduleItem.id" }
-        )
-
-        tag = @module.add_item type: "context_external_tool", id: @tool.id, url: @tool.url
-        tag.publish if tag.unpublished?
-
-        get "item_redirect", params: { course_id: @course.id, id: tag.id }
-        lti_launch = assigns[:lti_launch]
-        expect(lti_launch.params["custom_canvas_module_id"]).to eq @module.id.to_s
-        expect(lti_launch.params["custom_canvas_module_item_id"]).to eq tag.id.to_s
-      end
-
-      it "fails if there is no matching tool" do
-        user_session(@student)
-
-        @module = @course.context_modules.create!
-        @tool1 = @course.context_external_tools.create!(name: "a", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret")
-
-        tag1 = @module.add_item type: "context_external_tool", id: @tool1.id, url: @tool1.url
-        tag1.publish if tag1.unpublished?
-        @tool1.update_attribute(:url, "http://www.example.com")
-
-        get "item_redirect", params: { course_id: @course.id, id: tag1.id }
-        expect(response).to be_redirect
-        expect(assigns[:tool]).to be_nil
-      end
     end
 
     it "redirects to an assignment page" do
@@ -1097,24 +917,6 @@ describe ContextModulesController do
       expect(@module.content_tags.map { |tag| [tag.title, tag.position] }).to match_array([["foo!", 3], ["bar!", 4]])
     end
 
-    it "sets the launch dimensions of the iframe" do
-      post "add_item", params: {
-        course_id: @course.id,
-        context_module_id: @module.id,
-        item: {
-          type: "context_external_tool",
-          title: "new item",
-          position: 1,
-          iframe: {
-            width: 123,
-            height: 456
-          }
-        }
-      }
-      last_item_module = @module.content_tags.last
-      expect(last_item_module.link_settings).to eq({ "selection_width" => "123", "selection_height" => "456" })
-    end
-
     it "allows a user with only manage_course_content_add permissions to add a module item" do
       RoleOverride.create!(context: @course.account, permission: "manage_course_content_edit", role: teacher_role, enabled: false)
       assignment = @course.assignments.create! title: "An Assignment"
@@ -1137,12 +939,6 @@ describe ContextModulesController do
         expect(@teacher.get_preference(:module_links_default_new_tab)).to be_falsey
       end
 
-      it "updates the user preference value to true when context_external_tool is added" do
-        @teacher.set_preference(:module_links_default_new_tab, false)
-        post "add_item", params: { course_id: @course.id, context_module_id: @module.id, item: { type: "context_external_tool", title: "Example Tool", url: "http://example.com/tool", new_tab: 1 } }
-        expect(@teacher.get_preference(:module_links_default_new_tab)).to be_truthy
-      end
-
       it "does not update the user preference value when assignment is added" do
         @teacher.set_preference(:module_links_default_new_tab, false)
         assignment = @course.assignments.create! title: "An Assignment"
@@ -1159,7 +955,6 @@ describe ContextModulesController do
       @assignment = @course.assignments.create! title: "An Assignment"
       @assignment_item = @module.add_item type: "assignment", id: @assignment.id
       @external_url_item = @module.add_item type: "external_url", title: "Example URL", url: "http://example.org"
-      @external_tool_item = @module.add_item type: "context_external_tool", title: "Example Tool", url: "http://example.com/tool"
     end
 
     before do
@@ -1204,41 +999,8 @@ describe ContextModulesController do
       expect(@external_url_item.reload.url).to eq new_url
     end
 
-    it "updates the url for an external tool item" do
-      new_url = "http://example.org/new_tool"
-      put "update_item", params: { course_id: @course.id, id: @external_tool_item.id, content_tag: { url: new_url } }
-      expect(@external_tool_item.reload.url).to eq new_url
-    end
-
-    it "does not change the content_id for an external tool item if the external url is changed to a tool that doesn't exist" do
-      expect(@external_tool_item.content_id).not_to be_nil
-      new_url = "http://example.org/new_tool"
-      put "update_item", params: { course_id: @course.id, id: @external_tool_item.id, content_tag: { url: new_url } }
-      @external_tool_item.reload
-      expect(@external_tool_item.url).to eq new_url
-      expect(@external_tool_item.content_id).not_to be_nil
-    end
-
-    it "sets the content_id for an external tool item if the url is changed to another tool" do
-      new_url = "http://example.org/new_tool"
-      tool = @course.context_external_tools.create!(name: "a", url: new_url, consumer_key: "12345", shared_secret: "secret")
-      put "update_item", params: { course_id: @course.id, id: @external_tool_item.id, content_tag: { url: new_url } }
-      @external_tool_item.reload
-      expect(@external_tool_item.url).to eq new_url
-      expect(@external_tool_item.content_id).to eq tool.id
-    end
-
-    it "does not change content_id for an external tool item if the url is not changed" do
-      expect(@external_tool_item.content_id).not_to be_nil
-      same_url = "http://example.com/tool"
-      put "update_item", params: { course_id: @course.id, id: @external_tool_item.id, content_tag: { url: same_url } }
-      @external_tool_item.reload
-      expect(@external_tool_item.url).to eq same_url
-      expect(@external_tool_item.content_id).not_to be_nil
-    end
-
     it "ignores the url for a non-applicable type" do
-      put "update_item", params: { course_id: @course.id, id: @assignment_item.id, content_tag: { url: "http://example.org/new_tool" } }
+      put "update_item", params: { course_id: @course.id, id: @assignment_item.id, content_tag: { url: "http://example.org/new_url" } }
       expect(@assignment_item.reload.url).to be_nil
     end
 
@@ -1251,16 +1013,10 @@ describe ContextModulesController do
 
       it "updates the user preference value to false when external_url is updated" do
         @teacher.set_preference(:module_links_default_new_tab, true)
-        @external_tool_item.new_tab = true
-        @external_tool_item.save!
+        @external_url_item.new_tab = true
+        @external_url_item.save!
         put "update_item", params: { course_id: @course.id, id: @external_url_item.id, content_tag: { url: "http://newurl.org", new_tab: 0 } }
         expect(@teacher.get_preference(:module_links_default_new_tab)).to be_falsey
-      end
-
-      it "updates the user preference value to true when context_external_tool is updated" do
-        @teacher.set_preference(:module_links_default_new_tab, false)
-        put "update_item", params: { course_id: @course.id, id: @external_tool_item.id, content_tag: { url: "http://newurl.org", new_tab: 1 } }
-        expect(@teacher.get_preference(:module_links_default_new_tab)).to be_truthy
       end
 
       it "does not update the user preference value when assignment is updated" do
@@ -1662,33 +1418,6 @@ describe ContextModulesController do
       @module.add_item type: "external_url", url: "http://lolcats", title: "lol"
       get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json"
       expect(response).to be_successful
-    end
-
-    it "returns mastery connect objectives correctly" do
-      ext_data = {
-        key: "https://canvas.instructure.com/lti/mastery_connect_assessment",
-        points: 10,
-        objectives: "6.R.P.A.1, 6.R.P.A.2",
-        trackerName: "My Tracker Name",
-        studentCount: 15,
-        trackerAlignment: "6th grade Math"
-      }
-
-      course_with_teacher_logged_in(active_all: true)
-      @tool = @course.context_external_tools.create!(url: "http://www.justanexamplenotarealwebsite.com/tool1",
-                                                     shared_secret: "test123",
-                                                     consumer_key: "test123",
-                                                     name: "mytool")
-      @mod = @course.context_modules.create!
-      @assign = @course.assignments.create! title: "WHAT",
-                                            submission_types: "external_tool",
-                                            external_tool_tag_attributes: { content: @tool, url: @tool.url, external_data: ext_data.to_json }
-      @tag = @mod.add_item(type: "assignment", id: @assign.id)
-
-      get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json"
-      expect(response).to be_successful
-      json = json_parse(response.body)
-      expect(json[@tag.id.to_s]["mc_objectives"]).to eq(ext_data[:objectives])
     end
 
     context "with peer reviews" do
@@ -2113,21 +1842,6 @@ describe ContextModulesController do
 
       get "item_redirect_mastery_paths", params: { course_id: @course.id, id: item.id }
       assert_redirected_to controller: "quizzes/quizzes", action: "edit", id: quiz.id, anchor: "mastery-paths-editor"
-    end
-
-    it "redirects to the assignment edit mastery paths page for new quizzes" do
-      @course.context_external_tools.create! tool_id: ContextExternalTool::QUIZ_LTI,
-                                             name: "Q.N",
-                                             consumer_key: "1",
-                                             shared_secret: "1",
-                                             domain: "quizzes.example.com"
-      assignment = @course.assignments.create!
-      assignment.quiz_lti!
-      assignment.save!
-      item = @mod.add_item type: "assignment", id: assignment.id
-
-      get "item_redirect_mastery_paths", params: { course_id: @course.id, id: item.id }
-      assert_redirected_to controller: "assignments", action: "edit", id: assignment.id, anchor: "mastery-paths-editor"
     end
 
     it "404s if module item is not a graded type" do

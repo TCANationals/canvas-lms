@@ -39,9 +39,6 @@ import {http, HttpResponse} from 'msw'
 
 // MSW server setup
 const server = setupServer(
-  http.get(/\/api\/v1\/courses\/\d+\/lti_apps\/launch_definitions/, () => {
-    return HttpResponse.json([])
-  }),
   http.get(/\/api\/v1\/courses\/\d+\/assignments\/\d+/, () => {
     return HttpResponse.json([])
   }),
@@ -67,8 +64,6 @@ const server = setupServer(
 )
 
 vi.mock('@canvas/rce/serviceRCELoader')
-vi.mock('@canvas/external-tools/react/components/ExternalToolModalLauncher')
-vi.mock('../../../react/AssignmentSubmissionTypeContainer')
 vi.mock('@canvas/jquery/jquery.instructure_misc_helpers', () => ({}))
 vi.mock('@canvas/common/activateTooltips', () => ({
   __esModule: true,
@@ -179,7 +174,6 @@ describe('EditView#handleModeratedGradingChanged', () => {
         <input type="checkbox" id="assignment_annotated_document" />
         <div id="annotated_document_usage_rights_container"></div>
         <div id="assignment_graded_assignment_fields"></div>
-        <div id="assignment_external_tools"></div>
         <div id="assignment_peer_reviews_fields"></div>
         <div id="assignment_group_selector"></div>
         <div id="grading_type_selector"></div>
@@ -284,7 +278,6 @@ describe('EditView#handleMessageEvent', () => {
         <input type="checkbox" id="assignment_annotated_document" />
         <div id="annotated_document_usage_rights_container"></div>
         <div id="assignment_graded_assignment_fields"></div>
-        <div id="assignment_external_tools"></div>
         <div id="assignment_peer_reviews_fields"></div>
         <div id="assignment_group_selector"></div>
         <div id="grading_type_selector"></div>
@@ -366,26 +359,6 @@ describe('EditView#handleMessageEvent', () => {
     expect(view.assignment.has('ab_guid')).toBe(false)
   })
 
-  it('processes LtiDeepLinkingResponse messages', () => {
-    const messageData = {
-      messageType: 'LtiDeepLinkingResponse',
-      content_items: [
-        {
-          type: 'link',
-          url: 'http://example.com',
-          title: 'Example Link',
-        },
-      ],
-    }
-
-    const messageEvent = new MessageEvent('message', {
-      data: messageData,
-      origin: currentOrigin,
-    })
-
-    view.handleMessageEvent(messageEvent)
-    // Add assertions based on what the handler should do with LtiDeepLinkingResponse
-  })
 })
 
 describe('EditView#handlesuppressFromGradebookChange', () => {

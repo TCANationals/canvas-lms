@@ -29,11 +29,6 @@ import ToggleShowByView from './backbone/views/ToggleShowByView'
 import splitAssetString from '@canvas/util/splitAssetString'
 import {getPrefetchedXHR} from '@canvas/util/xhr'
 import ready from '@instructure/ready'
-import {addDeepLinkingListener} from '@canvas/deep-linking/DeepLinking'
-import {
-  handleAssignmentIndexDeepLinking,
-  alertIfDeepLinkingCreatedModule,
-} from './helpers/deepLinkingHelper'
 import {View} from '@instructure/ui-view'
 import {Spinner} from '@instructure/ui-spinner'
 import {useScope as createI18nScope} from '@canvas/i18n'
@@ -168,8 +163,4 @@ ready(() => {
         assignmentGroups.getGrades()
       }
     })
-
-  alertIfDeepLinkingCreatedModule()
-  // @ts-expect-error
-  addDeepLinkingListener(handleAssignmentIndexDeepLinking)
 })

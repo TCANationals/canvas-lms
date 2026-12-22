@@ -29,7 +29,6 @@ import {
   IconFolderLine,
   IconGroupLine,
   IconHourGlassLine,
-  IconLtiLine,
   IconModuleLine,
   IconNoteLine,
   IconOutcomesLine,
@@ -79,8 +78,6 @@ export type ItemType =
   | 'quizzes'
   | 'assessment_question_banks'
   | 'wiki_pages'
-  | 'context_external_tools'
-  | 'tool_profiles'
   | 'rubrics'
   | 'groups'
   | 'learning_outcomes'
@@ -99,8 +96,6 @@ const ICONS: Record<ItemType, ComponentClass<any>> = {
   quizzes: IconQuizLine,
   assessment_question_banks: IconCollectionLine,
   wiki_pages: IconNoteLine,
-  context_external_tools: IconLtiLine,
-  tool_profiles: IconLtiLine,
   rubrics: IconRubricLine,
   groups: IconGroupLine,
   learning_outcomes: IconOutcomesLine,

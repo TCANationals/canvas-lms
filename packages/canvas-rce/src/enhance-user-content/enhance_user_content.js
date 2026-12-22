@@ -21,7 +21,6 @@ import formatMessage from '../format-message'
 import {closest, getData, hide, insertAfter, setData, show} from './jqueryish_funcs'
 import {isExternalLink, showFilePreview} from './instructure_helper'
 import mediaCommentThumbnail from './media_comment_thumbnail'
-import {addParentFrameContextToUrl} from '../rce/plugins/instructure_rce_external_tools/util/addParentFrameContextToUrl'
 import {MathJaxDirective, Mathml} from './mathml'
 import {makeExternalLinkIcon} from './external_links'
 import getTranslations from '../getTranslations'
@@ -80,11 +79,6 @@ export function enhanceUserContent(container = document, opts = {}) {
     new_math_equation_handling,
     explicit_latex_typesetting,
     locale,
-
-    /**
-     * When used inside of an LTI tool, this contains the canvas global id of the tool.
-     */
-    containingCanvasLtiToolId,
 
     /**
      * Contingency plan in case new instfs media links cause problems in rich content.
@@ -188,26 +182,6 @@ export function enhanceUserContent(container = document, opts = {}) {
         }
       })
     }
-
-    // add parent_frame_context to canvas iframes to allow them loading inside another LTI tool
-    if (containingCanvasLtiToolId != null) {
-      unenhanced_elem.querySelectorAll('iframe[src]').forEach(iframeElem => {
-        const src = iframeElem.getAttribute('src')
-
-        if (src.startsWith(canvasOrigin)) {
-          iframeElem.setAttribute('src', addParentFrameContextToUrl(src, containingCanvasLtiToolId))
-        }
-      })
-    }
-
-    // tell LTI tools that they are launching from within the active RCE
-    unenhanced_elem.querySelectorAll('iframe[src]').forEach(iframeElem => {
-      const src = iframeElem.getAttribute('src')
-
-      if (src.startsWith(canvasOrigin)) {
-        iframeElem.setAttribute('src', src.replace('display=in_rce', 'display=borderless'))
-      }
-    })
 
     unenhanced_elem.querySelectorAll('a:not(.not_external):not(.external)').forEach(childLink => {
       if (!isExternalLink(childLink, canvasOrigin)) return

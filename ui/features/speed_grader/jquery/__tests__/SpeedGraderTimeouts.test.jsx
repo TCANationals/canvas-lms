@@ -102,7 +102,6 @@ describe('SpeedGrader Timeouts', () => {
       help_url: 'example.com/support',
       show_help_menu_item: false,
       assignment_title: 'Assignment Title',
-      SINGLE_NQ_SESSION_ENABLED: true,
     })
 
     // Stub domReady to prevent actual initialization

@@ -23,18 +23,6 @@ export const MOCK_COURSE_SYLLABUS = {
   syllabus_body: '<p>This is really important.</p>',
 }
 
-export const MOCK_COURSE_APPS = [
-  {
-    id: '7',
-    course_navigation: {
-      text: 'Studio',
-      icon_url: 'studio.png',
-    },
-    context_id: '30',
-    context_name: 'Arts and Crafts',
-  },
-]
-
 export const MOCK_COURSE_TABS = [
   {
     id: 'home',

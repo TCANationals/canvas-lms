@@ -48,7 +48,6 @@ FolderChild.renderItemCog = function (canManage) {
         userCanDeleteFilesForContext={canManage && this.props.userCanDeleteFilesForContext}
         userCanRestrictFilesForContext={this.props.userCanRestrictFilesForContext}
         usageRightsRequiredForContext={this.props.usageRightsRequiredForContext}
-        externalToolsForContext={this.props.externalToolsForContext}
         modalOptions={this.props.modalOptions}
         clearSelectedItems={this.props.clearSelectedItems}
         onMove={this.props.onMove}

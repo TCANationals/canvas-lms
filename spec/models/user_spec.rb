@@ -66,21 +66,6 @@ describe User do
       end
     end
 
-    context "on update" do
-      let(:user) { user_model }
-
-      it "fails validation if lti_id changes" do
-        user.short_name = "chewie"
-        user.lti_id = "changedToThis"
-        expect(user).not_to be_valid
-      end
-
-      it "passes validation if lti_id is not changed" do
-        user
-        user.short_name = "chewie"
-        expect(user).to be_valid
-      end
-    end
   end
 
   describe "#fake_student?" do
@@ -128,13 +113,6 @@ describe User do
         user.speed_grader_settings
       }.from({ grade_by_question: false }).to({ grade_by_question: true })
     end
-  end
-
-  it "adds an lti_id on creation" do
-    user = User.new
-    expect(user.lti_id).to be_blank
-    user.save!
-    expect(user.lti_id).not_to be_blank
   end
 
   it "gets the first email from communication_channel" do
@@ -395,12 +373,6 @@ describe User do
       expect(@student.visible_stream_item_instances.map(&:stream_item)).to include item
       expect(@student.recent_stream_items).not_to include item
     end
-  end
-
-  describe "#public_lti_id" do
-    subject { User.public_lti_id }
-
-    it { is_expected.to eq "https://canvas.instructure.com/public_user" }
   end
 
   describe "#cached_recent_stream_items" do
@@ -1417,34 +1389,6 @@ describe User do
           expect(@student1.check_courses_right?(@teacher, :read_roster)).to be true
         end
       end
-    end
-  end
-
-  context "tabs_available" do
-    before(:once) { Account.default }
-
-    it "does not include unconfigured external tools" do
-      tool = Account.default.context_external_tools.new(consumer_key: "bob", shared_secret: "bob", name: "bob", domain: "example.com")
-      tool.course_navigation = { url: "http://www.example.com", text: "Example URL" }
-      tool.save!
-      expect(tool.has_placement?(:user_navigation)).to be false
-      user_model
-      tabs = @user.profile.tabs_available(@user, root_account: Account.default)
-      expect(tabs.pluck(:id)).not_to include(tool.asset_string)
-    end
-
-    it "includes configured external tools" do
-      tool = Account.default.context_external_tools.new(consumer_key: "bob", shared_secret: "bob", name: "bob", domain: "example.com")
-      tool.user_navigation = { url: "http://www.example.com", text: "Example URL" }
-      tool.save!
-      expect(tool.has_placement?(:user_navigation)).to be true
-      user_model
-      tabs = @user.profile.tabs_available(@user, root_account: Account.default)
-      expect(tabs.pluck(:id)).to include(tool.asset_string)
-      tab = tabs.detect { |t| t[:id] == tool.asset_string }
-      expect(tab[:href]).to eq :user_external_tool_path
-      expect(tab[:args]).to eq [@user.id, tool.id]
-      expect(tab[:label]).to eq "Example URL"
     end
   end
 

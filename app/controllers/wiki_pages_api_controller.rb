@@ -176,7 +176,6 @@ class WikiPagesApiController < ApplicationController
 
   allow_public_horizon_access :index, :show
 
-
   before_action :require_context
   before_action :get_wiki_page, except: %i[create index check_title_availability]
   before_action :require_wiki_page, except: %i[create update update_front_page index check_title_availability]
@@ -313,7 +312,6 @@ class WikiPagesApiController < ApplicationController
                     :assignment_override_students,
                     :quiz,
                     :context_module_tags,
-                    :external_tool_tag,
                     :rubric_association,
                     :post_policy,
                     { context: %i[active_course_sections grading_period_groups enrollment_term] }

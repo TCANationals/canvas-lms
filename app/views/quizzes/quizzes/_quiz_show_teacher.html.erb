@@ -174,42 +174,6 @@
       </div>
     </div>
 
-    <% if feature_enabled?(:lockdown_browser) %>
-      <div class="control-group">
-        <div class="control-label">
-          <%= t(:require_lockdown_browser, "Require Respondus LockDown Browser") %>
-        </div>
-        <div class="controls">
-          <span class="value">
-            <%= @quiz.require_lockdown_browser ? t('#options.yes', "Yes") : t('#options.no', "No") %>
-          </span>
-        </div>
-      </div>
-
-      <div class="control-group">
-        <div class="control-label">
-          <%= t(:require_lockdown_browser_for_results, "Required to View Quiz Results") %>
-        </div>
-        <div class="controls">
-          <span class="value">
-            <%= @quiz.require_lockdown_browser_for_results ? t('#options.yes', "Yes") : t('#options.no', "No") %>
-          </span>
-        </div>
-      </div>
-      <% if @quiz.lockdown_browser_use_lti_tool? %>
-        <div class="control-group">
-          <div class="control-label">
-            <%= t(:require_lockdown_browser_monitor, "Monitor Required") %>
-          </div>
-          <div class="controls">
-            <span class="value">
-              <%= @quiz.require_lockdown_browser_monitor ? t('#options.yes', "Yes") : t('#options.no', "No") %>
-            </span>
-          </div>
-        </div>
-      <% end %>
-    <% end %>
-
     <% if @quiz.one_question_at_a_time %>
       <div class="control-group">
         <div class="control-label">

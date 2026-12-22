@@ -78,15 +78,7 @@ const EditItemModal = (props: EditItemModalProps) => {
     setIndent(itemIndent)
   }, [itemIndent, itemName, itemNewTab, itemURL])
 
-  const showExternalUrlFields =
-    itemType &&
-    [
-      'external',
-      'externalurl',
-      'externaltool',
-      'contextexternaltool',
-      'moduleexternaltool',
-    ].includes(itemType)
+  const showExternalUrlFields = itemType && ['external', 'externalurl'].includes(itemType)
 
   const handleSubmit = () => {
     if (title.trim() === '') {

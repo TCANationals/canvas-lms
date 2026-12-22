@@ -38,7 +38,6 @@ export const CREATE_SUBMISSION = gql`
     $body: String
     $fileIds: [ID!]
     $mediaId: ID
-    $resourceLinkLookupUuid: String
     $url: String
     $studentId: ID
   ) {
@@ -49,7 +48,6 @@ export const CREATE_SUBMISSION = gql`
         body: $body
         fileIds: $fileIds
         mediaId: $mediaId
-        resourceLinkLookupUuid: $resourceLinkLookupUuid
         url: $url
         studentId: $studentId
       }
@@ -105,11 +103,8 @@ export const CREATE_SUBMISSION_DRAFT = gql`
     $activeSubmissionType: DraftableSubmissionType!
     $attempt: Int!
     $body: String
-    $externalToolId: ID
     $fileIds: [ID!]
-    $ltiLaunchUrl: String
     $mediaId: ID
-    $resourceLinkLookupUuid: String
     $url: String
   ) {
     createSubmissionDraft(
@@ -118,11 +113,8 @@ export const CREATE_SUBMISSION_DRAFT = gql`
         activeSubmissionType: $activeSubmissionType
         attempt: $attempt
         body: $body
-        externalToolId: $externalToolId
         fileIds: $fileIds
-        ltiLaunchUrl: $ltiLaunchUrl
         mediaId: $mediaId
-        resourceLinkLookupUuid: $resourceLinkLookupUuid
         url: $url
       }
     ) {

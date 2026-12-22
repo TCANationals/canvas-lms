@@ -20,13 +20,11 @@
 
 require_relative "../api_spec_helper"
 require_relative "../locked_examples"
-require_relative "../../lti_spec_helper"
 
 describe WikiPagesApiController, type: :request do
   include Api
   include Api::V1::Assignment
   include Api::V1::WikiPage
-  include LtiSpecHelper
 
   ["post", "put"].each do |http_verb|
     describe "creating a wiki page via #{http_verb}" do

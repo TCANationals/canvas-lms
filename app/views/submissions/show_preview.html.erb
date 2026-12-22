@@ -176,8 +176,6 @@
   <div class="media_comment_id" style="display: none;"><%= @submission.media_comment_id %></div>
 
   <% js_bundle 'submissions_show_preview_media' %>
-<% elsif @submission.submission_type == 'basic_lti_launch' %>
-  <meta HTTP-EQUIV="REFRESH" content="0; url=<%= presenter.submission_details_tool_launch_url %>"/>
 <% elsif @submission.submission_type == "student_annotation" %>
   <div class="ef-file-preview-stretch">
     <iframe

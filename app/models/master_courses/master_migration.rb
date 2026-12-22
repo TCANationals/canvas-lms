@@ -297,7 +297,7 @@ class MasterCourses::MasterMigration < ApplicationRecord
       cm.migration_settings[:send_item_notifications] = true if migration_settings[:send_item_notifications]
       cm.migration_settings[:publish_after_completion] = type == :full && migration_settings[:publish_after_initial_sync]
       cm.child_subscription_id = sub.id
-      cm.source_course_id = master_template.course_id # apparently this is how some lti tools try to track copied content :/
+      cm.source_course_id = master_template.course_id
       cm.workflow_state = "exported"
       cm.exported_attachment = export.attachment
       cm.user_id = export.user_id

@@ -24,7 +24,6 @@ import {Heading} from '@instructure/ui-heading'
 import {Modal} from '@instructure/ui-modal'
 import {Button, CloseButton} from '@instructure/ui-buttons'
 import {Text} from '@instructure/ui-text'
-import {raw} from '@instructure/html-escape'
 import {Flex} from '@instructure/ui-flex'
 import {TextInput} from '@instructure/ui-text-input'
 import {zodResolver} from '@hookform/resolvers/zod'
@@ -145,19 +144,7 @@ const NewAccessToken = ({onSubmit, onClose}: NewAccessTokenProps) => {
       </Modal.Header>
       <Modal.Body>
         <Flex direction="column" gap="small">
-          <Text
-            dangerouslySetInnerHTML={{
-              __html: raw(
-                I18n.t(
-                  "Access tokens are what allow third-party applications to access Canvas resources on your behalf. These tokens are normally created automatically for applications as needed, but if *you're developing a new or limited project* you can just generate the token from here.",
-                  {
-                    wrapper:
-                      '<a href="https://developerdocs.instructure.com/services/canvas" class="external" target="_blank" rel="noreferrer noopener">$1</a>',
-                  },
-                ),
-              ),
-            }}
-          />
+          <Text>{I18n.t('Generate a personal token for API access. Keep it private and set an expiration date.')}</Text>
           <Controller
             name="purpose"
             control={control}

@@ -20,20 +20,10 @@
 <% css_bundle :select_content_dialog %>
 <% css_bundle :react_files %>
 <% only ||= nil # only is an optimization, so that tabs that aren't going to be used won't have their data loaded %>
-<% lti_app_placements ||= [] %>
-<%
-  new_quizzes_enabled = NewQuizzesFeaturesHelper.new_quizzes_enabled?(@context)
-  new_quizzes_by_default = new_quizzes_enabled && @context.feature_enabled?(:new_quizzes_by_default)
-  newquizzes_engine_selected = @context.settings.dig(:engine_selected, :user_id, :newquizzes_engine_selected)
-  newquizzes_engine_selected = ['true', 'false'].include?(newquizzes_engine_selected) ? newquizzes_engine_selected : nil
-  newquizzes_engine_selected = @context.horizon_course? ? 'true' : newquizzes_engine_selected
-  module_links_default_new_tab = @current_user&.get_preference(:module_links_default_new_tab)
-%>
-<% js_env({ NEW_QUIZZES_BY_DEFAULT: new_quizzes_by_default }) %>
-<% cache([@context, 'select_context_content_dialog_1', only].cache_key) do %>
+<% module_links_default_new_tab = @current_user&.get_preference(:module_links_default_new_tab) %>
+<% cache([@context, 'select_context_content_dialog_2', only, module_links_default_new_tab].cache_key) do %>
   <div id="select_context_content_dialog" style="display: none;">
     <div style="margin-bottom: 5px; <%= hidden if only && only.size == 1 %>">
-      <a href="<%= context_url(@context, :context_external_tool_resource_selection_url, "{{ id }}") %>" id="select_content_resource_selection_url" style="display: none;">&nbsp;</a>
       <% ot :add_to_module, "Add %{item} to *module*", :item => capture { %>
       <select style="margin-bottom: 0px" id="add_module_item_select" aria-label="<%= t 'select_item_type_label', "Select the type of content to add." %>">
         <% if !only || only.include?(:assignments) %>
@@ -53,9 +43,6 @@
         <% end %>
         <% if !only || only.include?(:external_urls) %>
         <option value="external_url" class="context_module_content"><%= t :external_url_item, "External URL" %></option>
-        <% end %>
-        <% if !only || only.include?(:external_tools) %>
-        <option value="context_external_tool" class="context_module_content"><%= t :external_tool_item, "External Tool" %></option>
         <% end %>
       </select>
       <% }, :wrapper => '<span class="holder_name">\1</span>' %>
@@ -95,58 +82,6 @@
             <td colspan="2">
               <input type="checkbox" name="new_tab" id="external_url_create_new_tab" <%= "checked" if module_links_default_new_tab %> />
               <label for="external_url_create_new_tab"><%= t :new_tab, "Load in a new tab" %></label>
-            </td>
-          </tr>
-          <% end %>
-        </table>
-      </div>
-      <% end %>
-      <% if !only || only.include?(:external_tools) %>
-      <div id="context_external_tools_select" class="module_item_option">
-        <div style="font-size: 0.8em;" role="alert">
-          <i class="icon-link"></i>
-          <%= t :external_tool_notice, "Select a tool from the list below, or enter a URL for an external tool you already know is configured with Basic LTI to add a link to it to this *module*.", :wrapper => '<span class="holder_type">\1</span>' %>
-        </div>
-        <a href="<%= context_url(@context, controller:'lti/lti_apps', action:'launch_definitions', :placements => lti_app_placements, :per_page => '100') %>" class="external_tools_url" style="display: none;">&nbsp;</a>
-        <input type="hidden" name="custom_params" id="external_tool_create_custom_params" />
-        <input type="hidden" name="assignment_id" id="external_tool_create_assignment_id" />
-        <input type="hidden" name="iframe_width" id="external_tool_create_iframe_width"/>
-        <input type="hidden" name="iframe_height" id="external_tool_create_iframe_height"/>
-        <input type="hidden" name="line_item" id="external_tool_create_line_item"/>
-        <input type="hidden" name="description" id="external_tool_create_description"/>
-        <input type="hidden" name="available" id="external_tool_create_available"/>
-        <input type="hidden" name="submission" id="external_tool_create_submission"/>
-        <input type="hidden" id="external_tool_create_preserve_existing_assignment_name" />
-        <table>
-          <tr>
-            <td colspan="2">
-              <ul class="tools" style="max-height: 250px; overflow: auto;">
-                <li class="message" style="margin: 10px 0;"><%= t :loading, "Loading..." %></li>
-                <li class="tool" style="display: none;">
-                  <a href="#" class="name"></a>
-                  <div class="description"></div>
-                </li>
-              </ul>
-            </td>
-          </tr>
-          <tr>
-            <td><label for="external_tool_create_url"><%= before_label :url, "URL" %></label></td>
-            <td>
-              <input type="text" name="url" id="external_tool_create_url" style="width: 200px;"/>
-              <div class="domain_message" style="font-size: 0.8em; display: none;">
-                <%= t :domain_match_notice, "to use this tool the domain must match %{domain}", :domain => '<span class="domain">&nbsp;</span>'.html_safe %>
-              </div>
-            </td>
-          </tr>
-          <tr class='select_item_name'>
-            <td><label for="external_tool_create_title"><%= before_label :page_name, "Page Name" %></label></td>
-            <td><input type="text" name="title" id="external_tool_create_title" style="width: 120px;"/></td>
-          </tr>
-          <% unless @context.horizon_course? %>
-          <tr>
-              <td colspan="2">
-              <input type="checkbox" name="new_tab" id="external_tool_create_new_tab" <%= "checked" if module_links_default_new_tab %> />
-              <label for="external_tool_create_new_tab"><%= t :new_tab, "Load in a new tab" %></label>
             </td>
           </tr>
           <% end %>
@@ -231,50 +166,18 @@
           <% if @context.grants_right?(@current_user, session, :manage_assignments_add) %>
             <option value="new"><%= t :create_quiz_option, "[ Create Quiz ]" %></option>
           <% end %>
-          <% @combined_active_quizzes.each do |id, title, type| %>
-            <% option_text = @combined_active_quizzes_includes_both_types && type == 'quiz' ? "#{title} #{t :classic_quiz_identifier, '(classic)'}" : title %>
-            <option value="<%= type + '_' + id.to_s %>"><%= option_text %></option>
+          <% @active_quizzes.each do |id, title| %>
+            <option value="<%= id %>"><%= title %></option>
           <% end %>
         </select>
         </div>
         <div class="new" style="margin-top: 5px;">
           <input type="hidden" name="quiz[quiz_type]" value="assignment" />
           <table>
-            <% if new_quizzes_enabled && !new_quizzes_by_default %>
-              <tr style="<%= newquizzes_engine_selected ? 'display: none;' : '' %>">
-                <td><%= before_label :quiz_engine, "Quiz Engine" %></td>
-                <td>
-                  <div class="ic-Radio">
-                    <% if newquizzes_engine_selected == 'false' %>
-                      <input type="radio" name="quiz_engine_selection" id="new_quizzes_radio" value="assignment" />
-                    <% else %>
-                      <input type="radio" name="quiz_engine_selection" id="new_quizzes_radio" value="assignment" checked="checked" />
-                    <% end %>
-                    <label for="new_quizzes_radio" class="ic-Label"><%= t("New Quizzes") %></label>
-                    <div class="radio-description"><%= t("Improved interface with ongoing updates") %></div>
-                  </div>
-                  <div class="ic-Radio">
-                    <input type="radio" name="quiz_engine_selection" id="classic_quizzes_radio" value="quiz" />
-                    <label for="classic_quizzes_radio" class="ic-Label"><%= t("Classic Quizzes") %></label>
-                    <div class="radio-description"><%= t("The original quizzes interface") %></div>
-                  </div>
-                </td>
-              </tr>
-            <% end %>
             <tr>
               <td><%= before_label :quiz_name, "Quiz Name" %></td>
               <td><input type="text" name="quiz[title]" class="item_title" aria-label="<%= before_label :quiz_name, "Quiz Name" %>"/></td>
             </tr>
-            <% if new_quizzes_enabled %>
-              <tr id="quiz_type_selector_row" style="display: none;">
-                <td style="vertical-align: top; text-align: left;"><%= before_label :quiz_type, "Quiz Type" %></td>
-                <td><div id="quiz_type_selector_mount_point"></div></td>
-              </tr>
-              <tr id="anonymous_submission_selector_row" style="display: none;">
-                <td style="vertical-align: top; text-align: left; width: 80px;"><%= before_label :anonymous_submission, "Anonymous Submission" %></td>
-                <td><div id="anonymous_submission_selector_mount_point"></div></td>
-              </tr>
-            <% end %>
             <tr>
               <td><%= before_label :quiz_group, "Group" %></td>
               <td>
@@ -292,7 +195,6 @@
             </tr>
           </table>
           <a href="<%= context_url(@context, :context_quizzes_url) %>" style="display: none;" class="add_item_url">&nbsp;</a>
-          <a href="<%= context_url(@context, :context_assignments_url) %>" style="display: none;" class="add_item_url">&nbsp;</a>
         </div>
       </div>
       <% end %>
@@ -310,7 +212,7 @@
           <% end %>
           <% @context.assignment_groups.active.include_active_assignments.reorder(AssignmentGroup.best_unicode_collation_key('name')).each do |group| %>
             <optgroup label="<%= group.name %>">
-            <% assignments = group.active_assignments.no_submittables.not_type_quiz_lti %>
+            <% assignments = group.active_assignments.no_submittables %>
             <% assignments.reorder(Assignment.best_unicode_collation_key('title')).limit(500).pluck(:id, :title).each do |id, title| %>
               <option value="<%= id %>"><%= title %></option>
             <% end %>

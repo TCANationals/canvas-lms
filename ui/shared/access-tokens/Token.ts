@@ -30,7 +30,6 @@ export const ZToken = z.object({
   expires_at: z.string().datetime({offset: true}).nullable(),
   last_used_at: z.string().datetime({offset: true}).nullable(),
   scopes: z.array(z.string()),
-  remember_access: z.boolean().nullable(),
   workflow_state: z.string(),
   real_user_id: ZUserId.nullable(),
   app_name: z.string(),

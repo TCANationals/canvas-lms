@@ -135,12 +135,12 @@ describe('Horizon Constants', () => {
     test('returns URL with horizon params and additional params when ENV.horizon_course is true', () => {
       ENV.horizon_course = true
 
-      const result = getUrlWithHorizonParams('https://example.com/path', {quiz_lti: 'true'})
+      const result = getUrlWithHorizonParams('https://example.com/path', {module_item_id: 'true'})
       const url = new URL(result)
 
       expect(url.searchParams.get('content_only')).toBe('true')
       expect(url.searchParams.get('hide_global_nav')).toBe('true')
-      expect(url.searchParams.get('quiz_lti')).toBe('true')
+      expect(url.searchParams.get('module_item_id')).toBe('true')
     })
 
     test('returns original URL without horizon params when ENV.horizon_course is false', () => {

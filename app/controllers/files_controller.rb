@@ -162,7 +162,6 @@ class FilesController < ApplicationController
     api_capture
     icon_metadata
     reset_verifier
-    rce_linked_file_instfs_ids
     show_relative
   ]
 
@@ -427,7 +426,7 @@ class FilesController < ApplicationController
       end
 
       files_contexts = @contexts.map do |context|
-        tool_context = case context
+        rights_context = case context
                        when Course
                          context
                        when User
@@ -436,14 +435,6 @@ class FilesController < ApplicationController
                          context.context
                        end
 
-        has_external_tools = !context.is_a?(Group) && tool_context
-
-        file_menu_tools = (has_external_tools ? external_tools_display_hashes(:file_menu, tool_context, [:accept_media_types]) : [])
-        file_index_menu_tools = if has_external_tools
-                                  external_tools_display_hashes(:file_index_menu, tool_context)
-                                else
-                                  []
-                                end
         root_folder_id = if files_version_2
                            folder = root_folders_by_context[context.asset_string]
                            folder&.id
@@ -455,14 +446,12 @@ class FilesController < ApplicationController
         {
           asset_string: context.asset_string,
           name: (context == @current_user) ? t("my_files", "My Files") : context.name,
-          usage_rights_required: tool_context.respond_to?(:usage_rights_required?) && tool_context.usage_rights_required?,
+          usage_rights_required: rights_context.respond_to?(:usage_rights_required?) && rights_context.usage_rights_required?,
           permissions: {
             manage_files_add: context.grants_right?(@current_user, session, :manage_files_add),
             manage_files_edit: context.grants_right?(@current_user, session, :manage_files_edit),
             manage_files_delete: context.grants_right?(@current_user, session, :manage_files_delete),
           },
-          file_menu_tools:,
-          file_index_menu_tools:,
           root_folder_id:,
           root_folder_right:
         }
@@ -541,10 +530,6 @@ class FilesController < ApplicationController
     params[:include] = Array(params[:include])
     if access_allowed(attachment: @attachment, user: @current_user, access_type: :read)
       options = { include: params[:include], omit_verifier_in_app: !value_to_boolean(params[:use_verifiers]) }
-      if params[:access_token].present? && params[:instfs_id].present?
-        options[:access_token] = params[:access_token]
-        options[:instfs_id] = params[:instfs_id]
-      end
       if params[:view] && @context.respond_to?(:horizon_course?) && @context.horizon_course?
         @attachment.context_module_action(@current_user, :read) if @current_user
         options[:view] = true
@@ -666,7 +651,7 @@ class FilesController < ApplicationController
 
       params[:download] ||= params[:preview]
       add_crumb(t("#crumbs.files", "Files"), named_context_url(@context, :context_files_url)) unless @skip_crumb
-      if @attachment.deleted? && !jwt_resource_match(@attachment)
+      if @attachment.deleted?
         if @current_user.nil? || @attachment.user_id != @current_user.id
           @not_found_message = t("could_not_find_file", "This file has been deleted")
           render status: :not_found, template: "shared/errors/404_message", formats: [:html]
@@ -1525,66 +1510,6 @@ class FilesController < ApplicationController
         :manage_files_delete
       ) && @domain_root_account.grants_right?(@current_user, nil, :become_user)
     end
-  end
-
-  def rce_linked_file_instfs_ids
-    user = InstAccessToken.find_user_by_uuid_prefer_local(params[:user_uuid])
-    return render_unauthorized_action unless user&.grants_right?(@current_user, session, :read_full_profile)
-    return render json: { errors: [{ "message" => "No valid file URLs given" }] }, status: :bad_request if params[:file_urls].blank?
-    return render json: { errors: [{ "message" => "Too many file links requested.  A maximum of 100 file links can be processed per request." }] }, status: :unprocessable_content if params[:file_urls].size > 100
-
-    parsed_file_urls = params[:file_urls]&.filter_map do |url|
-      Rails.application.routes.recognize_path(url).merge(url:)
-    rescue ActionController::RoutingError
-      nil
-    end
-    att_ids = parsed_file_urls.pluck(:id, :attachment_id, :file_id).flatten.compact
-    att_list = Attachment.where(id: att_ids).merge(Attachment.not_deleted.or(Attachment.where.not(replacement_attachment_id: nil))).preload(:context, replacement_attachment: :context)
-    att_hash_list = att_list.index_by { |att| att.id.to_s }
-
-    file_context_keys = %i[account_id course_id group_id user_id].freeze
-
-    file_urls_by_context = parsed_file_urls.each_with_object({}) do |parsed_file_url, file_urls|
-      file_id = parsed_file_url[:id] || parsed_file_url[:attachment_id] || parsed_file_url[:file_id]
-      att = att_hash_list[file_id]
-      if att&.replacement_attachment_id
-        parsed_file_url[:id] ||= att.id
-        att = att.replacement_attachment
-      end
-      next unless att
-
-      context_type_id = (file_context_keys & parsed_file_url.keys).first
-      context_type = context_type_id&.to_s&.split("_", 2)&.first
-      context_id = parsed_file_url[context_type_id]
-      context = ((context_type.nil? && context_id.nil?) || (att.context_id.to_s == context_id && att.context_type == context_type.classify)) ? att.context : next
-      parsed_file_url[:attachment] = att
-      file_urls[context] ||= []
-      file_urls[context] << parsed_file_url
-    end
-
-    file_urls_with_metadata = file_urls_by_context.each_with_object({}) do |(context, file_list), file_metadata|
-      next unless context.grants_any_right?(@current_user, session, :manage_files_create, :manage_files_edit, :moderate_user_content, :become_user) &&
-                  context.grants_any_right?(user, session, :manage_files_create, :manage_files_edit)
-
-      file_list.each do |file|
-        att = file[:attachment]
-        list = (att.media_entry_id.present? || att.document_previewable?) ? :canvas_instfs_ids : :instfs_ids
-        file_metadata[list] ||= {}
-        # Check can be removed once NQ is using the display_name field
-        file_metadata[list][file[:url]] = if params[:include_display_name]
-                                            {
-                                              instfs_uuid: att.instfs_uuid,
-                                              display_name: att.display_name,
-                                            }
-                                          else
-                                            att.instfs_uuid
-                                          end
-      end
-    end
-
-    return render json: file_urls_with_metadata.to_json, status: :ok if file_urls_with_metadata.present?
-
-    render json: { errors: [{ "message" => "No valid file URLs given" }] }, status: :unprocessable_content
   end
 
   def image_thumbnail

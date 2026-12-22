@@ -290,22 +290,13 @@
 </div>
 </div>
 
-<h2><%= before_label(:'headers.approved_integrations', "Approved Integrations") %></h2>
+<h2><%= before_label(:access_tokens, "Access Tokens") %></h2>
 <div style="margin-<%= direction('left') %>: 20px;">
-  <% if AccessToken.visible_tokens(@user.access_tokens).empty? %>
-    <div id="no_approved_integrations"><%= t(:no_approved_integrations, <<~TEXT)
-      Third-party applications can request permission to access
-      the Canvas site on your behalf.  As you begin authorizing
-      applications you will see them listed here.
-      TEXT
-    %></div>
+  <% tokens = AccessToken.visible_tokens(@user.access_tokens) %>
+  <% if tokens.empty? %>
+    <div id="no_approved_integrations"><%= t("You have no access tokens.") %></div>
   <% end %>
-  <div id="access_tokens_holder" style="<%= hidden if AccessToken.visible_tokens(@user.access_tokens).empty? %>">
-    <%= t(:approved_integrations, <<~TEXT)
-    These are the third-party applications you have authorized
-    to access the Canvas site on your behalf:
-    TEXT
-    %>
+  <div id="access_tokens_holder" style="<%= hidden if tokens.empty? %>">
     <table id="access_tokens" class="summary" style="margin-top: 10px;">
       <thead>
         <tr>
@@ -318,7 +309,7 @@
         </tr>
       </thead>
       <tbody>
-        <%= render :partial => "access_token", :collection => AccessToken.visible_tokens(@user.access_tokens) %>
+        <%= render :partial => "access_token", :collection => tokens %>
         <%= render :partial => "access_token" %>
       </tbody>
     </table>

@@ -19,7 +19,6 @@
 import React from 'react'
 import {Portal} from '@instructure/ui-portal'
 import FeatureFlags from '@canvas/feature-flags'
-import {AmsLoader} from '../../../shared/ams'
 
 type PortalMount = {
   mountPoint: HTMLElement
@@ -40,29 +39,10 @@ function featureFlagsTab(portals: PortalMount[]): void {
   })
 }
 
-// Quiz Settings tab
-function quizSettingsTab(portals: PortalMount[]): void {
-  const mountPoint = document.getElementById('tab-quiz-settings-mount')
-  if (!mountPoint) return
-
-  if (ENV.FEATURES.ams_root_account_integration) {
-    portals.push({
-      mountPoint,
-      component: (
-        <>
-          <div id="ams_container"></div>
-          <AmsLoader containerId="ams_container" />
-        </>
-      ),
-    })
-  }
-}
-
 export function Component(): JSX.Element | null {
   const portals: Array<PortalMount> = []
 
   featureFlagsTab(portals)
-  quizSettingsTab(portals)
 
   return (
     <>

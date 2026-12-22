@@ -19,7 +19,6 @@
 import React, {useState, useRef, useCallback} from 'react'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {Alert} from '@instructure/ui-alerts'
-import {List} from '@instructure/ui-list'
 import {Heading} from '@instructure/ui-heading'
 import {Table} from '@instructure/ui-table'
 import {TextInput} from '@instructure/ui-text-input'
@@ -106,7 +105,6 @@ export function Whitelist({
   )
 
   const domainLimitReached = whitelistedDomains.account.length >= maxDomains && !inherited
-  const toolsWhitelistKeys = whitelistedDomains.tools ? Object.keys(whitelistedDomains.tools) : []
   const whitelistToShow = inherited ? whitelistedDomains.inherited : whitelistedDomains.account
 
   return (
@@ -218,49 +216,6 @@ export function Whitelist({
             ))}
           </Table.Body>
         </Table>
-      )}
-      {toolsWhitelistKeys && toolsWhitelistKeys.length > 0 && (
-        <View as="div" margin="large 0">
-          <Heading level="h4" as="h3">
-            {I18n.t('Associated Tool Domains')}
-          </Heading>
-          <p>
-            {I18n.t(
-              `The following domains have automatically been allowed from tools that already exist in your account.
-               To remove these domains, remove the associated tools.`,
-            )}
-          </p>
-          <p>
-            {I18n.t(
-              `NOTE: Associated tools are only listed once, even if they have
-              been installed in multiple subaccounts.`,
-            )}
-          </p>
-          <Table
-            caption={<ScreenReaderContent>{I18n.t('Associated Tool Domains')}</ScreenReaderContent>}
-          >
-            <Table.Head>
-              <Table.Row>
-                <Table.ColHeader id="whitelisted-tools-domain-name">Domain Name</Table.ColHeader>
-                <Table.ColHeader id="whitelisted-tools-tools">Associated Tools</Table.ColHeader>
-              </Table.Row>
-            </Table.Head>
-            <Table.Body>
-              {toolsWhitelistKeys.map(domain => (
-                <Table.Row key={domain}>
-                  <Table.Cell>{domain}</Table.Cell>
-                  <Table.Cell>
-                    <List isUnstyled={true}>
-                      {whitelistedDomains.tools[domain].map(associatedTool => (
-                        <List.Item key={associatedTool.id}>{associatedTool.name}</List.Item>
-                      ))}
-                    </List>
-                  </Table.Cell>
-                </Table.Row>
-              ))}
-            </Table.Body>
-          </Table>
-        </View>
       )}
     </div>
   )

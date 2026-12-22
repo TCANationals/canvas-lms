@@ -22,12 +22,6 @@ import {queryClient} from '@instructure/platform-query'
 import {MockedQueryProvider} from '@canvas/test-utils/query'
 import {AlertManagerContext} from '@instructure/platform-alerts'
 import fakeENV from '@canvas/test-utils/fakeENV'
-import {act} from 'react-dom/test-utils'
-import {setupServer} from 'msw/node'
-import {http, HttpResponse} from 'msw'
-
-const server = setupServer()
-
 const setOnSuccess = vi.fn()
 const setOnFailure = vi.fn()
 
@@ -48,8 +42,6 @@ vi.mock('../MobileGlobalMenu', () => ({
 }))
 
 describe('MobileNavigation', () => {
-  beforeAll(() => server.listen())
-  afterAll(() => server.close())
 
   beforeEach(() => {
     fakeENV.setup({
@@ -60,21 +52,13 @@ describe('MobileNavigation', () => {
 
     // Reset the query client before each test
     queryClient.clear()
-
-    server.use(
-      http.get('/api/v1/accounts/test-account-id/lti_apps/launch_definitions', () =>
-        HttpResponse.json([]),
-      ),
-    )
   })
 
   afterEach(() => {
     fakeENV.teardown()
-    server.resetHandlers()
     vi.clearAllMocks()
     document.body.innerHTML = ''
   })
-
   describe('screen reader announcements for menu expand/collapse', () => {
     beforeEach(() => {
       document.body.insertAdjacentHTML(

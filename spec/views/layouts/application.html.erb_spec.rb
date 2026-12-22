@@ -165,31 +165,6 @@ describe "layouts/application" do
             expect(right_of_crumbs).to be_present
             expect(right_of_crumbs["class"]).to include("right-of-crumbs-no-reverse")
           end
-
-          it "renders student view button before top-nav-tools when present" do
-            Account.default.enable_feature!(:top_navigation_placement)
-            course_with_teacher_logged_in(active_all: true, course: @context)
-            assign(:current_user, @teacher)
-            render "layouts/application"
-
-            right_of_crumbs = doc.at_css(".right-of-crumbs")
-            children = right_of_crumbs.children.select(&:element?)
-            children_ids = children.pluck("id").compact
-
-            student_view_index = children_ids.index("easy_student_view")
-            top_nav_tools_index = children_ids.index("top-nav-tools-mount-point")
-
-            expect(student_view_index).to be < top_nav_tools_index if student_view_index && top_nav_tools_index
-          end
-
-        end
-
-        context "with top_navigation_placement feature" do
-          it "renders top-nav-tools-mount-point when feature is enabled on domain root account" do
-            Account.default.enable_feature!(:top_navigation_placement)
-            render "layouts/application"
-            expect(doc.at_css("#top-nav-tools-mount-point")).to be_present
-          end
         end
 
         context "with student view button" do
@@ -221,46 +196,6 @@ describe "layouts/application" do
           end
         end
 
-        context "with top navigation tools and a11y fixes" do
-          let(:tool) do
-            @context.context_external_tools.create!(
-              name: "Test LTI Tool",
-              consumer_key: "key",
-              shared_secret: "secret",
-              url: "http://example.com/launch",
-              settings: { top_navigation: {} }
-            )
-          end
-
-          before do
-            Account.default.enable_feature!(:top_navigation_placement)
-            course_with_teacher_logged_in(active_all: true, course: @context)
-            assign(:current_user, @teacher)
-            tool # create the tool
-          end
-
-          context "with student view button" do
-            before do
-              allow(view).to receive_messages(show_student_view_button?: true, student_view_text: "View as Student")
-            end
-
-            it "renders student view button before top-nav-tools-mount-point" do
-              render "layouts/application"
-
-              right_of_crumbs = doc.at_css(".right-of-crumbs")
-              children = right_of_crumbs.children.select(&:element?)
-              children_ids = children.pluck("id").compact
-
-              student_view_index = children_ids.index("easy_student_view")
-              top_nav_tools_index = children_ids.index("top-nav-tools-mount-point")
-
-              expect(student_view_index).to be_present
-              expect(top_nav_tools_index).to be_present
-              expect(student_view_index).to be < top_nav_tools_index
-            end
-
-          end
-        end
       end
     end
   end

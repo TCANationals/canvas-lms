@@ -51,12 +51,6 @@
         <%= t('links.user_account_details', %{User Account Details}) %>
       </a>
     <% end %>
-    <% roster_user_custom_links(@user).each do |link| %>
-      <a href="<%= link[:url] %>">
-        <i class="<%= link[:icon_class] %>" aria-hidden="true"></i>
-        <%= link[:text] %>
-      </a>
-    <% end %>
   </div>
 <% end %>
 
@@ -158,4 +152,3 @@
     <div id="user_access_tokens_react_mount_point"></div>
   </fieldset>
 <% end %>
-

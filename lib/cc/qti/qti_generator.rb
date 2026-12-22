@@ -47,8 +47,6 @@ module CC
         non_cc_folder = File.join(@export_dir, ASSESSMENT_NON_CC_FOLDER)
         FileUtils.mkdir_p non_cc_folder
 
-        assessment_question_bank_ids = []
-
         scope = @course.quizzes.active
         # @user is nil if it's kicked off by the system, like a course template
         scope = Quizzes::ScopedToUser.new(@course, @user, @course.quizzes.active).scope if @user
@@ -67,7 +65,6 @@ module CC
             next
           end
 
-          assessment_question_bank_ids.push(*quiz.assessment_question_bank_ids) if new_quizzes_bank_migration_enabled?
           begin
             generate_quiz(quiz)
           rescue
@@ -75,8 +72,7 @@ module CC
           end
         end
 
-        generate_banks(assessment_question_bank_ids)
-        generate_new_quizzes if include_new_quizzes_in_export?
+        generate_banks
       end
 
       def generate_quiz(quiz, for_cc: true)
@@ -144,7 +140,7 @@ module CC
         @course.quizzes.active.each do |quiz|
           next unless export_object?(quiz)
 
-          assessment_question_bank_ids.push(*quiz.assessment_question_bank_ids) if new_quizzes_bank_migration_enabled?
+          assessment_question_bank_ids.push(*quiz.assessment_question_bank_ids)
           begin
             generate_quiz(quiz, for_cc: false)
           rescue
@@ -152,15 +148,14 @@ module CC
           end
         end
 
-        generate_banks(assessment_question_bank_ids) if new_quizzes_bank_migration_enabled?
+        generate_banks(assessment_question_bank_ids)
       end
 
-      def generate_banks(quiz_bank_ids)
-        # quiz_bank_ids should be ids pulled from quizzes in the course
-
-        bank_ids = quiz_bank_ids.concat(@course.assessment_question_banks.active).uniq
-        banks = AssessmentQuestionBank.where(id: bank_ids)
-
+      def generate_banks(quiz_bank_ids = [])
+        banks = @course.assessment_question_banks.active
+        if quiz_bank_ids.any?
+          banks = AssessmentQuestionBank.active.where(id: banks.select(:id)).or(AssessmentQuestionBank.active.where(id: quiz_bank_ids))
+        end
         banks.each do |bank|
           next unless export_object?(bank) && (@user.nil? || bank.grants_right?(@user, :read))
 
@@ -199,15 +194,6 @@ module CC
         end
       end
 
-      def generate_new_quizzes
-        new_quizzes_generator = NewQuizzesGenerator.new(@manifest, @resources_node)
-        new_quizzes_generator.generate_qti
-      end
-
-      def include_new_quizzes_in_export?
-        @manifest.exporter.include_new_quizzes_in_export?
-      end
-
       def generate_assessment_meta(doc, quiz, migration_id)
         doc.instruct!
         doc.quiz("identifier" => migration_id,
@@ -224,10 +210,6 @@ module CC
           q_node.hide_results quiz.hide_results.to_s
           q_node.quiz_type quiz.quiz_type
           q_node.points_possible quiz.points_possible
-          q_node.require_lockdown_browser quiz.require_lockdown_browser unless quiz.require_lockdown_browser.nil?
-          q_node.require_lockdown_browser_for_results quiz.require_lockdown_browser_for_results unless quiz.require_lockdown_browser_for_results.nil?
-          q_node.require_lockdown_browser_monitor quiz.require_lockdown_browser_monitor unless quiz.require_lockdown_browser_monitor.nil?
-          q_node.lockdown_browser_monitor_data quiz.lockdown_browser_monitor_data
           q_node.access_code quiz.access_code if @manifest.for_course_copy && quiz.access_code.present?
           q_node.ip_filter quiz.ip_filter unless quiz.ip_filter.blank?
           q_node.show_correct_answers quiz.show_correct_answers unless quiz.show_correct_answers.nil?
@@ -326,7 +308,7 @@ module CC
           ) do |bank_node|
             bank_node.qtimetadata do |meta_node|
               meta_field(meta_node, "bank_title", bank.title)
-              meta_field(meta_node, "bank_type", bank.context_type) if new_quizzes_bank_migration_enabled?
+              meta_field(meta_node, "bank_type", bank.context_type)
               meta_field(meta_node, "bank_context_uuid", bank.context&.uuid)
               meta_field(meta_node, "bank_state", bank.deleted_at ? "deleted" : "active")
             end # meta_node
@@ -406,10 +388,6 @@ module CC
             end
           end
         end # section node
-      end
-
-      def new_quizzes_bank_migration_enabled?
-        NewQuizzesFeaturesHelper.new_quizzes_bank_migrations_enabled?(@course)
       end
     end
   end

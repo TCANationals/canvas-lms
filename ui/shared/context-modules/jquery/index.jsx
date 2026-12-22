@@ -53,7 +53,6 @@ import 'jqueryui/sortable'
 import '@canvas/rails-flash-notifications'
 import DirectShareCourseTray from '@canvas/direct-sharing/react/components/DirectShareCourseTray'
 import DirectShareUserModal from '@canvas/direct-sharing/react/components/DirectShareUserModal'
-import ExternalAppsMenuTray from '@canvas/external-apps/react/components/ExternalAppsMenuTray'
 import {PeerReviewInfo} from '@canvas/assignments/react/PeerReviewInfo'
 import {captureException} from '@sentry/browser'
 import {
@@ -68,7 +67,6 @@ import {
   setExpandAllButtonHandler,
   setExpandAllButtonVisible,
   updateProgressionState,
-  openExternalTool,
 } from './utils'
 import ContextModulesPublishMenu from '../react/ContextModulesPublishMenu'
 import {renderContextModulesPublishIcon} from '../utils/publishOneModuleHelper'
@@ -608,7 +606,7 @@ window.modules = (function () {
       }
 
       $item.addClass(data.type + '_' + data.id)
-      $item.addClass(data.quiz_lti ? 'lti-quiz' : data.type)
+      $item.addClass(data.type)
       if (data.is_duplicate_able) {
         $item.addClass('dupeable')
       }
@@ -645,7 +643,7 @@ window.modules = (function () {
           $dataSpan.attr('data-item-name', data.title)
           $dataSpan.attr(
             'data-item-type',
-            data.quiz_lti ? 'lti-quiz' : data.content_type == 'Quizzes::Quiz' ? 'quiz' : data.type,
+            data.content_type == 'Quizzes::Quiz' ? 'quiz' : data.type,
           )
           $dataSpan.attr('data-item-context-id', data.context_id)
           $dataSpan.attr('data-item-content-id', data.content_id)
@@ -1386,7 +1384,7 @@ modules.initModuleManagement = async function (duplicate) {
     data.indent = modules.currentIndent($item)
     $('#edit_item_form')
       .find('.external')
-      .showIf($item.hasClass('external_url') || $item.hasClass('context_external_tool'))
+      .showIf($item.hasClass('external_url'))
     $('#edit_item_form').attr('action', $(this).attr('href'))
     $('#edit_item_form').fillFormData(data, {object_name: 'content_tag'})
 
@@ -1441,10 +1439,7 @@ modules.initModuleManagement = async function (duplicate) {
       const $module = $('#context_module_' + data.content_tag.context_module_id)
       modules.addItemToModule($module, data.content_tag)
       $module.find('.context_module_items.ui-sortable').sortable('refresh')
-      if (
-        data.content_tag.content_id != 0 &&
-        data.content_tag.content_type != 'ContextExternalTool'
-      ) {
+      if (data.content_tag.content_id != 0) {
         modules.updateAllItemInstances(data.content_tag)
       }
       modules.updateAssignmentData()
@@ -2382,28 +2377,6 @@ function renderSendToTray(open, contentSelection, returnFocusTo) {
   }
 }
 
-function renderExternalAppsTray(open, contentSelection, moduleId, returnFocusTo) {
-  const mountPoint = document.getElementById('direct-share-mount-point')
-  if (!mountPoint) return
-  const element = (
-    <ExternalAppsMenuTray
-      open={open}
-      sourceCourseId={ENV.COURSE_ID}
-      contentSelection={contentSelection}
-      moduleId={moduleId}
-      onDismiss={() => {
-        renderExternalAppsTray(false, contentSelection, moduleId, returnFocusTo)
-        returnFocusTo.focus()
-      }}
-    />
-  )
-  if (!mountPoint.reactRoot) {
-    mountPoint.reactRoot = render(element, mountPoint)
-  } else {
-    rerender(mountPoint.reactRoot, element)
-  }
-}
-
 // --------------------------------------------------------
 
 function initContextModules() {
@@ -2719,11 +2692,6 @@ function initContextModules() {
     renderHeaderComponent(shouldExpand) // this looks wrong, but shouldExpand is set before we do the work
   }
 
-  if (!ENV.FEATURES.instui_header) {
-    // menu tools click handler for the old UI
-    $('.menu_tray_tool_link').click(openExternalTool)
-  }
-
   function renderHeaderComponent(anyModuleExpanded) {
     const root = $('#context-modules-header-root')
     if (!root.length) return
@@ -2751,17 +2719,6 @@ function initContextModules() {
     const returnFocusTo = $(event.target).closest('ul').prev('.al-trigger')
     renderCopyToTray(true, selection, returnFocusTo)
   })
-
-  if (window.ENV.FEATURES?.create_external_apps_side_tray_overrides) {
-    $(document).on('click', '.module_external_apps', event => {
-      event.preventDefault()
-      const $target = $(event.target)
-      const moduleId = $target.closest('.context_module').data('module-id')?.toString()
-      const data = $target.data('externalTools')
-      const returnFocusTo = $(`#context_module_${moduleId} .al-trigger`)[0]
-      renderExternalAppsTray(true, data, moduleId, returnFocusTo)
-    })
-  }
 
   $(document).on('click', '.module_send_to', event => {
     event.preventDefault()

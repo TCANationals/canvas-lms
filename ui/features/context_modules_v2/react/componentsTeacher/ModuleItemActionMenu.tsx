@@ -95,7 +95,6 @@ const ModuleItemActionMenu: React.FC<ModuleItemActionMenuProps> = ({
 }) => {
   const isBasic = basicContentTypes.includes(itemType)
   const isFile = itemType === 'File'
-  const isExternalTool = itemType === 'ExternalTool'
   const {permissions, menuItemLoadingState} = useContextModule()
   const isModuleLoading = !!menuItemLoadingState?.[moduleId]?.state
   const canEdit = permissions?.canEdit
@@ -104,13 +103,13 @@ const ModuleItemActionMenu: React.FC<ModuleItemActionMenuProps> = ({
   const canManageSpeedGrader = permissions?.canManageSpeedGrader
   const canDirectShare = permissions?.canDirectShare
 
-  const isNotSpecialType = !isBasic && !isFile && !isExternalTool
+  const isNotSpecialType = !isBasic && !isFile
   const showSpeedGrader =
     canManageSpeedGrader &&
     (itemType === 'Assignment' || itemType === 'Quiz') &&
     published
   const showAssignTo = !!content?.canManageAssignTo
-  const showDirectShare = canDirectShare && !isBasic && !isExternalTool
+  const showDirectShare = canDirectShare && !isBasic
 
   const publishingContext = usePublishing()
   const publishingInProgress = !!publishingContext?.publishingInProgress

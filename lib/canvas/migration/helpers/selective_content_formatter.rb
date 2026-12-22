@@ -29,8 +29,6 @@ module Canvas::Migration::Helpers
       ["quizzes", -> { I18n.t("lib.canvas.migration.quizzes", "Quizzes") }],
       ["assessment_question_banks", -> { I18n.t("lib.canvas.migration.assessment_question_banks", "Question Banks") }],
       ["wiki_pages", -> { I18n.t("lib.canvas.migration.wikis", "Pages") }],
-      ["context_external_tools", -> { I18n.t("lib.canvas.migration.external_tools", "External Tools") }],
-      ["tool_profiles", -> { I18n.t("lib.canvas.migration.tool_profiles", "Tool Profiles") }],
       ["rubrics", -> { I18n.t("lib.canvas.migration.rubrics", "Rubrics") }],
       ["groups", -> { I18n.t("lib.canvas.migration.groups", "Student Groups") }],
       ["attachments", -> { I18n.t("lib.canvas.migration.attachments", "Files") }],
@@ -73,7 +71,6 @@ module Canvas::Migration::Helpers
         data["quizzes"] ||= data["assessments"]
         data["context_modules"] ||= data["modules"]
         data["wiki_pages"] ||= data["wikis"]
-        data["context_external_tools"] ||= data["external_tools"]
 
         # skip auto generated quiz question banks for canvas imports
         data["assessment_question_banks"]&.reject! do |item|
@@ -233,10 +230,6 @@ module Canvas::Migration::Helpers
             source.wiki_pages.not_deleted.select("id, title, assignment_id").each do |item|
               content_list << course_item_hash(type, item)
             end
-          when "tool_profiles"
-            source.tool_proxies.active.select("id, name").each do |item|
-              content_list << course_item_hash(type, item)
-            end
           else
             if source.respond_to?(type)
               scope = source.send(type).select(:id).except(:preload)
@@ -244,7 +237,7 @@ module Canvas::Migration::Helpers
 
               scope = scope.select(:assignment_id) if type == "quizzes"
 
-              scope = if type == "context_modules" || type == "context_external_tools" || type == "groups"
+              scope = if type == "context_modules" || type == "groups"
                         scope.select(:name)
                       else
                         scope.select(:title)
@@ -275,9 +268,7 @@ module Canvas::Migration::Helpers
             next if type2 == "groups"
 
             count = 0
-            if type2 == "tool_profiles"
-              count = source.tool_proxies.active.count
-            elsif source.respond_to?(type2) && source.send(type2).respond_to?(:count)
+            if source.respond_to?(type2) && source.send(type2).respond_to?(:count)
               scope = source.send(type2).except(:preload)
               if scope.klass.respond_to?(:not_deleted)
                 scope = scope.not_deleted

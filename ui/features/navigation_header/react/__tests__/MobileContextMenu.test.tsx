@@ -28,8 +28,8 @@ const tabsFromApi = [
     type: 'internal',
   },
   {
-    id: 'context_external_tool',
-    html_url: '/courses/1/external_tools/1',
+    id: 'nav_menu_link_40',
+    html_url: 'https://example.org/1',
     hidden: true,
     label: 'Course Navigation',
     type: 'external',
@@ -49,8 +49,8 @@ const tabsFromApi = [
     type: 'internal',
   },
   {
-    id: 'dig',
-    html_url: '/courses/1/external_tools/2',
+    id: 'nav_menu_link_41',
+    html_url: 'https://example.org/2',
     unused: true,
     label: 'DIG',
     type: 'external',
@@ -144,17 +144,6 @@ describe('MobileContextMenu', () => {
       await waitFor(() => getAllByRole('link'))
       const link = getByText('Custom Link').closest('a')
       expect(link).toHaveAttribute('target', '_blank')
-    })
-
-    it('shows LTI icon (not external link icon) for non-nav_menu_link external tabs', async () => {
-      const {container, getAllByRole, getByText} = render(<MobileContextMenu {...props} />)
-      await waitFor(() => getAllByRole('link'))
-      // DIG is an external tool tab (not nav_menu_link), should use IconLti
-      const digLink = getByText('DIG').closest('a')
-      const externalIcon = digLink?.querySelector("svg[name='IconExternalLink']")
-      const ltiIcon = digLink?.querySelector("svg[name='IconLti']")
-      expect(externalIcon).not.toBeInTheDocument()
-      expect(ltiIcon).toBeInTheDocument()
     })
   })
 })

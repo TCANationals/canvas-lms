@@ -50,12 +50,6 @@
         <%= t('links.user_account_details', %{User Account Details}) %>
       </a>
     <% end %>
-    <% roster_user_custom_links(@user).each do |link| %>
-      <a href="<%= link[:url] %>" class="btn button-sidebar-wide">
-        <i class="<%= link[:icon_class] %>" aria-hidden="true"></i>
-        <%= link[:text] %>
-      </a>
-    <% end %>
   </div>
 <% end %>
 

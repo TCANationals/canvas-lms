@@ -55,23 +55,14 @@ type SubmissionFile = {
   url?: string
 }
 
-type ExternalTool = {
-  _id?: string
-  name?: string
-}
-
 type SubmissionDraft = {
   activeSubmissionType?: string
   attachments?: SubmissionFile[]
   body?: string
   meetsAssignmentCriteria?: boolean
-  meetsBasicLtiLaunchCriteria?: boolean
   meetsTextEntryCriteria?: boolean
   meetsUploadCriteria?: boolean
   meetsUrlCriteria?: boolean
-  externalTool?: ExternalTool
-  ltiLaunchUrl?: string
-  resourceLinkLookupUuid?: string
 }
 
 type User = {
@@ -107,7 +98,6 @@ export type Submission = {
   latePolicyStatus?: string
   mediaObject?: MediaObject
   proxySubmitter?: string
-  resourceLinkLookupUuid?: string
   score?: number
   state: string
   sticker?: string

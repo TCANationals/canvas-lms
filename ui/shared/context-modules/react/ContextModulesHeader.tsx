@@ -19,14 +19,11 @@
 import React, {useEffect, useState} from 'react'
 import {Heading} from '@instructure/ui-heading'
 import {Flex} from '@instructure/ui-flex'
-import {Button, IconButton} from '@instructure/ui-buttons'
+import {Button} from '@instructure/ui-buttons'
 import {
   IconAddLine,
-  IconMoreLine,
-  IconArrowOpenDownLine,
 } from '@instructure/ui-icons'
 import {View} from '@instructure/ui-view'
-import {Menu, MenuItem} from '@instructure/ui-menu'
 import {
   Responsive,
   type ResponsivePropsObject,
@@ -34,24 +31,9 @@ import {
 } from '@instructure/ui-responsive'
 
 import ContextModulesPublishMenu from './ContextModulesPublishMenu'
-import {openExternalTool} from '../jquery/utils'
 import {useScope as createI18nScope} from '@canvas/i18n'
 
 const I18n = createI18nScope('context_modules')
-
-type MenuToolsProps = {
-  items: [
-    {
-      href: string
-      'data-tool-id': number
-      'data-tool-launch-type': string
-      class: string
-      icon: string
-      title: string
-    },
-  ]
-  visible: boolean
-}
 
 type PublishMenuProps = {
   courseId: string
@@ -94,10 +76,6 @@ type Props = {
     label: string
     visible: boolean
   }
-  moreMenu: {
-    label: string
-    menuTools: MenuToolsProps
-  }
   overrides?: OverridesProps
 }
 
@@ -106,36 +84,6 @@ type ContentProps = Props & {
     props: ResponsivePropsObject
     matches: QueriesMatching
   }
-}
-
-type MoreMenuProps = {
-  component: React.ReactNode
-  items: {
-    menuTools: MenuToolsProps
-  }
-}
-
-const ContextModulesHeaderMoreMenu = ({component, items}: MoreMenuProps) => {
-  // @ts-expect-error
-  const onClickToolHandler = (e, tool) => {
-    e.target.href = tool.href
-    e.target.dataset.toolId = tool['data-tool-id']
-    e.target.dataset.toolLaunchType = tool['data-tool-launch-type']
-    openExternalTool(e)
-  }
-
-  return (
-    <Menu placement="bottom" trigger={component}>
-      {items.menuTools.visible &&
-        items.menuTools.items.map(tool => {
-          return (
-            <MenuItem key={tool.href} onClick={e => onClickToolHandler(e, tool)}>
-              {tool.icon && <span dangerouslySetInnerHTML={{__html: tool.icon}} />} {tool.title}
-            </MenuItem>
-          )
-        })}
-    </Menu>
-  )
 }
 
 const ContextModulesHeaderContent = ({responsive, ...props}: ContentProps) => {
@@ -181,38 +129,6 @@ const ContextModulesHeaderContent = ({responsive, ...props}: ContentProps) => {
         >
           <Flex gap="small" wrap="wrap" justifyItems="end" withVisualDebug={false}>
             {props.overrides?.renderIconLegend?.()}
-            {props.moreMenu.menuTools.visible && (
-              <Flex.Item overflowY="visible">
-                <View
-                  as="div"
-                  display={responsive.props.display}
-                  maxHeight="2.375rem"
-                  // @ts-expect-error
-                  className={
-                    responsive.matches.includes('small')
-                      ? 'context-modules-header-more-menu-responsive'
-                      : null
-                  }
-                >
-                  <ContextModulesHeaderMoreMenu
-                    component={
-                      responsive.matches.includes('small') ? (
-                        <Button>
-                          More <IconArrowOpenDownLine size="x-small" />
-                        </Button>
-                      ) : (
-                        <IconButton screenReaderLabel="More">
-                          <IconMoreLine />
-                        </IconButton>
-                      )
-                    }
-                    items={{
-                      menuTools: props.moreMenu.menuTools,
-                    }}
-                  />
-                </View>
-              </Flex.Item>
-            )}
             {showExpandAll && (
               <Flex.Item overflowY="visible">
                 <Button

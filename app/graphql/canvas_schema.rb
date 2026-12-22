@@ -95,12 +95,10 @@ class CanvasSchema < GraphQL::Schema
         case obj.content_type
         when "ContextModuleSubHeader" then Types::ModuleSubHeaderType
         when "ExternalUrl" then Types::ExternalUrlType
-        when "ContextExternalTool" then Types::ModuleExternalToolType
         end
       else
         Types::ModuleItemType
       end
-    when ContextExternalTool then Types::ExternalToolType
     when Setting then Types::InternalSettingType
     when AssessmentRequest then Types::AssessmentRequestType
     when UsageRights then Types::UsageRightsType
@@ -119,8 +117,6 @@ class CanvasSchema < GraphQL::Schema
   orphan_types [Types::PageType,
                 Types::FileType,
                 Types::ExternalUrlType,
-                Types::ExternalToolType,
-                Types::ModuleExternalToolType,
                 Types::ProgressType,
                 Types::ModuleSubHeaderType,
                 Types::InternalSettingType]

@@ -20,9 +20,6 @@
 
 module Types
   SUBMISSION_TYPES = %w[
-    ams
-    basic_lti_launch
-    external_tool
     media_recording
     none
     not_graded

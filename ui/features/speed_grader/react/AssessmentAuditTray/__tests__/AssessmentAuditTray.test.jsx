@@ -178,7 +178,6 @@ describe('AssessmentAuditTray', () => {
             role: 'grader',
           },
         ],
-        externalTools: [],
         quizzes: [],
       }
 

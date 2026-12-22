@@ -33,8 +33,6 @@ const resourceTypeMap: Record<string, Requirement['resource']> = {
   attachment: 'file',
   wiki_page: 'page',
   external_url: 'externalUrl',
-  context_external_tool: 'externalTool',
-  'lti-quiz': 'quiz',
 }
 
 const requirementTypeMap: Record<string, Requirement['type']> = {

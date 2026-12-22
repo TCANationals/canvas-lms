@@ -47,7 +47,6 @@ export const SubmissionInterface = {
         ...MediaObject
       }
       proxySubmitter
-      resourceLinkLookupUuid
       score
       state
       sticker
@@ -85,7 +84,6 @@ export const SubmissionInterface = {
     hideGradeFromStudent: bool,
     latePolicyStatus: string,
     mediaObject: MediaObject.shape,
-    resourceLinkLookupUuid: string,
     state: string.isRequired,
     submissionDraft: SubmissionDraft.shape,
     submissionStatus: string,
@@ -113,7 +111,6 @@ export const DefaultMocks = {
     hideGradeFromStudent: false,
     latePolicyStatus: null,
     mediaObject: null,
-    resourceLinkLookupUuid: null,
     state: 'unsubmitted',
     customGradeStatus: null,
     sticker: null,

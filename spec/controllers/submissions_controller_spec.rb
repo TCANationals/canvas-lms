@@ -93,7 +93,6 @@ describe SubmissionsController do
       expect(response).to be_unauthorized
     end
 
-
     it "records a submission without emailing the teacher" do
       course_with_student_logged_in(active_all: true)
       @course.account.enable_service(:avatars)
@@ -119,56 +118,6 @@ describe SubmissionsController do
       expect(assigns[:submission].user_id).to eql(@user.id)
       expect(assigns[:submission][:assignment_id].to_i).to eql(@assignment.id)
       expect(assigns[:submission][:submission_type]).to eql("online_upload")
-    end
-
-    context "setting the `resource_link_lookup_uuid` to the submission" do
-      let(:tool) do
-        Account.default.context_external_tools.create!(
-          name: "Undertow",
-          url: "http://www.example.com",
-          consumer_key: "12345",
-          shared_secret: "secret"
-        )
-      end
-      let(:resource_link) do
-        Lti::ResourceLink.create(context: @course, context_external_tool: tool, url: "http://www.example.com")
-      end
-      let(:params) do
-        {
-          course_id: @course.id,
-          assignment_id: @assignment.id,
-          submission: {
-            submission_type: "online_url",
-          }
-        }
-      end
-
-      before do
-        course_with_student_logged_in(active_all: true)
-        @course.account.enable_service(:avatars)
-        @assignment = @course.assignments.create!(title: "some assignment", submission_types: "online_url")
-      end
-
-      it "displays an error when lti resource link is not found" do
-        params[:submission][:resource_link_lookup_uuid] = "FOO&BAR"
-
-        post("create", params:)
-
-        expect(response).to be_redirect
-        expect(assigns[:submission]).to be_nil
-        expect(flash[:error]).not_to be_nil
-        expect(flash[:error]).to match(/Resource link not found for given `resource_link_lookup_uuid`/)
-      end
-
-      it "creates the submission when lti resource link is found" do
-        params[:submission][:resource_link_lookup_uuid] = resource_link.lookup_uuid
-
-        post("create", params:)
-
-        expect(response).to be_redirect
-        expect(assigns[:submission]).not_to be_nil
-        expect(assigns[:submission].resource_link_lookup_uuid).to eql(resource_link.lookup_uuid)
-      end
     end
 
     it "copies attachments to the submissions folder if that feature is enabled" do
@@ -280,30 +229,6 @@ describe SubmissionsController do
       expect(response).to be_redirect
       expect(assigns[:submission]).not_to be_nil
       expect(assigns[:submission].url).to eql("http://www.google.com")
-    end
-
-    it "must accept a basic_lti_launch url when any online submission type is allowed" do
-      course_with_student_logged_in(active_all: true)
-      @course.account.enable_service(:avatars)
-      @assignment = @course.assignments.create!(title: "some assignment", submission_types: "online_url")
-      request.path = "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions"
-      post "create", params: { course_id: @course.id, assignment_id: @assignment.id, submission: { submission_type: "basic_lti_launch", url: "http://www.google.com" } }
-      expect(response).to be_redirect
-      expect(assigns[:submission]).not_to be_nil
-      expect(assigns[:submission].submission_type).to eq "basic_lti_launch"
-      expect(assigns[:submission].url).to eq "http://www.google.com"
-    end
-
-    it "accepts a basic_lti_launch url for external_tool submission type" do
-      course_with_student_logged_in(active_all: true)
-      @course.account.enable_service(:avatars)
-      @assignment = @course.assignments.create!(title: "some assignment", submission_types: "external_tool")
-      request.path = "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions"
-      post "create", params: { course_id: @course.id, assignment_id: @assignment.id, submission: { submission_type: "basic_lti_launch", url: "http://www.google.com" } }
-      expect(response).to be_redirect
-      expect(assigns[:submission]).not_to be_nil
-      expect(assigns[:submission].submission_type).to eq "basic_lti_launch"
-      expect(assigns[:submission].url).to eq "http://www.google.com"
     end
 
     it "prevents submitting non-accepted submission types when not called via the API" do
@@ -1192,40 +1117,6 @@ describe SubmissionsController do
       it "returns a role of 'student' if a user is a student" do
         get :audit_events, params:, format: :json
         expect(returned_users).to include(hash_including({ "id" => first_student.id, "role" => "student" }))
-      end
-    end
-
-    describe "external tool events" do
-      let(:external_tool) do
-        Account.default.context_external_tools.create!(
-          name: "Undertow",
-          url: "http://www.example.com",
-          consumer_key: "12345",
-          shared_secret: "secret"
-        )
-      end
-      let(:returned_tools) { json_parse(response.body).fetch("tools") }
-      let(:external_tool_events) do
-        json_parse(response.body).fetch("audit_events").select do |event|
-          event.fetch("event_type").include?("submission_") && event.fetch("context_external_tool_id").present?
-        end
-      end
-
-      before { @assignment.grade_student(first_student, grader_id: -external_tool.id, score: 80) }
-
-      it "returns an event for external tool" do
-        get :audit_events, params:, format: :json
-        expect(external_tool_events.count).to be 1
-      end
-
-      it "returns the name associated with an external tool" do
-        get :audit_events, params:, format: :json
-        expect(returned_tools).to include(hash_including({ "id" => external_tool.id, "name" => "Undertow" }))
-      end
-
-      it "returns the role of grader for an external tool" do
-        get :audit_events, params:, format: :json
-        expect(returned_tools).to include(hash_including({ "id" => external_tool.id, "role" => "grader" }))
       end
     end
 

@@ -59,8 +59,6 @@
    }
   </script>
   <% end %>
-  <% unless params && (params[:controller]&.starts_with?('login/') || params[:controller]&.starts_with?('oauth'))  # some windows apps need to do the oauth login dance from an ie11 webview %>
-  <% end %>
   <%= yield :head %>
   <%= benchmark("include_css_bundles") { include_css_bundles } %>
   <%= favicon_link_tag(brand_variable('ic-brand-apple-touch-icon'), rel: 'apple-touch-icon', type: nil) %>

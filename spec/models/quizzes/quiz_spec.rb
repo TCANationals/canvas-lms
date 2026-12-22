@@ -73,11 +73,8 @@ describe Quizzes::Quiz do
         :disable_timer_autosubmission,
         :could_be_locked,
         :anonymous_submissions,
-        :require_lockdown_browser,
-        :require_lockdown_browser_for_results,
         :one_question_at_a_time,
         :cant_go_back,
-        :require_lockdown_browser_monitor,
         :only_visible_to_overrides,
         :one_time_results,
         :show_correct_answers_last_attempt
@@ -90,11 +87,8 @@ describe Quizzes::Quiz do
         disable_timer_autosubmission: nil,
         could_be_locked: nil,
         anonymous_submissions: nil,
-        require_lockdown_browser: nil,
-        require_lockdown_browser_for_results: nil,
         one_question_at_a_time: nil,
         cant_go_back: nil,
-        require_lockdown_browser_monitor: nil,
         only_visible_to_overrides: nil,
         one_time_results: nil,
         show_correct_answers_last_attempt: nil
@@ -114,11 +108,8 @@ describe Quizzes::Quiz do
         disable_timer_autosubmission: false,
         could_be_locked: false,
         anonymous_submissions: false,
-        require_lockdown_browser: false,
-        require_lockdown_browser_for_results: false,
         one_question_at_a_time: false,
         cant_go_back: false,
-        require_lockdown_browser_monitor: false,
         only_visible_to_overrides: false,
         one_time_results: false,
         show_correct_answers_last_attempt: false
@@ -133,17 +124,13 @@ describe Quizzes::Quiz do
     end
 
     it "saves boolean attributes as true if they are set to true" do
-      allow(Quizzes::Quiz).to receive(:lockdown_browser_plugin_enabled?).and_return(true)
       @quiz.update!(
         shuffle_answers: true,
         disable_timer_autosubmission: true,
         could_be_locked: true,
         anonymous_submissions: true,
-        require_lockdown_browser: true,
-        require_lockdown_browser_for_results: true,
         one_question_at_a_time: true,
         cant_go_back: true,
-        require_lockdown_browser_monitor: true,
         only_visible_to_overrides: true,
         one_time_results: true,
         show_correct_answers_last_attempt: true,
@@ -1087,57 +1074,6 @@ describe Quizzes::Quiz do
       expect(texts.member?("gq2")).to be_truthy
       expect(texts.member?("qq1")).to be_truthy
     end
-  end
-
-  it "ignores lockdown-browser setting if that plugin is not enabled" do
-    q = @course.quizzes.build(title: "some quiz")
-    q1 = @course.quizzes.build(title: "some quiz", require_lockdown_browser: true, require_lockdown_browser_for_results: false, require_lockdown_browser_monitor: false)
-    q2 = @course.quizzes.build(title: "some quiz", require_lockdown_browser: true, require_lockdown_browser_for_results: true, require_lockdown_browser_monitor: true)
-
-    # first, disable any lockdown browsers that might be configured already
-    Canvas::Plugin.all_for_tag(:lockdown_browser).each { |p| p.settings[:enabled] = false }
-
-    # nothing should be restricted
-    expect(Quizzes::Quiz.lockdown_browser_plugin_enabled?).to be_falsey
-    [q, q1, q2].product(%i[require_lockdown_browser require_lockdown_browser? require_lockdown_browser_for_results require_lockdown_browser_for_results? require_lockdown_browser_monitor require_lockdown_browser_monitor?])
-               .each { |qs| expect(qs[0].send(qs[1])).to be_falsey }
-
-    # register a plugin
-    Canvas::Plugin.register(:example_spec_lockdown_browser, :lockdown_browser, {
-                              settings: { enabled: false }
-                            })
-
-    # nothing should change yet
-    expect(Quizzes::Quiz.lockdown_browser_plugin_enabled?).to be_falsey
-    [q, q1, q2].product(%i[require_lockdown_browser require_lockdown_browser? require_lockdown_browser_for_results require_lockdown_browser_for_results? require_lockdown_browser_monitor require_lockdown_browser_monitor?])
-               .each { |qs| expect(qs[0].send(qs[1])).to be_falsey }
-
-    # now actually enable the plugin
-    setting = PluginSetting.create!(name: "example_spec_lockdown_browser")
-    setting.settings = { enabled: true }
-    setting.save!
-
-    # now the restrictions should take effect
-    expect(Quizzes::Quiz.lockdown_browser_plugin_enabled?).to be_truthy
-    %i[require_lockdown_browser require_lockdown_browser? require_lockdown_browser_for_results require_lockdown_browser_for_results? require_lockdown_browser_monitor require_lockdown_browser_monitor?]
-      .each { |s| expect(q.send(s)).to be_falsey }
-    [:require_lockdown_browser, :require_lockdown_browser?]
-      .each { |s| expect(q1.send(s)).to be_truthy }
-    %i[require_lockdown_browser_for_results require_lockdown_browser_for_results? require_lockdown_browser_monitor require_lockdown_browser_monitor?]
-      .each { |s| expect(q1.send(s)).to be_falsey }
-    %i[require_lockdown_browser require_lockdown_browser? require_lockdown_browser_for_results require_lockdown_browser_for_results? require_lockdown_browser_monitor require_lockdown_browser_monitor?]
-      .each { |s| expect(q2.send(s)).to be_truthy }
-  end
-
-  it "does not report LDB to be required for viewing results if LDB is not required to take the quiz" do
-    expect(Quizzes::Quiz).to receive(:lockdown_browser_plugin_enabled?).twice.and_return(true)
-
-    q = @course.quizzes.build
-    q.require_lockdown_browser_for_results = true
-    expect(q.require_lockdown_browser_for_results).to be_falsey
-    q.require_lockdown_browser = true
-    q.require_lockdown_browser_for_results = true
-    expect(q.require_lockdown_browser_for_results).to be_truthy
   end
 
   describe "non_shuffled_questions" do

@@ -35,15 +35,14 @@ class AbstractAssignment < ApplicationRecord
   include Plannable
   include DuplicatingObjects
   include LockedFor
-  include Lti::Migratable
   include LinkedAttachmentHandler
   include Assignments::GraderIdentities
 
   ALLOWED_GRADING_TYPES = %w[points percent letter_grade gpa_scale pass_fail not_graded].to_set.freeze
   POINTED_GRADING_TYPES = %w[points percent letter_grade gpa_scale].to_set.freeze
 
-  OFFLINE_SUBMISSION_TYPES = %i[on_paper external_tool none not_graded wiki_page peer_review].freeze
-  SUBMITTABLE_TYPES = %w[online_quiz wiki_page ams].freeze
+  OFFLINE_SUBMISSION_TYPES = %i[on_paper none not_graded wiki_page peer_review].freeze
+  SUBMITTABLE_TYPES = %w[online_quiz wiki_page].freeze
   AUDITABLE_ATTRIBUTES = %w[
     muted
     due_at
@@ -58,14 +57,11 @@ class AbstractAssignment < ApplicationRecord
     grader_comments_visible_to_graders
     graders_anonymous_to_graders
   ].freeze
-  HORIZON_SUBMISSION_TYPES = %w[online_text_entry online_upload external_tool].freeze
+  HORIZON_SUBMISSION_TYPES = %w[online_text_entry online_upload].freeze
   DEFAULT_POINTS_POSSIBLE = 0
 
   DUPLICATED_IN_CONTEXT = "duplicated_in_context"
   QUIZ_SUBMISSION_VERSIONS_LIMIT = 65
-  QUIZZES_NEXT_TIMEOUT = 15.minutes
-  QUIZZES_NEXT_QUIZ_TYPES = %w[graded_quiz graded_survey ungraded_survey].freeze
-  QUIZZES_NEXT_SURVEY_TYPES = %w[graded_survey ungraded_survey].freeze
 
   attr_accessor(
     :resource_map,
@@ -87,16 +83,6 @@ class AbstractAssignment < ApplicationRecord
   restrict_columns :content, [:title, :description]
   restrict_assignment_columns
   restrict_columns :state, [:workflow_state]
-
-  attribute :lti_resource_link_custom_params, :string, default: nil
-  # Serializing this as JSON vs a Hash allows us to distinguish between nil (no changes need to be made)
-  # and an actual Hash to set custom params to, which could be an empty hash.
-  serialize :lti_resource_link_custom_params, coder: JSON
-  attribute :lti_resource_link_lookup_uuid, :string, default: nil
-  attribute :lti_resource_link_url, :string, default: nil
-  attribute :lti_resource_link_title, :string, default: nil
-  attribute :line_item_resource_id, :string, default: nil
-  attribute :line_item_tag, :string, default: nil
 
   has_many :submissions, -> { active.preload(:grading_period) }, inverse_of: :assignment, foreign_key: :assignment_id
   has_many :all_submissions, class_name: "Submission", dependent: :delete_all, inverse_of: :assignment, foreign_key: :assignment_id
@@ -127,9 +113,6 @@ class AbstractAssignment < ApplicationRecord
   belongs_to :duplicate_of, class_name: "AbstractAssignment", optional: true, inverse_of: :duplicates
   has_many :duplicates, class_name: "AbstractAssignment", inverse_of: :duplicate_of, foreign_key: "duplicate_of_id"
 
-  has_many :line_items, inverse_of: :assignment, class_name: "Lti::LineItem", dependent: :destroy, foreign_key: :assignment_id
-
-  has_one :external_tool_tag, class_name: "ContentTag", as: :context, inverse_of: :context, dependent: :destroy
   has_one :score_statistic, dependent: :destroy, inverse_of: :assignment, foreign_key: :assignment_id
   has_one :post_policy, dependent: :destroy, inverse_of: :assignment, foreign_key: :assignment_id
   has_one :scheduled_post, dependent: :destroy, inverse_of: :assignment, foreign_key: :assignment_id
@@ -142,11 +125,6 @@ class AbstractAssignment < ApplicationRecord
            dependent: :destroy,
            inverse_of: :assignment,
            foreign_key: :assignment_id
-  has_many :lti_resource_links,
-           as: :context,
-           inverse_of: :context,
-           class_name: "Lti::ResourceLink",
-           dependent: :destroy
 
   has_many :conditional_release_rules, class_name: "ConditionalRelease::Rule", dependent: :destroy, foreign_key: "trigger_assignment_id", inverse_of: :trigger_assignment
   has_many :conditional_release_associations, class_name: "ConditionalRelease::AssignmentSetAssociation", dependent: :destroy, inverse_of: :assignment, foreign_key: :assignment_id
@@ -160,19 +138,8 @@ class AbstractAssignment < ApplicationRecord
   scope :anonymous, -> { where(anonymous_grading: true) }
   scope :moderated, -> { where(moderated_grading: true) }
   scope :auditable, -> { anonymous.or(moderated) }
-  scope :type_quiz_lti, lambda {
-    all.primary_shard.activate do
-      # the offsets in this query are important hints to the PG query planner to execute this efficiently
-      where(ContentTag.where("content_tags.context_id=assignments.id")
-                      .where(context_type: "Assignment", content_type: "ContextExternalTool")
-                      .where(ContextExternalTool.where("context_external_tools.id=content_tags.content_id").quiz_lti.offset(0).arel.exists)
-                      .offset(0).arel.exists)
-    end
-  }
-  scope :not_type_quiz_lti, -> { where.not(id: type_quiz_lti) }
   scope :not_excluded_from_accessibility_scan, lambda {
     where.not(submission_types: "online_quiz")
-         .where.not(id: type_quiz_lti)
   }
 
   scope :nondeleted, -> { where.not(workflow_state: "deleted") }
@@ -197,7 +164,6 @@ class AbstractAssignment < ApplicationRecord
     assignment
   end
 
-  validates_associated :external_tool_tag, if: :external_tool?
   validate :group_category_changes_ok?
   validate :anonymous_grading_changes_ok?
   validate :no_anonymous_group_assignments
@@ -208,7 +174,6 @@ class AbstractAssignment < ApplicationRecord
   validate :assignment_name_length_ok?, unless: :deleted?
   validate :annotatable_and_group_exclusivity_ok?
   validate :allowed_extensions_length_ok?
-  validates :lti_context_id, presence: true, uniqueness: true
   validates :grader_count, numericality: true
   validates :allowed_attempts, numericality: { greater_than: 0 }, unless: proc { |a| a.allowed_attempts == -1 }, allow_nil: true
   validates :sis_source_id, uniqueness: { scope: :root_account_id }, allow_nil: true
@@ -227,35 +192,10 @@ class AbstractAssignment < ApplicationRecord
     validate :final_grader_ok?
   end
 
-  with_options if: :quiz_lti? do
-    validate :new_quizzes_type_ok?
-  end
-
   accepts_nested_attributes_for :estimated_duration, allow_destroy: true
-  accepts_nested_attributes_for :external_tool_tag, update_only: true, reject_if: proc { |attrs|
-    # only accept the url, link_settings, content_type, content_id and new_tab params
-    # the other accessible params don't apply to an content tag being used as an external_tool_tag
-    content = case attrs["content_type"]
-              when "Lti::MessageHandler", "lti/message_handler"
-                Lti::MessageHandler.find(attrs["content_id"].to_i)
-              when "ContextExternalTool", "context_external_tool"
-                ContextExternalTool.find(attrs["content_id"].to_i)
-              end
-    attrs[:content] = content if content
-    attrs[:external_data] = JSON.parse(attrs[:external_data]) if attrs["external_data"].present? && attrs[:external_data].is_a?(String)
-    attrs.slice!(:url, :new_tab, :content, :external_data, :link_settings)
-    false
-  }
   before_validation do |assignment|
     assignment.points_possible = nil unless assignment.graded?
     clear_moderated_grading_attributes(assignment) unless assignment.moderated_grading?
-    assignment.lti_context_id ||= SecureRandom.uuid
-    if assignment.external_tool? && assignment.external_tool_tag
-      assignment.external_tool_tag.context = assignment
-      assignment.external_tool_tag.content_type ||= "ContextExternalTool"
-    else
-      assignment.association(:external_tool_tag).reset
-    end
     assignment.infer_grading_type
     true
   end
@@ -340,7 +280,7 @@ class AbstractAssignment < ApplicationRecord
   # Other has_ relations are not duplicated for various reasons.
   # These are:
   #
-  # attachments, submissions, provisional_grades, lti stuff
+  # attachments, submissions, provisional_grades
   # ignores, moderated_grading_selections, teacher_enrollment
   # TODO: Try to get more of that stuff duplicated
   def duplicate(opts = {})
@@ -365,7 +305,6 @@ class AbstractAssignment < ApplicationRecord
     result.grades_published_at = nil
     %i[integration_data
        integration_id
-       lti_context_id
        migration_id
        sis_source_id].each do |attr|
       result.send(:"#{attr}=", nil)
@@ -417,15 +356,7 @@ class AbstractAssignment < ApplicationRecord
     # Link the duplicated assignment to this assignment
     result.duplicate_of = self
 
-    # If this assignment uses an external tool, duplicate that too, and mark
-    # the assignment as "duplicating"
-    if external_tool? && external_tool_tag.present?
-      result.external_tool_tag = external_tool_tag.dup
-      result.workflow_state = "duplicating"
-      result.duplication_started_at = Time.zone.now
-    else
-      result.workflow_state = "unpublished"
-    end
+    result.workflow_state = "unpublished"
 
     if context.is_a?(Course) && context.horizon_course? && estimated_duration
       result.estimated_duration = EstimatedDuration.new({ duration: estimated_duration.duration.iso8601 })
@@ -434,17 +365,8 @@ class AbstractAssignment < ApplicationRecord
     result
   end
 
-  def finish_duplicating
-    return unless ["duplicating", "failed_to_duplicate"].include?(workflow_state)
-
-    self.workflow_state = ((duplicate_of&.workflow_state == "published" || !can_unpublish?) && !quiz_lti?) ? "published" : "unpublished"
-  end
-
   def can_duplicate?
-    return false if quiz?
-    return false if external_tool_tag.present? && submission_types.include?("external_tool") && !quiz_lti?
-
-    true
+    !quiz?
   end
 
   def ensure_points_possible!
@@ -470,63 +392,6 @@ class AbstractAssignment < ApplicationRecord
 
   def self.url_context_class
     self
-  end
-
-  def self.clean_up_duplicating_assignments
-    should_report_to_sentry = Account.site_admin.feature_enabled?(:new_quizzes_report_failed_duplicates)
-    batch_size = 10_000
-    update_params = {
-      duplication_started_at: nil,
-      workflow_state: "failed_to_duplicate",
-      updated_at: Time.zone.now
-    }
-
-    if should_report_to_sentry
-      duplicating_for_too_long.in_batches(of: batch_size) do |batch|
-        begin
-          report_failed_duplicates_to_sentry(batch)
-        rescue => e
-          Rails.logger.error("Failed to report failed duplicates to Sentry: #{e.message}")
-        end
-
-        ActiveRecord::Base.transaction do
-          batch.update_all(update_params)
-        end
-      end
-    else
-      duplicating_for_too_long.in_batches(of: batch_size).update_all(update_params)
-    end
-  end
-
-  def self.report_failed_duplicates_to_sentry(batch)
-    assignment_count_by_root_account_id = batch.each_with_object({}) do |record, hash|
-      hash[record.root_account_id] ||= 0
-      hash[record.root_account_id] += 1
-    end
-    Sentry.with_scope do |scope|
-      scope.set_context(
-        "context",
-        assignment_count_by_root_account_id
-      )
-      Sentry.capture_message("Failed to duplicate assignments")
-    end
-  end
-  private_class_method :report_failed_duplicates_to_sentry
-
-  def self.clean_up_importing_assignments
-    importing_for_too_long.in_batches(of: 10_000).update_all(
-      importing_started_at: nil,
-      workflow_state: "fail_to_import",
-      updated_at: Time.zone.now
-    )
-  end
-
-  def self.clean_up_migrating_assignments
-    migrating_for_too_long.in_batches(of: 10_000).update_all(
-      duplication_started_at: nil,
-      workflow_state: "failed_to_migrate",
-      updated_at: Time.zone.now
-    )
   end
 
   delegate :restrict_quantitative_data?, to: :course
@@ -567,19 +432,6 @@ class AbstractAssignment < ApplicationRecord
     Assignment.maximum_string_length
   end
 
-  def secure_params(include_description: true)
-    body = {}
-    body[:lti_assignment_id] = lti_context_id || SecureRandom.uuid
-    body[:lti_assignment_description] = lti_safe_description if include_description
-    Canvas::Security.create_jwt(body)
-  end
-
-  def self.secure_params(lti_context_id = nil, lti_assignment_description = nil)
-    body = { lti_assignment_id: lti_context_id || SecureRandom.uuid }
-    body[:lti_assignment_description] = lti_assignment_description if lti_assignment_description
-    Canvas::Security.create_jwt(body)
-  end
-
   def provisional_grades_exist?
     return false unless moderated_grading? || moderated_grading_changed?
 
@@ -609,10 +461,6 @@ class AbstractAssignment < ApplicationRecord
         errors.add :moderated_grading, I18n.t("Moderated grading setting cannot be enabled for peer reviewed assignments")
       end
     end
-  end
-
-  def external_tool?
-    submission_types == "external_tool"
   end
 
   validates :context_id, :context_type, :workflow_state, presence: true
@@ -682,7 +530,6 @@ class AbstractAssignment < ApplicationRecord
               :delete_empty_abandoned_children,
               :update_cached_due_dates,
               :apply_late_policy,
-              :update_line_items,
               :ensure_manual_posting_if_anonymous,
               :ensure_manual_posting_if_moderated,
               :create_default_post_policy
@@ -690,7 +537,6 @@ class AbstractAssignment < ApplicationRecord
   after_save  :mark_module_progressions_outdated, if: :update_cached_due_dates?
   after_save  :workflow_change_refresh_content_partication_counts, if: :saved_change_to_workflow_state?
   after_save  :submission_types_change_refresh_content_participation_counts, if: :saved_change_to_submission_types?
-  after_save  :track_anonymously_graded_new_quizzes, if: :saved_change_to_anonymous_grading?
 
   after_commit :schedule_do_auto_peer_review_job_if_automatic_peer_review
 
@@ -819,14 +665,6 @@ class AbstractAssignment < ApplicationRecord
     end
     AssignmentGroup.where(id: assignment_group_id).update_all(updated_at: Time.zone.now.utc) if assignment_group_id
     true
-  end
-
-  def track_anonymously_graded_new_quizzes
-    return unless quiz_lti?
-
-    if anonymous_grading_changed?(to: true)
-      InstStatsd::Statsd.distributed_increment("assignment.new_quiz.anonymous.enabled")
-    end
   end
 
   def update_student_submissions(updating_user)
@@ -1123,192 +961,6 @@ class AbstractAssignment < ApplicationRecord
     end
   end
 
-  # @see Lti::Migratable
-  def migrate_to_1_3_if_needed!(tool)
-    # Don't do anything unless the tool is actually a 1.3 tool
-    return unless tool&.use_1_3? && tool.developer_key.present?
-
-    # The assignment has already been migrated.
-    return if line_items.active.present? && primary_resource_link&.lti_1_1_id.present?
-
-    # If the tool is nil, as is the case in just-in-time launches,
-    # update_line_items will re-lookup the appropriate tool for us.
-    # Otherwise, tool will be a 1.3 tool that was already fetched
-    # appropriately, so we can just pass it in and avoid re-querying.
-    update_line_items(tool, lti_1_1_id: lti_resource_link_id)
-  end
-
-  # filtered by context during migrate_content_to_1_3
-  # @see Lti::Migratable
-  def self.directly_associated_items(tool_id)
-    Assignment.nondeleted.joins(:external_tool_tag).where(content_tags: { content_type: ContextExternalTool, content_id: tool_id })
-  end
-
-  # filtered by context during migrate_content_to_1_3
-  # @see Lti::Migratable
-  def self.indirectly_associated_items(_tool_id)
-    # TODO: this does not account for assignments that _are_ linked to a
-    # tool and the tag has a content_id, but the content_id doesn't match
-    # the current tool
-    Assignment.nondeleted.joins(:external_tool_tag).where(content_tags: { content_id: nil })
-  end
-
-  # @see Lti::Migratable
-  def self.fetch_direct_batch(ids, &)
-    Assignment.where(id: ids).find_each(&)
-  end
-
-  # @see Lti::Migratable
-  def self.fetch_indirect_batch(tool_id, new_tool_id, ids)
-    Assignment
-      .where(id: ids)
-      .preload(:external_tool_tag)
-      .find_each do |a|
-        # again, look for the 1.1 tool by excluding the new tool from this query.
-        # a (currently) unavoidable N+1, sadly
-        a_tool = Lti::ToolFinder.from_url(a.external_tool_tag.url, a, exclude_tool_id: new_tool_id)
-        next if a_tool.nil? || a_tool.id != tool_id
-
-        yield a
-      end
-  end
-
-  def create_assignment_line_item!
-    update_line_items
-  end
-
-  def update_line_items(lti_1_3_tool = nil, lti_1_1_id: nil)
-    # TODO: Edits to existing Assignment<->Tool associations are (mostly) ignored
-    #
-    # A few key points as a result:
-    #
-    # - Adding a 1.3 Tool to an Assignment which did not _ever_ have one previously _is_ supported and will result
-    # in LineItem+ResourceLink creation. But otherwise any attempt to add/edit/delete the Tool binding will have no
-    # impact on associated LineItems and ResourceLinks, even if it means those associations are now stale.
-    #
-    # - Associated LineItems and ResourceLinks are never deleted b/c this could possibly result in grade loss (cascaded
-    # delete from ResourceLink->LineItem->Result)
-    #
-    # - So in the case where a Tool association is abandoned or re-pointed to a different Tool, the Assignment's
-    # previously created LineItems and ResourceLinks will still exist and will be anomalous. I.e. they will be bound to
-    # a different tool than the Assignment.
-    #
-    # - Until this is resolved, clients trying to resolve an Assignment via ResourceLink->LineItem->Assignment chains
-    # have to remember to also check that the Assignment's ContentTag is still associated with the same
-    # ContextExternalTool as the ResourceLink. Also check Assignment.external_tool?.
-    #
-    # - Edits to assignment title and points_possible always propagate to the primary associated LineItem, even if the
-    # currently bound Tool doesn't support LTI 1.3 or if the LineItem's ResourceLink doesn't agree with Assignment's
-    # ContentTag on the currently bound tool. Presumably you always want correct data in the LineItem, regardless of
-    # which Tool it's bound to.
-    GuardRail.activate(:primary) do
-      transaction do
-        if lti_1_3_external_tool_tag?(lti_1_3_tool) && line_items.empty?
-          rl = Lti::ResourceLink.create!(
-            context: self,
-            custom: validate_resource_link_custom_params,
-            resource_link_uuid: lti_context_id,
-            context_external_tool: lti_1_3_tool || tool_from_external_tool_tag,
-            url: lti_resource_link_url,
-            title: lti_resource_link_title,
-            lti_1_1_id:
-          )
-
-          li = line_items.create!(
-            label: title,
-            score_maximum: points_possible,
-            resource_link: rl,
-            coupled: true,
-            resource_id: line_item_resource_id,
-            tag: line_item_tag,
-            start_date_time: unlock_at,
-            end_date_time: due_at
-          )
-          create_results_from_prior_grades(li)
-        elsif saved_change_to_title? || saved_change_to_points_possible? || saved_change_to_due_at? || saved_change_to_unlock_at?
-          if (li = line_items.find(&:assignment_line_item?))
-            li.label = title
-            li.score_maximum = points_possible || 0
-            li.tag = line_item_tag if line_item_tag
-            li.resource_id = line_item_resource_id if line_item_resource_id
-            li.start_date_time = unlock_at
-            li.end_date_time = due_at
-            li.save!
-          end
-        end
-
-        if lti_1_3_external_tool_tag?(lti_1_3_tool) && !lti_resource_links.empty?
-          options = {}
-          validated_params = validate_resource_link_custom_params
-          # Check if they actually passed something that isn't just our default value of nil, such as an
-          # empty string to signify they really want to set the custom params to nil, then format
-          # it for storage.
-          if !lti_resource_link_custom_params.nil? && validated_params != primary_resource_link.custom
-            options[:custom] = validated_params
-          end
-
-          options[:lookup_uuid] = lti_resource_link_lookup_uuid unless lti_resource_link_lookup_uuid.nil?
-          options[:url] = lti_resource_link_url if lti_resource_link_url
-          options[:title] = lti_resource_link_title if lti_resource_link_title
-          options[:lti_1_1_id] = lti_1_1_id if lti_1_1_id.present?
-
-          primary_resource_link.update!(options) unless options.empty?
-        end
-      end
-    end
-  end
-  protected :update_line_items
-
-  # This should only be called once, upon line item creation.
-  # It ensures that any prior scores are reflected in the AGS Results API,
-  # and creates results like they are created in the AGS Scores API.
-  # It ignores any previous submission versions in favor of the most recent.
-  def create_results_from_prior_grades(line_item)
-    submissions.where.not(score: nil).each do |sub|
-      line_item.results.create!(
-        submission: sub,
-        user: sub.user,
-        created_at: Time.zone.now,
-        updated_at: sub.graded_at,
-        result_score: sub.score,
-        result_maximum: points_possible || 0,
-        extensions: {
-          Lti::Result::AGS_EXT_SUBMISSION => { submitted_at: sub.submitted_at }
-        }
-      )
-    end
-  end
-  protected :create_results_from_prior_grades
-
-  def validate_resource_link_custom_params
-    Lti::DeepLinkingUtil.validate_custom_params(lti_resource_link_custom_params)
-  end
-  private :validate_resource_link_custom_params
-
-  def primary_resource_link
-    @primary_resource_link ||= lti_resource_links.find_by(
-      resource_link_uuid: lti_context_id,
-      context: self
-    )
-  end
-
-  def lti_1_3_external_tool_tag?(lti_1_3_tool)
-    return false unless external_tool?
-    return false unless external_tool_tag&.content_type == "ContextExternalTool"
-    return lti_1_3_tool.use_1_3? if lti_1_3_tool
-
-    # Lookup the tool and check if the LTI version is 1.3
-    tool_from_external_tool_tag&.use_1_3?
-  end
-  private :lti_1_3_external_tool_tag?
-
-  def tool_from_external_tool_tag
-    @tool_from_external_tool_tag = Lti::ToolFinder.from_content_tag(
-      external_tool_tag,
-      context
-    )
-  end
-
   # call this to perform notifications on an Assignment that is not being saved
   # (useful when a batch of overrides associated with a new assignment have been saved)
   def do_notifications!(prior_version = nil, notify: false)
@@ -1349,20 +1001,6 @@ class AbstractAssignment < ApplicationRecord
     state :unpublished do
       event :publish, transitions_to: :published
     end
-    state :duplicating do
-      event :fail_to_duplicate, transitions_to: :failed_to_duplicate
-    end
-    state :failed_to_duplicate
-    state :importing do
-      event :finish_importing, transitions_to: :unpublished
-      event :fail_to_import, transitions_to: :fail_to_import
-    end
-    state :fail_to_import
-    state :migrating do
-      event :finish_migrating, transitions_to: :unpublished
-      event :fail_to_migrate, transitions_to: :failed_to_migrate
-    end
-    state :failed_to_migrate
     state :deleted
   end
 
@@ -1377,10 +1015,6 @@ class AbstractAssignment < ApplicationRecord
     conditional_release_rules.destroy_all
     conditional_release_associations.destroy_all
     refresh_course_content_participation_counts
-
-    # Assignment owns deletion of Lti::LineItem, Lti::ResourceLink
-    # destroy_all removes associations, so avoid that
-    lti_resource_links.find_each(&:destroy)
 
     comment_bank_items.destroy_all
 
@@ -1419,8 +1053,6 @@ class AbstractAssignment < ApplicationRecord
     each_submission_type do |submission, _, short_type|
       submission.restore(:assignment) if from != short_type && submission
     end
-    lti_resource_links.find_each(&:undestroy)
-    external_tool_tag&.update!(workflow_state: "active")
     comment_bank_items.where(workflow_state: "deleted").update_all(workflow_state: "active")
   end
 
@@ -1722,7 +1354,7 @@ class AbstractAssignment < ApplicationRecord
   end
 
   def self.assignment_type?(type)
-    %w[quiz wiki_page external_tool].include? type.to_s
+    %w[quiz wiki_page].include? type.to_s
   end
 
   def self.get_submission_type(assignment_type)
@@ -2031,7 +1663,6 @@ class AbstractAssignment < ApplicationRecord
       else
         submission = find_or_create_submission(original_student, skip_grader_check: opts[:skip_grader_check])
         submission.skip_grader_check = true if opts[:skip_grader_check]
-        submission&.lti_result&.mark_reviewed!
         graded_submissions = [save_grade_to_submission(submission, original_student, group, opts)]
       end
     end
@@ -2052,9 +1683,8 @@ class AbstractAssignment < ApplicationRecord
   def grade_students_in_group(students, group, original_student, opts)
     graded_submissions = []
     ActiveRecord::Base.transaction do
-      find_or_create_submissions(students, Submission.preload(:grading_period, :stream_item, :lti_result)) do |submission|
+      find_or_create_submissions(students, Submission.preload(:grading_period, :stream_item)) do |submission|
         submission.skip_grader_check = true if opts[:skip_grader_check]
-        submission&.lti_result&.mark_reviewed!
         graded_submissions << save_grade_to_submission(submission, original_student, group, opts)
       end
     end
@@ -2304,7 +1934,7 @@ class AbstractAssignment < ApplicationRecord
     body url submission_type media_comment_id media_comment_type submitted_at
   ].freeze
   ALLOWABLE_SUBMIT_HOMEWORK_OPTS = (SUBMIT_HOMEWORK_ATTRS +
-                                    %w[comment group_comment attachments require_submission_type_is_valid resource_link_lookup_uuid student_id]).to_set
+                                    %w[comment group_comment attachments require_submission_type_is_valid student_id]).to_set
 
   def submit_homework(original_student, opts = {})
     raise "Student Required" unless original_student
@@ -2341,11 +1971,6 @@ class AbstractAssignment < ApplicationRecord
     homework_attributes = submission_attributes(opts, group)
     homework_submitted_at = opts[:submitted_at] || Time.zone.now
 
-    # move the following 2 lines out of the trnx
-    # make the trnx simpler. The trnx will have fewer locks and rollbacks.
-    homework_lti_user_id_hash = students.to_h do |student|
-      [student.global_id, Lti::V1p1::Asset.opaque_identifier_for(student)]
-    end
     submissions = find_or_create_submissions(students, Submission.preload(:grading_period)).sort_by(&:id)
 
     transaction do
@@ -2366,8 +1991,6 @@ class AbstractAssignment < ApplicationRecord
         homework.grade_matches_current_submission = homework.score ? false : true
         homework.attributes = homework_attributes
         homework.submitted_at = homework_submitted_at
-        homework.lti_user_id = homework_lti_user_id_hash[student_id]
-        homework.resource_link_lookup_uuid = opts[:resource_link_lookup_uuid]
         homework.proxy_submitter = current_user if should_add_proxy
         homework.real_submitter = original_student if group.present?
 
@@ -2407,7 +2030,7 @@ class AbstractAssignment < ApplicationRecord
     submitted = case opts[:submission_type]
                 when "online_text_entry"
                   opts[:body].present?
-                when "online_url", "basic_lti_launch"
+                when "online_url"
                   opts[:url].present?
                 when "online_upload"
                   !opts[:attachments].empty?
@@ -2453,10 +2076,6 @@ class AbstractAssignment < ApplicationRecord
     end
 
     json
-  end
-
-  def lti_safe_description
-    description&.truncate(1000, omission: "... (truncated)")
   end
 
   def grades_published?
@@ -3052,32 +2671,6 @@ class AbstractAssignment < ApplicationRecord
   scope :unpublished, -> { where(workflow_state: "unpublished") }
   scope :published, -> { where(workflow_state: "published") }
 
-
-  scope :duplicating_for_too_long, lambda {
-    where(
-      "workflow_state = 'duplicating' AND duplication_started_at < ?",
-      QUIZZES_NEXT_TIMEOUT.ago
-    )
-  }
-
-  scope :importing_for_too_long, lambda {
-    where(
-      "workflow_state = 'importing' AND importing_started_at < ?",
-      Services::NewQuizzes.importing_timeout_in_minutes.ago
-    )
-  }
-
-  scope :migrating_for_too_long, lambda {
-    where(
-      "workflow_state = 'migrating' AND duplication_started_at < ?",
-      QUIZZES_NEXT_TIMEOUT.ago
-    )
-  }
-
-  scope :quiz_lti, lambda {
-    type_quiz_lti.where(submission_types: "external_tool")
-  }
-
   scope :with_important_dates, -> { where(important_dates: true).where.not(due_at: nil) }
 
   def unsupported_in_speedgrader_2?
@@ -3095,7 +2688,6 @@ class AbstractAssignment < ApplicationRecord
       group_graded_ind: -> { has_group_category? && grade_group_students_individually? },
       anonymous: -> { anonymous_grading? },
       anonymized: -> { anonymize_students? },
-      new_quiz: -> { quiz_lti? },
       rubric: -> { active_rubric_association? },
     }
 
@@ -3141,8 +2733,6 @@ class AbstractAssignment < ApplicationRecord
       t "submission_types.a_media_recording", "a media recording"
     when "on_paper"
       t "submission_types.on_paper", "on paper"
-    when "external_tool"
-      t "submission_types.external_tool", "an external tool"
     when "peer_review"
       t "submission_types.peer_review", "a peer review"
     else
@@ -3158,7 +2748,7 @@ class AbstractAssignment < ApplicationRecord
   end
 
   def expects_external_submission?
-    %w[on_paper external_tool].include?(submission_types)
+    submission_types == "on_paper"
   end
 
   def non_digital_submission?
@@ -3551,35 +3141,11 @@ class AbstractAssignment < ApplicationRecord
   end
 
   def supports_grade_by_question?
-    return true if quiz.present?
-
-    Account.site_admin.feature_enabled?(:new_quizzes_grade_by_question_in_speedgrader) && quiz_lti?
+    quiz.present?
   end
 
   def quiz?
     submission_types == "online_quiz" && quiz.present?
-  end
-
-  def quiz_lti?
-    external_tool? && !!external_tool_tag&.content&.try(:quiz_lti?)
-  end
-
-  def quiz_lti!
-    setup_valid_quiz_lti_settings!
-    tool = context.present? && context.quiz_lti_tool
-    return unless tool
-
-    self.submission_types = "external_tool"
-    self.external_tool_tag_attributes = { content: tool, url: tool.url }
-  end
-
-  # Determines if the external tool URL indicates this is a quiz LTI assignment
-  # @param external_tool_url [String, nil] the external tool URL
-  # @return [Boolean] true if the URL belongs to a quiz LTI tool
-  def quiz_lti_assignment?(external_tool_url: nil)
-    return false unless external_tool_url.present?
-
-    Lti::ToolFinder.from_url(external_tool_url, context)&.quiz_lti?
   end
 
   def wiki_page?
@@ -3609,13 +3175,6 @@ class AbstractAssignment < ApplicationRecord
                      end
 
     delay_if_production(**enqueuing_args).run_if_overrides_changed!(student_ids, updating_user)
-  end
-
-
-  def lti_resource_link_id
-    return nil if external_tool_tag.blank?
-
-    ContextExternalTool.opaque_identifier_for(external_tool_tag, shard)
   end
 
   def permits_moderation?(user)
@@ -3912,7 +3471,7 @@ class AbstractAssignment < ApplicationRecord
 
   def a2_enabled?
     return false unless course.feature_enabled?(:assignments_2_student)
-    return false if quiz? || wiki_page? || quiz_lti?
+    return false if quiz? || wiki_page?
 
     true
   end
@@ -3937,13 +3496,6 @@ class AbstractAssignment < ApplicationRecord
     moderated_grading? && !grades_published?
   end
 
-  def self.from_secure_lti_params(secure_params)
-    lti_context_id = Lti::Security.decoded_lti_assignment_id(secure_params)
-    return nil if lti_context_id.blank?
-
-    find_by(lti_context_id:)
-  end
-
   def active_rubric_association?
     !!rubric_association&.active?
   end
@@ -3955,8 +3507,6 @@ class AbstractAssignment < ApplicationRecord
   def accepts_submission_type?(submission_type)
     if submission_type == "peer_review"
       is_a?(PeerReviewSubAssignment)
-    elsif submission_type == "basic_lti_launch"
-      submission_types =~ /online|external_tool/
     else
       submission_types_array.include?(submission_type)
     end
@@ -3970,22 +3520,6 @@ class AbstractAssignment < ApplicationRecord
         anonymous_id: identity["anonymous_id"]
       }
     end
-  end
-
-  def hide_on_modules_view?
-    %w[duplicating failed_to_duplicate].include?(workflow_state)
-  end
-
-  def mark_as_ready_to_migrate_to_quiz_next
-    self.settings = (settings || {}).merge({ "common_cartridge_import" => { "migrate_to_quizzes_next" => true } })
-  end
-
-  def ready_to_migrate_to_quiz_next?
-    !!settings&.dig("common_cartridge_import", "migrate_to_quizzes_next")
-  end
-
-  def unmark_as_ready_to_migrate_to_quiz_next
-    (settings || {}).delete "common_cartridge_import"
   end
 
   def can_update_rubric_self_assessment?
@@ -4006,26 +3540,6 @@ class AbstractAssignment < ApplicationRecord
     return false if has_group_category?
 
     rubric_self_assessment_enabled
-  end
-
-  def new_quizzes_type
-    settings&.dig("new_quizzes", "type") || "graded_quiz"
-  end
-
-  def anonymous_participants?
-    value = settings&.dig("new_quizzes", "anonymous_participants")
-    ActiveModel::Type::Boolean.new.cast(value) || false
-  end
-  alias_method :new_quizzes_anonymous_participants?, :anonymous_participants?
-
-  def new_quizzes_type=(type)
-    self.settings ||= {}
-    self.settings["new_quizzes"] = (settings["new_quizzes"] || {}).merge({ "type" => type })
-  end
-
-  def anonymous_participants=(enabled)
-    self.settings ||= {}
-    self.settings["new_quizzes"] = (settings["new_quizzes"] || {}).merge({ "anonymous_participants" => ActiveModel::Type::Boolean.new.cast(enabled) || false })
   end
 
   private
@@ -4084,7 +3598,6 @@ class AbstractAssignment < ApplicationRecord
     end
   end
 
-
   def active_assignment_overrides?
     assignment_overrides.exists?
   end
@@ -4134,12 +3647,6 @@ class AbstractAssignment < ApplicationRecord
     end
   end
 
-  def new_quizzes_type_ok?
-    unless QUIZZES_NEXT_QUIZ_TYPES.include?(new_quizzes_type)
-      errors.add(:new_quizzes_type, I18n.t("is not a valid new quizzes type. Valid values are: %{types}", types: QUIZZES_NEXT_QUIZ_TYPES.join(", ")))
-    end
-  end
-
   def clear_moderated_grading_attributes(assignment)
     return if assignment.frozen?
 
@@ -4152,18 +3659,6 @@ class AbstractAssignment < ApplicationRecord
 
   def set_root_account_id
     self.root_account_id = root_account&.id
-  end
-
-  def setup_valid_quiz_lti_settings!
-    self.peer_reviews = false
-    self.peer_review_count = 0
-    self.peer_reviews_due_at = nil
-    self.peer_reviews_assigned = false
-    self.automatic_peer_reviews = false
-    self.anonymous_peer_reviews = false
-    self.intra_group_peer_reviews = false
-    self.peer_review_submission_required = false
-    self.peer_review_across_sections = false
   end
 
   def instructor_selectable_states

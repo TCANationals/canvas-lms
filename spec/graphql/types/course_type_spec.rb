@@ -19,7 +19,6 @@
 #
 
 require_relative "../graphql_spec_helper"
-require "lti_1_3_tool_configuration_spec_helper"
 
 describe Types::CourseType do
   let_once(:course) do
@@ -438,139 +437,66 @@ describe Types::CourseType do
         @quiz_1 = course.quizzes.create!(title: "asdf", quiz_type: "assignment")
         @quiz_2 = course.quizzes.create!(title: "asdf2", quiz_type: "assignment")
         @quiz_3 = course.quizzes.create!(title: "asdf3", quiz_type: "assignment")
-        @quiz_lti_1 = new_quizzes_assignment(course:, title: "quiz_lti_1")
-
-        @quiz_lti_1.quiz_lti!
-        @quiz_lti_1.save!
       end
 
-      shared_examples "userId filter tests" do
-        context "userId filter" do
-          it "returns unauthorized code when user is not allowed to act as another user" do
-            expect_error = "You do not have permission to view this course."
-            expect do
-              course_type.resolve("quizzesConnection(filter: { userId: \"#{@teacher.id}\" }) { edges { node { _id } } }", current_user: @student)
-            end.to raise_error(GraphQLTypeTester::Error, /#{Regexp.escape(expect_error)}/)
-          end
+      let(:expected_quiz_ids_for_teacher) { [@quiz_1.id.to_s, @quiz_2.id.to_s, @quiz_3.id.to_s] }
 
-          it "returns quizzes for the given user" do
-            expect(
-              course_type.resolve("quizzesConnection(filter: { userId: \"#{@teacher.id}\" }) { edges { node { _id } } }", current_user: @teacher)
-            ).to match_array expected_quiz_ids_for_teacher
-          end
+      context "userId filter" do
+        it "returns unauthorized code when user is not allowed to act as another user" do
+          expect_error = "You do not have permission to view this course."
+          expect do
+            course_type.resolve("quizzesConnection(filter: { userId: \"#{@teacher.id}\" }) { edges { node { _id } } }", current_user: @student)
+          end.to raise_error(GraphQLTypeTester::Error, /#{Regexp.escape(expect_error)}/)
+        end
+
+        it "returns quizzes for the given user" do
+          expect(
+            course_type.resolve("quizzesConnection(filter: { userId: \"#{@teacher.id}\" }) { edges { node { _id } } }", current_user: @teacher)
+          ).to match_array expected_quiz_ids_for_teacher
         end
       end
 
-      context "without new quizzes enabled" do
-        let(:expected_quiz_ids_for_teacher) { [@quiz_1.id.to_s, @quiz_2.id.to_s, @quiz_3.id.to_s] }
+      it "returns quizzes" do
+        expect(
+          course_type.resolve("quizzesConnection { edges { node { _id } } }", current_user: @teacher)
+        ).to match_array [@quiz_1.id.to_s, @quiz_2.id.to_s, @quiz_3.id.to_s]
+      end
 
-        it "returns quizzes" do
+      context "searchTerm" do
+        it "returns quizzes with general search term" do
           expect(
-            course_type.resolve("quizzesConnection { edges { node { _id } } }", current_user: @teacher)
+            course_type.resolve("quizzesConnection(filter: { searchTerm: \"asdf\" }) { edges { node { _id } } }", current_user: @teacher)
           ).to match_array [@quiz_1.id.to_s, @quiz_2.id.to_s, @quiz_3.id.to_s]
         end
 
-        context "searchTerm" do
-          it "returns quizzes with general search term" do
-            expect(
-              course_type.resolve("quizzesConnection(filter: { searchTerm: \"asdf\" }) { edges { node { _id } } }", current_user: @teacher)
-            ).to match_array [@quiz_1.id.to_s, @quiz_2.id.to_s, @quiz_3.id.to_s]
-          end
-
-          it "returns quizzes with specific search term" do
-            expect(
-              course_type.resolve("quizzesConnection(filter: { searchTerm: \"asdf2\" }) { edges { node { _id } } }", current_user: @teacher)
-            ).to match_array [@quiz_2.id.to_s]
-          end
-
-          it "returns empty array for LTI quiz search term" do
-            expect(
-              course_type.resolve("quizzesConnection(filter: { searchTerm: \"quiz_lti_1\" }) { edges { node { _id } } }", current_user: @teacher)
-            ).to be_empty
-          end
+        it "returns quizzes with specific search term" do
+          expect(
+            course_type.resolve("quizzesConnection(filter: { searchTerm: \"asdf2\" }) { edges { node { _id } } }", current_user: @teacher)
+          ).to match_array [@quiz_2.id.to_s]
         end
 
-        context "as a student" do
-          it "returns quizzes" do
-            expect(
-              course_type.resolve("quizzesConnection { edges { node { _id } } }", current_user: @student)
-            ).to match_array [@quiz_1.id.to_s, @quiz_2.id.to_s, @quiz_3.id.to_s]
-          end
-
-          it "returns only quizzes assigned to the student" do
-            new_section = course.course_sections.create!(name: "new section")
-            @quiz_1.assignment_overrides.create!(course_section: new_section)
-            @quiz_1.update!(only_visible_to_overrides: true)
-            expect(
-              course_type.resolve("quizzesConnection { edges { node { _id } } }", current_user: @student)
-            ).to match_array [@quiz_2.id.to_s, @quiz_3.id.to_s]
-          end
+        it "returns empty array for an unmatched search term" do
+          expect(
+            course_type.resolve("quizzesConnection(filter: { searchTerm: \"unmatched\" }) { edges { node { _id } } }", current_user: @teacher)
+          ).to be_empty
         end
-
-        it_behaves_like "userId filter tests"
       end
 
-      context "with new quizzes enabled" do
-        let(:expected_quiz_ids_for_teacher) { [@quiz_1.id.to_s, @quiz_2.id.to_s, @quiz_3.id.to_s, @quiz_lti_1.id.to_s] }
-
-        before do
-          course.context_external_tools.create!(
-            name: "Quizzes.Next",
-            consumer_key: "test_key",
-            shared_secret: "test_secret",
-            tool_id: "Quizzes 2",
-            url: "http://example.com/launch"
-          )
-          course.root_account.settings[:provision] = { "lti" => "lti url" }
-          course.root_account.save!
-          course.root_account.enable_feature! :quizzes_next
-          course.enable_feature! :quizzes_next
-        end
-
+      context "as a student" do
         it "returns quizzes" do
           expect(
-            course_type.resolve("quizzesConnection { edges { node { _id } } }", current_user: @teacher)
-          ).to match_array [@quiz_1.id.to_s, @quiz_2.id.to_s, @quiz_3.id.to_s, @quiz_lti_1.id.to_s]
+            course_type.resolve("quizzesConnection { edges { node { _id } } }", current_user: @student)
+          ).to match_array [@quiz_1.id.to_s, @quiz_2.id.to_s, @quiz_3.id.to_s]
         end
 
-        context "searchTerm" do
-          it "returns quizzes with general search term" do
-            expect(
-              course_type.resolve("quizzesConnection(filter: { searchTerm: \"asdf\" }) { edges { node { _id } } }", current_user: @teacher)
-            ).to match_array [@quiz_1.id.to_s, @quiz_2.id.to_s, @quiz_3.id.to_s]
-          end
-
-          it "returns quizzes with specific search term" do
-            expect(
-              course_type.resolve("quizzesConnection(filter: { searchTerm: \"asdf2\" }) { edges { node { _id } } }", current_user: @teacher)
-            ).to match_array [@quiz_2.id.to_s]
-          end
-
-          it "returns quiz with new engine" do
-            expect(
-              course_type.resolve("quizzesConnection(filter: { searchTerm: \"quiz_lti_1\" }) { edges { node { quizType } } }", current_user: @teacher)
-            ).to match_array ["assignment"]
-          end
+        it "returns only quizzes assigned to the student" do
+          new_section = course.course_sections.create!(name: "new section")
+          @quiz_1.assignment_overrides.create!(course_section: new_section)
+          @quiz_1.update!(only_visible_to_overrides: true)
+          expect(
+            course_type.resolve("quizzesConnection { edges { node { _id } } }", current_user: @student)
+          ).to match_array [@quiz_2.id.to_s, @quiz_3.id.to_s]
         end
-
-        context "as a student" do
-          it "returns quizzes" do
-            expect(
-              course_type.resolve("quizzesConnection { edges { node { _id } } }", current_user: @student)
-            ).to match_array [@quiz_1.id.to_s, @quiz_2.id.to_s, @quiz_3.id.to_s, @quiz_lti_1.id.to_s]
-          end
-
-          it "returns only quizzes assigned to the student" do
-            new_section = course.course_sections.create!(name: "new section")
-            @quiz_1.assignment_overrides.create!(course_section: new_section)
-            @quiz_1.update!(only_visible_to_overrides: true)
-            expect(
-              course_type.resolve("quizzesConnection { edges { node { _id } } }", current_user: @student)
-            ).to match_array [@quiz_2.id.to_s, @quiz_3.id.to_s, @quiz_lti_1.id.to_s]
-          end
-        end
-
-        it_behaves_like "userId filter tests"
       end
     end
 
@@ -2538,156 +2464,6 @@ describe Types::CourseType do
           expect(result["errors"][0]["message"]).to eq("Authentication required to view other users' module progress")
         end
       end
-    end
-  end
-
-  describe "External Tools Connection" do
-    include_context "lti_1_3_tool_configuration_spec_helper"
-
-    let_once(:developer_key) do
-      dk = lti_developer_key_model(account: course.root_account)
-      dk.developer_key_account_bindings.first.update! workflow_state: "on"
-      dk
-    end
-
-    let_once(:tool_json_definitions) do
-      [
-        {
-          name: "Tool 1",
-          url: "https://example.com/tool1",
-          workflow_state: "public",
-          lti_version: "1.3",
-          not_selectable: false,
-          placement_type: "link_selection"
-        },
-        {
-          name: "Tool 2",
-          url: "https://example.com/tool2",
-          workflow_state: "public",
-          lti_version: "1.3",
-          not_selectable: false,
-          placement_type: "homework_submission"
-        },
-        {
-          name: "Tool 3",
-          url: "https://example.com/tool2",
-          workflow_state: "email_only",
-          lti_version: "1.3",
-          not_selectable: false,
-          placement_type: "resource_selection"
-        },
-        {
-          name: "Tool 4",
-          url: "https://example.com/tool4",
-          workflow_state: "email_only",
-          lti_version: "1.1",
-          not_selectable: false,
-          placement_type: "homework_submission"
-        },
-        {
-          name: "Tool 5",
-          url: "https://example.com/tool5",
-          workflow_state: "email_only",
-          lti_version: "1.1",
-          not_selectable: true,
-          placement_type: "homework_submission"
-        }
-      ]
-    end
-
-    def create_tool(tool_json_definition)
-      tool = course.context_external_tools.create!(
-        name: tool_json_definition[:name],
-        shared_secret: "test_secret",
-        developer_key:,
-        consumer_key: "test_key",
-        domain: "example.com",
-        not_selectable: tool_json_definition[:not_selectable],
-        url: tool_json_definition[:url],
-        workflow_state: tool_json_definition[:workflow_state],
-        lti_version: tool_json_definition[:lti_version]
-      )
-      tool.context_external_tool_placements.create(placement_type: tool_json_definition[:placement_type])
-
-      control = tool.context_controls.new(registration: tool.developer_key.lti_registration, available: true)
-      control.course = course
-      control.save!
-      tool
-    end
-
-    before(:once) do
-      @teacher = course.enroll_teacher(user_factory).user
-
-      tool_json_definitions.each do |tool_json_definition|
-        create_tool(tool_json_definition)
-      end
-    end
-
-    before do
-      user_session(@teacher)
-    end
-
-    it "no placement filter for external tools" do
-      result_array = tool_json_definitions.pluck(:name)
-
-      expect(
-        course_type.resolve(<<~GQL, current_user: @teacher)
-          externalToolsConnection { edges { node { name } } }
-        GQL
-      ).to match_array result_array
-    end
-
-    it "placement filter for external tools" do
-      result_array = tool_json_definitions.select { |tool| tool[:placement_type] == "homework_submission" }.pluck(:name)
-
-      expect(
-        course_type.resolve(<<~GQL, current_user: @teacher)
-          externalToolsConnection(filter: { placement: homework_submission }) { edges { node { name } } }
-        GQL
-      ).to match_array result_array
-    end
-
-    it "placement list filter includes LTI 1.1 tools with not_selectable false when legacy placements requested" do
-      result_array = tool_json_definitions.select { |tool| ["link_selection", "resource_selection"].include?(tool[:placement_type]) || (tool[:lti_version] == "1.1" && tool[:not_selectable] == false) }.pluck(:name)
-
-      expect(
-        course_type.resolve(<<~GQL, current_user: @teacher)
-          externalToolsConnection(filter: { placementList: [link_selection, resource_selection] }) { edges { node { name } } }
-        GQL
-      ).to match_array result_array
-    end
-
-    it "verifies LTI version filtering behavior with legacy placements" do
-      result = course_type.resolve(<<~GQL, current_user: @teacher)
-        externalToolsConnection(filter: { placementList: [link_selection, resource_selection] }) { edges { node { name } } }
-      GQL
-
-      expect(result).to include("Tool 1")
-      expect(result).to include("Tool 3")
-      expect(result).to include("Tool 4")
-      expect(result).not_to include("Tool 2")
-      expect(result).not_to include("Tool 5")
-    end
-
-    it "includes all tools with explicit non-legacy placement regardless of not_selectable" do
-      result = course_type.resolve(<<~GQL, current_user: @teacher)
-        externalToolsConnection(filter: { placement: homework_submission }) { edges { node { name } } }
-      GQL
-
-      expect(result).to include("Tool 2")
-      expect(result).to include("Tool 4")
-      expect(result).to include("Tool 5")
-      expect(result).not_to include("Tool 1")
-      expect(result).not_to include("Tool 3")
-    end
-
-    it "state filter for external tools" do
-      result_array = tool_json_definitions.select { |tool| tool[:workflow_state] == "email_only" }.pluck(:name)
-      expect(
-        course_type.resolve(<<~GQL, current_user: @teacher)
-          externalToolsConnection(filter: { state: email_only }) { edges { node { name } } }
-        GQL
-      ).to match_array result_array
     end
   end
 

@@ -178,7 +178,7 @@ const ProxyUploadModal = ({
     return file.id
   }
 
-  const handleDropAccept = async (files: any) => {
+  const handleDropAccept = async (files: File[]) => {
     if (!files.length) {
       setAlert({text: I18n.t('Error adding files'), variant: 'error'})
       return
@@ -203,10 +203,9 @@ const ProxyUploadModal = ({
     onSuccess: () => void
     onError: () => void
   }) => {
-    const newFiles = files.map((file: any, i: number) => {
-      // "text" is filename in LTI Content Item
-      const name = file.name || file.text || file.url
-      const _id = `${i}-${file.url || file.name}`
+    const newFiles = files.map((file, i) => {
+      const name = file.name
+      const _id = `${i}-${file.name}`
 
       // As we receive progress events for this upload, we'll update the
       // "loaded and "total" values. Set some placeholder values so that
@@ -244,10 +243,7 @@ const ProxyUploadModal = ({
     })
   }
 
-  const uploadFiles = async (files: any) => {
-    // This is taken almost verbatim from the uploadFiles method in the
-    // upload-file module.  Rather than calling that method, we call uploadFile
-    // for each file to track progress for the individual uploads.
+  const uploadFiles = async (files: File[]) => {
     const assignmentObj: {courseId?: string; course_id?: string} = assignment
     const assignmentCourseId = assignmentObj.courseId || assignmentObj.course_id
     const uploadUrl =
@@ -256,43 +252,25 @@ const ProxyUploadModal = ({
         : `/api/v1/groups/${assignment.groupSet.currentGroup._id}/files`
 
     const uploadPromises: any[] = []
-    files.forEach((file: any, i: number) => {
+    files.forEach((file, i) => {
       // @ts-expect-error
       const onProgress = event => {
         const {loaded, total} = event
         updateUploadProgress({index: i, loaded, total})
       }
 
-      let promise
-      if (file.url) {
-        // LTI content item
-        promise = uploadFile(
-          uploadUrl,
-          {
-            url: file.url,
-            name: file.text,
-            content_type: file.mediaType,
-            submit_assignment: false,
-          },
-          null,
-          axios,
-          onProgress,
-          true,
-        )
-      } else {
-        promise = uploadFile(
-          uploadUrl,
-          {
-            name: file.name,
-            content_type: file.type,
-            submit_assignment: true,
-          },
-          file,
-          axios,
-          onProgress,
-          true,
-        )
-      }
+      const promise = uploadFile(
+        uploadUrl,
+        {
+          name: file.name,
+          content_type: file.type,
+          submit_assignment: true,
+        },
+        file,
+        axios,
+        onProgress,
+        true,
+      )
       uploadPromises.push(promise)
     })
 
@@ -402,10 +380,6 @@ const ProxyUploadModal = ({
     loaded?: number
     total?: number
   }) => {
-    // "file" is either a previously-uploaded file or one being uploaded right
-    // now.  For the former, we can use the displayName property; files being
-    // uploaded don't have that set yet, so use the local name (which we've set
-    // to the URL for files from an LTI)
     const displayName = file.display_name || file.name
     const cellTheme = {background: theme.colors.contrasts.grey1111}
     return (

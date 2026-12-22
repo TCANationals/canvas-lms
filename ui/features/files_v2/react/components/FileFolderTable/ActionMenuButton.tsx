@@ -17,7 +17,6 @@
  */
 
 import React, {useCallback, useMemo, useState} from 'react'
-import {assignLocation} from '@canvas/util/globalUtils'
 import {Button, IconButton} from '@instructure/ui-buttons'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {Flex} from '@instructure/ui-flex'
@@ -30,7 +29,6 @@ import {RenameModal} from '../RenameModal'
 import {DeleteModal} from './DeleteModal'
 import {downloadFile, downloadZip} from '../../../utils/downloadUtils'
 import {getName, isFile, isLockedBlueprintItem} from '../../../utils/fileFolderUtils'
-import {externalToolEnabled} from '../../../utils/fileUtils'
 import {getFilesEnv} from '../../../utils/filesEnvUtils'
 
 import {
@@ -84,17 +82,8 @@ const ActionMenuButton = ({
   const [modalOrTray, setModalOrTray] = useState<ActionMenuModalOrTrayId | null>(null)
   const name = getName(row)
   const actionLabel = I18n.t('Actions for "%{name}"', {name})
-  const {contextType, fileMenuTools} = useFileManagement()
+  const {contextType} = useFileManagement()
   const {handleActionButtonRef, setRowToFocus} = useRowFocus()
-
-  const iconForTrayTool = useCallback((tool: {canvas_icon_class?: string; icon_url?: string}) => {
-    if (tool.canvas_icon_class) {
-      return <i className={tool.canvas_icon_class} />
-    } else if (tool.icon_url) {
-      return <img className="icon lti_tool_icon" alt="" src={tool.icon_url} />
-    }
-    return <></>
-  }, [])
 
   const triggerButton = useCallback(() => {
     return size !== 'large' ? (
@@ -221,15 +210,6 @@ const ActionMenuButton = ({
               visible: rename_move_permissions && !isAccessRestricted,
               onClick: createSetModalOrTrayCallback('move-to'),
             },
-            ...fileMenuTools.map(tool => {
-              return {
-                icon: iconForTrayTool(tool),
-                text: tool.title,
-                onClick: () => assignLocation(`${tool.base_url}&files[]=${row.id}`),
-                visible: true,
-                disabled: !externalToolEnabled(row, tool),
-              }
-            }),
             {separator: true, visible: delete_permissions},
             {
               icon: IconTrashLine,
@@ -286,9 +266,7 @@ const ActionMenuButton = ({
       userCanRestrictFilesForContext,
       has_usage_rights,
       send_copy_permissions,
-      fileMenuTools,
       delete_permissions,
-      iconForTrayTool,
       isAccessRestricted,
     ],
   )

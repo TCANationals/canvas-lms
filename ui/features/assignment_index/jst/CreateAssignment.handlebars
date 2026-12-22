@@ -7,12 +7,8 @@
       </label>
       <div class="controls">
         <select type="text" id="{{uniqLabel}}_assignment_type" name="submission_types">
-          {{#if defaultToolName}}
-            <option value="default_external_tool" data-default-tool="true">{{defaultToolName}}</option>
-          {{/if}}
           <option value="none">{{#t "assignment"}}Assignment{{/t}}</option>
           <option value="online_quiz">{{#t "quiz_type"}}Quiz{{/t}}</option>
-          <option value="external_tool">{{#t "external_tool_type"}}External Tool{{/t}}</option>
           <option value="not_graded">{{#t "not_graded_type"}}Not Graded{{/t}}</option>
         </select>
       </div>

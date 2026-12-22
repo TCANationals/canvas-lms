@@ -18,44 +18,6 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 #
 
-shared_examples "allow Quiz LTI placement when the correct Feature Flags are enabled" do
-  let(:available_section_tabs) do
-    SectionTabHelperSpec::AvailableSectionTabs.new(
-      context, current_user, domain_root_account, session
-    )
-  end
-
-  it "includes Quiz LTI placement if new_quizzes_account_course_level_item_banks and quizzes_next are enabled" do
-    Account.site_admin.enable_feature!(:new_quizzes_account_course_level_item_banks)
-    allow(context).to receive(:feature_enabled?).and_call_original
-    allow(context).to receive(:feature_enabled?).with(:quizzes_next).and_return(true)
-
-    expect(Account.site_admin.feature_enabled?(:new_quizzes_account_course_level_item_banks)).to be(true)
-    expect(context.feature_enabled?(:quizzes_next)).to be(true)
-    expect(quiz_lti_tool.quiz_lti?).to be(true)
-    expect(available_section_tabs.to_a.pluck(:id)).to include("context_external_tool_#{quiz_lti_tool.id}")
-  end
-
-  it "does not include Quiz LTI placement if new_quizzes_account_course_level_item_banks is not enabled" do
-    allow(context).to receive(:feature_enabled?).and_call_original
-    allow(context).to receive(:feature_enabled?).with(:quizzes_next).and_return(true)
-
-    expect(context.feature_enabled?(:quizzes_next)).to be(true)
-    expect(Account.site_admin.feature_enabled?(:new_quizzes_account_course_level_item_banks)).to be(false)
-    expect(quiz_lti_tool.quiz_lti?).to be(true)
-    expect(available_section_tabs.to_a.pluck(:id)).not_to include("context_external_tool_#{quiz_lti_tool.id}")
-  end
-
-  it "does not include Quiz LTI placement if next_quizzes is not enabled" do
-    Account.site_admin.enable_feature!(:new_quizzes_account_course_level_item_banks)
-
-    expect(Account.site_admin.feature_enabled?(:new_quizzes_account_course_level_item_banks)).to be(true)
-    expect(domain_root_account.feature_enabled?(:quizzes_next)).to be(false)
-    expect(quiz_lti_tool.quiz_lti?).to be(true)
-    expect(available_section_tabs.to_a.pluck(:id)).not_to include("context_external_tool_#{quiz_lti_tool.id}")
-  end
-end
-
 describe SectionTabHelper do
   before do
     stub_const("SectionTabHelperSpec", Class.new { include SectionTabHelper })
@@ -68,19 +30,6 @@ describe SectionTabHelper do
     let_once(:domain_root_account) { LoadAccount.default_domain_root_account }
     before do
       user_session(current_user)
-    end
-
-    let_once(:quiz_lti_tool) do
-      ContextExternalTool.create!(
-        context: domain_root_account,
-        consumer_key: "key",
-        shared_secret: "secret",
-        name: "Quizzes 2",
-        tool_id: "Quizzes 2",
-        url: "http://www.tool.com/launch",
-        developer_key: DeveloperKey.create!,
-        root_account: domain_root_account
-      )
     end
 
     describe "#to_a" do
@@ -119,57 +68,6 @@ describe SectionTabHelper do
         it "excludes tabs without label & href elements" do
           expect(available_section_tabs.to_a).not_to include(bad_tab)
         end
-
-        context "and new_quizzes_native_experience flag changes" do
-          before do
-            allow(course).to receive(:tabs_available).and_call_original
-            course.set_feature_flag!(:new_quizzes_native_experience, "off")
-          end
-
-          let(:available_section_tabs) do
-            SectionTabHelperSpec::AvailableSectionTabs.new(
-              course, current_user, domain_root_account, session
-            )
-          end
-
-          it "uncaches tabs when new_quizzes_native_experience FF is updated" do
-            enable_cache do
-              expect(course).to receive(:tabs_available).twice.and_call_original
-              available_section_tabs.to_a
-              course.remove_instance_variable(:@tabs_available) if course.instance_variable_defined?(:@tabs_available)
-
-              course.set_feature_flag!(:new_quizzes_native_experience, "on")
-              available_section_tabs.to_a
-            end
-          end
-        end
-
-        context "when context is an Account" do
-          let_once(:account) { Account.default }
-          let_once(:account_admin) { account_admin_user(account:) }
-
-          let(:available_section_tabs) do
-            SectionTabHelperSpec::AvailableSectionTabs.new(
-              account, account_admin, domain_root_account, session
-            )
-          end
-
-          before do
-            allow(account).to receive(:tabs_available).and_call_original
-          end
-
-          it "includes feature flag states in cache key for accounts" do
-            enable_cache do
-              expect(account).to receive(:tabs_available).twice.and_call_original
-              account.set_feature_flag!(:new_quizzes_native_experience, "off")
-              available_section_tabs.to_a
-
-              account.set_feature_flag!(:new_quizzes_native_experience, "on")
-              available_section_tabs.to_a
-            end
-          end
-        end
-
 
         context "and Accessibility Checker is available" do
           before do
@@ -235,84 +133,6 @@ describe SectionTabHelper do
           end
         end
 
-        context "the root account has an account_navigation Quiz LTI placement and @context is an Account" do
-          let_once(:context) { domain_root_account }
-
-          before do
-            tabs = [
-              {
-                id: "context_external_tool_#{quiz_lti_tool.id}",
-                label: "Quizzes 2",
-                css_class: "context_external_tool_#{quiz_lti_tool.id}",
-                visibility: nil,
-                href: :account_external_tool_path,
-                external: true,
-                hidden: false,
-                args: [context.id, quiz_lti_tool.id]
-              },
-              {
-                id: 9,
-                label: "Settings",
-                css_class: "settings",
-                href: :account_settings_path
-              }
-            ]
-            allow(context).to receive(:tabs_available).and_return(tabs)
-          end
-
-          it_behaves_like "allow Quiz LTI placement when the correct Feature Flags are enabled"
-        end
-
-        context "the root account has a course_navigation Quiz LTI placement and @context is a Course" do
-          let_once(:context) { course }
-
-          before do
-            course_placement = {
-              id: "context_external_tool_#{quiz_lti_tool.id}",
-              label: "Item Banks",
-              css_class: "context_external_tool_#{quiz_lti_tool.id}",
-              visibility: nil,
-              href: :course_external_tool_path,
-              external: true,
-              hidden: false,
-              args: [context.id, quiz_lti_tool.id]
-            }
-            tabs = Course.default_tabs + [course_placement]
-            allow(context).to receive(:tabs_available).and_return(tabs)
-          end
-
-          it_behaves_like "allow Quiz LTI placement when the correct Feature Flags are enabled"
-        end
-
-        context "the root account has non-Quiz_LTI navigation placements" do
-          before do
-            non_quiz_lti_course_placement = {
-              id: "context_external_tool_0",
-              label: "Other LTI",
-              css_class: "context_external_tool_0",
-              visibility: nil,
-              href: :some_path,
-              external: true,
-              hidden: false,
-              args: [course.id, 0]
-            }
-            tabs = Course.default_tabs + [non_quiz_lti_course_placement]
-            allow(course).to receive(:tabs_available).and_return(tabs)
-          end
-
-          let(:available_section_tabs) do
-            SectionTabHelperSpec::AvailableSectionTabs.new(
-              course, current_user, domain_root_account, session
-            )
-          end
-
-          it "includes non-Quiz_LTI placement ignoring quizzes FFs" do
-            expect(Account.site_admin.feature_enabled?(:new_quizzes_account_course_level_item_banks)).to be(false)
-            expect(domain_root_account.feature_enabled?(:quizzes_next)).to be(false)
-            expect(available_section_tabs.to_a.pluck(:id)).to include("context_external_tool_0")
-          end
-        end
-
         context "and tabs include TAB_FILES" do
           let(:available_section_tabs) do
             SectionTabHelperSpec::AvailableSectionTabs.new(
@@ -365,7 +185,7 @@ describe SectionTabHelper do
         id: 1,
         label: "my_tab",
         css_class: "my_class",
-        href: :course_external_tool_path,
+        href: :course_assignment_path,
         external: true,
         target: "_blank",
         args: [1, 1]
@@ -415,11 +235,6 @@ describe SectionTabHelper do
         expect(tag.a_attributes[:"aria-current"]).to eq "page"
       end
 
-      it "includes rel='opener' if tab has target='_blank'" do
-        tag = SectionTabHelperSpec::SectionTabTag.new(new_window_tab, course)
-        expect(tag.a_attributes[:rel]).to eq "opener"
-      end
-
       it "includes rel='noopener noreferrer' for nav menu link tabs" do
         nav_menu_link_tab = new_window_tab.merge(
           id: "nav_menu_link_123",
@@ -433,13 +248,12 @@ describe SectionTabHelper do
 
       it "uses tab id for external link a_id" do
         external_tab = new_window_tab.merge(
-          id: "context_external_tool_123",
+          id: "nav_menu_link_123",
           external: true
         )
         tag = SectionTabHelperSpec::SectionTabTag.new(external_tab, course)
-        expect(tag.a_attributes[:id]).to eq "context_external_tool_123-link"
+        expect(tag.a_attributes[:id]).to eq "nav_menu_link_123-link"
       end
-
       it "uses label-based id for non-external tabs" do
         regular_tab = tab_assignments.merge(label: "My Assignments")
         tag = SectionTabHelperSpec::SectionTabTag.new(regular_tab, course)

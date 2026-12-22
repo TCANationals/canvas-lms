@@ -18,39 +18,11 @@
 
 import $ from 'jquery'
 import 'jquery-migrate'
-import '@canvas/jquery/jquery.ajaxJSON'
 import Assignment from '../Assignment'
 
 describe('Assignment', () => {
-  beforeEach(() => {
-    $.ajaxJSON = vi.fn()
-  })
-
   afterEach(() => {
     vi.clearAllMocks()
-  })
-
-  describe('#retry_migration', () => {
-    it('makes ajax call with correct url', () => {
-      const assignmentID = '200'
-      const originalQuizID = '42'
-      const courseID = '123'
-      const assignment = new Assignment({
-        name: 'foo',
-        id: assignmentID,
-        original_quiz_id: originalQuizID,
-        course_id: courseID,
-      })
-
-      assignment.retry_migration()
-
-      expect($.ajaxJSON).toHaveBeenCalledWith(
-        `/api/v1/courses/${courseID}/content_exports?export_type=quizzes2&quiz_id=${originalQuizID}&failed_assignment_id=${assignmentID}&include[]=migrated_assignment`,
-        'POST',
-        {},
-        undefined,
-      )
-    })
   })
 
   describe('#pollUntilFinishedDuplicating', () => {
@@ -117,42 +89,6 @@ describe('Assignment', () => {
 
     it('stops polling when the assignment has finished importing', () => {
       assignment.pollUntilFinishedImporting()
-      assignment.set({workflow_state: 'unpublished'})
-      vi.advanceTimersByTime(3000)
-      expect(assignment.fetch).toHaveBeenCalledTimes(1)
-      vi.advanceTimersByTime(3000)
-      expect(assignment.fetch).toHaveBeenCalledTimes(1)
-    })
-  })
-
-  describe('#pollUntilFinishedMigrating', () => {
-    let assignment
-    let clock
-
-    beforeEach(() => {
-      clock = vi.useFakeTimers()
-      assignment = new Assignment({workflow_state: 'migrating'})
-      const dfd = $.Deferred()
-      dfd.resolve()
-      vi.spyOn(assignment, 'fetch').mockReturnValue(dfd)
-    })
-
-    afterEach(() => {
-      clock.clearAllTimers()
-      vi.useRealTimers()
-      vi.restoreAllMocks()
-    })
-
-    it('polls for updates', () => {
-      assignment.pollUntilFinishedMigrating()
-      vi.advanceTimersByTime(2000)
-      expect(assignment.fetch).not.toHaveBeenCalled()
-      vi.advanceTimersByTime(2000)
-      expect(assignment.fetch).toHaveBeenCalled()
-    })
-
-    it('stops polling when the assignment has finished migrating', () => {
-      assignment.pollUntilFinishedMigrating()
       assignment.set({workflow_state: 'unpublished'})
       vi.advanceTimersByTime(3000)
       expect(assignment.fetch).toHaveBeenCalledTimes(1)

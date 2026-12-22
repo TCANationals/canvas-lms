@@ -29,10 +29,6 @@ module CopiedAssets
       association: :assignments,
       class_name: "Assignment"
     },
-    external_tool: {
-      association: :context_external_tools,
-      class_name: "ContextExternalTool"
-    },
     file: {
       association: :attachments,
       class_name: "Attachment"

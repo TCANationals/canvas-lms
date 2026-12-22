@@ -83,22 +83,12 @@ beforeEach(() => {
         },
       ]),
     ),
-    http.get('api/v1/courses/2', () =>
-      HttpResponse.json({
+    http.get('/api/v1/courses/2', ({request}) => {
+      trackRequest(request.url)
+      return HttpResponse.json({
         id: '2',
         syllabus_body: "<p>Here's the grading scheme for this class.</p>",
-      }),
-    ),
-    http.get(/\/api\/v1\/external_tools\/visible_course_nav_tools.*/, ({request}) => {
-      trackRequest(request.url)
-      return HttpResponse.json([
-        {
-          id: '17',
-          course_navigation: {text: 'Google Apps', icon_url: 'google.png'},
-          context_id: '1',
-          context_name: 'Economics 101',
-        },
-      ])
+      })
     }),
     http.get(/\/api\/v1\/courses\/2\/users.*/, () =>
       HttpResponse.json([
@@ -227,10 +217,6 @@ describe('K-5 Dashboard', () => {
       expect(container.querySelector('[data-testid="skeleton-wrapper"]')).toBeInTheDocument()
     })
 
-    // FOO-3830
-    // Note: This test is simplified to work around MSW/axios interception issues.
-    // or external tools API calls are made (which happens when cards are empty).
-    // The full empty state UI is tested in HomeroomPage.test.jsx
     it('displays an empty state on the homeroom and schedule tabs if the user has no cards', async () => {
       // Override the cards mock to return empty array
       server.use(http.get('/api/v1/dashboard/dashboard_cards', () => HttpResponse.json([])))
@@ -239,12 +225,7 @@ describe('K-5 Dashboard', () => {
       // Verify the component respects empty cards by checking that no
       // card-dependent API calls are made
       await waitFor(() => {
-        const externalToolsCalls = requestLog.filter(
-          url =>
-            typeof url === 'string' &&
-            /\/api\/v1\/external_tools\/visible_course_nav_tools.*/.test(url),
-        )
-        expect(externalToolsCalls).toHaveLength(0)
+        expect(requestLog.some(url => typeof url === 'string' && url.includes('/api/v1/courses/2'))).toBe(false)
       })
     }, 30000)
 

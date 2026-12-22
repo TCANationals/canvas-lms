@@ -20,93 +20,27 @@
 
 describe AccessToken do
   context "Authenticate" do
-    shared_examples "#authenticate" do
-      it "new access tokens shouldnt have an expiration" do
-        at = AccessToken.create!(user: user_model, developer_key: @dk)
-        expect(at.permanent_expires_at).to be_nil
-      end
-
-      it "authenticates valid token" do
-        at = AccessToken.create!(user: user_model, developer_key: @dk)
-        expect(AccessToken.authenticate(at.full_token)).to eq at
-      end
-
-      it "does not authenticate expired tokens" do
-        at = AccessToken.create!(
-          user: user_model,
-          developer_key: @dk,
-          permanent_expires_at: 2.hours.ago
-        )
-        expect(AccessToken.authenticate(at.full_token)).to be_nil
-      end
+    before :once do
+      @dk = DeveloperKey.create!(name: "provisioning")
     end
 
-    context "With auto expire" do
-      before :once do
-        @dk = DeveloperKey.create!(name: "test_key_#{SecureRandom.hex(4)}")
-      end
-
-      it "does not have auto expire tokens" do
-        expect(DeveloperKey.default.auto_expire_tokens).to be true
-      end
-
-      it_behaves_like "#authenticate"
+    it "does not impose a rolling expiration on service tokens" do
+      at = AccessToken.create!(user: user_model, developer_key: @dk)
+      expect(at.permanent_expires_at).to be_nil
     end
 
-    context "Without auto expire" do
-      before :once do
-        @dk = DeveloperKey.create!(name: "test_key_#{SecureRandom.hex(4)}")
-        @dk.auto_expire_tokens = false
-        @dk.save!
-      end
-
-      it "does not have auto expire tokens" do
-        expect(@dk.auto_expire_tokens).to be false
-      end
-
-      it_behaves_like "#authenticate"
+    it "authenticates valid token" do
+      at = AccessToken.create!(user: user_model, developer_key: @dk)
+      expect(AccessToken.authenticate(at.full_token)).to eq at
     end
 
-    context "when an access token argument is provided" do
-      subject { AccessToken.authenticate(token.full_token, :crypted_token, token) }
-
-      let(:token) { AccessToken.create!(user: user_model, purpose: "test") }
-      let(:user) { user_model }
-
-      shared_examples_for "contexts with a provided access token" do
-        it "does not query the DB for an access token" do
-          expect(AccessToken).not_to receive(:not_deleted)
-          subject
-        end
-      end
-
-      context "and the token is valid" do
-        it_behaves_like "contexts with a provided access token"
-
-        it { is_expected.to eq token }
-      end
-
-      context "and the token is invalid" do
-        before { token.update!(permanent_expires_at: 1.hour.ago) }
-
-        it_behaves_like "contexts with a provided access token"
-
-        it { is_expected.to be_nil }
-      end
-
-      context "and the token is using an old hash" do
-        before { token.update_columns(crypted_token: "old-hashed-token") }
-
-        it_behaves_like "contexts with a provided access token"
-
-        it "persists the re-hashed token" do
-          expect { subject }.to change { token.reload.crypted_token }.from(
-            "old-hashed-token"
-          ).to(
-            CanvasSecurity.hmac_sha1(token.full_token.split("~").last)
-          )
-        end
-      end
+    it "does not authenticate expired tokens" do
+      at = AccessToken.create!(
+        user: user_model,
+        developer_key: @dk,
+        permanent_expires_at: 2.hours.ago
+      )
+      expect(AccessToken.authenticate(at.full_token)).to be_nil
     end
   end
 
@@ -114,7 +48,6 @@ describe AccessToken do
     before :once do
       @at = AccessToken.create!(user: user_model, developer_key: DeveloperKey.default, purpose: "test")
       @token_string = @at.full_token
-      @refresh_token_string = @at.plaintext_refresh_token
     end
 
     it "only stores the encrypted token" do
@@ -143,63 +76,19 @@ describe AccessToken do
       expect(AccessToken.authenticate(@token_string)).to be_nil
     end
 
-    it "authenticates via crypted_refresh_token" do
-      expect(AccessToken.authenticate_refresh_token(@refresh_token_string)).to eq @at
-    end
-
-    it "authenticates expired tokens by the refresh token" do
-      @at.update!(expires_at: 2.hours.ago)
-      expect(AccessToken.authenticate_refresh_token(@refresh_token_string)).to eq @at
-    end
-  end
-
-  describe "#generate_refresh_token" do
-    let(:developer_key) { DeveloperKey.create!(name: "test_key_#{SecureRandom.hex(4)}") }
-    let(:access_token) { AccessToken.create!(user: user_model, developer_key:) }
-
-    context "when no refresh token exists" do
-      before { access_token.update!(crypted_refresh_token: nil) }
-
-      it "generates a new refresh token" do
-        expect(access_token.crypted_refresh_token).to be_nil
-        access_token.generate_refresh_token
-        expect(access_token.crypted_refresh_token).to be_present
-      end
-    end
-
-    context "when a refresh token exists" do
-      it "does not overwrite the existing refresh token by default" do
-        access_token.generate_refresh_token
-        initial_refresh_token = access_token.crypted_refresh_token
-        access_token.generate_refresh_token
-
-        expect(access_token.crypted_refresh_token).to eq(initial_refresh_token)
-      end
-
-      it "overwrites the existing refresh token if overwrite is true" do
-        access_token.generate_refresh_token
-        initial_refresh_token = access_token.crypted_refresh_token
-        access_token.generate_refresh_token(overwrite: true)
-
-        expect(access_token.crypted_refresh_token).not_to eq(initial_refresh_token)
-      end
+    it "rehashes tokens stored with a previous key" do
+      allow(Canvas::Security).to receive(:encryption_keys).and_return(["new", "old"])
+      @at.update_column(:crypted_token, AccessToken.hashed_token(@token_string, "old"))
+      expect(AccessToken.authenticate(@token_string)).to eq @at
+      expect(@at.reload.crypted_token).to eq AccessToken.hashed_token(@token_string, "new")
     end
   end
 
   describe "#set_permanent_expiration" do
-    let(:developer_key) { DeveloperKey.create!(client_type: DeveloperKey::PUBLIC_CLIENT_TYPE, name: "test_key_#{SecureRandom.hex(4)}") }
+    let(:developer_key) { DeveloperKey.create!(name: "test_key_#{SecureRandom.hex(4)}") }
     let(:access_token) { AccessToken.create!(user: user_model, developer_key:) }
 
-    context "when the developer key has a token expiration" do
-      it "sets the permanent_expires_at to the correct time" do
-        access_token.set_permanent_expiration
-        expect(access_token.permanent_expires_at).to be_within(1.second).of(2.hours.from_now)
-      end
-    end
-
-    context "when the developer key does not have a token expiration" do
-      let(:developer_key) { DeveloperKey.create!(name: "test_key_#{SecureRandom.hex(4)}") }
-
+    context "when the user is not a site admin" do
       it "does not set the permanent_expires_at" do
         access_token.set_permanent_expiration
         expect(access_token.permanent_expires_at).to be_nil
@@ -226,31 +115,9 @@ describe AccessToken do
             .and_return(3600)
         end
 
-        it "uses the site admin expiration when it is shorter than the developer key expiration" do
+        it "uses the configured site admin expiration" do
           access_token.set_permanent_expiration
           expect(access_token.permanent_expires_at).to eql(1.hour.from_now)
-        end
-
-        context "when the developer key expiration is shorter" do
-          before do
-            allow(private_settings).to receive(:[])
-              .with("site_admin_access_token_expires_in", failsafe: 604_800)
-              .and_return(3.hours.to_i)
-          end
-
-          it "uses the developer key expiration" do
-            access_token.set_permanent_expiration
-            expect(access_token.permanent_expires_at).to eql(2.hours.from_now)
-          end
-        end
-
-        context "when the developer key does not have a token expiration" do
-          let(:developer_key) { DeveloperKey.create!(name: "test_key_#{SecureRandom.hex(4)}") }
-
-          it "uses the site admin expiration" do
-            access_token.set_permanent_expiration
-            expect(access_token.permanent_expires_at).to eql(1.hour.from_now)
-          end
         end
       end
 
@@ -260,8 +127,6 @@ describe AccessToken do
             .with("site_admin_access_token_expires_in", failsafe: 604_800)
             .and_return(604_800)
         end
-
-        let(:developer_key) { DeveloperKey.create!(name: "test_key_#{SecureRandom.hex(4)}") }
 
         it "sets the expiration to the 1-week failsafe" do
           access_token.set_permanent_expiration
@@ -276,18 +141,9 @@ describe AccessToken do
             .and_return(nil)
         end
 
-        it "falls back to the developer key expiration" do
+        it "falls back to the 1-week default" do
           access_token.set_permanent_expiration
-          expect(access_token.permanent_expires_at).to eql(2.hours.from_now)
-        end
-
-        context "when the developer key does not have a token expiration" do
-          let(:developer_key) { DeveloperKey.create!(name: "test_key_#{SecureRandom.hex(4)}") }
-
-          it "falls back to the 1-week default" do
-            access_token.set_permanent_expiration
-            expect(access_token.permanent_expires_at).to eql(1.week.from_now)
-          end
+          expect(access_token.permanent_expires_at).to eql(1.week.from_now)
         end
       end
 
@@ -316,8 +172,6 @@ describe AccessToken do
           Account.site_admin.disable_feature!(:site_admin_access_token_expiration)
         end
 
-        let(:developer_key) { DeveloperKey.create!(name: "test_key_#{SecureRandom.hex(4)}") }
-
         it "does not apply the site admin expiration" do
           access_token.set_permanent_expiration
           expect(access_token.permanent_expires_at).to be_nil
@@ -330,7 +184,6 @@ describe AccessToken do
     before :once do
       @at = AccessToken.create!(user: user_model, developer_key: DeveloperKey.default, purpose: "test")
       @token_string = @at.full_token
-      @refresh_token_string = @at.plaintext_refresh_token
     end
 
     it "is not usable without proper fields" do
@@ -352,23 +205,6 @@ describe AccessToken do
       expect(@at.usable?).to be false
     end
 
-    it "is not usable if it needs refreshed" do
-      @at.update!(expires_at: 2.hours.ago)
-      expect(@at.usable?).to be false
-    end
-
-    it "is usable if it needs refreshed but dev key doesn't require it" do
-      dk = DeveloperKey.create!(name: "test_key_#{SecureRandom.hex(4)}")
-      dk.update!(auto_expire_tokens: false)
-      @at.update!(developer_key: dk, expires_at: 2.hours.ago)
-      expect(@at.usable?).to be true
-    end
-
-    it "is usable if it needs refreshed, but requesting with a refresh_token" do
-      @at.update!(expires_at: 2.hours.ago)
-      expect(@at.usable?(:crypted_refresh_token)).to be true
-    end
-
     it "is not usable if dev key isn't active" do
       dk = DeveloperKey.create!(account: account_model, name: "test_key_#{SecureRandom.hex(4)}")
       dk.deactivate
@@ -376,15 +212,6 @@ describe AccessToken do
       @at.save
 
       expect(@at.reload.usable?).to be false
-    end
-
-    it "is not usable if dev key isn't active, even if we request with a refresh token" do
-      dk = DeveloperKey.create!(account: account_model, name: "test_key_#{SecureRandom.hex(4)}")
-      dk.deactivate
-      @at.developer_key = dk
-      @at.save
-
-      expect(@at.reload.usable?(:crypted_refresh_token)).to be false
     end
 
     it "is not usable if pending" do
@@ -437,29 +264,6 @@ describe AccessToken do
   end
 
   describe "token scopes" do
-    let_once(:token) do
-      token = AccessToken.new
-      token.scopes = %w[https://canvas.instructure.com/login/oauth2/auth/user_profile https://canvas.instructure.com/login/oauth2/auth/accounts]
-      token
-    end
-
-    it "matches named scopes" do
-      expect(token.scoped_to?(["https://canvas.instructure.com/login/oauth2/auth/user_profile", "accounts"])).to be true
-    end
-
-    it "does not partially match scopes" do
-      expect(token.scoped_to?(["user", "accounts"])).to be false
-      expect(token.scoped_to?(["profile", "accounts"])).to be false
-    end
-
-    it "does not match if token has more scopes then requested" do
-      expect(token.scoped_to?(%w[user_profile accounts courses])).to be false
-    end
-
-    it "does not match if token has less scopes then requested" do
-      expect(token.scoped_to?(["user_profile"])).to be false
-    end
-
     it "does not validate scopes if the workflow state is deleted" do
       dk_scopes = ["url:POST|/api/v1/accounts/:account_id/admins", "url:DELETE|/api/v1/accounts/:account_id/admins/:user_id", "url:GET|/api/v1/accounts/:account_id/admins"]
       dk = DeveloperKey.create!(scopes: dk_scopes, require_scopes: true, name: "test_key_#{SecureRandom.hex(4)}")
@@ -687,22 +491,18 @@ describe AccessToken do
 
   describe "regenerate_access_token" do
     before :once do
-      # default developer keys no longer regenerate expirations
-      key = DeveloperKey.create!(redirect_uri: "http://example.com/a/b", name: "test_key_#{SecureRandom.hex(4)}")
-      @at = AccessToken.create!(user: user_model, developer_key: key)
-      @token_string = @at.full_token
-      @refresh_token_string = @at.plaintext_refresh_token
+      key = DeveloperKey.create!(name: "provisioning")
+      @at = AccessToken.create!(user: user_model, developer_key: key, permanent_expires_at: 1.day.from_now)
     end
 
-    it "regenerates the token" do
-      allow(Time).to receive(:now).and_return(Time.zone.parse("2015-06-29T23:01:00+00:00"))
-
-      @at.update!(expires_at: 2.hours.ago)
+    it "rotates the token without extending its lifetime" do
+      original_expiration = @at.reload.permanent_expires_at
+      original_token = @at.crypted_token
       @at.regenerate_access_token
-      expect(@at.expires_at.to_i).to be((Time.now.utc + 1.hour).to_i)
+      expect(@at.reload.crypted_token).not_to eq original_token
+      expect(@at.permanent_expires_at).to eq original_expiration
     end
   end
-
   describe "#dev_key_account_id" do
     it "returns the developer_key account_id" do
       account = Account.create!

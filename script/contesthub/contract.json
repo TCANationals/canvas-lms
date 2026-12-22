@@ -10,6 +10,16 @@
     "DELETE": ["/courses/1", "/courses/1/enrollments/2"]
   },
   "retired": {
+    "external_tools": {
+      "sources": ["app/models/context_external_tool.rb", "app/controllers/external_tools_controller.rb", "app/controllers/lti/", "lib/lti/", "gems/lti-advantage/", "gems/lti_outbound/", "ui/features/lti_registrations/"],
+      "paths": ["/api/lti", "/external_tools", "/lti_registrations", "/lti_apps", "/lti_resource_links", "/login/oauth2/jwks", "/login/session_token", "/qr_mobile_login", "/developer_keys", "/deep_linking_response", "/app_center", "/learn_platform", "/immersive_reader"],
+      "tables": ["context_external_tools", "context_external_tool_placements", "lti_context_controls", "lti_ims_registrations", "lti_line_items", "lti_message_handlers", "lti_notice_handlers", "lti_overlays", "lti_overlay_versions", "lti_product_families", "lti_registrations", "lti_registration_account_bindings", "lti_registration_history_entries", "lti_registration_update_requests", "lti_resource_handlers", "lti_resource_links", "lti_resource_placements", "lti_results", "lti_tool_configurations", "lti_tool_consumer_profiles", "lti_tool_proxies", "lti_tool_proxy_bindings", "lti_tool_settings", "user_past_lti_ids"]
+    },
+    "external_quizzes": {
+      "sources": ["app/controllers/new_quizzes_controller.rb", "app/controllers/quizzes_next/", "app/models/quizzes_next/", "lib/new_quizzes/"],
+      "paths": ["/new_quizzes", "/all_quizzes"],
+      "tables": ["quiz_migration_alerts"]
+    },
     "public_catalog": {
       "sources": ["app/views/search/all_courses.html.erb", "ui/features/discovery_page/", "app/controllers/discovery_pages_api_controller.rb"],
       "paths": ["/search/all_courses", "/discovery_pages"]

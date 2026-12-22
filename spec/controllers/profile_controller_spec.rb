@@ -382,47 +382,6 @@ describe ProfileController do
     end
   end
 
-  describe "GET #qr_mobile_login" do
-    context "mobile_qr_login setting is enabled" do
-      before :once do
-        Account.default.settings[:mobile_qr_login_is_enabled] = true
-        Account.default.save
-      end
-
-      it "renders empty html layout" do
-        user_session(@user)
-        get "qr_mobile_login"
-        expect(response).to render_template "layouts/application"
-        expect(response.body).to eq ""
-      end
-
-      it "redirects to login if no active session" do
-        get "qr_mobile_login"
-        expect(response).to redirect_to "/login"
-      end
-
-      it "404s if IMP is missing" do
-        allow_any_instance_of(ProfileController).to receive(:instructure_misc_plugin_available?).and_return(false)
-        user_session(@user)
-        get "qr_mobile_login"
-        expect(response).to be_not_found
-      end
-    end
-
-    context "mobile_qr_login setting is disabled" do
-      before :once do
-        Account.default.settings[:mobile_qr_login_is_enabled] = false
-        Account.default.save
-      end
-
-      it "404s" do
-        user_session(@user)
-        get "qr_mobile_login"
-        expect(response).to be_not_found
-      end
-    end
-  end
-
   describe "settings" do
     before :once do
       @account = Account.create!(name: "new acct")

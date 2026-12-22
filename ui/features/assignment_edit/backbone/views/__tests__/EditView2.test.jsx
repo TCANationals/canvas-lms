@@ -54,9 +54,6 @@ const server = setupServer(
   http.get('/api/v1/courses/1/sections', () => {
     return HttpResponse.json([])
   }),
-  http.get(/\/api\/v1\/courses\/\d+\/lti_apps\/launch_definitions.*/, () => {
-    return HttpResponse.json([])
-  }),
   http.post(/.*\/api\/graphql/, () => {
     return HttpResponse.json({})
   }),
@@ -180,32 +177,6 @@ describe('EditView', () => {
     expect(view.locationAfterSave({return_to: currentOrigin + '/bar'})).toBe(currentOrigin + '/bar')
   })
 
-  describe('routes to the build page normally regardless of the return_to param', () => {
-    let view
-
-    beforeEach(() => {
-      view = editView({html_url: 'http://foo'})
-    })
-
-    const testLocationAfterSave = (isFeatureFlagEnabled, expectedDisplay) => {
-      ENV.FEATURES.new_quizzes_navigation_updates = isFeatureFlagEnabled
-      vi.spyOn(view.assignment, 'showBuildButton').mockReturnValue(true)
-      view.preventBuildNavigation = false
-
-      expect(view.locationAfterSave({return_to: 'http://calendar'})).toBe(
-        `http://foo?display=${expectedDisplay}`,
-      )
-    }
-
-    it('returns with ?display=full_width_with_nav when feature flag is enabled', () => {
-      testLocationAfterSave(true, 'full_width_with_nav')
-    })
-
-    it('returns with ?display=full_width when feature flag is disabled', () => {
-      testLocationAfterSave(false, 'full_width')
-    })
-  })
-
   it('does not route to return_to with javascript protocol', () => {
     const view = editView({html_url: currentOrigin + '/foo'})
     expect(view.locationAfterSave({return_to: 'javascript:alert(1)'})).toBe(currentOrigin + '/foo')
@@ -275,11 +246,6 @@ describe('EditView', () => {
     })
     view.dueDateOverrideView.getDefaultDueDate().set('due_at', unfudgeDateForProfileTimezone(new Date('2000-08-29T11:59:00')))
     expect(view.getFormData().due_at).toBe('2000-08-29T11:59:23.000Z')
-  })
-
-  it('hides the build button for non NQ assignments', () => {
-    const view = editView()
-    expect(view.$el.find('button.build_button')).toHaveLength(0)
   })
 
   it('unchecks the group category checkbox if the anonymous grading checkbox is checked', () => {
@@ -466,15 +432,6 @@ describe('EditView', () => {
       view.dueDateOverrideView.getDefaultDueDate().set(field, date(after))
       expect(view.getFormData()[field]).toBe(`2000-08-28T${expected}.000Z`)
     })
-  })
-
-  it('getFormData returns custom_params as a JSON object, not a string', () => {
-    const custom_params = {
-      hello: 'world',
-    }
-    const view = editView()
-    view.$externalToolsCustomParams.val(JSON.stringify(custom_params))
-    expect(view.getFormData().external_tool_tag_attributes.custom_params).toEqual(custom_params)
   })
 
   it('disables fields when inClosedGradingPeriod', () => {

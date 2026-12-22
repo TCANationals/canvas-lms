@@ -229,15 +229,7 @@ class Quizzes::QuizQuestionsController < ApplicationController
       # are not guaranteed to be unique by position (due to the way we position questions in groups),
       # we also order by id here to ensure a consistent ordering. Without this secondary order,
       # pagination can result in duplicates or omissions accross pages.
-      if Account.site_admin.feature_enabled?(:ams_add_question_bank_to_quiz_question)
-        render_question_set(
-          @quiz.active_quiz_questions
-               .preload(assessment_question: :assessment_question_bank)
-               .order(:id)
-        )
-      else
-        render_question_set(@quiz.active_quiz_questions.order(:id))
-      end
+      render_question_set(@quiz.active_quiz_questions.order(:id))
     end
   end
 
@@ -327,11 +319,6 @@ class Quizzes::QuizQuestionsController < ApplicationController
       @assessment_questions = @bank.assessment_questions.active.where(id: params[:assessment_questions_ids].split(",")).to_a
       @group = @quiz.quiz_groups.where(id: params[:quiz_group_id]).first if params[:quiz_group_id].to_i > 0
       @questions = @quiz.add_assessment_questions(@assessment_questions, @group)
-
-      if Account.site_admin.feature_enabled?(:ams_add_question_bank_to_quiz_question)
-        @questions = Quizzes::QuizQuestion.where(id: @questions.map(&:id))
-                                          .preload(assessment_question: :assessment_question_bank)
-      end
 
       render json: questions_json(@questions, @current_user, session, context: @context, includes: [:assessment_question])
     end
@@ -475,7 +462,6 @@ class Quizzes::QuizQuestionsController < ApplicationController
       scope = Quizzes::QuizQuestion.where({
                                             id: @quiz_submission.quiz_data.pluck("id")
                                           })
-      scope = scope.preload(assessment_question: :assessment_question_bank) if Account.site_admin.feature_enabled?(:ams_add_question_bank_to_quiz_question)
 
       results_visible = @quiz_submission.results_visible?(user: @current_user)
       reject! "Cannot view questions due to quiz settings", 401 unless results_visible

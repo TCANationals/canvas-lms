@@ -65,7 +65,6 @@ describe Types::AssignmentType do
     expect(assignment_type.resolve("postManually")).to eq assignment.post_manually?
     expect(assignment_type.resolve("published")).to eq assignment.published?
     expect(assignment_type.resolve("importantDates")).to eq assignment.important_dates
-    expect(assignment_type.resolve("isNewQuiz")).to eq assignment.quiz_lti?
     expect(assignment_type.resolve("muted")).to eq assignment.muted?
     expect(assignment_type.resolve("hasRubric")).to eq assignment.active_rubric_association?
   end
@@ -507,7 +506,7 @@ describe Types::AssignmentType do
       expect(assignment_type.resolve("description", request: ActionDispatch::TestRequest.create)).to be_nil
     end
 
-    it "works for assignments in public courses" do
+    it "does not expose descriptions through a legacy public flag" do
       course.update!(is_public: true, saving_user: teacher)
       expect(
         assignment_type.resolve(
@@ -515,7 +514,7 @@ describe Types::AssignmentType do
           request: ActionDispatch::TestRequest.create,
           current_user: nil
         )
-      ).to include "Content"
+      ).to be_nil
     end
 
     it "uses api_user_content for the description" do
@@ -674,7 +673,7 @@ describe Types::AssignmentType do
 
       expect(
         assignment_type.resolve("_id", current_user: nil)
-      ).to eq assignment.id.to_s
+      ).to be_nil
 
       expect(
         assignment_type.resolve(
@@ -852,55 +851,15 @@ describe Types::AssignmentType do
     expect(grading_period_assignment_type.resolve("gradingPeriodId")).to eq grading_period.id.to_s
   end
 
-  context "overridden assignments" do
-    before(:once) do
-      @assignment_due_at = 1.month.from_now
-
-      @overridden_due_at = 2.weeks.from_now
-      @overridden_unlock_at = 1.week.from_now
-      @overridden_lock_at = 3.weeks.from_now
-
-      @overridden_assignment = course.assignments.create!(title: "asdf",
-                                                          workflow_state: "published",
-                                                          due_at: @assignment_due_at)
-
-      override = assignment_override_model(assignment: @overridden_assignment,
-                                           due_at: @overridden_due_at,
-                                           unlock_at: @overridden_unlock_at,
-                                           lock_at: @overridden_lock_at)
-
-      override.assignment_override_students.build(user: student)
-      override.save!
-    end
-
-    let(:overridden_assignment_type) { GraphQLTypeTester.new(@overridden_assignment) }
-
-    it "returns overridden assignment dates" do
-      expect(overridden_assignment_type.resolve("dueAt", current_user: teacher)).to eq @assignment_due_at.iso8601
-      expect(overridden_assignment_type.resolve("dueAt", current_user: student)).to eq @overridden_due_at.iso8601
-
-      expect(overridden_assignment_type.resolve("lockAt", current_user: student)).to eq @overridden_lock_at.iso8601
-      expect(overridden_assignment_type.resolve("unlockAt", current_user: student)).to eq @overridden_unlock_at.iso8601
-    end
-
-    it "allows opting out of overrides" do
-      # need to make the assignment due sooner so we can tell that the teacher
-      # is getting the un-overridden date (not the most lenient date)
-      @overridden_assignment.update(due_at: 1.hour.from_now)
-      expect(
-        overridden_assignment_type.resolve("dueAt(applyOverrides: false)", current_user: @teacher)
-      ).to eq @overridden_assignment.without_overrides.due_at.iso8601
-
-      # students still get overrides
-      expect(
-        overridden_assignment_type.resolve("dueAt(applyOverrides: false)", current_user: @student)
-      ).to eq @overridden_due_at.iso8601
-      expect(
-        overridden_assignment_type.resolve("lockAt(applyOverrides: false)", current_user: @student)
-      ).to eq @overridden_lock_at.iso8601
-      expect(
-        overridden_assignment_type.resolve("unlockAt(applyOverrides: false)", current_user: @student)
-      ).to eq @overridden_unlock_at.iso8601
+  it "exposes one schedule to the teacher and targeted student" do
+    assignment.update!(due_at: 2.weeks.from_now, unlock_at: 1.week.from_now, lock_at: 3.weeks.from_now)
+    target = assignment_override_model(assignment:)
+    target.assignment_override_students.create!(user: student)
+    [teacher, student].each do |viewer|
+      expect(assignment_type.resolve("dueAt", current_user: viewer)).to eq assignment.due_at.iso8601
+      expect(assignment_type.resolve("dueAt(applyOverrides: false)", current_user: viewer)).to eq assignment.due_at.iso8601
+      expect(assignment_type.resolve("lockAt", current_user: viewer)).to eq assignment.lock_at.iso8601
+      expect(assignment_type.resolve("unlockAt", current_user: viewer)).to eq assignment.unlock_at.iso8601
     end
   end
 
@@ -1318,18 +1277,12 @@ describe Types::AssignmentType do
                                                           due_at: 5.weeks.from_now)
 
       @override1 = assignment_override_model(assignment: @overridden_assignment,
-                                             title: "First override",
-                                             due_at: 2.weeks.from_now,
-                                             unlock_at: 1.week.from_now,
-                                             lock_at: 3.weeks.from_now)
+                                             title: "First override")
       @override1.assignment_override_students.build(user: student)
       @override1.save!
 
       @override2 = assignment_override_model(assignment: @overridden_assignment,
-                                             title: "Second override",
-                                             due_at: 3.weeks.from_now,
-                                             unlock_at: 2.weeks.from_now,
-                                             lock_at: 4.weeks.from_now)
+                                             title: "Second override")
 
       @override2.assignment_override_students.build(user: student2)
       @override2.save!
@@ -1347,10 +1300,6 @@ describe Types::AssignmentType do
       override_student.user = student
       override_student.save!
       module_override
-    end
-
-    def format_timestamps(timestamp)
-      timestamp.map { |t| t&.strftime("%Y-%m-%dT%H:%M:%SZ") }
     end
 
     def sorted_results(field, sort_by, direction = "ascending")
@@ -1406,37 +1355,6 @@ describe Types::AssignmentType do
 
         it "sorts by title in descending order" do
           expect(sorted_results("title", "title", "descending")).to eq([@override2.title, @override1.title])
-        end
-
-        it "sorts by due_at in ascending order" do
-          expect(sorted_results("dueAt", "due_at")).to eq(format_timestamps([@override1.due_at, @override2.due_at]))
-        end
-
-        it "sorts by due_at in descending order" do
-          expect(sorted_results("dueAt", "due_at", "descending")).to eq(format_timestamps([@override2.due_at, @override1.due_at]))
-        end
-
-        it "sorts by unlock_at in ascending order" do
-          expect(sorted_results("unlockAt", "unlock_at")).to eq(format_timestamps([@override1.unlock_at, @override2.unlock_at]))
-        end
-
-        it "sorts by unlock_at in descending order" do
-          expect(sorted_results("unlockAt", "unlock_at", "descending")).to eq(format_timestamps([@override2.unlock_at, @override1.unlock_at]))
-        end
-
-        it "sorts by lock_at in ascending order" do
-          expect(sorted_results("lockAt", "lock_at")).to eq(format_timestamps([@override1.lock_at, @override2.lock_at]))
-        end
-
-        it "sorts by lock_at in descending order" do
-          expect(sorted_results("lockAt", "lock_at", "descending")).to eq(format_timestamps([@override2.lock_at, @override1.lock_at]))
-        end
-
-        it "orders NULL values at the end if descending order" do
-          expect(sorted_results("lockAt", "lock_at", "descending")).to eq(format_timestamps([@override2.lock_at, @override1.lock_at]))
-          @override2.lock_at = nil
-          @override2.save!
-          expect(sorted_results("lockAt", "lock_at", "descending")).to eq(format_timestamps([@override1.lock_at, @override2.lock_at]))
         end
 
         context "argument validation" do
@@ -1896,7 +1814,7 @@ describe Types::AssignmentType do
 
   describe "assignedToDates field" do
     it "includes assignment overrides when present" do
-      override = assignment_override_model(assignment:, due_at: 2.weeks.from_now)
+      override = assignment_override_model(assignment:)
       override.assignment_override_students.build(user: student)
       override.save!
 
@@ -1995,88 +1913,6 @@ describe Types::AssignmentType do
           expect(peer_review_dates["lockAt"]).to be_nil
         end
 
-        it "includes override-specific peerReviewDates using parent_override relationship" do
-          section1 = course.course_sections.create!(name: "Section 1")
-          section2 = course.course_sections.create!(name: "Section 2")
-
-          section1_pr_due = 2.weeks.from_now
-          section1_pr_unlock = 1.5.weeks.from_now
-          section1_pr_lock = 2.5.weeks.from_now
-          section2_pr_due = 12.days.from_now
-          section2_pr_unlock = 11.days.from_now
-          section2_pr_lock = 13.days.from_now
-
-          parent_override1 = peer_review_assignment.assignment_overrides.create!(
-            set: section1,
-            due_at: 1.week.from_now
-          )
-          parent_override2 = peer_review_assignment.assignment_overrides.create!(
-            set: section2,
-            due_at: 10.days.from_now
-          )
-
-          peer_review_sub.assignment_overrides.create!(
-            parent_override: parent_override1,
-            set: section1,
-            due_at: section1_pr_due,
-            unlock_at: section1_pr_unlock,
-            lock_at: section1_pr_lock
-          )
-          peer_review_sub.assignment_overrides.create!(
-            parent_override: parent_override2,
-            set: section2,
-            due_at: section2_pr_due,
-            unlock_at: section2_pr_unlock,
-            lock_at: section2_pr_lock
-          )
-
-          teacher_peer_review_assignment_type.extract_result = false
-          result = teacher_peer_review_assignment_type.resolve("assignedToDates { id dueAt title peerReviewDates { dueAt unlockAt lockAt } }")
-          assigned_to_dates = result["assignedToDates"]
-
-          expect(assigned_to_dates).to be_an(Array)
-          expect(assigned_to_dates.length).to be >= 2
-
-          section1_entry = assigned_to_dates.find { |e| e["id"] == parent_override1.id.to_s }
-          expect(section1_entry).not_to be_nil
-          section1_peer_review_dates = section1_entry["peerReviewDates"]
-          expect(section1_peer_review_dates).not_to be_nil
-          expect(Time.iso8601(section1_peer_review_dates["dueAt"]).to_i).to eq(section1_pr_due.to_i)
-          expect(Time.iso8601(section1_peer_review_dates["unlockAt"]).to_i).to eq(section1_pr_unlock.to_i)
-          expect(Time.iso8601(section1_peer_review_dates["lockAt"]).to_i).to eq(section1_pr_lock.to_i)
-
-          section2_entry = assigned_to_dates.find { |e| e["id"] == parent_override2.id.to_s }
-          expect(section2_entry).not_to be_nil
-          section2_peer_review_dates = section2_entry["peerReviewDates"]
-          expect(section2_peer_review_dates).not_to be_nil
-          expect(Time.iso8601(section2_peer_review_dates["dueAt"]).to_i).to eq(section2_pr_due.to_i)
-          expect(Time.iso8601(section2_peer_review_dates["unlockAt"]).to_i).to eq(section2_pr_unlock.to_i)
-          expect(Time.iso8601(section2_peer_review_dates["lockAt"]).to_i).to eq(section2_pr_lock.to_i)
-        end
-
-        it "falls back to base peer review dates when override has no matching peer review override" do
-          section1 = course.course_sections.create!(name: "Section 1")
-
-          parent_override = peer_review_assignment.assignment_overrides.create!(
-            set: section1,
-            due_at: 1.week.from_now
-          )
-
-          teacher_peer_review_assignment_type.extract_result = false
-          result = teacher_peer_review_assignment_type.resolve("assignedToDates { id dueAt title peerReviewDates { dueAt unlockAt lockAt } }")
-          assigned_to_dates = result["assignedToDates"]
-
-          expect(assigned_to_dates).to be_an(Array)
-          section1_entry = assigned_to_dates.find { |e| e["id"] == parent_override.id.to_s }
-          expect(section1_entry).not_to be_nil
-
-          peer_review_dates = section1_entry["peerReviewDates"]
-          expect(peer_review_dates).not_to be_nil
-          expect(Time.iso8601(peer_review_dates["dueAt"]).to_i).to eq(peer_review_sub.due_at.to_i)
-          expect(Time.iso8601(peer_review_dates["unlockAt"]).to_i).to eq(peer_review_sub.unlock_at.to_i)
-          expect(Time.iso8601(peer_review_dates["lockAt"]).to_i).to eq(peer_review_sub.lock_at.to_i)
-        end
-
         it "includes base peer review dates for base entries" do
           teacher_peer_review_assignment_type.extract_result = false
           result = teacher_peer_review_assignment_type.resolve("assignedToDates { dueAt title base peerReviewDates { dueAt unlockAt lockAt } }")
@@ -2091,139 +1927,6 @@ describe Types::AssignmentType do
           expect(Time.iso8601(peer_review_dates["dueAt"]).to_i).to eq(peer_review_sub.due_at.to_i)
           expect(Time.iso8601(peer_review_dates["unlockAt"]).to_i).to eq(peer_review_sub.unlock_at.to_i)
           expect(Time.iso8601(peer_review_dates["lockAt"]).to_i).to eq(peer_review_sub.lock_at.to_i)
-        end
-
-        it "students only see their assigned peer review dates" do
-          section1 = course.course_sections.create!(name: "Section 1")
-          section2 = course.course_sections.create!(name: "Section 2")
-
-          student1 = user_factory(active_all: true)
-          student2 = user_factory(active_all: true)
-          course.enroll_student(student1, section: section1, enrollment_state: "active")
-          course.enroll_student(student2, section: section2, enrollment_state: "active")
-
-          section1_pr_due = 2.weeks.from_now
-          section1_pr_unlock = 1.5.weeks.from_now
-          section1_pr_lock = 2.5.weeks.from_now
-          section2_pr_due = 3.weeks.from_now
-          section2_pr_unlock = 2.5.weeks.from_now
-          section2_pr_lock = 3.5.weeks.from_now
-
-          parent_override1 = peer_review_assignment.assignment_overrides.create!(
-            set: section1,
-            due_at: 1.week.from_now
-          )
-          parent_override2 = peer_review_assignment.assignment_overrides.create!(
-            set: section2,
-            due_at: 10.days.from_now
-          )
-
-          peer_review_sub.assignment_overrides.create!(
-            parent_override: parent_override1,
-            set: section1,
-            due_at: section1_pr_due,
-            unlock_at: section1_pr_unlock,
-            lock_at: section1_pr_lock
-          )
-          peer_review_sub.assignment_overrides.create!(
-            parent_override: parent_override2,
-            set: section2,
-            due_at: section2_pr_due,
-            unlock_at: section2_pr_unlock,
-            lock_at: section2_pr_lock
-          )
-
-          student1_type = GraphQLTypeTester.new(peer_review_assignment, current_user: student1)
-          student1_type.extract_result = false
-          result1 = student1_type.resolve("assignedToDates { id dueAt title peerReviewDates { dueAt unlockAt lockAt } }")
-          assigned_to_dates1 = result1["assignedToDates"]
-
-          expect(assigned_to_dates1).to be_an(Array)
-          expect(assigned_to_dates1.length).to eq(1)
-          student1_entry = assigned_to_dates1.first
-          student1_peer_review_dates = student1_entry["peerReviewDates"]
-          expect(student1_peer_review_dates).not_to be_nil
-          expect(Time.iso8601(student1_peer_review_dates["dueAt"]).to_i).to eq(section1_pr_due.to_i)
-          expect(Time.iso8601(student1_peer_review_dates["unlockAt"]).to_i).to eq(section1_pr_unlock.to_i)
-          expect(Time.iso8601(student1_peer_review_dates["lockAt"]).to_i).to eq(section1_pr_lock.to_i)
-
-          student2_type = GraphQLTypeTester.new(peer_review_assignment, current_user: student2)
-          student2_type.extract_result = false
-          result2 = student2_type.resolve("assignedToDates { id dueAt title peerReviewDates { dueAt unlockAt lockAt } }")
-          assigned_to_dates2 = result2["assignedToDates"]
-
-          expect(assigned_to_dates2).to be_an(Array)
-          expect(assigned_to_dates2.length).to eq(1)
-          student2_entry = assigned_to_dates2.first
-          student2_peer_review_dates = student2_entry["peerReviewDates"]
-          expect(student2_peer_review_dates).not_to be_nil
-          expect(Time.iso8601(student2_peer_review_dates["dueAt"]).to_i).to eq(section2_pr_due.to_i)
-          expect(Time.iso8601(student2_peer_review_dates["unlockAt"]).to_i).to eq(section2_pr_unlock.to_i)
-          expect(Time.iso8601(student2_peer_review_dates["lockAt"]).to_i).to eq(section2_pr_lock.to_i)
-        end
-
-        it "returns distinct peer review dates for both section and ADHOC overrides when student has both" do
-          section1 = course.course_sections.create!(name: "Section 1")
-          student1 = user_factory(active_all: true)
-          course.enroll_student(student1, section: section1, enrollment_state: "active")
-
-          section1_pr_due = 2.weeks.from_now
-          section1_pr_unlock = 1.5.weeks.from_now
-          section1_pr_lock = 2.5.weeks.from_now
-          adhoc_pr_due = 3.weeks.from_now
-          adhoc_pr_unlock = 2.5.weeks.from_now
-          adhoc_pr_lock = 3.5.weeks.from_now
-
-          parent_section_override = peer_review_assignment.assignment_overrides.create!(
-            set: section1,
-            due_at: 1.week.from_now
-          )
-
-          parent_adhoc_override = peer_review_assignment.assignment_overrides.create!(
-            due_at: 10.days.from_now
-          )
-          parent_adhoc_override.assignment_override_students.create!(user: student1)
-
-          peer_review_sub.assignment_overrides.create!(
-            parent_override: parent_section_override,
-            set: section1,
-            due_at: section1_pr_due,
-            unlock_at: section1_pr_unlock,
-            lock_at: section1_pr_lock
-          )
-          peer_review_sub.assignment_overrides.create!(
-            parent_override: parent_adhoc_override,
-            due_at: adhoc_pr_due,
-            unlock_at: adhoc_pr_unlock,
-            lock_at: adhoc_pr_lock
-          )
-
-          student1_type = GraphQLTypeTester.new(peer_review_assignment, current_user: student1)
-          student1_type.extract_result = false
-          result = student1_type.resolve("assignedToDates { id dueAt title peerReviewDates { dueAt unlockAt lockAt } }")
-          assigned_to_dates = result["assignedToDates"]
-
-          expect(assigned_to_dates).to be_an(Array)
-          expect(assigned_to_dates.length).to eq(2)
-
-          # Verify section override and its peer review dates
-          section_entry = assigned_to_dates.find { |e| e["id"] == parent_section_override.id.to_s }
-          expect(section_entry).not_to be_nil
-          section_peer_review_dates = section_entry["peerReviewDates"]
-          expect(section_peer_review_dates).not_to be_nil
-          expect(Time.iso8601(section_peer_review_dates["dueAt"]).to_i).to eq(section1_pr_due.to_i)
-
-          # Verify ADHOC override and its peer review dates
-          adhoc_entry = assigned_to_dates.find { |e| e["id"] == parent_adhoc_override.id.to_s }
-          expect(adhoc_entry).not_to be_nil
-          adhoc_peer_review_dates = adhoc_entry["peerReviewDates"]
-          expect(adhoc_peer_review_dates).not_to be_nil
-          expect(Time.iso8601(adhoc_peer_review_dates["dueAt"]).to_i).to eq(adhoc_pr_due.to_i)
-          expect(Time.iso8601(adhoc_peer_review_dates["unlockAt"]).to_i).to eq(adhoc_pr_unlock.to_i)
-          expect(Time.iso8601(adhoc_peer_review_dates["lockAt"]).to_i).to eq(adhoc_pr_lock.to_i)
-
-          # Verify both overrides maintain their own distinct peer review dates
-          expect(adhoc_peer_review_dates["dueAt"]).not_to eq(section_peer_review_dates["dueAt"])
         end
 
         it "returns nil when feature flag is disabled" do
@@ -2394,7 +2097,6 @@ describe Types::AssignmentType do
 
       # Create some overrides that would trigger the loader logic
       assignments.first.assignment_overrides.create!(
-        due_at: 1.week.from_now,
         set_type: "CourseSection",
         set_id: course.course_sections.first.id
       )

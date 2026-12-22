@@ -276,7 +276,7 @@ describe('Assignment', () => {
       it('returns false if assignment submission type is not online', () => {
         const assignment = new Assignment({name: 'foo'})
         assignment.set({
-          submission_types: ['external_tool', 'on_paper'],
+          submission_types: ['on_paper'],
         })
         expect(assignment.expectsSubmission()).toBe(false)
       })

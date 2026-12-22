@@ -18,7 +18,6 @@
 import {gql} from '@apollo/client'
 
 import {Assignment} from './Assignment'
-import {ExternalTool} from './ExternalTool'
 import {Rubric} from './Rubric'
 import {RubricAssessment} from './RubricAssessment'
 import {RubricAssociation} from './RubricAssociation'
@@ -26,19 +25,6 @@ import {Submission} from './Submission'
 import {SubmissionHtmlComment} from './SubmissionComment'
 import {SubmissionHistory} from './SubmissionHistory'
 import {UserGroups} from './UserGroups'
-
-export const EXTERNAL_TOOLS_QUERY = gql`
-  query ExternalTools($courseID: ID!) {
-    course(id: $courseID) {
-      externalToolsConnection(filter: {placement: homework_submission}) {
-        nodes {
-          ...ExternalTool
-        }
-      }
-    }
-  }
-  ${ExternalTool.fragment}
-`
 
 export const RUBRIC_QUERY = gql`
   query GetRubric(

@@ -115,7 +115,7 @@ module AvatarHelper
     end
 
     if url.present? && !url.match(%r{\Ahttps?://})
-      # Prepend the request domain so that the URL is reliable for both browsers and API consumers (LTI tools, mobile apps).
+      # Prepend the request domain so that the URL is reliable for both browsers and API consumers.
       url = "#{request.base_url}#{url}"
     end
 

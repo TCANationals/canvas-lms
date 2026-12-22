@@ -49,10 +49,8 @@ describe "User Profile API", type: :request do
 
   before :once do
     @admin = account_admin_user
-    @admin_lti_user_id = Lti::V1p1::Asset.opaque_identifier_for(@admin)
     course_with_student(user: user_with_pseudonym(name: "Student", username: "pvuser@example.com"))
     @student.pseudonym.update_attribute(:sis_user_id, "sis-user-id")
-    Lti::V1p1::Asset.opaque_identifier_for(@student)
     @user = @admin
     Account.default.tap { |a| a.enable_service(:avatars) }.save
     user_with_pseudonym(user: @user)
@@ -117,7 +115,6 @@ describe "User Profile API", type: :request do
                          "primary_email" => "nobody@example.com",
                          "login_id" => "nobody@example.com",
                          "avatar_url" => default_avatar_url,
-                         "lti_user_id" => @admin_lti_user_id,
                          "title" => nil,
                          "bio" => nil,
                          "pronunciation" => nil,
@@ -148,7 +145,6 @@ describe "User Profile API", type: :request do
                          "primary_email" => "pvuser@example.com",
                          "login_id" => "pvuser@example.com",
                          "avatar_url" => default_avatar_url,
-                         "lti_user_id" => @student.lti_context_id,
                          "title" => nil,
                          "bio" => nil,
                          "pronunciation" => nil,
@@ -177,7 +173,6 @@ describe "User Profile API", type: :request do
                          "primary_email" => "pvuser@example.com",
                          "login_id" => "pvuser@example.com",
                          "avatar_url" => default_avatar_url,
-                         "lti_user_id" => @student.lti_context_id,
                          "title" => nil,
                          "bio" => nil,
                          "pronunciation" => nil,

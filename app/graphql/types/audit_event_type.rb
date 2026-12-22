@@ -36,17 +36,6 @@ module Types
     end
   end
 
-  class AuditEventExternalToolType < ApplicationObjectType
-    implements Interfaces::LegacyIDInterface
-
-    field :name, String, null: false
-
-    field :role, Types::AuditEventRoleType, null: false
-    def role
-      Types::AuditEventRoleType.values["grader"].value
-    end
-  end
-
   class AuditEventUserType < ApplicationObjectType
     implements Interfaces::LegacyIDInterface
 
@@ -81,11 +70,6 @@ module Types
 
     field :event_type, Types::AuditEventTypeType, null: false
     field :payload, GraphQL::Types::JSON, null: true
-
-    field :external_tool, Types::AuditEventExternalToolType, null: true
-    def external_tool
-      load_association(:context_external_tool)
-    end
 
     field :quiz, Types::AuditEventQuizType, null: true
     def quiz

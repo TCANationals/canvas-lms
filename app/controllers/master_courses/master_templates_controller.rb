@@ -156,7 +156,7 @@
 #         "format": "int64"
 #       },
 #       "asset_type": {
-#         "description": "The type of the learning object that was changed in the blueprint course.  One of 'assignment', 'attachment', 'external_tool', 'quiz', 'wiki_page', 'syllabus', or 'settings'.  For 'syllabus' or 'settings', the asset_id is the course id.",
+#         "description": "The type of the learning object that was changed in the blueprint course.  One of 'assignment', 'attachment', 'quiz', 'wiki_page', 'syllabus', or 'settings'.  For 'syllabus' or 'settings', the asset_id is the course id.",
 #         "example": "assignment",
 #         "type": "string"
 #       },
@@ -410,7 +410,7 @@ class MasterCourses::MasterTemplatesController < ApplicationController
   #
   # If a blueprint course object is restricted, editing will be limited for copies in associated courses.
   #
-  # @argument content_type [String, "assignment"|"attachment"|"external_tool"|"lti-quiz"|"quiz"|"wiki_page"]
+  # @argument content_type [String, "assignment"|"attachment"|"quiz"|"wiki_page"]
   #   The type of the object.
   #
   # @argument content_id [Integer]
@@ -433,8 +433,8 @@ class MasterCourses::MasterTemplatesController < ApplicationController
   #
   def restrict_item
     content_type = params[:content_type]
-    unless %w[assignment attachment course_pace external_tool lti-quiz quiz wiki_page].include?(content_type)
-      return render json: { message: "Must be a valid content type (assignment,attachment,course_pace,external_tool,lti-quiz,quiz,wiki_page). Got #{content_type}" }, status: :bad_request
+    unless %w[assignment attachment course_pace quiz wiki_page].include?(content_type)
+      return render json: { message: "Must be a valid content type (assignment,attachment,course_pace,quiz,wiki_page). Got #{content_type}" }, status: :bad_request
     end
     unless params.key?(:restricted)
       return render json: { message: "Must set 'restricted'" }, status: :bad_request
@@ -442,12 +442,8 @@ class MasterCourses::MasterTemplatesController < ApplicationController
 
     scope =
       case content_type
-      when "external_tool"
-        Lti::ContextToolFinder.only_for(@course).active
       when "attachment"
         @course.attachments.not_deleted
-      when "lti-quiz"
-        @course.assignments.active
       when "course_pace"
         @course.course_paces
       else

@@ -18,20 +18,17 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 #
 class ContentTag < ApplicationRecord
-  include Lti::Migratable
 
   TABLED_CONTENT_TYPES = ["Attachment",
                           "Assignment",
                           "WikiPage",
                           "Quizzes::Quiz",
                           "Rubric",
-                          "ContextExternalTool",
-                          "AssessmentQuestionBank",
-                          "Lti::MessageHandler"].freeze
+                          "AssessmentQuestionBank"].freeze
   TABLELESS_CONTENT_TYPES = ["ContextModuleSubHeader", "ExternalUrl"].freeze
   CONTENT_TYPES = (TABLED_CONTENT_TYPES + TABLELESS_CONTENT_TYPES).freeze
   HAS_ITS_OWN_ESTIMATED_DURATION = ["Attachment", "Assignment", "WikiPage", "Quizzes::Quiz"].freeze
-  CONTENT_TAG_ESTIMATED_DURATION = ["ContextExternalTool", "ExternalUrl"].freeze
+  CONTENT_TAG_ESTIMATED_DURATION = ["ExternalUrl"].freeze
   HAS_ESTIMATED_DURATION = (HAS_ITS_OWN_ESTIMATED_DURATION + CONTENT_TAG_ESTIMATED_DURATION).freeze
 
   include Workflow
@@ -49,13 +46,9 @@ class ContentTag < ApplicationRecord
        :assignment,
        :account,
        { quiz: "Quizzes::Quiz" }]
-  belongs_to :associated_asset,
-             polymorphic: [{ lti_resource_link: "Lti::ResourceLink" }],
-             polymorphic_prefix: true
   belongs_to :context_module
   belongs_to :root_account, class_name: "Account"
   has_one :estimated_duration, dependent: :destroy, inverse_of: :content_tag
-
 
   # This allows bypassing loading context for validation if we have
   # context_id and context_type set, but still allows validating when
@@ -63,12 +56,10 @@ class ContentTag < ApplicationRecord
   validates :context, presence: { unless: proc { |tag| tag.context_id && tag.context_type } }
   validates :workflow_state, presence: true
   validates :comments, length: { maximum: maximum_text_length, allow_blank: true }
-  before_save :associate_external_tool
   before_save :default_values
   before_save :set_root_account
   before_save :update_could_be_locked
   after_save :touch_context_module_after_transaction
-  after_save :run_submission_lifecycle_manager_for_quizzes_next
   after_save :update_course_pace_module_items
   after_save :update_module_item_submissions
 
@@ -108,7 +99,6 @@ class ContentTag < ApplicationRecord
   scope :assignments_for_module_items, ->(module_items) { not_deleted_assignments.where(id: module_items) }
 
   attr_accessor :skip_touch
-  attr_accessor :reassociate_external_tool
 
   def touch_context_module
     return true if skip_touch.present? || context_module_id.nil?
@@ -138,33 +128,6 @@ class ContentTag < ApplicationRecord
     return nil if TABLELESS_CONTENT_TYPES.include?(name)
 
     super
-  end
-
-  def associate_external_tool
-    return if context.blank? || url.blank? || content_type != "ContextExternalTool"
-
-    if reassociate_external_tool
-      # set only when editing module item to allow changing the url,
-      # which will force a lookup of the new correct tool
-      # IF the url is potentially for a different tool.
-      old_url_host = Addressable::URI.parse(url_was)&.host
-      new_url_host = Addressable::URI.parse(url)&.host
-      if old_url_host != new_url_host
-        set_content_from_external_tool
-      end
-
-      return
-    end
-
-    # happy path
-    return if content.present?
-
-    set_content_from_external_tool
-  end
-
-  def set_content_from_external_tool
-    content = Lti::ToolFinder.from_url(url, context)
-    self.content = content if content
   end
 
   def default_values
@@ -279,18 +242,12 @@ class ContentTag < ApplicationRecord
     direct_share_type.pluralize
   end
 
-  def content_type_class(is_student: false)
+  def content_type_class
     case content_type
     when "Assignment"
-      if content && content.submission_types == "online_quiz"
-        is_student ? "lti-quiz" : "quiz"
-      elsif content&.quiz_lti?
-        "lti-quiz"
-      else
-        "assignment"
-      end
+      content&.submission_types == "online_quiz" ? "quiz" : "assignment"
     when "Quizzes::Quiz"
-      is_student ? "lti-quiz" : "quiz"
+      "quiz"
     else
       content_type.underscore
     end
@@ -408,7 +365,6 @@ class ContentTag < ApplicationRecord
     self.workflow_state = "deleted"
     save!
 
-    run_submission_lifecycle_manager_for_quizzes_next(force: true)
     update_module_item_submissions(change_of_module: false)
 
     true
@@ -453,7 +409,7 @@ class ContentTag < ApplicationRecord
   end
 
   def sync_title_to_asset_title?
-    !["ContextExternalTool", "Attachment"].member?(content_type)
+    content_type != "Attachment"
   end
 
   def sync_workflow_state_to_asset?
@@ -476,10 +432,6 @@ class ContentTag < ApplicationRecord
 
   def content_asset_string
     @content_asset_string ||= "#{content_type.underscore}_#{content_id}"
-  end
-
-  def associated_asset_string
-    @associated_asset_string ||= "#{associated_asset_type.underscore}_#{associated_asset_id}"
   end
 
   def content_asset_string=(val)
@@ -547,67 +499,6 @@ class ContentTag < ApplicationRecord
 
   scope :can_have_assignment, -> { where(content_type: ["Assignment", "Quizzes::Quiz", "WikiPage"]) }
 
-  # Used to either Just-In-Time migrate a ContentTag to fully support 1.3 or
-  # as part of a backfill job to migrate existing 1.3 ContentTags to fully
-  # support 1.3. Fully support in this case means the associated resource link
-  # has the LTI 1.1 resource_link_id stored on it. Will only migrate tags that
-  # are module items that are associated with ContextExternalTools.
-  # @see Lti::Migratable
-  def migrate_to_1_3_if_needed!(tool)
-    return if !tool&.use_1_3? || associated_asset_lti_resource_link&.lti_1_1_id.present?
-
-    return unless context_module_id.present? && content_type == ContextExternalTool.to_s
-
-    # Updating a 1.3 module item
-    if associated_asset_lti_resource_link.present? && content&.use_1_3?
-      associated_asset_lti_resource_link.update!(lti_1_1_id: tool.opaque_identifier_for(self))
-    # Migrating a 1.1 module item
-    elsif !content&.use_1_3?
-      rl = Lti::ResourceLink.create_with(context, tool, nil, url, lti_1_1_id: tool.opaque_identifier_for(self))
-      update!(associated_asset: rl, content: tool)
-    end
-  end
-
-  # filtered by context during migrate_content_to_1_3
-  # @see Lti::Migratable
-  def self.directly_associated_items(tool_id)
-    ContentTag.nondeleted.where(tag_type: :context_module, content_type: ContextExternalTool, content_id: tool_id)
-  end
-
-  # filtered by context during migrate_content_to_1_3
-  # @see Lti::Migratable
-  def self.indirectly_associated_items(_tool_id)
-    # TODO: this does not account for content tags that _are_ linked to a
-    # tool and the tag has a content_id, but the content_id doesn't match
-    # the current tool
-    ContentTag.nondeleted.where(tag_type: :context_module, content_id: nil)
-  end
-
-  # @param [Array<Integer>] ids The IDs of the resources to fetch for this batch
-  # @see Lti::Migratable
-  def self.fetch_direct_batch(ids, &)
-    ContentTag
-      .where(id: ids)
-      .preload(:associated_asset, :context)
-      .find_each(&)
-  end
-
-  # @param [Integer] tool_id The ID of the LTI 1.1 tool that the resource is indirectly
-  # associated with
-  # @param [Array<Integer>] ids The IDs of the resources to fetch for this batch
-  # @see Lti::Migratable
-  def self.fetch_indirect_batch(tool_id, new_tool_id, ids)
-    ContentTag
-      .where(id: ids)
-      .preload(:associated_asset, :context)
-      .find_each do |item|
-      possible_tool = Lti::ToolFinder.from_url(item.url, item.context, exclude_tool_id: new_tool_id)
-      next if possible_tool.nil? || possible_tool.id != tool_id
-
-      yield item
-    end
-  end
-
   def visible_to_user?(user, opts = nil, session = nil)
     return false unless context_module
 
@@ -637,14 +528,6 @@ class ContentTag < ApplicationRecord
     end
   end
 
-  def run_submission_lifecycle_manager_for_quizzes_next(force: false)
-    # Quizzes next should ideally only ever be attached to an
-    # assignment.  Let's ignore any other contexts.
-    return unless context_type == "Assignment"
-
-    SubmissionLifecycleManager.recompute(context) if content.try(:quiz_lti?) && (force || workflow_state != "deleted")
-  end
-
   def set_root_account
     return if root_account_id.present?
 
@@ -654,18 +537,6 @@ class ContentTag < ApplicationRecord
                            else
                              context&.root_account_id
                            end
-  end
-
-  def quiz_lti
-    @quiz_lti ||= (has_attribute?(:content_type) && content_type == "Assignment") ? content&.quiz_lti? : false
-  end
-
-  def to_json(options = {})
-    super({ methods: :quiz_lti }.merge(options))
-  end
-
-  def as_json(options = {})
-    super({ methods: :quiz_lti }.merge(options))
   end
 
   def update_course_pace_module_items

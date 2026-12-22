@@ -58,14 +58,11 @@ module Api::V1::UserProfile
     json[:effective_locale] = I18n.locale if user == current_user
 
     if user == current_user
-      json[:lti_user_id] = user.lti_context_id if user.lti_context_id.present?
       json[:k5_user] = k5_user?
       json[:use_classic_font_in_k5] = use_classic_font?
     end
 
     if includes.include? "uuid"
-      past_uuid = UserPastLtiId.uuid_for_user_in_context(user, context)
-      json[:past_uuid] = past_uuid unless past_uuid == user.uuid
       json[:uuid] = user.uuid
     end
 

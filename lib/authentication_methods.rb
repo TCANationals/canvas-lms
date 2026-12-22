@@ -120,7 +120,7 @@ module AuthenticationMethods
     request_method = (request.method.casecmp("HEAD") == 0) ? "GET" : request.method.upcase
 
     if developer_key.try(:require_scopes)
-      scope_patterns = @access_token.url_scopes_for_method(request_method).concat(AccessToken.always_allowed_scopes)
+      scope_patterns = @access_token.url_scopes_for_method(request_method)
       if scope_patterns.any? { |scope| scope =~ request.path }
         unless developer_key.try(:allow_includes)
           filter_includes(:include)
@@ -171,7 +171,6 @@ module AuthenticationMethods
 
       RequestContext::Generator.add_meta_header("at", @access_token.global_id)
       RequestContext::Generator.add_meta_header("dk", @access_token.global_developer_key_id) if @access_token.developer_key_id
-      RequestContext::Generator.add_meta_header("utid", @access_token.developer_key.unified_tool_id) if @access_token.developer_key&.unified_tool_id
     end
   end
 

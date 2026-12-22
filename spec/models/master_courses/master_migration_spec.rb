@@ -179,120 +179,6 @@ describe MasterCourses::MasterMigration do
     end
   end
 
-  describe "Assignment's external tools migration" do
-    before :once do
-      account_admin_user(active_all: true)
-      @copy_from = @course
-      @copy_to = course_factory
-      @sub = @template.add_child_course!(@copy_to)
-      tool = lti_registration_with_tool(account: Account.default).deployments.first
-      @original_assignment = @copy_from.assignments.create!(title: "some assignment", submission_types: "external_tool", points_possible: 10)
-      tag = ContentTag.new(content: tool, url: "http://example.com/original", context: @original_assignment)
-      @original_assignment.update!(external_tool_tag: tag)
-      @original_line_item = @original_assignment.line_items.first
-      @original_line_item.update!(resource_id: "some_resource_id")
-    end
-
-    before do
-      run_master_migration
-      @assignment_copy = @copy_to.assignments.where(migration_id: mig_id(@original_assignment)).first
-      @line_item_copy = @assignment_copy.line_items.last
-    end
-
-    it "copies external tool tag over" do
-      @assignment_copy = @copy_to.assignments.where(migration_id: mig_id(@original_assignment)).first
-      expect(@assignment_copy.reload.external_tool_tag).to be_truthy
-      expect(@assignment_copy.reload.external_tool_tag.url).to eq "http://example.com/original"
-    end
-
-    it "updates associated course's external tool tag on blueprint update" do
-      @original_assignment.external_tool_tag.update!(url: "http://example.com/blueprint_updated", new_tab: true)
-      @original_assignment.touch
-      run_master_migration
-      @assignment_copy = @copy_to.assignments.where(migration_id: mig_id(@original_assignment)).first
-      expect(@assignment_copy.external_tool_tag.url).to eq "http://example.com/blueprint_updated"
-    end
-
-    it "does not update associated course's external tool tag on blueprint update if the associated course had an independent update" do
-      @assignment_copy.external_tool_tag.update!(url: "http://example.com/associated_updated", new_tab: true)
-      @original_assignment.touch
-      run_master_migration
-      expect(@assignment_copy.reload.external_tool_tag.url).to eq "http://example.com/associated_updated"
-    end
-
-    context "with blueprint_line_item_support ON" do
-      it "respects line item downstream editing and assignment locking" do
-        Account.site_admin.enable_feature! :blueprint_line_item_support
-
-        @original_line_item.update!(resource_id: "updated_resource_id")
-        @original_assignment.update!(title: "updated assignment title")
-        run_master_migration
-        expect(@line_item_copy.reload.resource_id).to eq("updated_resource_id")
-
-        @line_item_copy.update! resource_id: "downstream_resource_id"
-        @original_line_item.update!(resource_id: "updated_resource_id AGAIN")
-        @original_assignment.update!(title: "updated assignment title AGAIN")
-        @original_assignment.touch
-        run_master_migration
-
-        # The one line item downstream change stops assignment sync as a whole
-        expect(@assignment_copy.reload.title).to eq("updated assignment title")
-        expect(@line_item_copy.reload.label).to eq("updated assignment title")
-        expect(@line_item_copy.reload.resource_id).to eq("downstream_resource_id")
-
-        @template.content_tag_for(@original_assignment).update_attribute(:restrictions, { content: true })
-        run_master_migration
-
-        expect(@assignment_copy.reload.title).to eq("updated assignment title AGAIN")
-        expect(@line_item_copy.reload.label).to eq("updated assignment title AGAIN")
-        expect(@line_item_copy.reload.resource_id).to eq("updated_resource_id AGAIN")
-      end
-
-      it "does not cause errors for regular course copies" do
-        fresh_course = course_factory
-        Account.site_admin.enable_feature! :blueprint_line_item_support
-        run_course_copy(@copy_from, fresh_course)
-        expect(fresh_course.assignments.count).to eq(@copy_from.assignments.count)
-        expect(@cm.migration_issues).to be_empty
-      end
-    end
-
-    context "with blueprint_line_item_support OFF" do
-      it "ignores downstream editing" do
-        Account.site_admin.disable_feature! :blueprint_line_item_support
-
-        expect(@original_line_item.resource_id).to eq("some_resource_id")
-
-        @original_line_item.update!(resource_id: "updated_resource_id")
-        @original_assignment.update!(title: "updated assignment title")
-        run_master_migration
-        expect(@line_item_copy.reload.resource_id).to eq("updated_resource_id")
-
-        @line_item_copy.update! resource_id: "downstream_resource_id"
-        @original_line_item.update!(resource_id: "updated_resource_id AGAIN")
-        @original_assignment.update!(title: "updated assignment title AGAIN")
-        @original_assignment.touch
-        Timecop.freeze(1.minute.from_now) { run_master_migration }
-        expect(@assignment_copy.reload.title).to eq("updated assignment title AGAIN")
-        expect(@line_item_copy.reload.label).to eq("updated assignment title AGAIN")
-        expect(@line_item_copy.reload.resource_id).to eq("updated_resource_id AGAIN")
-      end
-
-      it "ignores assignment locking" do
-        Account.site_admin.disable_feature! :blueprint_line_item_support
-        expect(@original_line_item.resource_id).to eq("some_resource_id")
-
-        @template.content_tag_for(@original_assignment).update_attribute(:restrictions, { content: true })
-        @original_line_item.update!(resource_id: "updated_resource_id")
-        @original_assignment.update!(title: "updated assignment title")
-
-        Timecop.freeze(1.minute.from_now) { run_master_migration }
-        expect(@line_item_copy.reload.label).to eq("updated assignment title")
-        expect(@line_item_copy.reload.resource_id).to eq("updated_resource_id")
-      end
-    end
-  end
-
   describe "Course pace migration" do
     before :once do
       account_admin_user(active_all: true)
@@ -497,11 +383,6 @@ describe MasterCourses::MasterMigration do
       bank = @copy_from.assessment_question_banks.create!(title: "bank")
       bank.assessment_questions.create!(question_data: { "question_name" => "test question", "question_type" => "essay_question" })
       file = @copy_from.attachments.create!(filename: "blah", uploaded_data: default_uploaded_data)
-      tool = @copy_from.context_external_tools.create!(name: "new tool",
-                                                       consumer_key: "key",
-                                                       shared_secret: "secret",
-                                                       custom_fields: { "a" => "1", "b" => "2" },
-                                                       url: "http://www.example.com")
 
       run_master_migration
 
@@ -512,7 +393,6 @@ describe MasterCourses::MasterMigration do
       quiz2_to = @copy_to.quizzes.where(migration_id: mig_id(quiz2)).first
       bank_to = @copy_to.assessment_question_banks.where(migration_id: mig_id(bank)).first
       file_to = @copy_to.attachments.where(migration_id: mig_id(file)).first
-      tool_to = @copy_to.context_external_tools.where(migration_id: mig_id(tool)).first
 
       Timecop.freeze(10.minutes.from_now) do
         page2_to.update_attribute(:body, "changed!")
@@ -526,14 +406,13 @@ describe MasterCourses::MasterMigration do
         quiz2.destroy
         bank.destroy
         file.destroy
-        tool.destroy
       end
 
       Timecop.travel(20.minutes.from_now) do
         mm = run_master_migration
 
         deletions = mm.export_results[:selective][:deleted]
-        expect(deletions.keys).to match_array(["AssessmentQuestionBank", "Assignment", "Attachment", "ContextExternalTool", "Quizzes::Quiz", "WikiPage"])
+        expect(deletions.keys).to match_array(["AssessmentQuestionBank", "Assignment", "Attachment", "Quizzes::Quiz", "WikiPage"])
         expect(deletions["Assignment"]).to match_array([mig_id(assmt)])
         expect(deletions["Attachment"]).to match_array([mig_id(file)])
         expect(deletions["WikiPage"]).to match_array([mig_id(page), mig_id(page2)])
@@ -549,7 +428,6 @@ describe MasterCourses::MasterMigration do
         expect(quiz2_to.reload).not_to be_deleted
         expect(bank_to.reload).to be_deleted
         expect(file_to.reload).to be_deleted
-        expect(tool_to.reload).to be_deleted
       end
     end
 
@@ -1467,11 +1345,6 @@ describe MasterCourses::MasterMigration do
       bank = @copy_from.assessment_question_banks.create!(title: "bank")
       aq = bank.assessment_questions.create!(question_data: { "question_name" => "test question", "question_type" => "essay_question" })
       file = @copy_from.attachments.create!(filename: "blah", uploaded_data: default_uploaded_data)
-      tool = @copy_from.context_external_tools.create!(name: "new tool",
-                                                       consumer_key: "key",
-                                                       shared_secret: "secret",
-                                                       custom_fields: { "a" => "1", "b" => "2" },
-                                                       url: "http://www.example.com")
 
       # TODO: make sure that we skip the validations on each importer when we add the Restrictor and
       # probably add more content here
@@ -1487,14 +1360,12 @@ describe MasterCourses::MasterMigration do
       copied_bank = @copy_to.assessment_question_banks.where(migration_id: mig_id(bank)).first
       copied_aq = copied_bank.assessment_questions.where(migration_id: mig_id(aq)).first
       copied_file = @copy_to.attachments.where(migration_id: mig_id(file)).first
-      copied_tool = @copy_to.context_external_tools.where(migration_id: mig_id(tool)).first
 
       copied_things = [copied_assmt,
                        copied_page,
                        copied_quiz,
                        copied_bank,
-                       copied_file,
-                       copied_tool]
+                       copied_file]
       copied_things.each do |copy|
         expect(MasterCourses::ChildContentTag.where(content: copy).first.migration_id).to eq copy.migration_id
       end
@@ -1511,9 +1382,8 @@ describe MasterCourses::MasterMigration do
       aq.question_data["question_text"] = plain_text
       aq.save!
       file.update_attribute(:display_name, plain_text)
-      tool.update_attribute(:name, plain_text)
 
-      [assmt, page, quiz, bank, file, tool].each { |c| c.class.where(id: c).update_all(updated_at: 2.seconds.from_now) } # ensure it gets copied
+      [assmt, page, quiz, bank, file].each { |c| c.class.where(id: c).update_all(updated_at: 2.seconds.from_now) } # ensure it gets copied
 
       run_master_migration # re-copy all the content and overwrite the locked stuff
 
@@ -1524,7 +1394,6 @@ describe MasterCourses::MasterMigration do
       expect(copied_bank.reload.title).to eq plain_text
       expect(copied_aq.reload.question_data["question_text"]).to eq plain_text
       expect(copied_file.reload.display_name).to eq plain_text
-      expect(copied_tool.reload.name).to eq plain_text
     end
 
     it "does not overwrite downstream changes in child course unless locked" do
@@ -2662,22 +2531,6 @@ describe MasterCourses::MasterMigration do
       expect(qg_to.errors.full_messages).to include "cannot change column(s): question_points - locked by Master Course"
     end
 
-    it "copies tab configurations for account-level external tools" do
-      # ContextExport#is_external_object? ensures account-level links don't get mastercourse_ prepended to migration id
-      @tool_from = @copy_from.account.context_external_tools.create!(name: "new tool", consumer_key: "key", shared_secret: "secret", custom_fields: { "a" => "1", "b" => "2" }, url: "http://www.example.com")
-      @tool_from.settings[:course_navigation] = { url: "http://www.example.com", text: "Example URL" }
-      @tool_from.save!
-
-      @copy_from.tab_configuration = [{ "id" => 0 }, { "id" => "context_external_tool_#{@tool_from.id}", "hidden" => true }, { "id" => 14 }]
-      @copy_from.save!
-
-      @copy_to = course_factory
-      @template.add_child_course!(@copy_to)
-
-      run_master_migration
-      expect(@copy_to.reload.tab_configuration).to eq @copy_from.tab_configuration
-    end
-
     it "copies tab configurations for nav menu links, preserving account-level links" do
       # ContextExport#is_external_object? ensures account-level links don't get mastercourse_ prepended to migration id
       acct_link = NavMenuLink.create!(
@@ -2982,30 +2835,6 @@ describe MasterCourses::MasterMigration do
       expect(ag_to.reload.rules).to be_nil # set to empty if there are no dropping rules
     end
 
-    it "doesn't clear external tool config on exception" do
-      @copy_to = course_factory
-      @sub = @template.add_child_course!(@copy_to)
-
-      a = @copy_from.assignments.create!(title: "some assignment")
-      run_master_migration
-      a_to = @copy_to.assignments.where(migration_id: mig_id(a)).first
-
-      Timecop.freeze(60.seconds.from_now) do
-        a.touch
-      end
-
-      tool = @copy_to.context_external_tools.create!(name: "some tool",
-                                                     consumer_key: "test_key",
-                                                     shared_secret: "test_secret",
-                                                     url: "http://example.com/launch")
-      a_to.update(submission_types: "external_tool", external_tool_tag_attributes: { content: tool })
-      tag = a_to.external_tool_tag
-
-      run_master_migration
-
-      expect(a_to.reload.external_tool_tag).to eq tag # don't change
-    end
-
     it "can publish a course after initial sync if requested" do
       @copy_to = course_factory
       @sub = @template.add_child_course!(@copy_to)
@@ -3233,80 +3062,4 @@ describe MasterCourses::MasterMigration do
     end
   end
 
-  describe "blueprint sync with LTI resource links and custom_params" do
-    it "syncs resource links with same lookup_uuid but different custom parameters" do
-      registration = lti_registration_with_tool(account: @course.root_account, created_by: @admin)
-      tool = registration.deployments.first
-      lookup_uuid = "1b302c1e-c0a2-42dc-88b6-c029699a7c7a"
-
-      # Create first assignment with resource link
-      assignment1 = @course.assignments.create!(
-        title: "Assignment 1",
-        submission_types: "external_tool",
-        external_tool_tag_attributes: { content: tool,
-                                        url: tool.url, },
-        points_possible: 10
-      )
-      resource_link1 = assignment1.lti_resource_links.first
-      resource_link1.update!(
-        lookup_uuid:,
-        custom: { "param1" => "value1", "assignment" => "first" }
-      )
-
-      # Create second assignment with resource link using same lookup_uuid
-      assignment2 = @course.assignments.create!(
-        title: "Assignment 2",
-        submission_types: "external_tool",
-        external_tool_tag_attributes: { content: tool,
-                                        url: tool.url, },
-        points_possible: 15
-      )
-      resource_link2 = assignment2.lti_resource_links.first
-      resource_link2.update!(
-        lookup_uuid:,
-        custom: { "param1" => "value2", "assignment" => "second" }
-      )
-
-      # Add child course and run initial sync
-      @copy_to = course_factory
-      @template.add_child_course!(@copy_to)
-      run_master_migration
-
-      # Verify assignments were synced
-      synced_assignment1 = @copy_to.assignments.where(migration_id: mig_id(assignment1)).first
-      synced_assignment2 = @copy_to.assignments.where(migration_id: mig_id(assignment2)).first
-      expect(synced_assignment1).not_to be_nil
-      expect(synced_assignment2).not_to be_nil
-
-      # Verify resource links were synced with correct custom parameters
-      synced_resource_link1 = synced_assignment1.lti_resource_links.first
-      synced_resource_link2 = synced_assignment2.lti_resource_links.first
-
-      expect(synced_resource_link1.lookup_uuid).to eq lookup_uuid
-      expect(synced_resource_link1.custom).to eq({ "param1" => "value1", "assignment" => "first" })
-
-      expect(synced_resource_link2.lookup_uuid).to eq lookup_uuid
-      expect(synced_resource_link2.custom).to eq({ "param1" => "value2", "assignment" => "second" })
-
-      # Update custom params in master course
-      Timecop.freeze(2.minutes.from_now) do
-        resource_link1.update!(
-          custom: { "param1" => "updated1", "assignment" => "first", "new" => "param" }
-        )
-        resource_link2.update!(
-          custom: { "param1" => "updated2", "assignment" => "second" }
-        )
-      end
-
-      # Run second sync
-      run_master_migration
-
-      # Verify resource links were updated with correct custom parameters
-      synced_resource_link1.reload
-      synced_resource_link2.reload
-
-      expect(synced_resource_link1.custom).to eq({ "param1" => "updated1", "assignment" => "first", "new" => "param" })
-      expect(synced_resource_link2.custom).to eq({ "param1" => "updated2", "assignment" => "second" })
-    end
-  end
 end

@@ -103,7 +103,6 @@ describe('ContentMigrationForm', () => {
 
     fakeEnv.setup({
       COURSE_ID: '0',
-      NEW_QUIZZES_MIGRATION: true,
       current_user: {id: '1'},
     })
 
@@ -176,7 +175,7 @@ describe('ContentMigrationForm', () => {
       expect(postRequestBody).toStrictEqual({
         course_id: '0',
         migration_type: 'course_copy_importer',
-        settings: {import_quizzes_next: false, source_course_id: '3'},
+        settings: {source_course_id: '3'},
         selective_import: false,
         date_shift_options: {
           day_substitutions: {},

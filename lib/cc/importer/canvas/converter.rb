@@ -23,12 +23,9 @@ module CC::Importer::Canvas
     include CourseSettings
     include WikiConverter
     include AssignmentConverter
-    include ToolProfileConverter
     include WebcontentConverter
     include QuizConverter
     include MediaTrackConverter
-    include LtiResourceLinkConverter
-    include LtiContextControlConverter
 
     MANIFEST_FILE = "imsmanifest.xml"
 
@@ -56,22 +53,12 @@ module CC::Importer::Canvas
       set_progress(20)
       @course[:assignments] = convert_canvas_assignments
       set_progress(30)
-      set_progress(40)
-      lti = CC::Importer::BLTIConverter.new
-      res = lti.get_blti_resources(@manifest)
-      @course[:external_tools] = lti.convert_blti_links(res, self)
-      @course[:lti_context_controls] = convert_lti_context_controls(settings_doc(LTI_CONTEXT_CONTROLS))
-      set_progress(50)
-      @course[:tool_profiles] = convert_tool_profiles
-      set_progress(52)
       @course[:file_map] = create_file_map
       set_progress(60)
       @course[:all_files_zip] = package_course_files
       set_progress(70)
       @course[:media_tracks] = convert_media_tracks(settings_doc(MEDIA_TRACKS))
       set_progress(71)
-      @course[:lti_resource_links] = convert_lti_resource_links
-      set_progress(72)
       convert_quizzes
       set_progress(80)
 

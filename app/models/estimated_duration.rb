@@ -24,8 +24,7 @@ class EstimatedDuration < ApplicationRecord
                            :attachment,
                            :content_tag,
                            :wiki_page,
-                           { quiz: "Quizzes::Quiz",
-                             external_tool: "ContextExternalTool" }],
+                           { quiz: "Quizzes::Quiz" }],
              separate_columns: true,
              inverse_of: :estimated_duration,
              optional: false
@@ -33,7 +32,7 @@ class EstimatedDuration < ApplicationRecord
   before_create :set_root_account_id
 
   def overridable
-    assignment || quiz || content_tag || wiki_page || attachment || external_tool
+    assignment || quiz || content_tag || wiki_page || attachment
   end
   def set_root_account_id
     self.root_account_id = overridable&.root_account_id unless root_account_id

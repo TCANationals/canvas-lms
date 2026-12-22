@@ -35,7 +35,6 @@ end
 
 def each_copy_option(&)
   [[:assignments, :assignments],
-   [:external_tools, :context_external_tools],
    [:files, :attachments],
    [:quizzes, :quizzes],
    [:modules, :context_modules]].each(&)
@@ -4221,43 +4220,6 @@ describe CoursesController, type: :request do
           expect(json.pluck("id")).to eq [@target.id]
         end
 
-        it "includes custom links if requested" do
-          json = api_call(:get,
-                          "/api/v1/courses/#{@course1.id}/users.json?include[]=custom_links",
-                          { controller: "courses",
-                            action: "users",
-                            course_id: @course1.id.to_s,
-                            format: "json",
-                            include: %w[custom_links] })
-          expect(json.first).to have_key "custom_links"
-        end
-
-        context "admin analytics" do
-          before :once do
-            @tool = admin_analytics_tool_factory
-            @course1.enable_feature!(:analytics_2)
-          end
-
-          it "puts admin analytics in custom links if installed" do
-            json = api_call_as_user(@ta,
-                                    :get,
-                                    "/api/v1/courses/#{@course1.id}/users.json?include[]=custom_links",
-                                    { controller: "courses",
-                                      action: "users",
-                                      course_id: @course1.to_param,
-                                      format: "json",
-                                      include: %w[custom_links] })
-            student1_json = json.find { |u| u["id"] == @student1.id }
-            expect(student1_json["custom_links"]).to include({
-                                                               "text" => "Admin Analytics",
-                                                               "url" => "http://www.example.com/courses/#{@course1.id}/external_tools/#{@tool.id}?launch_type=student_context_card&student_id=#{@student1.id}",
-                                                               "icon_class" => "icon-analytics",
-                                                               "tool_id" => ContextExternalTool::ADMIN_ANALYTICS
-                                                             })
-            ta_json = json.find { |u| u["id"] == @ta.id }
-            expect(ta_json["custom_links"].pluck("tool_id")).not_to include ContextExternalTool::ADMIN_ANALYTICS
-          end
-        end
       end
     end
 
@@ -5364,7 +5326,6 @@ describe CoursesController, type: :request do
       @course.assignments.create!(title: "Assignment 1", points_possible: 10, assignment_group: group)
       @copy_from.syllabus_body = "haha"
       @copy_from.wiki_pages.create!(title: "some page", body: "hi")
-      @copy_from.context_external_tools.create!(name: "new tool", consumer_key: "key", shared_secret: "secret", domain: "example.com")
       Attachment.create!(filename: "wut.txt", display_name: "huh?", uploaded_data: StringIO.new("uh huh."), folder: Folder.unfiled_folder(@copy_from), context: @copy_from)
       @copy_from.context_modules.create!(name: "a module")
       @copy_from.quizzes.create!(title: "quiz")
@@ -5772,31 +5733,5 @@ describe CoursesController, type: :request do
       end
     end
 
-    describe "/quizzes" do
-      context "as teacher" do
-        before :once do
-          Account.default.enable_feature!(:newquizzes_on_quiz_page)
-          @course = Course.create!
-          @user = course_with_teacher(course: @course, active_all: true).user
-          @course.enable_feature!(:quizzes_next)
-          @options = { controller: "courses", action: "new_quizzes_selection_update", format: "json", id: @course.id }
-        end
-
-        it "updates settings" do
-          json = api_call(:put, "/api/v1/courses/#{@course.id}/quizzes", @options, {
-                            newquizzes_engine_selected: true
-                          })
-          engine = json.dig("engine_selected", "user_id")
-          expect(engine).to include({
-                                      "newquizzes_engine_selected" => "true"
-                                    })
-          @course.reload
-          selection_obj = @course.settings[:engine_selected][:user_id]
-          expiration = Time.zone.today + 30.days
-          expect(selection_obj[:newquizzes_engine_selected]).to eq "true"
-          expect(selection_obj[:expiration]).to eq expiration
-        end
-      end
-    end
   end
 end

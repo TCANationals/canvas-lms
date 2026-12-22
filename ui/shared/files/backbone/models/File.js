@@ -17,7 +17,7 @@
  */
 
 import {extend} from '@canvas/backbone/utils'
-import {clone, find, pick, keys} from 'es-toolkit/compat'
+import {clone, pick, keys} from 'es-toolkit/compat'
 import $ from 'jquery'
 import FilesystemObject from './FilesystemObject'
 import {uploadFile} from '@canvas/upload-file'
@@ -35,7 +35,6 @@ extend(File, FilesystemObject)
 // 2. at some point, you need to do: `model.set('file', <input>)`
 //    where <input> is the DOM node (not $-wrapped) of the file input
 function File() {
-  this.externalToolEnabled = this.externalToolEnabled.bind(this)
   return File.__super__.constructor.apply(this, arguments)
 }
 
@@ -112,18 +111,6 @@ File.prototype.toJSON = function () {
 
 File.prototype.present = function () {
   return clone(this.attributes)
-}
-
-File.prototype.externalToolEnabled = function (tool) {
-  if (tool.accept_media_types && tool.accept_media_types.length > 0) {
-    const content_type = this.get('content-type')
-    return find(tool.accept_media_types.split(','), function (t) {
-      const regex = new RegExp('^' + t.replace('*', '.*') + '$')
-      return content_type.match(regex)
-    })
-  } else {
-    return true
-  }
 }
 
 export default File

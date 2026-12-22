@@ -71,22 +71,8 @@ module FeatureFlags
       true
     end
 
-    def self.quizzes_next_visible_on_hook(context)
-      root_account = context.root_account
-      # assume all Quizzes.Next provisions so far have been done through uuid_provisioner
-      #  so all provisioned accounts will have the FF in Canvas UI
-      root_account.settings&.dig(:provision, "lti").present?
-    end
-
     def self.usage_metrics_allowed_hook(context)
       UsageMetricsPredicate.new(context, Shard.current.database_server.config[:region]).call
-    end
-
-    def self.analytics_2_after_state_change_hook(_user, context, _old_state, _new_state)
-      # if we clear the nav cache before HAStore clears, it can be recached with stale FF data
-      nav_cache = Lti::NavigationCache.new(context.root_account)
-      nav_cache.delay_if_production(run_at: 1.minute.from_now).invalidate_cache_key
-      nav_cache.delay_if_production(run_at: 5.minutes.from_now).invalidate_cache_key
     end
 
     def self.k6_theme_hook(_user, _context, _from_state, transitions)

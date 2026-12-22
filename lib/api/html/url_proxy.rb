@@ -63,9 +63,6 @@ module Api
 
       # Get module
       %r{^/courses/(#{ID})/modules/(#{ID})$} => ["Module", :api_v1_course_context_module_url, :course_id, :id],
-
-      # Launch LTI tool
-      %r{^/courses/(#{ID})/external_tools/retrieve\?url=(.*)$} => ["SessionlessLaunchUrl", :api_v1_course_external_tool_sessionless_launch_url, :course_id, :url],
     }.freeze
 
     class UrlProxy
@@ -130,7 +127,7 @@ module Api
           args.merge! (api_route.slice(2, match.captures.size).zip match.captures).to_h
           # transpose IDs in the URL
           transpose_ids(args) if context.shard != target_shard
-          if args[:url] && (return_type == "SessionlessLaunchUrl" || (return_type == "Page" && url.include?("titleize=0")))
+        if args[:url] && return_type == "Page" && url.include?("titleize=0")
             args[:url] = URI::DEFAULT_PARSER.unescape(args[:url])
           end
           api_route.slice(match.captures.size + 2, 1).each { |opts| args.merge!(opts) }

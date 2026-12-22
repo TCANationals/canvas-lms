@@ -24,9 +24,6 @@ describe Course do
   describe "#import_content" do
     before(:once) do
       @course = course_factory
-      @course.root_account.settings[:provision] = { "lti" => "lti url" }
-      @course.root_account.save!
-      @course
     end
 
     it "imports a whole json file" do
@@ -70,9 +67,6 @@ describe Course do
         new_end_date: "Apr 13, 2011"
       } }.with_indifferent_access
       migration.migration_ids_to_import = params
-
-      # tool profile tests
-      expect(Importers::ToolProfileImporter).to receive(:process_migration)
 
       Importers::CourseContentImporter.import_content(@course, data, params, migration)
       @course.reload
@@ -344,22 +338,6 @@ describe Course do
       expect(a1.reload).to be_deleted # didn't restore the previously deleted assignment too
     end
 
-    context "when it is a Quizzes.Next import process" do
-      let(:migration) do
-        params = { copy: { "everything" => true } }
-        build_migration(@course, params)
-      end
-
-      before do
-        allow(migration).to receive(:quizzes_next_import_process?).and_return(true)
-      end
-
-      it "does not set workflow_state to imported" do
-        setup_import(@course, "assessments.json", migration)
-        expect(migration.workflow_state).not_to eq("imported")
-      end
-    end
-
     describe "content migration workflow_state" do
       subject { setup_import(@course, "assessments.json", migration) }
 
@@ -379,18 +357,6 @@ describe Course do
           subject
           expect(migration.workflow_state).to eq("imported")
         end
-
-        context "when common_cartridge_qti_new_quizzes_import_enabled? is true" do
-          before do
-            Account.site_admin.enable_feature!(:common_cartridge_qti_new_quizzes_import)
-            migration.context.root_account.enable_feature!(:new_quizzes_migration)
-          end
-
-          it "does not set workflow_state to imported" do
-            subject
-            expect(migration.workflow_state).not_to eq("imported")
-          end
-        end
       end
 
       context "when the migration_type is canvas_cartridge_importer" do
@@ -401,38 +367,6 @@ describe Course do
         it "set workflow_state to imported" do
           subject
           expect(migration.workflow_state).to eq("imported")
-        end
-
-        context "when common_cartridge_qti_new_quizzes_import_enabled? is true" do
-          before do
-            Account.site_admin.enable_feature!(:common_cartridge_qti_new_quizzes_import)
-            migration.context.root_account.enable_feature!(:new_quizzes_migration)
-          end
-
-          it "does not set workflow_state to imported" do
-            subject
-            expect(migration.workflow_state).not_to eq("imported")
-          end
-        end
-      end
-
-      context "when quizzes_next is enabled" do
-        before { migration.context.enable_feature!(:quizzes_next) }
-
-        it "set workflow_state to imported" do
-          subject
-          expect(migration.workflow_state).to eq("imported")
-        end
-
-        context "when import_quizzes_next is true in migration settings" do
-          before do
-            migration.migration_settings[:import_quizzes_next] = true
-          end
-
-          it "set workflow_state to imported" do
-            subject
-            expect(migration.workflow_state).not_to eq("imported")
-          end
         end
       end
     end
@@ -881,8 +815,6 @@ describe Course do
 
     it "logs content migration in audit logs" do
       expect(Auditors::Course).to receive(:record_copied).once.with(migration.source_course, course, migration.user, source: migration.initiated_source)
-      expect(Lti::PlatformNotificationService).to receive(:notify_tools_in_course).once.with(course, anything)
-      expect(Lti::Pns::LtiContextCopyNoticeBuilder).to receive(:new).once.with(course:, copied_at: migration.started_at.iso8601, source_course: migration.source_course)
 
       subject
     end
@@ -1256,99 +1188,6 @@ describe Course do
         new_start_date: "2024-01-01"
       }
       expect(Importers::CourseContentImporter.any_shift_date_missing?(options)).to be true
-    end
-  end
-
-  describe "LTI context control creation during external tool import" do
-    let_once(:lti_registration) { lti_registration_with_tool(account: course.account) }
-    let_once(:developer_key) { lti_registration.developer_key }
-    let_once(:course) { course_factory }
-
-    it "creates context control when migration has tool but no associated control" do
-      migration = course.content_migrations.create!(user: user_model)
-
-      data = {
-        "external_tools" => [
-          {
-            "migration_id" => "test_tool_1",
-            "title" => "Test LTI 1.3 Tool",
-            "url" => "http://example.com/launch",
-            "lti_version" => "1.3",
-            "settings" => { "client_id" => developer_key.global_id }
-          }
-        ]
-      }
-
-      params = { "copy" => { "external_tools" => { "test_tool_1" => true } } }
-      migration.migration_settings[:migration_ids_to_import] = params
-
-      expect do
-        Importers::CourseContentImporter.import_content(course, data, params, migration)
-      end.to change { Lti::ContextControl.count }.by(1)
-
-      control = Lti::ContextControl.last
-      expect(control.course_id).to eq course.id
-      expect(control.registration_id).to eq developer_key.lti_registration.id
-      # Defaults to available if no control was present.
-      expect(control.available).to be true
-    end
-
-    it "uses the primary context control info from the file if present" do
-      migration = course.content_migrations.create!(user: user_model)
-
-      data = {
-        "external_tools" => [
-          {
-            "migration_id" => "test_tool_1",
-            "title" => "Test LTI 1.3 Tool",
-            "url" => "http://example.com/launch",
-            "lti_version" => "1.3",
-            "settings" => { "client_id" => developer_key.global_id }
-          }
-        ],
-        "lti_context_controls" => [
-          {
-            "deployment_migration_id" => "test_tool_1",
-            "available" => false
-          }
-        ]
-      }
-
-      params = { "copy" => { "external_tools" => { "test_tool_1" => true } } }
-      migration.migration_settings[:migration_ids_to_import] = params
-
-      # Should only create one control, not two (one from the migration data, not a default one)
-      expect do
-        Importers::CourseContentImporter.import_content(course, data, params, migration)
-      end.to change { Lti::ContextControl.count }.by(1)
-
-      control = Lti::ContextControl.last
-      # Uses the availability from the migration data, not the default (true)
-      expect(control.available).to be false
-    end
-
-    it "does not create context control for LTI 1.1 tools" do
-      migration = course.content_migrations.create!(user: user_model)
-
-      data = {
-        "external_tools" => [
-          {
-            "migration_id" => "test_tool_1",
-            "title" => "Test LTI 1.1 Tool",
-            "url" => "http://example.com/launch",
-            "lti_version" => "1.1",
-            "consumer_key" => "test_key",
-            "shared_secret" => "test_secret"
-          }
-        ]
-      }
-
-      params = { "copy" => { "external_tools" => { "test_tool_1" => true } } }
-      migration.migration_settings[:migration_ids_to_import] = params
-
-      expect do
-        Importers::CourseContentImporter.import_content(course, data, params, migration)
-      end.not_to change { Lti::ContextControl.count }
     end
   end
 

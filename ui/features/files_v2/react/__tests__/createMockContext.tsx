@@ -28,8 +28,6 @@ export function createMockFileManagementContext(
     showingAllContexts: false,
     rootFolder: undefined,
     currentFolder: null,
-    fileIndexMenuTools: [],
-    fileMenuTools: [],
     ...overrides,
   }
 }

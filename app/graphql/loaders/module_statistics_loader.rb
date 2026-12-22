@@ -60,7 +60,7 @@ module Loaders
 
       assignment_ids_by_modules = content_type_groups.each_with_object({}) do |(content_type, content_and_modules_pair), result|
         case content_type
-        when ASSIGNMENT # New Quizzes are included here
+        when ASSIGNMENT
           result.merge!(content_and_modules_pair)
         when CLASSIC_QUIZ
           Quizzes::Quiz.find(content_and_modules_pair.keys).each do |quiz|

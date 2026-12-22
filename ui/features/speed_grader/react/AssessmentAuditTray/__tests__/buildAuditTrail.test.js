@@ -33,12 +33,10 @@ describe('AssessmentAuditTray buildAuditTrail()', () => {
   let auditEvents
   let auditTrail
   let quizzes
-  let externalTools
   let users
 
   const firstUser = {id: '1109', name: 'An extraordinarily prolific user', role: 'grader'}
   const secondUser = {id: '1101', name: 'A somewhat less prolific user', role: 'grader'}
-  const tool = {id: '21', name: 'Bulldog Tool', role: 'grader'}
   const quiz = {id: '123', name: 'Unicorns', role: 'grader'}
 
   beforeEach(() => {
@@ -51,7 +49,6 @@ describe('AssessmentAuditTray buildAuditTrail()', () => {
 
     auditEvents = []
     users = [firstUser, secondUser]
-    externalTools = [tool]
     quizzes = [quiz]
     auditTrail = null
   })
@@ -82,7 +79,7 @@ describe('AssessmentAuditTray buildAuditTrail()', () => {
   }
 
   function getCreatorEventGroup(creatorKey) {
-    auditTrail = auditTrail || buildAuditTrail({auditEvents, users, externalTools, quizzes})
+    auditTrail = auditTrail || buildAuditTrail({auditEvents, users, quizzes})
     return auditTrail.creatorEventGroups.find(group => group.creator.key === creatorKey)
   }
 
@@ -134,7 +131,7 @@ describe('AssessmentAuditTray buildAuditTrail()', () => {
       })
 
       it('is the date of the "provisional_grade_selected" event', () => {
-        auditTrail = buildAuditTrail({auditEvents, users, externalTools, quizzes})
+        auditTrail = buildAuditTrail({auditEvents, users, quizzes})
         expect(auditTrail.finalGradeDate).toEqual(new Date('2018-09-17T12:00:00Z'))
       })
 
@@ -151,7 +148,7 @@ describe('AssessmentAuditTray buildAuditTrail()', () => {
             id: '4913',
           }),
         )
-        auditTrail = buildAuditTrail({auditEvents, users, externalTools, quizzes})
+        auditTrail = buildAuditTrail({auditEvents, users, quizzes})
         expect(auditTrail.finalGradeDate).toEqual(new Date('2018-09-17T12:08:00Z'))
       })
     })
@@ -177,7 +174,7 @@ describe('AssessmentAuditTray buildAuditTrail()', () => {
 
       it('is the date of the "submission_updated" event where the grade was changed', () => {
         gradeStudent('4912', '2018-09-17T12:00:00Z')
-        auditTrail = buildAuditTrail({auditEvents, users, externalTools, quizzes})
+        auditTrail = buildAuditTrail({auditEvents, users, quizzes})
         expect(auditTrail.finalGradeDate).toEqual(new Date('2018-09-17T12:00:00Z'))
       })
 
@@ -185,7 +182,7 @@ describe('AssessmentAuditTray buildAuditTrail()', () => {
         gradeStudent('4912', '2018-09-17T12:00:00Z')
         gradeStudent('4913', '2018-09-17T12:01:00Z')
         gradeStudent('4914', '2018-09-18T13:04:00Z')
-        auditTrail = buildAuditTrail({auditEvents, users, externalTools, quizzes})
+        auditTrail = buildAuditTrail({auditEvents, users, quizzes})
         expect(auditTrail.finalGradeDate).toEqual(new Date('2018-09-18T13:04:00Z'))
       })
     })
@@ -219,19 +216,9 @@ describe('AssessmentAuditTray buildAuditTrail()', () => {
     }
 
     function getCreatorKeys() {
-      return buildAuditTrail({auditEvents, users, externalTools, quizzes}).creatorEventGroups.map(
+      return buildAuditTrail({auditEvents, users, quizzes}).creatorEventGroups.map(
         group => group.creator.key,
       )
-    }
-
-    function addEventWithExternalTool(day) {
-      const event = buildEvent({
-        createdAt: `2018-09-0${day}T12:00:00Z`,
-        id: `490${auditEvents.length + 1}`,
-        userId: null,
-        externalToolId: tool.id,
-      })
-      auditEvents.push(event)
     }
 
     function addEventWithQuiz(day) {
@@ -283,38 +270,6 @@ describe('AssessmentAuditTray buildAuditTrail()', () => {
 
       it('are ordered by date of their first event', () => {
         expect(getCreatorKeys().slice(1, 4)).toEqual(['user-1104', 'user-1106', 'user-1102'])
-      })
-    })
-
-    describe('external tools', () => {
-      beforeEach(() => {
-        addEventWithUser('1101', 1, 'admin')
-        addEventWithUser('1102', 7, 'grader')
-        addEventWithUser('1103', 5, 'unknown')
-        addEventWithExternalTool(4)
-        addEventWithUser('1104', 3, 'grader')
-        addEventWithUser('1105', 2, 'student')
-        addEventWithUser('1106', 6, 'grader')
-        addEventWithUser('1107', 8, 'final_grader')
-      })
-
-      it('are positioned with graders', () => {
-        const creatorKeys = getCreatorKeys().slice(1, 5)
-        expect(creatorKeys.sort()).toEqual([
-          'externalTool-21',
-          'user-1102',
-          'user-1104',
-          'user-1106',
-        ])
-      })
-
-      it('are ordered by date of their first event', () => {
-        expect(getCreatorKeys().slice(1, 5)).toEqual([
-          'user-1104',
-          'externalTool-21',
-          'user-1106',
-          'user-1102',
-        ])
       })
     })
 
@@ -410,7 +365,6 @@ describe('AssessmentAuditTray buildAuditTrail()', () => {
       auditTrail = buildAuditTrail({
         auditEvents: [buildUnknownEvent('4901', '2018-09-01T12:00:00Z')],
         users: [firstUser],
-        externalTools: [tool],
         quizzes: [quiz],
       })
       expect(getCreatorEventGroup('user-1109')).toBeUndefined()
@@ -420,7 +374,6 @@ describe('AssessmentAuditTray buildAuditTrail()', () => {
       auditTrail = buildAuditTrail({
         auditEvents: [buildEvent()],
         users: [secondUser],
-        externalTools: [tool],
         quizzes: [quiz],
       })
       expect(getCreatorEventGroup('user-1101').creator).toEqual(secondUser)
@@ -430,7 +383,6 @@ describe('AssessmentAuditTray buildAuditTrail()', () => {
       auditTrail = buildAuditTrail({
         auditEvents: [buildEvent()],
         users: [],
-        externalTools: [tool],
         quizzes: [quiz],
       })
       expect(getCreatorEventGroup('user-1101').creator).toEqual({
@@ -447,7 +399,6 @@ describe('AssessmentAuditTray buildAuditTrail()', () => {
         auditTrail = buildAuditTrail({
           auditEvents: [buildUnknownEvent('4901', '2018-09-01T12:00:00Z')],
           users: [firstUser],
-          externalTools: [tool],
           quizzes: [quiz],
         })
       })
@@ -472,7 +423,7 @@ describe('AssessmentAuditTray buildAuditTrail()', () => {
         ]
         users = [firstUser, secondUser]
 
-        auditTrail = buildAuditTrail({auditEvents, users, externalTools, quizzes})
+        auditTrail = buildAuditTrail({auditEvents, users, quizzes})
       })
 
       it('includes one group of events', () => {
@@ -504,7 +455,7 @@ describe('AssessmentAuditTray buildAuditTrail()', () => {
       })
 
       function getDateEventGroups() {
-        auditTrail = buildAuditTrail({auditEvents, users, externalTools, quizzes})
+        auditTrail = buildAuditTrail({auditEvents, users, quizzes})
         return getCreatorEventGroup('user-1101').dateEventGroups
       }
 
@@ -580,7 +531,7 @@ describe('AssessmentAuditTray buildAuditTrail()', () => {
       })
 
       it('sets .anonymousGradingWasUsed to true', () => {
-        auditTrail = buildAuditTrail({auditEvents, users, externalTools, quizzes})
+        auditTrail = buildAuditTrail({auditEvents, users, quizzes})
         expect(auditTrail.anonymousGradingWasUsed).toBe(true)
       })
 
@@ -633,7 +584,7 @@ describe('AssessmentAuditTray buildAuditTrail()', () => {
       })
 
       it('sets .anonymousGradingWasUsed to true', () => {
-        auditTrail = buildAuditTrail({auditEvents, users, externalTools, quizzes})
+        auditTrail = buildAuditTrail({auditEvents, users, quizzes})
         expect(auditTrail.anonymousGradingWasUsed).toBe(true)
       })
 
@@ -781,7 +732,7 @@ describe('AssessmentAuditTray buildAuditTrail()', () => {
       })
 
       it('sets .anonymousGradingWasUsed to false', () => {
-        auditTrail = buildAuditTrail({auditEvents, users, externalTools, quizzes})
+        auditTrail = buildAuditTrail({auditEvents, users, quizzes})
         expect(auditTrail.anonymousGradingWasUsed).toBe(false)
       })
     })
@@ -791,7 +742,7 @@ describe('AssessmentAuditTray buildAuditTrail()', () => {
     describe('when moderated grading is initially enabled', () => {
       it('sets .moderatedGradingWasUsed to true', () => {
         buildCreateEvent({moderated_grading: true})
-        auditTrail = buildAuditTrail({auditEvents, users, externalTools, quizzes})
+        auditTrail = buildAuditTrail({auditEvents, users, quizzes})
         expect(auditTrail.moderatedGradingWasUsed).toBe(true)
       })
 
@@ -1050,7 +1001,7 @@ describe('AssessmentAuditTray buildAuditTrail()', () => {
 
       it('sets .moderatedGradingWasUsed to true', () => {
         enabledModeratedGradingWith({})
-        auditTrail = buildAuditTrail({auditEvents, users, externalTools, quizzes})
+        auditTrail = buildAuditTrail({auditEvents, users, quizzes})
         expect(auditTrail.moderatedGradingWasUsed).toBe(true)
       })
 
@@ -1598,7 +1549,7 @@ describe('AssessmentAuditTray buildAuditTrail()', () => {
       })
 
       it('sets .moderatedGradingWasUsed to false', () => {
-        auditTrail = buildAuditTrail({auditEvents, users, externalTools, quizzes})
+        auditTrail = buildAuditTrail({auditEvents, users, quizzes})
         expect(auditTrail.moderatedGradingWasUsed).toBe(false)
       })
 
@@ -1632,7 +1583,7 @@ describe('AssessmentAuditTray buildAuditTrail()', () => {
       })
 
       it('sets .mutingWasUsed to true', () => {
-        auditTrail = buildAuditTrail({auditEvents, users, externalTools, quizzes})
+        auditTrail = buildAuditTrail({auditEvents, users, quizzes})
         expect(auditTrail.mutingWasUsed).toBe(true)
       })
 
@@ -1719,7 +1670,7 @@ describe('AssessmentAuditTray buildAuditTrail()', () => {
       })
 
       it('sets .mutingWasUsed to true', () => {
-        auditTrail = buildAuditTrail({auditEvents, users, externalTools, quizzes})
+        auditTrail = buildAuditTrail({auditEvents, users, quizzes})
         expect(auditTrail.mutingWasUsed).toBe(true)
       })
 
@@ -1797,7 +1748,7 @@ describe('AssessmentAuditTray buildAuditTrail()', () => {
       })
 
       it('sets .mutingWasUsed to false', () => {
-        auditTrail = buildAuditTrail({auditEvents, users, externalTools, quizzes})
+        auditTrail = buildAuditTrail({auditEvents, users, quizzes})
         expect(auditTrail.mutingWasUsed).toBe(false)
       })
 
@@ -1944,11 +1895,11 @@ describe('AssessmentAuditTray buildAuditTrail()', () => {
     }
 
     function getOverallAnonymity() {
-      return buildAuditTrail({auditEvents, users, externalTools, quizzes}).overallAnonymity
+      return buildAuditTrail({auditEvents, users, quizzes}).overallAnonymity
     }
 
     function getAnonymityDate() {
-      return buildAuditTrail({auditEvents, users, externalTools, quizzes}).anonymityDate
+      return buildAuditTrail({auditEvents, users, quizzes}).anonymityDate
     }
 
     describe('when only student anonymity was enabled', () => {

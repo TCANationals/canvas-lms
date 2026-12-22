@@ -98,6 +98,7 @@ def read_lock():
             continue
         head, *lines = block.splitlines()
         require(head.endswith(':'), 'expected Yarn Classic lockfile')
+        patterns = next(csv.reader([head[:-1]], skipinitialspace=True))
         fields = {}
         deps = set()
         for line in lines:
@@ -106,14 +107,20 @@ def read_lock():
             if match := re.fullmatch(r'    (\S+) "(.*)"', line):
                 deps.add(match[1].strip('"') + '@' + match[2])
                 continue
-            match = re.fullmatch(r'  (resolved|version|integrity) (\S+)', line)
+            match = re.fullmatch(r'  (resolved|version|integrity|name) (\S+)', line)
             require(match and match[1] not in fields, f'unexpected lock field in {head}')
             fields[match[1]] = match[2].strip('"')
+        # Yarn may serialize an alias name alongside the canonical selectors.
+        # The tarball's identity still comes from its URL and package manifest.
+        if 'name' in fields:
+            alias = fields.pop('name')
+            require(alias and any(p.startswith(alias + '@npm:') for p in patterns),
+                    f'unexpected alias name in {head}')
         url = fields.pop('resolved')
         fields['dependencies'] = deps
         # npm aliases can select the same physical tarball.
         require(entries.setdefault(url, fields) == fields, f'conflicting locks: {head}')
-        for selector in next(csv.reader([head[:-1]], skipinitialspace=True)):
+        for selector in patterns:
             require(selector not in selectors, f'duplicate selector {selector}')
             selectors[selector] = url
     require(entries, 'empty lockfile')

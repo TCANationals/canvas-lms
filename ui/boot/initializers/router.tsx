@@ -95,30 +95,9 @@ const portalRouter = createBrowserRouter(
         lazy={() => import('../../features/sub_accounts/react/SubaccountRoute')}
       />
       <Route
-        path="/profile/qr_mobile_login"
-        lazy={() => import('../../features/qr_mobile_login/react/QRMobileLoginRoute')}
-      />
-      <Route
         path="/search/all_courses"
         lazy={() => import('../../features/all_courses/react/AllCoursesRoute')}
       />
-
-      {ENV.FEATURES.ams_root_account_integration &&
-        [
-          '/courses/:courseId/quizzes/*',
-          '/courses/:courseId/item_banks/*',
-          '/courses/:courseId/activity_builder/*',
-          '/courses/:courseId/take/*',
-          '/courses/:courseId/reports/*',
-          '/courses/:courseId/submission-confirmation/*',
-          '/courses/:courseId/submission-screen/*',
-        ].map(path => (
-          <Route
-            key={`ams-route-${path}`}
-            path={path}
-            lazy={() => import('../../features/ams/react/AmsRoute')}
-          />
-        ))}
 
       {accountGradingSettingsRoutes}
 

@@ -69,13 +69,7 @@
   <% tabs << { id: "integrations", title: t(:tab_integrations, "Integrations"), contentMount: "tab-integrations-mount" } %>
 <% end %>
 
-
 <% tabs << { id: "users", title: t(:tab_admins, "Admins"), contentMount: "tab-users-mount" } %>
-
-<% if can_do(@context, @current_user, :read_as_admin) %>
-  <% tabs << { id: "tools", title: t(:tab_external_tools, "Apps"), contentMount: "tab-tools-mount" } %>
-<% end %>
-
 
 <% if can_do(@context, @current_user, :view_feature_flags) %>
   <% tabs << { id: "features", title: t("Feature Options"), contentMount: "tab-features-mount" } %>
@@ -176,10 +170,6 @@
                                                           [t('select.mfa.optional', "Optional"), :optional],
                                                           [t('select.mfa.required_for_admins', "Required for Admins"), :required_for_admins],
                                                           [t('select.mfa.required', "Required"), :required]], :selected => @account.mfa_settings %>
-                      <p>
-                        <%= settings.check_box :mobile_qr_login_is_enabled, checked: @account.mobile_qr_login_is_enabled? %>
-                        <%= settings.label :mobile_qr_login_is_enabled, en: "Allow logins to the mobile apps via the use of QR codes" %>
-                      </p>
                     </td>
                   </tr>
                 <% end %>
@@ -678,7 +668,6 @@
                 <% end %>
                 <%# end of site_admin? %>
 
-
                 <div id="global_includes_warning_message_wrapper">
                   <%= settings.check_box :global_includes, :checked => @account.settings[:global_includes] %>
                   <%= settings.label :global_includes, :en => "Custom CSS/JavaScript overrides" %>
@@ -757,48 +746,6 @@
 
         <% if @account.root_account&.feature_enabled?(:nav_menu_links) %>
           <div id="nav_menu_links_settings"></div>
-        <% end %>
-
-        <% if Account.site_admin.feature_enabled?(:new_quizzes_separators) &&
-              !@account.site_admin? &&
-              @account.grants_right?(@current_user, :manage_account_settings) &&
-              @context.root_account.settings[:provision]&.key?(Account::SERVICE_IDS[:new_quizzes]) %>
-          <fieldset>
-            <legend><%= t(:new_quizzes_settings_title, "New Quizzes Settings") %></legend>
-            <table class="formtable narrow">
-              <%= f.fields_for :settings do |settings| %>
-                <%= settings.fields_for :decimal_separator do |ds| %>
-                  <tr>
-                    <td><%= ds.blabel :value, :decimal_separator_label, :en => "Decimal separator" %></td>
-                    <td>
-                      <%= ds.select :value, [[t(:decimal_separator_no_language_preference, "Not set (defaults to Language setting)"), nil],
-                                             [t(:decimal_separator_period, "Period (.) - Example: 123.45"), :period],
-                                             [t(:decimal_separator_comma, "Comma (,) - Example: 123,45"), :comma],
-                      ], :selected => @account.decimal_separator[:value] %>
-                      <p class="aside">
-                        <%= t("If the wrong separator is used (e.g., 1,5 instead of 1.5), student answers might be marked incorrect.") %>
-                      </p>
-                    </td>
-                  </tr>
-                <% end %>
-                <%= settings.fields_for :thousand_separator do |ds| %>
-                  <tr>
-                    <td><%= ds.blabel :value, :thousand_separator_label, :en => "Thousand separator" %></td>
-                    <td>
-                      <%= ds.select :value, [[t(:thousand_separator_no_language_preference, "Not set (defaults to Language setting)"), nil],
-                                             [t(:thousand_separator_period, "Period (.) - Example: 1.234.567"), :period],
-                                             [t(:thousand_separator_comma, "Comma (,) - Example: 1,234,567"), :comma],
-                                             [t(:thousand_separator_space, "Space ( ) - Example: 1 234 567"), :space],
-                      ], :selected => @account.thousand_separator[:value] %>
-                      <p class="aside">
-                        <%= t("If the wrong separator is used (e.g., 1,5 instead of 1.5), student answers might be marked incorrect.") %>
-                      </p>
-                    </td>
-                  </tr>
-                <% end %>
-              <% end %>
-            </table>
-          </fieldset>
         <% end %>
 
         <% if !@account.site_admin? &&
@@ -890,7 +837,6 @@
 
         <%= render partial: 'external_integration_keys', locals: { f: f } %>
 
-
         <footer class="sticky-footer">
           <div class="form-actions-sticky-footer">
               <button type="submit" class="Button Button--primary"><%= t(:update_settings_button, "Update Settings") %></button>
@@ -947,11 +893,6 @@
     <% end %>
   </div>
 
-  <% if can_do(@context, @current_user, :read_as_admin) %>
-      <div tabindex="0" id="tab-tools-mount">
-        <%= render :partial => 'external_tools/external_tools' %>
-      </div>
-  <% end %>
   <% if can_do(@context, @current_user, :view_feature_flags) %>
     <div tabindex="0" id="tab-features-mount"></div>
   <% end %>

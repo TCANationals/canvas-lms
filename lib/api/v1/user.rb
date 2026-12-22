@@ -50,7 +50,7 @@ module Api::V1::User
     end
   end
 
-  def user_json(user, current_user, session, includes = [], context = @context, enrollments = nil, excludes = [], enrollment = nil, tool_includes: [], grading_period: nil)
+  def user_json(user, current_user, session, includes = [], context = @context, enrollments = nil, excludes = [], enrollment = nil, grading_period: nil)
     includes ||= []
     excludes ||= []
     api_json(user, current_user, session, API_USER_JSON_OPTS).tap do |json|
@@ -107,7 +107,7 @@ module Api::V1::User
       end
       # include a permissions check here to only allow teachers and admins
       # to see user email addresses.
-      if tool_includes.include?("email") || (includes.include?("email") && !excludes.include?("personal_info") && context.grants_right?(current_user, session, :read_email_addresses))
+      if (includes.include?("email") && !excludes.include?("personal_info") && context.grants_right?(current_user, session, :read_email_addresses))
         json[:email] = user.email
       end
 
@@ -162,22 +162,12 @@ module Api::V1::User
         json[:terms_of_use] = !!user.preferences[:accepted_terms]
       end
 
-      if includes.include?("custom_links")
-        json[:custom_links] = roster_user_custom_links(user)
-      end
-
       if includes.include?("time_zone")
         zone = user.time_zone || @domain_root_account.try(:default_time_zone) || Time.zone
         json[:time_zone] = zone.name
       end
 
-      if tool_includes.include?("lti_id") || includes.include?("lti_id")
-        json[:lti_id] = Lti::V1p1::Asset.old_id_for_user_in_context(user, context) || user.lti_context_id
-      end
-
       if includes.include?("uuid")
-        past_uuid = UserPastLtiId.uuid_for_user_in_context(user, context)
-        json[:past_uuid] = past_uuid unless past_uuid == user.uuid
         json[:uuid] = user.uuid
         json[:account_uuid] = @domain_root_account&.uuid
       end

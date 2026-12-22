@@ -32,11 +32,6 @@ describe Assignment do
     expect(assignment).to be_valid
   end
 
-  it "sets the lti_context_id on create" do
-    assignment = @course.assignments.create!(assignment_valid_attributes)
-    expect(assignment.lti_context_id).to be_present
-  end
-
   it "defaults peer_review_submission_required to true" do
     assignment = @course.assignments.create!(assignment_valid_attributes)
     expect(assignment.peer_review_submission_required).to be true
@@ -119,15 +114,6 @@ describe Assignment do
                                                                                                               user_id: @teacher.id,
                                                                                                               context_concern: nil
                                                                                                             })
-  end
-
-  describe "#question_count" do
-    let(:assignment) { Assignment.new }
-
-    it "sets and gets the question_count correctly" do
-      assignment.question_count = 10
-      expect(assignment.question_count).to eq(10)
-    end
   end
 
   describe "default values" do
@@ -371,29 +357,6 @@ describe Assignment do
         expect(assignment.reload.supports_grade_by_question?).to be true
       end
 
-      context "Quizzes.Next quizzes" do
-        before do
-          @assignment = @course.assignments.build(submission_types: "external_tool")
-          tool = @course.context_external_tools.create!(
-            name: "Quizzes.Next",
-            consumer_key: "test_key",
-            shared_secret: "test_secret",
-            tool_id: "Quizzes 2",
-            url: "http://example.com/launch"
-          )
-          @assignment.external_tool_tag_attributes = { content: tool }
-          @assignment.save!
-        end
-
-        it "returns false when new_quizzes_grade_by_question_in_speedgrader is disabled" do
-          Account.site_admin.disable_feature!(:new_quizzes_grade_by_question_in_speedgrader)
-          expect(@assignment.supports_grade_by_question?).to be false
-        end
-
-        it "returns true when new_quizzes_grade_by_question_in_speedgrader is enabled" do
-          expect(@assignment.supports_grade_by_question?).to be true
-        end
-      end
     end
 
     describe "#submitted?" do
@@ -574,11 +537,6 @@ describe Assignment do
       expect(Assignment.submittable).to be_empty
     end
 
-    it "excludes submissions for assignments expecting external_tool submissions" do
-      assignment_model(submission_types: "external_tool", course: @course)
-      expect(Assignment.submittable).to be_empty
-    end
-
     it "excludes submissions for assignments expecting wiki_page submissions" do
       assignment_model(submission_types: "wiki_page", course: @course)
       expect(Assignment.submittable).to be_empty
@@ -596,14 +554,9 @@ describe Assignment do
       expect(Assignment.expecting_submission).not_to be_empty
     end
 
-    it "includes submissions for assignments expecting external_tool submissions" do
-      assignment_model(submission_types: "external_tool", course: @course)
-      expect(Assignment.expecting_submission).not_to be_empty
-    end
-
     it "optionally excludes other assignment types" do
-      assignment_model(submission_types: "external_tool", course: @course)
-      expect(Assignment.expecting_submission(additional_excludes: "external_tool")).to be_empty
+      assignment_model(submission_types: "online_url", course: @course)
+      expect(Assignment.expecting_submission(additional_excludes: "online_url")).to be_empty
     end
 
     it "excludes submissions for assignments expecting on_paper submissions" do
@@ -1808,58 +1761,6 @@ describe Assignment do
       end
     end
 
-    context "with an assignment that uses an external tool allowed to be duplicated" do
-      let_once(:assignment) do
-        @course.assignments.create!(
-          submission_types: "external_tool",
-          external_tool_tag_attributes: { url: "http://example.com/launch" },
-          **assignment_valid_attributes
-        )
-      end
-
-      before { allow(assignment).to receive(:can_duplicate?).and_return(true) }
-
-      it "duplicates the assignment's external_tool_tag" do
-        new_assignment = assignment.duplicate
-        new_assignment.save!
-        expect(new_assignment.external_tool_tag).to be_present
-        expect(new_assignment.external_tool_tag.content).to eq(assignment.external_tool_tag.content)
-      end
-
-      it "do not duplicates the assignment's external_tool_tag if the submission type was updated" do
-        assignment.update(submission_types: "online_text_entry")
-        new_assignment = assignment.duplicate
-        new_assignment.save!
-        expect(new_assignment.external_tool_tag).not_to be_present
-      end
-
-      it "sets the assignment's state to 'duplicating'" do
-        expect(assignment.duplicate.workflow_state).to eq("duplicating")
-      end
-
-      it "sets duplication_started_at to the current time" do
-        expect(assignment.duplicate.duplication_started_at).to be_within(5).of(Time.zone.now)
-      end
-    end
-
-    context "with an assignment that uses an external tool" do
-      let_once(:assignment) do
-        @course.assignments.create!(
-          submission_types: "external_tool",
-          external_tool_tag_attributes: { url: "http://example.com/launch" },
-          **assignment_valid_attributes
-        )
-      end
-
-      it "does not allow duplacation when submission type is external tool" do
-        expect(assignment.can_duplicate?).to be false
-      end
-
-      it "does allow duplication if the submission type is changed from external tool" do
-        assignment.update!(submission_types: "online_text_entry")
-        expect(assignment.can_duplicate?).to be true
-      end
-    end
   end
 
   describe "#can_duplicate?" do
@@ -1877,124 +1778,6 @@ describe Assignment do
       it { is_expected.to be false }
     end
 
-    context "with an assignment that uses an external tool" do
-      let_once(:assignment) do
-        @course.assignments.create!(
-          submission_types: "external_tool",
-          external_tool_tag_attributes: { url: "http://example.com/launch" },
-          **assignment_valid_attributes
-        )
-      end
-
-      it { is_expected.to be false }
-
-      context "quiz_lti" do
-        before { allow(assignment).to receive(:quiz_lti?).and_return(true) }
-
-        it { is_expected.to be true }
-      end
-    end
-  end
-
-  describe "scope: duplicating_for_too_long" do
-    subject { described_class.duplicating_for_too_long }
-
-    let_once(:unpublished_assignment) do
-      @course.assignments.create!(workflow_state: "unpublished", **assignment_valid_attributes)
-    end
-    let_once(:new_duplicating_assignment) do
-      @course.assignments.create!(
-        workflow_state: "duplicating",
-        duplication_started_at: 5.seconds.ago,
-        **assignment_valid_attributes
-      )
-    end
-    let_once(:old_duplicating_assignment) do
-      @course.assignments.create!(
-        workflow_state: "duplicating",
-        duplication_started_at: 20.minutes.ago,
-        **assignment_valid_attributes
-      )
-    end
-
-    it { is_expected.to eq([old_duplicating_assignment]) }
-  end
-
-  describe ".clean_up_duplicating_assignments" do
-    before do
-      @scope = double
-      allow(Sentry).to receive(:with_scope).and_yield(@scope)
-      allow(@scope).to receive(:set_context)
-      allow(Sentry).to receive(:capture_message)
-    end
-
-    context "new_quizzes_report_failed_duplicates is enabled" do
-      let!(:old_duplicating_assignment_1) do
-        @course.assignments.create!(
-          workflow_state: "duplicating",
-          duplication_started_at: 20.minutes.ago,
-          **assignment_valid_attributes
-        )
-      end
-
-      let!(:old_duplicating_assignment_2) do
-        @course.assignments.create!(
-          workflow_state: "duplicating",
-          duplication_started_at: 20.minutes.ago,
-          **assignment_valid_attributes
-        )
-      end
-
-      before do
-        allow(Account.site_admin)
-          .to receive(:feature_enabled?)
-          .with(:new_quizzes_report_failed_duplicates)
-          .and_return(true)
-      end
-
-      it "marks all assignments that have been duplicating for too long as failed_to_duplicate" do
-        described_class.clean_up_duplicating_assignments
-        expect(@course.assignments).to all(have_attributes(workflow_state: "failed_to_duplicate"))
-      end
-
-      it "reports to sentry" do
-        described_class.clean_up_duplicating_assignments
-        expect(@scope).to have_received(:set_context).with(
-          "context",
-          {
-            @course.root_account_id => 2
-          }
-        )
-        expect(Sentry).to have_received(:capture_message).with("Failed to duplicate assignments")
-      end
-    end
-
-    context "new_quizzes_report_failed_duplicates is disabled" do
-      let!(:old_duplicating_assignment) do
-        @course.assignments.create!(
-          workflow_state: "duplicating",
-          duplication_started_at: 20.minutes.ago,
-          **assignment_valid_attributes
-        )
-      end
-
-      before do
-        allow(Account.site_admin)
-          .to receive(:feature_enabled?)
-          .with(:new_quizzes_report_failed_duplicates)
-          .and_return(false)
-      end
-
-      it "marks all assignments that have been duplicating for too long as failed_to_duplicate" do
-        described_class.clean_up_duplicating_assignments
-        expect(@course.assignments).to all(have_attributes(workflow_state: "failed_to_duplicate"))
-      end
-
-      it "does not report to sentry" do
-        described_class.clean_up_duplicating_assignments
-        expect(Sentry).not_to have_received(:capture_message)
-      end
-    end
   end
 
   describe ".preload_unposted_anonymous_submissions" do
@@ -2026,144 +1809,6 @@ describe Assignment do
     it "does not attempt to preload if given an empty array" do
       expect(Assignment).not_to receive(:where)
       Assignment.preload_unposted_anonymous_submissions([])
-    end
-  end
-
-  describe "scope: importing_for_too_long" do
-    subject { described_class.importing_for_too_long }
-
-    let_once(:unpublished_assignment) do
-      @course.assignments.create!(workflow_state: "unpublished", **assignment_valid_attributes)
-    end
-    let_once(:new_importing_assignment) do
-      @course.assignments.create!(
-        workflow_state: "importing",
-        importing_started_at: 5.seconds.ago,
-        **assignment_valid_attributes
-      )
-    end
-    let_once(:old_importing_assignment) do
-      @course.assignments.create!(
-        workflow_state: "importing",
-        importing_started_at: 35.minutes.ago,
-        **assignment_valid_attributes
-      )
-    end
-
-    it { is_expected.to eq([old_importing_assignment]) }
-  end
-
-  describe ".cleanup_importing_assignments" do
-    before do
-      importing_for_too_long_result = instance_double(ActiveRecord::Relation)
-      @in_batches_result = instance_double(ActiveRecord::Batches::BatchEnumerator)
-      allow(described_class).to receive(:importing_for_too_long).and_return(importing_for_too_long_result)
-      allow(importing_for_too_long_result).to receive(:in_batches).and_return(@in_batches_result)
-    end
-
-    it "marks all assignments that have been importing for too long as fail_to_import" do
-      now = instance_double(ActiveSupport::TimeWithZone)
-      expect(Time.zone).to receive(:now).and_return(now)
-      expect(@in_batches_result).to receive(:update_all).with(
-        importing_started_at: nil,
-        workflow_state: "fail_to_import",
-        updated_at: now
-      )
-      described_class.clean_up_importing_assignments
-    end
-  end
-
-  describe "state: importing" do
-    subject { described_class }
-
-    let(:importing_assignment) do
-      @course.assignments.create!(workflow_state: "importing", **assignment_valid_attributes)
-    end
-
-    describe ".finish_importing" do
-      it "update to unpublished" do
-        expect(importing_assignment.workflow_state).to eq "importing"
-        importing_assignment.finish_importing
-        expect(importing_assignment.workflow_state).to eq "unpublished"
-      end
-    end
-
-    describe ".fail_to_import" do
-      it "update to fail_to_import" do
-        expect(importing_assignment.workflow_state).to eq "importing"
-        importing_assignment.fail_to_import
-        expect(importing_assignment.workflow_state).to eq "fail_to_import"
-      end
-    end
-  end
-
-  describe "event: failed_to_duplicate" do
-    subject { described_class }
-
-    let(:duplicating_assignment) do
-      @course.assignments.create!(workflow_state: "duplicating", **assignment_valid_attributes)
-    end
-
-    describe ".finish_duplicating" do
-      it "finishes unpublished without an original assignment" do
-        expect(duplicating_assignment.workflow_state).to eq "duplicating"
-        duplicating_assignment.finish_duplicating
-        expect(duplicating_assignment.workflow_state).to eq "unpublished"
-      end
-    end
-
-    describe ".fail_to_duplicate" do
-      it "update to failed_to_duplicate" do
-        expect(duplicating_assignment.workflow_state).to eq "duplicating"
-        duplicating_assignment.fail_to_duplicate
-        expect(duplicating_assignment.workflow_state).to eq "failed_to_duplicate"
-      end
-    end
-
-    describe ".fail_to_duplicate and .finish_duplicating" do
-      it "update to failed_to_duplicate" do
-        expect(duplicating_assignment.workflow_state).to eq "duplicating"
-        duplicating_assignment.fail_to_duplicate
-        expect(duplicating_assignment.workflow_state).to eq "failed_to_duplicate"
-        duplicating_assignment.finish_duplicating
-        expect(duplicating_assignment.workflow_state).to eq "unpublished"
-      end
-    end
-  end
-
-  describe "scope: migrating_for_too_long" do
-    subject { described_class.migrating_for_too_long }
-
-    let_once(:unpublished_assignment) do
-      @course.assignments.create!(workflow_state: "unpublished", **assignment_valid_attributes)
-    end
-    let_once(:new_migrating_assignment) do
-      @course.assignments.create!(
-        workflow_state: "migrating",
-        duplication_started_at: 5.seconds.ago,
-        **assignment_valid_attributes
-      )
-    end
-    let_once(:old_migrating_assignment) do
-      @course.assignments.create!(
-        workflow_state: "migrating",
-        duplication_started_at: 20.minutes.ago,
-        **assignment_valid_attributes
-      )
-    end
-
-    it { is_expected.to eq([old_migrating_assignment]) }
-
-    describe ".clean_up_migrating_assignments" do
-      it "marks all assignments that have been migrating for too long as failed_to_migrate" do
-        expect(old_migrating_assignment.duplication_started_at).not_to be_nil
-        expect(old_migrating_assignment.workflow_state).to eq "migrating"
-        described_class.clean_up_migrating_assignments
-        expect(
-          old_migrating_assignment.reload.duplication_started_at
-        ).to be_nil
-        expect(old_migrating_assignment.workflow_state).to eq "failed_to_migrate"
-      end
     end
   end
 
@@ -2539,81 +2184,6 @@ describe Assignment do
     end
   end
 
-  describe "#secure_params" do
-    before { setup_assignment_without_submission }
-
-    it "contains the lti_context_id" do
-      assignment = Assignment.new
-
-      new_lti_assignment_id = Canvas::Security.decode_jwt(assignment.secure_params)[:lti_assignment_id]
-      old_lti_assignment_id = Canvas::Security.decode_jwt(@assignment.secure_params)[:lti_assignment_id]
-
-      expect(new_lti_assignment_id).to be_present
-      expect(old_lti_assignment_id).to be_present
-    end
-
-    it "uses the existing lti_context_id if present" do
-      lti_context_id = SecureRandom.uuid
-      assignment = Assignment.new(lti_context_id:)
-      decoded = Canvas::Security.decode_jwt(assignment.secure_params)
-      expect(decoded[:lti_assignment_id]).to eq(lti_context_id)
-    end
-
-    it "returns a jwt" do
-      expect(Canvas::Security.decode_jwt(@assignment.secure_params)).not_to be_nil
-    end
-
-    it "contains the description when the assignment isn't locked" do
-      @assignment.update!(due_at: 2.days.from_now, lock_at: 3.days.from_now)
-      @assignment.reload
-      decoded = Canvas::Security.decode_jwt(@assignment.secure_params)
-      expect(decoded).not_to include(:description)
-    end
-
-    it "does not contain the description when the assignment is locked" do
-      @assignment.update!(due_at: 2.days.from_now, lock_at: 3.days.from_now, unlock_at: 1.day.from_now)
-      @assignment.reload
-      decoded = Canvas::Security.decode_jwt(@assignment.secure_params)
-      expect(decoded[:description]).to be_nil
-    end
-  end
-
-  describe ".secure_params" do
-    it "generates a JWT with a new UUID when no lti_context_id provided" do
-      jwt = Assignment.secure_params
-      decoded = Canvas::Security.decode_jwt(jwt)
-
-      expect(decoded[:lti_assignment_id]).to be_present
-      expect(decoded[:lti_assignment_id]).to match(/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/)
-    end
-
-    it "uses provided lti_context_id when given" do
-      custom_id = "custom-lti-id"
-      jwt = Assignment.secure_params(custom_id)
-      decoded = Canvas::Security.decode_jwt(jwt)
-
-      expect(decoded[:lti_assignment_id]).to eq(custom_id)
-    end
-
-    it "includes description when provided" do
-      description = "Test assignment description"
-      jwt = Assignment.secure_params(nil, description)
-      decoded = Canvas::Security.decode_jwt(jwt)
-
-      expect(decoded[:lti_assignment_description]).to eq(description)
-    end
-
-    it "generates different UUIDs for multiple calls" do
-      jwt1 = Assignment.secure_params
-      jwt2 = Assignment.secure_params
-
-      decoded1 = Canvas::Security.decode_jwt(jwt1)
-      decoded2 = Canvas::Security.decode_jwt(jwt2)
-
-      expect(decoded1[:lti_assignment_id]).not_to eq(decoded2[:lti_assignment_id])
-    end
-  end
-
   describe "#grade_to_score" do
     before(:once) { setup_assignment_without_submission }
 
@@ -2703,14 +2273,11 @@ describe Assignment do
 
     describe "grade_posting_in_progress" do
       let(:submission) { instance_double(Submission) }
-      let(:result) { instance_double(Lti::Result) }
 
       before do
         allow(assignment).to receive(:find_or_create_submissions)
           .with([student], Submission.preload(:grading_period, :stream_item))
           .and_yield(submission)
-        allow(result).to receive(:mark_reviewed!)
-        allow(submission).to receive(:lti_result).and_return(result)
       end
 
       it "sets grade_posting_in_progress to false when absent" do
@@ -2799,43 +2366,6 @@ describe Assignment do
         end
       end
 
-      context "and the submission is associated with an LTI::Result marked PendingManual" do
-        let(:tool) { external_tool_1_3_model }
-        let(:submission) { assignment.find_or_create_submission(student) }
-        let(:result) do
-          lti_result_model({
-                             assignment:,
-                             submission:,
-                             user: student,
-                             grading_progress: "PendingManual",
-                             result_score: 10,
-                             result_maximum: 10
-                           })
-        end
-        let(:grading_params) do
-          {
-            grade: 10,
-            grader: teacher
-          }
-        end
-
-        before do
-          # Force an update to make the submission infer its values. Basically,
-          # we're trying to emulate a request from the lti/scores_controller here.
-          result
-          submission.update!(updated_at: Time.zone.now)
-        end
-
-        it "marks the submission and result as fully graded" do
-          expect(result.needs_review?).to be true
-          expect(submission.needs_review?).to be true
-
-          updated_submission = assignment.grade_student(student, grading_params).first
-
-          expect(updated_submission.needs_review?).to be false
-          expect(updated_submission.lti_result.needs_review?).to be false
-        end
-      end
     end
 
     context "with no student" do
@@ -3316,14 +2846,6 @@ describe Assignment do
       it_behaves_like "submittable" do
         let(:submission_type) { "wiki_page" }
       end
-    end
-  end
-
-  describe "#submittable_type?" do
-    it "is true for external_tool assignments" do
-      setup_assignment_without_submission
-      @assignment.submission_types = "external_tool"
-      expect(@assignment).to be_submittable_type
     end
   end
 
@@ -4371,22 +3893,6 @@ describe Assignment do
       expect(s3.seconds_late_override).to eq 120
     end
 
-    it "sets the submission's 'lti_user_id'" do
-      setup_assignment_without_submission
-      submission = @a.submit_homework(@user)
-      expect(submission.lti_user_id).to eq @user.lti_context_id
-    end
-
-    it "sets the submission's `resource_link_lookup_uuid`" do
-      setup_assignment_without_submission
-      resource_link_lookup_uuid = SecureRandom.uuid
-
-      submission = @a.submit_homework(@user)
-      expect(submission.resource_link_lookup_uuid).to be_nil
-
-      submission = @a.submit_homework(@user, resource_link_lookup_uuid:)
-      expect(submission.resource_link_lookup_uuid).to eq resource_link_lookup_uuid
-    end
   end
 
   describe "muting" do
@@ -5590,19 +5096,6 @@ describe Assignment do
       end
     end
 
-    context "to submit" do
-      describe "external_tool" do
-        before do
-          setup_assignment_without_submission
-          @assignment.submission_types = "external_tool"
-        end
-
-        it "is true for students" do
-          expect(@assignment.grants_right?(@student, :submit)).to be true
-        end
-      end
-    end
-
     context "to delete" do
       context "when there are no grading periods" do
         it "is true for admins" do
@@ -6002,166 +5495,6 @@ describe Assignment do
     end
   end
 
-
-  describe "#quiz_lti?" do
-    before :once do
-      assignment_model(submission_types: "external_tool", course: @course)
-    end
-
-    context "when quizzes 2 external tool not present" do
-      it "returns false" do
-        expect(@a.quiz_lti?).to be false
-      end
-    end
-
-    context "when quizzes 2 external tool is present" do
-      before do
-        tool = @c.context_external_tools.create!(
-          name: "Quizzes.Next",
-          consumer_key: "test_key",
-          shared_secret: "test_secret",
-          tool_id: "Quizzes 2",
-          url: "http://example.com/launch"
-        )
-        @a.external_tool_tag_attributes = { content: tool }
-      end
-
-      it "returns true" do
-        expect(@a.quiz_lti?).to be true
-      end
-    end
-  end
-
-  describe "#quiz_lti!" do
-    before :once do
-      assignment_model(submission_types: "online_quiz", course: @course)
-      tool = @c.context_external_tools.create!(
-        name: "Quizzes.Next",
-        consumer_key: "test_key",
-        shared_secret: "test_secret",
-        tool_id: "Quizzes 2",
-        url: "http://example.com/launch"
-      )
-      @a.external_tool_tag_attributes = { content: tool }
-    end
-
-    it "changes submission_types and break assignment's tie to quiz" do
-      expect(@a.reload.quiz).not_to be_nil
-      expect(@a.submission_types).to eq "online_quiz"
-      @a.quiz_lti! && @a.save!
-      expect(@a.reload.quiz).to be_nil
-      expect(@a.submission_types).to eq "external_tool"
-    end
-
-    context "when assignment is created with inconsistent params" do
-      before do
-        @a.peer_reviews = true
-        @a.peer_review_count = 3
-        @a.peer_reviews_due_at = Time.zone.now
-        @a.peer_reviews_assigned = true
-        @a.automatic_peer_reviews = true
-        @a.anonymous_peer_reviews = true
-        @a.intra_group_peer_reviews = true
-        @a.save!
-      end
-
-      it "fixes inconsistent attributes" do
-        @a.quiz_lti! && @a.save!
-        expect(@a.reload.peer_reviews).to be_falsey
-        expect(@a.peer_review_count).to eq 0
-        expect(@a.peer_reviews_due_at).to be_nil
-        expect(@a.peer_reviews_assigned).to be_falsey
-        expect(@a.automatic_peer_reviews).to be_falsey
-        expect(@a.anonymous_peer_reviews).to be_falsey
-        expect(@a.intra_group_peer_reviews).to be_falsey
-      end
-    end
-  end
-
-  describe "#quiz_lti_assignment?" do
-    before :once do
-      @course = course_model
-      @assignment = @course.assignments.build
-    end
-
-    context "when no URL is provided" do
-      it "returns false" do
-        expect(@assignment.quiz_lti_assignment?).to be false
-      end
-    end
-
-    context "when URL is not a quiz LTI tool" do
-      before do
-        @tool = @course.context_external_tools.create!(
-          name: "Regular Tool",
-          consumer_key: "test_key",
-          shared_secret: "test_secret",
-          url: "http://example.com/launch"
-        )
-      end
-
-      it "returns false" do
-        expect(@assignment.quiz_lti_assignment?(external_tool_url: @tool.url)).to be false
-      end
-    end
-
-    context "when URL is a quiz LTI tool" do
-      before do
-        @tool = @course.context_external_tools.create!(
-          name: "Quizzes.Next",
-          consumer_key: "test_key",
-          shared_secret: "test_secret",
-          tool_id: "Quizzes 2",
-          url: "http://example.com/launch"
-        )
-      end
-
-      it "returns true" do
-        expect(@assignment.quiz_lti_assignment?(external_tool_url: @tool.url)).to be true
-      end
-    end
-  end
-
-  describe "scope :type_quiz_lti" do
-    context "with a quiz_lti assignment" do
-      before :once do
-        assignment_model(submission_types: "external_tool", course: @course)
-        tool = @c.context_external_tools.create!(
-          name: "Quizzes.Next",
-          consumer_key: "test_key",
-          shared_secret: "test_secret",
-          tool_id: "Quizzes 2",
-          url: "http://example.com/launch"
-        )
-        @a.external_tool_tag_attributes = { content: tool }
-        @a.save!
-      end
-
-      it "includes the quiz_lti quiz" do
-        expect(Assignment.type_quiz_lti).not_to be_empty
-      end
-    end
-
-    context "without any quiz_lti assignments" do
-      before :once do
-        assignment_model(submission_types: "external_tool", course: @course)
-        tool = @c.context_external_tools.create!(
-          name: "Some.Other.Tool",
-          consumer_key: "test_key",
-          shared_secret: "test_secret",
-          tool_id: "some-other-tool-id",
-          url: "http://example.com/launch"
-        )
-        @a.external_tool_tag_attributes = { content: tool }
-        @a.save!
-      end
-
-      it "returns an empty scope" do
-        expect(Assignment.type_quiz_lti).to be_empty
-      end
-    end
-  end
-
   describe "scope :not_excluded_from_accessibility_scan" do
     let(:course) { course_model }
 
@@ -6176,18 +5509,6 @@ describe Assignment do
       expect(course.assignments.not_excluded_from_accessibility_scan).not_to include(classic_quiz_assignment)
     end
 
-    it "includes external tool assignments" do
-      external_tool_assignment = course.assignments.create!(
-        title: "External Tool Assignment",
-        submission_types: "external_tool"
-      )
-      expect(course.assignments.not_excluded_from_accessibility_scan).to include(external_tool_assignment)
-    end
-
-    it "excludes New Quizzes (quiz_lti) assignments" do
-      quiz_lti_assignment = new_quizzes_assignment(course:)
-      expect(course.assignments.not_excluded_from_accessibility_scan).not_to include(quiz_lti_assignment)
-    end
   end
 
   describe "scope: assignment_or_peer_review" do
@@ -7700,31 +7021,6 @@ describe Assignment do
     end
   end
 
-  describe "external_tool_tag" do
-    it "updates the existing tag when updating the assignment" do
-      a = @course.assignments.create!(title: "test",
-                                      submission_types: "external_tool",
-                                      external_tool_tag_attributes: { url: "http://example.com/launch" })
-      tag = a.external_tool_tag
-      expect(tag).not_to be_new_record
-
-      a = Assignment.find(a.id)
-      a.attributes = { external_tool_tag_attributes: { url: "http://example.com/launch2" } }
-      a.save!
-      expect(a.external_tool_tag.url).to eq "http://example.com/launch2"
-      expect(a.external_tool_tag).to eq tag
-    end
-
-    it "persists tools external data when given" do
-      ext_data = { foo: "bar" }
-      a = @course.assignments.create!(title: "test",
-                                      submission_types: "external_tool",
-                                      external_tool_tag_attributes: { url: "http://example.com/launch", external_data: ext_data.to_json })
-      tag = a.external_tool_tag
-      expect(tag.external_data).to eq(ext_data.with_indifferent_access)
-    end
-  end
-
   describe "allowed_extensions=" do
     it "accepts a string as input" do
       a = Assignment.new
@@ -8757,29 +8053,6 @@ describe Assignment do
       end
     end
 
-    it "returns true for LTI external tool assignments" do
-      assignment.build_wiki_page
-      assignment.build_quiz
-      assignment.submission_types = "external_tool"
-
-      expect(assignment).to be_a2_enabled
-    end
-
-    it "returns false when assignment is a new quiz" do
-      assignment.submission_types = "external_tool"
-      tool = @course.context_external_tools.create!(
-        name: "Quizzes.Next",
-        consumer_key: "test_key",
-        shared_secret: "test_secret",
-        tool_id: "Quizzes 2",
-        url: "http://example.com/launch"
-      )
-      assignment.external_tool_tag_attributes = { content: tool }
-      assignment.save!
-
-      expect(assignment).not_to be_a2_enabled
-    end
-
     describe "peer reviews enabled" do
       before do
         assignment.submission_types = "online_text_entry"
@@ -9522,41 +8795,6 @@ describe Assignment do
     end
   end
 
-  describe ".from_secure_lti_params" do
-    subject { Assignment.from_secure_lti_params(secure_params) }
-
-    let_once(:assignment) { assignment_model }
-
-    let(:jwt_body) { { lti_assignment_id: assignment.lti_context_id } }
-    let(:secure_params) { Canvas::Security.create_jwt(jwt_body) }
-
-    it { is_expected.to eq assignment }
-
-    context "when no matching assignment is found" do
-      before { jwt_body.merge!({ lti_assignment_id: SecureRandom.uuid }) }
-
-      it { is_expected.to be_nil }
-    end
-
-    context "when secure params are nil" do
-      let(:secure_params) { nil }
-
-      it { is_expected.to be_nil }
-    end
-
-    context "when secure params have invalid signature" do
-      let(:secure_params) { "#{super()}added" }
-
-      it { is_expected.to be_nil }
-    end
-
-    context "when secure params are not a JWT" do
-      let(:secure_params) { "notajwt" }
-
-      it { is_expected.to be_nil }
-    end
-  end
-
   describe "#touch_assignment_and_submittable" do
     it "does touch assignment" do
       assignment = @course.assignments.create!(points_possible: 10, unlock_at: 30.minutes.from_now)
@@ -9652,35 +8890,6 @@ describe Assignment do
         sql = @course.assignments.with_student_submission_count.to_sql
         expect(sql).to include(Shard.default.name)
         expect(sql).not_to include(@shard1.name)
-      end
-    end
-  end
-
-  describe "#lti_resource_link_id" do
-    subject { assignment.lti_resource_link_id }
-
-    context "without external tool tag" do
-      let(:assignment) do
-        @course.assignments.create!(assignment_valid_attributes)
-      end
-
-      it { is_expected.to be_nil }
-    end
-
-    context "with external tool tag" do
-      let(:assignment) do
-        @course.assignments.create!(submission_types: "external_tool",
-                                    external_tool_tag_attributes: { url: "http://example.com/launch" },
-                                    **assignment_valid_attributes)
-      end
-
-      it "calls ContextExternalTool.opaque_identifier_for with the external tool tag and assignment shard" do
-        lti_resource_link_id = SecureRandom.hex
-        expect(ContextExternalTool).to receive(:opaque_identifier_for).with(
-          assignment.external_tool_tag,
-          assignment.shard
-        ).and_return(lti_resource_link_id)
-        expect(assignment.lti_resource_link_id).to eq(lti_resource_link_id)
       end
     end
   end
@@ -10280,12 +9489,6 @@ describe Assignment do
             assignment.save!
           end
 
-          it "does not call refresh_course_content_participation_counts when not changing to a trigger workflow_state" do
-            assignment.workflow_state = "duplicating"
-            assignment.save!
-            expect(assignment).not_to receive(:refresh_course_content_participation_counts)
-          end
-
           it "does not call refresh_course_content_participation_counts when changing something other than workflow_state" do
             assignment.title = "New Title"
             assignment.save!
@@ -10363,7 +9566,6 @@ describe Assignment do
           end
         end
       end
-
 
       describe "Submissions Posted notification" do
         let_once(:notification) { Notification.find_or_create_by!(category: "Grading", name: "Submissions Posted") }
@@ -10856,7 +10058,7 @@ describe Assignment do
     end
 
     it "does not change allowed_attempts when the updated submission type allows for multiple submission attempts" do
-      @assignment.update!(submission_types: "external_tool")
+      @assignment.update!(submission_types: "online_upload")
       expect(@assignment.allowed_attempts).to eq 3
     end
   end
@@ -11114,450 +10316,6 @@ describe Assignment do
       end
     end
 
-    describe "#update_line_items" do
-      let(:use_1_3) { true }
-      let(:registration) do
-        lti_registration_with_tool(account: course.root_account,
-                                   created_by: user_model,
-                                   configuration_params: {
-                                     target_link_uri: "http://www.tool.com/launch",
-                                     oidc_initiation_url: "https://www.tool.com/launch",
-                                   })
-      end
-      let(:tool) do
-        registration.new_external_tool(course)
-      end
-      let(:custom_params) do
-        {
-          context_id: "$Context.id",
-          referer_id: 123
-        }
-      end
-      let(:url) { "https://www.tool.com/deep_link" }
-      let(:assignment) do
-        @course.assignments.create!(submission_types: "external_tool",
-                                    lti_resource_link_custom_params: custom_params.to_json,
-                                    lti_resource_link_url: url,
-                                    external_tool_tag_attributes: { content: tool, url: },
-                                    **assignment_valid_attributes)
-      end
-
-      shared_examples "line item and resource link existence check" do
-        it "has a line item and a resource link referencing the currently bound tool" do
-          expect(assignment.line_items.length).to eq 1
-          expect(assignment.line_items.first.label).to eq assignment.title
-          expect(assignment.line_items.first.score_maximum).to eq assignment.points_possible
-          expect(assignment.line_items.first.start_date_time).to eq assignment.unlock_at
-          expect(assignment.line_items.first.end_date_time).to eq assignment.due_at
-          expect(assignment.line_items.first.coupled).to be true
-          expect(assignment.line_items.first.resource_link).not_to be_nil
-          expect(assignment.line_items.first.resource_link.resource_link_uuid).to eq assignment.lti_context_id
-          expect(assignment.line_items.first.resource_link.context_id).to eq assignment.id
-          expect(assignment.line_items.first.resource_link.context_type).to eq "Assignment"
-          expect(assignment.line_items.first.resource_link.custom).to eq custom_params.with_indifferent_access
-          expect(assignment.line_items.first.resource_link.current_external_tool(assignment.context)).to eq tool
-          expect(assignment.external_tool_tag.content).to eq tool
-          expect(assignment.line_items.first.resource_link.line_items.first).to eq assignment.line_items.first
-        end
-      end
-
-      shared_examples "assignment to line item attribute sync check" do
-        it "synchronizes assignment title, points_possible, and due_at changes to the primary line item" do
-          # create a secondary line item (i.e. one that should not be synchronized)
-          previous_title = assignment.title
-          previous_points_possible = assignment.points_possible
-          previous_due_at = assignment.due_at
-          previous_unlock_at = assignment.unlock_at
-          first_line_item = assignment.line_items.first
-          line_item_two = assignment.line_items.create!(
-            label: previous_title,
-            score_maximum: previous_points_possible,
-            resource_link: first_line_item.resource_link,
-            start_date_time: previous_unlock_at,
-            end_date_time: previous_due_at
-          )
-          line_item_two.update!(created_at: first_line_item.created_at + 1.minute)
-          assignment.title += " edit"
-          assignment.points_possible += 10
-          assignment.unlock_at = assignment.due_at - 127.hours
-          assignment.due_at += 3.days
-          assignment.save!
-          assignment.reload
-          expect(assignment.line_items.length).to eq 2
-          expect(assignment.line_items.find(&:assignment_line_item?).label).to eq assignment.title
-          expect(assignment.line_items.find(&:assignment_line_item?).score_maximum).to eq assignment.points_possible
-          expect(assignment.line_items.find(&:assignment_line_item?).start_date_time).to eq assignment.unlock_at
-          expect(assignment.line_items.find(&:assignment_line_item?).end_date_time).to eq assignment.due_at
-          expect(assignment.line_items.find { |li| !li.assignment_line_item? }.label).to eq previous_title
-          expect(assignment.line_items.find { |li| !li.assignment_line_item? }.score_maximum).to eq previous_points_possible
-          expect(assignment.line_items.find { |li| !li.assignment_line_item? }.start_date_time).to eq previous_unlock_at
-          expect(assignment.line_items.find { |li| !li.assignment_line_item? }.end_date_time).to eq previous_due_at
-        end
-      end
-
-      context "given an assignment bound to a LTI 1.3 tool" do
-        it_behaves_like "line item and resource link existence check"
-        it_behaves_like "assignment to line item attribute sync check"
-
-        it "change the `custom` attribute at resource link when it is given" do
-          assignment.lti_resource_link_custom_params = ""
-          assignment.save!
-          assignment.reload
-
-          resource_link = assignment.line_items.first.resource_link
-
-          expect(resource_link.custom).to be_nil
-
-          assignment.lti_resource_link_custom_params = "{}"
-          assignment.save!
-          assignment.reload
-
-          resource_link = assignment.line_items.first.resource_link
-
-          expect(resource_link.custom).to eq({})
-
-          new_custom_params = {
-            context_title: "$Context.title",
-            referer_id: 999,
-            referer_name: "Custom params changed"
-          }
-
-          assignment.lti_resource_link_custom_params = new_custom_params
-          assignment.save!
-          assignment.reload
-
-          resource_link = assignment.line_items.first.resource_link
-
-          expect(resource_link.custom).to eq new_custom_params.with_indifferent_access
-        end
-
-        it "change the `lookup_uuid` attribute at resource link when it is given" do
-          lookup_uuid = "3d719897-4274-44ab-aff2-2fbd3c9d2977"
-
-          assignment.lti_resource_link_lookup_uuid = lookup_uuid
-          assignment.save!
-          assignment.reload
-
-          resource_link = assignment.line_items.first.resource_link
-
-          expect(resource_link.lookup_uuid).to eq lookup_uuid
-        end
-
-        it "updates the resource link's url when given" do
-          assignment.lti_resource_link_url = nil
-          assignment.save!
-          assignment.reload
-
-          resource_link = assignment.line_items.first.resource_link
-          expect(resource_link.url).to eq url
-
-          new_url = "https://www.tool.com/deep_link_2"
-          assignment.lti_resource_link_url = new_url
-          assignment.save!
-          assignment.reload
-
-          resource_link = assignment.line_items.first.resource_link
-          expect(resource_link.url).to eq new_url
-        end
-
-        context "and no resource link or line item exist" do
-          let(:resource_link) { subject.line_items.first.resource_link }
-          let(:line_item) { subject.line_items.first }
-
-          before do
-            resource_link
-            line_item
-            subject.line_items.destroy_all
-            resource_link.destroy!
-            subject.update!(lti_context_id: SecureRandom.uuid)
-            subject.create_assignment_line_item!
-          end
-
-          describe "#create_assignment_line_item!" do
-            subject { assignment }
-
-            it "sets a line item" do
-              expect(subject.line_items.active.count).to eq 1
-            end
-
-            it "creates a new assignment line item" do
-              expect(subject.line_items.first).not_to eq line_item
-            end
-
-            it "sets a resource link" do
-              expect(subject.line_items.first.resource_link).to be_present
-            end
-
-            it "creates a new resource link" do
-              expect(subject.line_items.first.resource_link).not_to eq resource_link
-            end
-          end
-        end
-
-        context "and resource link and line item exist" do
-          let(:resource_link) { subject.line_items.first.resource_link }
-          let(:line_item) { subject.line_items.first }
-
-          describe "#create_assignment_line_item!" do
-            subject { assignment }
-
-            before { subject.create_assignment_line_item! }
-
-            it "does not add a new line item" do
-              expect(subject.line_items.count).to eq 1
-            end
-
-            it "does not replace the existing line item" do
-              expect(subject.line_items.first).to eq line_item
-            end
-
-            it "does not replace the existing resource link" do
-              expect(subject.line_items.first.resource_link).to eq resource_link
-            end
-          end
-        end
-
-        context "and the tool binding is changed" do
-          let(:different_tool_use_1_3) { true }
-          let!(:different_tool) do
-            course.context_external_tools.create!(
-              consumer_key: "key2",
-              shared_secret: "secret2",
-              name: "test tool 2",
-              url: "http://www.tool2.com/launch",
-              lti_version: different_tool_use_1_3 ? "1.3" : "1.1",
-              workflow_state: "public"
-            )
-          end
-
-          before do
-            assignment.update!(external_tool_tag_attributes: { content: different_tool })
-            assignment.reload
-          end
-
-          shared_examples "unchanged line item and resource link check" do
-            it "does not change nor add to the line item nor resource link" do
-              expect(assignment.line_items.length).to eq 1
-              expect(assignment.line_items.first.resource_link.current_external_tool(assignment.context)).to eq tool
-              # some sanity checks to make sure the update did what we thought it did
-              expect(different_tool.id).not_to eq tool.id
-              expect(assignment.external_tool_tag.content.id).to eq different_tool.id
-            end
-          end
-
-          context "to a different LTI 1.3 tool" do
-            it_behaves_like "unchanged line item and resource link check"
-            it_behaves_like "assignment to line item attribute sync check"
-          end
-
-          context "to a different non-LTI 1.3 tool" do
-            let(:different_tool_use_1_3) { false }
-
-            it_behaves_like "unchanged line item and resource link check"
-            it_behaves_like "assignment to line item attribute sync check"
-          end
-        end
-
-        context "and the tool binding is abandoned" do
-          it "does not delete the line item nor resource link" do
-            assignment.update!(submission_types: "none")
-            assignment.reload
-            expect(assignment.line_items.length).to eq 1
-            expect(assignment.line_items.first.resource_link.current_external_tool(assignment.context)).to eq tool
-          end
-
-          context "and the points_possible is set to nil" do
-            it "sets the line_item score_maximum to 0" do
-              assignment.update!(submission_types: "none", points_possible: nil)
-              expect(assignment.reload.line_items.first.score_maximum).to eq(0)
-            end
-          end
-
-          it_behaves_like "assignment to line item attribute sync check"
-        end
-      end
-
-      context "given an assignment bound to a non-LTI 1.3 tool" do
-        let(:tool) do
-          course.context_external_tools.create!(
-            consumer_key: "key",
-            shared_secret: "secret",
-            name: "test tool",
-            url: "http://www.tool.com/launch",
-            lti_version: "1.1",
-            workflow_state: "public"
-          )
-        end
-
-        it "does not create line items and resource links" do
-          expect(assignment.line_items).to be_empty
-        end
-
-        describe "#create_assignment_line_items!" do
-          subject { assignment }
-
-          it "does not create a new line item" do
-            expect do
-              subject.create_assignment_line_item!
-            end.not_to change { Lti::LineItem.count }
-          end
-
-          it "does not associate a line item with the assignment" do
-            expect(subject.line_items).to be_empty
-          end
-
-          it "does not create a new resource link" do
-            expect do
-              subject.create_assignment_line_item!
-            end.not_to change { Lti::ResourceLink.count }
-          end
-        end
-      end
-
-      context "given an assignment not yet bound to a LTI 1.3 tool" do
-        let(:assignment) do
-          @course.assignments.create!(submission_types: "external_tool",
-                                      lti_resource_link_custom_params: custom_params.to_json,
-                                      **assignment_valid_attributes)
-        end
-
-        it "initially has no line items nor resource links" do
-          expect(assignment.line_items).to be_empty
-        end
-
-        context "but when a LTI 1.3 tool is subsequently added with an ID" do
-          before do
-            assignment.update!(external_tool_tag_attributes: { content: tool })
-          end
-
-          it_behaves_like "line item and resource link existence check"
-        end
-
-        context "but when an LTI 1.3 tool is added with a URL" do
-          before do
-            assignment.update!(external_tool_tag_attributes: { url: tool.url })
-            assignment.external_tool_tag.update_attribute(:content_id, nil)
-            assignment.external_tool_tag.update_attribute(:content_type, nil)
-            assignment.save!
-          end
-
-          context "and an LTI 1.1 and LTI 1.3 tool exist with the same URL" do
-            before do
-              lti_1_1_tool = tool.dup
-              lti_1_1_tool.use_1_3 = false
-              lti_1_1_tool.save!
-            end
-
-            it_behaves_like "line item and resource link existence check"
-          end
-        end
-      end
-    end
-
-    describe "#create_results_from_prior_grades" do
-      let(:dev_key) { DeveloperKey.create! }
-      let(:tool) do
-        external_tool_1_3_model(opts: {
-                                  workflow_state: "public",
-                                  developer_key: dev_key
-                                })
-      end
-      let(:assignment) { @course.assignments.create!(submission_types: "online_text_entry", **assignment_valid_attributes) }
-      let(:teacher) { course.enroll_teacher(user_factory, enrollment_state: "active").user }
-      let(:student1) { course.enroll_student(user_factory, enrollment_state: "active").user }
-      let(:student2) { course.enroll_student(user_factory, enrollment_state: "active").user }
-
-      # scenario: an existing assignment with student submissions and grades is converted to an
-      # LTI tool assignment. Line Items are created, along with Results for the graded submissions.
-      # step 1: submit for some students
-      before do
-        assignment.submit_homework(student1, {
-                                     submission_type: "online_text_entry",
-                                     body: "hello world!"
-                                   })
-        assignment.submit_homework(student2, {
-                                     submission_type: "online_text_entry",
-                                     body: "I will not have a Result!"
-                                   })
-      end
-
-      # step 2: convert to submission via LTI tool
-      def switch_to_tool_submission
-        assignment.update!(submission_types: "external_tool", external_tool_tag_attributes: { content: tool })
-      end
-
-      context "when submissions do not have a prior score" do
-        before do
-          switch_to_tool_submission
-        end
-
-        it "does not create Lti::Results" do
-          expect(assignment.line_items.first.results).to be_empty
-        end
-      end
-
-      shared_examples_for "results are created" do
-        let(:result) { assignment.line_items.first.results.first }
-        let(:submission) { assignment.submissions.find_by(user: student1) }
-
-        it "creates an Lti::Result per submission" do
-          expect(assignment.line_items.first.results.count).to eq 1
-        end
-
-        it "uses submission submitted_at for submitted_at extension" do
-          expect(result.extensions.dig(Lti::Result::AGS_EXT_SUBMISSION, "submitted_at")).to eq submission.submitted_at.iso8601
-        end
-
-        it "uses submission graded_at for updated_at" do
-          expect(result.updated_at).to eq submission.graded_at
-        end
-
-        it "correctly sets current submission score on result" do
-          expect(result.result_score).to eq submission.score
-        end
-
-        it "correctly sets maximum score on result" do
-          expect(result.result_maximum).to eq assignment.points_possible
-        end
-      end
-
-      context "when submissions do have a prior score" do
-        # step 1a: grade submissions so that Results are created
-        before do
-          assignment.grade_student(student1, { score: 1, grader: teacher })
-          switch_to_tool_submission
-        end
-
-        it_behaves_like "results are created"
-      end
-
-      context "when submissions have multiple prior scores" do
-        # step 1a: Grading multiple times should only use the most recent score for the Result
-        before do
-          assignment.grade_student(student1, { score: 1, grader: teacher })
-          assignment.submit_homework(student1, {
-                                       submission_type: "online_text_entry",
-                                       body: "version 2!"
-                                     })
-          assignment.grade_student(student1, { score: 0.5, grader: teacher })
-          switch_to_tool_submission
-        end
-
-        it_behaves_like "results are created"
-      end
-
-      context "when multiple submissions are graded" do
-        before do
-          assignment.grade_student(student1, { score: 1, grader: teacher })
-          assignment.grade_student(student2, { score: 1, grader: teacher })
-          switch_to_tool_submission
-        end
-
-        it "creates an Lti::Result per submission" do
-          expect(assignment.line_items.first.results.count).to eq 2
-        end
-      end
-    end
   end
 
   describe "sis_source_id" do
@@ -11603,24 +10361,7 @@ describe Assignment do
   describe "#accepts_submission_type?" do
     let(:assignment) { @course.assignments.create! }
 
-    context "when the submission_type is 'basic_lti_launch'" do
-      it "returns true if the assignment accepts external_tool submissions" do
-        assignment.update!(submission_types: "external_tool")
-        expect(assignment).to be_accepts_submission_type("basic_lti_launch")
-      end
-
-      it "returns true if the assignment accepts online uploads" do
-        assignment.update!(submission_types: "online_text_entry")
-        expect(assignment).to be_accepts_submission_type("basic_lti_launch")
-      end
-
-      it "returns false if the assignment accepts neither external_tool nor online-type submissions" do
-        assignment.update!(submission_types: "on_paper")
-        expect(assignment).not_to be_accepts_submission_type("basic_lti_launch")
-      end
-    end
-
-    context "when the submission_type is a non-LTI type" do
+    context "when the assignment accepts multiple submission types" do
       it "returns true if the specified type is contained in the assignment's list of accepted types" do
         assignment.update!(submission_types: "on_paper,online_upload")
         expect(assignment).to be_accepts_submission_type("online_upload")
@@ -11877,375 +10618,6 @@ describe Assignment do
     end
   end
 
-  describe "Lti::Migratable" do
-    let(:url) { "http://www.example.com" }
-    let(:account) { account_model }
-    let(:course) { course_model(account:) }
-    let(:developer_key) { lti_developer_key_model(account:) }
-    let(:old_tool) { external_tool_model(context: course, opts: { url: }) }
-    let(:new_tool) { external_tool_1_3_model(context: course, developer_key:, opts: { url:, name: "1.3 tool" }) }
-    let(:direct_assignment) do
-      assignment_model(
-        context: course,
-        name: "Direct Assignment",
-        submission_types: "external_tool",
-        external_tool_tag_attributes: { content: old_tool },
-        lti_context_id: SecureRandom.uuid
-      )
-    end
-    let(:unpublished_direct) do
-      a = direct_assignment.dup
-      a.update!(lti_context_id: SecureRandom.uuid, workflow_state: "unpublished", external_tool_tag_attributes: { content: old_tool })
-      a
-    end
-    let(:indirect_assignment) do
-      assign = assignment_model(
-        context: course,
-        name: "Indirect Assignment",
-        submission_types: "external_tool",
-        external_tool_tag_attributes: { url: },
-        lti_context_id: SecureRandom.uuid
-      )
-      # There's an before_save hook that looks up the appropriate tool
-      # based on the URL. Great for production, bad for testing :(
-      assign.external_tool_tag.update_column(:content_id, nil)
-      assign
-    end
-    let(:unpublished_indirect) do
-      a = indirect_assignment.dup
-      a.update!(lti_context_id: SecureRandom.uuid, workflow_state: "unpublished", external_tool_tag_attributes: { url: })
-      a.external_tool_tag.update_column(:content_id, nil)
-      a
-    end
-
-    describe "#migrate_to_1_3_if_needed!" do
-      subject { direct_assignment.migrate_to_1_3_if_needed!(new_tool) }
-
-      context "when the assignment is not AGS ready" do
-        before do
-          direct_assignment.line_items.destroy_all
-
-          Lti::ResourceLink.where(
-            resource_link_uuid: direct_assignment.lti_context_id
-          ).destroy_all
-        end
-
-        it "creates the default line item" do
-          subject
-          expect(direct_assignment.line_items).to be_present
-        end
-
-        it "creates the LTI resource link" do
-          subject
-          expect(
-            Lti::ResourceLink.where(
-              resource_link_uuid: direct_assignment.lti_context_id
-            )
-          ).to be_present
-        end
-
-        it "does not query for the tool again" do
-          expect(direct_assignment).not_to receive(:tool_from_external_tool_tag)
-          subject
-        end
-      end
-
-      shared_examples_for "an idempotent migration" do
-        it "does not recreate the default line item" do
-          direct_assignment.migrate_to_1_3_if_needed!(new_tool)
-          expect { direct_assignment.migrate_to_1_3_if_needed!(new_tool) }
-            .not_to change { direct_assignment.line_items.first&.id }
-        end
-
-        it "does not recreate the LTI resource link" do
-          direct_assignment.migrate_to_1_3_if_needed!(new_tool)
-          expect { direct_assignment.migrate_to_1_3_if_needed!(new_tool) }
-            .not_to change {
-                      Lti::ResourceLink.where(resource_link_uuid: direct_assignment.lti_context_id)
-                                       .first
-                                       &.id
-                    }
-        end
-      end
-
-      context "when the tool does not use 1.3" do
-        before do
-          new_tool.update!(use_1_3: false)
-        end
-
-        it_behaves_like "an idempotent migration"
-      end
-
-      context "when the tool does not have a developer key" do
-        before { new_tool.update!(developer_key: nil) }
-
-        it_behaves_like "an idempotent migration"
-      end
-
-      context "when the assignment already has line items" do
-        it_behaves_like "an idempotent migration"
-      end
-
-      context "when the assignment has line items but hasn't written the LTI 1.1 id" do
-        let(:assignment) { assignment_model(context: course, submission_types: "external_tool", external_tool_tag_attributes: { content: new_tool }) }
-
-        before do
-          # Avoid any callbacks that might write the LTI 1.1 id
-          assignment.primary_resource_link.update_column(:lti_1_1_id, nil)
-        end
-
-        it "updates the existing resource link with the LTI 1.1 id" do
-          resource_link = assignment.primary_resource_link
-          expect(resource_link.lti_1_1_id).to be_nil
-
-          assignment.migrate_to_1_3_if_needed!(new_tool)
-          expect(resource_link.reload.lti_1_1_id).to eq(assignment.lti_resource_link_id)
-        end
-      end
-    end
-
-    context "finding items" do
-      def create_misc_assignments
-        # Same course, just deleted
-        assign = direct_assignment.dup
-        assign.update!(workflow_state: "deleted", lti_context_id: SecureRandom.uuid, name: "Deleted Same Course")
-
-        # Different account
-        new_course = course_model(account: account_model)
-
-        assignment_model(
-          context: new_course,
-          name: "Different Account Direct Relation",
-          submission_types: "external_tool",
-          external_tool_tag_attributes: { content: old_tool },
-          lti_context_id: SecureRandom.uuid
-        )
-        indirect = assignment_model(
-          context: new_course,
-          name: "Different Account Indirect Relation",
-          submission_types: "external_tool",
-          external_tool_tag_attributes: { url: },
-          lti_context_id: SecureRandom.uuid
-        )
-        indirect.external_tool_tag.update_column(:content_id, nil)
-      end
-
-      describe "#directly_associated_items" do
-        subject { Assignment.scope_to_context(Assignment.directly_associated_items(old_tool.id), context) }
-
-        context "in course" do
-          let(:context) { course }
-
-          it "finds all active assignments in the same course" do
-            create_misc_assignments
-            direct_assignment
-            indirect_assignment
-
-            expect(subject).to contain_exactly(direct_assignment, unpublished_direct)
-          end
-        end
-
-        context "in account" do
-          let(:context) { account }
-
-          it "finds all active assignments in the same account" do
-            create_misc_assignments
-            direct_assignment
-            indirect_assignment
-
-            new_course = course_model(account:)
-            other_assign = assignment_model(
-              context: new_course,
-              submission_types: "external_tool",
-              external_tool_tag_attributes: { content: old_tool },
-              lti_context_id: SecureRandom.uuid
-            )
-
-            expect(subject).to contain_exactly(direct_assignment, other_assign, unpublished_direct)
-          end
-        end
-      end
-
-      describe "#indirectly_associated_items" do
-        subject { Assignment.scope_to_context(Assignment.indirectly_associated_items(old_tool.id), context) }
-
-        context "in course" do
-          let(:context) { course }
-
-          it "finds all active assignments in the same course" do
-            create_misc_assignments
-            direct_assignment
-            indirect_assignment
-
-            expect(subject).to contain_exactly(indirect_assignment, unpublished_indirect)
-          end
-        end
-
-        context "in account" do
-          let(:context) { account }
-
-          it "finds all active assignments in the same account" do
-            create_misc_assignments
-            direct_assignment
-            indirect_assignment
-
-            new_course = course_model(account:)
-            other_assign = assignment_model(
-              context: new_course,
-              title: "Indirect Assignment, Same Account",
-              submission_types: "external_tool",
-              external_tool_tag_attributes: { url: },
-              lti_context_id: SecureRandom.uuid
-            )
-            other_assign.external_tool_tag.update_column(:content_id, nil)
-
-            expect(subject).to contain_exactly(indirect_assignment, other_assign, unpublished_indirect)
-          end
-        end
-
-        context "in subaccount" do
-          let(:context) { account_model(parent_account: account) }
-
-          it "finds all active assignment in the current account" do
-            create_misc_assignments
-            direct_assignment
-            indirect_assignment
-
-            new_course = course_model(account: context)
-            other_assign = assignment_model(
-              context: new_course,
-              title: "Indirect Assignment, Same Account",
-              submission_types: "external_tool",
-              external_tool_tag_attributes: { url: },
-              lti_context_id: SecureRandom.uuid
-            )
-            other_assign.external_tool_tag.update_column(:content_id, nil)
-
-            expect(subject).to contain_exactly(other_assign)
-          end
-
-          it "does not find assignments outside of the account" do
-            create_misc_assignments
-            direct_assignment
-            indirect_assignment
-
-            expect(subject).to be_empty
-          end
-        end
-      end
-    end
-
-    describe "#fetch_direct_batch" do
-      it "fetches only the ids it's given" do
-        direct_assignment
-        indirect_assignment
-
-        expect(Assignment.fetch_direct_batch([direct_assignment.id]).to_a)
-          .to contain_exactly(direct_assignment)
-      end
-    end
-
-    describe "#fetch_indirect_batch" do
-      it "ignores assignments that can't be associated with the tool being migrated" do
-        invalid_assign = assignment_model(
-          context: course,
-          submission_types: "external_tool",
-          external_tool_tag_attributes: { url: "https://notreallythere.com" },
-          lti_context_id: SecureRandom.uuid
-        )
-
-        assignments = []
-        Assignment.fetch_indirect_batch(old_tool.id, new_tool.id, [indirect_assignment.id, invalid_assign.id]) { |a| assignments << a }
-        expect(assignments).to contain_exactly(indirect_assignment)
-      end
-    end
-  end
-
-  describe "common_cartridge_qti_new_quizzes_import" do
-    subject(:assignment) { Assignment.new }
-
-    describe ".ready_to_migrate_to_quiz_next?" do
-      it "returns false when .settings is nil" do
-        expect(subject.settings).to be_nil
-        expect(subject.ready_to_migrate_to_quiz_next?).to be_falsey
-      end
-
-      it "returns false when .settings is {}" do
-        subject.settings = {}
-        expect(subject.settings).to eq({})
-        expect(subject.ready_to_migrate_to_quiz_next?).to be_falsey
-      end
-
-      it "returns true when .settings contains the migrate_to_quizzes_next" do
-        subject.settings = { "common_cartridge_import" => { "migrate_to_quizzes_next" => true } }
-        expect(subject.ready_to_migrate_to_quiz_next?).to be_truthy
-      end
-    end
-
-    describe ".mark_as_ready_to_migrate_to_quiz_next" do
-      it "generates migrate_to_quizzes_next when .settings is nil" do
-        expect(subject.settings).to be_nil
-        subject.mark_as_ready_to_migrate_to_quiz_next
-        expect(subject.settings).not_to be_nil
-        expect(subject.ready_to_migrate_to_quiz_next?).to be_truthy
-      end
-
-      it "generates migrate_to_quizzes_next when .settings is {}" do
-        subject.settings = {}
-        expect(subject.settings).not_to be_nil
-        subject.mark_as_ready_to_migrate_to_quiz_next
-        expect(subject.settings).not_to be_nil
-        expect(subject.ready_to_migrate_to_quiz_next?).to be_truthy
-      end
-
-      it "generates migrate_to_quizzes_next when .settings is populated" do
-        subject.settings = { "another" => 123 }
-        expect(subject.settings).not_to be_nil
-        subject.mark_as_ready_to_migrate_to_quiz_next
-        expect(subject.settings).not_to be_nil
-        expect(subject.ready_to_migrate_to_quiz_next?).to be_truthy
-        expect(subject.settings).to eq({ "another" => 123, "common_cartridge_import" => { "migrate_to_quizzes_next" => true } })
-      end
-    end
-
-    describe ".unmark_as_ready_to_migrate_to_quiz_next" do
-      it "leaves .settings as nil .settings is nil" do
-        expect(subject.settings).to be_nil
-        subject.unmark_as_ready_to_migrate_to_quiz_next
-        expect(subject.settings).to be_nil
-        expect(subject.ready_to_migrate_to_quiz_next?).to be_falsey
-      end
-
-      it "leaves .settings as it is when .settings is {}" do
-        subject.settings = {}
-        expect(subject.settings).not_to be_nil
-        subject.unmark_as_ready_to_migrate_to_quiz_next
-        expect(subject.settings).not_to be_nil
-        expect(subject.settings).to eq({})
-        expect(subject.ready_to_migrate_to_quiz_next?).to be_falsey
-      end
-
-      it "leaves .settings as it is when .settings is populated" do
-        subject.settings = { "another" => 123 }
-        expect(subject.settings).not_to be_nil
-        subject.unmark_as_ready_to_migrate_to_quiz_next
-        expect(subject.settings).not_to be_nil
-        expect(subject.ready_to_migrate_to_quiz_next?).to be_falsey
-        expect(subject.settings).to eq({ "another" => 123 })
-      end
-
-      it "preserves other elements in .settings as it is when .settings is populated and contains migrate_to_quizzes_next" do
-        subject.settings = { "another" => 123, "common_cartridge_import" => { "migrate_to_quizzes_next" => true } }
-        expect(subject.settings).not_to be_nil
-        expect(subject.ready_to_migrate_to_quiz_next?).to be_truthy
-        subject.unmark_as_ready_to_migrate_to_quiz_next
-        expect(subject.settings).not_to be_nil
-        expect(subject.ready_to_migrate_to_quiz_next?).to be_falsey
-        expect(subject.settings).to eq({ "another" => 123 })
-      end
-    end
-  end
-
   describe "Horizon course assignment" do
     before :once do
       @course.account.enable_feature!(:horizon_course_setting)
@@ -12397,33 +10769,6 @@ describe Assignment do
       end
     end
 
-    context "when assignment uses an external tool" do
-      let(:assignment) do
-        course.assignments.create!(
-          title: "External Tool Assignment",
-          submission_types: "external_tool"
-        )
-      end
-
-      it "returns true" do
-        expect(assignment.send(:excluded_from_accessibility_scan?)).to be true
-      end
-
-      it "prevents accessibility scan from running" do
-        account = course.root_account
-        account.enable_feature!(:a11y_checker)
-        course.enable_feature!(:a11y_checker_eap)
-        Progress.create!(
-          tag: Accessibility::CourseScanService::SCAN_TAG,
-          context: course,
-          workflow_state: "completed"
-        )
-
-        expect(Accessibility::ResourceScannerService).not_to receive(:call)
-        assignment.update!(description: "<p>Updated description</p>")
-      end
-    end
-
     context "when assignment is a regular assignment" do
       let(:assignment) { course.assignments.create!(title: "Regular Assignment") }
 
@@ -12516,247 +10861,12 @@ describe Assignment do
     end
   end
 
-  describe "#restore_module_content_tags_to" do
-    before do
-      @original_course = Course.create!
-      @original_module = @original_course.context_modules.create!(name: "test module")
-      @original_assignment = @original_course.assignments.create!(title: "Blueprint Assignment", workflow_state: "active")
-      @original_module_item = @original_module.add_item(type: "assignment", id: @original_assignment.id)
-
-      @course = Course.create!
-      @module = @course.context_modules.create!(name: "test module")
-      @failed_to_duplicate_assignment = @course.assignments.create!(title: "Associated Assignment", duplicate_of_id: @original_assignment.id, workflow_state: "active")
-      @failed_to_duplicate_assignment_module_item = @module.add_item(type: "assignment", id: @failed_to_duplicate_assignment.id)
-      @failed_to_duplicate_assignment.update(workflow_state: "failed_to_duplicate")
-      @new_assignment = @course.assignments.create!(title: "New Assignment", duplicate_of_id: @original_assignment.id, workflow_state: "active")
-    end
-
-    it "restores module content tags to the new assignment" do
-      expect do
-        @failed_to_duplicate_assignment.restore_module_content_tags_to(new_assignment: @new_assignment)
-      end.not_to change { ContentTag.count }
-
-      restored_tag = ContentTag.where(content_id: @new_assignment.id).first
-      expect(restored_tag).to be_present
-      expect(restored_tag.content_type).to eq("Assignment")
-      expect(restored_tag.context_id).to eq(@course.id)
-      expect(restored_tag.context_type).to eq("Course")
-      expect(restored_tag.tag_type).to eq("context_module")
-      expect(restored_tag.workflow_state).to eq("active")
-    end
-
-    it "does not restore module content tags if the original assignment is not found" do
-      course = Course.create!
-      assignment = Assignment.create!(title: "Copy", context: course)
-
-      allow(assignment).to receive(:duplicate_of_id).and_return(999)
-      expect(Assignment).to receive(:unscoped).and_return(Assignment)
-      expect(Assignment).to receive(:find_by).with(id: 999).and_return(nil)
-
-      expect { assignment.restore_module_content_tags_to(new_assignment: assignment) }.not_to raise_error
-    end
-
-    it "does not restore the tags when the new assignment is nil" do
-      expect do
-        @failed_to_duplicate_assignment.restore_module_content_tags_to(new_assignment: nil)
-      end.not_to change { ContentTag.count }
-    end
-
-    it "does not restore tags when the new assignment's duplicate_of_id doesn't match" do
-      @failed_to_duplicate_assignment.update(duplicate_of_id: nil)
-      expect do
-        @failed_to_duplicate_assignment.restore_module_content_tags_to(new_assignment: @new_assignment)
-      end.not_to change { ContentTag.count }
-    end
-
-    it "does not restore tags when the context type is not Course" do
-      assignment = Assignment.new
-      allow(assignment).to receive(:context_type).and_return("Account")
-      expect do
-        assignment.restore_module_content_tags_to(new_assignment: @new_assignment)
-      end.not_to change { ContentTag.count }
-    end
-
-    it "does nothing when the assignment has no module content tags" do
-      other_assignment = @course.assignments.create!(title: "other assignment")
-      other_duplicate = @course.assignments.create!(
-        title: "other duplicate",
-        duplicate_of_id: other_assignment.id
-      )
-
-      expect do
-        other_assignment.restore_module_content_tags_to(new_assignment: other_duplicate)
-      end.not_to change { ContentTag.count }
-    end
-  end
-
-  describe "new_quizzes_type" do
-    before :once do
-      assignment_model(submission_types: "online_quiz", course: @course)
-      tool = @c.context_external_tools.create!(
-        name: "Quizzes.Next",
-        consumer_key: "test_key",
-        shared_secret: "test_secret",
-        tool_id: "Quizzes 2",
-        url: "http://example.com/launch"
-      )
-      @assignment.external_tool_tag_attributes = { content: tool }
-      @assignment.quiz_lti! && @assignment.save!
-    end
-
-    it "assignment is valid if no new_quizzes_type is set" do
-      @assignment.settings = nil
-      expect(@assignment).to be_valid
-      @assignment.settings = {}
-      expect(@assignment).to be_valid
-      @assignment.settings = { "new_quizzes" => nil }
-      expect(@assignment).to be_valid
-    end
-
-    it "sets the settings->new_quizzes->type attribute when settings is nil" do
-      @assignment.settings = nil
-      @assignment.new_quizzes_type = "graded_survey"
-      expect(@assignment.new_quizzes_type).to eq("graded_survey")
-      expect(@assignment.settings).to eq({ "new_quizzes" => { "type" => "graded_survey" } })
-      expect(@assignment).to be_valid
-    end
-
-    it "sets the settings->new_quizzes->type attribute when new_quizzes key does not exist" do
-      @assignment.settings = {}
-      @assignment.new_quizzes_type = "ungraded_survey"
-      expect(@assignment.new_quizzes_type).to eq("ungraded_survey")
-      expect(@assignment.settings).to eq({ "new_quizzes" => { "type" => "ungraded_survey" } })
-      expect(@assignment).to be_valid
-    end
-
-    it "sets the settings->new_quizzes->type attribute when new_quizzes key already exists and empty" do
-      @assignment.settings = { "new_quizzes" => nil }
-      @assignment.new_quizzes_type = "ungraded_survey"
-      expect(@assignment.new_quizzes_type).to eq("ungraded_survey")
-      expect(@assignment.settings).to eq({ "new_quizzes" => { "type" => "ungraded_survey" } })
-      expect(@assignment).to be_valid
-    end
-
-    it "leaves the existing other keys in tact" do
-      @assignment.settings = { "another_key" => 123, "new_quizzes" => { "other_key" => "other_value" } }
-      @assignment.new_quizzes_type = "graded_survey"
-      expect(@assignment.new_quizzes_type).to eq("graded_survey")
-      expect(@assignment.settings).to eq({ "another_key" => 123, "new_quizzes" => { "other_key" => "other_value", "type" => "graded_survey" } })
-      expect(@assignment).to be_valid
-    end
-
-    it "gives validation error" do
-      @assignment.new_quizzes_type = "invalid_type"
-      expect(@assignment.new_quizzes_type).to eq("invalid_type")
-      expect(@assignment).not_to be_valid
-    end
-
-    it "overwrites existing type with new type" do
-      @assignment.settings = { "new_quizzes" => { "type" => "old_value", "other_key" => "other_value" } }
-      @assignment.new_quizzes_type = "graded_survey"
-      expect(@assignment.new_quizzes_type).to eq("graded_survey")
-      expect(@assignment.settings).to eq({ "new_quizzes" => { "other_key" => "other_value", "type" => "graded_survey" } })
-      expect(@assignment).to be_valid
-    end
-  end
-
-  describe "anonymous_participants?" do
-    before :once do
-      assignment_model(submission_types: "online_quiz", course: @course)
-      tool = @c.context_external_tools.create!(
-        name: "Quizzes.Next",
-        consumer_key: "test_key",
-        shared_secret: "test_secret",
-        tool_id: "Quizzes 2",
-        url: "http://example.com/launch"
-      )
-      @assignment.external_tool_tag_attributes = { content: tool }
-      @assignment.quiz_lti! && @assignment.save!
-    end
-
-    it "returns false when settings is nil" do
-      @assignment.settings = nil
-      expect(@assignment.anonymous_participants?).to be false
-    end
-
-    it "returns false when settings exists but new_quizzes key does not exist" do
-      @assignment.settings = {}
-      expect(@assignment.anonymous_participants?).to be false
-    end
-
-    it "returns false when new_quizzes exists but anonymous_participants does not exist" do
-      @assignment.settings = { "new_quizzes" => {} }
-      expect(@assignment.anonymous_participants?).to be false
-    end
-
-    it "returns true when anonymous_participants is set to true" do
-      @assignment.settings = { "new_quizzes" => { "anonymous_participants" => true } }
-      expect(@assignment.anonymous_participants?).to be true
-    end
-
-    it "returns false when anonymous_participants is set to false" do
-      @assignment.settings = { "new_quizzes" => { "anonymous_participants" => false } }
-      expect(@assignment.anonymous_participants?).to be false
-    end
-  end
-
-  describe "anonymous_participants=" do
-    before :once do
-      assignment_model(submission_types: "online_quiz", course: @course)
-      tool = @c.context_external_tools.create!(
-        name: "Quizzes.Next",
-        consumer_key: "test_key",
-        shared_secret: "test_secret",
-        tool_id: "Quizzes 2",
-        url: "http://example.com/launch"
-      )
-      @assignment.external_tool_tag_attributes = { content: tool }
-      @assignment.quiz_lti! && @assignment.save!
-    end
-
-    it "sets the settings->new_quizzes->anonymous_participants attribute when settings is nil" do
-      @assignment.settings = nil
-      @assignment.anonymous_participants = true
-      expect(@assignment.anonymous_participants?).to be true
-      expect(@assignment.settings).to eq({ "new_quizzes" => { "anonymous_participants" => true } })
-    end
-
-    it "sets the settings->new_quizzes->anonymous_participants attribute when new_quizzes key does not exist" do
-      @assignment.settings = {}
-      @assignment.anonymous_participants = true
-      expect(@assignment.anonymous_participants?).to be true
-      expect(@assignment.settings).to eq({ "new_quizzes" => { "anonymous_participants" => true } })
-    end
-
-    it "sets the settings->new_quizzes->anonymous_participants attribute when new_quizzes key already exists and empty" do
-      @assignment.settings = { "new_quizzes" => nil }
-      @assignment.anonymous_participants = false
-      expect(@assignment.anonymous_participants?).to be false
-      expect(@assignment.settings).to eq({ "new_quizzes" => { "anonymous_participants" => false } })
-    end
-
-    it "leaves the existing other keys in tact" do
-      @assignment.settings = { "another_key" => 123, "new_quizzes" => { "other_key" => "other_value" } }
-      @assignment.anonymous_participants = true
-      expect(@assignment.anonymous_participants?).to be true
-      expect(@assignment.settings).to eq({ "another_key" => 123, "new_quizzes" => { "other_key" => "other_value", "anonymous_participants" => true } })
-    end
-
-    it "overwrites existing anonymous_participants with new value" do
-      @assignment.settings = { "new_quizzes" => { "anonymous_participants" => false, "other_key" => "other_value" } }
-      @assignment.anonymous_participants = true
-      expect(@assignment.anonymous_participants?).to be true
-      expect(@assignment.settings).to eq({ "new_quizzes" => { "other_key" => "other_value", "anonymous_participants" => true } })
-    end
-  end
-
   describe "#post_scheduled_comments" do
     before(:once) do
       course_with_teacher(active_all: true)
       @assignment = @course.assignments.create!(title: "Test Assignment")
       @post_policy = @course.post_policies.create!(post_manually: true)
     end
-
     let(:run_at) { 10.minutes.ago }
 
     it "returns early if scheduled_post does not exist" do

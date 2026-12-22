@@ -94,10 +94,6 @@ export default class WikiPageIndexItemView extends Backbone.View {
     }
 
     json.show_assign_to = this.contextName === 'courses'
-    json.wiki_page_menu_tools = ENV.wiki_page_menu_tools || []
-    json.wiki_page_menu_tools.forEach(tool => {
-      return (tool.url = tool.base_url + `&pages[]=${this.model.get('page_id')}`)
-    })
     json.isChecked = this.selectedPages.hasOwnProperty(this.model.get('page_id'))
     json.collectionHasTodoDate = this.collectionHasTodoDate()
     json.frontPageText = ENV.K5_SUBJECT_COURSE ? I18n.t('Subject Home') : I18n.t('Front Page')

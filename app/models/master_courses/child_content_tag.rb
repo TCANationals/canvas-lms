@@ -30,7 +30,6 @@ class MasterCourses::ChildContentTag < ApplicationRecord
                                      :assignment,
                                      :assignment_group,
                                      :attachment,
-                                     :context_external_tool,
                                      :context_module,
                                      :content_tag,
                                      :course,

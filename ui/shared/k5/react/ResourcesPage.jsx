@@ -30,8 +30,7 @@ import {View} from '@instructure/ui-view'
 
 import StaffContactInfoLayout from './StaffContactInfoLayout'
 import useImmediate from '@canvas/use-immediate-hook'
-import {fetchCourseInstructors, fetchCourseApps, fetchImportantInfos} from './utils'
-import AppsList from './AppsList'
+import {fetchCourseInstructors, fetchImportantInfos} from './utils'
 import {showFlashError} from '@instructure/platform-alerts'
 import ImportantInfoLayout from './ImportantInfoLayout'
 import {getResourcesTheme} from './k5-theme'
@@ -58,31 +57,6 @@ const fetchStaff = cards =>
       }, []),
     )
 
-const fetchApps = cards => {
-  const courseIds = cards.filter(c => !c.isHomeroom).map(c => c.id)
-  if (!courseIds.length) return Promise.resolve([])
-  return fetchCourseApps(courseIds).then(apps =>
-    // Combine LTIs into a unique set each containing a list of
-    // the courses with which they are associated
-    apps.reduce((acc, app) => {
-      const course = {id: app.context_id, name: app.context_name}
-      const existing = acc.find(({id}) => id === app.id)
-      if (existing) {
-        existing.courses.push(course)
-      } else {
-        acc.push({
-          id: app.id,
-          courses: [course],
-          title: app.course_navigation?.text || app.name,
-          icon: app.course_navigation?.icon_url || app.icon_url,
-          windowTarget: app.course_navigation?.windowTarget,
-        })
-      }
-      return acc
-    }, []),
-  )
-}
-
 export default function ResourcesPage({
   cards,
   cardsSettled,
@@ -92,11 +66,9 @@ export default function ResourcesPage({
   customLinks = [],
 }) {
   const [infos, setInfos] = useState([])
-  const [apps, setApps] = useState([])
   const [staff, setStaff] = useState([])
   const [staffAuthorized, setStaffAuthorized] = useState(true)
   const [isInfoLoading, setInfoLoading] = useState(true)
-  const [isAppsLoading, setAppsLoading] = useState(true)
   const [isStaffLoading, setStaffLoading] = useState(true)
   const [alreadyLoaded, setAlreadyLoaded] = useState(false)
   const homerooms = cards.filter(c => c.isHomeroom)
@@ -112,11 +84,6 @@ export default function ResourcesPage({
           .then(setInfos)
           .catch(showFlashError(I18n.t('Failed to load important info.')))
           .finally(() => setInfoLoading(false))
-        setAppsLoading(true)
-        fetchApps(cards)
-          .then(setApps)
-          .catch(showFlashError(I18n.t('Failed to load apps.')))
-          .finally(() => setAppsLoading(false))
         if (showStaff) {
           setStaffLoading(true)
           fetchStaff(cards)
@@ -146,11 +113,6 @@ export default function ResourcesPage({
             courseId={isSingleCourse ? cards[0]?.id : null}
           />
         )}
-        <AppsList
-          isLoading={isAppsLoading}
-          apps={apps}
-          courseId={isSingleCourse ? cards[0]?.id : null}
-        />
         {(isSingleCourse || homerooms?.length > 0) && showStaff && staffAuthorized && (
           <StaffContactInfoLayout isLoading={isStaffLoading} staff={staff} />
         )}

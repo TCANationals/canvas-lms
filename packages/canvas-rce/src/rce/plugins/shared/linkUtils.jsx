@@ -22,7 +22,6 @@ import {
   IconAssignmentLine,
   IconModuleLine,
   IconQuizLine,
-  IconQuizSolid as IconNewQuiz,
   IconDocumentLine,
 } from '@instructure/ui-icons'
 import formatMessage from '../../../format-message'
@@ -43,8 +42,6 @@ export const getIcon = type => {
       return IconModuleLine
     case 'quizzes':
       return IconQuizLine
-    case 'quizzes.next':
-      return IconNewQuiz
     case 'wikiPages':
       return IconDocumentLine
     case 'navigation':
@@ -62,8 +59,6 @@ export const getFriendlyLinkType = type => {
       return formatMessage('Module')
     case 'quizzes':
       return formatMessage('Quiz')
-    case 'quizzes.next':
-      return formatMessage('New Quiz')
     case 'wikiPages':
       return formatMessage('Page')
     case 'navigation':

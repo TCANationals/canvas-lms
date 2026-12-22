@@ -18,7 +18,6 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 #
 
-require_relative "../../../../lti2_course_spec_helper"
 
 describe Canvas::Migration::Helpers::SelectiveContentFormatter do
   context "overview json data" do
@@ -27,8 +26,6 @@ describe Canvas::Migration::Helpers::SelectiveContentFormatter do
         "assessments" => [{ "title" => "a1", "migration_id" => "a1" }],
         "modules" => [{ "title" => "a1", "migration_id" => "a1" }],
         "wikis" => [{ "title" => "a1", "migration_id" => "a1" }],
-        "external_tools" => [{ "title" => "a1", "migration_id" => "a1" }],
-        "tool_profiles" => [{ "title" => "a1", "migration_id" => "a1" }],
         "file_map" => { "oi" => { "title" => "a1", "migration_id" => "a1" } },
         "assignments" => [{ "title" => "a1", "migration_id" => "a1" },
                           { "title" => "a2", "migration_id" => "a2", "assignment_group_migration_id" => "a1" }],
@@ -59,8 +56,6 @@ describe Canvas::Migration::Helpers::SelectiveContentFormatter do
                                                  { type: "assignments", property: "copy[all_assignments]", title: "Assignments", count: 2, sub_items_url: "https://example.com?type=assignments" },
                                                  { type: "quizzes", property: "copy[all_quizzes]", title: "Quizzes", count: 1, sub_items_url: "https://example.com?type=quizzes" },
                                                  { type: "wiki_pages", property: "copy[all_wiki_pages]", title: "Pages", count: 1, sub_items_url: "https://example.com?type=wiki_pages" },
-                                                 { type: "context_external_tools", property: "copy[all_context_external_tools]", title: "External Tools", count: 1, sub_items_url: "https://example.com?type=context_external_tools" },
-                                                 { type: "tool_profiles", property: "copy[all_tool_profiles]", title: "Tool Profiles", count: 1, sub_items_url: "https://example.com?type=tool_profiles" },
                                                  { type: "attachments", property: "copy[all_attachments]", title: "Files", count: 1, sub_items_url: "https://example.com?type=attachments" }]
     end
 
@@ -68,7 +63,6 @@ describe Canvas::Migration::Helpers::SelectiveContentFormatter do
       expect(@formatter.get_content_list("quizzes").length).to eq 1
       expect(@formatter.get_content_list("context_modules").length).to eq 1
       expect(@formatter.get_content_list("wiki_pages").length).to eq 1
-      expect(@formatter.get_content_list("context_external_tools").length).to eq 1
       expect(@formatter.get_content_list("attachments").length).to eq 1
     end
 
@@ -159,21 +153,17 @@ describe Canvas::Migration::Helpers::SelectiveContentFormatter do
   end
 
   context "course copy" do
-    include_context "lti2_course_spec_helper"
     let(:formatter) { Canvas::Migration::Helpers::SelectiveContentFormatter.new(@migration, "https://example.com", global_identifiers: true) }
     let(:top_level_items) do
       [{ type: "course_settings", property: "copy[all_course_settings]", title: "Course Settings" },
        { type: "syllabus_body", property: "copy[all_syllabus_body]", title: "Syllabus Body" },
        { type: "context_modules", property: "copy[all_context_modules]", title: "Modules", count: 1, sub_items_url: "https://example.com?type=context_modules" },
-       { type: "tool_profiles", property: "copy[all_tool_profiles]", title: "Tool Profiles", count: 1, sub_items_url: "https://example.com?type=tool_profiles" },
        { type: "wiki_pages", property: "copy[all_wiki_pages]", title: "Pages", count: 1, sub_items_url: "https://example.com?type=wiki_pages" },
        { type: "attachments", property: "copy[all_attachments]", title: "Files", count: 1, sub_items_url: "https://example.com?type=attachments" }]
     end
 
     before do
       course_model
-      tool_proxy.context = @course
-      tool_proxy.save!
       @cm = @course.context_modules.create!(name: "some module")
       attachment_model(context: @course, filename: "a5.html")
       @wiki = @course.wiki_pages.create!(title: "wiki", body: "ohai")
@@ -227,7 +217,6 @@ describe Canvas::Migration::Helpers::SelectiveContentFormatter do
         @cm.destroy
         @attachment.destroy
         @wiki.destroy
-        tool_proxy.destroy
 
         @course.require_assignment_group
         @course.assignments.create!.destroy

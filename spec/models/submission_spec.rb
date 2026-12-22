@@ -93,60 +93,6 @@ describe Submission do
         it { is_expected.to be :pending_review }
       end
 
-      context "when workflow state is pending_review" do
-        before do
-          submission.workflow_state = "pending_review"
-        end
-
-        context "and the submission was graded by quizzes" do
-          before do
-            submission.grader_id = -1
-            submission.cached_quiz_lti = true
-          end
-
-          it { is_expected.to be :pending_review }
-
-          context "and the submission was manually given a late policy status of missing" do
-            before do
-              submission.grader_id = @teacher.id
-              submission.cached_quiz_lti = true
-              submission.late_policy_status = "missing"
-            end
-
-            it { is_expected.to be :pending_review }
-          end
-
-          context "and the submission was manually given a late policy status of late" do
-            before do
-              submission.grader_id = @teacher.id
-              submission.cached_quiz_lti = true
-              submission.late_policy_status = "late"
-            end
-
-            it { is_expected.to be :pending_review }
-          end
-        end
-      end
-
-      context "the submission's Lti::Result was marked as PendingManual by an external tool" do
-        let(:tool) { external_tool_1_3_model }
-        let(:result) { lti_result_model(result_overrides) }
-        let(:submission) { result.submission }
-        let(:result_overrides) do
-          {
-            assignment:,
-            grading_progress: "PendingManual",
-            result_score: assignment.points_possible,
-            result_maximum: assignment.points_possible,
-            tool:
-          }
-        end
-
-        it "marks the submission as needing review" do
-          submission.infer_values
-          expect(submission).to be_pending_review
-        end
-      end
     end
 
     describe "attachment_id for media_recording submissions" do
@@ -191,40 +137,6 @@ describe Submission do
     it "can provide an additional method with singular form (no array)" do
       params = Submission.json_serialization_full_parameters(methods: :missing)
       expect(params[:methods]).to include :missing
-    end
-  end
-
-  describe "#tool_default_query_params" do
-    context "new quiz submissions" do
-      before do
-        @course.context_external_tools.create!(
-          name: "Quizzes.Next",
-          consumer_key: "test_key",
-          shared_secret: "test_secret",
-          tool_id: "Quizzes 2",
-          url: "http://example.com/launch"
-        )
-
-        @assignment.quiz_lti!
-        @assignment.save!
-      end
-
-      let(:submission) { @assignment.submissions.find_by!(user: @student) }
-
-      it "returns grade_by_question_enabled: true when grade by question is enabled" do
-        @teacher.update!(preferences: { enable_speedgrader_grade_by_question: true })
-        query_params = submission.tool_default_query_params(@teacher)
-        expect(query_params[:grade_by_question_enabled]).to be true
-      end
-
-      it "returns grade_by_question_enabled: false when grade by question is disabled" do
-        query_params = submission.tool_default_query_params(@teacher)
-        expect(query_params[:grade_by_question_enabled]).to be false
-      end
-    end
-
-    it "returns an empty array for a non-new-quiz submission" do
-      expect(submission.tool_default_query_params(@teacher)).to be_empty
     end
   end
 
@@ -1176,29 +1088,6 @@ describe Submission do
       end
     end
 
-    context "when the submission is for a new quiz" do
-      before do
-        @course.context_external_tools.create!(
-          name: "Quizzes.Next",
-          consumer_key: "test_key",
-          shared_secret: "test_secret",
-          tool_id: "Quizzes 2",
-          url: "http://example.com/launch"
-        )
-
-        @assignment.quiz_lti!
-        @assignment.save!
-      end
-
-      it "subtracts 60 seconds from the submitted_at" do
-        Timecop.freeze(@date) do
-          submission = @assignment.submissions.find_by!(user: @student)
-          submission.update!(submitted_at: Time.now.utc)
-          expect(submission.seconds_late).to eql 59.minutes.to_i
-        end
-      end
-    end
-
     it "includes seconds" do
       Timecop.freeze(30.seconds.from_now(@date)) do
         @assignment.submit_homework(@student, body: "a body")
@@ -1669,93 +1558,6 @@ describe Submission do
       end
     end
 
-    context "when submitting to an LTI assignment" do
-      before(:once) do
-        @date = Time.zone.local(2017, 1, 15, 12)
-        Timecop.travel(@date) do
-          Auditors::ActiveRecord::Partitioner.process
-        end
-        @assignment.update!(due_at: @date - 3.hours, points_possible: 1_000, submission_types: "external_tool")
-        @late_policy = late_policy_factory(course: @course, deduct: 10.0, every: :hour, missing: 80.0)
-      end
-
-      it "deducts a percentage per interval late if submitted late" do
-        Timecop.freeze(@date) do
-          @assignment.submit_homework(@student, body: "a body")
-          @assignment.grade_student(@student, grade: 700, grader: @teacher)
-          expect(submission.points_deducted).to eq 300
-        end
-      end
-
-      it "applies the deduction to the awarded score if submitted late" do
-        Timecop.freeze(@date) do
-          @assignment.submit_homework(@student, body: "a body")
-          @assignment.grade_student(@student, grade: 700, grader: @teacher)
-          expect(submission.score).to eq 400
-        end
-      end
-
-      it "does not grade missing submissions" do
-        Timecop.freeze(@date) do
-          submission.apply_late_policy
-          expect(submission.score).to be_nil
-        end
-      end
-
-      it "deducts a percentage per interval late if the submission is manually marked late" do
-        @assignment.submit_homework(@student, body: "a body")
-        submission.late_policy_status = "late"
-        submission.seconds_late_override = 4.hours
-        submission.score = 700
-        submission.apply_late_policy(@late_policy, @assignment)
-        expect(submission.points_deducted).to eq 400
-      end
-
-      it "applies the deduction to the awarded score if the submission is manually marked late" do
-        @assignment.submit_homework(@student, body: "a body")
-        submission.late_policy_status = "late"
-        submission.seconds_late_override = 4.hours
-        submission.score = 700
-        submission.apply_late_policy(@late_policy, @assignment)
-        expect(submission.score).to eq 300
-      end
-
-      it "applies the missing policy if the submission is manually marked missing" do
-        Timecop.freeze(@date + 1.day) do
-          submission.score = nil
-          submission.late_policy_status = "missing"
-          submission.apply_late_policy(@late_policy, @assignment)
-          expect(submission.score).to eq 200
-        end
-      end
-    end
-
-    context "when submitting to a New Quiz LTI assignment" do
-      before(:once) do
-        @date = Time.zone.local(2017, 1, 15, 12)
-        Timecop.travel(@date) do
-          Auditors::ActiveRecord::Partitioner.process
-        end
-        @course.context_external_tools.create!(
-          name: "Quizzes.Next",
-          consumer_key: "test_key",
-          shared_secret: "test_secret",
-          tool_id: "Quizzes 2",
-          url: "http://example.com/launch"
-        )
-
-        @assignment.quiz_lti!
-        @assignment.save!
-        @late_policy = late_policy_factory(course: @course, deduct: 10.0, every: :hour, missing: 80.0)
-      end
-
-      it "does grade missing new quiz submissions" do
-        Timecop.freeze(@date) do
-          submission.apply_late_policy
-          expect(submission.score).to eq 200
-        end
-      end
-    end
   end
 
   describe "#apply_late_policy_before_save" do
@@ -3118,20 +2920,6 @@ describe Submission do
       end
     end
 
-    context "with NQ anonymous participants" do
-      before(:once) do
-        @assignment.update!(anonymous_participants: true)
-      end
-
-      it "returns true when the user is the submission's owner" do
-        expect(@submission.can_read_submission_user_name?(@student, nil)).to be true
-      end
-
-      it "returns false when the user is not the submission's owner" do
-        expect(@submission.can_read_submission_user_name?(@teacher, nil)).to be false
-      end
-    end
-
     context "non-anonymous assignments" do
       it "returns true for any user" do
         student2 = @course.enroll_user(User.create!, "StudentEnrollment", enrollment_state: "active").user
@@ -3221,29 +3009,6 @@ describe Submission do
       @assignment.submit_homework(@student, body: "hi")
       expect(submission).not_to be_unsubmitted
       expect(submission).not_to be_not_submitted
-    end
-  end
-
-  describe "#external_tool_url" do
-    let(:submission) { Submission.new }
-    let(:lti_submission) { @assignment.submit_homework(@user, submission_type: "basic_lti_launch", url: "http://www.example.com") }
-
-    context "submission_type of 'basic_lti_launch'" do
-      it "returns a url containing the submitted url" do
-        expect(lti_submission.external_tool_url).to eq(lti_submission.url)
-      end
-
-      it "accepts query params to be included in the URL" do
-        url = lti_submission.external_tool_url(query_params: { foo: false })
-        query_params = Rack::Utils.parse_query(URI(url).query)
-        expect(query_params["foo"]).to eq("false")
-      end
-    end
-
-    context 'submission_type of anything other than "basic_lti_launch"' do
-      it "returns nothing" do
-        expect(submission.external_tool_url).to be_nil
-      end
     end
   end
 
@@ -3991,21 +3756,6 @@ describe Submission do
         expect(Submission.missing).to be_empty
       end
 
-      it "includes missing quiz_lti assignments" do
-        @course.context_external_tools.create!(
-          name: "Quizzes.Next",
-          consumer_key: "test_key",
-          shared_secret: "test_secret",
-          tool_id: "Quizzes 2",
-          url: "http://example.com/launch"
-        )
-        @assignment.quiz_lti!
-        @assignment.due_at = 1.day.ago(@now)
-        @assignment.save!
-
-        @submission.update(grader_id: nil)
-        expect(Submission.missing).to include @submission
-      end
     end
 
     context "submitted" do
@@ -4221,11 +3971,10 @@ describe Submission do
       @another_submission = @another_assignment.submissions.last
     end
 
-    submissions_that_cant_be_missing = %w[none on_paper external_tool]
+    submissions_that_cant_be_missing = %w[none on_paper]
     %w[none
        on_paper
        online_quiz
-       external_tool
        online_upload
        online_text_entry
        online_url
@@ -4325,38 +4074,6 @@ describe Submission do
       expect(@submission).not_to be_missing
     end
 
-    it "returns true for missing quiz_lti submissions" do
-      @course.context_external_tools.create!(
-        name: "Quizzes.Next",
-        consumer_key: "test_key",
-        shared_secret: "test_secret",
-        tool_id: "Quizzes 2",
-        url: "http://example.com/launch"
-      )
-
-      @another_assignment.quiz_lti!
-      @another_assignment.save!
-
-      @another_submission.reload
-      expect(@another_submission).to be_missing
-    end
-
-    it "returns true for missing quiz_lti submissions when cached_quiz_lti is false but assignment.quiz_lti is true" do
-      @course.context_external_tools.create!(
-        name: "Quizzes.Next",
-        consumer_key: "test_key",
-        shared_secret: "test_secret",
-        tool_id: "Quizzes 2",
-        url: "http://example.com/launch"
-      )
-
-      @another_assignment.quiz_lti!
-      @another_assignment.save!
-
-      @another_submission.reload
-      @another_submission.update!(cached_quiz_lti: false)
-      expect(@another_submission).to be_missing
-    end
   end
 
   describe "update_attachment_associations" do
@@ -5845,23 +5562,6 @@ describe Submission do
             provisional_comment_params = comment_params.merge(provisional: true, author: teacher)
             submission.add_comment(provisional_comment_params)
             expect(last_event.payload["provisional_grade_id"]).to eq provisional_grade.id
-          end
-        end
-
-        describe "external tool autograding" do
-          let(:external_tool) do
-            Account.default.context_external_tools.create!(
-              name: "Undertow",
-              url: "http://www.example.com",
-              consumer_key: "12345",
-              shared_secret: "secret"
-            )
-          end
-
-          it "creates an event when graded by an external tool" do
-            expect { assignment.grade_student(student, grader_id: -external_tool.id, score: 80) }.to change {
-              AnonymousOrModerationEvent.where(assignment:, submission:).count
-            }.by(1)
           end
         end
 
@@ -7491,63 +7191,6 @@ describe Submission do
     end
   end
 
-  describe "#update_line_item_result" do
-    let(:submission) { submission_model(assignment: @assignment) }
-
-    context "when lti_result does not exist" do
-      it "does nothing when there is no line item" do
-        expect do
-          submission.update!(score: 1.3)
-        end.not_to change { submission.lti_result }.from(nil)
-      end
-
-      context "when there is a line item" do
-        before { line_item_model(assignment: @assignment) }
-
-        it "does nothing if score has not changed" do
-          expect do
-            submission.update!(body: "hello abc")
-          end.not_to change { submission.lti_result }.from(nil)
-        end
-
-        it "creates an the lti_result with the correct score_given if the score has changed" do
-          expect do
-            submission.update!(score: 1.3)
-          end.to change { submission.lti_result&.reload&.result_score }.from(nil).to(1.3)
-        end
-
-        it "does nothing if the lti_result was updated by a tool" do
-          expect do
-            submission.update!(score: 1.3, grader_id: -123)
-          end.not_to change { submission.lti_result }.from(nil)
-        end
-      end
-    end
-
-    context "with lti_result" do
-      let(:lti_result) { lti_result_model(assignment: @assignment) }
-      let(:submission) { lti_result.submission }
-
-      it "does nothing if score has not changed" do
-        expect do
-          submission.save!
-        end.not_to change { lti_result.result_score }
-      end
-
-      it "updates the lti_result score_given if the score has changed" do
-        expect do
-          submission.update!(score: 1.3)
-        end.to change { lti_result.reload.result_score }.from(nil).to(1.3)
-      end
-
-      it "does nothing if the lti_result was updated by a tool" do
-        expect do
-          submission.update!(score: 1.3, grader_id: -123)
-        end.not_to change { lti_result.reload.result_score }
-      end
-    end
-  end
-
   describe "#delete_ignores" do
     context "for submission ignores" do
       before :once do
@@ -8488,21 +8131,6 @@ describe Submission do
       end
     end
 
-    it "calls Statsd when a new quiz is manually graded" do
-      expect(InstStatsd::Statsd).to receive(:gauge).once.with("submission.manually_graded.grading_time", 300.0, 1.0, tags: { quiz_type: "new_quiz" })
-
-      now = Time.zone.now
-      Timecop.freeze(now) do
-        quiz_with_graded_submission([{ question_data: { :name => "question 1", :points_possible => 10, "question_type" => "essay_question" } }])
-      end
-
-      allow(@quiz_submission.submission).to receive_messages(submission_type: "basic_lti_launch", url: "https://quiz-lti-iad-prod.instructure.com/lti/launch")
-      Timecop.freeze(5.minutes.from_now(now)) do
-        @quiz_submission.set_final_score(7)
-        @quiz_submission.save!
-      end
-    end
-
     it "does not call Statsd when a quiz is automatically graded" do
       expect(InstStatsd::Statsd).not_to receive(:gauge)
 
@@ -8536,36 +8164,6 @@ describe Submission do
         @quiz_submission.set_final_score(7)
         @quiz_submission.save!
       end
-    end
-  end
-
-  describe "lti_id is set automatically" do
-    before do
-      course_with_teacher
-      @assignment = @course.assignments.create!(title: "some assignment")
-      @submission = @assignment.submissions.create!(user: @teacher)
-    end
-
-    it "for new submissions" do
-      expect(@submission.lti_id.length).to be > 30
-    end
-
-    it "for existing submissions on save" do
-      @submission.update_column(:lti_id, nil)
-      @submission.save!
-      expect(@submission.lti_id.length).to be > 30
-    end
-
-    it "preserves the lti_id across attempts" do
-      old_lti_id = @submission.lti_id
-      @submission.update(attempt: 2)
-      expect(@submission.reload.lti_id).to eq old_lti_id
-    end
-
-    it "cannot change already existing lti_id" do
-      @submission.lti_id = "new_id"
-      expect(@submission.save).to be_falsey
-      expect(@submission.errors[:lti_id]).to include("Cannot change lti_id!")
     end
   end
 

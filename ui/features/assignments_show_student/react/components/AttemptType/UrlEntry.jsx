@@ -70,7 +70,6 @@ class UrlEntry extends React.Component {
     if (submission?.submissionDraft?.url) {
       this.updateInputState()
     }
-    window.addEventListener('message', this.handleLTIURLs)
 
     submitButtonRef?.current?.addEventListener('click', this.handleSubmitClick)
     newAttemptButtonRef?.current?.addEventListener('click', this.handleNewAttemptClick)
@@ -105,33 +104,11 @@ class UrlEntry extends React.Component {
 
   componentWillUnmount() {
     window.removeEventListener('beforeunload', this.beforeunload)
-    window.removeEventListener('message', this.handleLTIURLs)
     this.props.submitButtonRef?.current?.removeEventListener('click', this.handleSubmitClick)
     this.props.newAttemptButtonRef?.current?.removeEventListener(
       'click',
       this.handleNewAttemptClick,
     )
-  }
-
-  handleLTIURLs = async e => {
-    if (e.data.subject === 'LtiDeepLinkingResponse') {
-      if (e.data.errormsg) {
-        this.context.setOnFailure(e.data.errormsg)
-        return
-      }
-      if (e.data.content_items.length) {
-        const url = e.data.content_items[0].url
-        this.createSubmissionDraft(url)
-      }
-    }
-
-    // Since LTI 1.0 handles its own message alerting we don't have to
-    if (e.data.subject === 'A2ExternalContentReady') {
-      if (!e.data.errormsg && e.data.content_items.length) {
-        const url = e.data.content_items[0].url
-        this.createSubmissionDraft(url)
-      }
-    }
   }
 
   // Warn the user if they are attempting to leave the page with an unsubmitted url entry

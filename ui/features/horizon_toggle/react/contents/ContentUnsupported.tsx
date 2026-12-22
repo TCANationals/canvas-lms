@@ -37,7 +37,7 @@ export const ContentUnsupported = () => {
       </Flex>
       <Text as="p">
         {I18n.t(
-          'These content types will not be available in Canvas Career. You may modify these items to a supported format or proceed without including them. Outcomes will be hidden. Classic Quizzes must be converted to New Quizzes.',
+          'These content types will not be available in Canvas Career. You may modify these items to a supported format or proceed without including them. Outcomes will be hidden.',
         )}
       </Text>
       <Outcomes />

@@ -653,40 +653,6 @@ describe Quizzes::QuizzesApiController, type: :request do
       end
     end
 
-    context "lockdown_browser" do
-      before :once do
-        # require_lockdown_browser, require_lockdown_browser_for_results and
-        # require_lockdown_browser_monitor will only return true if the plugin is enabled,
-        # so register and enable it for these test
-        Canvas::Plugin.register(:example_spec_lockdown_browser, :lockdown_browser, {
-                                  settings: { enabled: false }
-                                })
-        setting = PluginSetting.create!(name: "example_spec_lockdown_browser")
-        setting.settings = { enabled: true }
-        setting.save!
-      end
-
-      it "allows setting require_lockdown_browser" do
-        api_update_quiz({ "require_lockdown_browser" => false }, { "require_lockdown_browser" => true })
-        expect(updated_quiz.require_lockdown_browser).to be_truthy
-      end
-
-      it "allows setting require_lockdown_browser_for_results" do
-        api_update_quiz({ "require_lockdown_browser" => true, "require_lockdown_browser_for_results" => false }, { "require_lockdown_browser_for_results" => true })
-        expect(updated_quiz.require_lockdown_browser_for_results).to be_truthy
-      end
-
-      it "allows setting require_lockdown_browser_monitor" do
-        api_update_quiz({ "require_lockdown_browser_monitor" => false }, { "require_lockdown_browser_monitor" => true })
-        expect(updated_quiz.require_lockdown_browser_monitor).to be_truthy
-      end
-
-      it "allows setting lockdown_browser_monitor_data" do
-        api_update_quiz({ "lockdown_browser_monitor_data" => nil }, { "lockdown_browser_monitor_data" => "VGVzdCBEYXRhCg==" })
-        expect(updated_quiz.lockdown_browser_monitor_data).to eq "VGVzdCBEYXRhCg=="
-      end
-    end
-
     context "draft state changes" do
       it "allows un/publishing an unpublished quiz" do
         api_update_quiz({}, {})

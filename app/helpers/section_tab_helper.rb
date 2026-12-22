@@ -34,11 +34,6 @@ module SectionTabHelper
     *RoleOverride::GRANULAR_MANAGE_USER_PERMISSIONS
   ].freeze
 
-  # if a tab depends on a Course FF, it should be included here so that the cache is busted
-  FLAGS_FOR_CACHE_KEY = %i[
-    new_quizzes_native_experience
-  ].freeze
-
   def available_section_tabs
     @available_section_tabs ||=
       AvailableSectionTabs.new(@context, @current_user, @domain_root_account, session).to_a
@@ -79,8 +74,6 @@ module SectionTabHelper
   end
 
   class AvailableSectionTabs
-    include NewQuizzesFeaturesHelper
-
     def initialize(
       context, current_user, domain_root_account, session, precalculated_permissions = nil
     )
@@ -104,9 +97,7 @@ module SectionTabHelper
             precalculated_permissions: @precalculated_permissions
           }
         ).select { |tab| tab_has_required_attributes?(tab) }.reject do |tab|
-          if Lti::ExternalToolTab.tool_for_tab(tab)&.quiz_lti?
-            !new_quizzes_navigation_placements_enabled?(context)
-          elsif tab_is?(tab, "TAB_PEOPLE")
+          if tab_is?(tab, "TAB_PEOPLE")
             # can't manage people in template courses
             context.is_a?(Course) && context.template?
           elsif tab_is?(tab, "TAB_FILES")
@@ -123,15 +114,9 @@ module SectionTabHelper
         context,
         current_user,
         domain_root_account,
-        Lti::NavigationCache.new(domain_root_account),
-        "section_tabs_hash",
+        "section_tabs_native",
         I18n.locale
       ]
-      # need to include FF for courses and accounts in order to bust the cache
-      if context.is_a?(Course) || context.is_a?(Account)
-        flag_states = FLAGS_FOR_CACHE_KEY.map { |flag| context.feature_enabled?(flag) }
-        k.concat(flag_states)
-      end
       if context.is_a?(Course)
         if context.elementary_homeroom_course?
           k << "homeroom_course"
@@ -202,10 +187,6 @@ module SectionTabHelper
     def a_rel
       if @tab.nav_menu_link?
         "noopener noreferrer"
-      elsif @tab.target == "_blank" && @tab.path.include?("external_tools")
-        # For security reasons only add the rel attribute if the link is for an
-        # external tool and target is "_blank"
-        "opener"
       end
     end
 

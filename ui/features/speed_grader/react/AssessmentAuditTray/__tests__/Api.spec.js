@@ -37,7 +37,6 @@ describe('AssessmentAuditTray Api', () => {
 
     let auditEvents
     let users
-    let tools
     let quizzes
 
     beforeEach(() => {
@@ -46,7 +45,6 @@ describe('AssessmentAuditTray Api', () => {
           assignment_id: '2301',
           created_at: '2018-08-28T16:46:44Z',
           event_type: 'grades_posted',
-          context_external_tool_id: null,
           id: '4901',
           payload: {
             grades_published_at: [null, '2018-08-28T16:46:43Z'],
@@ -58,7 +56,6 @@ describe('AssessmentAuditTray Api', () => {
       ]
 
       users = [{id: '1101', name: 'The Greatest Grader', role: 'grader'}]
-      tools = [{id: '25', name: 'Unicorn Tool', role: 'grader'}]
       quizzes = [{id: '1101', name: 'Accessibility', role: 'grader'}]
     })
 
@@ -71,7 +68,7 @@ describe('AssessmentAuditTray Api', () => {
       server.use(
         http.get(url, () => {
           requestReceived = true
-          return HttpResponse.json({audit_events: auditEvents, users, tools, quizzes})
+          return HttpResponse.json({audit_events: auditEvents, users, quizzes})
         }),
       )
       await loadAssessmentAuditTrail()
@@ -83,7 +80,7 @@ describe('AssessmentAuditTray Api', () => {
       server.use(
         http.all(url, ({request}) => {
           requestMethod = request.method
-          return HttpResponse.json({audit_events: auditEvents, users, tools, quizzes})
+          return HttpResponse.json({audit_events: auditEvents, users, quizzes})
         }),
       )
       await loadAssessmentAuditTrail()
@@ -93,20 +90,18 @@ describe('AssessmentAuditTray Api', () => {
     describe('when the request succeeds', () => {
       let event
       let user
-      let tool
       let quiz
 
       beforeEach(async () => {
         server.use(
           http.get(url, () => {
-            return HttpResponse.json({audit_events: auditEvents, users, tools, quizzes})
+            return HttpResponse.json({audit_events: auditEvents, users, quizzes})
           }),
         )
 
         const returnData = await loadAssessmentAuditTrail()
         event = returnData.auditEvents[0]
         user = returnData.users[0]
-        tool = returnData.externalTools[0]
         quiz = returnData.quizzes[0]
       })
 
@@ -135,10 +130,6 @@ describe('AssessmentAuditTray Api', () => {
           expect(event.userId).toBe('1101')
         })
 
-        test('normalizes the external tool id', () => {
-          expect(event.externalToolId).toBe(null)
-        })
-
         test('normalizes the quiz id', () => {
           expect(event.quizId).toBe(null)
         })
@@ -155,20 +146,6 @@ describe('AssessmentAuditTray Api', () => {
 
         test('includes the user role', () => {
           expect(user.role).toBe('grader')
-        })
-      })
-
-      describe('returned tool data', () => {
-        test('includes the tool id', () => {
-          expect(tool.id).toBe('25')
-        })
-
-        test('includes the tool name', () => {
-          expect(tool.name).toBe('Unicorn Tool')
-        })
-
-        test('includes the tool role', () => {
-          expect(tool.role).toBe('grader')
         })
       })
 

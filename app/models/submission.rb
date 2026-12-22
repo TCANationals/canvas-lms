@@ -138,7 +138,6 @@ class Submission < ApplicationRecord
                 :grade_change_event_author_id,
                 :grade_posting_in_progress,
                 :grading_error_message,
-                :override_lti_id_lock,
                 :require_submission_type_is_valid,
                 :saved_by,
                 :score_unchanged,
@@ -191,9 +190,7 @@ class Submission < ApplicationRecord
           },
           as: :artifact,
           inverse_of: :artifact
-  has_one :lti_result, inverse_of: :submission, class_name: "Lti::Result", dependent: :destroy
   has_many :submission_drafts, inverse_of: :submission, dependent: :destroy
-
 
   has_many :content_participations, as: :content
 
@@ -203,7 +200,6 @@ class Submission < ApplicationRecord
            class_name: "Auditors::ActiveRecord::GradeChangeRecord",
            dependent: :destroy,
            inverse_of: :submission
-
 
   validates :assignment_id, :user_id, presence: true
   validates :body, length: { maximum: maximum_long_text_length, allow_blank: true }
@@ -219,7 +215,6 @@ class Submission < ApplicationRecord
   validate :extra_attempts_can_only_be_set_on_online_uploads
   validate :ensure_attempts_are_in_range, unless: :proxy_submission?
   validate :submission_type_is_valid, if: :require_submission_type_is_valid
-  validate :preserve_lti_id, on: :update
 
   scope :active, -> { where("submissions.workflow_state <> 'deleted'") }
   scope :deleted, -> { where("submissions.workflow_state = 'deleted'") }
@@ -281,8 +276,7 @@ class Submission < ApplicationRecord
             AND submission_type IS NULL
             /* we expect a digital submission */
             AND NOT (
-              cached_quiz_lti IS NOT TRUE AND
-              assignments.submission_types IN ('', 'none', 'not_graded', 'on_paper', 'wiki_page', 'external_tool', 'ams')
+              assignments.submission_types IN ('', 'none', 'not_graded', 'on_paper', 'wiki_page')
             )
             AND assignments.submission_types IS NOT NULL
             AND NOT (
@@ -460,7 +454,6 @@ class Submission < ApplicationRecord
   before_save :reset_redo_request
   before_save :remove_sticker, if: :will_save_change_to_attempt?
   before_save :clear_body_word_count, if: -> { body.nil? }
-  before_save :set_lti_id
   before_save do
     if !will_save_change_to_grading_revision? && (will_save_change_to_grade? || will_save_change_to_score? || will_save_change_to_excused?)
       self.grading_revision = SecureRandom.hex(16)
@@ -476,7 +469,6 @@ class Submission < ApplicationRecord
   after_save :update_admins_if_just_submitted
   after_save :update_quiz_submission
   after_save :update_participation
-  after_save :update_line_item_result
   after_save :delete_ignores
   after_save :reset_regraded
   after_save :create_audit_event!
@@ -551,7 +543,6 @@ class Submission < ApplicationRecord
       grade_matches_current_submission
       published_score
       published_grade
-      lti_id
     ]).present?
   end
 
@@ -648,7 +639,7 @@ class Submission < ApplicationRecord
   end
 
   def can_read_submission_user_name?(user, session)
-    if user_id != user.id && (assignment.anonymize_students? || assignment.new_quizzes_anonymous_participants?)
+    if user_id != user.id && assignment.anonymize_students?
       return false
     end
 
@@ -724,23 +715,6 @@ class Submission < ApplicationRecord
         errors.add(:url, "URL entry submission cannot be empty")
       end
     end
-  end
-
-  def tool_default_query_params(current_user)
-    return {} unless cached_quiz_lti?
-
-    grade_by_question_enabled = current_user.preferences.fetch(:enable_speedgrader_grade_by_question, false)
-    { grade_by_question_enabled: }
-  end
-
-  def external_tool_url(query_params: {})
-    return unless submission_type == "basic_lti_launch"
-
-    external_url = url
-    return unless external_url
-
-    external_url = UrlHelper.add_query_params(external_url, query_params) if query_params.any?
-    URI::DEFAULT_PARSER.escape(external_url)
   end
 
   def clear_user_submissions_cache
@@ -842,14 +816,11 @@ class Submission < ApplicationRecord
   end
 
   def infer_review_needed?
-    (submission_type == "online_quiz" && quiz_submission.try(:latest_submitted_attempt).try(:pending_review?)) || lti_result&.reload&.needs_review?
+    submission_type == "online_quiz" && quiz_submission.try(:latest_submitted_attempt).try(:pending_review?)
   end
 
   def inferred_workflow_state
     inferred_state = workflow_state
-
-    # New Quizzes returned a partial grade, but manual review is needed from a human
-    return workflow_state if pending_review? && cached_quiz_lti
 
     inferred_state = "submitted" if unsubmitted? && submitted_at
     inferred_state = "unsubmitted" if submitted? && !has_submission?
@@ -1006,18 +977,13 @@ class Submission < ApplicationRecord
     return if points_deducted_changed? || grading_period&.closed?
 
     incoming_assignment ||= assignment
-    return unless late_policy_status_manually_applied? || incoming_assignment.expects_submission? || for_new_quiz?(incoming_assignment) || submitted_to_lti_assignment?(incoming_assignment)
+    return unless late_policy_status_manually_applied? || incoming_assignment.expects_submission?
 
     late_policy ||= incoming_assignment.course.late_policy
     return score_missing(late_policy, incoming_assignment.points_possible, incoming_assignment.grading_type) if missing?
 
     score_late_or_none(late_policy, incoming_assignment.points_possible, incoming_assignment.grading_type)
   end
-
-  def submitted_to_lti_assignment?(assignment_submitted_to)
-    submitted_at.present? && assignment_submitted_to.external_tool?
-  end
-  private :submitted_to_lti_assignment?
 
   def score_missing(late_policy, points_possible, grading_type)
     if points_deducted.present?
@@ -1857,13 +1823,9 @@ class Submission < ApplicationRecord
       return false if submitted_at.present?
       return false unless past_due?
 
-      for_new_quiz? || assignment.expects_submission?
+      assignment.expects_submission?
     end
     alias_method :missing, :missing?
-
-    def for_new_quiz?(quiz_assignment = assignment)
-      cached_quiz_lti? || !!quiz_assignment&.quiz_lti?
-    end
 
     def extended?
       return false if excused?
@@ -1887,7 +1849,7 @@ class Submission < ApplicationRecord
 
     def time_of_submission
       time = submitted_at || Time.zone.now
-      time -= 60.seconds if submission_type == "online_quiz" || cached_quiz_lti?
+      time -= 60.seconds if submission_type == "online_quiz"
 
       time
     end
@@ -2054,18 +2016,6 @@ class Submission < ApplicationRecord
     return unless context.grants_right?(user, :participate_as_student)
 
     mark_item_unread("grade")
-  end
-
-  def update_line_item_result
-    return unless saved_change_to_score?
-    return if autograded? # Submission changed by LTI Tool, it will set result score directly
-
-    unless lti_result
-      assignment.line_items.first&.results&.create!(
-        submission: self, user:, created_at: Time.zone.now, updated_at: Time.zone.now
-      )
-    end
-    Lti::Result.update_score_for_submission(self, score)
   end
 
   def delete_ignores
@@ -2617,15 +2567,6 @@ class Submission < ApplicationRecord
     self.root_account_id ||= assignment&.course&.root_account_id
   end
 
-  def preserve_lti_id
-    errors.add(:lti_id, "Cannot change lti_id!") if lti_id_changed? && !lti_id_was.nil? && !override_lti_id_lock
-  end
-
-  def set_lti_id
-    # Old records may not have an lti_id, so we need to set one
-    self.lti_id ||= SecureRandom.uuid
-  end
-
   def set_anonymous_id
     self.anonymous_id = Anonymity.generate_id(existing_ids: Submission.anonymous_ids_for(assignment))
   end
@@ -2670,8 +2611,6 @@ class Submission < ApplicationRecord
       event[:user] = grader
     elsif quiz_submission_id
       event[:quiz_id] = -grader_id
-    else
-      event[:context_external_tool_id] = -grader_id
     end
 
     AnonymousOrModerationEvent.create!(event)
@@ -2721,7 +2660,7 @@ class Submission < ApplicationRecord
     return unless saved_change_to_workflow_state? &&
                   state == :graded &&
                   workflow_state_before_last_save == "pending_review" &&
-                  (submission_type == "online_quiz" || (submission_type == "basic_lti_launch" && url.include?("quiz-lti")))
+                  submission_type == "online_quiz"
 
     time = graded_at - submitted_at
     return if time < 30
@@ -2729,12 +2668,7 @@ class Submission < ApplicationRecord
     InstStatsd::Statsd.gauge("submission.manually_graded.grading_time",
                              time,
                              Setting.get("submission_grading_timing_sample_rate", "1.0").to_f,
-                             tags: { quiz_type: (submission_type == "online_quiz") ? "classic_quiz" : "new_quiz" })
+                             tags: { quiz_type: "classic_quiz" })
   end
-
-
-
-
-
 
 end

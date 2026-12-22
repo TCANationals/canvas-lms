@@ -78,52 +78,6 @@ describe "Importing modules" do
     expect(topic.content_tags.count).to eq 1
   end
 
-  it "links to translated external tool urls" do
-    data = { migration_id: "1",
-             title: "derp",
-             items: [{
-               migration_id: "mig1",
-               type: "linked_resource",
-               linked_resource_title: "whatevs",
-               linked_resource_type: "contextexternaltool",
-               linked_resource_id: "2",
-               url: "http://exmpale.com/stuff"
-             },
-                     {
-                       migration_id: "mig2",
-                       type: "linked_resource",
-                       linked_resource_title: "whatevs2",
-                       linked_resource_type: "contextexternaltool",
-                       linked_resource_id: "3",
-                       url: "http://exmpale2.com/stuff?query=yay"
-                     }] }
-
-    course_model
-    tool1 = @course.context_external_tools.create!(name: "somethin",
-                                                   domain: "exmpale.com",
-                                                   shared_secret: "fake",
-                                                   consumer_key: "fake")
-    tool2 = @course.context_external_tools.create!(name: "somethin2",
-                                                   domain: "exmpale2.com",
-                                                   shared_secret: "fake",
-                                                   consumer_key: "fake")
-    migration = ContentMigration.new
-    migration.add_external_tool_translation("2", tool1, { "heresacustomfields" => "hooray and stuff" })
-    migration.add_external_tool_translation("3", tool1, { "different" => "field" })
-
-    topic = Importers::ContextModuleImporter.import_from_migration(data, @course, migration)
-    topic.reload
-
-    expect(topic.content_tags.count).to eq 2
-    tag1 = topic.content_tags.where(migration_id: "mig1").first
-    expect(tag1.url).to eq "http://exmpale.com/stuff?custom_heresacustomfields=hooray+and+stuff"
-    expect(tag1.content).to eq tool1
-
-    tag2 = topic.content_tags.where(migration_id: "mig2").first
-    expect(tag2.url).to eq "http://exmpale2.com/stuff?query=yay&custom_different=field"
-    expect(tag2.content).to eq tool2
-  end
-
   it "does not create a blank tag if the content is not found" do
     data = { migration_id: "1",
              title: "derp",
@@ -167,7 +121,6 @@ describe "Importing modules" do
     expect(migration.import_object?("wiki_pages", "i11afbd372438c7e6cd37e341fcf2df58")).to be_falsy
     expect(migration.import_object?("discussion_topics", "i33dc99b0f1e2eaf393029aa0ff9b498d")).to be_truthy
     expect(migration.import_object?("discussion_topics", "i4d8d4467ae30e6fe5a7b1ef42fcbabff")).to be_falsy
-    expect(migration.import_object?("context_external_tools", "i33dc99b0f1e2eaf393029aa0ff9b498d")).to be_truthy
   end
 
   it "resolves module item position conflicts" do
@@ -206,35 +159,6 @@ describe "Importing modules" do
     # new items are appended to the end
     expect(mod.reload.content_tags.pluck(:position)).to eq([1, 2, 3, 4])
     expect(mod.content_tags.pluck(:title)).to eq(%w[cats frogs dogs pigs])
-  end
-
-  it "includes link_settings in lti module items" do
-    link_settings = { selection_height: 123, selection_width: 456 }
-    data = { migration_id: "1",
-             title: "derp",
-             items: [{
-               migration_id: "mig1",
-               type: "linked_resource",
-               linked_resource_type: "contextexternaltool",
-               linked_resource_id: "1",
-               url: "http://exmpale.com/stuff",
-               link_settings_json: link_settings.to_json
-             }] }
-
-    course_model
-    tool1 = @course.context_external_tools.create!(name: "somethin",
-                                                   domain: "exmpale.com",
-                                                   shared_secret: "fake",
-                                                   consumer_key: "fake")
-
-    migration = ContentMigration.new
-    migration.add_external_tool_translation("1", tool1, {})
-
-    topic = Importers::ContextModuleImporter.import_from_migration(data, @course, migration)
-    topic.reload
-
-    tag = topic.content_tags.where(migration_id: "mig1").first
-    expect(tag.link_settings).to eq link_settings.stringify_keys
   end
 
   it "moves manually created module items above all synced module items" do

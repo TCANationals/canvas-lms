@@ -25,7 +25,6 @@ module ApplicationHelper
   include LocaleSelection
   include Canvas::LockExplanation
   include DatadogRumHelper
-  include NewQuizzesFeaturesHelper
   include UsageMetricsHelper
 
   BYTE_UNITS = %w[B KB MB GB TB PB EB ZB YB].freeze
@@ -376,7 +375,6 @@ module ApplicationHelper
     global_inst_object[:allowMediaComments] = true if @current_user && @context.try_rescue(:allow_media_comments?)
     {
       logPageViews: !@body_class_no_headers,
-      editorButtons: editor_buttons,
       pandaPubSettings: CanvasPandaPub::Client.config.try(:slice, "push_url", "application_id")
     }.each do |key, value|
       # dont worry about keys that are nil or false because in javascript: if (INST.featureThatIsUndefined ) { //won't happen }
@@ -391,32 +389,6 @@ module ApplicationHelper
     @remote_env.merge!(hash) if hash
 
     @remote_env
-  end
-
-  def editor_buttons
-    # called outside of Lti::ContextToolFinder to make sure that
-    # @context is non-nil and also a type of Context that would have
-    # tools in it (ie Course/Account/Group/User)
-    contexts = Lti::ToolFinderUtils.contexts_to_search(@context)
-    return [] if contexts.empty?
-
-    cached_tools =
-      Rails
-      .cache
-      .fetch((["editor_buttons_for2"] + contexts.uniq).cache_key) do
-        tools = Lti::ContextToolFinder.new(@context, type: :editor_button).all_tools_scope_union.to_unsorted_array.sort_by(&:id)
-
-        # force the YAML to be deserialized before caching, since it's expensive
-        tools.each(&:settings)
-      end
-
-    # Default tool icons need to have a hostname (cannot just be a path)
-    # because they are used externally via ServicesApiController endpoints
-    default_icon_base_url = "#{request.protocol}#{request.host_with_port}"
-
-    ContextExternalTool
-      .shard(@context.shard)
-      .editor_button_json(cached_tools.dup, @context, @current_user, session, default_icon_base_url)
   end
 
   def nbsp
@@ -917,14 +889,7 @@ module ApplicationHelper
     return if csp_report_uri.empty? && !csp_enforced?
 
     # we iframe all files from the files domain into canvas, so we always have to include the files domain here
-    #
-    # Due to New Analytics generating CSV reports as blob on the client-side and then trying to download them,
-    # as well as an interesting difference in browser interpretations of CSP, we have to allow blobs as a frame-src
-    #
-    # rldb: is a custom URI scheme used by Respondus LockDown Browser to trigger the native app
-    # via a hidden iframe. It does not load external web content, so we are allowing it as a
-    # frame-src in the same way we allow blob: URIs.
-    directives = "frame-src 'self' blob: rldb: #{allow_list_domains(include_tools: true)}; "
+    directives = "frame-src 'self' blob: #{allow_list_domains}; "
     directives += default_csp_logging_directives
 
     apply_csp_header(directives)
@@ -939,29 +904,23 @@ module ApplicationHelper
     apply_csp_header(directives)
   end
 
-  def allow_list_domains(include_tools: false)
+  def allow_list_domains
     include_files = include_files_domain_in_csp?
 
-    csp_context.csp_whitelisted_domains(request, include_files:, include_tools:).join(" ")
+    csp_context.csp_whitelisted_domains(request, include_files:).join(" ")
   end
 
   def csp_iframe_attribute
     if include_files_domain_in_csp?
-      frame_domains = "'self' " + allow_list_domains(include_tools: true)
-      object_domains = "'self' " + allow_list_domains
-      script_domains = "'self' 'unsafe-eval' 'unsafe-inline' " + allow_list_domains
+      domains = allow_list_domains
+      frame_domains = object_domains = "'self' " + domains
+      script_domains = "'self' 'unsafe-eval' 'unsafe-inline' " + domains
     end
-    "frame-src #{frame_domains} blob: rldb:; script-src #{script_domains}; object-src #{object_domains}; "
+    "frame-src #{frame_domains} blob:; script-src #{script_domains}; object-src #{object_domains}; "
   end
-
   # Returns true if the current_path starts with the given value
   def active_path?(to_test)
-    # Make sure to not include account external tools
-    if controller.controller_name == "external_tools" && @context.is_a?(Account)
-      false
-    else
-      request.fullpath.start_with?(to_test)
-    end
+    request.fullpath.start_with?(to_test)
   end
 
   # Determine if url is the current state for the groups sub-nav switcher
@@ -1010,7 +969,7 @@ module ApplicationHelper
   end
 
   def generate_access_verifier(return_url: nil, fallback_url: nil, authorization: nil)
-    developer_key = @advantage_token_developer_key || @access_token&.developer_key
+    developer_key = @access_token&.developer_key
     AccessVerifier.generate(
       authorization:,
       user: @current_user,
@@ -1221,14 +1180,6 @@ module ApplicationHelper
       # deferred redirect through route because it may be saved for later use
       # after a direct link to attachment.thumbnail_url would have expired
       super(attachment, uuid || attachment.uuid, url_options)
-    end
-  end
-
-  def prefetch_assignment_external_tools
-    content_tag(:div, id: "assignment_external_tools") do
-      prefetch_xhr(
-        api_v1_course_launch_definitions_path(@context, "placements[]" => "assignment_view")
-      )
     end
   end
 

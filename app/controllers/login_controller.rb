@@ -98,45 +98,6 @@ class LoginController < ApplicationController
     # render :logout_landing
   end
 
-  # GET /login/session_token
-  def session_token
-    # must be used from API
-    return render_unauthorized_action unless @access_token
-
-    # verify that we're sending them back to a host from the same instance
-    begin
-      return_to = URI.parse(params[:return_to] || request.referer || root_url)
-    rescue URI::InvalidURIError => e
-      Canvas::Errors.capture_exception(:login, e, :info)
-      return render json: { error: I18n.t("Invalid redirect URL") }, status: :bad_request
-    end
-    return render_unauthorized_action unless return_to.absolute?
-    return render_unauthorized_action unless return_to.scheme == request.scheme
-
-    host = return_to.host
-    return render_unauthorized_action unless host.casecmp?(request.host)
-
-    consent_from_mobile = if params[:mobile_consent].present?
-                            params[:mobile_consent] == "true"
-                          else
-                            nil
-                          end
-
-    login_pseudonym = @real_current_pseudonym || @current_pseudonym
-    token = SessionToken.new(login_pseudonym.global_id,
-                             current_user_id: @real_current_user ? @current_user.global_id : nil,
-                             used_remember_me_token: true,
-                             consent_from_mobile:).to_s
-    return_to.query&.concat("&")
-    return_to.query = "" unless return_to.query
-    return_to.query.concat("session_token=#{token}")
-
-    render json: {
-      session_url: return_to.to_s,
-      requires_terms_acceptance: login_pseudonym.account.require_acceptance_of_terms?(@real_current_user || @current_user)
-    }
-  end
-
   def clear_file_session
     session.delete("file_access_user_id")
     session.delete("file_access_expiration")

@@ -99,7 +99,7 @@ module Canvas
   # @return [Hash, nil] Configuration hash or nil
   #
   # @example
-  #   config = Canvas.load_config_from_consul_only("new_quizzes")
+  #   config = Canvas.load_config_from_consul_only("redis")
   #   if config.nil?
   #     # Handle missing config
   #   end

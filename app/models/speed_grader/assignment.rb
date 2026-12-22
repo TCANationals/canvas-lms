@@ -50,7 +50,6 @@ module SpeedGrader
         updated_at
         attempt
         posted_at
-        resource_link_lookup_uuid
         redo_request
         cached_due_date
         sticker
@@ -86,7 +85,7 @@ module SpeedGrader
         workflow_state
       ]
 
-      if !anonymize_students? || course.account_membership_allows(current_user)
+      if !assignment.anonymize_students? || course.account_membership_allows(current_user)
         attachment_json_fields << :viewed_at
       end
 
@@ -99,8 +98,7 @@ module SpeedGrader
         )
 
       res["context"]["concluded"] = assignment.context.concluded?
-      res["anonymize_students"] = anonymize_students?
-      res["anonymous_participants"] = assignment.anonymous_participants?
+      res["anonymize_students"] = assignment.anonymize_students?
       res["anonymize_graders"] = !assignment.can_view_other_grader_identities?(current_user)
       res["post_manually"] = assignment.post_manually?
 
@@ -111,7 +109,6 @@ module SpeedGrader
       submission_comment_methods << :avatar_path if display_avatars?
 
       res[:context][:rep_for_student] = {}
-
       includes = gradebook_includes(user: current_user, course:)
       students =
         assignment.representatives(
@@ -122,7 +119,7 @@ module SpeedGrader
           ignore_student_visibility: true
         ) { |rep, others| others.each { |s| res[:context][:rep_for_student][s.id] = rep.id } }
 
-      unless anonymize_students?
+      unless assignment.anonymize_students?
         num_students = students.length
         students = students.sort_by.with_index do |student, idx|
           # Ensure that any test students are sorted last. sort_by is not stable,
@@ -273,7 +270,6 @@ module SpeedGrader
           submission_methods = %i[
             submission_history
             late
-            external_tool_url
             entered_score
             entered_grade
             seconds_late
@@ -318,11 +314,7 @@ module SpeedGrader
               att.as_json(only: %i[mime_class comment_id id submitter_id])
             end
 
-          if quizzes_next_submission?
-            quiz_lti_submission = BasicLTI::QuizzesNextVersionedSubmission.new(assignment, sub.user, submission: sub)
-            json["submission_history"] =
-              quiz_lti_submission.grade_history.map { |submission| { submission: } }
-          elsif json["submission_history"] && (assignment.quiz.nil? || too_many)
+          if json["submission_history"] && (assignment.quiz.nil? || too_many)
             json["submission_history"] =
               json["submission_history"].map do |version|
                 # to avoid a call to the DB in Submission#missing?
@@ -331,7 +323,6 @@ module SpeedGrader
                   versioned_attachments
                   late
                   missing
-                  external_tool_url
                   late_policy_status
                   word_count
                 ]
@@ -344,7 +335,7 @@ module SpeedGrader
 
                     # Fill in the parent's anonymous ID if this version was serialized
                     # without it
-                    if anonymize_students? &&
+                    if assignment.anonymize_students? &&
                        version_json["submission"]["anonymous_id"].blank?
                       version_json["submission"]["anonymous_id"] = sub.anonymous_id
                     end
@@ -428,34 +419,16 @@ module SpeedGrader
 
       res[:GROUP_GRADING_MODE] = assignment.grade_as_group?
       res[:HAS_GROUPS] = assignment.has_groups?
-      res[:quiz_lti] = assignment.quiz_lti?
 
       StringifyIds.recursively_stringify_ids(res)
     ensure
       Attachment.skip_thumbnails = nil
     end
 
-    # We can't update the existing assignment.anonymize_students? method because
-    # it is used outside speedgrader context.
-    def anonymize_students?
-      if assignment.quiz_lti?
-        assignment.new_quizzes_anonymous_participants?
-      else
-        assignment.anonymize_students?
-      end
-    end
-
-    # The same reason as anonymize_students? - we can't modify the SubmissionComment.anonymous_students? method directly,
-    # because it is used outside speedgrader context.
     def anonymous_students?(current_user:, assignment:)
       return @anonymous_students if defined? @anonymous_students
 
-      @anonymous_students = anonymize_students? || !assignment.context.grants_any_right?(current_user, :manage_grades, :view_all_grades)
-    end
-
-    def quizzes_next_submission?
-      assignment.quiz_lti? &&
-        assignment.root_account.feature_enabled?(:quizzes_next_submission_history)
+      @anonymous_students = assignment.anonymize_students? || !assignment.context.grants_any_right?(current_user, :manage_grades, :view_all_grades)
     end
 
     def preloaded_provisional_grades

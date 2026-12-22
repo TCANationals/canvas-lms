@@ -286,7 +286,6 @@ class AssetUserAccess < ApplicationRecord
   ICON_MAP = {
     assignments: ["icon-assignment", t("Assignment")].freeze,
     calendar: ["icon-calendar-month", t("Calendar")].freeze,
-    external_tools: ["icon-link", t("App")].freeze,
     files: ["icon-download", t("File")].freeze,
     grades: ["icon-gradebook", t("Grades")].freeze,
     home: ["icon-home", t("Home")].freeze,

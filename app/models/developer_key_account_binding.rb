@@ -31,14 +31,12 @@ class DeveloperKeyAccountBinding < ApplicationRecord
   belongs_to :account
   belongs_to :developer_key
   belongs_to :root_account, class_name: "Account"
-  has_one :lti_registration_account_binding, class_name: "Lti::RegistrationAccountBinding", inverse_of: :developer_key_account_binding
   validates :account, :developer_key, presence: true
 
   before_save :set_root_account
   before_create :enable_default_key
   before_update :protect_default_key_binding
   after_update :clear_cache_if_site_admin
-  after_update :update_tools!
 
   # -- BEGIN SoftDeleteable --
   # adapting SoftDeleteable, but with no "active" state
@@ -164,32 +162,6 @@ class DeveloperKeyAccountBinding < ApplicationRecord
 
   def set_root_account
     self.root_account_id ||= account&.resolved_root_account_id
-  end
-
-  def update_tools!
-    if disable_tools? || delete_tools?
-      developer_key.disable_external_tools!(account)
-    elsif enable_tools?
-      developer_key.enable_external_tools!(account)
-    elsif restore_tools?
-      developer_key.restore_external_tools!(account)
-    end
-  end
-
-  def enable_tools?
-    saved_change_to_workflow_state? && on?
-  end
-
-  def disable_tools?
-    saved_change_to_workflow_state? && off?
-  end
-
-  def restore_tools?
-    saved_change_to_workflow_state? && allowed?
-  end
-
-  def delete_tools?
-    saved_change_to_workflow_state? && deleted?
   end
 
   def clear_cache_if_site_admin

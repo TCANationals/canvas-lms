@@ -50,10 +50,6 @@ const setUp = (props: EditItemModalProps, courseId = 'test-course-id') => {
   const contextProps = {
     ...contextModuleDefaultProps,
     courseId,
-    moduleGroupMenuTools: [],
-    moduleMenuModalTools: [],
-    moduleMenuTools: [],
-    moduleIndexMenuModalTools: [],
   }
 
   return render(

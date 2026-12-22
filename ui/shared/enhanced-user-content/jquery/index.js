@@ -224,7 +224,7 @@ function enhanceUserContentWhenAsked() {
     () =>
       enhanceUserContent(document, {
         customEnhance: enhanceUserJQueryWidgetContent,
-        canvasOrigin: ENV?.DEEP_LINKING_POST_MESSAGE_ORIGIN || window.location?.origin,
+        canvasOrigin: window.location?.origin,
         new_math_equation_handling: !!ENV?.FEATURES?.new_math_equation_handling,
         explicit_latex_typesetting: !!ENV?.FEATURES?.explicit_latex_typesetting,
         locale: ENV?.LOCALE ?? 'en',

@@ -18,7 +18,7 @@
 
 import $ from 'jquery'
 import * as uploadFileModule from '@canvas/upload-file'
-import {EXTERNAL_TOOLS_QUERY, USER_GROUPS_QUERY} from '@canvas/assignments/graphql/student/Queries'
+import {USER_GROUPS_QUERY} from '@canvas/assignments/graphql/student/Queries'
 import FileUpload from '../FileUpload'
 import {render} from '@testing-library/react'
 import {mockAssignmentAndSubmission, mockQuery} from '@canvas/assignments/graphql/studentMocks'
@@ -33,27 +33,11 @@ vi.mock('@canvas/upload-file', () => ({
   }),
 }))
 
-async function createGraphqlMocks(overrides = {}) {
+async function createGraphqlMocks() {
   const userGroupOverrides = [{Node: () => ({__typename: 'User'})}]
-  userGroupOverrides.push(overrides)
 
-  const externalToolsResult = await mockQuery(EXTERNAL_TOOLS_QUERY, overrides, {courseID: '1'})
   const userGroupsResult = await mockQuery(USER_GROUPS_QUERY, userGroupOverrides, {userID: '1'})
   return [
-    {
-      request: {
-        query: EXTERNAL_TOOLS_QUERY,
-        variables: {courseID: '1'},
-      },
-      result: externalToolsResult,
-    },
-    {
-      request: {
-        query: EXTERNAL_TOOLS_QUERY,
-        variables: {courseID: '1'},
-      },
-      result: externalToolsResult,
-    },
     {
       request: {
         query: USER_GROUPS_QUERY,

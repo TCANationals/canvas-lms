@@ -193,19 +193,7 @@ const AccessTokenDetails = ({
       </Modal.Header>
       <Modal.Body>
         <Flex direction="column" gap="medium">
-          <Text
-            dangerouslySetInnerHTML={{
-              __html: raw(
-                I18n.t(
-                  'Access tokens can be used to allow other applications to make API calls on your behalf. You can also generate access tokens and *use the Canvas Open API* to come up with your own integrations.',
-                  {
-                    wrapper:
-                      '<a href="https://developerdocs.instructure.com/services/canvas" class="external" target="_blank" rel="noreferrer noopener">$1</a>',
-                  },
-                ),
-              ),
-            }}
-          />
+          <Text>{I18n.t('Keep this token private. Anyone with it can make API requests as you.')}</Text>
           {details}
         </Flex>
       </Modal.Body>

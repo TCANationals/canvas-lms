@@ -53,7 +53,7 @@ class SortsAssignments
       past: filters[:has_date] >> filters[:past_due],
       overdue: (
         filters[:has_date] >> filters[:past_due] >>
-          filters[:expects_submission].call(additional_excludes: %w[external_tool online_quiz]) >>
+          filters[:expects_submission].call(additional_excludes: %w[online_quiz]) >>
           filters[:not_submitted_or_graded] >> filters[:can_submit]
       ),
       undated: filters[:has_no_date],
@@ -71,7 +71,7 @@ class SortsAssignments
       past_due: ->(scope) { scope.where(submissions: { cached_due_date: ...@now }) },
       due_in_future: ->(scope) { scope.where("submissions.cached_due_date IS NULL OR submissions.cached_due_date >= ?", @now) },
       due_soon: ->(scope) { scope.where(submissions: { cached_due_date: @now..1.week.from_now(@now) }) },
-      expects_submission: lambda do |additional_excludes: ["external_tool"]|
+      expects_submission: lambda do |additional_excludes: []|
         ->(scope) { scope.expecting_submission(additional_excludes:) }
       end,
       needs_grading: ->(scope) { scope.where(Submission.needs_grading_conditions) },

@@ -85,16 +85,7 @@ module Canvas
       end
 
       def self.useful_http_headers(req)
-        headers = {
-          user_agent: req.headers["User-Agent"]
-        }
-
-        # if we have an oauth1 header lets get the appropriate info from it
-        if req.authorization&.match(/^OAuth/)
-          headers.merge!(::OAuth::Helper.parse_header(req.authorization))
-        end
-
-        headers
+        { user_agent: req.headers["User-Agent"] }
       end
 
       def self.filtered_request_params(req, query_string)

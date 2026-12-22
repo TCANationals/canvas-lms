@@ -23,7 +23,6 @@ import {useScope as createI18nScope} from '@canvas/i18n'
 import '@canvas/jquery/jquery.instructure_misc_helpers'
 import {datetimeString} from '@canvas/datetime/date-functions'
 import type {
-  HistoricalSubmission,
   StudentWithSubmission,
   Submission,
   SubmissionState,
@@ -98,16 +97,6 @@ const speedGraderHelpers = {
       return select + currentSelectedIndex
     }
     return select + version
-  },
-
-  resourceLinkLookupUuidParam(submission: HistoricalSubmission) {
-    const resourceLinkLookupUuid = submission.resource_link_lookup_uuid
-
-    if (resourceLinkLookupUuid) {
-      return `&resource_link_lookup_uuid=${resourceLinkLookupUuid}`
-    }
-
-    return ''
   },
 
   setRightBarDisabled(isDisabled: boolean) {

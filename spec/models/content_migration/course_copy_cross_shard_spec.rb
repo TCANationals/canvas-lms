@@ -24,12 +24,6 @@ describe ContentMigration do
       quiz = @copy_from.quizzes.create!
       ag = @copy_from.assignment_groups.create!(name: "empty group")
       asmnt = @copy_from.assignments.create!(title: "some assignment")
-      tool = @copy_from.context_external_tools.create!(name: "new tool",
-                                                       consumer_key: "key",
-                                                       shared_secret: "secret",
-                                                       domain: "example.com",
-                                                       custom_fields: { "a" => "1", "b" => "2" },
-                                                       workflow_state: "public")
       data = valid_rubric_attributes[:data]
       rub1 = @copy_from.rubrics.create!(title: "rub1", data:)
       rub1.associate_with(@copy_from, @copy_from)
@@ -52,7 +46,6 @@ describe ContentMigration do
       expect(rub2.workflow_state).to eq "active"
       expect(rub2.rubric_associations.first.bookmarked).to be true
       expect(@copy_to.quizzes.where(migration_id: mig_id(quiz)).first.workflow_state).to eq "unpublished"
-      expect(@copy_to.context_external_tools.where(migration_id: mig_id(tool)).first.workflow_state).to eq "public"
       expect(@copy_to.assignment_groups.where(migration_id: mig_id(ag)).first.workflow_state).to eq "available"
       expect(@copy_to.assignments.where(migration_id: mig_id(asmnt)).first.workflow_state).to eq asmnt.workflow_state
       expect(@copy_to.grading_standards.where(migration_id: mig_id(gs)).first.workflow_state).to eq "active"

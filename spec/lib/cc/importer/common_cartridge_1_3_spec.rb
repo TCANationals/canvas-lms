@@ -81,15 +81,6 @@ describe "Standard Common Cartridge importing" do
       expect(url.url).to eq "http://www.open2.net/sciencetechnologynature/"
     end
 
-    it "imports external tools" do
-      expect(@course.context_external_tools.count).to eq 1
-
-      m = @course.context_modules.first
-      url = m.content_tags[3]
-      expect(url).not_to be_nil
-      expect(url.url).to eq "http://www.imsglobal.org/developers/BLTI/tool.php"
-    end
-
     it "marks teacher role content as unpublished" do
       m = @course.context_modules.first
 
@@ -99,8 +90,6 @@ describe "Standard Common Cartridge importing" do
       expect(m.content_tags[1].content.workflow_state).to eq "unpublished"
       # weblink
       expect(m.content_tags[2].workflow_state).to eq "unpublished"
-      # lti launch
-      expect(m.content_tags[3].workflow_state).to eq "unpublished"
     end
 
     it "marks teacher role webcontent as locked and hidden" do

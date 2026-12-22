@@ -76,7 +76,6 @@ class UserMerge
 
       { access_token_ids: from_user.access_tokens.shard(from_user).pluck(:id),
         ignore_ids: from_user.ignores.shard(from_user).pluck(:id),
-        user_past_lti_id_ids: from_user.past_lti_ids.shard(from_user).pluck(:id),
         "Polling::Poll_ids": from_user.polls.shard(from_user).pluck(:id) }.each do |k, ids|
         merge_data.items.create!(user: from_user, item_type: k, item: ids) unless ids.empty?
       end
@@ -86,15 +85,6 @@ class UserMerge
       from_user.associated_shards(strength).each do |shard|
         target_user.associate_with_shard(shard, strength)
       end
-    end
-
-    # moving LTI IDs to the new user is preferable if possible, so launches from new enrollments or global nav
-    # will continue using the same ID as before - but if the target user has already done LTI launches,
-    # we need to use the past lti id system instead
-    if can_move_lti_ids?
-      move_lti_ids
-    else
-      populate_past_lti_ids
     end
 
     copy_favorites
@@ -251,108 +241,6 @@ class UserMerge
       UserPreferenceValue.bulk_insert(new_record_hashes)
       existing_record_updates.each do |record, new_value|
         UserPreferenceValue.where(id: record).update_all(value: new_value)
-      end
-    end
-  end
-
-  def can_move_lti_ids?
-    # the target has already done an LTI 1.1 launch
-    return false if target_user.lti_context_id.present?
-
-    # we can't tell explicitly if the user has done an LTI 1.3 launch but we can infer
-    # they are unlikely to have done so if they have no enrollments or account users
-    return false if target_user.has_enrollment? || target_user.account_membership?
-
-    # the source user already has past LTI IDs that would be orphaned if we did this
-    return false if from_user.past_lti_ids.shard(from_user.associated_shards).exists?
-
-    true
-  end
-
-  def move_lti_ids
-    # retrieve the ids from the old user and nil them out
-    from_lti_context_id = from_user.lti_context_id
-    from_lti_id = from_user.lti_id
-    from_uuid = from_user.uuid
-
-    from_user.override_lti_id_lock = true
-    from_user.lti_context_id = nil
-    from_user.lti_id = nil
-    from_user.uuid = nil
-
-    # get the old ids from the target user and replace them with the source user's
-    target_lti_id = target_user.lti_id
-    target_uuid = target_user.uuid
-
-    target_user.override_lti_id_lock = true
-    target_user.lti_context_id = from_lti_context_id
-    target_user.lti_id = from_lti_id
-    target_user.uuid = from_uuid
-
-    # perform the move in the DB, updating shadow records synchronously so the target user
-    # doesn't trip over the unique constraint. retry once in case of odd timing issues
-    User.unique_constraint_retry do
-      from_user.lti_context_id_will_change!
-      from_user.update_shadow_records_synchronously!
-      from_user.save!
-
-      target_user.update_shadow_records_synchronously!
-      target_user.save!
-    end
-
-    if merge_data
-      # finally, store target user's existing lti_id and uuid in MergeData so we can restore them in a split
-      # (the target lti_context_is is nil or we wouldn't be here, but the lti_id is populated on create, not on demand)
-      merge_data.items.create!(user: target_user, item_type: "lti_id", item: target_lti_id)
-      merge_data.items.create!(user: target_user, item_type: "uuid", item: target_uuid)
-    end
-  rescue ActiveRecord::RecordNotUnique
-    # if we fail to move lti ids after a retry, put the source user's ids back and fall back on the old behavior
-    from_user.update! lti_context_id: from_lti_context_id, lti_id: from_lti_id, uuid: from_uuid
-    InstStatsd::Statsd.distributed_increment("user_merge.move_lti_ids.unique_constraint_failure")
-    populate_past_lti_ids
-  end
-
-  # used by SplitUsers to undo this operation from merge
-  def move_lti_ids_to(target_user)
-    @target_user = target_user
-    move_lti_ids
-  end
-
-  def populate_past_lti_ids
-    move_existing_past_lti_ids
-    Shard.with_each_shard(from_user.associated_shards + from_user.associated_shards(:weak) + from_user.associated_shards(:shadow)) do
-      lti_ids = []
-      { enrollments: :course, group_memberships: :group, account_users: :account }.each do |klass, type|
-        klass.to_s.classify.constantize.where(user_id: from_user).distinct_on(type.to_s + "_id").each do |context|
-          next if UserPastLtiId.where(user: [target_user, from_user], context_id: context.send(type.to_s + "_id"), context_type: type.to_s.classify).exists?
-
-          lti_ids << UserPastLtiId.new(user: target_user,
-                                       context_id: context.send(type.to_s + "_id"),
-                                       context_type: type.to_s.classify,
-                                       user_uuid: from_user.uuid,
-                                       user_lti_id: from_user.lti_id,
-                                       user_lti_context_id: from_user.lti_context_id)
-        end
-      end
-      UserPastLtiId.bulk_insert_objects(lti_ids)
-    end
-  end
-
-  def move_existing_past_lti_ids
-    existing_past_ids = target_user.past_lti_ids.select(:context_id, :context_type).shard(target_user).group_by(&:context_type)
-    if existing_past_ids.present?
-      %w[Group Account Course].each do |klass|
-        next unless existing_past_ids[klass]
-
-        Shard.partition_by_shard(existing_past_ids[klass]) do |shard_past_ids|
-          UserPastLtiId.where(user_id: from_user, context_type: klass).where.not(context_id: shard_past_ids.map(&:context_id)).update_all(user_id: target_user.id)
-        end
-      end
-    else
-      # there are no possible conflicts just move them over
-      Shard.partition_by_shard(from_user.past_lti_ids.shard(from_user).pluck(:id)) do |shard_past_ids|
-        UserPastLtiId.where(id: shard_past_ids).update_all(user_id: target_user.id)
       end
     end
   end

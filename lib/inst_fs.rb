@@ -41,7 +41,6 @@ module InstFS
     end
 
     def login_pixel(user, session, oauth_host)
-      return if session[:oauth2] # don't stomp an existing oauth flow in progress
       return if session[:pending_otp]
 
       if !session[:shown_instfs_pixel] && user && enabled?

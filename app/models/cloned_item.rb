@@ -27,7 +27,6 @@ class ClonedItem < ApplicationRecord
        :wiki_page,
        :context_module,
        :assignment_group,
-       :context_external_tool,
        { quiz: "Quizzes::Quiz" }]
   has_many :attachments, -> { order(:id) }
   has_many :wiki_pages, -> { order(:id) }

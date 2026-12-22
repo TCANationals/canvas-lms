@@ -105,7 +105,7 @@ module Api::V1::Rubric
   def enhanced_rubrics_context_js_env(assignment = nil)
     return unless Rubric.enhanced_rubrics_assignments_enabled?(@context)
 
-    is_valid_self_assessment_assignment_type = !assignment.nil? && !assignment.quiz_lti? && !assignment.quiz?
+    is_valid_self_assessment_assignment_type = !assignment.nil? && !assignment.quiz?
 
     rubrics_hash = {
       COURSE_ID: @context.id,

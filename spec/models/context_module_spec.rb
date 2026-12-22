@@ -561,88 +561,6 @@ describe ContextModule do
       expect(@module.content_tags).to include(@tag)
     end
 
-    describe "when adding an LTI 1.3 external tool" do
-      let(:tool) do
-        @course.context_external_tools.create!(
-          name: "tool",
-          consumer_key: "1",
-          shared_secret: "1",
-          url: "http://example.com/",
-          developer_key: DeveloperKey.create!,
-          lti_version: "1.3"
-        )
-      end
-
-      let(:args) do
-        {
-          type: "context_external_tool",
-          id: tool.id,
-          title: "The tool",
-          url: "http://example.com/",
-          indent: 0,
-          position: 0,
-          tag_type: "context_module",
-        }
-      end
-
-      it "adds an external tool with resource link and custom params" do
-        @tag = @module.add_item(args.merge(custom_params: { "foo" => "bar" }))
-        @module.workflow_state = "published"
-        @module.save!
-
-        expect(@module.content_tags).to include(@tag)
-        expect(@tag.associated_asset).to be_a(Lti::ResourceLink)
-        expect(@tag.associated_asset.custom).to eq("foo" => "bar")
-      end
-
-      it "adds an external tool with custom params in a JSON string" do
-        @tag = @module.add_item(args.merge(custom_params: '{"foo":"bar"}'))
-        expect(@tag.associated_asset).to be_a(Lti::ResourceLink)
-        expect(@tag.associated_asset.custom).to eq("foo" => "bar")
-      end
-
-      context "when a lti_resource_link_lookup_uuid is provided" do
-        let!(:existing_resource_link) do
-          Lti::ResourceLink.create!(context: @course, context_external_tool: tool)
-        end
-
-        context "when Lti::ResourceLink with the lookup_uuid already exists" do
-          it "uses the existing link for the associated_asset" do
-            expect(Lti::ResourceLink).to receive(:find_or_initialize_for_context_and_lookup_uuid)
-              .and_call_original
-            extra_params = {
-              custom_params: '{"foo":"bar"}',
-              lti_resource_link_lookup_uuid: existing_resource_link.lookup_uuid
-            }
-            tag = @module.add_item(args.merge(extra_params))
-            expect(tag.associated_asset).to eq(existing_resource_link)
-          end
-        end
-
-        context "when Lti::ResourceLink with the lookup_uuid does not exist" do
-          it "creates a new link for the associated_asset" do
-            custom = '{"foo":"bar"}'
-            lookup_uuid = SecureRandom.uuid
-            expect(Lti::ResourceLink).to receive(:find_or_initialize_for_context_and_lookup_uuid)
-              .with(
-                context: @course,
-                lookup_uuid:,
-                custom: { "foo" => "bar" },
-                context_external_tool: tool,
-                url: "http://example.com/"
-              ).and_call_original
-            tag = @module.add_item(
-              args.merge(
-                custom_params: custom, lti_resource_link_lookup_uuid: lookup_uuid
-              )
-            )
-            expect(tag.associated_asset.id).not_to eq(existing_resource_link.id)
-            expect(tag.associated_asset.lookup_uuid).to eq(lookup_uuid)
-            expect(tag.associated_asset.custom).to eq("foo" => "bar")
-          end
-        end
-      end
-    end
   end
 
   describe "insert_items" do
@@ -652,28 +570,27 @@ describe ContextModule do
       @assign = @course.assignments.create! title: "assign"
       @page = @course.wiki_pages.create! title: "page"
       @quiz = @course.quizzes.create! title: "quiz", quiz_type: "assignment"
-      @tool = @course.context_external_tools.create! name: "tool", consumer_key: "1", shared_secret: "1", url: "http://example.com/"
       @module.add_item(type: "context_module_sub_header", title: "one")
       @module.add_item(type: "context_module_sub_header", title: "two")
       @module.add_item(type: "context_module_sub_header", title: "three")
     end
 
     it "appends items to the end of a module" do
-      @module.insert_items([@attach, @assign, @page, @quiz, @tool])
+      @module.insert_items([@attach, @assign, @page, @quiz])
       expect(@module.content_tags.ordered.pluck(:title)).to eq(
-        %w[one two three attach assign page quiz tool]
+        %w[one two three attach assign page quiz]
       )
     end
 
     it "appends items to the beginning of a module" do
-      @module.insert_items([@attach, @assign, @page, @quiz, @tool], 1)
-      expect(@module.content_tags.pluck(:title)).to eq(%w[attach assign page quiz tool one two three])
+      @module.insert_items([@attach, @assign, @page, @quiz], 1)
+      expect(@module.content_tags.pluck(:title)).to eq(%w[attach assign page quiz one two three])
     end
 
     it "inserts items into a module" do
-      @module.insert_items([@attach, @assign, @page, @quiz, @tool], 2)
+      @module.insert_items([@attach, @assign, @page, @quiz], 2)
       expect(@module.content_tags.ordered.pluck(:title)).to eq(
-        %w[one attach assign page quiz tool two three]
+        %w[one attach assign page quiz two three]
       )
     end
 

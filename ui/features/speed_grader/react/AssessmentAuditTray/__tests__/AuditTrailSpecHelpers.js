@@ -20,7 +20,6 @@ export function buildEvent(attr = {}, payload = {}) {
   return {
     assignmentId: '2301',
     eventType: 'unknown',
-    externalToolId: null,
     id: '4901',
     quizId: null,
     submissionId: null,

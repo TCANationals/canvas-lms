@@ -33,7 +33,6 @@ import {View} from '@instructure/ui-view'
 import {
   IconAssignmentLine,
   IconQuizLine,
-  IconQuizSolid,
   IconQuestionLine,
   IconDocumentLine,
 } from '@instructure/ui-icons'
@@ -76,8 +75,6 @@ function itemTypeToIcon(iconType: IconType) {
       return <IconAssignmentLine data-testid="icon-assignment" />
     case 'quiz':
       return <IconQuizLine data-testid="icon-quiz" />
-    case 'lti-quiz':
-      return <IconQuizSolid data-testid="icon-lti-quiz" />
     case 'page':
     case 'wiki_page':
       return <IconDocumentLine data-testid="icon-page" />
@@ -490,8 +487,6 @@ export default function ItemAssignToTray({
       case 'assignment':
         return I18n.t('Assignment')
       case 'quiz':
-        return I18n.t('Quiz')
-      case 'lti-quiz':
         return I18n.t('Quiz')
       case 'page':
       case 'wiki_page':

@@ -48,7 +48,6 @@ class AnonymousOrModerationEvent < ApplicationRecord
   belongs_to :user, optional: true
   belongs_to :submission
   belongs_to :quiz, class_name: "Quizzes::Quiz", optional: true
-  belongs_to :context_external_tool, optional: true
 
   validates :assignment_id, presence: true
   validates :submission_id, presence: true, if: lambda { |event|
@@ -137,7 +136,7 @@ class AnonymousOrModerationEvent < ApplicationRecord
   end
 
   def event_perpetrator
-    id_count = [user_id, context_external_tool_id, quiz_id].compact.length
+    id_count = [user_id, quiz_id].compact.length
     if id_count > 1
       errors.add(:base, "may not have multiple perpetrator associations")
     elsif id_count < 1

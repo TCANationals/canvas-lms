@@ -21,7 +21,6 @@
 module Api::V1::Assignment
   include Api::V1::Json
   include ApplicationHelper
-  include Api::V1::ExternalTools::UrlHelpers
   include Api::V1::Locked
   include Api::V1::AssignmentOverride
   include SubmittablesGradingPeriodProtection
@@ -31,8 +30,7 @@ module Api::V1::Assignment
 
   ALL_DATES_LIMIT = 25
 
-  PRELOADS = %i[external_tool_tag
-                duplicate_of
+  PRELOADS = %i[duplicate_of
                 rubric
                 rubric_association].freeze
 
@@ -149,8 +147,6 @@ module Api::V1::Assignment
                                    opts[:preloaded_user_content_attachments] || {},
                                    location: assignment.asset_string)
 
-    hash["secure_params"] = assignment.secure_params(include_description: description.present?) if assignment.has_attribute?(:lti_context_id)
-    hash["lti_context_id"] = assignment.lti_context_id if assignment.has_attribute?(:lti_context_id)
     hash["course_id"] = assignment.context_id
     hash["name"] = assignment.title
     hash["suppress_assignment"] = assignment.suppress_assignment
@@ -195,22 +191,9 @@ module Api::V1::Assignment
     hash["can_duplicate"] = assignment.can_duplicate?
     hash["original_course_id"] = assignment.duplicate_of&.course&.id
     hash["original_assignment_id"] = assignment.duplicate_of&.id
-    hash["original_lti_resource_link_id"] = assignment.duplicate_of&.lti_resource_link_id
     hash["original_assignment_name"] = assignment.duplicate_of&.name
-    hash["original_quiz_id"] = assignment.migrate_from_id
     hash["workflow_state"] = assignment.workflow_state
     hash["important_dates"] = assignment.important_dates
-
-    if assignment.quiz_lti?
-      hash["is_quiz_lti_assignment"] = true
-      hash["frozen_attributes"] ||= []
-      hash["frozen_attributes"] << "submission_types"
-      hash["settings"] = assignment.settings
-    end
-
-    if assignment.external_tool? && assignment.external_tool_tag.present?
-      hash["external_tool_tag_attributes"] = { "url" => assignment.external_tool_tag.url }
-    end
 
     return hash if assignment.new_record?
 
@@ -230,23 +213,6 @@ module Api::V1::Assignment
     end
     if can_manage
       hash["has_overrides"] = assignment.has_overrides?
-    end
-
-    if assignment.external_tool? && assignment.external_tool_tag.present?
-      external_tool_tag = assignment.external_tool_tag
-      tool_attributes = {
-        "url" => external_tool_tag.url,
-        "new_tab" => external_tool_tag.new_tab,
-        "external_data" => external_tool_tag.external_data,
-        "resource_link_id" => assignment.lti_resource_link_id,
-        "resource_link_title" => assignment.primary_resource_link&.title
-      }
-      tool_attributes.merge!(external_tool_tag.attributes.slice("content_type", "content_id")) if external_tool_tag.content_id
-      tool_attributes["custom_params"] = assignment.primary_resource_link&.custom
-      hash["external_tool_tag_attributes"] = tool_attributes
-      hash["url"] = sessionless_launch_url(@context,
-                                           launch_type: "assessment",
-                                           assignment_id: assignment.id)
     end
 
     peer_review_params = extract_peer_review_params(assignment)
@@ -438,9 +404,6 @@ module Api::V1::Assignment
     hash["post_manually"] = assignment.post_manually?
     hash["anonymous_grading"] = value_to_boolean(assignment.anonymous_grading)
     hash["anonymize_students"] = assignment.anonymize_students?
-    hash["new_quizzes_anonymous_participants"] = assignment.new_quizzes_anonymous_participants?
-
-    hash["require_lockdown_browser"] = assignment.settings&.dig("lockdown_browser", "require_lockdown_browser") || false
 
     if opts[:include_can_submit] && !assignment.quiz? && !submission.is_a?(Array)
       hash["can_submit"] = assignment.expects_submission? &&
@@ -454,10 +417,6 @@ module Api::V1::Assignment
     end
 
     hash["restrict_quantitative_data"] = assignment.restrict_quantitative_data?(user, check_extra_permissions: true) || false
-
-    if opts[:migrated_urls_content_migration_id]
-      hash["migrated_urls_content_migration_id"] = opts[:migrated_urls_content_migration_id]
-    end
 
     if estimated_duration_enabled?(assignment) && assignment.estimated_duration&.marked_for_destruction? == false
       hash["estimated_duration"] = estimated_duration_json(assignment.estimated_duration, user, session)
@@ -549,19 +508,6 @@ module Api::V1::Assignment
     has_peer_reviews = prepared_create[:assignment].peer_reviews && prepared_create[:assignment].context.feature_enabled?(:peer_review_allocation_and_grading)
 
     Assignment.suspend_due_date_caching do
-      quiz_lti_param = assignment_params.key?(:quiz_lti) || assignment_params[:quiz_lti]
-      external_tool_url = assignment_params.dig(:external_tool_tag_attributes, :url)
-
-      if quiz_lti_param || assignment.quiz_lti_assignment?(external_tool_url:)
-        unless NewQuizzesFeaturesHelper.new_quizzes_enabled?(context)
-          assignment.errors.add("external_tool_tag_attributes[url]", I18n.t("New Quizzes is not enabled for this course"))
-          return false
-        end
-        assignment.quiz_lti!
-      end
-
-      update_new_quizzes_params(assignment, assignment_params)
-
       if has_peer_reviews
         Assignment.transaction do
           prepared_create[:assignment].skip_peer_review_sub_assignment_sync = true
@@ -713,79 +659,6 @@ module Api::V1::Assignment
       )
     end
 
-    # At present, when an assignment linked to a LTI tool is copied, there is no way for canvas
-    # to know what resouces the LTI tool needs copied as well. New Quizzes has a problem
-    # when an assignment linked to a New Quiz is copied, none of the content referenced in the RCE
-    # html is moved to the destination course. This code block gives New Quizzes the ability
-    # to let canvas know what additional assets need to be copied.
-    # Note: this is intended to be a short term solution to resolve an ongoing production issue.
-    url = assignment_params["migrated_urls_report_url"]
-    if url.present?
-      res = CanvasHttp.get(url)
-      data = JSON.parse(res.body)
-
-      unless data.empty?
-        copy_values = {}
-        source_course = nil
-
-        migration_type = "course_copy_importer"
-        plugin = Canvas::Plugin.find(migration_type)
-        content_migration = context.content_migrations.build(
-          user:,
-          context:,
-          migration_type:,
-          initiated_source: :new_quizzes
-        )
-
-        data.each_key do |key|
-          import_object = Context.find_asset_by_url(key)
-
-          next unless import_object.respond_to?(:context) && import_object.context.is_a?(Course)
-
-          if import_object.is_a?(WikiPage)
-            copy_values[:wiki_pages] ||= []
-            copy_values[:wiki_pages] << import_object
-            source_course ||= import_object.context
-          elsif import_object.is_a?(Attachment)
-            copy_values[:attachments] ||= []
-            copy_values[:attachments] << import_object
-            source_course ||= import_object.context
-          end
-        end
-
-        return response if source_course.nil?
-
-        content_migration.source_course = source_course
-        use_global_identifiers = content_migration.use_global_identifiers?
-
-        copy_values.transform_values! do |import_objects|
-          import_objects.map do |import_object|
-            CC::CCHelper.create_key(import_object, global: use_global_identifiers)
-          end
-        end
-
-        content_migration.update_migration_settings({
-                                                      import_quizzes_next: false,
-                                                      source_course_id: source_course.id
-                                                    })
-        content_migration.workflow_state = "created"
-        content_migration.migration_settings[:import_immediately] = false
-        content_migration.save
-
-        copy_options = ContentMigration.process_copy_params(copy_values, global_identifiers: use_global_identifiers)
-        content_migration.migration_settings[:migration_ids_to_import] ||= {}
-        content_migration.migration_settings[:migration_ids_to_import][:copy] = copy_options
-        content_migration.copy_options = copy_options
-        content_migration.save
-
-        content_migration.shard.activate do
-          content_migration.queue_migration(plugin)
-        end
-
-        opts[:migrated_urls_content_migration_id] = content_migration.global_id
-      end
-    end
-
     if prepared_update[:assignment].context.feature_enabled?(:peer_review_allocation_and_grading)
       prepared_update[:assignment].skip_peer_review_sub_assignment_sync = false
     end
@@ -800,7 +673,6 @@ module Api::V1::Assignment
     "online_quiz",
     "none",
     "on_paper",
-    "external_tool",
     "online_upload",
     "online_text_entry",
     "online_url",
@@ -808,7 +680,6 @@ module Api::V1::Assignment
     "not_graded",
     "wiki_page",
     "student_annotation",
-    "ams",
     ""
   ].freeze
 
@@ -826,7 +697,7 @@ module Api::V1::Assignment
        !assignment_params["submission_types"].all? do |s|
          return false if s == "wiki_page" && !context.try(:conditional_release?)
 
-         API_ALLOWED_SUBMISSION_TYPES.include?(s) || (s == "default_external_tool" && assignment.unpublished?)
+         API_ALLOWED_SUBMISSION_TYPES.include?(s)
        end
       assignment.errors.add("assignment[submission_types]",
                             I18n.t("assignments_api.invalid_submission_types",
@@ -992,30 +863,6 @@ module Api::V1::Assignment
       assignment.anonymous_grading = value_to_boolean(assignment_params["anonymous_grading"])
     end
 
-    if assignment_params.key?("duplicated_successfully")
-      if value_to_boolean(assignment_params[:duplicated_successfully])
-        assignment.finish_duplicating
-      else
-        assignment.fail_to_duplicate
-      end
-    end
-
-    if assignment_params.key?("migrated_successfully")
-      if value_to_boolean(assignment_params[:migrated_successfully])
-        assignment.finish_migrating
-      else
-        assignment.fail_to_migrate
-      end
-    end
-
-    if assignment_params.key?("cc_imported_successfully")
-      if value_to_boolean(assignment_params[:cc_imported_successfully])
-        assignment.finish_importing
-      else
-        assignment.fail_to_import
-      end
-    end
-
     if update_params.key?(:submission_types)
       if update_params[:submission_types].include?("student_annotation")
         if assignment_params.key?(:annotatable_attachment_id)
@@ -1025,10 +872,6 @@ module Api::V1::Assignment
       else
         assignment.annotatable_attachment_id = nil
       end
-    end
-
-    if update_lockdown_browser?(assignment_params)
-      update_lockdown_browser_settings(assignment, assignment_params)
     end
 
     if update_params["allowed_attempts"].to_i == -1 && assignment.allowed_attempts.nil?
@@ -1052,19 +895,6 @@ module Api::V1::Assignment
     assignment_params[:peer_review] = peer_review_sub_assignment_params if peer_review_sub_assignment_params.present?
 
     assignment
-  end
-
-  def update_new_quizzes_params(assignment, assignment_params)
-    return unless assignment.quiz_lti? && assignment.new_record?
-
-    type = assignment_params&.[](:new_quizzes_quiz_type)
-    if type.present?
-      assignment.new_quizzes_type = type
-      assignment.hide_in_gradebook = (type == "ungraded_survey")
-      assignment.omit_from_final_grade = (type == "ungraded_survey")
-    end
-    anonymous_submissions = assignment_params&.[](:new_quizzes_anonymous_submission)
-    assignment.anonymous_participants = anonymous_submissions if anonymous_submissions.present?
   end
 
   def submissions_hash(include_params, assignments)
@@ -1105,15 +935,6 @@ module Api::V1::Assignment
     invalid = { valid: false }
     return invalid unless submission_types_valid?(assignment, assignment_params)
 
-    if assignment_params[:secure_params] && assignment.new_record?
-      secure_params = Canvas::Security.decode_jwt assignment_params[:secure_params]
-      if Assignment.find_by(lti_context_id: secure_params[:lti_assignment_id])
-        assignment.errors.add("assignment[lti_context_id]", I18n.t("lti_context_id should be unique"), attribute: "lti_context_id")
-        return invalid
-      end
-      assignment.lti_context_id = secure_params[:lti_assignment_id]
-    end
-
     overrides = pull_overrides_from_params(assignment_params)
 
     if assignment_params[:allowed_extensions].present? && assignment_params[:allowed_extensions].length > Assignment.maximum_string_length
@@ -1126,34 +947,6 @@ module Api::V1::Assignment
     updated_assignment = update_from_params(assignment, assignment_params, user, context)
     return invalid unless assignment_editable_fields_valid?(updated_assignment, user)
     return invalid unless assignment_final_grader_valid?(updated_assignment, context)
-
-    external_tool_tag_attributes = assignment_params[:external_tool_tag_attributes]
-    if external_tool_tag_attributes&.include?(:custom_params)
-      custom_params = external_tool_tag_attributes[:custom_params]
-      unless custom_params_valid?(custom_params)
-        assignment.errors.add(:custom_params, :invalid, message: I18n.t("Invalid custom parameters. Please ensure they match the LTI 1.3 specification."))
-        return invalid
-      end
-      assignment.lti_resource_link_custom_params = custom_params.presence&.to_unsafe_h || {}
-    end
-
-    if external_tool_tag_attributes&.include?(:url)
-      assignment.lti_resource_link_url = external_tool_tag_attributes[:url].presence
-    end
-
-    if external_tool_tag_attributes&.include?(:title)
-      assignment.lti_resource_link_title = external_tool_tag_attributes[:title].presence
-    end
-
-    if assignment.external_tool?
-      assignment.peer_reviews = false
-    end
-
-    line_item = assignment_params.dig(:external_tool_tag_attributes, :line_item)
-    if line_item.respond_to?(:dig)
-      assignment.line_item_resource_id = line_item[:resourceId]
-      assignment.line_item_tag = line_item[:tag]
-    end
 
     assignment.saving_user = user
 
@@ -1233,11 +1026,6 @@ module Api::V1::Assignment
     overrides
   end
 
-  def custom_params_valid?(custom_params)
-    custom_params.blank? ||
-      (custom_params.respond_to?(:to_unsafe_h) && Lti::DeepLinkingUtil.valid_custom_params?(custom_params.to_unsafe_h))
-  end
-
   def update_parameters_valid?(assignment, assignment_params, user, overrides)
     return false unless !overrides || overrides.is_a?(Array)
     return false unless assignment_group_id_valid?(assignment, assignment_params)
@@ -1269,7 +1057,6 @@ module Api::V1::Assignment
     API_ALLOWED_ASSIGNMENT_INPUT_FIELDS + [
       { "allowed_extensions" => strong_anything },
       { "integration_data" => strong_anything },
-      { "external_tool_tag_attributes" => strong_anything },
       ({ "submission_types" => strong_anything } if should_update_submission_types),
       { "ab_guid" => strong_anything },
       ({ "suppress_assignment" => strong_anything } if assignment.root_account.suppress_assignments?),
@@ -1283,44 +1070,6 @@ module Api::V1::Assignment
 
   def estimated_duration_enabled?(assignment)
     assignment.context.is_a?(Course) && assignment.context.horizon_course?
-  end
-
-  def update_lockdown_browser?(assignment_params)
-    %i[
-      require_lockdown_browser
-      require_lockdown_browser_for_results
-      require_lockdown_browser_monitor
-      lockdown_browser_monitor_data
-      access_code
-    ].any? { |key| assignment_params.key?(key) }
-  end
-
-  def update_lockdown_browser_settings(assignment, assignment_params)
-    settings = assignment.settings || {}
-    ldb_settings = settings["lockdown_browser"] || {}
-
-    if assignment_params.key?("require_lockdown_browser")
-      ldb_settings[:require_lockdown_browser] = value_to_boolean(assignment_params[:require_lockdown_browser])
-    end
-
-    if assignment_params.key?("require_lockdown_browser_for_results")
-      ldb_settings[:require_lockdown_browser_for_results] = value_to_boolean(assignment_params[:require_lockdown_browser_for_results])
-    end
-
-    if assignment_params.key?("require_lockdown_browser_monitor")
-      ldb_settings[:require_lockdown_browser_monitor] = value_to_boolean(assignment_params[:require_lockdown_browser_monitor])
-    end
-
-    if assignment_params.key?("lockdown_browser_monitor_data")
-      ldb_settings[:lockdown_browser_monitor_data] = assignment_params[:lockdown_browser_monitor_data]
-    end
-
-    if assignment_params.key?("access_code")
-      ldb_settings[:access_code] = assignment_params[:access_code]
-    end
-
-    settings[:lockdown_browser] = ldb_settings
-    assignment.settings = settings
   end
 
   def assessment_request_json(assessment_request, anonymous_peer_reviews: false)

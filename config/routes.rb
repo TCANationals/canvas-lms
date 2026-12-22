@@ -25,14 +25,6 @@ Rails.root.glob("{gems,vendor}/plugins/*/config/pre_routes.rb") do |pre_routes|
 end
 
 CanvasRails::Application.routes.draw do
-  # Test-only routes for Selenium tests with mock LTI tool
-  if Rails.env.test?
-    post "/test/mock_lti/ui", to: "test/mock_lti#ui"
-    post "/test/mock_lti/login", to: "test/mock_lti#login"
-    get "/test/mock_lti/jwks", to: "test/mock_lti#jwks"
-    post "/test/mock_lti/subscription_handler", to: "test/mock_lti#subscription_handler"
-  end
-
   post "/api/graphql", to: "graphql#execute"
   get "graphiql", to: "graphql#graphiql"
 
@@ -266,30 +258,6 @@ CanvasRails::Application.routes.draw do
       collection do
         get :syllabus
       end
-
-      get :tool_launch
-
-      # New Quizzes native experience routes
-      # All routes render the app shell and let React Router handle navigation
-      scope(controller: :new_quizzes) do
-        get "launch", action: :launch, as: :new_quizzes_launch
-        get "build(/*path)", action: :launch, as: :new_quizzes_build
-        get "reporting(/*path)", action: :launch, as: :new_quizzes_reporting
-        get "moderation(/*path)", action: :launch, as: :new_quizzes_moderation
-        get "exports(/*path)", action: :launch, as: :new_quizzes_exports
-        get "taking(/*path)", action: :launch, as: :new_quizzes_taking
-        get "errors(/*path)", action: :launch, as: :new_quizzes_errors
-        get "settings(/*path)", action: :launch, as: :new_quizzes_settings
-        get "version", action: :launch, as: :new_quizzes_version
-        get "course_concluded", action: :launch, as: :new_quizzes_course_concluded
-        get "banks(/*path)", action: :launch, as: :new_quizzes_assignment_banks
-      end
-    end
-
-    # New Quizzes native experience routes
-    # All routes render the app shell and let React Router handle navigation
-    scope(controller: :new_quizzes) do
-      get "banks(/*path)", action: :banks, as: :new_quizzes_banks
     end
 
     resources :grading_standards, only: %i[index create update destroy]
@@ -301,42 +269,12 @@ CanvasRails::Application.routes.draw do
       end
     end
 
-    get "external_tools/sessionless_launch" => "external_tools#sessionless_launch"
-    resources :external_tools do
-      match :resource_selection, via: [:get, :post]
-      get :finished
-      collection do
-        get :retrieve
-      end
-    end
-
-    get "lti/basic_lti_launch_request/:message_handler_id",
-        controller: "lti/message",
-        action: "basic_lti_launch_request",
-        as: :basic_lti_launch_request
-    post "lti/tool_proxy_registration", controller: "lti/message", action: "registration", as: :tool_proxy_registration
-    get "lti/tool_proxy_reregistration/:tool_proxy_id",
-        controller: "lti/message",
-        action: "reregistration",
-        as: :tool_proxy_reregistration
-    get "lti/registration_return",
-        controller: "lti/message",
-        action: "registration_return",
-        as: :registration_return
-
     resources :submissions
 
     concerns :files, :file_images, :relative_files, :folders
     concerns :groups
     concerns :pages
     concerns :question_banks
-
-    resources :item_banks, controller: "item_banks", only: [] do
-      collection do
-        get "/", to: "item_banks#show"
-        get "*path", to: "item_banks#show"
-      end
-    end
 
     post "quizzes/publish"   => "quizzes/quizzes#publish"
     post "quizzes/unpublish" => "quizzes/quizzes#unpublish"
@@ -384,7 +322,6 @@ CanvasRails::Application.routes.draw do
       match "take" => "quizzes/quizzes#show", :take => "1", :via => [:get, :post]
       get "take/questions/:question_id" => "quizzes/quizzes#show", :as => :question, :take => "1"
       get :moderate
-      get :lockdown_browser_required
     end
 
     resources :gradebook_uploads
@@ -492,22 +429,7 @@ CanvasRails::Application.routes.draw do
   post "media_attachments/:attachment_id/media_tracks" => "media_tracks#create", :as => :create_media_attachment_tracks
   delete "media_attachments/:attachment_id/media_tracks/:id" => "media_tracks#destroy", :as => :delete_media_attachment_tracks
 
-  get "external_content/success/:service" => "external_content#success", :as => :external_content_success
-  get "external_content/retrieve/oembed" => "external_content#oembed_retrieve", :as => :external_content_oembed_retrieve
-  get "external_content/cancel/:service" => "external_content#cancel", :as => :external_content_cancel
-
-  get "deep_linking_cancel", controller: "lti/ims/deep_linking", action: :deep_linking_cancel, as: "deep_linking_cancel"
-
   resources :block_editors, only: :show
-
-  %w[account course group].each do |context|
-    prefix = "#{context}s/:#{context}_id"
-    post "#{prefix}/deep_linking_response", controller: "lti/ims/deep_linking", action: :deep_linking_response, as: "#{context}_deep_linking_response"
-  end
-
-  %w[account course group user].each do |context|
-    match "#{context.pluralize}/:#{context}_id/external_content/success/:service" => "external_content#success", :as => "#{context}_external_content_success", :via => [:get, :post]
-  end
 
   resources :assessment_questions do
     concerns :files
@@ -523,23 +445,8 @@ CanvasRails::Application.routes.draw do
     post "undelete/:asset_string" => "context#undelete_item", :as => :undelete_item
     concerns :files, :file_images, :relative_files, :folders
 
-    resources :external_tools, only: :show do
-      collection do
-        get :retrieve
-      end
-    end
-
     concerns :pages
     concerns :media
-
-
-    resources :external_tools do
-      get :finished
-      match :resource_selection, via: [:get, :post]
-      collection do
-        get :retrieve
-      end
-    end
   end
 
   resources :accounts do
@@ -606,35 +513,6 @@ CanvasRails::Application.routes.draw do
     end
 
 
-    get "external_tools/sessionless_launch" => "external_tools#sessionless_launch"
-    resources :external_tools do
-      get :finished
-      match :resource_selection, via: [:get, :post]
-      collection do
-        get :retrieve
-      end
-    end
-
-    # New Quizzes native experience routes
-    # All routes render the app shell and let React Router handle navigation
-    scope(controller: :new_quizzes) do
-      get "banks(/*path)", action: :banks, as: :new_quizzes_banks
-    end
-
-    get "lti/basic_lti_launch_request/:message_handler_id",
-        controller: "lti/message",
-        action: "basic_lti_launch_request",
-        as: :basic_lti_launch_request
-    post "lti/tool_proxy_registration", controller: "lti/message", action: "registration", as: :tool_proxy_registration
-    get "lti/tool_proxy_reregistration/:tool_proxy_id",
-        controller: "lti/message",
-        action: "reregistration",
-        as: :tool_proxy_reregistration
-    get "lti/registration_return",
-        controller: "lti/message",
-        action: "registration_return",
-        as: :registration_return
-
     resources :rubrics
     resources :rubric_associations do
       resources :rubric_assessments, path: "assessments"
@@ -658,13 +536,6 @@ CanvasRails::Application.routes.draw do
     member do
       get :statistics
     end
-    resources :developer_keys, only: :index
-    get "/developer_keys/:key_id", controller: :developer_keys, action: :index, as: "account_developer_key_view"
-
-    get "apps", controller: "lti/registrations", action: :index, as: "lti_registrations"
-    get "apps/*path", controller: "lti/registrations", action: :index
-    get "apps/manage", controller: "lti/registrations", action: :index, as: "lti_manage_registrations"
-
     get "release_notes" => "release_notes#manage", :as => :release_notes_manage
 
     get "grading_schemes" => "grading_schemes_json#detail_list"
@@ -700,7 +571,6 @@ CanvasRails::Application.routes.draw do
   get "grades_for_student" => "users#grades_for_student"
 
   get "login" => "login#new"
-  get "login/session_token" => "login#session_token", :as => :login_session_token
   delete "logout" => "login#destroy"
   get "logout" => "login#logout_landing"
 
@@ -741,7 +611,6 @@ CanvasRails::Application.routes.draw do
     resources :page_views, only: :index
     resources :folders
 
-    get "external_tools/:id" => "users#external_tool", :as => :external_tool
     resources :rubrics
     resources :rubric_associations do
       resources :rubric_assessments, path: :assessments
@@ -778,7 +647,6 @@ CanvasRails::Application.routes.draw do
 
   scope "/profile" do
     get "profile_pictures" => "profile#profile_pics", :as => :profile_pics
-    get "qr_mobile_login" => "profile#qr_mobile_login", :as => :qr_mobile_login
   end
 
   get "about/:id" => "profile#show", :as => :user_profile
@@ -872,8 +740,6 @@ CanvasRails::Application.routes.draw do
     resources :rubric_assessments, path: :assessments
   end
 
-  post "selection_test" => "external_content#selection_test"
-
   scope "/quizzes/quiz_submissions/:quiz_submission_id", as: "quiz_submission" do
     concerns :files
   end
@@ -913,8 +779,6 @@ CanvasRails::Application.routes.draw do
       put "courses/:course_id/settings", action: :update_settings
       get "courses/:course_id/recent_students", action: :recent_students, as: "course_recent_students"
       get "courses/:course_id/users", action: :users, as: "course_users"
-      put "courses/:id/quizzes", action: "new_quizzes_selection_update", as: "course_new_quizzes_selection_update"
-      post "courses/:id/dismiss_migration_limitation_message", action: "dismiss_migration_limitation_msg", as: "course_dismiss_migration_limitation_msg"
 
       # this api endpoint has been removed, it was redundant with just courses#users
       # we keep it around for backward compatibility though
@@ -991,10 +855,6 @@ CanvasRails::Application.routes.draw do
       get "courses/:course_id/gradebook_filters/:id", action: :show
       put "courses/:course_id/gradebook_filters/:id", action: :update
       delete "courses/:course_id/gradebook_filters/:id", action: :destroy
-    end
-
-    scope(controller: :scopes_api) do
-      get "accounts/:account_id/scopes", action: :index
     end
 
     scope(controller: :sections) do
@@ -1235,59 +1095,6 @@ CanvasRails::Application.routes.draw do
       post "courses/:course_id/microsoft_sync/schedule_sync", action: :sync
     end
 
-    scope(controller: :external_tools) do
-      post "/accounts/:account_id/external_tools/rce_favorites/:id", action: :mark_rce_favorite, as: :account_external_tools_mark_rce_favorite
-      delete "/accounts/:account_id/external_tools/rce_favorites/:id", action: :unmark_rce_favorite, as: :account_external_tools_unmark_rce_favorite
-
-      post "/accounts/:account_id/external_tools/top_nav_favorites/:id", action: :add_top_nav_favorite, as: :account_external_tools_add_top_nav_favorite
-      delete "/accounts/:account_id/external_tools/top_nav_favorites/:id", action: :remove_top_nav_favorite, as: :account_external_tools_remove_top_nav_favorite
-
-      get "/courses/:course_id/external_tools/visible_course_nav_tools", action: :visible_course_nav_tools, as: :visible_course_nav_tools
-      get "/external_tools/visible_course_nav_tools", action: :all_visible_nav_tools, as: :all_visible_nav_tools
-
-      %w[course account].each do |context|
-        get "#{context}s/:#{context}_id/external_tools/sessionless_launch", action: :generate_sessionless_launch, as: "#{context}_external_tool_sessionless_launch"
-
-        get "#{context}s/:#{context}_id/external_tools/:external_tool_id", action: :show, as: "#{context}_external_tool_show"
-
-        # Migration URL
-        get "#{context}s/:#{context}_id/external_tools/:external_tool_id/migration_info", action: :migration_info, as: "#{context}_external_tool_migration_info"
-
-        get "#{context}s/:#{context}_id/external_tools", action: :index, as: "#{context}_external_tools"
-        post "#{context}s/:#{context}_id/external_tools", action: :create, as: "#{context}_external_tools_create"
-        post "#{context}s/:#{context}_id/create_tool_with_verification", action: :create_tool_with_verification, as: "#{context}_create_tool_with_verification"
-        put "#{context}s/:#{context}_id/external_tools/:external_tool_id", action: :update, as: "#{context}_external_tools_update"
-        delete "#{context}s/:#{context}_id/external_tools/:external_tool_id", action: :destroy, as: "#{context}_external_tools_delete"
-      end
-
-      get "groups/:group_id/external_tools", action: :index, as: "group_external_tools"
-    end
-
-    scope(controller: "lti/lti_apps") do
-      %w[course account].each do |context|
-        get "#{context}s/:#{context}_id/lti_apps/launch_definitions", action: :launch_definitions, as: "#{context}_launch_definitions"
-        get "#{context}s/:#{context}_id/lti_apps", action: :index, as: "#{context}_app_definitions"
-      end
-    end
-
-    scope(controller: "lti/tool_proxy") do
-      %w[course account].each do |context|
-        delete "#{context}s/:#{context}_id/tool_proxies/:tool_proxy_id",
-               action: :destroy,
-               as: "#{context}_delete_tool_proxy"
-        put "#{context}s/:#{context}_id/tool_proxies/:tool_proxy_id",
-            action: :update,
-            as: "#{context}_update_tool_proxy"
-
-        delete "#{context}s/:#{context}_id/tool_proxies/:tool_proxy_id/update",
-               action: :dismiss_update,
-               as: "#{context}_dismiss_update_tool_proxy"
-        put "#{context}s/:#{context}_id/tool_proxies/:tool_proxy_id/update",
-            action: :accept_update,
-            as: "#{context}_accept_update_tool_proxy"
-      end
-    end
-
     scope(controller: :users) do
       get "users/self/activity_stream", action: :activity_stream, as: "user_activity_stream"
       get "users/activity_stream", action: :activity_stream # deprecated
@@ -1371,10 +1178,6 @@ CanvasRails::Application.routes.draw do
       scope(controller: :course_tag_conversion) do
         put "courses/:course_id/convert_tag_overrides", action: :convert_tag_overrides_to_adhoc_overrides
         get "courses/:course_id/convert_tag_overrides/status", action: :conversion_job_status
-      end
-
-      scope(controller: :login) do
-        get "login/session_token", action: :session_token, as: :login_session_token
       end
 
     end
@@ -1546,72 +1349,6 @@ CanvasRails::Application.routes.draw do
       get "groups/:group_id/folders/:id", controller: :folders, action: :show, as: "group_folder"
     end
 
-    scope(controller: :developer_key_account_bindings) do
-      post "accounts/:account_id/developer_keys/:developer_key_id/developer_key_account_bindings", action: :create_or_update
-    end
-
-    scope(controller: :developer_keys) do
-      delete "developer_keys/:id", action: :destroy
-      put "developer_keys/:id", action: :update
-
-      get "accounts/:account_id/developer_keys", action: :index, as: "account_developer_keys"
-      post "accounts/:account_id/developer_keys", action: :create
-      get "accounts/:account_id/developer_keys/lookup_utids", action: :lookup_utids
-    end
-
-    scope(controller: "lti/registrations") do
-      get "accounts/:account_id/lti_registrations", action: :list
-      post "accounts/:account_id/lti_registrations", action: :create
-      post "accounts/:account_id/lti_registrations/configuration/validate", action: :validate_lti_configuration
-      get "accounts/:account_id/lti_registrations/check_domain_duplicates", action: :check_domain_duplicates
-      delete "accounts/:account_id/lti_registrations/:id", action: :destroy
-      get "accounts/:account_id/lti_registrations/:registration_id/deployments/:deployment_id/context_search", action: :context_search, as: "lti_registration_context_search"
-      get "accounts/:account_id/lti_registrations/:id", action: :show
-      get "accounts/:account_id/lti_registrations/:id/overlay_history", action: :overlay_history
-      get "accounts/:account_id/lti_registrations/:id/history", action: :history, as: :lti_registration_history
-      get "accounts/:account_id/lti_registration_by_client_id/:client_id", action: :show_by_client_id
-      get "accounts/:account_id/lti_registrations/by_utid/:utid", action: :show_by_utid
-      get "accounts/:account_id/lti_registrations/install_status/:client_id", action: :install_status
-      get "accounts/:account_id/lti_registrations/:id/update_requests/:update_request_id", action: :show_registration_update_request, as: "lti_registration_update_request"
-      get "accounts/:account_id/lti_registrations/:id/latest_update_request", action: :latest_registration_update_request, as: "latest_lti_registration_update_request"
-      put "accounts/:account_id/lti_registrations/:id/update_requests/:update_request_id/apply", action: :apply_registration_update_request, as: "apply_lti_registration_update_request"
-      put "accounts/:account_id/lti_registrations/:id", action: :update
-      put "accounts/:account_id/lti_registrations/:id/reset", action: :reset
-      post "accounts/:account_id/lti_registrations/:id/bind", action: :bind
-      delete "accounts/:account_id/lti_registrations/:id/bind", action: :unbind
-      post "accounts/:account_id/lti_registrations/:id/install_from_template", action: :install_from_template
-    end
-
-    scope(controller: "lti/deployments") do
-      get "accounts/:account_id/lti_registrations/:registration_id/deployments", action: :list, as: :list_deployments
-      post "accounts/:account_id/lti_registrations/:registration_id/deployments", action: :create
-      delete "accounts/:account_id/lti_registrations/:registration_id/deployments/:id", action: :destroy
-      get "accounts/:account_id/lti_registrations/:registration_id/deployments/:id", action: :show
-      get "accounts/:account_id/lti_registrations/:registration_id/deployments/:id/controls", action: :list_controls, as: :list_deployment_controls
-    end
-
-    scope(controller: "lti/context_controls") do
-      get "accounts/:account_id/lti_registrations/:registration_id/controls", action: :index, as: :lti_context_controls_index
-      post "accounts/:current_account_id/lti_registrations/:registration_id/controls", action: :create # avoid param name conflict
-      post "accounts/:account_id/lti_registrations/:registration_id/controls/bulk", action: :create_many
-      get "accounts/:account_id/lti_registrations/:registration_id/controls/:id", action: :show
-      put "accounts/:account_id/lti_registrations/:registration_id/controls/:id", action: :update
-      delete "accounts/:account_id/lti_registrations/:registration_id/controls/:id", action: :delete
-    end
-
-    scope(controller: "lti/resource_links") do
-      get "courses/:course_id/lti_resource_links", action: :index
-      post "courses/:course_id/lti_resource_links", action: :create
-      post "courses/:course_id/lti_resource_links/bulk", action: :bulk_create
-      get "courses/:course_id/lti_resource_links/:id", action: :show
-      put "courses/:course_id/lti_resource_links/:id", action: :update
-      delete "courses/:course_id/lti_resource_links/:id", action: :destroy
-    end
-
-    scope(controller: :immersive_reader) do
-      get "immersive_reader/authenticate", action: :authenticate
-    end
-
     scope(controller: :search) do
       get "search/rubrics", action: "rubrics", as: "search_rubrics"
     end
@@ -1631,7 +1368,6 @@ CanvasRails::Application.routes.draw do
       delete "files/:id", action: :destroy
       put "files/:id", action: :api_update
       post "files/:id/reset_verifier", action: :reset_verifier
-      post "rce_linked_file_instfs_ids", action: :rce_linked_file_instfs_ids
 
       # exists as an alias of GET for backwards compatibility
       #
@@ -1745,7 +1481,6 @@ CanvasRails::Application.routes.draw do
 
     scope(controller: "quizzes/quiz_assignment_overrides") do
       get "courses/:course_id/quizzes/assignment_overrides", action: :index, as: "course_quiz_assignment_overrides"
-      get "courses/:course_id/new_quizzes/assignment_overrides", action: :new_quizzes, as: "course_new_quizzes_assignment_overrides"
     end
 
     scope(controller: "quizzes/quizzes_api") do
@@ -1756,10 +1491,6 @@ CanvasRails::Application.routes.draw do
       delete "courses/:course_id/quizzes/:id", action: :destroy, as: "course_quiz_destroy"
       post "courses/:course_id/quizzes/:id/reorder", action: :reorder, as: "course_quiz_reorder"
       post "courses/:course_id/quizzes/:id/validate_access_code", action: :validate_access_code, as: "course_quiz_validate_access_code"
-    end
-
-    scope(controller: "quizzes_next/quizzes_api") do
-      get "courses/:course_id/all_quizzes", action: :index, as: "course_all_quizzes"
     end
 
     scope(controller: "quizzes/quiz_submission_users") do
@@ -1904,23 +1635,6 @@ CanvasRails::Application.routes.draw do
       post "progress/:id/cancel", action: :cancel
     end
 
-    scope(controller: :app_center) do
-      %w[course account].each do |context|
-        prefix = "#{context}s/:#{context}_id/app_center"
-        get "#{prefix}/apps", action: :index, as: "#{context}_app_center_apps"
-      end
-    end
-
-    scope(controller: :learn_platform) do
-      prefix = "accounts/:account_id/learn_platform"
-      get  "#{prefix}/products", action: :index
-      get  "#{prefix}/products_categories", action: :index_by_category
-      get  "#{prefix}/products/:id", action: :show
-      get  "#{prefix}/filters", action: :filters
-      get  "#{prefix}/organizations/:organization_salesforce_id/products", action: :index_by_organization
-      get  "#{prefix}/custom_filters", action: :custom_filters
-    end
-
     scope(controller: :feature_flags) do
       %w[course account user].each do |context|
         prefix = "#{context}s/:#{context}_id/features"
@@ -1960,7 +1674,6 @@ CanvasRails::Application.routes.draw do
         put "#{prefix}/:id/fail", action: :fail
       end
       get "courses/:course_id/content_list", action: :content_list, as: "course_content_list"
-      put "courses/:course_id/content_exports/:id", action: :update
     end
 
     scope(controller: :grading_standards_api) do
@@ -2319,143 +2032,4 @@ CanvasRails::Application.routes.draw do
   # for local files. it also doesn't use the normal oauth authentication
   # system, so we can't put it in the api uri namespace.
   post "files_api" => "files#api_create", :as => :api_v1_files_create
-
-  get "login/oauth2/jwks" => "security#jwks", :as => :oauth2_jwks
-
-  get "post_message_forwarding", controller: "lti/platform_storage", action: :post_message_forwarding, as: :lti_post_message_forwarding
-
-  get "lti/tool_default_icon" => "lti/tool_default_icon#show"
-
-  ApiRouteSet.draw(self, "/api/lti/v1") do
-    post "tools/:tool_id/grade_passback", controller: :lti_api, action: :grade_passback, as: "lti_grade_passback_api"
-    post "tools/:tool_id/ext_grade_passback", controller: :lti_api, action: :legacy_grade_passback, as: "blti_legacy_grade_passback_api"
-    post "xapi/:token", controller: :lti_api, action: :xapi_service, as: "lti_xapi"
-    post "caliper/:token", controller: :lti_api, action: :caliper_service, as: "lti_caliper"
-    post "logout_service/:token", controller: :lti_api, action: :logout_service, as: "lti_logout_service"
-  end
-
-  ApiRouteSet.draw(self, "/api/lti") do
-    scope(controller: "lti/tool_configurations_api") do
-      put "developer_keys/:developer_key_id/tool_configuration", action: :update
-      post "accounts/:account_id/developer_keys/tool_configuration", action: :create
-      delete "developer_keys/:developer_key_id/tool_configuration", action: :destroy
-
-      %w[account course].each do |context|
-        get "#{context}s/:#{context}_id/developer_keys/:developer_key_id/tool_configuration", action: :show, as: "#{context}_show_tool_configuration"
-      end
-    end
-
-    scope(controller: "lti/users_api") do
-      get "groups/:group_id/users", action: :group_index, as: "lti_user_group_index"
-    end
-
-    scope(controller: "lti/ims/authentication") do
-      post "authorize_redirect", action: :authorize_redirect
-      get "authorize_redirect", action: :authorize_redirect, as: "lti_authorize_redirect"
-      get "authorize", action: :authorize, as: :lti_1_3_authorization
-    end
-
-    %w[course account].each do |context|
-      prefix = "#{context}s/:#{context}_id"
-
-      post "#{prefix}/authorize", controller: "lti/ims/authorization", action: :authorize, as: "#{context}_lti_oauth2_authorize"
-      get  "#{prefix}/tool_consumer_profile(/:tool_consumer_profile_id)",
-           controller: "lti/ims/tool_consumer_profile",
-           action: "show",
-           as: "#{context}_tool_consumer_profile"
-      post "#{prefix}/tool_proxy",
-           controller: "lti/ims/tool_proxy",
-           action: :re_reg,
-           as: "re_reg_#{context}_lti_tool_proxy",
-           constraints: Lti::ReRegConstraint.new
-      post "#{prefix}/tool_proxy",
-           controller: "lti/ims/tool_proxy",
-           action: :create,
-           as: "create_#{context}_lti_tool_proxy"
-      get "#{prefix}/jwt_token", controller: "external_tools", action: :jwt_token
-      get "tool_proxy/:tool_proxy_guid/#{prefix}/tool_setting", controller: "lti/ims/tool_setting", action: :show, as: "show_#{context}_tool_setting"
-      get "tool_proxy/:tool_proxy_guid/#{prefix}/resource_link_id/:resource_link_id/tool_setting", controller: "lti/ims/tool_setting", action: :show, as: "show_#{context}_resource_link_id_tool_setting"
-      put "tool_proxy/:tool_proxy_guid/#{prefix}/tool_setting", controller: "lti/ims/tool_setting", action: :update, as: "update_#{context}_tool_setting"
-      put "tool_proxy/:tool_proxy_guid/#{prefix}/resource_link_id/:resource_link_id/tool_setting", controller: "lti/ims/tool_setting", action: :update, as: "update_#{context}_update_resource_link_id_tool_setting"
-    end
-    # Tool Setting Services
-    get "tool_settings/:tool_setting_id", controller: "lti/ims/tool_setting", action: :show, as: :show_lti_tool_settings
-    get "tool_proxy/:tool_proxy_guid/tool_setting", controller: "lti/ims/tool_setting", action: :show, as: :show_tool_proxy_lti_tool_settings
-    put "tool_settings/:tool_setting_id", controller: "lti/ims/tool_setting", action: :update, as: :update_lti_tool_settings
-    put "tool_proxy/:tool_proxy_guid/tool_setting", controller: "lti/ims/tool_setting", action: :update, as: :update_tool_proxy_lti_tool_settings
-
-    # Tool Proxy Services
-    get "tool_proxy/:tool_proxy_guid", controller: "lti/ims/tool_proxy", action: :show, as: "show_lti_tool_proxy"
-
-    # Membership Service
-    get "courses/:course_id/membership_service", controller: "lti/membership_service", action: :course_index, as: :course_membership_service
-    get "groups/:group_id/membership_service", controller: "lti/membership_service", action: :group_index, as: :group_membership_service
-
-    # Submissions Service
-    # Originality Report Service
-    # Line Item Service (LTI AGS)
-    scope(controller: "lti/ims/line_items") do
-      post "courses/:course_id/line_items", action: :create, as: :lti_line_item_create
-      get "courses/:course_id/line_items/:id", action: :show, as: :lti_line_item_show
-      get "courses/:course_id/line_items", action: :index, as: :lti_line_item_index
-      put "courses/:course_id/line_items/:id", action: :update, as: :lti_line_item_edit
-      delete "courses/:course_id/line_items/:id", action: :destroy, as: :lti_line_item_delete
-    end
-
-    # Scores Service (LTI AGS)
-    scope(controller: "lti/ims/scores") do
-      post "courses/:course_id/line_items/:line_item_id/scores", action: :create, as: :lti_result_create
-    end
-
-    # Result Service (LTI AGS)
-    scope(controller: "lti/ims/results") do
-      get "courses/:course_id/line_items/:line_item_id/results/:id", action: :show, as: :lti_result_show
-      get "courses/:course_id/line_items/:line_item_id/results", action: :index
-    end
-
-    # Progress Service (LTI AGS)
-    scope(controller: "lti/ims/progress") do
-      get "courses/:course_id/progress/:id", action: :show, as: :lti_progress_show
-    end
-
-    # Asset Service & Asset Report Service (LTI Asset Processor Specs)
-    # 1Edtech (IMS) LTI Asset Processor Eula service
-    # Asset Processor internal endpoints
-    # Public JWK Service
-    scope(controller: "lti/public_jwk") do
-      put "/developer_key/update_public_jwk", action: :update, as: :public_jwk_update
-    end
-
-    # Context External Tools Service
-    scope(controller: "lti/account_external_tools") do
-      post "/accounts/:account_id/external_tools", action: :create, as: :account_external_tools_create
-      get "/accounts/:account_id/external_tools/:external_tool_id", action: :show, as: :account_external_tools_show
-      get "/accounts/:account_id/external_tools", action: :index, as: :account_external_tools_index
-      delete "/accounts/:account_id/external_tools/:external_tool_id", action: :destroy, as: :account_external_tools_destroy
-    end
-
-    # Account Lookup service
-    scope(controller: "lti/account_lookup") do
-      get "/accounts/:account_id", action: :show
-    end
-
-    # Names and Roles Provisioning (NRPS) v2 Service
-    scope(controller: "lti/ims/names_and_roles") do
-      get "courses/:course_id/names_and_roles", controller: "lti/ims/names_and_roles", action: :course_index, as: :course_names_and_roles
-      get "groups/:group_id/names_and_roles", controller: "lti/ims/names_and_roles", action: :group_index, as: :group_names_and_roles
-    end
-
-    # 1Edtech (IMS) LTI Platform Notification service (PNS)
-    scope(controller: "lti/ims/notice_handlers") do
-      get "notice-handlers/:context_external_tool_id", action: :index, as: :lti_notice_handlers
-      put "notice-handlers/:context_external_tool_id", action: :update, as: :update_lti_notice_handlers
-    end
-
-    # Security
-    scope(controller: "security") do
-      get "security/jwks", action: :jwks, as: :lti_jwks
-    end
-
-  end
-
 end

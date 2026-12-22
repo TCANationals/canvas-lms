@@ -22,10 +22,6 @@
   <% js_bundle :nav_tourpoints %>
 <% end %>
 
-<% if !!@domain_root_account&.feature_enabled?(:top_navigation_placement) %>
-  <% js_bundle :top_navigation_tools %>
-<% end %>
-
 <%
   if k5_user?
     dashboard_title = t('Home')
@@ -61,19 +57,12 @@
 
   <div id="nutrition_facts_mobile_container"></div>
 
-  <% if show_immersive_reader? %>
-    <div id="immersive_reader_mobile_mount_point"></div>
-  <% end %>
-
   <% if show_student_view_button? %>
     <%= link_to course_student_view_path(course_id: @context, redirect_to_referer: 1), :class => "Button Button--icon-action-rev Button--large mobile-header-student-view", :id => "mobile-student-view", :"aria-label" => student_view_label, :role => "button", :method => :post do %>
       <i class="icon-student-view"></i>
     <% end %>
   <% else %>
     <div class="mobile-header-space"></div>
-  <% end %>
-  <% if !!@domain_root_account&.feature_enabled?(:top_navigation_placement) %>
-    <div id="mobile-top-nav-tools-mount-point"></div>
   <% end %>
   <% if show_blueprint_button? %>
     <button class="mobile-header-blueprint-button Button Button--icon-action-rev Button--large" aria-label="<%= t "Open Blueprint Sidebar" %>">
@@ -184,9 +173,6 @@
             </div>
           </a>
         </li>
-      <% end %>
-      <% unless @current_user.nil? %>
-        <%= render(partial: 'external_tools/global_nav_menu_items') %>
       <% end %>
       <li class="ic-app-header__menu-list-item">
         <%= link_to "#",  # gets overridden by JS to this anyway, and also there is a click action to slide out the help tray

@@ -24,7 +24,6 @@ import {setupServer} from 'msw/node'
 import {K5Course} from '../K5Course'
 import {
   MOCK_ASSIGNMENT_GROUPS,
-  MOCK_COURSE_APPS,
   MOCK_COURSE_SYLLABUS,
   MOCK_COURSE_TABS,
   MOCK_ENROLLMENTS,
@@ -87,7 +86,6 @@ const defaultTabs = [
   {id: '10'},
   {id: '7'},
   {id: '5'},
-  {id: 'context_external_tool_1'},
 ]
 const defaultProps = {
   currentUser,
@@ -121,7 +119,6 @@ const defaultProps = {
   assignmentsCompletedForToday: {},
   currentUserRoles: ['user', 'student', 'teacher'],
   isMasterCourse: false,
-  showImmersiveReader: false,
 }
 
 const createModulesPartial = () => {
@@ -179,9 +176,6 @@ beforeEach(() => {
         return HttpResponse.json(MOCK_GRADING_PERIODS_EMPTY)
       }
       return HttpResponse.json({})
-    }),
-    http.get('*/api/v1/external_tools/visible_course_nav_tools', () => {
-      return HttpResponse.json(MOCK_COURSE_APPS)
     }),
     http.get('*/api/v1/courses/30/tabs', () => {
       return HttpResponse.json(MOCK_COURSE_TABS)
@@ -311,39 +305,8 @@ describe('K-5 Subject Course', () => {
       })
     })
 
-    describe('apps section', () => {
-      it("displays user's apps", async () => {
-        const {getByText} = render(<K5Course {...defaultProps} defaultTab={TAB_IDS.RESOURCES} />)
-        await waitFor(() => {
-          expect(getByText('Studio')).toBeInTheDocument()
-          expect(getByText('Student Applications')).toBeInTheDocument()
-        })
-      })
-
-      it('shows some loading skeletons while apps are loading', async () => {
-        const {getAllByText, queryByText} = render(
-          <K5Course {...defaultProps} defaultTab={TAB_IDS.RESOURCES} />,
-        )
-        await waitFor(() => {
-          expect(getAllByText('Loading apps...')[0]).toBeInTheDocument()
-          expect(queryByText('Studio')).not.toBeInTheDocument()
-        })
-      })
-
-      it('shows an error if apps fail to load', async () => {
-        server.use(
-          http.get('*/api/v1/external_tools/visible_course_nav_tools', () => {
-            return new HttpResponse(null, {status: 400})
-          }),
-        )
-        render(<K5Course {...defaultProps} defaultTab={TAB_IDS.RESOURCES} />)
-        await waitFor(() => expect(showFlashError).toHaveBeenCalledWith('Failed to load apps.'))
-      })
-    })
-
     it('does not load content until tab is active', async () => {
       let syllabusRequested = false
-      let appsRequested = false
       server.use(
         http.get('*/api/v1/courses/30', ({request}) => {
           const url = new URL(request.url)
@@ -357,21 +320,15 @@ describe('K-5 Subject Course', () => {
           }
           return HttpResponse.json({})
         }),
-        http.get('*/api/v1/external_tools/visible_course_nav_tools', () => {
-          appsRequested = true
-          return HttpResponse.json(MOCK_COURSE_APPS)
-        }),
       )
       const {getByText, findByText} = render(
         <K5Course {...defaultProps} defaultTab={TAB_IDS.HOME} />,
       )
       expect(getByText('Time to learn!')).toBeInTheDocument()
       expect(syllabusRequested).toBe(false)
-      expect(appsRequested).toBe(false)
       act(() => getByText('Resources').click())
       expect(await findByText('This is really important.')).toBeInTheDocument()
       expect(syllabusRequested).toBe(true)
-      expect(appsRequested).toBe(true)
     })
   })
 })

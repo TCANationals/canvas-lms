@@ -27,7 +27,6 @@ import SyllabusAssignmentsCollection from './backbone/collections/SyllabusAssign
 import SyllabusPlannerCollection from './backbone/collections/SyllabusPlannerCollection'
 import SyllabusView from './backbone/views/SyllabusView'
 import type {SyllabusCollectionLike} from './backbone/types'
-import {attachImmersiveReaderButton} from './util/utils'
 import ready from '@instructure/ready'
 import {View} from '@instructure/ui-view'
 import {Spinner} from '@instructure/ui-spinner'
@@ -37,9 +36,6 @@ const I18n = createI18nScope('syllabus')
 type SyllabusCollectionSet = SyllabusAssignmentsCollection | SyllabusPlannerCollection
 
 ready(() => {
-  const immersive_reader_mount_point = () => document.getElementById('immersive_reader_mount_point')
-  const immersive_reader_mobile_mount_point = () =>
-    document.getElementById('immersive_reader_mobile_mount_point')
   const showCourseSummary = !!document.getElementById('syllabusContainer')
   const canRead = 'CAN_READ' in ENV && ENV.CAN_READ === true
 
@@ -82,16 +78,6 @@ ready(() => {
 
       return deferred
     })
-  }
-
-  // Attach the immersive reader button if enabled
-  const activeMountPoints = [
-    immersive_reader_mount_point(),
-    immersive_reader_mobile_mount_point(),
-  ].filter((node): node is HTMLElement => node instanceof HTMLElement)
-
-  if (activeMountPoints.length > 0) {
-    attachImmersiveReaderButton(activeMountPoints)
   }
 
   // Finish early if we don't need show summary content

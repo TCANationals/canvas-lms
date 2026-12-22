@@ -22,9 +22,6 @@ import axios from '@canvas/axios'
 import LazyLoad, {lazy} from '@canvas/lazy-load'
 
 import {bool, func, string, object} from 'prop-types'
-import {EXTERNAL_TOOLS_QUERY} from '@canvas/assignments/graphql/student/Queries'
-import {ExternalTool} from '@canvas/assignments/graphql/student/ExternalTool'
-import ExternalToolOptions from './ExternalToolOptions'
 import {Flex} from '@instructure/ui-flex'
 import {friendlyTypeName, isSubmitted} from '../helpers/SubmissionHelpers'
 import {
@@ -35,7 +32,6 @@ import {
   IconTextLine,
 } from '@instructure/ui-icons'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {LoadingIndicator} from '@instructure/platform-loading-indicator'
 import LockedAssignment from './LockedAssignment'
 import React, {Component} from 'react'
 import StudentViewContext from '@canvas/assignments/react/StudentViewContext'
@@ -43,20 +39,11 @@ import SubmissionTypeButton from './SubmissionTypeButton'
 import {Submission} from '@canvas/assignments/graphql/student/Submission'
 import {Text} from '@instructure/ui-text'
 import {uploadFile} from '@canvas/upload-file'
-import {useQuery} from '@apollo/client'
 import {View} from '@instructure/ui-view'
 import theme from '@instructure/canvas-theme'
 
 const I18n = createI18nScope('assignments_2_attempt_tab')
 
-const ExternalToolSubmission = lazy(
-  () =>
-    import(
-      /* webpackChunkName: "ExternalToolSubmission" */
-      /* webpackPrefetch: true */
-      './AttemptType/ExternalToolSubmission'
-    ),
-)
 const FilePreview = lazy(
   () =>
     import(
@@ -117,62 +104,35 @@ const iconsByType = {
 function SubmissionTypeSelector({
   assignment,
   activeSubmissionType,
-  selectedExternalTool,
   updateActiveSubmissionType,
 }) {
-  const {data, loading: loadingExternalTools} = useQuery(EXTERNAL_TOOLS_QUERY, {
-    variables: {courseID: assignment.env.courseId},
-  })
-
-  const externalTools = data?.course?.externalToolsConnection.nodes || []
-  const externalToolOptions = loadingExternalTools ? (
-    <Flex.Item>
-      <LoadingIndicator />
-    </Flex.Item>
-  ) : (
-    <ExternalToolOptions
-      activeSubmissionType={activeSubmissionType}
-      externalTools={data?.course?.externalToolsConnection?.nodes || []}
-      selectedExternalTool={selectedExternalTool}
-      updateActiveSubmissionType={updateActiveSubmissionType}
-    />
-  )
-
-  const multipleSubmissionTypes =
-    assignment.submissionTypes.length > 1 ||
-    (assignment.submissionTypes.includes('online_upload') && externalTools.length > 0)
+  const multipleSubmissionTypes = assignment.submissionTypes.length > 1
 
   if (!multipleSubmissionTypes) {
     return null
   }
 
   return (
-    <StudentViewContext.Consumer>
-      {context => (
-        <View as="div" data-testid="submission-type-selector" margin="0 auto small">
-          <Text as="p" weight="bold">
-              {I18n.t('Choose a submission type')}
-          </Text>
+    <View as="div" data-testid="submission-type-selector" margin="0 auto small">
+      <Text as="p" weight="bold">
+          {I18n.t('Choose a submission type')}
+      </Text>
 
-          <Flex wrap="wrap">
-            {assignment.submissionTypes.map(type => (
-              <Flex.Item as="div" key={type} margin="0 medium 0 0" data-testid={type}>
-                <SubmissionTypeButton
-                  displayName={friendlyTypeName(type)}
-                  icon={iconsByType[type]}
-                  selected={activeSubmissionType === type}
-                  onSelected={() => {
-                    updateActiveSubmissionType(type)
-                  }}
-                />
-              </Flex.Item>
-            ))}
-
-            {assignment.submissionTypes.includes('online_upload') && externalToolOptions}
-          </Flex>
-        </View>
-      )}
-    </StudentViewContext.Consumer>
+      <Flex wrap="wrap">
+        {assignment.submissionTypes.map(type => (
+          <Flex.Item as="div" key={type} margin="0 medium 0 0" data-testid={type}>
+            <SubmissionTypeButton
+              displayName={friendlyTypeName(type)}
+              icon={iconsByType[type]}
+              selected={activeSubmissionType === type}
+              onSelected={() => {
+                updateActiveSubmissionType(type)
+              }}
+            />
+          </Flex.Item>
+        ))}
+      </Flex>
+    </View>
   )
 }
 
@@ -193,7 +153,6 @@ export default class AttemptTab extends Component {
     createSubmissionDraft: func,
     focusAttemptOnInit: bool.isRequired,
     onContentsChanged: func,
-    selectedExternalTool: ExternalTool.shape,
     submission: Submission.shape.isRequired,
     updateActiveSubmissionType: func,
     updateEditingDraft: func,
@@ -238,9 +197,8 @@ export default class AttemptTab extends Component {
     this.setState(
       {
         filesToUpload: files.map((file, i) => {
-          // "text" is filename in LTI Content Item
-          const name = file.name || file.text || file.url
-          const _id = `${i}-${file.url || file.name}`
+          const {name} = file
+          const _id = `${i}-${name}`
 
           // As we receive progress events for this upload, we'll update the
           // "loaded and "total" values. Set some placeholder values so that
@@ -299,34 +257,17 @@ export default class AttemptTab extends Component {
         this.updateUploadProgress({index: i, loaded, total})
       }
 
-      let promise
-      if (file.url) {
-        // LTI content item
-        promise = uploadFile(
-          uploadUrl,
-          {
-            url: file.url,
-            name: file.text,
-            content_type: file.mediaType,
-            submit_assignment: false,
-          },
-          null,
-          axios,
-          onProgress,
-        )
-      } else {
-        promise = uploadFile(
-          uploadUrl,
-          {
-            name: file.name,
-            content_type: file.type,
-            submit_assignment: true,
-          },
-          file,
-          axios,
-          onProgress,
-        )
-      }
+      const promise = uploadFile(
+        uploadUrl,
+        {
+          name: file.name,
+          content_type: file.type,
+          submit_assignment: true,
+        },
+        file,
+        axios,
+        onProgress,
+      )
       uploadPromises.push(promise)
     })
 
@@ -415,28 +356,7 @@ export default class AttemptTab extends Component {
     )
   }
 
-  renderExternalToolAttempt = externalTool => (
-    <LazyLoad errorCategory="Assignments 2 ExternalToolSubmission on AttemptTab">
-      <ExternalToolSubmission
-        createSubmissionDraft={this.props.createSubmissionDraft}
-        onFileUploadRequested={({files}) => {
-          this.onUploadRequested({
-            files,
-            onSuccess: () => {
-              // If an LTI returns a file attachment and not a link,
-              // switch to the upload panel to show it
-              this.props.updateActiveSubmissionType('online_upload')
-            },
-          })
-        }}
-        submission={this.props.submission}
-        tool={externalTool}
-        submitButtonRef={this.props.submitButtonRef}
-      />
-    </LazyLoad>
-  )
-
-  renderByType(submissionType, context, externalTool) {
+  renderByType(submissionType, context) {
     switch (submissionType) {
       case 'media_recording':
         return this.renderMediaAttempt()
@@ -448,8 +368,6 @@ export default class AttemptTab extends Component {
         return this.renderUrlAttempt()
       case 'student_annotation':
         return this.renderStudentAnnotationAttempt()
-      case 'basic_lti_launch':
-        return this.renderExternalToolAttempt(externalTool)
       default:
         throw new Error('submission type not yet supported in A2')
     }
@@ -466,10 +384,7 @@ export default class AttemptTab extends Component {
       : this.props.activeSubmissionType
 
     let selectedType
-    if (
-      submissionType != null &&
-      (assignment.submissionTypes.includes(submissionType) || submissionType === 'basic_lti_launch')
-    ) {
+    if (submissionType != null && assignment.submissionTypes.includes(submissionType)) {
       selectedType = submissionType
     } else if (assignment.submissionTypes.length === 1) {
       selectedType = assignment.submissionTypes[0]
@@ -501,7 +416,6 @@ export default class AttemptTab extends Component {
                 <SubmissionTypeSelector
                   activeSubmissionType={this.props.activeSubmissionType}
                   assignment={assignment}
-                  selectedExternalTool={this.props.selectedExternalTool}
                   submission={submission}
                   updateActiveSubmissionType={this.props.updateActiveSubmissionType}
                 />
@@ -514,7 +428,7 @@ export default class AttemptTab extends Component {
                   borderTop: `2px solid ${theme.colors.contrasts.grey1214}`,
                 }}
               >
-                {this.renderByType(selectedType, context, this.props.selectedExternalTool)}
+                {this.renderByType(selectedType, context)}
               </div>
             )}
           </div>
