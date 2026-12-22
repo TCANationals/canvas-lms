@@ -9,6 +9,7 @@ RUN --mount=type=bind,from=ruby,source=/etc/ssl/certs/ca-certificates.crt,target
     apt-get -o Acquire::https::CaInfo=/tmp/bootstrap.crt update; \
     DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::https::CaInfo=/tmp/bootstrap.crt install -y --no-install-recommends \
       ca-certificates=20261130ubuntu0.24.04.1 curl=8.5.0-2ubuntu10.17 \
+      login=1:4.13+dfsg1-4ubuntu3.4 passwd=1:4.13+dfsg1-4ubuntu3.4 \
       bubblewrap=0.9.0-1ubuntu0.3 python3-lxml=5.2.1-1ubuntu0.2 unzip=6.0-28ubuntu4.1 file=1:5.45-3build1 \
       tzdata=2026f-0ubuntu0.24.04.1 postgresql-client-16=16.16-0ubuntu0.24.04.1 libpq-dev=16.16-0ubuntu0.24.04.1 \
       build-essential=12.10ubuntu1 git=1:2.43.0-1ubuntu7.5 pkg-config=1.8.1-2build1 \
