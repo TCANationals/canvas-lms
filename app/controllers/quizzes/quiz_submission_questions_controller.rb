@@ -305,8 +305,4 @@ class Quizzes::QuizSubmissionQuestionsController < ApplicationController
   def censored?
     !@quiz.grants_right?(@current_user, session, :update)
   end
-
-  # @!appendix Question Answer Formats
-  #
-  #  {include:file:doc/examples/quiz_question_answers.md}
 end

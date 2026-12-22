@@ -300,8 +300,4 @@ class Quizzes::QuizStatisticsController < ApplicationController
                                      include_root: false
                                    }).as_json
   end
-
-  # @!appendix Question Specific Statistics
-  #
-  #   {include:file:doc/examples/question_specific_statistics.md}
 end

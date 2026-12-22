@@ -430,12 +430,4 @@ class AssignmentOverridesController < ApplicationController
       bad_request(errors:)
     end
   end
-
-  # @!appendix Group assignments
-  #
-  #  {include:file:doc/examples/group_assignment.md}
-  #
-  #  @see api:AssignmentOverridesController#create Creating an assignment override
-  #  @see api:AssignmentsApiController#create Creating an assignment
-  #  @see api:Assignments:Assignment
 end

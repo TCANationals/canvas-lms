@@ -1,44 +1,53 @@
 #!/usr/bin/env python3
-"""Build or verify the Linux Yarn Classic mirror from the Canvas root (Python 3.11+).
+"""Build or verify the selective Yarn Classic mirror from the Canvas root (Python 3.11+).
 
-Refresh from a reviewed Linux Yarn v6 and Corepack cache without running JS:
   python3 script/contesthub/js_vendor.py refresh > /tmp/js.tar
   mkdir /tmp/js && tar -xf /tmp/js.tar -C /tmp/js
   python3 script/contesthub/js_vendor.py verify /tmp/js
-Review the diff, license gaps, lifecycle scripts and scanner results before replacing
-vendor/contesthub/js as a unit. Refresh never fetches. For a changed Git lock pin,
-review the archived commit and update its independent SHA-256 below. The prepared
-Reactour distribution also needs the corresponding Git source in the Yarn .tmp cache.
-Run verify --require-license-text for the release gate; an SPDX string alone does not
-establish that a package ships license text. License paths refer to archive members or
-verified licenses/ files with upstream references in the SBOM. For omitted license
-files review the exact upstream revision and pin the text and archive in js_licenses.
+
+Refresh downloads locked registry packages and Yarn from npm without running JS.
+Git archives and the prepared Reactour source come from vendor/contesthub/js.
+Use --mirror DIR to import reviewed mirror/ and source/ files, including any
+available registry tarballs, from a separate directory. Review changed Git pins
+and update the independent SHA-256 values here before refreshing.
+
+Verify checks the tracked inventory offline. Add --fetch NEW_DIR to reconstruct
+the complete temporary mirror and rederive the full SBOM from package contents.
+Review the diff, license gaps and lifecycle scripts before replacing the vendor
+directory as a unit. --require-license-text rejects gaps; a license label alone
+is not evidence. Pin supplemental upstream notices in js_licenses.
 """
 
 import argparse
 import base64
 import csv
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
+import http.client
 import io
 import json
 from pathlib import Path
 import re
-import subprocess
+import shutil
 import sys
 import tarfile
+import tempfile
+import threading
 from urllib.parse import quote
 
 
 YARN = '1.22.22'
-# Corepack keeps extracted files, not the original npm tgz. Pin the complete tree
-# separately from the upstream packageManager SHA-512; never ship .corepack.
-YARN_TREE = '3d60f0933745687c51b998e6640542016ffbbcc02bc3a7ef1f0cade6e89c8261'
+VENDOR = Path('vendor/contesthub/js')
+NPM = 'registry.npmjs.org'
+# Unscoped packages with Instructure repositories in the reviewed manifests.
+UNSCOPED = {'color-slicer', 'react-tokeninput'}
+# MIT labels but no reviewed grant/notice in these npm releases.
+REGISTRY_ONLY = {'@instructure/react-crop', '@instructure/timezone', '@instructure/updown', 'color-slicer'}
 PREPARED = 'b908434fe544703e26bc67c67c4111252c401f92'
 SOURCE_SHA256 = 'b92d79622ac0896f3ddec6055c7e61ae67679110a9f295cc475420631066dbcf'
 GIT_SHA256 = {
     PREPARED: '1ade45cbe972cd758a433cd82eece378c7928c37b76a29aa7a7a31a223e8daf2',
     '067542642fa240925e4e3dd13153333ae1d3ad60': 'f622a8869626b0306c9996fdbb91f989bcfd69d7c2b8364095f574ff4eb26704',
-    '2e9d330656c376920dd709db8ff400288924142f': '0080d8fe3957a9afcdabcc6784ad1c4ef88ff02a90c2eb9efd9ef119b3736b40',
     '43218dbad0108fa03f60f4885ce816b884fb5432': '805a9f11ea554e6136ffcb354adb083dc8b13ed2887c8168a6c2c675f84ee3f1',
     '2ef5f95c4eec8494b213d6c25f92615edd26ca50': '57ea3a3d0ede94ef325300307a31dbcf44eed5a0efd05328900d21442add3a42',
 }
@@ -67,33 +76,26 @@ def checksum_file(hashes):
     return ''.join(f'{digest}  {path}\n' for path, digest in sorted(hashes.items())).encode()
 
 
-def add_file(archive, name, data, mode=0o644):
+def add_file(archive, name, data):
     entry = tarfile.TarInfo(name)
-    entry.mode = mode
     entry.size = len(data)
     archive.addfile(entry, io.BytesIO(data))
 
 
-def yarn_distribution(root, pin):
-    directory = root / YARN
-    require(json.loads((directory / '.corepack').read_bytes())['hash'] == pin, 'Corepack pin mismatch')
-    result = io.BytesIO()
-    with tarfile.open(fileobj=result, mode='w') as archive:
-        for path in sorted(directory.rglob('*')):
-            if path.is_dir() or path.name == '.corepack':
-                continue
-            name = path.relative_to(directory).as_posix()
-            executable = name.startswith('bin/') or name == 'lib/cli.js'
-            add_file(archive, name, path.read_bytes(), 0o755 if executable else 0o644)
-    return result.getvalue()
+connections = threading.local()
 
 
-def git_source(cache):
-    for repo in sorted((cache / '.tmp').glob('*/.git')):
-        git = ['git', '--git-dir', str(repo)]
-        if subprocess.run([*git, 'cat-file', '-e', PREPARED], stderr=subprocess.DEVNULL).returncode == 0:
-            return subprocess.check_output([*git, 'archive', '--format=tar', PREPARED])
-    raise ValueError(f'missing source commit {PREPARED} in {cache}/.tmp')
+def download(resource, destination):
+    # A worker reuses its own HTTPS connection. Never follow redirects or
+    # consult local npm configuration, credentials or arbitrary lock hosts.
+    connection = getattr(connections, 'npm', None)
+    if connection is None:
+        connection = connections.npm = http.client.HTTPSConnection(NPM, timeout=90)
+    connection.request('GET', resource)
+    with connection.getresponse() as response:
+        require(response.status == 200, f'{resource}: HTTP {response.status}')
+        with destination.open('xb') as output:
+            shutil.copyfileobj(response, output)
 
 
 def read_lock():
@@ -135,9 +137,8 @@ def read_lock():
     return entries, selectors
 
 
-def inspect_archive(data, prefix, commit=None, yarn=False):
+def inspect_archive(data, prefix, commit=None):
     licenses = []
-    tree = {}
     manifest = None
     with tarfile.open(fileobj=io.BytesIO(data)) as archive:
         if commit and commit != PREPARED:
@@ -149,19 +150,13 @@ def inspect_archive(data, prefix, commit=None, yarn=False):
                 target = Path(item.linkname)
                 require(not target.is_absolute() and '..' not in target.parts, f'unsafe link: {path}')
             if not item.isfile():
-                require(not yarn or item.isdir(), f'unexpected Yarn member: {path}')
                 continue
-            if yarn:
-                require(item.name not in tree, f'duplicate Yarn member: {path}')
-                tree[item.name] = sha(archive.extractfile(item).read())
             parts = path.parts[prefix:]
             if parts == ('package.json',):
                 require(manifest is None, 'duplicate package.json')
                 manifest = json.loads(archive.extractfile(item).read())
             elif len(parts) == 1 and LICENSE.match(path.name) and item.size:
                 licenses.append(item.name)
-    if yarn:
-        require(sha(checksum_file(tree)) == YARN_TREE, 'Yarn distribution tree mismatch')
     require(manifest, 'missing package.json')
     return manifest, sorted(licenses)
 
@@ -181,13 +176,45 @@ def resolve(url, entry):
     raise ValueError('unsupported lock source; review before vendoring')
 
 
-def cache_index(directory):
-    index = {}
-    for path in directory.glob('npm-*/node_modules/**/.yarn-tarball.tgz'):
-        folder = path.relative_to(directory).parts[0]
-        match = re.search(r'-([a-f0-9]{40})(?:-integrity)?$', folder)
-        index[match[1] if match else folder] = path
-    return index
+def vendored(name, commit):
+    return bool(commit) or (name not in REGISTRY_ONLY and (name.startswith('@instructure/') or name in UNSCOPED))
+
+
+def check_ownership(manifest):
+    name = manifest['name']
+    if name.startswith('@instructure/'):
+        return
+    repo = manifest.get('repository', '')
+    if isinstance(repo, dict):
+        repo = repo.get('url', '')
+    owned = bool(re.search(r'(?:github\.com[:/]|^|^github:)instructure/', repo or '', re.I))
+    require(owned == (name in UNSCOPED), f'review Instructure repository ownership: {name} ({repo})')
+
+
+def registry_location(url):
+    match = REGISTRY.fullmatch(url)
+    return f'/{match[1]}/-/{match[3]}'
+
+
+def populate(entries, directory, work, refreshing, importing=False):
+    (work / 'mirror').mkdir(parents=True)
+    jobs = {}
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        yarn = f'yarn-{YARN}.tgz'
+        jobs[yarn] = pool.submit(download, '/yarn/-/' + yarn, work / yarn)
+        for url, entry in sorted(entries.items()):
+            filename, _, name, _, commit = resolve(url, entry)
+            path = 'mirror/' + filename
+            require(path not in jobs, f'mirror collision: {path}')
+            if commit or (not refreshing and vendored(name, commit)) or (importing and (directory / path).is_file()):
+                if not refreshing:
+                    shutil.copyfile(directory / path, work / path)
+                jobs[path] = None
+            else:
+                jobs[path] = pool.submit(download, registry_location(url), work / path)
+        for job in jobs.values():
+            if job:
+                job.result()
 
 
 def component(ref, manifest, digest, role, url=None):
@@ -203,7 +230,7 @@ def component(ref, manifest, digest, role, url=None):
                              for k, v in props.items()]}
     if url:
         result['externalReferences'] = [{'type': 'distribution', 'url': url}]
-        if REGISTRY.fullmatch(url) or role == 'package-manager':
+        if url.startswith(f'https://{NPM}/'):
             result['purl'] = f'pkg:npm/{quote(name)}@{quote(version)}'
     declared = manifest.get('license') or manifest.get('licenses') or []
     labels = [v.get('type') if isinstance(v, dict) else v for v in (declared if isinstance(declared, list) else [declared])]
@@ -220,6 +247,16 @@ def supplement(item, path, archive, digest, record, evidence_dir, licenses, hash
             notice = bundle.getmember(member)
             require(notice.isfile() and notice.size, f'missing packaged notice: {path}')
         licenses.append(member)
+        if copyright_line := record.get('mitCopyright'):
+            # The pinned file identifies the holder and grants MIT by reference.
+            # Include the permission notice with the archived copy as well.
+            text = (evidence_dir / 'mit.txt').read_bytes()
+            require(copyright_line.encode() in text, f'missing MIT attribution: {path}')
+            name = 'licenses/mit.txt'
+            if name not in hashes:
+                metadata(name, text)
+            licenses.append(name)
+            item['licenses'] = [{'license': {'name': 'MIT'}}]
         return
     for url, checksum in sorted(record['notices'].items()):
         require(re.fullmatch(r'https://raw[.]githubusercontent[.]com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/'
@@ -238,24 +275,42 @@ def supplement(item, path, archive, digest, record, evidence_dir, licenses, hash
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(required=True, dest='command')
-    refresh = commands.add_parser('refresh', help='write a tar stream to stdout from local caches')
-    refresh.add_argument('--cache', type=Path, default=Path.home() / '.cache/yarn/v6')
-    refresh.add_argument('--corepack', type=Path, default=Path.home() / '.cache/node/corepack/v1/yarn')
-    verify = commands.add_parser('verify', help='rederive all metadata and validate the archive set')
-    verify.add_argument('directory', type=Path, nargs='?', default=Path('vendor/contesthub/js'))
+    refresh = commands.add_parser('refresh', help='write a selective mirror tar stream to stdout')
+    refresh.add_argument('--mirror', type=Path, help='import reviewed archives before downloading missing packages')
+    verify = commands.add_parser('verify', help='validate the selective archive set and locked inventory')
+    verify.add_argument('directory', type=Path, nargs='?', default=VENDOR)
+    verify.add_argument('--fetch', type=Path, help='populate a new full mirror and verify every package')
     verify.add_argument('--require-license-text', action='store_true')
     args = parser.parse_args()
+    entries, selectors = read_lock()
+    if args.command == 'refresh':
+        require(not sys.stdout.isatty(), 'redirect stdout to a tar file')
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            directory = args.mirror or VENDOR
+            populate(entries, directory, work, refreshing=True, importing=args.mirror is not None)
+            inventory(args, entries, selectors, directory, work)
+    else:
+        if args.fetch:
+            args.fetch.mkdir()
+            populate(entries, args.directory, args.fetch, refreshing=False)
+        inventory(args, entries, selectors, args.directory, args.fetch)
+
+
+def inventory(args, entries, selectors, directory, work):
     generating = args.command == 'refresh'
     if generating:
-        require(not sys.stdout.isatty(), 'redirect stdout to a tar file')
-        cache = cache_index(args.cache)
         output = tarfile.open(fileobj=sys.stdout.buffer, mode='w|')
     else:
         actual = set()
-        for path in args.directory.rglob('*'):
+        for path in directory.rglob('*'):
             require(not path.is_symlink(), f'unexpected symlink {path}')
             if not path.is_dir():
-                actual.add(path.relative_to(args.directory).as_posix())
+                actual.add(path.relative_to(directory).as_posix())
+    if not work:
+        recorded = json.loads((directory / 'sbom.cdx.json').read_bytes())
+        index = {item['bom-ref']: item for item in recorded['components']}
+        evidence = json.loads((directory / 'licenses.json').read_bytes())
     hashes = {}
     total = 0
 
@@ -272,56 +327,92 @@ def main():
 
     def metadata(path, data):
         if not generating:
-            require((args.directory / path).read_bytes() == data, f'stale or corrupt {path}')
+            require((directory / path).read_bytes() == data, f'stale or corrupt {path}')
         emit(path, data)
 
-    entries, selectors = read_lock()
+    def external(path, name, version, url, role):
+        item = index[path]
+        require(item['name'] == name and item['version'] == version and
+                item['externalReferences'][0] == {'type': 'distribution', 'url': url} and
+                item['purl'] == f'pkg:npm/{quote(name)}@{quote(version)}' and
+                item['hashes'][0]['alg'] == 'SHA-256' and
+                re.fullmatch('[a-f0-9]{64}', item['hashes'][0]['content']),
+                f'stale registry inventory: {path}')
+        props = {p['name']: p['value'] for p in item['properties']}
+        require(props['contesthub:role'] == role and props['contesthub:path'] == path,
+                f'unexpected registry role: {path}')
+        return item
+
+    metadata('.gitattributes', b'* -text\n')
     root_data = source_bytes(Path('package.json'))
     root = json.loads(root_data)
     pin = root['packageManager'].removeprefix(f'yarn@{YARN}+')
     require(re.fullmatch(r'sha512\.[a-f0-9]{128}', pin), 'expected pinned Yarn Classic distribution')
-    yarn_path = f'yarn-{YARN}.tar'
-    data = yarn_distribution(args.corepack, pin) if generating else (args.directory / yarn_path).read_bytes()
-    manifest, evidence = inspect_archive(data, 0, yarn=True)
-    require(manifest['version'] == YARN and manifest['name'] == 'yarn', 'unexpected package manager')
-    emit(yarn_path, data)
-    components = [component(yarn_path, manifest, hashes[yarn_path], 'package-manager',
-                            f'https://registry.yarnpkg.com/yarn/-/yarn-{YARN}.tgz')]
-    components[0]['properties'].append({'name': 'contesthub:upstreamPin', 'value': pin})
-    licenses = {yarn_path: evidence}
+    yarn_path = f'yarn-{YARN}.tgz'
+    yarn_url = f'https://{NPM}/yarn/-/{yarn_path}'
+    licenses = {}
+    if work:
+        data = (work / yarn_path).read_bytes()
+        require(hashlib.sha512(data).hexdigest() == pin.split('.')[1], 'Yarn distribution pin mismatch')
+        manifest, licenses[yarn_path] = inspect_archive(data, 1)
+        require(manifest['version'] == YARN and manifest['name'] == 'yarn', 'unexpected package manager')
+        yarn = component(yarn_path, manifest, sha(data), 'package-manager', yarn_url)
+        yarn['properties'].append({'name': 'contesthub:upstreamPin', 'value': pin})
+    else:
+        yarn = external(yarn_path, 'yarn', YARN, yarn_url, 'package-manager')
+        require({'name': 'contesthub:upstreamPin', 'value': pin} in yarn['properties'], 'stale Yarn pin')
+        licenses[yarn_path] = evidence[yarn_path]
+    components = [yarn]
     evidence_dir = Path(__file__).with_name('js_licenses')
     reviews = json.loads((evidence_dir / 'evidence.json').read_bytes())
     paths = {}
-    mirror_bytes = 0
+    selected = 0
     for url, entry in sorted(entries.items()):
         filename, key, name, prefix, commit = resolve(url, entry)
         path = paths[url] = 'mirror/' + filename
-        if generating:
-            require(key in cache, f'missing Yarn cached archive: {path}')
-            data = cache[key].read_bytes()
-        else:
-            data = (args.directory / path).read_bytes()
+        local = vendored(name, commit)
+        origin = url if commit else f'https://{NPM}{registry_location(url)}'
+        if not local and not work:
+            item = external(path, name, entry['version'], origin, 'dependency')
+            licenses[path] = evidence[path]
+            for notice in licenses[path]:
+                if notice.startswith('licenses/') and notice not in hashes:
+                    text = (evidence_dir / Path(notice).name).read_bytes()
+                    require(notice == f'licenses/{sha(text)}.txt', f'invalid notice: {notice}')
+                    metadata(notice, text)
+            components.append(item)
+            continue
+        archive = (work or directory) / path
+        if generating and not archive.is_file():
+            archive = directory / path
+        data = archive.read_bytes()
+        digest = sha(data)
         if commit:
-            require(sha(data) == GIT_SHA256[commit], f'Git archive mismatch: {path}')
+            require(digest == GIT_SHA256[commit], f'Git archive mismatch: {path}')
         else:
-            algorithm, digest = entry['integrity'].split('-', 1)
+            algorithm, sri = entry['integrity'].split('-', 1)
             require(algorithm in ('sha1', 'sha512'), f'unsupported SRI: {path}')
             require(hashlib.sha1(data).hexdigest() == key and
-                    hashlib.new(algorithm, data).digest() == base64.b64decode(digest, validate=True),
+                    hashlib.new(algorithm, data).digest() == base64.b64decode(sri, validate=True),
                     f'lock integrity mismatch: {path}')
         manifest, licenses[path] = inspect_archive(data, prefix, commit)
         require((not name or manifest['name'] == name) and manifest['version'] == entry['version'],
                 f'package identity mismatch: {path}')
-        emit(path, data)
-        mirror_bytes += len(data)
-        item = component(path, manifest, hashes[path], 'dependency', url)
+        if not commit:
+            check_ownership(manifest)
+        item = component(path, manifest, digest, 'dependency', origin)
         if review := reviews.get(path):
-            supplement(item, path, data, hashes[path], review, evidence_dir, licenses[path], hashes, metadata)
+            supplement(item, path, data, digest, review, evidence_dir, licenses[path], hashes, metadata)
         if commit:
             item['properties'].append({'name': 'contesthub:commit', 'value': commit})
+        if local:
+            require(licenses[path], f'license evidence required before vendoring: {path}')
+            emit(path, data)
+            selected += 1
+            item['properties'].append({'name': 'contesthub:vendored', 'value': 'true'})
         if commit == PREPARED:
             source = f'source/reactour-{commit}.tar'
-            raw = git_source(args.cache) if generating else (args.directory / source).read_bytes()
+            raw = (directory / source).read_bytes()
             require(sha(raw) == SOURCE_SHA256, 'prepared dependency source mismatch')
             emit(source, raw)
             item['externalReferences'].append({'type': 'vcs', 'url': url,
@@ -363,14 +454,14 @@ def main():
     bom = {'bomFormat': 'CycloneDX', 'specVersion': '1.5', 'version': 1,
            'metadata': {'component': app}, 'components': components, 'dependencies': dependencies}
     missing = [path for path, evidence in licenses.items() if not evidence]
-    for path, obj in [('licenses.json', licenses), ('sbom.cdx.json', bom)]:
+    for path, obj in [('licenses.json', licenses), ('license-gaps.json', sorted(missing)), ('sbom.cdx.json', bom)]:
         metadata(path, (json.dumps(obj, sort_keys=True, indent=2) + '\n').encode())
     metadata('SHA256SUMS', checksum_file(hashes))
     if generating:
         output.close()
     else:
         require(not actual, f'unexpected files: {sorted(actual)}')
-    print(f'{len(entries)} verified mirror archives ({mirror_bytes} bytes), {len(workspaces)} workspaces, '
+    print(f'{selected} vendored of {len(entries)} locked packages, {len(workspaces)} workspaces, '
           f'Yarn {YARN}, {total} bytes total; {len(missing)} missing license records', file=sys.stderr)
     if not generating and args.require_license_text:
         require(not missing, 'license review required; see empty evidence lists in licenses.json')

@@ -335,9 +335,6 @@ class Quizzes::QuizSubmissionsApiController < ApplicationController
   #    "quiz_submissions": [QuizSubmission]
   #  }
   #
-  # @!appendix Manual Scoring
-  #
-  #   {include:file:doc/examples/quiz_submission_manual_scoring.md}
   def update
     resource_params = params[:quiz_submissions]
 

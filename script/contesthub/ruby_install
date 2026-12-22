@@ -1,19 +1,23 @@
 #!/bin/sh
-# Run inside a fresh Linux builder with --network=none and an empty GEM_HOME.
+# Networked dependency step in a fresh Linux builder with an empty GEM_HOME.
 set -eu
 vendor=$(realpath "${1:-vendor/contesthub/ruby}")
-if [ -e "$vendor/parts.sha256" ]; then
-  work=$(mktemp -d)
-  trap 'rm -rf "$work"' EXIT
-  bash script/contesthub/vendor_parts join "$vendor" "$work/vendor"
-  vendor="$work/vendor"
-fi
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
 manager=$(awk '/^BUNDLED WITH/ {getline; sub(/\r$/, ""); print $1}' Gemfile.lock)
 case "$manager" in ''|*[!0-9.]*) exit 1 ;; esac
 # Verify the bootstrap gem before it executes; ruby_supply verifies the full graph.
 (cd "$vendor" && sha256sum --strict --check --quiet SHA256SUMS &&
-  grep -Fqx "$(sha256sum "archives/bundler-$manager.gem")" SHA256SUMS)
-gem install --local --no-document "$vendor/archives/bundler-$manager.gem"
+  grep -Fqx "$(sha256sum inventory.json)" SHA256SUMS)
+bootstrap="$work/bundler-$manager.gem"
+checksum=$(ruby -rjson -e '
+  packages = JSON.parse(File.read(ARGV[0])).fetch("packages")
+  puts packages.find { |pkg| pkg["name"] == "bundler" && pkg["version"] == ARGV[1] }.fetch("sha256")
+' "$vendor/inventory.json" "$manager")
+curl -q --proto '=https' --fail --silent --show-error --max-time 120 \
+  --output "$bootstrap" "https://rubygems.org/gems/bundler-$manager.gem"
+printf '%s  %s\n' "$checksum" "$bootstrap" | sha256sum --strict --check --quiet
+gem install --local --no-document "$bootstrap"
 # The retained plugins are part of the root resolution. Do not install the
 # unrelated standalone contributor Gemfiles discovered by bundler-multilock.
 cp Gemfile.lock Gemfile.rails80.plugins.lock

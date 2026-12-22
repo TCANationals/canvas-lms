@@ -24,10 +24,6 @@ class InfoController < ApplicationController
   skip_before_action :load_user, only: %i[health_check readiness deep browserconfig]
   skip_before_action :require_user
 
-  def styleguide
-    render layout: "layouts/styleguide"
-  end
-
   def message_redirect
     m = AssetSignature.find_by_signature(Message, params[:id])
     if m&.url

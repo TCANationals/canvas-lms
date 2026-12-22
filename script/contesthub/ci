@@ -11,7 +11,7 @@ trap 'docker rm -f "$name-db" "$name-redis" >/dev/null 2>&1 || :
       docker network rm "$name" >/dev/null 2>&1 || :
       docker image rm "$name-client" "$name-tests" >/dev/null 2>&1 || :' EXIT
 build() {
-  git archive "$revision" | docker build --network=none --pull=false --build-arg "RUBY_BASE=$local_base" "$@" -
+  git archive "$revision" | docker build --pull=false --build-arg "RUBY_BASE=$local_base" "$@" -
 }
 build -f build/contesthub.Dockerfile --target client -t "$name-client"
 docker run --rm --network none "$name-client" yarn test --maxWorkers=4 \
@@ -21,7 +21,7 @@ docker run --rm --network none "$name-client" yarn test --maxWorkers=4 \
 build -f build/contesthub-test.Dockerfile -t "$name-tests"
 docker network create --internal "$name" >/dev/null
 run=(docker run --pull=never --network "$name" --security-opt no-new-privileges)
-export POSTGRES_PASSWORD=$(openssl rand -hex 32) ENCRYPTION_KEY=$(openssl rand -hex 64)
+export POSTGRES_PASSWORD=$(openssl rand -hex 32) ENCRYPTION_KEY=$(openssl rand -hex 64) JWT_KEY=$(openssl rand -hex 64)
 "${run[@]}" -d --name "$name-db" --network-alias postgres --tmpfs /var/lib/postgresql/data \
   -e POSTGRES_PASSWORD -e POSTGRES_DB=canvas_test \
   postgres:16@sha256:63e83b5a3dc36a917dccb76fe1bd2ac51f1ec9c1deb47ff20d4f04233bf6eae9 >/dev/null
@@ -29,4 +29,4 @@ export POSTGRES_PASSWORD=$(openssl rand -hex 32) ENCRYPTION_KEY=$(openssl rand -
   redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe >/dev/null
 timeout 45 docker exec "$name-db" bash -ec 'until pg_isready -h 127.0.0.1 -U postgres -d canvas_test -q; do sleep 1; done'
 "${run[@]}" --rm --cap-drop ALL --security-opt seccomp=build/contesthub-seccomp.json \
-  -e POSTGRES_PASSWORD -e ENCRYPTION_KEY "$name-tests"
+  -e POSTGRES_PASSWORD -e ENCRYPTION_KEY -e JWT_KEY "$name-tests"

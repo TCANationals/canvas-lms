@@ -1,6 +1,6 @@
 version: 2
 updates:
-  # Discovery only. A reviewer must refresh the offline archives, notices and
+  # Discovery only. A reviewer must refresh the Instructure archives, notices and
   # SBOMs in the same change; a lockfile-only update cannot pass the build.
   - package-ecosystem: bundler
     directory: /

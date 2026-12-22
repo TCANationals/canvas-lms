@@ -1,0 +1,5209 @@
+{
+  "platforms": [
+    "x86_64-linux",
+    "aarch64-linux"
+  ],
+  "lockfiles": {
+    "Gemfile.lock": "2101bce659ec950006768df410c0ccd8ca99503f738bf7c25a9cff7e02303576"
+  },
+  "packages": [
+    {
+      "name": "Ascii85",
+      "version": "2.0.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/Ascii85-2.0.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "15cb5d941808543cbb9e7e6aea3c8ec3877f154c3461e8b3673e97f7ecedbe5a"
+    },
+    {
+      "name": "actioncable",
+      "version": "8.0.5.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/actioncable-8.0.5.2.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE",
+        "lib/action_cable.rb"
+      ],
+      "sha256": "6841f8f3e2e605b8ac95369cbcd5a323ebc4b399e65b60fba309ec6e16b22b76"
+    },
+    {
+      "name": "actionmailbox",
+      "version": "8.0.5.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/actionmailbox-8.0.5.2.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE"
+      ],
+      "sha256": "45fa1d741696c0939d3724b660286f247fd1b676e084b22e68cb22c38486b78c"
+    },
+    {
+      "name": "actionmailer",
+      "version": "8.0.5.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/actionmailer-8.0.5.2.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE",
+        "lib/action_mailer.rb"
+      ],
+      "sha256": "b3a86551c40a67ce00349573d83a60588a92a404d850bc3541b58cdfe831da9e"
+    },
+    {
+      "name": "actionpack",
+      "version": "8.0.5.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/actionpack-8.0.5.2.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE",
+        "lib/action_dispatch.rb",
+        "lib/action_pack.rb"
+      ],
+      "sha256": "5b96a0a841192954151047b4f6e8d992d56f767922e53b9e2c94449a26aebd61"
+    },
+    {
+      "name": "actiontext",
+      "version": "8.0.5.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/actiontext-8.0.5.2.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE"
+      ],
+      "sha256": "de4f3d9faea828f56be86dd48ade24d5f87b0318f0282fcdab338b754d4ad7f1"
+    },
+    {
+      "name": "actionview",
+      "version": "8.0.5.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/actionview-8.0.5.2.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE",
+        "lib/action_view.rb"
+      ],
+      "sha256": "8bba8b4a165a555eda0d9bf1c035de0644a77b6700fc5f214a7c0f75ae241cab"
+    },
+    {
+      "name": "active_model_serializers",
+      "version": "0.9.9",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/active_model_serializers-0.9.9.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE"
+      ],
+      "sha256": "80d30e5c539739f6a86dd8fee4cd8a8e0274dcae991e7e293c906427aecf272d"
+    },
+    {
+      "name": "activejob",
+      "version": "8.0.5.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/activejob-8.0.5.2.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE",
+        "lib/active_job.rb"
+      ],
+      "sha256": "7360cc455bd78d5f215ffaa062b229ac68bf8ba41c963d96a919ebc5f0e3618e"
+    },
+    {
+      "name": "activemodel",
+      "version": "8.0.5.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/activemodel-8.0.5.2.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE",
+        "lib/active_model.rb"
+      ],
+      "sha256": "8aabf86d1dc1516f47329d0cc8d61dea2af9652606e1bbfa467558bef615f375"
+    },
+    {
+      "name": "activerecord",
+      "version": "8.0.5.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/activerecord-8.0.5.2.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE",
+        "lib/active_record.rb"
+      ],
+      "sha256": "f2abc9288493a2ca9617a2287c229daad425d2eeb74f44027a8cdb3b46055d14"
+    },
+    {
+      "name": "activerecord-pg-extensions",
+      "version": "0.6.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/activerecord-pg-extensions-0.6.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "maintainer": "Instructure",
+      "repository": "https://github.com/instructure/activerecord-pg-extensions",
+      "archive": "archives/activerecord-pg-extensions-0.6.0.gem",
+      "sha256": "5c06e35655d231569fe2d59b14938c860522f3d1375a1e81ad9a07a780e07b8e"
+    },
+    {
+      "name": "activestorage",
+      "version": "8.0.5.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/activestorage-8.0.5.2.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE",
+        "lib/active_storage.rb"
+      ],
+      "sha256": "556c548b9b0ae5ddc3ec4e5278c065cb48d0fa5ca93c1f2a020e484b8e4c1d44"
+    },
+    {
+      "name": "activesupport",
+      "version": "8.0.5.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/activesupport-8.0.5.2.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE",
+        "lib/active_support.rb"
+      ],
+      "sha256": "673acec3133cc8108a03d5ae0e3a9d0f5c7f818d02db33bcfed527a6c57bcdd1"
+    },
+    {
+      "name": "activesupport-suspend_callbacks",
+      "version": "0.0.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/activesupport-suspend_callbacks",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE",
+        "gems/activesupport-suspend_callbacks/LICENSE.txt"
+      ],
+      "sha256": "193cc17c610604856b83bfb73730e154f8019b902ea5b26d7f709af8549cff45"
+    },
+    {
+      "name": "acts_as_list",
+      "version": "0.0.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/acts_as_list",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "706c46c7c3a0d3400f4da206f55954936fb7ff6da4b22896687effc8fd75a318"
+    },
+    {
+      "name": "addressable",
+      "version": "2.9.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/addressable-2.9.0.gem",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "7fdf6ac3660f7f4e867a0838be3f6cf722ace541dd97767fa42bc6cfa980c7af"
+    },
+    {
+      "name": "adheres_to_policy",
+      "version": "0.0.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/adheres_to_policy",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "ca92e9da76121427f6d82e584c1f89d3928ae68963e5582622889477f89081fc"
+    },
+    {
+      "name": "aes_key_wrap",
+      "version": "1.1.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/aes_key_wrap-1.1.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "b935f4756b37375895db45669e79dfcdc0f7901e12d4e08974d5540c8e0776a5"
+    },
+    {
+      "name": "afm",
+      "version": "1.0.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/afm-1.0.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "5bd4d6f6241e7014ef090985ec6f4c3e9745f6de0828ddd58bc1efdd138f4545"
+    },
+    {
+      "name": "after_transaction_commit",
+      "version": "2.2.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/after_transaction_commit-2.2.2.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "maintainer": "Instructure",
+      "repository": "https://github.com/instructure/after_transaction_commit",
+      "archive": "archives/after_transaction_commit-2.2.2.gem",
+      "sha256": "6943506449c5d96dd4b1e07711b5c239b50ef4450f4e1ae4b51a3962fbc458b1"
+    },
+    {
+      "name": "aroi",
+      "version": "1.0.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/aroi-1.0.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "licenses/aroi.LICENSE"
+      ],
+      "maintainer": "Instructure",
+      "licenseEvidence": {
+        "archiveSha256": "b61ecca4e71d8417cdd56ca1131a7a703d295e8e5003dbbfc9ffeb206a0f83e8",
+        "license": "MIT",
+        "sourceMatch": "All 7 packaged files match the Git tree at /",
+        "files": [
+          {
+            "file": "aroi.LICENSE",
+            "source": "https://raw.githubusercontent.com/instructure/aroi/17ccecb6a7f1377e40f89fc94c24cccb9bcb0e0b/LICENSE",
+            "sha256": "21366ef752c0c7fbf91c46ff163212d3991c6f31cf5edd216467966c50783e7e"
+          }
+        ],
+        "unresolved": "upstream copyright is an unfilled template"
+      },
+      "sha256": "b61ecca4e71d8417cdd56ca1131a7a703d295e8e5003dbbfc9ffeb206a0f83e8",
+      "repository": "https://github.com/instructure/aroi"
+    },
+    {
+      "name": "ast",
+      "version": "2.4.3",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/ast-2.4.3.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.MIT"
+      ],
+      "sha256": "954615157c1d6a382bc27d690d973195e79db7f55e9765ac7c481c60bdb4d383"
+    },
+    {
+      "name": "attachment_fu",
+      "version": "1.0.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/attachment_fu",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE",
+        "gems/attachment_fu/LICENSE"
+      ],
+      "sha256": "8512004a61d13ea00164dfbaab54efc8cec90acb86e44779e89fd2d8770bd55f"
+    },
+    {
+      "name": "authlogic",
+      "version": "6.4.3",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://github.com/binarylogic/authlogic.git",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "revision": "d155fff4672595af99cb3488d9731f1efc595049",
+      "sha256": "1c26058bedc1eddb5044b4ff2a67ef99b1382651b519d189bcd1919b4c1f6352"
+    },
+    {
+      "name": "autoextend",
+      "version": "1.0.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/autoextend",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "7584e02f0dd5d8701f0160ecb31aaa8f5c50a50b21db16775d846cefc678e866"
+    },
+    {
+      "name": "aws-eventstream",
+      "version": "1.4.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/aws-eventstream-1.4.0.gem",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "116bf85c436200d1060811e6f5d2d40c88f65448f2125bc77ffce5121e6e183b"
+    },
+    {
+      "name": "aws-partitions",
+      "version": "1.1240.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/aws-partitions-1.1240.0.gem",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "b885b21712fdad699c56a28434756ed27f1389b07231320796dda9e7551de4a7"
+    },
+    {
+      "name": "aws-sdk-applicationautoscaling",
+      "version": "1.119.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/aws-sdk-applicationautoscaling-1.119.0.gem",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "c03c4600a2f23ea086c22c7c4fe6ead318bf52a64bd5e150369df7fe1ecdf780"
+    },
+    {
+      "name": "aws-sdk-autoscaling",
+      "version": "1.157.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/aws-sdk-autoscaling-1.157.0.gem",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "74ce96f2d557e942d8ac6e4f11982df6b7319bbb81b9dd33349789e4f344fac7"
+    },
+    {
+      "name": "aws-sdk-core",
+      "version": "3.245.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/aws-sdk-core-3.245.0.gem",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "94f43b40508c346f1625b3d31f811c5841b667c92de14d5fb3c473b1284cb4ad"
+    },
+    {
+      "name": "aws-sdk-dynamodb",
+      "version": "1.165.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/aws-sdk-dynamodb-1.165.0.gem",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "3dbf049c12392aaefa5c676131873fde5e7807319ad34ea3102f40daa9c75ee0"
+    },
+    {
+      "name": "aws-sdk-kms",
+      "version": "1.123.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/aws-sdk-kms-1.123.0.gem",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "d405f37e82f8fa32045ca8980be266c0b45b37aaf2012afe0254321a1e811f20"
+    },
+    {
+      "name": "aws-sdk-s3",
+      "version": "1.219.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/aws-sdk-s3-1.219.0.gem",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "6a755d7377978525758b3c29185ca6a10128ce2b07555ca37c4549de10c2f1c7"
+    },
+    {
+      "name": "aws-sdk-sns",
+      "version": "1.113.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/aws-sdk-sns-1.113.0.gem",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "15fe37d010e86f4c28b4c2f2133c463ce5c14189ec3673a1f43c30dfee511b0f"
+    },
+    {
+      "name": "aws-sdk-sqs",
+      "version": "1.112.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/aws-sdk-sqs-1.112.0.gem",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "272a2d919fd3daa1c4a8ed0f9a3b765fbb84cce27aaf3b08e6d97edd171bbdae"
+    },
+    {
+      "name": "aws-sigv4",
+      "version": "1.12.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/aws-sigv4-1.12.1.gem",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "6973ff95cb0fd0dc58ba26e90e9510a2219525d07620c8babeb70ef831826c00"
+    },
+    {
+      "name": "base64",
+      "version": "0.3.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/base64-0.3.0.gem",
+      "licenses": [
+        "BSD-2-Clause",
+        "Ruby"
+      ],
+      "notices": [
+        "COPYING"
+      ],
+      "sha256": "27337aeabad6ffae05c265c450490628ef3ebd4b67be58257393227588f5a97b"
+    },
+    {
+      "name": "bcrypt",
+      "version": "3.1.22",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/bcrypt-3.1.22.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "COPYING"
+      ],
+      "sha256": "1f0072e88c2d705d94aff7f2c5cb02eb3f1ec4b8368671e19112527489f29032"
+    },
+    {
+      "name": "benchmark",
+      "version": "0.5.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/benchmark-0.5.0.gem",
+      "licenses": [
+        "BSD-2-Clause",
+        "Ruby"
+      ],
+      "notices": [
+        "COPYING"
+      ],
+      "sha256": "465df122341aedcb81a2a24b4d3bd19b6c67c1530713fd533f3ff034e419236c"
+    },
+    {
+      "name": "bigdecimal",
+      "version": "3.3.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/bigdecimal-3.3.1.gem",
+      "licenses": [
+        "BSD-2-Clause",
+        "Ruby"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "eaa01e228be54c4f9f53bf3cc34fe3d5e845c31963e7fcc5bedb05a4e7d52218"
+    },
+    {
+      "name": "bindata",
+      "version": "2.5.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/bindata-2.5.1.gem",
+      "licenses": [
+        "BSD-2-Clause"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "53186a1ec2da943d4cb413583d680644eb810aacbf8902497aac8f191fad9e58"
+    },
+    {
+      "name": "bookmarked_collection",
+      "version": "1.0.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/bookmarked_collection",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "d25472429245a497e33790fff148d2caf7f0c472b16895e673bea1a52342dc0e"
+    },
+    {
+      "name": "bootsnap",
+      "version": "1.23.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/bootsnap-1.23.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "c1254f458d58558b58be0f8eb8f6eec2821456785b7cdd1e16248e2020d3f214"
+    },
+    {
+      "name": "brakeman",
+      "version": "8.0.4",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/brakeman-8.0.4.gem",
+      "licenses": [
+        "Brakeman Public Use License"
+      ],
+      "notices": [
+        "bundle/ruby/3.2.0/gems/csv-3.3.5/LICENSE.txt",
+        "bundle/ruby/3.2.0/gems/erubi-1.13.1/MIT-LICENSE",
+        "bundle/ruby/3.2.0/gems/haml-6.4.0/MIT-LICENSE",
+        "bundle/ruby/3.2.0/gems/highline-3.1.2/COPYING",
+        "bundle/ruby/3.2.0/gems/highline-3.1.2/LICENSE",
+        "bundle/ruby/3.2.0/gems/parallel-1.27.0/MIT-LICENSE.txt",
+        "bundle/ruby/3.2.0/gems/reline-0.6.3/COPYING",
+        "bundle/ruby/3.2.0/gems/reline-0.6.3/license_of_rb-readline",
+        "bundle/ruby/3.2.0/gems/rexml-3.4.4/LICENSE.txt",
+        "bundle/ruby/3.2.0/gems/slim-5.2.1/LICENSE",
+        "bundle/ruby/3.2.0/gems/temple-0.10.4/LICENSE",
+        "bundle/ruby/3.2.0/gems/terminal-table-4.0.0/LICENSE.txt",
+        "bundle/ruby/3.2.0/gems/tilt-2.7.0/COPYING",
+        "bundle/ruby/3.2.0/gems/unicode-display_width-3.2.0/MIT-LICENSE.txt",
+        "bundle/ruby/3.2.0/gems/unicode-emoji-4.2.0/MIT-LICENSE.txt"
+      ],
+      "sha256": "7bf921fa9638544835df9aa7b3e720a9a72c0267f34f92135955edd80d4dcf6f"
+    },
+    {
+      "name": "broadcast_policy",
+      "version": "1.0.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/broadcast_policy",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "182c4954489434b8b925074ae7504ef7248523e263cbb7163876321c26d27dd1"
+    },
+    {
+      "name": "browser",
+      "version": "6.2.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/browser-6.2.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.md",
+        "README.md"
+      ],
+      "sha256": "281d5295788825c9396427c292c2d2be0a5c91875c93c390fde6e5d61a5ace2d"
+    },
+    {
+      "name": "builder",
+      "version": "3.3.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/builder-3.3.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE"
+      ],
+      "sha256": "497918d2f9dca528fdca4b88d84e4ef4387256d984b8154e9d5d3fe5a9c8835f"
+    },
+    {
+      "name": "bundler",
+      "version": "2.6.7",
+      "platform": "ruby",
+      "role": "package-manager",
+      "source": "https://rubygems.org/gems/bundler-2.6.7.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.md",
+        "lib/bundler/man/bundle-licenses.1",
+        "lib/bundler/man/bundle-licenses.1.ronn",
+        "lib/bundler/templates/newgem/LICENSE.txt.tt",
+        "lib/bundler/vendor/connection_pool/LICENSE",
+        "lib/bundler/vendor/fileutils/COPYING",
+        "lib/bundler/vendor/pub_grub/LICENSE.txt",
+        "lib/bundler/vendor/securerandom/COPYING",
+        "lib/bundler/vendor/thor/LICENSE.md",
+        "lib/bundler/vendor/tsort/LICENSE.txt",
+        "lib/bundler/vendor/uri/COPYING"
+      ],
+      "sha256": "90459ee83f45320f40bc5b255037f5800ce90de8c7061127e5e6a64231020393"
+    },
+    {
+      "name": "bundler-multilock",
+      "version": "1.4.0",
+      "platform": "ruby",
+      "role": "package-manager",
+      "source": "vendor/gems/bundler-multilock",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "48cf34ad161b7b72c61db58988c2e1983308b2f54e789cb6e415fe4997e90d8f"
+    },
+    {
+      "name": "business_time",
+      "version": "0.13.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/business_time-0.13.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "d62cdd1dff5e619328701b8376b38934572bdc664e2bc7831573b1d2f7026f69"
+    },
+    {
+      "name": "canvas_breach_mitigation",
+      "version": "0.0.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/canvas_breach_mitigation",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE",
+        "gems/canvas_breach_mitigation/LICENSE.txt"
+      ],
+      "sha256": "6ac13e391164b0cbc641bb93c601fe4208227cfebdf3cafd652575e8c96c81cf"
+    },
+    {
+      "name": "canvas_cache",
+      "version": "0.1.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/canvas_cache",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "14294723547dde149c677e518dc6df29a45adaaf7156ff5070589b2949def564"
+    },
+    {
+      "name": "canvas_color",
+      "version": "0.0.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/canvas_color",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "ff7ef7f18e218baace5880108255fd43cf3665085d5af1b8ad939b85435ca4f9"
+    },
+    {
+      "name": "canvas_crummy",
+      "version": "0.0.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/canvas_crummy",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE",
+        "gems/canvas_crummy/LICENSE.txt"
+      ],
+      "sha256": "5c08519a85505c4f85f93f94695a4df9a70fdff5a0917777c8406ef1a552f5c8"
+    },
+    {
+      "name": "canvas_dynamodb",
+      "version": "0.0.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/canvas_dynamodb",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "188c19243743b97e67bb5d59c33ef7b863225c293ea846d497bb366208d779e2"
+    },
+    {
+      "name": "canvas_errors",
+      "version": "0.1.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/canvas_errors",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "77b6f9e57feedce9ae76014c559898726b6857001766a7e347f060be29fd70c7"
+    },
+    {
+      "name": "canvas_ext",
+      "version": "1.0.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/canvas_ext",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "da3bfd0a758c6e3bf82b9f35f8a39e87188101b6a13627015d7d005e9a62c73a"
+    },
+    {
+      "name": "canvas_http",
+      "version": "1.0.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/canvas_http",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "47efe35b45587a807f511468926f50b2230e4802c4cd699a28d9aca96b460a2d"
+    },
+    {
+      "name": "canvas_link_migrator",
+      "version": "1.0.19",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/canvas_link_migrator-1.0.19.gem",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "lib/canvas_link_migrator.rb",
+        "licenses/AGPL-3.0-only.txt"
+      ],
+      "maintainer": "Instructure",
+      "licenseEvidence": {
+        "archiveSha256": "56578c59e24a4c9e2178e8362cf44317a67b694d385378cb8c5e05bacdf51ccb",
+        "license": "AGPL-3.0-only",
+        "files": [
+          {
+            "file": "AGPL-3.0-only.txt",
+            "source": "https://www.gnu.org/licenses/agpl-3.0.txt",
+            "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
+          }
+        ],
+        "packagedNotice": "lib/canvas_link_migrator.rb"
+      },
+      "repository": "https://github.com/instructure/canvas_link_migrator",
+      "archive": "archives/canvas_link_migrator-1.0.19.gem",
+      "sha256": "56578c59e24a4c9e2178e8362cf44317a67b694d385378cb8c5e05bacdf51ccb"
+    },
+    {
+      "name": "canvas_mimetype_fu",
+      "version": "0.0.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/canvas_mimetype_fu",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE",
+        "gems/canvas_mimetype_fu/LICENSE.txt"
+      ],
+      "sha256": "51660f4a4a45cdc4365c78d0a29462c14fc42675035a0a65cfbcf66ca2013ce7"
+    },
+    {
+      "name": "canvas_panda_pub",
+      "version": "1.0.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/canvas_panda_pub",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "ed8e40d7cd90d6c4df16ab22217449c05350cb5f32a6dce6240b119229574f59"
+    },
+    {
+      "name": "canvas_partman",
+      "version": "2.0.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/canvas_partman",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE",
+        "gems/canvas_partman/LICENSE.txt"
+      ],
+      "sha256": "6d6b4f3052cdaf8742b91d96092e8f3da30da7d7e9d92f33ea3ac4ffd3238254"
+    },
+    {
+      "name": "canvas_quiz_statistics",
+      "version": "0.1.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/canvas_quiz_statistics",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE",
+        "gems/canvas_quiz_statistics/LICENSE.txt"
+      ],
+      "sha256": "6e4cf4d64bfcdc6d095b13f99966e743da99a21009b73ca9a49f9d0f4574af7b"
+    },
+    {
+      "name": "canvas_sanitize",
+      "version": "0.0.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/canvas_sanitize",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "74153d95804936eb1c53d4c4c43b4d1dc5bbdf43fdf59b05b024e4e135845acb"
+    },
+    {
+      "name": "canvas_security",
+      "version": "0.1.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/canvas_security",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "d56d08a8a577cc407e7d80c897c475120f83501cfdda4c050c7b02ae84bea33f"
+    },
+    {
+      "name": "canvas_slug",
+      "version": "0.0.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/canvas_slug",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "593d654df9e05b622589ecf732edf592d3cb80214c2baf1ba6041dc327a2572b"
+    },
+    {
+      "name": "canvas_sort",
+      "version": "1.0.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/canvas_sort",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "50f07f0b6ea971b064e87812a036556e83c4b3f3767c4c76df65344174857ac6"
+    },
+    {
+      "name": "canvas_stringex",
+      "version": "0.0.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/canvas_stringex",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE",
+        "gems/canvas_stringex/LICENSE.txt"
+      ],
+      "sha256": "c7501b70d3e8a25bebdba3b121bfa61974fa18b8282fed0681dfabb205d3d0bd"
+    },
+    {
+      "name": "canvas_text_helper",
+      "version": "0.0.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/canvas_text_helper",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "e6534bc8f44c6a43975f46ea049ed39dae5c8b7d584b6ae8b2f4558ae20c1cdc"
+    },
+    {
+      "name": "canvas_time",
+      "version": "1.0.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/canvas_time",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "7810ce4346935ced0b8609422e6ff9fcb3f6402f28f7ee5b9c3fad751119102f"
+    },
+    {
+      "name": "canvas_unzip",
+      "version": "0.0.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/canvas_unzip",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "c01e28029aa3397256c8d80abe402c904444ef1d74d1ef3c8075ee05232750aa"
+    },
+    {
+      "name": "cgi",
+      "version": "0.5.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/cgi-0.5.1.gem",
+      "licenses": [
+        "BSD-2-Clause",
+        "Ruby"
+      ],
+      "notices": [
+        "COPYING"
+      ],
+      "sha256": "e93fcafc69b8a934fe1e6146121fa35430efa8b4a4047c4893764067036f18e9"
+    },
+    {
+      "name": "childprocess",
+      "version": "5.1.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/childprocess-5.1.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "9a8d484be2fd4096a0e90a0cd3e449a05bc3aa33f8ac9e4d6dcef6ac1455b6ec"
+    },
+    {
+      "name": "chunky_png",
+      "version": "1.4.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/chunky_png-1.4.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "89d5b31b55c0cf4da3cf89a2b4ebc3178d8abe8cbaf116a1dba95668502fdcfe"
+    },
+    {
+      "name": "code_ownership",
+      "version": "2.1.2",
+      "platform": "aarch64-linux",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/code_ownership-2.1.2-aarch64-linux.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "15fa80d915c3be828d0055ece0dfec65d306616cb320caacbc54f10d328d717f"
+    },
+    {
+      "name": "code_ownership",
+      "version": "2.1.2",
+      "platform": "x86_64-linux",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/code_ownership-2.1.2-x86_64-linux.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "7cbc93f2daac3fa0c67908977bccf90ca23f8b9e0165079510f29c923ff0ef7e"
+    },
+    {
+      "name": "code_teams",
+      "version": "1.3.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/code_teams-1.3.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "licenses/code_teams.LICENSE"
+      ],
+      "licenseEvidence": {
+        "archiveSha256": "73ee6e4d5b45fa65dd8c436d5b8ce61a2674d4856bbfd0cde5d8243835f17014",
+        "license": "MIT",
+        "tag": "v1.3.0",
+        "files": [
+          {
+            "file": "code_teams.LICENSE",
+            "source": "https://raw.githubusercontent.com/rubyatscale/code_teams/e7dfb2e5cc21749b37a529835277939c12b5ecda/LICENSE",
+            "sha256": "83ff5bf241bf76831b17c3c0274535047e8711e1cfa17a658bcd76c58e4e2746"
+          }
+        ]
+      },
+      "sha256": "73ee6e4d5b45fa65dd8c436d5b8ce61a2674d4856bbfd0cde5d8243835f17014"
+    },
+    {
+      "name": "colorize",
+      "version": "1.1.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/colorize-1.1.0.gem",
+      "licenses": [
+        "GPL-2.0"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "30b5237f0603f6662ab8d1fc2bd4a96142b806c6415d79e45ef5fdc6a0cfc837"
+    },
+    {
+      "name": "concurrent-ruby",
+      "version": "1.3.8",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/concurrent-ruby-1.3.8.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "b2f1be836e968ccc78ccfce277ea79c72a88633f22306782c16ff23fb415d1e1"
+    },
+    {
+      "name": "config_file",
+      "version": "0.1.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/config_file",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "9b248248f01dab8a7a6d3e60a601da0720c91067eb88f77e8f0b03dced200f3d"
+    },
+    {
+      "name": "connection_pool",
+      "version": "3.0.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/connection_pool-3.0.2.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "33fff5ba71a12d2aa26cb72b1db8bba2a1a01823559fb01d29eb74c286e62e0a"
+    },
+    {
+      "name": "crack",
+      "version": "1.0.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/crack-1.0.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "ff4a10390cd31d66440b7524eb1841874db86201d5b70032028553130b6d4c7e"
+    },
+    {
+      "name": "crass",
+      "version": "1.0.10",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/crass-1.0.10.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "2265b74cc2ed5ebce23a0253fc51041ed37049bd48ad9669d330fd1b036306f1"
+    },
+    {
+      "name": "css_parser",
+      "version": "3.6.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/css_parser-3.6.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE"
+      ],
+      "sha256": "df31b784984bd4bf0b7a699464ff20afef34484381e2399981c3fbc0ed7971f6"
+    },
+    {
+      "name": "csv",
+      "version": "3.3.5",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/csv-3.3.5.gem",
+      "licenses": [
+        "BSD-2-Clause",
+        "Ruby"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "6e5134ac3383ef728b7f02725d9872934f523cb40b961479f69cf3afa6c8e73f"
+    },
+    {
+      "name": "csv_diff",
+      "version": "1.0.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/csv_diff",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "7baa896f993e7161b166206995721cb92660579d4e3d59ffbe61361d4a0c5b3a"
+    },
+    {
+      "name": "database_cleaner",
+      "version": "2.1.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/database_cleaner-2.1.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "licenses/database_cleaner.LICENSE"
+      ],
+      "licenseEvidence": {
+        "archiveSha256": "1dcba26e3b1576da692fc6bac10136a4744da5bcc293d248aae19640c65d89cd",
+        "license": "MIT",
+        "tag": "v2.1.0",
+        "files": [
+          {
+            "file": "database_cleaner.LICENSE",
+            "source": "https://raw.githubusercontent.com/DatabaseCleaner/database_cleaner/23fb7a71531791b38996b4107fd8741df9962ac2/LICENSE",
+            "sha256": "5788b907ab3a9fe78a19890b954f3a6b3c5ce0b2536d71c72f741b9c74f39d76"
+          }
+        ]
+      },
+      "sha256": "1dcba26e3b1576da692fc6bac10136a4744da5bcc293d248aae19640c65d89cd"
+    },
+    {
+      "name": "database_cleaner-active_record",
+      "version": "2.2.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/database_cleaner-active_record-2.2.2.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "88296b9f3088c31f7c0d4fcec10f68e4b71c96698043916de59b04debec10388"
+    },
+    {
+      "name": "database_cleaner-core",
+      "version": "2.0.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/database_cleaner-core-2.0.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "8646574c32162e59ed7b5258a97a208d3c44551b854e510994f24683865d846c"
+    },
+    {
+      "name": "datadog",
+      "version": "2.50.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/datadog-2.50.0.gem",
+      "licenses": [
+        "Apache-2.0",
+        "BSD-3-Clause"
+      ],
+      "notices": [
+        "LICENSE",
+        "LICENSE-3rdparty.csv",
+        "LICENSE.Apache",
+        "LICENSE.BSD3",
+        "NOTICE",
+        "ext/datadog_profiling_native_extension/miteruby/pprof/nanopb.LICENSE.txt",
+        "ext/datadog_profiling_native_extension/miteruby/pprof/zstd.LICENSE.txt",
+        "lib/datadog/core/vendor/multipart-post/LICENSE",
+        "lib/datadog/tracing/contrib/redis/vendor/LICENSE"
+      ],
+      "sha256": "8508ec79753cdbc8735e8667acef3478f6d6163b80f95f112972e196e1c4a221"
+    },
+    {
+      "name": "datadog-ruby_core_source",
+      "version": "3.5.8",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/datadog-ruby_core_source-3.5.8.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt",
+        "RUBY_LICENSE"
+      ],
+      "sha256": "66734ef97bda26e5b0fba22b174e595733afa4b93b45049ab7dcf17dac839507"
+    },
+    {
+      "name": "date",
+      "version": "3.5.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/date-3.5.1.gem",
+      "licenses": [
+        "BSD-2-Clause",
+        "Ruby"
+      ],
+      "notices": [
+        "COPYING"
+      ],
+      "sha256": "750d06384d7b9c15d562c76291407d89e368dda4d4fff957eb94962d325a0dc0"
+    },
+    {
+      "name": "db-query-matchers",
+      "version": "0.15.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/db-query-matchers-0.15.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "licenses/db-query-matchers.LICENSE"
+      ],
+      "licenseEvidence": {
+        "archiveSha256": "35c4530a7bb794ba8981a3bdfefb262755cf4a54ac55fa231116fe978f895534",
+        "license": "MIT",
+        "tag": "v0.15.0",
+        "files": [
+          {
+            "file": "db-query-matchers.LICENSE",
+            "source": "https://raw.githubusercontent.com/sds/db-query-matchers/26ef0c1de1230b6f9618153b5ee0ccd204141cfe/MIT-LICENSE",
+            "sha256": "f4082e54a067943ff6fa27b42f87e182cebfedbad940d86ef1ab71d0ebef4d61"
+          }
+        ]
+      },
+      "sha256": "35c4530a7bb794ba8981a3bdfefb262755cf4a54ac55fa231116fe978f895534"
+    },
+    {
+      "name": "debug",
+      "version": "1.11.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/debug-1.11.1.gem",
+      "licenses": [
+        "BSD-2-Clause",
+        "Ruby"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "2e0b0ac6119f2207a6f8ac7d4a73ca8eb4e440f64da0a3136c30343146e952b6"
+    },
+    {
+      "name": "debug_inspector",
+      "version": "1.2.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/debug_inspector-1.2.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "9bdfa02eebc3da163833e6a89b154084232f5766087e59573b70521c77ea68a2"
+    },
+    {
+      "name": "deep_merge",
+      "version": "1.2.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/deep_merge-1.2.2.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "83ced3a3d7f95f67de958d2ce41b1874e83c8d94fe2ddbff50c8b4b82323563a"
+    },
+    {
+      "name": "diff-lcs",
+      "version": "1.6.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/diff-lcs-1.6.2.gem",
+      "licenses": [
+        "Artistic-1.0-Perl",
+        "GPL-2.0-or-later",
+        "MIT"
+      ],
+      "notices": [
+        "LICENCE.md",
+        "docs/COPYING.txt"
+      ],
+      "sha256": "9ae0d2cba7d4df3075fe8cd8602a8604993efc0dfa934cff568969efb1909962"
+    },
+    {
+      "name": "digest-murmurhash",
+      "version": "1.1.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/digest-murmurhash-1.1.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "4011022fb64e5c8dc78d74f199c713e5c3f1969cc2678a48d985b45704625d51"
+    },
+    {
+      "name": "diplomat",
+      "version": "2.6.6",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/diplomat-2.6.6.gem",
+      "licenses": [
+        "BSD-3-Clause"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "2481f3ed40276c4be88cdfe0bf5ddd27fd95cfbb05bda25dfb07509ab7bd3379"
+    },
+    {
+      "name": "docile",
+      "version": "1.4.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/docile-1.4.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "96159be799bfa73cdb721b840e9802126e4e03dfc26863db73647204c727f21e"
+    },
+    {
+      "name": "dogstatsd-ruby",
+      "version": "5.7.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/dogstatsd-ruby-5.7.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "d2e211f9635d6bbe773e152e00fd4cb9f165d26e10356dbef8f917f7a9e5d58c"
+    },
+    {
+      "name": "dotenv",
+      "version": "3.2.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/dotenv-3.2.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "e375b83121ea7ca4ce20f214740076129ab8514cd81378161f11c03853fe619d"
+    },
+    {
+      "name": "drb",
+      "version": "2.2.3",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/drb-2.2.3.gem",
+      "licenses": [
+        "BSD-2-Clause",
+        "Ruby"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "0b00d6fdb50995fe4a45dea13663493c841112e4068656854646f418fda13373"
+    },
+    {
+      "name": "dynamic_settings",
+      "version": "0.1.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/dynamic_settings",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "d018d4f674035d88aee9b05295ae61cbf399e3ec1776ea8b4ebb917657322ba0"
+    },
+    {
+      "name": "encrypted_cookie_store-instructure",
+      "version": "1.2.15",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/encrypted_cookie_store-instructure-1.2.15.gem",
+      "licenses": [
+        "BSD-3-Clause"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "maintainer": "Instructure",
+      "repository": "http://github.com/instructure/encrypted_cookie_store",
+      "archive": "archives/encrypted_cookie_store-instructure-1.2.15.gem",
+      "sha256": "809c0f37e42f5dc8bc4d5c629dd36e0c407f2f504a9a97d5e52a32221fb748f3"
+    },
+    {
+      "name": "erb",
+      "version": "6.0.4",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/erb-6.0.4.gem",
+      "licenses": [
+        "BSD-2-Clause",
+        "Ruby"
+      ],
+      "notices": [
+        "COPYING",
+        "LICENSE.txt"
+      ],
+      "sha256": "38e3803694be357fe2bfe312487c74beaf9fb4e5beb3e22498952fe1645b95d9"
+    },
+    {
+      "name": "erubi",
+      "version": "1.13.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/erubi-1.13.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE"
+      ],
+      "sha256": "a082103b0885dbc5ecf1172fede897f9ebdb745a4b97a5e8dc63953db1ee4ad9"
+    },
+    {
+      "name": "et-orbi",
+      "version": "1.4.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/et-orbi-1.4.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "6c7e3c90779821f9e3b324c5e96fda9767f72995d6ae435b96678a4f3e2de8bc"
+    },
+    {
+      "name": "event_stream",
+      "version": "0.1.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/event_stream",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "c19e4ee829479f3de4dfbdfbdd9f0e0abd592fcc65456a430c4c103ddd756ce3"
+    },
+    {
+      "name": "faraday",
+      "version": "2.17.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/faraday-2.17.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.md"
+      ],
+      "sha256": "03133b59bf91442cc161eca7300b5c923024d2f67100b651baf584ce3d6c081d"
+    },
+    {
+      "name": "faraday-follow_redirects",
+      "version": "0.5.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/faraday-follow_redirects-0.5.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.md"
+      ],
+      "sha256": "5cde93c894b30943a5d2b93c2fe9284216a6b756f7af406a1e55f211d97d10ad"
+    },
+    {
+      "name": "faraday-net_http",
+      "version": "3.4.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/faraday-net_http-3.4.2.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.md"
+      ],
+      "sha256": "f147758260d3526939bf57ecf911682f94926a3666502e24c69992765875906c"
+    },
+    {
+      "name": "ffi",
+      "version": "1.17.4",
+      "platform": "aarch64-linux-gnu",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/ffi-1.17.4-aarch64-linux-gnu.gem",
+      "licenses": [
+        "BSD-3-Clause"
+      ],
+      "notices": [
+        "COPYING",
+        "LICENSE",
+        "LICENSE.SPECS"
+      ],
+      "sha256": "b208f06f91ffd8f5e1193da3cae3d2ccfc27fc36fba577baf698d26d91c080df"
+    },
+    {
+      "name": "ffi",
+      "version": "1.17.4",
+      "platform": "x86_64-linux-gnu",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/ffi-1.17.4-x86_64-linux-gnu.gem",
+      "licenses": [
+        "BSD-3-Clause"
+      ],
+      "notices": [
+        "COPYING",
+        "LICENSE",
+        "LICENSE.SPECS"
+      ],
+      "sha256": "9d3db14c2eae074b382fa9c083fe95aec6e0a1451da249eab096c34002bc752d"
+    },
+    {
+      "name": "ffi-compiler",
+      "version": "1.3.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/ffi-compiler-1.3.2.gem",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "a94f3d81d12caf5c5d4ecf13980a70d0aeaa72268f3b9cc13358bcc6509184a0"
+    },
+    {
+      "name": "ffi-icu",
+      "version": "0.5.3",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/ffi-icu-0.5.3.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "9881e8a60a45c79d22fc78b0ea817873589a9c0dd452e39ce6ff075ee83bf11c"
+    },
+    {
+      "name": "fiber-storage",
+      "version": "1.0.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/fiber-storage-1.0.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "license.md"
+      ],
+      "sha256": "f48e5b6d8b0be96dac486332b55cee82240057065dc761c1ea692b2e719240e1"
+    },
+    {
+      "name": "folio-pagination",
+      "version": "0.0.12",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/folio-pagination-0.0.12.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "maintainer": "Instructure",
+      "repository": "https://github.com/instructure/folio",
+      "archive": "archives/folio-pagination-0.0.12.gem",
+      "sha256": "21e919544c3f38764a222340a8f91f7e356eddfadf36e5ddd4c2d7e827e2c9dc"
+    },
+    {
+      "name": "fugit",
+      "version": "1.12.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/fugit-1.12.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "5898f478ede9b415f0804e42b8f3fd53f814bd85eebffceebdbc34e1107aaf68"
+    },
+    {
+      "name": "gergich",
+      "version": "2.2.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/gergich-2.2.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "licenses/gergich.LICENSE"
+      ],
+      "maintainer": "Instructure",
+      "licenseEvidence": {
+        "archiveSha256": "b0144ccd5119ee51900054a408bb758f78ec4e7707849098579674fe4cb9840b",
+        "license": "MIT",
+        "tag": "v2.2.1",
+        "files": [
+          {
+            "file": "gergich.LICENSE",
+            "source": "https://raw.githubusercontent.com/instructure/gergich/aee42e6151368f506f4eba63c3012890292f7bd3/LICENSE",
+            "sha256": "8a48e004310551da1cc3e0be77db07e0d8aa83e39634ad806146afc8e13c0753"
+          }
+        ]
+      },
+      "repository": "https://github.com/instructure/gergich",
+      "archive": "archives/gergich-2.2.1.gem",
+      "sha256": "b0144ccd5119ee51900054a408bb758f78ec4e7707849098579674fe4cb9840b"
+    },
+    {
+      "name": "globalid",
+      "version": "1.3.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/globalid-1.3.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE"
+      ],
+      "sha256": "05c639ad6eb4594522a0b07983022f04aa7254626ab69445a0e493aa3786ff11"
+    },
+    {
+      "name": "globby",
+      "version": "0.1.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/globby-0.1.2.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "63a117fc7094173a7395007afa205edbcd9068ba6f58eb1fce57466969ce09ad"
+    },
+    {
+      "name": "google-protobuf",
+      "version": "4.34.1",
+      "platform": "aarch64-linux-gnu",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/google-protobuf-4.34.1-aarch64-linux-gnu.gem",
+      "licenses": [
+        "BSD-3-Clause"
+      ],
+      "notices": [
+        "ext/google/protobuf_c/third_party/utf8_range/LICENSE"
+      ],
+      "sha256": "f9c07607dc139c895f2792a7740fcd01cd94d4d7b0e0a939045b50d7999f0b1d"
+    },
+    {
+      "name": "google-protobuf",
+      "version": "4.34.1",
+      "platform": "x86_64-linux-gnu",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/google-protobuf-4.34.1-x86_64-linux-gnu.gem",
+      "licenses": [
+        "BSD-3-Clause"
+      ],
+      "notices": [
+        "ext/google/protobuf_c/third_party/utf8_range/LICENSE"
+      ],
+      "sha256": "87088c9fd8e47b5b40ca498fc1195add6149e941ff7e81c532a5b0b8876d4cc9"
+    },
+    {
+      "name": "graphql",
+      "version": "2.6.16",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/graphql-2.6.16.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE"
+      ],
+      "sha256": "585d81937b3946a5da212d486de277eea48c4954ac29d3fbfa33581ee722c246"
+    },
+    {
+      "name": "graphql-batch",
+      "version": "0.6.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/graphql-batch-0.6.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "dcd7ca2423d3cd2d02dad5ec8f2499e932b1c3a6280a81c9da0c5930b7f0054d"
+    },
+    {
+      "name": "guardrail",
+      "version": "3.1.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/guardrail-3.1.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "maintainer": "Instructure",
+      "repository": "http://github.com/instructure/guardrail",
+      "archive": "archives/guardrail-3.1.0.gem",
+      "sha256": "361f3319f09cbfb7ff15b641a6546bccbef14048a9e1d2c9d4d773b85cfc749a"
+    },
+    {
+      "name": "hana",
+      "version": "1.3.7",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/hana-1.3.7.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "README.md"
+      ],
+      "sha256": "5425db42d651fea08859811c29d20446f16af196308162894db208cac5ce9b0d"
+    },
+    {
+      "name": "hashdiff",
+      "version": "1.2.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/hashdiff-1.2.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "9c079dbc513dfc8833ab59c0c2d8f230fa28499cc5efb4b8dd276cf931457cd1"
+    },
+    {
+      "name": "hashery",
+      "version": "2.1.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/hashery-2.1.2.gem",
+      "licenses": [
+        "BSD-2-Clause"
+      ],
+      "notices": [
+        "LICENSE.txt",
+        "NOTICE.txt"
+      ],
+      "sha256": "d239cc2310401903f6b79d458c2bbef5bf74c46f3f974ae9c1061fb74a404862"
+    },
+    {
+      "name": "headless",
+      "version": "3.0.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/headless-3.0.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "35410de54f8d9dee8becb2b6bf42133473b9a6b52c97623ec10c6529b8857218"
+    },
+    {
+      "name": "highline",
+      "version": "3.1.2",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/highline-3.1.2.gem",
+      "licenses": [
+        "Ruby"
+      ],
+      "notices": [
+        "COPYING",
+        "LICENSE"
+      ],
+      "sha256": "67cbd34d19f6ef11a7ee1d82ffab5d36dfd5b3be861f450fc1716c7125f4bb4a"
+    },
+    {
+      "name": "html_text_helper",
+      "version": "0.0.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/html_text_helper",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "9047a995d52a8a811097950f17f6af9856a2c7bf62b357ab2a37e71e0e62bbaa"
+    },
+    {
+      "name": "httparty",
+      "version": "0.24.2",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/httparty-0.24.2.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE"
+      ],
+      "sha256": "8fca6a54aa0c4aa4303a0fd33e5e2156175d6a5334f714263b458abd7fda9c38"
+    },
+    {
+      "name": "i18n",
+      "version": "1.14.8",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/i18n-1.14.8.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE"
+      ],
+      "sha256": "285778639134865c5e0f6269e0b818256017e8cde89993fdfcbfb64d088824a5"
+    },
+    {
+      "name": "i18n_extraction",
+      "version": "0.0.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/i18n_extraction",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "a8d45b7d6f13baa5f5dba51d83eae03c094e350d2f47e4eff8675cc4dd893b81"
+    },
+    {
+      "name": "i18n_tasks",
+      "version": "0.0.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/i18n_tasks",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "5a64aaf3f0af5725264ca053d27746c4f12b28be77fe991c1f3d9b0d22bbd5bc"
+    },
+    {
+      "name": "i18nliner",
+      "version": "0.3.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/i18nliner-0.3.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "290b37b0827d991a2c6fcc489f0948f9ed1e24e7244d145b37c9b3a248f307a9"
+    },
+    {
+      "name": "idn-ruby",
+      "version": "0.1.5",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/idn-ruby-0.1.5.gem",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "notices": [
+        "LICENSE",
+        "NOTICE"
+      ],
+      "sha256": "3076fa1aac170e92310d02822badf6b11e74e17915a045c8f9ad053bba24c037"
+    },
+    {
+      "name": "incoming_mail_processor",
+      "version": "0.0.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/incoming_mail_processor",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "c5e1079deb27d0ae4a60f310b6c49077faf9169d3465bf767afafa6bd4238086"
+    },
+    {
+      "name": "inst-jobs",
+      "version": "3.3.2",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/inst-jobs-3.3.2.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "licenses/inst-jobs.LICENSE"
+      ],
+      "maintainer": "Instructure",
+      "licenseEvidence": {
+        "archiveSha256": "dd1ffd60189fafeadc880d49c4a1c20d5c89e027041152510041a8094aa1fe77",
+        "license": "MIT",
+        "tag": "v3.3.2",
+        "files": [
+          {
+            "file": "inst-jobs.LICENSE",
+            "source": "https://raw.githubusercontent.com/instructure/inst-jobs/1965ea20ec3584fdd12275e9efbb1704866259ed/MIT-LICENSE",
+            "sha256": "389f7fc70f9c59cbca35cc459aeb3d9512bc07ab0b27f680f3b52cff617f33ec"
+          }
+        ]
+      },
+      "repository": "https://github.com/instructure/inst-jobs",
+      "archive": "archives/inst-jobs-3.3.2.gem",
+      "sha256": "dd1ffd60189fafeadc880d49c4a1c20d5c89e027041152510041a8094aa1fe77"
+    },
+    {
+      "name": "inst-jobs-autoscaling",
+      "version": "2.1.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/inst-jobs-autoscaling-2.1.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "maintainer": "Instructure",
+      "repository": "https://github.com/instructure/inst-jobs-autoscaling",
+      "archive": "archives/inst-jobs-autoscaling-2.1.1.gem",
+      "sha256": "d8c97a3d78c4c11cb7eb01da77ffa23cca1cbfcd7f5ec9e633fda403d63392b4"
+    },
+    {
+      "name": "inst-jobs-statsd",
+      "version": "4.0.2",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/inst-jobs-statsd-4.0.2.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "licenses/inst-jobs-statsd.LICENSE"
+      ],
+      "maintainer": "Instructure",
+      "licenseEvidence": {
+        "archiveSha256": "e8643afad213abdd736d94c024a1e9f10a23fa8a2f8ca25df10cccf3a48ecf38",
+        "license": "MIT",
+        "sourceMatch": "All 18 packaged files match the Git tree at /",
+        "files": [
+          {
+            "file": "inst-jobs-statsd.LICENSE",
+            "source": "https://raw.githubusercontent.com/instructure/inst-jobs-statsd/3f5312abac9f1ddd04118687613a6f0c0083cca0/LICENSE.txt",
+            "sha256": "727b2b626455f4a968a1ed9e5832ba8624795c06eb6ca6cb025482bbeeab27ed"
+          }
+        ]
+      },
+      "repository": "https://github.com/instructure/inst-jobs-statsd",
+      "archive": "archives/inst-jobs-statsd-4.0.2.gem",
+      "sha256": "e8643afad213abdd736d94c024a1e9f10a23fa8a2f8ca25df10cccf3a48ecf38"
+    },
+    {
+      "name": "inst_access",
+      "version": "0.4.4",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/inst_access-0.4.4.gem",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "lib/inst_access.rb",
+        "licenses/AGPL-3.0-only.txt"
+      ],
+      "maintainer": "Instructure",
+      "licenseEvidence": {
+        "archiveSha256": "8c5f4f832a06d3107bafa21e7f8052da4c7c20f672c52fee42a0571f7ee4ffd6",
+        "license": "AGPL-3.0-only",
+        "files": [
+          {
+            "file": "AGPL-3.0-only.txt",
+            "source": "https://www.gnu.org/licenses/agpl-3.0.txt",
+            "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
+          }
+        ],
+        "packagedNotice": "lib/inst_access.rb"
+      },
+      "repository": "http://github.com/instructure/inst_access",
+      "archive": "archives/inst_access-0.4.4.gem",
+      "sha256": "8c5f4f832a06d3107bafa21e7f8052da4c7c20f672c52fee42a0571f7ee4ffd6"
+    },
+    {
+      "name": "inst_statsd",
+      "version": "3.4.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/inst_statsd-3.4.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "licenses/inst_statsd.LICENSE"
+      ],
+      "maintainer": "Instructure",
+      "licenseEvidence": {
+        "archiveSha256": "7253a307ad92d634b8d3eb0ed51fef87bb6d4e8fa0692b7fc33e5d27f6cfd330",
+        "license": "MIT",
+        "sourceMatch": "All 29 packaged files match the Git tree at /",
+        "files": [
+          {
+            "file": "inst_statsd.LICENSE",
+            "source": "https://raw.githubusercontent.com/instructure/inst_statsd/498b27ae3c4392e8a30ccc73d1b6d112367b941c/LICENSE",
+            "sha256": "2315fecfb1ad44ecd3e17c2c8016eeea959912bfa085f9892fa50bbc6d7e2f92"
+          }
+        ]
+      },
+      "repository": "https://github.com/instructure/inst_statsd",
+      "archive": "archives/inst_statsd-3.4.0.gem",
+      "sha256": "7253a307ad92d634b8d3eb0ed51fef87bb6d4e8fa0692b7fc33e5d27f6cfd330"
+    },
+    {
+      "name": "io-console",
+      "version": "0.8.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/io-console-0.8.2.gem",
+      "licenses": [
+        "BSD-2-Clause",
+        "Ruby"
+      ],
+      "notices": [
+        "COPYING"
+      ],
+      "sha256": "d6e3ae7a7cc7574f4b8893b4fca2162e57a825b223a177b7afa236c5ef9814cc"
+    },
+    {
+      "name": "irb",
+      "version": "1.17.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/irb-1.17.0.gem",
+      "licenses": [
+        "BSD-2-Clause",
+        "Ruby"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "168c4ddb93d8a361a045c41d92b2952c7a118fa73f23fe14e55609eb7a863aae"
+    },
+    {
+      "name": "iso8601",
+      "version": "0.13.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/iso8601-0.13.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "298c2b15b7be5fa95a1372813d36a2257656cd8e906dfbc1f5cb409851425aa2"
+    },
+    {
+      "name": "jira_ref_parser",
+      "version": "1.0.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/jira_ref_parser-1.0.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "be416a6fa841c8c51ba6552321420223624bb75634c590309e4371a5b89acd87"
+    },
+    {
+      "name": "jmespath",
+      "version": "1.6.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/jmespath-1.6.2.gem",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "238d774a58723d6c090494c8879b5e9918c19485f7e840f2c1c7532cf84ebcb1"
+    },
+    {
+      "name": "json",
+      "version": "2.19.4",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/json-2.19.4.gem",
+      "licenses": [
+        "Ruby"
+      ],
+      "notices": [
+        "COPYING"
+      ],
+      "sha256": "670a7d333fb3b18ca5b29cb255eb7bef099e40d88c02c80bd42a3f30fe5239ac"
+    },
+    {
+      "name": "json-jwt",
+      "version": "1.17.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/json-jwt-1.17.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "6ff99026b4c54281a9431179f76ceb81faa14772d710ef6169785199caadc4cc"
+    },
+    {
+      "name": "json-schema",
+      "version": "6.2.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/json-schema-6.2.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.md"
+      ],
+      "sha256": "e8bff46ed845a22c1ab2bd0d7eccf831c01fe23bb3920caa4c74db4306813666"
+    },
+    {
+      "name": "json_schemer",
+      "version": "2.5.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/json_schemer-2.5.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "2f01fb4cce721a4e08dd068fc2030cffd0702a7f333f1ea2be6e8991f00ae396"
+    },
+    {
+      "name": "json_token",
+      "version": "0.0.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/json_token",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "2c9236c51f7c001d20fa09540cad933e793eb017d2f677b3b1d859d8afba09f4"
+    },
+    {
+      "name": "language_server-protocol",
+      "version": "3.17.0.5",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/language_server-protocol-3.17.0.5.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "fd1e39a51a28bf3eec959379985a72e296e9f9acfce46f6a79d31ca8760803cc"
+    },
+    {
+      "name": "launchy",
+      "version": "3.1.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/launchy-3.1.1.gem",
+      "licenses": [
+        "ISC"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "72b847b5cc961589dde2c395af0108c86ff0119f42d4648d25b5440ebb10059e"
+    },
+    {
+      "name": "legacy_multipart",
+      "version": "0.0.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/legacy_multipart",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "622bf5cc920819630b3e6725e4ceca0ce9189bf5266a38bfd312cf14e06e411a"
+    },
+    {
+      "name": "letter_opener",
+      "version": "1.10.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/letter_opener-1.10.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "2ff33f2e3b5c3c26d1959be54b395c086ca6d44826e8bf41a14ff96fdf1bdbb2"
+    },
+    {
+      "name": "libdatadog",
+      "version": "52.0.0.0.0",
+      "platform": "aarch64-linux",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/libdatadog-52.0.0.0.0-aarch64-linux.gem",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "notices": [
+        "LICENSE",
+        "LICENSE.Apache",
+        "LICENSE.BSD3",
+        "NOTICE",
+        "vendor/libdatadog-52.0.0/aarch64-linux-musl/LICENSE",
+        "vendor/libdatadog-52.0.0/aarch64-linux-musl/LICENSE-3rdparty.csv",
+        "vendor/libdatadog-52.0.0/aarch64-linux-musl/NOTICE",
+        "vendor/libdatadog-52.0.0/aarch64-linux/LICENSE",
+        "vendor/libdatadog-52.0.0/aarch64-linux/LICENSE-3rdparty.csv",
+        "vendor/libdatadog-52.0.0/aarch64-linux/NOTICE"
+      ],
+      "sha256": "f94481b999bd15bf733646e8a7f0ca7f186a94cc6596e676937282c69497b76b"
+    },
+    {
+      "name": "libdatadog",
+      "version": "52.0.0.0.0",
+      "platform": "x86_64-linux",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/libdatadog-52.0.0.0.0-x86_64-linux.gem",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "notices": [
+        "LICENSE",
+        "LICENSE.Apache",
+        "LICENSE.BSD3",
+        "NOTICE",
+        "vendor/libdatadog-52.0.0/x86_64-linux-musl/LICENSE",
+        "vendor/libdatadog-52.0.0/x86_64-linux-musl/LICENSE-3rdparty.csv",
+        "vendor/libdatadog-52.0.0/x86_64-linux-musl/NOTICE",
+        "vendor/libdatadog-52.0.0/x86_64-linux/LICENSE",
+        "vendor/libdatadog-52.0.0/x86_64-linux/LICENSE-3rdparty.csv",
+        "vendor/libdatadog-52.0.0/x86_64-linux/NOTICE"
+      ],
+      "sha256": "a00b58379931dd9c52477f3a51fd2540d7ae5171281a82aba70f127a6a325bc4"
+    },
+    {
+      "name": "libddwaf",
+      "version": "2.0.1.1.0",
+      "platform": "aarch64-linux",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/libddwaf-2.0.1.1.0-aarch64-linux.gem",
+      "licenses": [
+        "BSD-3-Clause"
+      ],
+      "notices": [
+        "LICENSE",
+        "LICENSE-3rdparty.csv",
+        "LICENSE.Apache",
+        "LICENSE.BSD3",
+        "NOTICE"
+      ],
+      "sha256": "b022ee27adad8e008cd31952fb53a9a1ceebc64ea6353615b540bb0148ce3128"
+    },
+    {
+      "name": "libddwaf",
+      "version": "2.0.1.1.0",
+      "platform": "x86_64-linux",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/libddwaf-2.0.1.1.0-x86_64-linux.gem",
+      "licenses": [
+        "BSD-3-Clause"
+      ],
+      "notices": [
+        "LICENSE",
+        "LICENSE-3rdparty.csv",
+        "LICENSE.Apache",
+        "LICENSE.BSD3",
+        "NOTICE"
+      ],
+      "sha256": "f597ef45753764fc3412305d0f654479390c1dacccd9ef0328b104e3f6d45635"
+    },
+    {
+      "name": "link_header",
+      "version": "0.0.8",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/link_header-0.0.8.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "15c65ce43b29f739b30d05e5f25c22c23797e89cf6f905dbb595fb4c70cb55f9"
+    },
+    {
+      "name": "lint_roller",
+      "version": "1.1.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/lint_roller-1.1.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "2c0c845b632a7d172cb849cc90c1bce937a28c5c8ccccb50dfd46a485003cc87"
+    },
+    {
+      "name": "logger",
+      "version": "1.7.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/logger-1.7.0.gem",
+      "licenses": [
+        "BSD-2-Clause",
+        "Ruby"
+      ],
+      "notices": [
+        "COPYING"
+      ],
+      "sha256": "196edec7cc44b66cfb40f9755ce11b392f21f7967696af15d274dde7edff0203"
+    },
+    {
+      "name": "loofah",
+      "version": "2.25.3",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/loofah-2.25.3.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE.txt"
+      ],
+      "sha256": "545f14eef0cc2a7de80df560530d593232b7c07e515c5c4e37532d9cb5b0185c"
+    },
+    {
+      "name": "luminosity_contrast",
+      "version": "0.2.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/luminosity_contrast-0.2.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "6f9dd73da94c8c07e230e17ac382a0327ef9f93e307856b11e405af786891c70"
+    },
+    {
+      "name": "mail",
+      "version": "2.9.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/mail-2.9.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE",
+        "README.md"
+      ],
+      "sha256": "6fa6673ecd71c60c2d996260f9ee3dd387d4673b8169b502134659ece6d34941"
+    },
+    {
+      "name": "marcel",
+      "version": "1.1.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/marcel-1.1.0.gem",
+      "licenses": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "notices": [
+        "APACHE-LICENSE",
+        "MIT-LICENSE"
+      ],
+      "sha256": "fdcfcfa33cc52e93c4308d40e4090a5d4ea279e160a7f6af988260fa970e0bee"
+    },
+    {
+      "name": "matrix",
+      "version": "0.4.3",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/matrix-0.4.3.gem",
+      "licenses": [
+        "BSD-2-Clause",
+        "Ruby"
+      ],
+      "notices": [
+        "COPYING"
+      ],
+      "sha256": "a0d5ab7ddcc1973ff690ab361b67f359acbb16958d1dc072b8b956a286564c5b"
+    },
+    {
+      "name": "method_source",
+      "version": "1.1.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/method_source-1.1.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE",
+        "README.markdown"
+      ],
+      "sha256": "181301c9c45b731b4769bc81e8860e72f9161ad7d66dd99103c9ab84f560f5c5"
+    },
+    {
+      "name": "mime-types",
+      "version": "3.7.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/mime-types-3.7.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENCE.md"
+      ],
+      "sha256": "dcebf61c246f08e15a4de34e386ebe8233791e868564a470c3fe77c00eed5e56"
+    },
+    {
+      "name": "mime-types-data",
+      "version": "3.2026.0414",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/mime-types-data-3.2026.0414.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENCE.md"
+      ],
+      "sha256": "461c4c655373a44bd6c5fe54bcf5b7776026ea96e808144b1ec465c4b99148cc"
+    },
+    {
+      "name": "mimemagic",
+      "version": "0.4.3",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/mimemagic-0.4.3.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "08ac2d41e2d7cd967b00843dea8c189f91939e3f47732204944908f1ab7ecc9f"
+    },
+    {
+      "name": "mini_magick",
+      "version": "5.3.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/mini_magick-5.3.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE"
+      ],
+      "sha256": "29395dfd76badcabb6403ee5aff6f681e867074f8f28ce08d78661e9e4a351c4"
+    },
+    {
+      "name": "mini_mime",
+      "version": "1.1.5",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/mini_mime-1.1.5.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "8681b7e2e4215f2a159f9400b5816d85e9d8c6c6b491e96a12797e798f8bccef"
+    },
+    {
+      "name": "mini_portile2",
+      "version": "2.8.9",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/mini_portile2-2.8.9.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "0cd7c7f824e010c072e33f68bc02d85a00aeb6fce05bb4819c03dfd3c140c289"
+    },
+    {
+      "name": "minitest",
+      "version": "6.0.5",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/minitest-6.0.5.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "README.rdoc"
+      ],
+      "sha256": "f007d7246bf4feea549502842cd7c6aba8851cdc9c90ba06de9c476c0d01155c"
+    },
+    {
+      "name": "msgpack",
+      "version": "1.8.8",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/msgpack-1.8.8.gem",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "c7eab4ba08d2b272bf1d8bf1c2f9342b90d8e7a230efd2bf66389052f123320e"
+    },
+    {
+      "name": "multi_json",
+      "version": "1.20.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/multi_json-1.20.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.md"
+      ],
+      "sha256": "2f3934e805cc45ef91b551a1f89d0e9191abd06a5e04a2ef09a6a036c452ca6d"
+    },
+    {
+      "name": "multi_xml",
+      "version": "0.8.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/multi_xml-0.8.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.md"
+      ],
+      "sha256": "addba0290bac34e9088bfe73dc4878530297a82a7bbd66cb44dcd0a4b86edf5a"
+    },
+    {
+      "name": "net-http",
+      "version": "0.9.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/net-http-0.9.1.gem",
+      "licenses": [
+        "BSD-2-Clause",
+        "Ruby"
+      ],
+      "notices": [
+        "COPYING"
+      ],
+      "sha256": "25ba0b67c63e89df626ed8fac771d0ad24ad151a858af2cc8e6a716ca4336996"
+    },
+    {
+      "name": "net-http-persistent",
+      "version": "4.0.8",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/net-http-persistent-4.0.8.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "README.rdoc"
+      ],
+      "sha256": "ef3de8319d691537b329053fae3a33195f8b070bbbfae8bf1a58c796081960e6"
+    },
+    {
+      "name": "net-imap",
+      "version": "0.6.10",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/net-imap-0.6.10.gem",
+      "licenses": [
+        "BSD-2-Clause",
+        "Ruby"
+      ],
+      "notices": [
+        "COPYING",
+        "LICENSE.txt"
+      ],
+      "sha256": "48629dca40b623c7f387a8b1e3e22752a63ef95fc49d900e8d3d41508def9121"
+    },
+    {
+      "name": "net-pop",
+      "version": "0.1.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/net-pop-0.1.2.gem",
+      "licenses": [
+        "BSD-2-Clause",
+        "Ruby"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "848b4e982013c15b2f0382792268763b748cce91c9e91e36b0f27ed26420dff3"
+    },
+    {
+      "name": "net-protocol",
+      "version": "0.2.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/net-protocol-0.2.2.gem",
+      "licenses": [
+        "BSD-2-Clause",
+        "Ruby"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "aa73e0cba6a125369de9837b8d8ef82a61849360eba0521900e2c3713aa162a8"
+    },
+    {
+      "name": "net-smtp",
+      "version": "0.5.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/net-smtp-0.5.1.gem",
+      "licenses": [
+        "BSD-2-Clause",
+        "Ruby"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "ed96a0af63c524fceb4b29b0d352195c30d82dd916a42f03c62a3a70e5b70736"
+    },
+    {
+      "name": "nio4r",
+      "version": "2.7.5",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/nio4r-2.7.5.gem",
+      "licenses": [
+        "BSD-2-Clause",
+        "MIT"
+      ],
+      "notices": [
+        "ext/libev/LICENSE",
+        "license.md"
+      ],
+      "sha256": "6c90168e48fb5f8e768419c93abb94ba2b892a1d0602cb06eef16d8b7df1dca1"
+    },
+    {
+      "name": "nokogiri",
+      "version": "1.19.7",
+      "platform": "aarch64-linux-gnu",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/nokogiri-1.19.7-aarch64-linux-gnu.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE-DEPENDENCIES.md",
+        "LICENSE.md"
+      ],
+      "sha256": "8f5e15d299602456406e1f03a9f3456cceb33a0722811e818d2ee2214eb4c84a"
+    },
+    {
+      "name": "nokogiri",
+      "version": "1.19.7",
+      "platform": "x86_64-linux-gnu",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/nokogiri-1.19.7-x86_64-linux-gnu.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE-DEPENDENCIES.md",
+        "LICENSE.md"
+      ],
+      "sha256": "25865ccb462f714e712fdf8906fde07849cb6704a808e3d629d75baa5af5dd3b"
+    },
+    {
+      "name": "nokogiri-xmlsec-instructure",
+      "version": "0.12.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/nokogiri-xmlsec-instructure-0.12.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "licenses/nokogiri-xmlsec-instructure.LICENSE"
+      ],
+      "maintainer": "Instructure",
+      "licenseEvidence": {
+        "archiveSha256": "b24dc08a4255446e7b40af5311ebe2c094b8265088ecd8e45dd7f747e53605f8",
+        "license": "MIT",
+        "tag": "v0.12.0",
+        "files": [
+          {
+            "file": "nokogiri-xmlsec-instructure.LICENSE",
+            "source": "https://raw.githubusercontent.com/instructure/nokogiri-xmlsec-instructure/a96b375ca23ee99a520a5e281750352a2dfbfd33/LICENSE.txt",
+            "sha256": "41c862d799373a840cbe209479c8bac6b0b9b6fc20786d23be2147aced5a9f0d"
+          }
+        ],
+        "unresolved": "upstream copyright has an unfilled author field"
+      },
+      "sha256": "b24dc08a4255446e7b40af5311ebe2c094b8265088ecd8e45dd7f747e53605f8",
+      "repository": "https://github.com/instructure/nokogiri-xmlsec-instructure"
+    },
+    {
+      "name": "oj",
+      "version": "3.17.8",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/oj-3.17.8.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "6a2d9b93ef289cba6abf8c33173c72920d8dac2799bd89f73c3539947a730306"
+    },
+    {
+      "name": "once-ler",
+      "version": "2.2.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/once-ler-2.2.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "licenses/once-ler.LICENSE"
+      ],
+      "maintainer": "Instructure",
+      "licenseEvidence": {
+        "archiveSha256": "03ffc409c20bdc72b9e98714e279029a508d48ef37d53024443fb2135deff604",
+        "license": "MIT",
+        "tag": "v2.2.0",
+        "files": [
+          {
+            "file": "once-ler.LICENSE",
+            "source": "https://raw.githubusercontent.com/instructure/once-ler/c113dccf6d753a59a89707731ba0d49468fbee8a/LICENSE",
+            "sha256": "13a35a179e4b7ffdb6314ffe58cc4745c61f1fdc8d2a43c65b9ed8e67eac9136"
+          }
+        ]
+      },
+      "repository": "http://github.com/instructure/once-ler",
+      "archive": "archives/once-ler-2.2.0.gem",
+      "sha256": "03ffc409c20bdc72b9e98714e279029a508d48ef37d53024443fb2135deff604"
+    },
+    {
+      "name": "ostruct",
+      "version": "0.6.3",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/ostruct-0.6.3.gem",
+      "licenses": [
+        "BSD-2-Clause",
+        "Ruby"
+      ],
+      "notices": [
+        "COPYING"
+      ],
+      "sha256": "95a2ed4a4bd1d190784e666b47b2d3f078e4a9efda2fccf18f84ddc6538ed912"
+    },
+    {
+      "name": "outrigger",
+      "version": "3.2.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/outrigger-3.2.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "licenses/outrigger.LICENSE"
+      ],
+      "maintainer": "Instructure",
+      "licenseEvidence": {
+        "archiveSha256": "2e1ead938de4c45f833109b814a876b81546c162c1f05fcbb1471eec787d0409",
+        "license": "MIT",
+        "tag": "v3.2.0",
+        "files": [
+          {
+            "file": "outrigger.LICENSE",
+            "source": "https://raw.githubusercontent.com/instructure/outrigger/0f3c2359abffd61102e024a677aab36b1c7b70a0/LICENSE",
+            "sha256": "9ef811d68a2581b4e4d1c10e3b95994437684a09d812620730d1556536fb1439"
+          }
+        ]
+      },
+      "repository": "https://github.com/instructure/outrigger",
+      "archive": "archives/outrigger-3.2.0.gem",
+      "sha256": "2e1ead938de4c45f833109b814a876b81546c162c1f05fcbb1471eec787d0409"
+    },
+    {
+      "name": "packs-specification",
+      "version": "0.0.11",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/packs-specification-0.0.11.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "licenses/packs-specification.LICENSE"
+      ],
+      "licenseEvidence": {
+        "archiveSha256": "2b6ba6e0dd79af599796d4c8203234ce9a626bca42cb36fcceeac3d95731c86d",
+        "license": "MIT",
+        "tag": "v0.0.11",
+        "files": [
+          {
+            "file": "packs-specification.LICENSE",
+            "source": "https://raw.githubusercontent.com/rubyatscale/packs-specification/19a51b3fe463dd13b2c90ce723b7ca3f057ffef9/LICENSE",
+            "sha256": "83ff5bf241bf76831b17c3c0274535047e8711e1cfa17a658bcd76c58e4e2746"
+          }
+        ]
+      },
+      "sha256": "2b6ba6e0dd79af599796d4c8203234ce9a626bca42cb36fcceeac3d95731c86d"
+    },
+    {
+      "name": "paginated_collection",
+      "version": "1.0.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/paginated_collection",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "7210c366da36ab5a8aaadb273267607076c49b5e98177139b0090be07818244c"
+    },
+    {
+      "name": "parallel",
+      "version": "1.27.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/parallel-1.27.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE.txt"
+      ],
+      "sha256": "4ac151e1806b755fb4e2dc2332cbf0e54f2e24ba821ff2d3dcf86bf6dc4ae130"
+    },
+    {
+      "name": "parser",
+      "version": "3.3.11.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/parser-3.3.11.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "d17ace7aabe3e72c3cc94043714be27cc6f852f104d81aa284c2281aecc65d54"
+    },
+    {
+      "name": "pdf-core",
+      "version": "0.10.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/pdf-core-0.10.0.gem",
+      "licenses": [
+        "GPL-2.0-only",
+        "GPL-3.0-only"
+      ],
+      "notices": [
+        "COPYING",
+        "LICENSE"
+      ],
+      "sha256": "0a5d101e2063c01e3f941e1ee47cbb97f1adfc1395b58372f4f65f1300f3ce91"
+    },
+    {
+      "name": "pdf-reader",
+      "version": "2.15.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/pdf-reader-2.15.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE"
+      ],
+      "sha256": "18c6a986a84a3117fa49f4279fc2de51f5d2399b71833df5d2bccd595c7068ce"
+    },
+    {
+      "name": "pg",
+      "version": "1.6.3",
+      "platform": "aarch64-linux",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/pg-1.6.3-aarch64-linux.gem",
+      "licenses": [
+        "BSD-2-Clause"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "0698ad563e02383c27510b76bf7d4cd2de19cd1d16a5013f375dd473e4be72ea"
+    },
+    {
+      "name": "pg",
+      "version": "1.6.3",
+      "platform": "x86_64-linux",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/pg-1.6.3-x86_64-linux.gem",
+      "licenses": [
+        "BSD-2-Clause"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "5d9e188c8f7a0295d162b7b88a768d8452a899977d44f3274d1946d67920ae8d"
+    },
+    {
+      "name": "pg_query",
+      "version": "6.2.2",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/pg_query-6.2.2.gem",
+      "licenses": [
+        "BSD-3-Clause"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "316c194160ccfac8af9a7aff55cdc5b2d13bdd8bd8734976c6bddc477e779b6f"
+    },
+    {
+      "name": "pp",
+      "version": "0.6.3",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/pp-0.6.3.gem",
+      "licenses": [
+        "BSD-2-Clause",
+        "Ruby"
+      ],
+      "notices": [
+        "COPYING"
+      ],
+      "sha256": "2951d514450b93ccfeb1df7d021cae0da16e0a7f95ee1e2273719669d0ab9df6"
+    },
+    {
+      "name": "prawn",
+      "version": "2.5.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/prawn-2.5.0.gem",
+      "licenses": [
+        "GPL-2.0-only",
+        "GPL-3.0-only"
+      ],
+      "notices": [
+        "COPYING",
+        "LICENSE"
+      ],
+      "sha256": "f4e20e3b4f30bf5b9ae37dad15eb421831594553aa930b2391b0fa0a99c43cb6"
+    },
+    {
+      "name": "prawn-emoji",
+      "version": "6.0.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/prawn-emoji-6.0.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE",
+        "emoji/LICENSE"
+      ],
+      "sha256": "1fd3b33124fda2d12c371f045015fa7612c91c2c5e873b1f32f5f0dc5cff6957"
+    },
+    {
+      "name": "prawn-rails",
+      "version": "1.6.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/prawn-rails-1.6.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "99ad1927c8ef02f6d1b33b9902014035fc053a54198cceeb8181d955f94b77c8"
+    },
+    {
+      "name": "prawn-table",
+      "version": "0.2.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/prawn-table-0.2.2.gem",
+      "licenses": [
+        "GPL-2",
+        "GPL-3",
+        "RUBY"
+      ],
+      "notices": [
+        "COPYING",
+        "LICENSE"
+      ],
+      "sha256": "336d46e39e003f77bf973337a958af6a68300b941c85cb22288872dc2b36addb"
+    },
+    {
+      "name": "prettyprint",
+      "version": "0.2.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/prettyprint-0.2.0.gem",
+      "licenses": [
+        "BSD-2-Clause",
+        "Ruby"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "2bc9e15581a94742064a3cc8b0fb9d45aae3d03a1baa6ef80922627a0766f193"
+    },
+    {
+      "name": "prism",
+      "version": "1.9.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/prism-1.9.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.md"
+      ],
+      "sha256": "7b530c6a9f92c24300014919c9dcbc055bf4cdf51ec30aed099b06cd6674ef85"
+    },
+    {
+      "name": "promise.rb",
+      "version": "0.7.4",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/promise.rb-0.7.4.gem",
+      "licenses": [
+        "Public Domain"
+      ],
+      "notices": [
+        "UNLICENSE"
+      ],
+      "sha256": "2d2110050c05e6ea8c30a3945aeb96138b6d4303c187c9208a706336a34e0129"
+    },
+    {
+      "name": "prosopite",
+      "version": "2.2.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/prosopite-2.2.0.gem",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "14affaa3ff0ff15abe8f6ae2951de0984dc6da5df1c42333692d2c0789d08b91"
+    },
+    {
+      "name": "pstore",
+      "version": "0.2.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/pstore-0.2.1.gem",
+      "licenses": [
+        "BSD-2-Clause",
+        "Ruby"
+      ],
+      "notices": [
+        "COPYING"
+      ],
+      "sha256": "03904d0f2c66579e96d1e6704cdabc0c88df7ea8ed8782d9f3569f6f6c702c1a"
+    },
+    {
+      "name": "psych",
+      "version": "5.3.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/psych-5.3.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE",
+        "README.md"
+      ],
+      "sha256": "eb7a57cef10c9d70173ff74e739d843ac3b2c019a003de48447b2963d81b1974"
+    },
+    {
+      "name": "public_suffix",
+      "version": "7.0.5",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/public_suffix-7.0.5.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "1a8bb08f1bbea19228d3bed6e5ed908d1cb4f7c2726d18bd9cadf60bc676f623"
+    },
+    {
+      "name": "puma",
+      "version": "7.2.4",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/puma-7.2.4.gem",
+      "licenses": [
+        "BSD-3-Clause"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "abba6fb5d44354bb8dd904b34eb8f4071c23fffe3a9983dc49fd601a8e680ca3"
+    },
+    {
+      "name": "qti_exporter",
+      "version": "1.0.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/plugins/qti_exporter",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "fa57ce138d81e45cb1376f11bac96e6b501e1716c8fdb665dc81858f04fb7fb5"
+    },
+    {
+      "name": "raabro",
+      "version": "1.4.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/raabro-1.4.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "d4fa9ff5172391edb92b242eed8be802d1934b1464061ae5e70d80962c5da882"
+    },
+    {
+      "name": "racc",
+      "version": "1.8.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/racc-1.8.1.gem",
+      "licenses": [
+        "BSD-2-Clause",
+        "Ruby"
+      ],
+      "notices": [
+        "COPYING"
+      ],
+      "sha256": "4a7f6929691dbec8b5209a0b373bc2614882b55fc5d2e447a21aaa691303d62f"
+    },
+    {
+      "name": "rack",
+      "version": "3.2.9",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/rack-3.2.9.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE"
+      ],
+      "sha256": "8235c1d08f0c461bedcff4413bbeba888173e5b09e1332ae951c98f0ee460dcc"
+    },
+    {
+      "name": "rack-session",
+      "version": "2.1.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/rack-session-2.1.2.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "license.md"
+      ],
+      "sha256": "595434f8c0c3473ae7d7ac56ecda6cc6dfd9d37c0b2b5255330aa1576967ffe8"
+    },
+    {
+      "name": "rack-test",
+      "version": "2.2.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/rack-test-2.2.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE.txt"
+      ],
+      "sha256": "005a36692c306ac0b4a9350355ee080fd09ddef1148a5f8b2ac636c720f5c463"
+    },
+    {
+      "name": "rackup",
+      "version": "2.3.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/rackup-2.3.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "license.md"
+      ],
+      "sha256": "6c79c26753778e90983761d677a48937ee3192b3ffef6bc963c0950f94688868"
+    },
+    {
+      "name": "rails",
+      "version": "8.0.5.2",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/rails-8.0.5.2.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE"
+      ],
+      "sha256": "84bf06f0b96ebf625f4d120caa9c660f8fd09b3146acc1542679713b2cdda90a"
+    },
+    {
+      "name": "rails-controller-testing",
+      "version": "1.0.5",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/rails-controller-testing-1.0.5.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "741448db59366073e86fc965ba403f881c636b79a2c39a48d0486f2607182e94"
+    },
+    {
+      "name": "rails-dom-testing",
+      "version": "2.3.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/rails-dom-testing-2.3.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE"
+      ],
+      "sha256": "8acc7953a7b911ca44588bf08737bc16719f431a1cc3091a292bca7317925c1d"
+    },
+    {
+      "name": "rails-html-sanitizer",
+      "version": "1.7.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/rails-html-sanitizer-1.7.2.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE"
+      ],
+      "sha256": "a21ef45b7a6639fc8e2282473c547514cb86ae271616162a946bf89148fa2424"
+    },
+    {
+      "name": "rails-observers",
+      "version": "0.1.5",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/rails-observers-0.1.5.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "4ce96ae7f3e934d4d21cabdac87029b419aafd8534914940961a941b9eaf935c"
+    },
+    {
+      "name": "railties",
+      "version": "8.0.5.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/railties-8.0.5.2.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE",
+        "lib/rails/generators/rails/plugin/templates/MIT-LICENSE.tt"
+      ],
+      "sha256": "4b43a2c134a1b9887dd9ef659c71f61e8376d18a8fc52a09471979666b919fa6"
+    },
+    {
+      "name": "rainbow",
+      "version": "3.1.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/rainbow-3.1.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "039491aa3a89f42efa1d6dec2fc4e62ede96eb6acd95e52f1ad581182b79bc6a"
+    },
+    {
+      "name": "rake",
+      "version": "13.4.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/rake-13.4.2.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE",
+        "lib/rake.rb"
+      ],
+      "sha256": "cb825b2bd5f1f8e91ca37bddb4b9aaf345551b4731da62949be002fa89283701"
+    },
+    {
+      "name": "rbs",
+      "version": "4.0.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/rbs-4.0.2.gem",
+      "licenses": [
+        "BSD-2-Clause",
+        "Ruby"
+      ],
+      "notices": [
+        "COPYING"
+      ],
+      "sha256": "af75671e66cd03434cc546622741ebf83f6197ec4328375805306330bf78ef25"
+    },
+    {
+      "name": "rdoc",
+      "version": "7.2.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/rdoc-7.2.0.gem",
+      "licenses": [
+        "Ruby"
+      ],
+      "notices": [
+        "LICENSE.rdoc"
+      ],
+      "sha256": "8650f76cd4009c3b54955eb5d7e3a075c60a57276766ebf36f9085e8c9f23192"
+    },
+    {
+      "name": "redcarpet",
+      "version": "3.6.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/redcarpet-3.6.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "COPYING",
+        "README.markdown"
+      ],
+      "sha256": "d444910e6aa55480c6bcdc0cdb057626e8a32c054c29e793fa642ba2f155f445"
+    },
+    {
+      "name": "redis",
+      "version": "5.4.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/redis-5.4.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "b5e675b57ad22b15c9bcc765d5ac26f60b675408af916d31527af9bd5a81faae"
+    },
+    {
+      "name": "redis-client",
+      "version": "0.28.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/redis-client-0.28.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.md"
+      ],
+      "sha256": "888892f9cd8787a41c0ece00bdf5f556dfff7770326ce40bb2bc11f1bfec824b"
+    },
+    {
+      "name": "redis-cluster-client",
+      "version": "0.15.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/redis-cluster-client-0.15.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "licenses/redis-cluster-client.LICENSE"
+      ],
+      "licenseEvidence": {
+        "archiveSha256": "c50891ade8585ecb2dfab8cabf88df5077f38708a7b34fc95a4a96786e2ce201",
+        "license": "MIT",
+        "tag": "v0.15.0",
+        "files": [
+          {
+            "file": "redis-cluster-client.LICENSE",
+            "source": "https://raw.githubusercontent.com/redis-rb/redis-cluster-client/f8558d3be1913d2fd51fbd093ae8ca0093d140f6/LICENSE",
+            "sha256": "e4ab3c4bca52ceecc7f5239f4468792525313218a9817ce35be8e3e17f3dd96f"
+          }
+        ]
+      },
+      "sha256": "c50891ade8585ecb2dfab8cabf88df5077f38708a7b34fc95a4a96786e2ce201"
+    },
+    {
+      "name": "redis-clustering",
+      "version": "5.4.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/redis-clustering-5.4.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "87444bb101fda5f1ef73b87243759224ca5952f3fe3c73842a2b8f78e45844ea"
+    },
+    {
+      "name": "redis-scripting",
+      "version": "1.0.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/redis-scripting-1.0.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "a1b0e9765439a88b67f602ff2233af0b69181266bf94013c08696f3f4a9aa743"
+    },
+    {
+      "name": "regexp_parser",
+      "version": "2.12.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/regexp_parser-2.12.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "35a916a1d63190ab5c9009457136ae5f3c0c7512d60291d0d1378ba18ce08ebb"
+    },
+    {
+      "name": "reline",
+      "version": "0.6.3",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/reline-0.6.3.gem",
+      "licenses": [
+        "Ruby"
+      ],
+      "notices": [
+        "COPYING",
+        "license_of_rb-readline"
+      ],
+      "sha256": "1198b04973565b36ec0f11542ab3f5cfeeec34823f4e54cebde90968092b1835"
+    },
+    {
+      "name": "request_context",
+      "version": "0.1.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/request_context",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "59f3c8172a138567c109531bb4da59b7fa666b6621109f11cda940fc2b35d206"
+    },
+    {
+      "name": "request_store",
+      "version": "1.7.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/request_store-1.7.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "e1b75d5346a315f452242a68c937ef8e48b215b9453a77a6c0acdca2934c88cb"
+    },
+    {
+      "name": "retriable",
+      "version": "3.4.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/retriable-3.4.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "fb3f114b7d492121c158c01f3d5152b5a615c5b70d5877d0bc08c7ec3725c3bc"
+    },
+    {
+      "name": "rexml",
+      "version": "3.4.4",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/rexml-3.4.4.gem",
+      "licenses": [
+        "BSD-2-Clause"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "19e0a2c3425dfbf2d4fc1189747bdb2f849b6c5e74180401b15734bc97b5d142"
+    },
+    {
+      "name": "ritex",
+      "version": "1.0.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/ritex-1.0.1.gem",
+      "licenses": [
+        "GPL-2.0-only"
+      ],
+      "notices": [
+        "README",
+        "licenses/GPL-2.0-only.txt"
+      ],
+      "licenseEvidence": {
+        "archiveSha256": "6a307e2dfa238dc8a32b6865ae0f3739200ec35046f7ac83ff5da7efeda8341f",
+        "license": "GPL-2.0-only",
+        "files": [
+          {
+            "file": "GPL-2.0-only.txt",
+            "source": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.txt",
+            "sha256": "edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6"
+          }
+        ],
+        "packagedNotice": "README"
+      },
+      "sha256": "6a307e2dfa238dc8a32b6865ae0f3739200ec35046f7ac83ff5da7efeda8341f"
+    },
+    {
+      "name": "rotp",
+      "version": "6.3.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/rotp-6.3.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "75d40087e65ed0d8022c33055a6306c1c400d1c12261932533b5d6cbcd868854"
+    },
+    {
+      "name": "rqrcode",
+      "version": "3.2.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/rqrcode-3.2.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "64c1494ca6bb67d731330f38b50e3fd09eeab4f5dcd04b608e21218d1d0b9542"
+    },
+    {
+      "name": "rqrcode_core",
+      "version": "2.1.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/rqrcode_core-2.1.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "f303b85df89c1b8fc5ee8dc19808c9dc4330e6329b660d99d4a8cbb36ca13051"
+    },
+    {
+      "name": "rspec",
+      "version": "3.13.2",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/rspec-3.13.2.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.md"
+      ],
+      "sha256": "206284a08ad798e61f86d7ca3e376718d52c0bc944626b2349266f239f820587"
+    },
+    {
+      "name": "rspec-collection_matchers",
+      "version": "1.2.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/rspec-collection_matchers-1.2.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "ff7626d2bbf16ac237fbb46439694c78b7d9c6dc49c4b216df437968133b56a2"
+    },
+    {
+      "name": "rspec-core",
+      "version": "3.13.6",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/rspec-core-3.13.6.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.md"
+      ],
+      "sha256": "a8823c6411667b60a8bca135364351dda34cd55e44ff94c4be4633b37d828b2d"
+    },
+    {
+      "name": "rspec-expectations",
+      "version": "3.13.5",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/rspec-expectations-3.13.5.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.md"
+      ],
+      "sha256": "33a4d3a1d95060aea4c94e9f237030a8f9eae5615e9bd85718fe3a09e4b58836"
+    },
+    {
+      "name": "rspec-mocks",
+      "version": "3.13.8",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/rspec-mocks-3.13.8.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.md"
+      ],
+      "sha256": "086ad3d3d17533f4237643de0b5c42f04b66348c28bf6b9c2d3f4a3b01af1d47"
+    },
+    {
+      "name": "rspec-rails",
+      "version": "8.0.4",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/rspec-rails-8.0.4.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.md"
+      ],
+      "sha256": "06235692fc0892683d3d34977e081db867434b3a24ae0dd0c6f3516bad4e22df"
+    },
+    {
+      "name": "rspec-support",
+      "version": "3.13.7",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/rspec-support-3.13.7.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.md"
+      ],
+      "sha256": "0640e5570872aafefd79867901deeeeb40b0c9875a36b983d85f54fb7381c47c"
+    },
+    {
+      "name": "rspec_around_all",
+      "version": "0.2.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/rspec_around_all-0.2.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "41c1c6f7dae978af3a4d1d72d44cc4c1f145e39d3311fef6fb0484c37e43b08c"
+    },
+    {
+      "name": "rss",
+      "version": "0.3.2",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/rss-0.3.2.gem",
+      "licenses": [
+        "BSD-2-Clause"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "3bd0446d32d832cda00ba07f4b179401f903b52ea1fdaac0f1f08de61a501efa"
+    },
+    {
+      "name": "rubocop",
+      "version": "1.86.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/rubocop-1.86.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "44415f3f01d01a21e01132248d2fd0867572475b566ca188a0a42133a08d4531"
+    },
+    {
+      "name": "rubocop-ast",
+      "version": "1.49.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/rubocop-ast-1.49.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "4412f3ee70f6fe4546cc489548e0f6fcf76cafcfa80fa03af67098ffed755035"
+    },
+    {
+      "name": "rubocop-canvas",
+      "version": "1.0.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/rubocop-canvas",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "c39e7b9a8deac7301925b100d20f216251d6c3ff000f562f7d6457d6da939026"
+    },
+    {
+      "name": "rubocop-factory_bot",
+      "version": "2.28.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/rubocop-factory_bot-2.28.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE.md"
+      ],
+      "sha256": "4b17fc02124444173317e131759d195b0d762844a71a29fe8139c1105d92f0cb"
+    },
+    {
+      "name": "rubocop-graphql",
+      "version": "1.6.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/rubocop-graphql-1.6.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "60778e77cbb8384fff9795890d5e8012e82100c356ce15275a599ad341a728ce"
+    },
+    {
+      "name": "rubocop-performance",
+      "version": "1.26.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/rubocop-performance-1.26.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "cd19b936ff196df85829d264b522fd4f98b6c89ad271fa52744a8c11b8f71834"
+    },
+    {
+      "name": "rubocop-rails",
+      "version": "2.34.3",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/rubocop-rails-2.34.3.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "10d37989024865ecda8199f311f3faca990143fbac967de943f88aca11eb9ad2"
+    },
+    {
+      "name": "rubocop-rake",
+      "version": "0.7.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/rubocop-rake-0.7.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "3797f2b6810c3e9df7376c26d5f44f3475eda59eb1adc38e6f62ecf027cbae4d"
+    },
+    {
+      "name": "rubocop-rspec",
+      "version": "3.9.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/rubocop-rspec-3.9.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE.md"
+      ],
+      "sha256": "8fa70a3619408237d789aeecfb9beef40576acc855173e60939d63332fdb55e2"
+    },
+    {
+      "name": "rubocop-rspec_rails",
+      "version": "2.32.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/rubocop-rspec_rails-2.32.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE.md"
+      ],
+      "sha256": "4a0d641c72f6ebb957534f539d9d0a62c47abd8ce0d0aeee1ef4701e892a9100"
+    },
+    {
+      "name": "ruby-duration",
+      "version": "3.2.3",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/ruby-duration-3.2.3.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE",
+        "README.md"
+      ],
+      "sha256": "eb3d13b1df85067a015a8fb2ed8f1eec842a3b721e47c9b6fd74d2f356069784"
+    },
+    {
+      "name": "ruby-lsp",
+      "version": "0.26.9",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/ruby-lsp-0.26.9.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "33a01c001c00a76b4e821efc04ed7572983430f31ca5d6f3e343d0b6ccab4129"
+    },
+    {
+      "name": "ruby-lsp-rspec",
+      "version": "0.1.29",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/ruby-lsp-rspec-0.1.29.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "798be579723376cd56b17d32373288fb1163e4cfe2024c7d068516a1cf214ee5"
+    },
+    {
+      "name": "ruby-progressbar",
+      "version": "1.13.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/ruby-progressbar-1.13.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "80fc9c47a9b640d6834e0dc7b3c94c9df37f08cb072b7761e4a71e22cff29b33"
+    },
+    {
+      "name": "ruby-rc4",
+      "version": "0.1.5",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/ruby-rc4-0.1.5.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "00cc40a39d20b53f5459e7ea006a92cf584e9bc275e2a6f7aa1515510e896c03"
+    },
+    {
+      "name": "ruby2ruby",
+      "version": "2.6.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/ruby2ruby-2.6.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "README.rdoc"
+      ],
+      "sha256": "11fdbae0e5202cf6f5a1aeca6788d5ece4feda27d5bdeb8ca8835f8159fe1a00"
+    },
+    {
+      "name": "rubyzip",
+      "version": "3.9.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/rubyzip-3.9.0.gem",
+      "licenses": [
+        "BSD-2-Clause"
+      ],
+      "notices": [
+        "LICENSE.md"
+      ],
+      "sha256": "e5087dd0f4604ae37a55b09b6f9fdc88b276e7c8fe057137591693da5639bf90"
+    },
+    {
+      "name": "saml2",
+      "version": "3.3.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/saml2-3.3.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "licenses/saml2.LICENSE"
+      ],
+      "maintainer": "Instructure",
+      "licenseEvidence": {
+        "archiveSha256": "6ba79939330cf3a51474fe9e76b8160cffa50105ec9895996388905f45191179",
+        "license": "MIT",
+        "tag": "v3.3.1",
+        "files": [
+          {
+            "file": "saml2.LICENSE",
+            "source": "https://raw.githubusercontent.com/instructure/ruby-saml2/53b52efe25c8eebf10e5f4099f801c84c344fda5/LICENSE",
+            "sha256": "2315fecfb1ad44ecd3e17c2c8016eeea959912bfa085f9892fa50bbc6d7e2f92"
+          }
+        ]
+      },
+      "repository": "https://github.com/instructure/ruby-saml2",
+      "archive": "archives/saml2-3.3.1.gem",
+      "sha256": "6ba79939330cf3a51474fe9e76b8160cffa50105ec9895996388905f45191179"
+    },
+    {
+      "name": "sanitize",
+      "version": "7.0.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/sanitize-7.0.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "269d1b9d7326e69307723af5643ec032ff86ad616e72a3b36d301ac75a273984"
+    },
+    {
+      "name": "scrypt",
+      "version": "3.1.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/scrypt-3.1.0.gem",
+      "licenses": [
+        "BSD-3-Clause"
+      ],
+      "notices": [
+        "COPYING"
+      ],
+      "sha256": "67fde35bc7e3b7fe906c5be9c242acf95fe4a886c89572f405f6b11df30aa6af"
+    },
+    {
+      "name": "securerandom",
+      "version": "0.4.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/securerandom-0.4.1.gem",
+      "licenses": [
+        "BSD-2-Clause",
+        "Ruby"
+      ],
+      "notices": [
+        "COPYING"
+      ],
+      "sha256": "cc5193d414a4341b6e225f0cb4446aceca8e50d5e1888743fac16987638ea0b1"
+    },
+    {
+      "name": "selenium-webdriver",
+      "version": "4.43.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/selenium-webdriver-4.43.0.gem",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "notices": [
+        "LICENSE",
+        "NOTICE"
+      ],
+      "sha256": "a634377b964b701c6ac0a009ce3a08fa34ec1e1e7fe9a6d57e3088d14529a65c"
+    },
+    {
+      "name": "sentry-inst_jobs",
+      "version": "6.0.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/sentry-inst_jobs-6.0.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "maintainer": "Instructure",
+      "repository": "https://github.com/instructure/sentry-inst_jobs",
+      "archive": "archives/sentry-inst_jobs-6.0.0.gem",
+      "sha256": "1a1536731064eac86217cd4c55c56af344a0414e85a84bbd9180cd63cba31a5b"
+    },
+    {
+      "name": "sentry-rails",
+      "version": "6.5.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/sentry-rails-6.5.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "ebf9d4d82c740c3e0e4a0840f11f7bbd0cf648a30afd9c67e5b50bb07018a0e4"
+    },
+    {
+      "name": "sentry-ruby",
+      "version": "6.5.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/sentry-ruby-6.5.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "3c57ae0d6a017aafcd9ac37114e38149a58534679dec5d4e9e8fc010b85f3a6b"
+    },
+    {
+      "name": "sexp_processor",
+      "version": "4.17.5",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/sexp_processor-4.17.5.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "README.rdoc"
+      ],
+      "sha256": "ae2b48ba98353d5d465ce8759836b7a05f2e12c5879fcd14d7815b026de32f0e"
+    },
+    {
+      "name": "simplecov",
+      "version": "0.22.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/simplecov-0.22.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "fe2622c7834ff23b98066bb0a854284b2729a569ac659f82621fc22ef36213a5"
+    },
+    {
+      "name": "simplecov-html",
+      "version": "0.13.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/simplecov-html-0.13.2.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "bd0b8e54e7c2d7685927e8d6286466359b6f16b18cb0df47b508e8d73c777246"
+    },
+    {
+      "name": "simplecov-rcov",
+      "version": "0.3.7",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/simplecov-rcov-0.3.7.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "README.md",
+        "licenses/MIT-grant.txt"
+      ],
+      "licenseEvidence": {
+        "archiveSha256": "372f50bf6df6b6350b7d0c840f2f8bdabe021861a43c26877b747c9ac96139fc",
+        "license": "MIT",
+        "files": [
+          {
+            "file": "MIT-grant.txt",
+            "source": "https://raw.githubusercontent.com/spdx/license-list-data/v3.27.0/text/MIT.txt",
+            "sha256": "83330a27667f812efa9c7cdaefd4c83f95b57a7454323a61ee29291312640468",
+            "sourceSha256": "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5",
+            "excerpt": "Verbatim from Permission is hereby through end; excludes template copyright line"
+          }
+        ],
+        "packagedNotice": "README.md"
+      },
+      "sha256": "372f50bf6df6b6350b7d0c840f2f8bdabe021861a43c26877b747c9ac96139fc"
+    },
+    {
+      "name": "simplecov_json_formatter",
+      "version": "0.1.4",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/simplecov_json_formatter-0.1.4.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "licenses/simplecov_json_formatter.LICENSE"
+      ],
+      "licenseEvidence": {
+        "archiveSha256": "529418fbe8de1713ac2b2d612aa3daa56d316975d307244399fa4838c601b428",
+        "license": "MIT",
+        "tag": "0.1.4",
+        "files": [
+          {
+            "file": "simplecov_json_formatter.LICENSE",
+            "source": "https://raw.githubusercontent.com/fede-moya/simplecov_json_formatter/a03461117e6a837ca68c08fba98852819664f66a/LICENSE",
+            "sha256": "4ccf13a1c6b37d75e0fd41fcaaa60c3136c22f9a185ed8ff8c39353e57ad07b7"
+          }
+        ]
+      },
+      "sha256": "529418fbe8de1713ac2b2d612aa3daa56d316975d307244399fa4838c601b428"
+    },
+    {
+      "name": "simpleidn",
+      "version": "0.2.3",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/simpleidn-0.2.3.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENCE"
+      ],
+      "sha256": "08ce96f03fa1605286be22651ba0fc9c0b2d6272c9b27a260bc88be05b0d2c29"
+    },
+    {
+      "name": "simply_versioned",
+      "version": "1.0.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/plugins/simply_versioned",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE",
+        "gems/plugins/simply_versioned/MIT-LICENSE"
+      ],
+      "sha256": "34f1f7a7e9fbdeb49b03925e4f05788d56f9ef8ac8e6227c88f818c2b4a063ee"
+    },
+    {
+      "name": "sorbet-runtime",
+      "version": "0.6.12897",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/sorbet-runtime-0.6.12897.gem",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "notices": [
+        "licenses/sorbet-runtime.LICENSE",
+        "licenses/sorbet-runtime.NOTICE"
+      ],
+      "licenseEvidence": {
+        "archiveSha256": "0348ab8803c4c3646977fee298083ded9b7e74d5b34b50c567c63eb7e36eb286",
+        "license": "Apache-2.0",
+        "sourceMatch": "All 86 packaged files match the Git tree at gems/sorbet-runtime/",
+        "files": [
+          {
+            "file": "sorbet-runtime.LICENSE",
+            "source": "https://raw.githubusercontent.com/sorbet/sorbet/011041135a24f8b89ef245c462a23f311aa6efa3/LICENSE",
+            "sha256": "774055facbf2f1dfd1c48fd9c6f8818531ce19d7409386515196ea2ae48f0776"
+          },
+          {
+            "file": "sorbet-runtime.NOTICE",
+            "source": "https://raw.githubusercontent.com/sorbet/sorbet/011041135a24f8b89ef245c462a23f311aa6efa3/NOTICE",
+            "sha256": "768a269e297a131cc99f8e64bc6826f6a7d4ba02655999bc9e2e860797b5815a"
+          }
+        ]
+      },
+      "sha256": "0348ab8803c4c3646977fee298083ded9b7e74d5b34b50c567c63eb7e36eb286"
+    },
+    {
+      "name": "spring",
+      "version": "4.4.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/spring-4.4.2.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "22f61bacd8dc8595cedcdc738de46d7fc18be4d7a770986760344c924f485ce7"
+    },
+    {
+      "name": "spring-commands-parallel-rspec",
+      "version": "1.1.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/spring-commands-parallel-rspec-1.1.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "0692405c1f20efd9fe5110163767d42b93b5122dfab09fa8d229c698b515a82a"
+    },
+    {
+      "name": "spring-commands-rspec",
+      "version": "1.0.4",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/spring-commands-rspec-1.0.4.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "6202e54fa4767452e3641461a83347645af478bf45dddcca9737b43af0dd1a2c"
+    },
+    {
+      "name": "spring-commands-rubocop",
+      "version": "0.4.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/spring-commands-rubocop-0.4.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "3e677a2c8a27ae8a986f04bfb69e66d5d55b017541e8be93bf0dc48a7f5690c1"
+    },
+    {
+      "name": "sqlite3",
+      "version": "2.9.3",
+      "platform": "aarch64-linux-gnu",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/sqlite3-2.9.3-aarch64-linux-gnu.gem",
+      "licenses": [
+        "BSD-3-Clause"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "ca6dd1cf6c037ccc8d3e5837190cc61ef15466092014951235641b5c4c8ab4ee"
+    },
+    {
+      "name": "sqlite3",
+      "version": "2.9.3",
+      "platform": "x86_64-linux-gnu",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/sqlite3-2.9.3-x86_64-linux-gnu.gem",
+      "licenses": [
+        "BSD-3-Clause"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "85200a10c6cf5c60085fcca411a3168c5fba8fda3e2b1b0109ec277d7c226d46"
+    },
+    {
+      "name": "ssrf_filter",
+      "version": "1.6.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/ssrf_filter-1.6.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "licenses/ssrf_filter.LICENSE"
+      ],
+      "licenseEvidence": {
+        "archiveSha256": "78d15bc26d0385c931f46f12a9c1cbb90e6556bd96b95f25e5a5f786c8dcf999",
+        "license": "MIT",
+        "tag": "1.6.0",
+        "sourceMatch": "All 3 packaged files match the Git tree at /",
+        "files": [
+          {
+            "file": "ssrf_filter.LICENSE",
+            "source": "https://raw.githubusercontent.com/arkadiyt/ssrf_filter/847abaf76841cdc630752c13c0cd3528f7fdc102/LICENSE.md",
+            "sha256": "5570c7251ec35b12f11b335243410c7f345d52b67df58de47eac387a2a4a05f3"
+          }
+        ]
+      },
+      "sha256": "78d15bc26d0385c931f46f12a9c1cbb90e6556bd96b95f25e5a5f786c8dcf999"
+    },
+    {
+      "name": "stackprof",
+      "version": "0.2.27",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://github.com/instructure/stackprof.git",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "revision": "b275d4c60011391dba41016b4a05bf09eebe3703",
+      "maintainer": "Instructure",
+      "archive": "archives/stackprof-b275d4c60011.pack",
+      "sha256": "8c2e8ae66e7f2902075e7dab469e0750e6e2acd0484acdc37823817ee7aeca7a"
+    },
+    {
+      "name": "statsd-ruby",
+      "version": "1.5.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/statsd-ruby-1.5.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "369ddf09537408e273849e09b84d4edbdac24ac461f5c9b6cacb0e4398190109"
+    },
+    {
+      "name": "stringify_ids",
+      "version": "1.0.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/stringify_ids",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "429fce1b92ed36016cbee4db81c49e32af3c0b08ee3e9b315a849119aa054c47"
+    },
+    {
+      "name": "stringio",
+      "version": "3.2.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/stringio-3.2.0.gem",
+      "licenses": [
+        "BSD-2-Clause",
+        "Ruby"
+      ],
+      "notices": [
+        "COPYING",
+        "LICENSE.txt"
+      ],
+      "sha256": "c37cb2e58b4ffbd33fe5cd948c05934af997b36e0b6ca6fdf43afa234cf222e1"
+    },
+    {
+      "name": "swearjar",
+      "version": "1.4.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/swearjar-1.4.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "65d8582093214b37da5a0f043e3ab39c9a2b0e90cbcf23458d16fcf9caf208cb"
+    },
+    {
+      "name": "switchman",
+      "version": "4.2.4",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/switchman-4.2.4.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "licenses/switchman.LICENSE"
+      ],
+      "maintainer": "Instructure",
+      "licenseEvidence": {
+        "archiveSha256": "589d23e4831c3e5ace250b7e914e9c7276ad90fd7ffc94877221ab5f327592e5",
+        "license": "MIT",
+        "sourceMatch": "All 57 packaged files match the Git tree at /",
+        "files": [
+          {
+            "file": "switchman.LICENSE",
+            "source": "https://raw.githubusercontent.com/instructure/switchman/fb81654b2fd850b492d97a53169856445abcd149/LICENSE",
+            "sha256": "5eda7163bbc79470d98fac60407605d3aed7e0e4138c38c95e6178b93c787793"
+          }
+        ]
+      },
+      "repository": "https://github.com/instructure/switchman",
+      "archive": "archives/switchman-4.2.4.gem",
+      "sha256": "589d23e4831c3e5ace250b7e914e9c7276ad90fd7ffc94877221ab5f327592e5"
+    },
+    {
+      "name": "switchman-inst-jobs",
+      "version": "4.3.2",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/switchman-inst-jobs-4.3.2.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "licenses/switchman-inst-jobs.LICENSE"
+      ],
+      "maintainer": "Instructure",
+      "licenseEvidence": {
+        "archiveSha256": "65376741065c4e48ef01dedb08bdbd95f96f87e4cbc5e0924df7860dd79224cc",
+        "license": "MIT",
+        "tag": "v4.3.2",
+        "files": [
+          {
+            "file": "switchman-inst-jobs.LICENSE",
+            "source": "https://raw.githubusercontent.com/instructure/switchman-inst-jobs/67dd8ba2320332ec46624a32562bf32feb27f8fb/LICENSE.txt",
+            "sha256": "727b2b626455f4a968a1ed9e5832ba8624795c06eb6ca6cb025482bbeeab27ed"
+          }
+        ]
+      },
+      "repository": "https://github.com/instructure/switchman-inst-jobs",
+      "archive": "archives/switchman-inst-jobs-4.3.2.gem",
+      "sha256": "65376741065c4e48ef01dedb08bdbd95f96f87e4cbc5e0924df7860dd79224cc"
+    },
+    {
+      "name": "syslog",
+      "version": "0.4.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/syslog-0.4.0.gem",
+      "licenses": [
+        "BSD-2-Clause",
+        "Ruby"
+      ],
+      "notices": [
+        "COPYING"
+      ],
+      "sha256": "c4c38ae982fe72903ec41094b5e5f2dcbbc66f510d0225c9702e5e980d827472"
+    },
+    {
+      "name": "testrail_client",
+      "version": "0.0.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/testrail_client-0.0.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "81d9f90c1b22958bba5027bd4d7f16acb5deb2f10f344f507d7a6ca9153d2245"
+    },
+    {
+      "name": "testrailtagging",
+      "version": "0.3.8.7",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/testrailtagging-0.3.8.7.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "maintainer": "Instructure",
+      "repository": "https://github.com/instructure/testrailtagging",
+      "archive": "archives/testrailtagging-0.3.8.7.gem",
+      "sha256": "f2a16fc55e342b5af1674be3b2ce50db94a3fb1c5816a9b88ac6f72c99a699bf"
+    },
+    {
+      "name": "thor",
+      "version": "1.5.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/thor-1.5.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.md"
+      ],
+      "sha256": "e3a9e55fe857e44859ce104a84675ab6e8cd59c650a49106a05f55f136425e73"
+    },
+    {
+      "name": "timecop",
+      "version": "0.9.11",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/timecop-0.9.11.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "41284dc6e5041f2184f781ace766f942108c842f8d8c1386a26e6343decc7542"
+    },
+    {
+      "name": "timeout",
+      "version": "0.6.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/timeout-0.6.1.gem",
+      "licenses": [
+        "BSD-2-Clause",
+        "Ruby"
+      ],
+      "notices": [
+        "COPYING"
+      ],
+      "sha256": "78f57368a7e7bbadec56971f78a3f5ecbcfb59b7fcbb0a3ed6ddc08a5094accb"
+    },
+    {
+      "name": "tsort",
+      "version": "0.2.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/tsort-0.2.0.gem",
+      "licenses": [
+        "BSD-2-Clause",
+        "Ruby"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "9650a793f6859a43b6641671278f79cfead60ac714148aabe4e3f0060480089f"
+    },
+    {
+      "name": "ttfunk",
+      "version": "1.8.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/ttfunk-1.8.0.gem",
+      "licenses": [
+        "GPL-2.0-only",
+        "GPL-3.0-only"
+      ],
+      "notices": [
+        "COPYING",
+        "LICENSE"
+      ],
+      "sha256": "a7cbc7e489cc46e979dde04d34b5b9e4f5c8f1ee5fc6b1a7be39b829919d20ca"
+    },
+    {
+      "name": "twitter-text",
+      "version": "3.1.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/twitter-text-3.1.0.gem",
+      "licenses": [
+        "Apache 2.0"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "7fa4b3abf380ba26f3b4d310f41c6fecab0c0f137e7d51d6b201d02117b8d5b6"
+    },
+    {
+      "name": "tzinfo",
+      "version": "2.0.6",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/tzinfo-2.0.6.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "8daf828cc77bcf7d63b0e3bdb6caa47e2272dcfaf4fbfe46f8c3a9df087a829b"
+    },
+    {
+      "name": "unf",
+      "version": "0.1.4",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/unf-0.1.4.gem",
+      "licenses": [
+        "2-clause BSDL"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "4999517a531f2a955750f8831941891f6158498ec9b6cb1c81ce89388e63022e"
+    },
+    {
+      "name": "unf_ext",
+      "version": "0.0.9.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/unf_ext-0.0.9.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "926114a858934126c6bbfd3254347dadb5dae354711869368c0f75e3765fc6e9"
+    },
+    {
+      "name": "unicode-display_width",
+      "version": "3.2.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/unicode-display_width-3.2.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE.txt"
+      ],
+      "sha256": "0cdd96b5681a5949cdbc2c55e7b420facae74c4aaf9a9815eee1087cb1853c42"
+    },
+    {
+      "name": "unicode-emoji",
+      "version": "4.2.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/unicode-emoji-4.2.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE.txt"
+      ],
+      "sha256": "519e69150f75652e40bf736106cfbc8f0f73aa3fb6a65afe62fefa7f80b0f80f"
+    },
+    {
+      "name": "uri",
+      "version": "1.1.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/uri-1.1.1.gem",
+      "licenses": [
+        "BSD-2-Clause",
+        "Ruby"
+      ],
+      "notices": [
+        "COPYING"
+      ],
+      "sha256": "379fa58d27ffb1387eaada68c749d1426738bd0f654d812fcc07e7568f5c57c6"
+    },
+    {
+      "name": "useragent",
+      "version": "0.16.11",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/useragent-0.16.11.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "700e6413ad4bb954bb63547fa098dddf7b0ebe75b40cc6f93b8d54255b173844"
+    },
+    {
+      "name": "utf8_cleaner",
+      "version": "0.0.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/utf8_cleaner",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "161d9937c2d9babb467e84d9962c62acc75e007d8ddd43e62e54ebb135ab4f44"
+    },
+    {
+      "name": "vault",
+      "version": "0.20.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/vault-0.20.1.gem",
+      "licenses": [
+        "MPL-2.0"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "169cede8b9ea5f21c975ea92f7618c0d777d9d983afc06f2ddd39b3dd571d660"
+    },
+    {
+      "name": "wcag_color_contrast",
+      "version": "0.1.0",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/wcag_color_contrast-0.1.0.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE.txt"
+      ],
+      "sha256": "ac45a90f58497b895b8bb66c74f8c76c69e74a8e5da7d0cc6d9353cb1fbe62b9"
+    },
+    {
+      "name": "webmock",
+      "version": "3.26.2",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "https://rubygems.org/gems/webmock-3.26.2.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "774556f2ea6371846cca68c01769b2eac0d134492d21f6d0ab5dd643965a4c90"
+    },
+    {
+      "name": "websocket",
+      "version": "1.2.11",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/websocket-1.2.11.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "README.md"
+      ],
+      "sha256": "b7e7a74e2410b5e85c25858b26b3322f29161e300935f70a0e0d3c35e0462737"
+    },
+    {
+      "name": "websocket-driver",
+      "version": "0.9.2",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/websocket-driver-0.9.2.gem",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "notices": [
+        "LICENSE.md"
+      ],
+      "sha256": "e209b7fc987347ece48aec8ef724f6281ae8d3c540bf018f2cfb84923339f576"
+    },
+    {
+      "name": "websocket-extensions",
+      "version": "0.3.0",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/websocket-extensions-0.3.0.gem",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "notices": [
+        "LICENSE.md"
+      ],
+      "sha256": "1492aabd79218294b564e67e9ee6a90abdac1a2981d35a49848bbc39754f0752"
+    },
+    {
+      "name": "will_paginate",
+      "version": "4.0.1",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/will_paginate-4.0.1.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "107b226ebe1d393d274575956a7c472e1eefdd97d8828e01b72d425d15a875b9"
+    },
+    {
+      "name": "workflow",
+      "version": "0.0.1",
+      "platform": "ruby",
+      "role": "direct",
+      "source": "gems/workflow",
+      "licenses": [
+        "AGPL-3.0-only"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "4817b546e5f1effb5cfa71ecf0332f8d500325fbafe83180ef32b47629029097"
+    },
+    {
+      "name": "ya2yaml",
+      "version": "0.31",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/ya2yaml-0.31.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "25c511e0b4427182ef3dc15a49166fddb3a1287e705440c2b142a0bea0941f10"
+    },
+    {
+      "name": "zeitwerk",
+      "version": "2.7.5",
+      "platform": "ruby",
+      "role": "transitive",
+      "source": "https://rubygems.org/gems/zeitwerk-2.7.5.gem",
+      "licenses": [
+        "MIT"
+      ],
+      "notices": [
+        "MIT-LICENSE"
+      ],
+      "sha256": "d8da92128c09ea6ec62c949011b00ed4a20242b255293dd66bf41545398f73dd"
+    }
+  ],
+  "licenseExceptions": [
+    "aroi-1.0.0.gem: upstream copyright is an unfilled template",
+    "nokogiri-xmlsec-instructure-0.12.0.gem: upstream copyright has an unfilled author field"
+  ]
+}

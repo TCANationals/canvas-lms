@@ -232,9 +232,9 @@ register and hand off open items when ownership changes.
 3. Review upstream diffs and provenance, backport only applicable fixes without
    reintroducing removed features, or repair locally. Add a regression that
    fails before the fix and passes after. Update sources, lockfiles, vendored
-   archives/parts, hashes, licenses, inventory and image pins together in a
+   Instructure archives, hashes, licenses, inventory and image pins together in a
    reviewed change. No automatic deployment or unreviewed upstream merge.
-4. On the exact candidate, require clean offline builds on Linux x86-64 and
+4. On the exact candidate, require clean registry-backed builds on Linux x86-64 and
    ARM64, dependency and vendored-content scans, final image scans, Rails and
    JS/Ruby static analysis, secret scans and retained workflow/authorization
    tests. Check scanner omissions manually against the inventory. Keep untrusted

@@ -10,28 +10,11 @@ GIT
       request_store (~> 1.0)
 
 GIT
-  remote: https://github.com/instructure/rspecq.git
-  revision: 0c85a8dfb128c26786312c02017f2b1af921b86b
-  specs:
-    rspecq (0.7.1)
-      redis (>= 4.0, < 6.0)
-      rspec-core
-      rspec_junit_formatter
-      sentry-ruby
-
-GIT
   remote: https://github.com/instructure/stackprof.git
   revision: b275d4c60011391dba41016b4a05bf09eebe3703
   branch: switch-d3-data-to-iterative
   specs:
     stackprof (0.2.27)
-
-GIT
-  remote: https://github.com/wrapbook/crystalball.git
-  revision: 59837f892594816705b7bb6611191a7bda0c3fb5
-  specs:
-    crystalball (0.7.0)
-      git
 
 PATH
   remote: gems/i18n_extraction
@@ -341,7 +324,6 @@ GEM
     benchmark (0.5.0)
     bigdecimal (3.3.1)
     bindata (2.5.1)
-    bluecloth (2.2.0)
     bootsnap (1.23.0)
       msgpack (~> 1.2)
     brakeman (8.0.4)
@@ -383,7 +365,6 @@ GEM
       sorbet-runtime (>= 0.6.12763)
     code_teams (1.3.0)
       sorbet-runtime
-    colored (1.2)
     colorize (1.1.0)
     concurrent-ruby (1.3.8)
     connection_pool (3.0.2)
@@ -429,11 +410,6 @@ GEM
     dogstatsd-ruby (5.7.1)
     dotenv (3.2.0)
     drb (2.2.3)
-    dress_code (1.2.1)
-      colored
-      mustache
-      pygments.rb
-      redcarpet
     encrypted_cookie_store-instructure (1.2.15)
       actionpack (>= 4.2, < 8.1)
     erb (6.0.4)
@@ -459,9 +435,6 @@ GEM
     ffi-icu (0.5.3)
       ffi (~> 1.0, >= 1.0.9)
     fiber-storage (1.0.1)
-    flakey_spec_catcher (0.12.1)
-      rspec (~> 3.10)
-      timecop (~> 0.9)
     folio-pagination (0.0.12)
     fugit (1.12.1)
       et-orbi (~> 1.4)
@@ -469,11 +442,6 @@ GEM
     gergich (2.2.1)
       httparty (~> 0.17)
       sqlite3 (>= 1.4, < 3.0)
-    git (4.3.2)
-      activesupport (>= 5.0)
-      addressable (~> 2.8)
-      process_executer (~> 4.0)
-      rchardet (~> 1.9)
     globalid (1.3.0)
       activesupport (>= 6.1)
     globby (0.1.2)
@@ -626,7 +594,6 @@ GEM
     multi_json (1.20.1)
     multi_xml (0.8.1)
       bigdecimal (>= 3.1, < 5)
-    mustache (1.1.3)
     net-http (0.9.1)
       uri (>= 0.11.1)
     net-http-persistent (4.0.8)
@@ -670,7 +637,6 @@ GEM
     parser (3.3.11.1)
       ast (~> 2.4.1)
       racc
-    parslet (2.0.0)
     pdf-core (0.10.0)
     pdf-reader (2.15.1)
       Ascii85 (>= 1.0, < 3.0, != 2.0.0)
@@ -704,8 +670,6 @@ GEM
       prawn (>= 1.3.0, < 3.0.0)
     prettyprint (0.2.0)
     prism (1.9.0)
-    process_executer (4.0.2)
-      track_open_instances (~> 0.1)
     promise.rb (0.7.4)
     prosopite (2.2.0)
     pstore (0.2.1)
@@ -715,7 +679,6 @@ GEM
     public_suffix (7.0.5)
     puma (7.2.4)
       nio4r (~> 2.0)
-    pygments.rb (4.0.0)
     raabro (1.4.0)
     racc (1.8.1)
     rack (3.2.9)
@@ -768,7 +731,6 @@ GEM
       logger
       prism (>= 1.6.0)
       tsort
-    rchardet (1.10.0)
     rdoc (7.2.0)
       erb
       psych (>= 4.0.0)
@@ -812,10 +774,6 @@ GEM
     rspec-mocks (3.13.8)
       diff-lcs (>= 1.2.0, < 2.0)
       rspec-support (~> 3.13.0)
-    rspec-openapi (0.25.1)
-      actionpack (>= 5.2.0)
-      rails-dom-testing
-      rspec-core
     rspec-rails (8.0.4)
       actionpack (>= 7.2)
       activesupport (>= 7.2)
@@ -827,8 +785,6 @@ GEM
     rspec-support (3.13.7)
     rspec_around_all (0.2.0)
       rspec (>= 2.0)
-    rspec_junit_formatter (0.6.0)
-      rspec-core (>= 2, < 4, != 2.12.0)
     rss (0.3.2)
       rexml
     rubocop (1.86.1)
@@ -940,9 +896,6 @@ GEM
     ssrf_filter (1.6.0)
     statsd-ruby (1.5.0)
     stringio (3.2.0)
-    swagger_yard (1.1.1)
-      parslet
-      yard
     swearjar (1.4.0)
     switchman (4.2.4)
       activerecord (>= 7.1, < 8.1)
@@ -964,7 +917,6 @@ GEM
     thor (1.5.0)
     timecop (0.9.11)
     timeout (0.6.1)
-    track_open_instances (0.1.15)
     tsort (0.2.0)
     ttfunk (1.8.0)
       bigdecimal (~> 3.1)
@@ -997,9 +949,6 @@ GEM
     websocket-extensions (0.3.0)
     will_paginate (4.0.1)
     ya2yaml (0.31)
-    yard (0.9.47)
-    yard-appendix (0.1.8)
-      yard (>= 0.8.0)
     zeitwerk (2.7.5)
 
 PLATFORMS
@@ -1024,7 +973,6 @@ DEPENDENCIES
   bcrypt (~> 3.1)
   benchmark (~> 0.4)
   bigdecimal (~> 3.1)
-  bluecloth (= 2.2.0)
   bookmarked_collection!
   bootsnap (~> 1.16)
   brakeman (~> 8.0)
@@ -1056,7 +1004,6 @@ DEPENDENCIES
   code_ownership (~> 2.1)
   colorize (~> 1.0)
   config_file!
-  crystalball!
   css_parser (~> 3.0)
   csv_diff!
   database_cleaner (~> 2.0)
@@ -1065,12 +1012,10 @@ DEPENDENCIES
   debug (~> 1.10)
   diplomat (~> 2.6)
   dotenv (~> 3.0)
-  dress_code (= 1.2.1)
   dynamic_settings!
   encrypted_cookie_store-instructure (~> 1.2)
   event_stream!
   ffi-icu (~> 0.5)
-  flakey_spec_catcher (~> 0.12)
   gergich (~> 2.1)
   graphql (~> 2.6, >= 2.6.15)
   graphql-batch (~> 0.5)
@@ -1132,10 +1077,8 @@ DEPENDENCIES
   rqrcode (~> 3.0)
   rspec (~> 3.12)
   rspec-collection_matchers (~> 1.2)
-  rspec-openapi (~> 0.25)
   rspec-rails (~> 8.0)
   rspec_around_all (= 0.2.0)
-  rspecq!
   rss (~> 0.3)
   rubocop-canvas!
   rubocop-factory_bot (~> 2.22)
@@ -1162,7 +1105,6 @@ DEPENDENCIES
   sqlite3 (~> 2.6)
   stackprof!
   stringify_ids!
-  swagger_yard (~> 1.1)
   switchman (~> 4.0)
   switchman-inst-jobs (~> 4.0)
   syslog (~> 0.1)
@@ -1173,8 +1115,6 @@ DEPENDENCIES
   wcag_color_contrast (= 0.1.0)
   webmock (~> 3.18)
   workflow!
-  yard (~> 0.9)
-  yard-appendix (= 0.1.8)
 
 RUBY VERSION
    ruby 3.4.1p0

@@ -615,7 +615,6 @@ CanvasRails::Application.routes.draw do
   get "" => "users#user_dashboard", :as => "dashboard"
   get "dashboard-sidebar" => "users#dashboard_sidebar", :as => :dashboard_sidebar
   post "users/toggle_hide_dashcard_color_overlays" => "users#toggle_hide_dashcard_color_overlays"
-  get "styleguide" => "info#styleguide"
   get "accounts/:account_id/theme-preview" => "brand_configs#show"
   root to: "users#user_dashboard", as: "root", via: :get
   # backwards compatibility with the old /dashboard url

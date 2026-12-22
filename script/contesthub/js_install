@@ -1,22 +1,18 @@
 #!/bin/sh
-# Run with sh in a clean, network-disabled Linux build container, from Canvas root.
+# Run with sh from Canvas root. Only the integrity-checked npm fetch needs HTTPS.
 # No Corepack shim, global Yarn, project cache, user rc, or install hooks required.
 set -eu
 vendor=${1:-vendor/contesthub/js}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-if [ -e "$vendor/parts.sha256" ]; then
-  bash script/contesthub/vendor_parts join "$vendor" "$work/vendor"
-  vendor="$work/vendor"
-fi
-python3 script/contesthub/js_vendor.py verify "$vendor"
+python3 script/contesthub/js_vendor.py verify "$vendor" --fetch "$work/full"
 export HOME="$work" YARN_IGNORE_PATH=1
 # An asset builder needs the verified Yarn distribution after installation.
 yarn_dir=${2:-$work}
 if [ "$yarn_dir" != "$work" ]; then mkdir -- "$yarn_dir"; fi
-tar -xf "$vendor/yarn-1.22.22.tar" -C "$yarn_dir"
+tar -xzf "$work/full/yarn-1.22.22.tgz" --strip-components=1 -C "$yarn_dir"
 export PATH="$yarn_dir/bin:$PATH"
-printf 'yarn-offline-mirror "%s"\ndisable-self-update-check true\n' "$(realpath "$vendor/mirror")" > "$work/offline.yarnrc"
+printf 'yarn-offline-mirror "%s"\ndisable-self-update-check true\n' "$(realpath "$work/full/mirror")" > "$work/offline.yarnrc"
 node "$yarn_dir/bin/yarn.js" install --offline --frozen-lockfile --non-interactive \
   --no-default-rc --use-yarnrc "$work/offline.yarnrc" --cache-folder "$work/cache" \
   --production=false --ignore-scripts

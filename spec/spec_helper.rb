@@ -30,9 +30,6 @@ rescue LoadError
   nil
 end
 
-require "crystalball"
-require "rspec/openapi"
-
 ENV["RAILS_ENV"] = "test"
 
 # SimpleCov needs to be added first thing in the spec_helper.rb
@@ -42,42 +39,6 @@ if ENV["COVERAGE"] == "1" && (ENV["SUPPRESS_OUTPUT"] != "1")
   require_relative("coverage_tool")
   puts "Code Coverage enabled" unless ENV["SUPPRESS_OUTPUT"] == "1" # rubocop:disable RSpec/Output
   CoverageTool.start("RSpec")
-end
-
-if ENV["CRYSTALBALL_MAP"] == "1"
-  require_relative("support/crystalball")
-
-  Coverage.start unless Coverage.running?
-  Crystalball::MapGenerator.start! do |config|
-    config.register Crystalball::MapGenerator::CoverageStrategy.new
-    config.map_storage_path = "log/results/crystalball_results/#{SecureRandom.uuid}_#{ENV.fetch("PARALLEL_INDEX", "0")}_map.yml"
-    config.dump_threshold = 50_000
-  end
-
-  module Crystalball
-    class MapGenerator
-      class CoverageStrategy
-        def after_register
-          Coverage.start unless Coverage.running?
-        end
-
-        def call(example_map, example)
-          puts "Calling Coverage Strategy for #{example.inspect}" # rubocop:disable RSpec/Output
-          before = Coverage.peek_result
-          yield example_map, example
-          after = Coverage.peek_result
-          example_map.push(*execution_detector.detect(before, after).sort)
-
-          if example.metadata[:location].include?("selenium")
-            # rubocop:disable Specs/NoExecuteScript
-            js_coverage = ::SeleniumDriverSetup.driver.execute_script("return window.__coverage__")&.keys&.uniq
-            # rubocop:enable Specs/NoExecuteScript
-            example_map.used_files.concat(js_coverage.sort) if js_coverage
-          end
-        end
-      end
-    end
-  end
 end
 
 require_relative "../config/environment"
@@ -409,8 +370,6 @@ end
 
 RSpec::Expectations.configuration.on_potential_false_positives = :raise
 
-require "rspec_junit_formatter"
-
 RSpec.configure do |config|
   config.example_status_persistence_file_path = Rails.root.join("tmp/rspec#{ENV.fetch("PARALLEL_INDEX", "0").to_i}")
   config.fail_if_no_examples = true
@@ -437,26 +396,6 @@ RSpec.configure do |config|
   if ENV["RAILS_LOAD_ALL_LOCALES"] && RSpec.configuration.filter.rules[:i18n]
     config.around do |example|
       SpecMultipleLocales.run(example)
-    end
-  end
-
-  if ENV["OPENAPI"]
-    config.define_derived_metadata(file_path: %r{spec/controllers}) do |metadata|
-      metadata[:attempt_openapi_generation] = true
-    end
-
-    config.after(:example, :attempt_openapi_generation) do |example|
-      OpenApiGenerator.generate(self, example)
-    end
-
-    config.after(:suite) do
-      result_recorder = RSpec::OpenAPI::ResultRecorder.new(RSpec::OpenAPI.path_records)
-      result_recorder.record_results!
-      if result_recorder.errors?
-        error_message = result_recorder.error_message
-        colorizer = RSpec::Core::Formatters::ConsoleCodes
-        RSpec.configuration.reporter.message colorizer.wrap(error_message, :failure)
-      end
     end
   end
 

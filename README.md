@@ -21,9 +21,11 @@ export CONTESTHUB_RUBY_BASE=$(docker image inspect --format '{{.Id}}' contesthub
 export CONTESTHUB_RELEASE_DIR=$(mktemp -d)
 ```
 
-Disconnect external networking. These commands use committed files, not
-uncommitted edits. The release build fails if the reviewed mirrors or license
-records are incomplete. Do not substitute caches or registry installs.
+Build from committed files, not uncommitted edits. Allow HTTPS to npm,
+RubyGems and GitHub for dependency setup. Only reviewed Instructure gems,
+packages and forks are stored under `vendor/contesthub`. The installers
+verify the remaining downloads against the committed inventory, then use
+frozen local Bundler and Yarn installs. Asset compilation has no network.
 
 ```sh
 bash script/contesthub/ci
@@ -44,31 +46,29 @@ digests, not layer timestamps. Investigate differences before releasing.
 ## Refresh dependencies separately
 
 Refresh only in trusted, disposable Linux worktrees. Review dependency and
-install-hook changes before downloading. Populate RubyGems and Bundler Git
-caches for both architectures, including the locked Bundler gem. Include the
-other platform cache in `GEM_PATH`. Use the locked Yarn Classic distribution
-in the Corepack cache; populate the Yarn v6 cache with a frozen install using
-`--ignore-scripts --ignore-platform --production=false` on a connected builder.
-The [JS supplier](script/contesthub/js_vendor.py) describes the extra prepared
-Git source requirements. Never add private registry credentials to Git.
+install-hook changes before downloading. Populate Bundler's compact index
+and Git caches, including the other Linux architecture's gem checksums. The
+[JS supplier](script/contesthub/js_vendor.py) uses npm plus the checked-in
+Git sources. Never add private registry credentials to Git.
 
 ```sh
 set -euo pipefail
 stage=$(mktemp -d)
-ruby script/contesthub/ruby_supply.rb refresh "$stage/ruby"
-ruby script/contesthub/ruby_supply.rb licenses "$stage/ruby"
+ruby script/contesthub/ruby_supply.rb refresh-online "$stage/ruby"
+ruby script/contesthub/ruby_supply.rb verify "$stage/ruby"
 mkdir "$stage/js"
 python3 script/contesthub/js_vendor.py refresh | tar -C "$stage/js" -xf -
-python3 script/contesthub/js_vendor.py verify "$stage/js" --require-license-text
-for kind in ruby js; do
-  bash script/contesthub/vendor_parts split "$stage/$kind" "$stage/git-$kind"
-done
+python3 script/contesthub/js_vendor.py verify "$stage/js"
 ```
 
-Review origins, platform variants, checksums, notices, SBOM changes and
-redistribution rights before replacing `vendor/contesthub/{ruby,js}` with the
-respective `git-*` trees. No LFS pointers. Commit lockfiles, notices, archives
-and inventories together. From a clean checkout with full history, run
+Review origins, platform variants, checksums, notices and SBOM changes
+before replacing `vendor/contesthub/{ruby,js}` with the corresponding staged
+trees. Keep Instructure releases without adequate redistribution evidence
+registry-only. Commit lockfiles, notices, archives and inventories together.
+Before distributing a built image, run `ruby script/contesthub/ruby_supply.rb licenses`
+and `python3 script/contesthub/js_vendor.py verify --require-license-text`;
+resolve missing rights for shipped code even when fetched from a registry.
+From a clean checkout with full history, run
 `python3 -I script/contesthub/scan source` and
 `python3 -I script/contesthub/scan image contesthub:candidate`. Provision
 scanner images and advisory data with network access; the actual scan containers

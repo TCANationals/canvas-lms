@@ -32,7 +32,6 @@ group :test do
 
   gem "once-ler", "~> 2.0"
 
-  gem "rspec-openapi", "~> 0.25"
   gem "selenium-webdriver", "~> 4.12", require: false
   gem "testrailtagging", "0.3.8.7", require: false
 
@@ -42,9 +41,4 @@ group :test do
   gem "luminosity_contrast", "0.2.1"
   gem "database_cleaner", "~> 2.0"
   gem "json-schema", "~> 6.0"
-
-  gem "rspecq", github: "instructure/rspecq"
-  gem "flakey_spec_catcher", "~> 0.12", require: false
-
-  gem "crystalball", github: "wrapbook/crystalball", require: false
 end

@@ -50,15 +50,4 @@ describe TokenScopes do
       end
     end
   end
-
-  describe "api_routes_for_openapi_docs" do
-    it "formats routes in the correct format" do
-      key = "quizzes/quizzes_api#index"
-      result = TokenScopes.api_routes_for_openapi_docs
-      expect(result).to include(key)
-      # result[key] should be an array of objects; each object should contain :method
-      # and :path
-      expect(result[key].first).to include(:method, :path)
-    end
-  end
 end

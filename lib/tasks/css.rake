@@ -1,13 +1,6 @@
 # frozen_string_literal: true
 
 namespace :css do
-  desc "Generate styleguide"
-  task :styleguide do
-    puts "--> creating styleguide"
-    system("bin/dress_code config/styleguide.yml")
-    raise "error running dress_code" unless $?.success?
-  end
-
   task :defaults do
     require "action_view/helpers"
     require "canvas/cdn/revved_asset_urls"

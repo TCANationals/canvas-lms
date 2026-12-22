@@ -14,9 +14,10 @@
 # For omitted notices, review the upstream release and add its exact bytes
 # and provenance under ruby_licenses. Pin both the gem and text SHA-256s in
 # evidence.json. Never carry a grant across releases without rechecking it.
-# Prepare only after bootstrapping the verified bundler-*.gem with gem install
-# --local --no-document. Set BUNDLE_CACHE_PATH to the prepared cache relative
-# to the Gemfile; use BUNDLE_FROZEN=true bundle install --local --no-cache.
+# RUBY_SUPPLY_ARCHIVES may point to an existing trusted archives directory
+# during refresh. Only reviewed Instructure releases are copied to the result.
+# ruby_install bootstraps the pinned manager and calls prepare, which fetches
+# third-party releases into a disposable Bundler cache, not the mirror.
 
 require "digest"
 require "fileutils"
@@ -37,6 +38,15 @@ class RubySupply
   PLATFORMS = %w[x86_64-linux aarch64-linux].freeze
   NOTICES = %r{(?:\A|/)(?:[\w.-]+[-_.])?(?:unlicen[sc]e|licen[sc]es?|copying|copyright|notice)(?:[-_.][\w.-]+)?(?<!\.rb)(?<!\.js)(?<!\.css)\z}i
   DEFAULT_DIR = "vendor/contesthub/ruby"
+  # Reviewed source repositories, not author addresses. An employee's
+  # personal project (e.g. redis-scripting) is not an Instructure release.
+  INSTRUCTURE = %w[
+    activerecord-pg-extensions after_transaction_commit aroi canvas_link_migrator
+    encrypted_cookie_store-instructure folio-pagination gergich guardrail
+    inst-jobs inst-jobs-autoscaling inst-jobs-statsd inst_access inst_statsd
+    nokogiri-xmlsec-instructure once-ler outrigger saml2 sentry-inst_jobs
+    switchman switchman-inst-jobs testrailtagging
+  ].freeze
 
   def initialize(lockfile, arguments)
     @command = arguments.shift
@@ -56,6 +66,7 @@ class RubySupply
     @evidence_dir = Pathname(__dir__) / "ruby_licenses"
     @evidence = JSON.parse((@evidence_dir / "evidence.json").read)
     @git_sources = []
+    @archives = Pathname(ENV.fetch("RUBY_SUPPLY_ARCHIVES", "#{DEFAULT_DIR}/archives"))
   end
 
   def run
@@ -71,6 +82,9 @@ class RubySupply
         digest, path = line.chomp.split("  ", 2)
         [path, digest]
       end
+      inventory = (@root / "inventory.json").binread
+      abort "Checksum mismatch: inventory.json" unless Digest::SHA256.hexdigest(inventory) == @expected.fetch("inventory.json")
+      @inventory = JSON.parse(inventory).fetch("packages").to_h { |pkg| [pkg.fetch("source"), pkg] }
     end
 
     selected_specs.each do |spec|
@@ -96,6 +110,8 @@ class RubySupply
     warn "#{@packages.size} Ruby components; #{@exceptions.size} unresolved license records (see inventory.json)"
     abort @exceptions.sort.join("\n") if @command == "licenses" && @exceptions.any?
     prepare if @cache
+  ensure
+    FileUtils.remove_entry(@scratch) if @scratch
   end
 
   private
@@ -112,12 +128,13 @@ class RubySupply
   end
 
   def lockfiles
+    # ruby_install creates the active plugin lock as an identical copy.
     files = ["Gemfile.lock", *Dir.glob("Gemfile.rails*.lock")]
     hashes = files.to_h do |file|
       [file, Digest::SHA256.hexdigest(File.binread(file).gsub("\r\n", "\n"))]
     end
     abort "Separate Rails resolution needs its own supply" unless hashes.values.uniq.one?
-    hashes
+    hashes.except("Gemfile.rails80.plugins.lock")
   end
 
   def metadata(file, bytes)
@@ -161,43 +178,68 @@ class RubySupply
   def registry_gem(name, version, platform)
     suffix = platform == "ruby" ? version : "#{version}-#{platform}"
     filename = "#{name}-#{suffix}.gem"
-    path = archive(filename) do |target|
-      index = Bundler.user_cache / "compact_index" / "rubygems.org.443.29b0360b937aa4d161703e6160654e47"
-      info = if name.match?(/[^a-z0-9_-]/)
-               index / "info-special-characters" / "#{name}-#{Digest::MD5.hexdigest(name)}"
-             else
-               index / "info" / name
-             end
-      line = info.each_line.find { |row| row.start_with?("#{suffix} ") }
-      checksum = line&.[](/[|,]checksum:([a-f0-9]{64})(?:,|$)/, 1) or abort "Missing registry checksum for #{filename}"
-      locations = Gem.path.map { |dir| File.join(dir, "cache", filename) }
-      locations << File.join(DEFAULT_DIR, "archives", filename)
-      cached = locations.find { |file| File.file?(file) }
-      if cached
-        FileUtils.copy_file(cached, target)
-      elsif @command == "refresh-online"
-        system("curl", "-q", "--proto", "=https", "--fail", "--silent", "--show-error",
-               "--max-time", "120", "--output", target.to_s, "#{REGISTRY}gems/#{filename}", exception: true)
-      else
-        abort "Missing #{filename} from RubyGems cache"
-      end
-      checksum
-    end
-    package = Gem::Package.new(path.to_s)
-    spec = package.spec
-    abort "Unexpected gem identity: #{filename}" unless spec.file_name == filename
+    abort "Invalid gem filename" unless filename.match?(/\A[\w.+-]+\z/)
+    source = "#{REGISTRY}gems/#{filename}"
     evidence = @evidence[filename]
-    licenses, notices = license_evidence(path, spec, evidence&.[]("packagedNotice"))
-    supplement(path, licenses, notices, evidence) if evidence
-    record(name, version, platform, "#{REGISTRY}gems/#{filename}", licenses, notices, archive: path,
-           **(evidence ? { licenseEvidence: evidence } : {}))
+    instructure = INSTRUCTURE.include?(name)
+    vendored = instructure && !evidence&.key?("unresolved")
+    attrs = {}
+    attrs[:maintainer] = "Instructure" if instructure
+    attrs[:licenseEvidence] = evidence if evidence
+    if @refresh || vendored
+      path, checksum = registry_archive(filename, name, suffix) if @refresh
+      if vendored
+        path = archive(filename) do |target|
+          FileUtils.copy_file(path, target)
+          checksum
+        end
+        attrs[:archive] = path
+      else
+        abort "Checksum mismatch: #{filename}" unless Digest::SHA256.file(path).hexdigest == checksum
+        attrs[:sha256] = checksum
+      end
+      spec = Gem::Package.new(path.to_s).spec
+      abort "Unexpected gem identity: #{filename}" unless spec.file_name == filename
+      repo = spec.metadata["source_code_uri"] || spec.homepage
+      if instructure != !!repo&.match?(%r{\Ahttps?://github\.com/instructure/}i)
+        abort "Review Instructure ownership of #{filename}: #{repo}"
+      end
+      attrs[:repository] = repo if instructure
+      licenses, notices = license_evidence(path, spec, evidence&.[]("packagedNotice"))
+    else
+      pkg = @inventory.fetch(source)
+      attrs[:sha256] = pkg.fetch("sha256")
+      attrs[:repository] = pkg.fetch("repository") if instructure
+      licenses = pkg.fetch("licenses")
+      notices = pkg.fetch("notices")
+    end
+    supplement(filename, attrs[:sha256] || @checksums.fetch("archives/#{filename}"), licenses, notices, evidence) if evidence
+    record(name, version, platform, source, licenses, notices, **attrs)
+  end
+
+  def registry_archive(filename, name, suffix)
+    index = Bundler.user_cache / "compact_index" / "rubygems.org.443.29b0360b937aa4d161703e6160654e47"
+    info = if name.match?(/[^a-z0-9_-]/)
+             index / "info-special-characters" / "#{name}-#{Digest::MD5.hexdigest(name)}"
+           else
+             index / "info" / name
+           end
+    line = info.each_line.find { |row| row.start_with?("#{suffix} ") }
+    checksum = line&.[](/[|,]checksum:([a-f0-9]{64})(?:,|$)/, 1) or abort "Missing registry checksum for #{filename}"
+    cached = [@archives / filename, *Gem.path.map { |dir| File.join(dir, "cache", filename) }].find { |file| File.file?(file) }
+    return [Pathname(cached), checksum] if cached
+    abort "Missing #{filename} from RubyGems cache" unless @command == "refresh-online"
+    @scratch ||= Pathname(Dir.mktmpdir)
+    target = @scratch / filename
+    system("curl", "-q", "--proto", "=https", "--fail", "--silent", "--show-error",
+           "--max-time", "120", "--output", target.to_s, "#{REGISTRY}gems/#{filename}", exception: true)
+    [target, checksum]
   end
 
   # These are reviewed inputs, not a network fallback. Copy the notices into
   # the independently checksummed supply and reproduce them on verification.
-  def supplement(path, licenses, notices, evidence)
-    filename = path.basename.to_s
-    abort "Stale license evidence for #{filename}" unless evidence.fetch("archiveSha256") == @checksums.fetch("archives/#{filename}")
+  def supplement(filename, sha256, licenses, notices, evidence)
+    abort "Stale license evidence for #{filename}" unless evidence.fetch("archiveSha256") == sha256
     declaration = evidence.fetch("license")
     files = evidence.fetch("files")
     abort "Missing license text for #{filename}" if files.empty?
@@ -205,7 +247,7 @@ class RubySupply
       name = item.fetch("file")
       abort "Invalid license filename" unless name.match?(/\A[\w-]+(?:\.[\w-]+)+\z/)
       file = "licenses/#{name}"
-      notices << file
+      notices << file unless notices.include?(file)
       if @checksums.key?(file)
         abort "Conflicting license checksum: #{name}" unless @checksums.fetch(file) == item.fetch("sha256")
         next
@@ -279,15 +321,33 @@ class RubySupply
     revision = source.options.fetch("revision")
     abort "Unsupported Git source: #{spec.name}" unless revision.match?(/\A[0-9a-f]{40}\z/) &&
       source.uri.match?(%r{\Ahttps://github.com/[\w.-]+/[\w.-]+\.git\z}) && !source.submodules
-    archive = archive("#{source.app_cache_dirname}.pack") do |target|
-      repo = source.cache_path
-      tree = git(repo, "rev-list", "--objects", "--no-object-names", "#{revision}^{tree}")
-      pack = git(repo, "pack-objects", "--stdout", "--threads=1", "--no-reuse-object", input: "#{revision}\n#{tree}")
-      target.binwrite(pack)
-      Digest::SHA256.hexdigest(pack)
+    filename = "#{source.app_cache_dirname}.pack"
+    cached = @archives / filename
+    vendored = source.uri.start_with?("https://github.com/instructure/")
+    if vendored
+      archive = archive(filename) do |target|
+        if cached.file?
+          FileUtils.copy_file(cached, target)
+        else
+          repo = source.cache_path
+          tree = git(repo, "rev-list", "--objects", "--no-object-names", "#{revision}^{tree}")
+          target.binwrite(git(repo, "pack-objects", "--stdout", "--threads=1", "--no-reuse-object", input: "#{revision}\n#{tree}"))
+        end
+        Digest::SHA256.file(target).hexdigest
+      end
+    elsif !@refresh
+      pkg = @inventory.fetch(source.uri)
+      record(spec.name, spec.version.to_s, "ruby", source.uri, pkg.fetch("licenses"), pkg.fetch("notices"),
+             revision:, sha256: pkg.fetch("sha256"))
+      @git_sources << [spec, nil, revision]
+      return
     end
     Dir.mktmpdir do |dir|
-      unpack_git(dir, archive, revision)
+      if archive || cached.file?
+        unpack_git(dir, archive || cached, revision)
+      else
+        dir = source.cache_path
+      end
       files = git(dir, "ls-tree", "-r", "--name-only", revision).lines(chomp: true)
       abort "Missing gemspec for #{spec.name}" unless files.include?("#{spec.name}.gemspec")
       notices = files.grep(NOTICES)
@@ -295,9 +355,17 @@ class RubySupply
       if !declaration && notices.include?("LICENSE") && git(dir, "show", "#{revision}:LICENSE").include?("MIT License")
         declaration = "MIT"
       end
-      record(spec.name, spec.version.to_s, "ruby", source.uri, Array(declaration), notices, archive:, revision:)
+      details = vendored ? { maintainer: "Instructure", archive: } : { sha256: git_digest(dir, revision) }
+      record(spec.name, spec.version.to_s, "ruby", source.uri, Array(declaration), notices, revision:, **details)
     end
     @git_sources << [spec, archive, revision]
+  end
+
+  # A network fetch can legally use different packing and compression. Hash
+  # the pinned commit and its raw tree objects in a stable order instead.
+  def git_digest(dir, revision)
+    objects = git(dir, "rev-list", "--objects", "--no-object-names", "#{revision}^{tree}").lines.sort.join
+    Digest::SHA256.hexdigest(git(dir, "cat-file", "--batch", input: "#{revision}\n#{objects}"))
   end
 
   def unpack_git(dir, archive, revision)
@@ -358,7 +426,7 @@ class RubySupply
     components = @packages.map do |pkg|
       name = pkg.fetch(:name)
       version = pkg.fetch(:version)
-      props = pkg.slice(:role, :platform, :source, :revision, :archive).map { |k, v| { name: "contesthub:#{k}", value: v } }
+      props = pkg.slice(:role, :platform, :source, :revision, :archive, :maintainer, :repository).map { |k, v| { name: "contesthub:#{k}", value: v } }
       ref = "#{name}:#{pkg[:platform]}"
       children = edges.fetch(ref, []).flat_map { |child| refs.fetch(child) }
       children.select! { |child| child.end_with?(":ruby") || child.include?(pkg[:platform].delete_suffix("-gnu")) } unless pkg[:platform] == "ruby"
@@ -374,11 +442,33 @@ class RubySupply
 
   def prepare
     Dir.mkdir(@cache)
-    @root.glob("archives/*.gem").each { |path| FileUtils.copy_file(path, @cache / path.basename) }
+    platform = RUBY_PLATFORM.delete_suffix("-gnu")
+    downloads = {}
+    @packages.each do |pkg|
+      next unless pkg[:source].start_with?(REGISTRY) && pkg[:name] != "bundler"
+      next unless ["ruby", platform].include?(pkg[:platform].delete_suffix("-gnu"))
+      if pkg[:archive]
+        FileUtils.copy_file(@root / pkg[:archive], @cache / File.basename(pkg[:archive]))
+      else
+        downloads[pkg[:source]] = pkg[:sha256]
+      end
+    end
+    system("curl", "-q", "--proto", "=https", "--fail", "--fail-early", "--silent", "--show-error",
+           "--max-time", "120", "--parallel", "--parallel-max", "8", "--remote-name-all",
+           *downloads.keys, chdir: @cache, exception: true)
+    downloads.each do |url, expected|
+      abort "Checksum mismatch: #{url}" unless Digest::SHA256.file(@cache / File.basename(url)).hexdigest == expected
+    end
     @git_sources.each do |spec, archive, revision|
       directory = @cache / spec.source.app_cache_dirname
       directory.mkdir
-      unpack_git(directory, archive, revision)
+      if archive
+        unpack_git(directory, archive, revision)
+      else
+        git(directory, "init", "-q")
+        git(directory, "fetch", "--quiet", "--no-tags", "--depth=1", spec.source.uri, revision)
+        abort "Checksum mismatch: #{spec.name}" unless git_digest(directory, revision) == @inventory.fetch(spec.source.uri).fetch("sha256")
+      end
       git(directory, "checkout", "-q", "--detach", revision)
       # Several upstream gemspecs call git ls-files. Serialize while the
       # complete, pinned Git index is present, as bundle cache does.

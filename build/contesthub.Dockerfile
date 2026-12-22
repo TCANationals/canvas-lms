@@ -1,5 +1,4 @@
-# Build with script/contesthub/build. Use the local, preprovisioned
-# build/contesthub-base.Dockerfile image, never a network package manager.
+# Only the dependency installers need network access.
 ARG RUBY_BASE=contesthub-ruby-base:local
 FROM node:22-bookworm@sha256:9e8b1147e80ab337b0f2f41bfac690fea276ca07260da6131096cee403152d63 AS source
 WORKDIR /source
@@ -7,7 +6,7 @@ SHELL ["/bin/bash", "-eo", "pipefail", "-c"]
 COPY --exclude=vendor/contesthub . .
 
 FROM source AS client
-RUN --network=none --mount=type=bind,source=vendor/contesthub/js,target=/mirror \
+RUN --mount=type=bind,source=vendor/contesthub/js,target=/mirror \
     sh script/contesthub/js_install /mirror /opt/yarn
 ENV PATH=/opt/yarn/bin:$PATH YARN_IGNORE_PATH=1 SKIP_SOURCEMAPS=1 RAYON_NUM_THREADS=4
 RUN --network=none mkdir -p config/locales/generated && yarn run i18n:extract && \
@@ -28,9 +27,9 @@ COPY --from=source --chown=docker:docker /source/gems ./gems
 COPY --from=source --chown=docker:docker /source/vendor ./vendor
 COPY --from=source --chown=docker:docker /source/config/canvas_rails_switcher.rb ./config/
 COPY --from=source --chown=docker:docker /source/script/contesthub ./script/contesthub
-RUN --network=none --mount=type=bind,source=vendor/contesthub/ruby,target=/mirror \
+RUN --mount=type=bind,source=vendor/contesthub/ruby,target=/mirror \
     BUNDLE_JOBS=4 sh script/contesthub/ruby_install /mirror && \
-    rm -rf vendor/cache "$BUNDLE_PATH"/ruby/*/cache
+    rm -rf vendor/cache "$BUNDLE_PATH"/ruby/*/cache script/contesthub
 COPY --from=source --chown=docker:docker /source/app ./app
 COPY --from=source --chown=docker:docker /source/bin ./bin
 COPY --from=source --chown=docker:docker /source/config ./config
