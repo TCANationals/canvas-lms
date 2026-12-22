@@ -138,7 +138,7 @@ module CanvasRails
 
     # Activate observers that should always be running
     config.active_record.observers ||= []
-    config.active_record.observers << %i[cacher stream_item_cache live_events_observer]
+    config.active_record.observers << %i[cacher stream_item_cache]
 
     config.active_support.encode_big_decimal_as_string = false
     config.active_support.remove_deprecated_time_with_zone_name = true
@@ -448,7 +448,6 @@ module CanvasRails
       app.config.middleware.swap(ActionDispatch::RequestId, RequestContext::Generator)
       app.config.middleware.insert_after(config.session_store, RequestContext::Session)
       app.config.middleware.insert_before(Rack::Head, RequestThrottle)
-      app.config.middleware.insert_before(Rack::MethodOverride, PreventNonMultipartParse)
       app.config.middleware.insert_before(Sentry::Rails::CaptureExceptions, SentryTraceScrubber)
     end
   end

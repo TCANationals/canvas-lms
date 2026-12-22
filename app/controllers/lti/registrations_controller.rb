@@ -653,15 +653,12 @@
 #           "enum":
 #           [
 #             "account_navigation",
-#             "analytics_hub",
 #             "assignment_edit",
 #             "assignment_group_menu",
 #             "assignment_index_menu",
 #             "assignment_menu",
 #             "assignment_selection",
 #             "assignment_view",
-#             "collaboration",
-#             "conference_selection",
 #             "course_assignments_menu",
 #             "course_home_sub_navigation",
 #             "course_navigation",
@@ -678,7 +675,6 @@
 #             "module_index_menu_modal",
 #             "module_menu_modal",
 #             "module_menu",
-#             "post_grades",
 #             "quiz_index_menu",
 #             "quiz_menu",
 #             "resource_selection",

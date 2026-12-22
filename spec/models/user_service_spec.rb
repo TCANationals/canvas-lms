@@ -54,25 +54,6 @@ describe UserService do
   context "registration" do
     specs_require_sharding
 
-    it "is able to register a UserService, defaulting to a GoogleDocs service" do
-      @registration = UserService.register(
-        user: user_model,
-        token: "some token",
-        secret: "some secret",
-        service_user_id: @user.id,
-        service_user_name: @user.name,
-        service_user_url: "some url",
-        password: "password"
-      )
-      expect(@registration.token).to eql("some token")
-      expect(@registration.secret).to eql("some secret")
-      expect(@registration.service_user_id.to_i).to eql(@user.id)
-      expect(@registration.service_user_name).to eql(@user.name)
-      expect(@registration.service_user_url).to eql("some url")
-      expect(@registration.decrypted_password).to eql("password")
-      expect(@registration.type).to eql("DocumentService")
-    end
-
     it "is able to register a diigo service" do
       params = {}
       params[:service] = "diigo"
@@ -92,23 +73,12 @@ describe UserService do
       user = User.new
       @shard1.activate { user.save! }
       @shard2.activate do
-        @registration = UserService.register(
-          user:,
-          token: "some token",
-          secret: "some secret",
-          service_user_id: user.id,
-          service_user_name: user.name,
-          service_user_url: "some url",
-          password: "password"
-        )
-
-        expect(@registration.token).to eql("some token")
-        expect(@registration.secret).to eql("some secret")
-        expect(@registration.service_user_id.to_i).to eql(user.id)
-        expect(@registration.service_user_name).to eql(user.name)
-        expect(@registration.service_user_url).to eql("some url")
-        expect(@registration.decrypted_password).to eql("password")
-        expect(@registration.type).to eql("DocumentService")
+        registration = UserService.register_from_params(user, service: "diigo", user_name: "reader", password: "password")
+        expect(registration.user).to eq(user)
+        expect(registration.service_user_id).to eq("reader")
+        expect(registration.service_user_name).to eq("reader")
+        expect(registration.decrypted_password).to eq("password")
+        expect(registration.type).to eq("BookmarkService")
       end
     end
 
@@ -123,10 +93,6 @@ describe UserService do
   end
 
   context "service type disambiguation" do
-    it "knows that google_drive means 'DocumentService" do
-      expect(UserService.service_type("google_drive")).to eql("DocumentService")
-    end
-
     it "knows that diigo means BookmarkService" do
       expect(UserService.service_type("diigo")).to eql("BookmarkService")
     end

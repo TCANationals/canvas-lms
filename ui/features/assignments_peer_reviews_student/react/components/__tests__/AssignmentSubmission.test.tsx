@@ -32,7 +32,7 @@ vi.mock('@canvas/util/jquery/apiUserContent', () => ({
 vi.mock('@canvas/assignments/react/StudentAnnotationPreview', () => ({
   __esModule: true,
   default: (props: any) => (
-    <div data-testid="canvadocs-pane" data-props={JSON.stringify(props)}>
+    <div data-testid="document-preview-pane" data-props={JSON.stringify(props)}>
       Mocked Student Annotation Preview
     </div>
   ),
@@ -575,7 +575,7 @@ describe('AssignmentSubmission', () => {
         />,
       )
 
-      expect(screen.getByTestId('canvadocs-pane')).toBeInTheDocument()
+      expect(screen.getByTestId('document-preview-pane')).toBeInTheDocument()
     })
 
     it('renders student annotation preview for graded submissions', () => {
@@ -594,10 +594,9 @@ describe('AssignmentSubmission', () => {
         />,
       )
 
-      expect(screen.getByTestId('canvadocs-pane')).toBeInTheDocument()
+      expect(screen.getByTestId('document-preview-pane')).toBeInTheDocument()
     })
   })
-
   describe('media_recording submissions', () => {
     const createMediaObject = () => ({
       _id: 'media-123',

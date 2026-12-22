@@ -27,29 +27,13 @@ describe AuthenticationProvider do
     it { is_expected.to be false }
   end
 
-  describe ".restorable?" do
-    subject { described_class.restorable? }
-
-    it { is_expected.to be false }
-  end
-
-  context "password" do
-    it "decrypts the password to the original value" do
-      c = AuthenticationProvider.new
-      c.auth_password = "asdf"
-      expect(c.auth_decrypted_password).to eql("asdf")
-      c.auth_password = "2t87aot72gho8a37gh4g[awg'waegawe-,v-3o7fya23oya2o3"
-      expect(c.auth_decrypted_password).to eql("2t87aot72gho8a37gh4g[awg'waegawe-,v-3o7fya23oya2o3")
-    end
-  end
-
   describe "enable_canvas_authentication" do
     before do
       account.authentication_providers.destroy_all
       account.settings[:canvas_authentication] = false
       account.save!
-      account.authentication_providers.create!(auth_type: "ldap")
-      account.authentication_providers.create!(auth_type: "cas")
+      account.authentication_providers.create!(auth_type: "saml")
+      account.authentication_providers.create!(auth_type: "saml")
     end
 
     it "leaves settings as they are after deleting one of many aacs" do
@@ -66,32 +50,27 @@ describe AuthenticationProvider do
   it "disables open registration when created" do
     account.settings[:open_registration] = true
     account.save!
-    account.authentication_providers.create!(auth_type: "cas")
+    account.authentication_providers.create!(auth_type: "saml")
     expect(account.reload.open_registration?).to be_falsey
   end
 
   describe "FindByType module" do
-    let!(:aac) { account.authentication_providers.create!(auth_type: "facebook") }
+    let!(:aac) { account.authentication_providers.create!(auth_type: "saml") }
 
     it "still reloads ok" do
       expect { aac.reload }.not_to raise_error
     end
 
     it "works through associations that use the provided module" do
-      found = account.authentication_providers.find("facebook")
+      found = account.authentication_providers.find("saml")
       expect(found).to eq(aac)
     end
   end
 
   describe "#auth_provider_filter" do
     it "includes nil for legacy auth types" do
-      aac = AuthenticationProvider.new(auth_type: "cas")
+      aac = AuthenticationProvider.new(auth_type: "saml")
       expect(aac.auth_provider_filter).to eq([nil, aac])
-    end
-
-    it "is just the AAC for oauth types" do
-      aac = AuthenticationProvider.new(auth_type: "facebook")
-      expect(aac.auth_provider_filter).to eq(aac)
     end
   end
 
@@ -100,13 +79,13 @@ describe AuthenticationProvider do
 
     context "when the account lacks other auth provider with the same auth type" do
       context "and the auth provider is singleton" do
-        let(:authentication_provider) { account.authentication_providers.create!(auth_type: "apple") }
+        let(:authentication_provider) { account.canvas_authentication_provider }
 
         it { is_expected.to be false }
       end
 
       context "and the auth provider is not singleton" do
-        let(:authentication_provider) { account.authentication_providers.create!(auth_type: "cas") }
+        let(:authentication_provider) { account.authentication_providers.create!(auth_type: "saml") }
 
         it { is_expected.to be false }
       end
@@ -114,20 +93,16 @@ describe AuthenticationProvider do
 
     context "when the account has another auth provider with the same auth type" do
       context "and the auth provider is singleton" do
-        let(:authentication_provider) { account.authentication_providers.create!(auth_type: "apple") }
-
-        before do
-          account.authentication_providers.create!(auth_type: "apple")
-        end
+        let(:authentication_provider) { account.authentication_providers.build(auth_type: "canvas") }
 
         it { is_expected.to be true }
       end
 
       context "and the auth provider is not singleton" do
-        let(:authentication_provider) { account.authentication_providers.create!(auth_type: "cas") }
+        let(:authentication_provider) { account.authentication_providers.create!(auth_type: "saml") }
 
         before do
-          account.authentication_providers.create!(auth_type: "cas")
+          account.authentication_providers.create!(auth_type: "saml")
         end
 
         it { is_expected.to be false }
@@ -135,51 +110,10 @@ describe AuthenticationProvider do
     end
   end
 
-  describe ".find_restorable_provider" do
-    subject(:restorable_duplicate) do
-      described_class.find_restorable_provider(
-        root_account: account,
-        auth_type:
-      )
-    end
-
-    context "when the auth provider is not singleton" do
-      let(:auth_type) { "cas" }
-
-      it { is_expected.to be_nil }
-    end
-
-    context "when the auth provider is singleton, but not restorable" do
-      let(:auth_type) { "apple" }
-
-      it { is_expected.to be_nil }
-    end
-
-    context "when the auth provider is singleton and restorable" do
-      let(:auth_type) { "apple" }
-
-      before do
-        allow(AuthenticationProvider::Apple).to receive_messages(restorable?: true, singleton?: true)
-      end
-
-      context "and the account contains a duplicate auth provider" do
-        let!(:existing_auth_provider) { account.authentication_providers.create!(auth_type: "apple", workflow_state: "deleted") }
-
-        it "returns the duplicate auth provider" do
-          expect(restorable_duplicate).to eq(existing_auth_provider)
-        end
-      end
-
-      context "and the account does not contain a duplicate auth provider" do
-        it { is_expected.to be_nil }
-      end
-    end
-  end
-
   describe "#destroy" do
     subject(:destroy_authentication_provider) { aac.destroy }
 
-    let!(:aac) { account.authentication_providers.create!(auth_type: "cas") }
+    let!(:aac) { account.authentication_providers.create!(auth_type: "saml") }
 
     it "retains the database row" do
       aac.destroy
@@ -219,120 +153,11 @@ describe AuthenticationProvider do
 
       aac.destroy
     end
-
-    context "when the authentication provider is restorable" do
-      let!(:pseudonym) do
-        user = user_model
-
-        user.pseudonyms.create!(
-          unique_id: "user@test.com",
-          authentication_provider: aac
-        )
-      end
-
-      before do
-        allow(aac.class).to receive(:restorable?).and_return(true)
-      end
-
-      it "does not modify pseudonyms" do
-        expect { destroy_authentication_provider }.not_to change { pseudonym.reload.workflow_state }
-      end
-
-      it "soft deletes the authentication provider" do
-        expect { destroy_authentication_provider }.to change { aac.reload.workflow_state }.from("active").to("deleted")
-      end
-    end
-  end
-
-  describe "#not_in_discovery_page validation" do
-    let(:account) { Account.create! }
-    let(:aac) { account.authentication_providers.create!(auth_type: "saml") }
-
-    context "when discovery page feature is enabled and active" do
-      context "when provider is in primary configuration" do
-        before do
-          allow(account).to receive(:discovery_page_allowed?).and_return(true)
-          account.settings[:discovery_page] = {
-            active: true,
-            primary: [{ authentication_provider_id: aac.id, label: "Test Provider" }],
-            secondary: []
-          }
-          account.save!
-        end
-
-        it "prevents deletion" do
-          expect { aac.destroy! }.to raise_error(ActiveRecord::RecordInvalid)
-          expect(aac.errors[:base]).to include(match(/remove.*from the discovery page/))
-        end
-      end
-
-      context "when provider is in secondary configuration" do
-        before do
-          allow(account).to receive(:discovery_page_allowed?).and_return(true)
-          account.settings[:discovery_page] = {
-            active: true,
-            primary: [],
-            secondary: [{ authentication_provider_id: aac.id, label: "Test Provider" }]
-          }
-          account.save!
-        end
-
-        it "prevents deletion" do
-          expect { aac.destroy! }.to raise_error(ActiveRecord::RecordInvalid)
-          expect(aac.errors[:base]).to include(match(/remove.*from the discovery page/))
-        end
-      end
-
-      context "when provider is not on discovery page" do
-        before do
-          allow(account).to receive(:discovery_page_allowed?).and_return(true)
-          account.settings[:discovery_page] = {
-            active: true,
-            primary: [],
-            secondary: []
-          }
-          account.save!
-        end
-
-        it "allows deletion" do
-          expect { aac.destroy! }.not_to raise_error
-          expect(aac.workflow_state).to eq("deleted")
-        end
-      end
-    end
-
-    context "when discovery page is not allowed or active" do
-      context "when discovery page is not active" do
-        before do
-          allow(account).to receive(:discovery_page_allowed?).and_return(true)
-          account.settings[:discovery_page] = {
-            active: false,
-            primary: [{ authentication_provider_id: aac.id, label: "Test Provider" }],
-            secondary: []
-          }
-          account.save!
-        end
-
-        it "allows deletion" do
-          expect { aac.destroy! }.not_to raise_error
-        end
-      end
-
-      context "when discovery page is not allowed" do
-        before do
-          allow(account).to receive(:discovery_page_allowed?).and_return(false)
-        end
-
-        it "allows deletion" do
-          expect { aac.destroy! }.not_to raise_error
-        end
-      end
-    end
   end
 
   describe "#restore" do
     let(:user) { user_model }
-    let(:aac) { account.authentication_providers.create!(auth_type: "cas") }
+    let(:aac) { account.authentication_providers.create!(auth_type: "saml") }
     let(:pseudonym) do
       user.pseudonyms.create!(unique_id: "user@facebook.com", authentication_provider: aac)
     end
@@ -371,7 +196,7 @@ describe AuthenticationProvider do
   end
 
   describe ".active" do
-    let!(:aac) { account.authentication_providers.create!(auth_type: "cas") }
+    let!(:aac) { account.authentication_providers.create!(auth_type: "saml") }
 
     it "finds an aac that isn't deleted" do
       expect(AuthenticationProvider.active).to include(aac)
@@ -383,23 +208,9 @@ describe AuthenticationProvider do
     end
   end
 
-  describe ".valid_for_discovery_page" do
-    let!(:cas_provider) { account.authentication_providers.create!(auth_type: "cas") }
-    let!(:canvas_provider) { account.authentication_providers.where(auth_type: "canvas").first }
-
-    it "includes active providers" do
-      expect(account.authentication_providers.valid_for_discovery_page).to include(cas_provider, canvas_provider)
-    end
-
-    it "excludes deleted providers" do
-      cas_provider.destroy
-      expect(account.authentication_providers.valid_for_discovery_page).not_to include(cas_provider)
-    end
-  end
-
   describe "list-i-ness" do
-    let!(:aac1) { account.authentication_providers.create!(auth_type: "facebook") }
-    let!(:aac2) { account.authentication_providers.create!(auth_type: "github") }
+    let!(:aac1) { account.authentication_providers.create!(auth_type: "saml") }
+    let!(:aac2) { account.authentication_providers.create!(auth_type: "saml") }
 
     before do
       account.authentication_providers.where(auth_type: "canvas").first.destroy
@@ -411,7 +222,7 @@ describe AuthenticationProvider do
     end
 
     it "respects deletions for position management" do
-      aac3 = account.authentication_providers.create!(auth_type: "google")
+      aac3 = account.authentication_providers.create!(auth_type: "saml")
       expect(aac2.reload.position).to eq(2)
       aac2.destroy
       expect(aac1.reload.position).to eq(1)
@@ -419,7 +230,7 @@ describe AuthenticationProvider do
     end
 
     it "moves to bottom of list upon restoration with respect to conflicts" do
-      aac3 = account.authentication_providers.create!(auth_type: "cas")
+      aac3 = account.authentication_providers.create!(auth_type: "saml")
       expect(aac2.reload.position).to eq(2)
       aac2.destroy
       aac2.restore
@@ -502,10 +313,10 @@ describe AuthenticationProvider do
                                                      "display_name" => "display_name",
                                                      "email" => "email",
                                                      "given_name" => "given_name",
-                                                     "integration_id" => { "attribute" => "internal_id", "provisioning_only" => true },
+                                                     "integration_id" => { "attribute" => "internal_id" },
                                                      "locale" => "locale",
                                                      "name" => "name",
-                                                     "sis_user_id" => { "attribute" => "sis_id", "provisioning_only" => true },
+                                                     "sis_user_id" => { "attribute" => "sis_id" },
                                                      "sortable_name" => "sortable_name",
                                                      "surname" => "surname",
                                                      "time_zone" => "timezone"
@@ -535,8 +346,7 @@ describe AuthenticationProvider do
                                        "sis_id" => "28",
                                        "sortable_name" => "Cutrer, Cody",
                                        "timezone" => "America/New_York"
-                                     },
-                                     purpose: :provisioning)
+                                     })
       @user.reload
       expect(cc.messages_sent.keys).to eq [notification.name]
       expect(@user.short_name).to eq "Mr. Cutler"
@@ -564,7 +374,7 @@ describe AuthenticationProvider do
         @user.update!(name: @pseudonym.unique_id, short_name: "Mr. Cutrer")
 
         aac.federated_attributes = {
-          "display_name" => { "attribute" => "display_name", "provisioning_only" => true }
+          "display_name" => { "attribute" => "display_name" }
         }
       end
 
@@ -572,15 +382,15 @@ describe AuthenticationProvider do
         aac.apply_federated_attributes(@pseudonym,
                                        {
                                          "display_name" => "Cody Cutrer",
-                                       },
-                                       purpose: :provisioning)
+                                       })
 
         expect(@user.name).to eq "Cody Cutrer"
         expect(@user.sortable_name).to eq "Cutrer, Cody"
         expect(@user.short_name).to eq "Cody Cutrer"
       end
 
-      it "does not override the name when not provisioning" do
+      it "does not override the name for a provisioning-only mapping" do
+        aac.federated_attributes["display_name"]["provisioning_only"] = true
         aac.apply_federated_attributes(@pseudonym,
                                        {
                                          "display_name" => "Cody Cutrer",
@@ -592,7 +402,9 @@ describe AuthenticationProvider do
       end
     end
 
-    it "ignores attributes that are for provisioning only when not provisioning" do
+    it "ignores attributes marked for provisioning only" do
+      aac.federated_attributes["integration_id"]["provisioning_only"] = true
+      aac.federated_attributes["sis_user_id"]["provisioning_only"] = true
       aac.apply_federated_attributes(@pseudonym,
                                      {
                                        "email" => "cody@school.edu",
@@ -631,8 +443,7 @@ describe AuthenticationProvider do
     it "ignores empty sis_user_id or integration_id values" do
       @pseudonym.update sis_user_id: "test", integration_id: "testfrd"
       aac.apply_federated_attributes(@pseudonym,
-                                     { "sis_id" => "", "internal_id" => "" },
-                                     purpose: :provisioning)
+                                     { "sis_id" => "", "internal_id" => "" })
       expect(@pseudonym.sis_user_id).to eq "test"
       expect(@pseudonym.integration_id).to eq "testfrd"
     end
@@ -641,8 +452,7 @@ describe AuthenticationProvider do
       @pseudonym.update sis_user_id: "A"
       new_ps = user_with_pseudonym(active_all: true).pseudonym
       aac.apply_federated_attributes(new_ps,
-                                     { "sis_id" => "A" },
-                                     purpose: :provisioning)
+                                     { "sis_id" => "A" })
       expect(new_ps.sis_user_id).to be_nil
     end
 
@@ -650,16 +460,14 @@ describe AuthenticationProvider do
       @pseudonym.update integration_id: "A"
       new_ps = user_with_pseudonym(active_all: true).pseudonym
       aac.apply_federated_attributes(new_ps,
-                                     { "internal_id" => "A" },
-                                     purpose: :provisioning)
+                                     { "internal_id" => "A" })
       expect(new_ps.integration_id).to be_nil
     end
 
     it "updates the integration_id to match the sis_user_id if requested" do
       @pseudonym.update sis_user_id: "A"
       aac.apply_federated_attributes(@pseudonym,
-                                     { "internal_id" => "A" },
-                                     purpose: :provisioning)
+                                     { "internal_id" => "A" })
       expect(@pseudonym.integration_id).to eq "A"
     end
 
@@ -683,22 +491,6 @@ describe AuthenticationProvider do
                                      })
       @user.reload
       expect(@user.communication_channels.email.in_state("active").pluck(:path)).to include("cody@school.edu")
-    end
-
-    it "does not autoconfirm emails for some social providers" do
-      aac = AuthenticationProvider::Microsoft.new(federated_attributes: { "email" => { "attribute" => "email", "autoconfirm" => true } })
-      aac.apply_federated_attributes(@pseudonym,
-                                     {
-                                       "email" => "cody@school.edu",
-                                       "internal_id" => "abc123",
-                                       "locale" => "es",
-                                       "name" => "Cody Cutrer",
-                                       "sis_id" => "28",
-                                       "sortable_name" => "Cutrer, Cody",
-                                       "timezone" => "America/New_York"
-                                     })
-      @user.reload
-      expect(@user.communication_channels.email.in_state("unconfirmed").pluck(:path)).to include("cody@school.edu")
     end
 
     context "admin_roles" do
@@ -768,48 +560,6 @@ describe AuthenticationProvider do
     end
   end
 
-  describe "#provision_user" do
-    let(:auth_provider) { account.authentication_providers.create!(auth_type: "microsoft", tenant: "microsoft", login_attribute: "sub") }
-
-    it "works" do
-      p = auth_provider.provision_user("unique_id")
-      expect(p.unique_id).to eq "unique_id"
-      expect(p.unique_ids).to eq({})
-    end
-
-    it "handles a hash of unique ids" do
-      p = auth_provider.provision_user("sub" => "unique_id", "tid" => "abc")
-      expect(p.unique_id).to eq "unique_id"
-      expect(p.unique_ids).to eq({ "sub" => "unique_id", "tid" => "abc" })
-    end
-
-    it "defaults to the user's unique_id if no name is provided" do
-      p = auth_provider.provision_user("unique_id")
-      expect(p.user.name).to eq "unique_id"
-    end
-
-    it "uses an override default name if present" do
-      p = auth_provider.provision_user("unique_id", {}, "Default Name")
-      expect(p.user.name).to eq "Default Name"
-    end
-
-    it "assigns the user's actual name" do
-      auth_provider.federated_attributes = { "name" => "name" }
-      auth_provider.save!
-
-      p = auth_provider.provision_user({ "sub" => "unique_id" }, { "name" => "Cody Cutrer" })
-      expect(p.user.name).to eq "Cody Cutrer"
-    end
-
-    it "assigns the user's actual name if the display_name is provided" do
-      auth_provider.federated_attributes = { "display_name" => "name" }
-      auth_provider.save!
-
-      p = auth_provider.provision_user({ "sub" => "unique_id" }, { "name" => "Cody Cutrer" })
-      expect(p.user.name).to eq "Cody Cutrer"
-    end
-  end
-
   context "otp_via_sms" do
     let(:aac) do
       account.authentication_providers.new(auth_type: "canvas")
@@ -859,45 +609,23 @@ describe AuthenticationProvider do
     end
 
     context "for singleton providers" do
-      it_behaves_like "singleton provider", "apple"
       it_behaves_like "singleton provider", "canvas"
-      it_behaves_like "singleton provider", "facebook"
-      it_behaves_like "singleton provider", "github"
-      it_behaves_like "singleton provider", "linkedin"
     end
 
     context "for non-singleton providers" do
-      it_behaves_like "non-singleton provider", "cas"
-      it_behaves_like "non-singleton provider", "clever"
-      it_behaves_like "non-singleton provider", "google"
-      it_behaves_like "non-singleton provider", "ldap"
-      it_behaves_like "non-singleton provider", "microsoft", { tenant: "common", login_attribute: "tid+oid" }
-      it_behaves_like "non-singleton provider", "openid_connect"
       it_behaves_like "non-singleton provider", "saml"
       it_behaves_like "non-singleton provider", "saml_idp_discovery"
     end
 
     context "error handling" do
       it "raises error for invalid auth type" do
-        invalid_provider = account.authentication_providers.create!(auth_type: "cas")
+        invalid_provider = account.authentication_providers.create!(auth_type: "saml")
         allow(invalid_provider.class).to receive(:sti_name).and_return("invalid_type")
         expect { invalid_provider.login_authentication_provider_path }.to raise_error(
           ActionController::UrlGenerationError,
           "No route matches invalid_type authentication provider"
         )
       end
-    end
-  end
-
-  describe "#creation_timeout_options" do
-    it "returns timeout protection options for OAuth callbacks" do
-      provider = account.authentication_providers.create!(auth_type: "openid_connect")
-      options = provider.creation_timeout_options
-      expect(options).to eq({
-                              raise_on_timeout: true,
-                              fallback_timeout_length: 10.seconds,
-                              exception_class: Timeout::Error
-                            })
     end
   end
 

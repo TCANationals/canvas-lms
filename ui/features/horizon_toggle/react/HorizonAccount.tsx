@@ -69,7 +69,7 @@ export const HorizonAccount = ({hasCourses, accountId, locked}: HorizonAccountPr
           <Flex direction="column" gap="large">
             <Text as="p">
               {I18n.t(
-                'Canvas Career offers a streamlined experience designed for individual learning. Discussions, Collaborations, and Outcomes are not included. To ensure seamless learning experience, all content must be within a module to be published. Assignments have been refined to support select submission types, providing a more tailored experience. Group assignments are not supported.',
+                'Canvas Career offers a streamlined experience designed for individual learning. Discussions and Outcomes are not included. To ensure seamless learning experience, all content must be within a module to be published. Assignments have been refined to support select submission types, providing a more tailored experience. Group assignments are not supported.',
               )}
             </Text>
             <Checkbox

@@ -56,13 +56,4 @@ module InstrumentTLSCiphersInNetProtocol
   end
 end
 
-module InstrumentTLSCiphersInNetLDAP
-  module ClassMethods
-    def wrap_with_ssl(*)
-      super.tap { |ssl_socket| InstrumentTLSCiphers.connected(ssl_socket) }
-    end
-  end
-end
-
 Autoextend.hook(:"Net::Protocol", InstrumentTLSCiphersInNetProtocol, method: :prepend)
-Autoextend.hook(:"Net::LDAP::Connection", InstrumentTLSCiphersInNetLDAP::ClassMethods, method: :prepend, singleton: true)

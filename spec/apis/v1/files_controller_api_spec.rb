@@ -277,7 +277,7 @@ describe "Files API", type: :request do
                              "modified_at" => @attachment.modified_at.as_json,
                              "mime_class" => @attachment.mime_class,
                              "media_entry_id" => @attachment.media_entry_id,
-                             "canvadoc_session_url" => nil,
+                             "document_preview_url" => "/private_documents/#{@attachment.id}",
                              "category" => "uncategorized",
                              "visibility_level" => @attachment.visibility_level
                            })
@@ -317,7 +317,7 @@ describe "Files API", type: :request do
                              "modified_at" => @attachment.modified_at.as_json,
                              "mime_class" => @attachment.mime_class,
                              "media_entry_id" => @attachment.media_entry_id,
-                             "canvadoc_session_url" => nil,
+                             "document_preview_url" => "/private_documents/#{@attachment.id}",
                              "category" => "uncategorized",
                              "visibility_level" => @attachment.visibility_level
                            })
@@ -380,20 +380,17 @@ describe "Files API", type: :request do
       assert_status(400)
     end
 
-    it "includes canvadoc preview url if requested and available" do
-      allow(Canvadocs).to receive(:enabled?).and_return(true)
-      allow(Canvadoc).to receive(:mime_types).and_return([@attachment.content_type])
+    it "includes a private preview url if requested and available" do
       local_storage!
       upload_data
       json = call_create_success(include: ["preview_url"])
-      expect(json["preview_url"]).to include("/api/v1/canvadoc_session")
+      expect(json["preview_url"]).to eq("/private_documents/#{@attachment.id}")
     end
 
     it "includes nil preview url if requested and not available" do
-      allow(Canvadocs).to receive(:enabled?).and_return(false)
-      allow(Canvadoc).to receive(:mime_types).and_return([])
       local_storage!
       upload_data
+      @attachment.update!(filename: "bundle.zip")
       json = call_create_success(include: ["preview_url"])
       expect(json["preview_url"]).to be_nil
     end
@@ -928,16 +925,6 @@ describe "Files API", type: :request do
           }
         end
 
-        it "triggers a user asset access live event" do
-          expect(Canvas::LiveEvents).to receive(:asset_access).with(
-            ["files", user],
-            "files",
-            "User",
-            nil,
-            { context: nil, context_membership: @user }
-          )
-          subject
-        end
       end
     end
   end
@@ -1189,7 +1176,7 @@ describe "Files API", type: :request do
         "modified_at" => @att.modified_at.as_json,
         "mime_class" => @att.mime_class,
         "media_entry_id" => @att.media_entry_id,
-        "canvadoc_session_url" => nil,
+        "document_preview_url" => nil,
         "category" => "uncategorized",
         "visibility_level" => @att.visibility_level
       }
@@ -1310,7 +1297,6 @@ describe "Files API", type: :request do
           iat: Time.now.to_i
         }
         @token_string = InstAccess::Token.send(:new, jwt_payload).to_unencrypted_token_string
-        allow(Canvadocs).to receive(:enabled?).and_return(true)
         allow(InstFS).to receive_messages(enabled?: true, app_host: "http://instfs.test")
         stub_request(:get, "http://instfs.test/files/stuff/metadata").to_return(status: 200, body: { url: "http://instfs.test/stuff" }.to_json)
       end
@@ -1320,7 +1306,7 @@ describe "Files API", type: :request do
         expect(response).to be_successful
 
         expect(json["preview_url"]).to include "/courses/#{@course.id}/files/#{@att.id}/file_preview?access_token=#{@token_string}&annotate=0&instfs_id=stuff"
-        expect(json["canvadoc_session_url"]).to include "access_token=#{@token_string}"
+        expect(json["document_preview_url"].to_s).not_to include @token_string
         query_params = Addressable::URI.parse(json["preview_url"]).query_values
         expect(query_params["access_token"]).to eq @token_string
         expect(query_params["instfs_id"]).to eq "stuff"
@@ -1381,8 +1367,7 @@ describe "Files API", type: :request do
 
     def should_be_locked(json)
       prohibited_fields = %w[
-        canvadoc_session_url
-        crocodoc_session_url
+        document_preview_url
       ]
 
       expect(json["url"]).to eq ""
@@ -1872,10 +1857,8 @@ describe "Files API", type: :request do
     before do
       account_admin_user(account: @course.root_account)
       user_session(@user)
-      allow(Canvadocs).to receive(:enabled?).and_return(true)
       allow(InstFS).to receive_messages(enabled?: true, app_host: "http://instfs.test")
     end
-
     it "allows access to course files the user has access to manage" do
       course = @course
       doc = attachment_model(context: course, display_name: "test.docx", uploaded_data: fixture_file_upload("test.docx"), instfs_uuid: "doc")

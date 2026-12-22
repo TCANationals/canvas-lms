@@ -99,27 +99,6 @@ describe User do
     end
   end
 
-  describe "notifications" do
-    describe "#daily_notification_time" do
-      it "returns the users 6pm local time" do
-        Time.use_zone("UTC") do
-          @central = ActiveSupport::TimeZone.us_zones.find { |zone| zone.name == "Central Time (US & Canada)" }
-          # set up user in central time (different than the specific time zones
-          # referenced in set_send_at)
-          @account = Account.create!(name: "new acct")
-          @user = user_with_pseudonym(account: @account)
-          @user.time_zone = @central.name
-          @user.pseudonym.update_attribute(:account, @account)
-          @user.save
-
-          Timecop.freeze(Time.zone.local(2021, 9, 22, 1, 0, 0)) do
-            expect(@user.daily_notification_time).to  eq(@central.now.change(day: 22, hour: 18))
-          end
-        end
-      end
-    end
-  end
-
   describe "#fake_student?" do
     subject(:is_fake_student) { user.fake_student? }
 
@@ -320,7 +299,7 @@ describe User do
 
   it "ignores orphaned stream item instances" do
     course_with_student(active_all: true)
-    google_docs_collaboration_model(user_id: @user.id)
+    DiscussionTopic.create!(context: @course).generate_stream_items([@user])
     expect(@user.recent_stream_items.size).to eq 1
     StreamItem.delete_all
     expect(@user.recent_stream_items.size).to eq 0
@@ -328,7 +307,7 @@ describe User do
 
   it "ignores stream item instances from concluded courses" do
     course_with_teacher(active_all: true)
-    google_docs_collaboration_model(user_id: @user.id)
+    DiscussionTopic.create!(context: @course).generate_stream_items([@user])
     expect(@user.recent_stream_items.size).to eq 1
     @course.soft_conclude!
     @course.save
@@ -337,7 +316,7 @@ describe User do
 
   it "ignores stream item instances from courses the user is no longer participating in" do
     course_with_student(active_all: true)
-    google_docs_collaboration_model(user_id: @user.id)
+    DiscussionTopic.create!(context: @course).generate_stream_items([@user])
     expect(@user.recent_stream_items.size).to eq 1
     @enrollment.end_at = @enrollment.start_at = 1.day.ago
     @enrollment.save!
@@ -582,7 +561,7 @@ describe User do
   end
 
   it "is able to be removed from a root account with non-Canvas auth" do
-    account1 = account_with_cas
+    account1 = account_with_saml
     account2 = Account.create!
     user = User.create!
     user.register!
@@ -2780,7 +2759,7 @@ describe User do
       user2 = User.create!
       @account1.pseudonyms.create!(user: user2, unique_id: "preferred@example.com", password: "abcdefgh", password_confirmation: "abcdefgh")
       @user.pseudonyms.detect { |p| p.account == Account.site_admin }.update_attribute(:password_auto_generated, true)
-      Account.default.authentication_providers.create!(auth_type: "cas")
+      Account.default.authentication_providers.create!(auth_type: "saml")
       Account.default.authentication_providers.first.move_to_bottom
       new_pseudonym = @user.find_or_initialize_pseudonym_for_account(@account1, @account3)
       expect(new_pseudonym).not_to be_nil
@@ -2800,7 +2779,7 @@ describe User do
       expect(@user.find_or_initialize_pseudonym_for_account(@account1)).to be_nil
 
       # delegated auth
-      @account3.authentication_providers.create!(auth_type: "cas")
+      @account3.authentication_providers.create!(auth_type: "saml")
       @account3.authentication_providers.first.move_to_bottom
       expect(@account3).to be_delegated_authentication
       @user.pseudonyms.create!(account: @account3, unique_id: "jacob@instructure.com", password: "abcdefgh", password_confirmation: "abcdefgh")
@@ -3663,31 +3642,6 @@ describe User do
         expect(user.mfa_settings).to eq :required
         expect(user.mfa_settings(pseudonym_hint: @p)).to eq :required
       end
-    end
-  end
-
-  context "crocodoc attributes" do
-    before :once do
-      Setting.set "crocodoc_counter", 998
-      @user = User.create! short_name: "Bob"
-    end
-
-    it "generates a unique crocodoc_id" do
-      expect(@user.crocodoc_id).to be_nil
-      expect(@user.crocodoc_id!).to be 999
-      expect(@user.crocodoc_user).to eql "999,Bob"
-    end
-
-    it "scrubs commas from the user name" do
-      @user.short_name = "Smith, Bob"
-      @user.save!
-      expect(@user.crocodoc_user).to eql "999,Smith Bob"
-    end
-
-    it "does not change a user's crocodoc_id" do
-      @user.update_attribute :crocodoc_id, 2
-      expect(@user.crocodoc_id!).to be 2
-      expect(Setting.get("crocodoc_counter", 0).to_i).to be 998
     end
   end
 

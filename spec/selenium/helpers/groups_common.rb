@@ -30,8 +30,6 @@ module GroupsCommon
       let(:discussions_page) { url + "/discussion_topics" }
       let(:pages_page) { url + "/pages" }
       let(:files_page) { url + "/files" }
-      let(:conferences_page) { url + "/conferences" }
-      let(:collaborations_page) { url + "/collaborations" }
     end
   end
 

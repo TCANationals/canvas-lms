@@ -59,8 +59,6 @@ describe Types::AssignmentType do
     expect(assignment_type.resolve("originalityReportVisibility")).to eq assignment.turnitin_settings[:originality_report_visibility]
     expect(assignment_type.resolve("anonymousGrading")).to eq assignment.anonymous_grading
     expect(assignment_type.resolve("omitFromFinalGrade")).to eq assignment.omit_from_final_grade
-    expect(assignment_type.resolve("anonymousInstructorAnnotations")).to eq assignment.anonymous_instructor_annotations
-    expect(assignment_type.resolve("postToSis")).to eq assignment.post_to_sis
     expect(assignment_type.resolve("canUnpublish")).to eq assignment.can_unpublish?
     expect(assignment_type.resolve("courseId")).to eq assignment.context_id.to_s
     expect(assignment_type.resolve("gradesPublished")).to eq assignment.grades_published?

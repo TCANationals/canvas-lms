@@ -54,9 +54,7 @@ describe Mutations::CreateAssignment do
             submissionTypes
             gradeGroupStudentsIndividually
             groupCategoryId
-            anonymousInstructorAnnotations
             omitFromFinalGrade
-            postToSis
             anonymousGrading
             suppressAssignment
             assignmentOverrides {
@@ -114,8 +112,6 @@ describe Mutations::CreateAssignment do
       ["gradeGroupStudentsIndividually", :grade_group_students_individually, false, true, true],
       ["groupCategoryId", :group_category_id, 1, 2, nil],
       ["omitFromFinalGrade", :omit_from_final_grade, false, true, true],
-      ["anonymousInstructorAnnotations", :anonymous_instructor_annotations, false, true, true],
-      ["postToSis", :post_to_sis, false, true, true],
       ["anonymousGrading", :anonymous_grading, false, true, true],
     ]
   end

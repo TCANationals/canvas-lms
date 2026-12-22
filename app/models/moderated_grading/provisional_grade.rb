@@ -135,18 +135,6 @@ class ModeratedGrading::ProvisionalGrade < ApplicationRecord
     submission.skip_grade_calc = original_skip_grade_calc
   end
 
-  def attachment_info(user, attachment)
-    url_opts = {
-      enable_annotations: true,
-    }
-
-    {
-      attachment_id: attachment.id,
-      canvadoc_url: attachment.canvadoc_available? &&
-        attachment.canvadoc_url(user, url_opts)
-    }
-  end
-
   def auditable?
     @current_user.present? &&
       (destroyed? || saved_auditable_changes.present? || auditable_changes.present?) &&

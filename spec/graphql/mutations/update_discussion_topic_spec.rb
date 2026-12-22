@@ -100,7 +100,6 @@ RSpec.describe Mutations::UpdateDiscussionTopic do
             assignment {
               _id
               pointsPossible
-              postToSis
               dueAt
               state
               gradingType
@@ -158,7 +157,6 @@ RSpec.describe Mutations::UpdateDiscussionTopic do
     args = []
     args << "abGuid: #{assignment[:abGuid]}" if assignment[:abGuid]
     args << "pointsPossible: #{assignment[:pointsPossible]}" if assignment[:pointsPossible]
-    args << "postToSis: #{assignment[:postToSis]}" if assignment.key?(:postToSis)
     args << "assignmentGroupId: \"#{assignment[:assignmentGroupId]}\"" if assignment[:assignmentGroupId]
     args << "groupCategoryId: #{assignment[:groupCategoryId]}" if assignment[:groupCategoryId]
     args << "dueAt: \"#{assignment[:dueAt]}\"" if assignment[:dueAt]
@@ -532,7 +530,6 @@ RSpec.describe Mutations::UpdateDiscussionTopic do
       @discussion_assignment = @course.assignments.create!(
         title: "Graded Topic 1",
         submission_types: "discussion_topic",
-        post_to_sis: false,
         grading_type: "points",
         points_possible: 5,
         due_at: 3.months.from_now,
@@ -544,7 +541,6 @@ RSpec.describe Mutations::UpdateDiscussionTopic do
 
     it "can set all new inputs at once" do
       new_points_possible = 100
-      new_post_to_sis = true
       new_grading_type = "pass_fail"
       new_due_date = Time.now.utc.iso8601
 
@@ -561,7 +557,6 @@ RSpec.describe Mutations::UpdateDiscussionTopic do
       }
 
       result = run_mutation(id: @topic.id, assignment: { pointsPossible: new_points_possible,
-                                                         postToSis: new_post_to_sis,
                                                          assignmentGroupId: new_assignment_group_id,
                                                          gradingType: new_grading_type,
                                                          peerReviews: new_peer_reviews,
@@ -573,7 +568,6 @@ RSpec.describe Mutations::UpdateDiscussionTopic do
       new_assignment = result["data"]["updateDiscussionTopic"]["discussionTopic"]["assignment"]
 
       expect(new_assignment["pointsPossible"]).to eq(new_points_possible)
-      expect(new_assignment["postToSis"]).to eq(new_post_to_sis)
       expect(new_assignment["gradingType"]).to eq(new_grading_type)
       expect(new_assignment["state"]).to eq(@discussion_assignment.state.to_s)
       expect(new_assignment["dueAt"]).to eq(new_due_date)
@@ -588,7 +582,6 @@ RSpec.describe Mutations::UpdateDiscussionTopic do
       # Check updated object
       new_assignment = Assignment.find(@discussion_assignment.id)
       expect(new_assignment.points_possible).to eq(new_points_possible)
-      expect(new_assignment.post_to_sis).to eq(new_post_to_sis)
       expect(new_assignment.grading_type).to eq(new_grading_type)
       expect(new_assignment.state).to eq(@discussion_assignment.state)
 
@@ -670,18 +663,16 @@ RSpec.describe Mutations::UpdateDiscussionTopic do
     it "can create a new assignment if one didn't exist before" do
       topic = @course.discussion_topics.create!(title: "Discussion Topic Title", user: @teacher)
       new_points_possible = 100
-      new_post_to_sis = true
       new_grading_type = "pass_fail"
       lock_at = 20.days.from_now.iso8601
       unlock_at = 10.days.from_now.iso8601
 
-      result = run_mutation(id: topic.id, assignment: { pointsPossible: new_points_possible, postToSis: new_post_to_sis, gradingType: new_grading_type, lockAt: lock_at, unlockAt: unlock_at })
+      result = run_mutation(id: topic.id, assignment: { pointsPossible: new_points_possible, gradingType: new_grading_type, lockAt: lock_at, unlockAt: unlock_at })
       expect(result["errors"]).to be_nil
 
       # Verify that the response from graphql is correct
       new_assignment = result["data"]["updateDiscussionTopic"]["discussionTopic"]["assignment"]
       expect(new_assignment["pointsPossible"]).to eq(new_points_possible)
-      expect(new_assignment["postToSis"]).to eq(new_post_to_sis)
       expect(new_assignment["gradingType"]).to eq(new_grading_type)
 
       # Verify that the saved object is correct
@@ -692,7 +683,6 @@ RSpec.describe Mutations::UpdateDiscussionTopic do
       updated_assignment = Assignment.find(topic.assignment.id)
 
       expect(updated_assignment.points_possible).to eq(new_points_possible)
-      expect(updated_assignment.post_to_sis).to eq(new_post_to_sis)
       expect(updated_assignment.grading_type.to_s).to eq(new_grading_type)
       expect(updated_assignment.lock_at).to eq(lock_at)
       expect(updated_assignment.unlock_at).to eq(unlock_at)
@@ -1300,7 +1290,6 @@ RSpec.describe Mutations::UpdateDiscussionTopic do
       @discussion_assignment = @course.assignments.create!(
         title: "Graded Topic 1",
         submission_types: "discussion_topic",
-        post_to_sis: false,
         grading_type: "points",
         points_possible: 5,
         due_at: 3.months.from_now,

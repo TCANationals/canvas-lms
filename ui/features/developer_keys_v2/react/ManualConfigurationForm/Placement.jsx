@@ -63,7 +63,6 @@ export default class Placement extends React.Component {
   alwaysDeeplinking = [
     'editor_button',
     'homework_submission',
-    'conference_selection',
     'submission_type_selection',
     'ActivityAssetProcessor',
     'ActivityAssetProcessorContribution',
@@ -72,7 +71,6 @@ export default class Placement extends React.Component {
   canBeEither = [
     'assignment_selection',
     'link_selection',
-    'collaboration',
     'course_assignments_menu',
     'module_index_menu_modal',
     'module_menu_modal',

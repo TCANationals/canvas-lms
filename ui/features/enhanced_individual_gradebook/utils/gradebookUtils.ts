@@ -369,8 +369,6 @@ export function gradebookOptionsSetup(env: GlobalEnv) {
     lastGeneratedCsvAttachmentUrl: env.GRADEBOOK_OPTIONS?.attachment_url,
     messageAttachmentUploadFolderId: env.GRADEBOOK_OPTIONS?.message_attachment_upload_folder_id,
     proxySubmissionEnabled: !!env.GRADEBOOK_OPTIONS?.proxy_submissions_allowed,
-    publishToSisEnabled: env.GRADEBOOK_OPTIONS?.publish_to_sis_enabled,
-    publishToSisUrl: env.GRADEBOOK_OPTIONS?.publish_to_sis_url,
     reorderCustomColumnsUrl: env.GRADEBOOK_OPTIONS?.reorder_custom_columns_url,
     saveViewUngradedAsZeroToServer: env.GRADEBOOK_OPTIONS?.save_view_ungraded_as_zero_to_server,
     selectedGradingPeriodId: userSettings.contextGet<string>('gradebook_current_grading_period'),

@@ -33,20 +33,9 @@ describe Types::EnrollmentType do
     expect(enrollment_type.resolve("_id")).to eq enrollment.id.to_s
     expect(enrollment_type.resolve("type")).to eq "StudentEnrollment"
     expect(enrollment_type.resolve("state")).to eq "active"
-    expect(enrollment_type.resolve("sisImportId")).to eq enrollment.sis_batch_id
     expect(enrollment_type.resolve("limitPrivilegesToCourseSection")).to eq enrollment.limit_privileges_to_course_section
     expect(enrollment_type.resolve("startAt")).to eq enrollment.start_at.iso8601
     expect(enrollment_type.resolve("endAt")).to eq enrollment.end_at.iso8601
-  end
-
-  context "sisImportId returns" do
-    it "nil if current user has no permission :manage_sis" do
-      expect(enrollment_type.resolve("sisImportId")).to be_nil
-    end
-
-    it "sisImportId" do
-      expect(enrollment_type.resolve("sisImportId", current_user: @teacher)).to eq enrollment.sis_batch_id
-    end
   end
 
   context "enrollmentState returns" do

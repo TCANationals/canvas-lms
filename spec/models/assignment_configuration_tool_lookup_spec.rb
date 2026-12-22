@@ -22,9 +22,6 @@ require "lti2_spec_helper"
 describe AssignmentConfigurationToolLookup do
   include_context "lti2_spec_helper"
 
-  let(:subscription_service) { class_double(Services::LiveEventsSubscriptionService).as_stubbed_const }
-  let(:test_id) { SecureRandom.uuid }
-  let(:stub_response) { instance_double(HTTParty::Response, code: 200, parsed_response: { "Id" => test_id }, ok?: true) }
   let(:assignment) { assignment_model(course:) }
 
   before do
@@ -125,32 +122,6 @@ describe AssignmentConfigurationToolLookup do
       second_assignment.save!
       tool_proxy.update!(context: root_account)
       expect(AssignmentConfigurationToolLookup.by_tool_proxy(tool_proxy)).to match_array [assignment, second_assignment]
-    end
-  end
-
-  describe "#webhook_info" do
-    it "shows the correct info" do
-      lookup = AssignmentConfigurationToolLookup.create!(
-        assignment:,
-        tool_type: "Lti::MessageHandler",
-        tool_product_code: product_family.product_code,
-        tool_vendor_code: product_family.vendor_code,
-        tool_resource_type_code: resource_handler.resource_type_code
-      )
-      expect(lookup.webhook_info).to match(
-        {
-          product_code: lookup.tool_product_code,
-          vendor_code: lookup.tool_vendor_code,
-          resource_type_code: lookup.tool_resource_type_code,
-          tool_proxy_id: tool_proxy.id,
-          tool_proxy_created_at: tool_proxy.created_at,
-          tool_proxy_updated_at: tool_proxy.updated_at,
-          tool_proxy_name: tool_proxy.name,
-          tool_proxy_context_type: tool_proxy.context_type,
-          tool_proxy_context_id: tool_proxy.context_id,
-          subscription_id: tool_proxy.subscription_id
-        }
-      )
     end
   end
 

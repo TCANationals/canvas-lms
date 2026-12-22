@@ -82,7 +82,6 @@ describe Lti::IMS::NamesAndRolesSerializer do
       course.name = "Brand new course"
       course.start_at = 3.days.ago
       course.conclude_at = 1.day.ago
-      course.grade_passback_setting = "nightly_sync"
       course.save!
       course
     end
@@ -91,7 +90,6 @@ describe Lti::IMS::NamesAndRolesSerializer do
       tool = super()
       tool.settings[:custom_fields] = {
         canvas_course_endAt: "$Canvas.course.endAt",
-        canvas_course_gradePassbackSetting: "$Canvas.course.gradePassbackSetting",
         canvas_course_hideDistributionGraphs: "$Canvas.course.hideDistributionGraphs",
         canvas_course_id: "$Canvas.course.id",
         canvas_course_name: "$Canvas.course.name",
@@ -280,7 +278,6 @@ describe Lti::IMS::NamesAndRolesSerializer do
 
           received_custom_claim = json[:members][0][:message].first["https://purl.imsglobal.org/spec/lti/claim/custom"]
           expect(received_custom_claim["canvas_course_endat"]).to eq course.end_at.utc.iso8601
-          expect(received_custom_claim["canvas_course_gradepassbacksetting"]).to eq course.grade_passback_setting
           expect(received_custom_claim["canvas_course_hidedistributiongraphs"]).to eq course.hide_distribution_graphs?.to_s
           expect(received_custom_claim["canvas_course_id"]).to eq course.id.to_s
           expect(received_custom_claim["canvas_course_name"]).to eq course.name
@@ -367,7 +364,6 @@ describe Lti::IMS::NamesAndRolesSerializer do
           received_custom_claim = json[:members][0][:message].first["https://purl.imsglobal.org/spec/lti/claim/custom"]
 
           expect(received_custom_claim["canvas_course_endat"]).to eq "$Canvas.course.endAt"
-          expect(received_custom_claim["canvas_course_gradepassbacksetting"]).to eq "$Canvas.course.gradePassbackSetting"
           expect(received_custom_claim["canvas_course_hidedistributiongraphs"]).to eq "$Canvas.course.hideDistributionGraphs"
           expect(received_custom_claim["canvas_course_id"]).to eq "$Canvas.course.id"
           expect(received_custom_claim["canvas_course_name"]).to eq "$Canvas.course.name"

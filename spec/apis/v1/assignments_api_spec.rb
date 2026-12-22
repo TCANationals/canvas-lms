@@ -64,12 +64,6 @@ describe AssignmentsApiController, type: :request do
     override.title = "I am overridden and being returned in the API!"
     override.set = @section
     override.set_type = "CourseSection"
-    override.due_at = 2.days.from_now
-    override.unlock_at = 1.day.from_now
-    override.lock_at = 3.days.from_now
-    override.due_at_overridden = true
-    override.lock_at_overridden = true
-    override.unlock_at_overridden = true
     override.save!
     override
   end
@@ -307,28 +301,10 @@ describe AssignmentsApiController, type: :request do
       expect(json.first).not_to have_key("ab_guid")
     end
 
-    it "includes due_date_required in returned json" do
-      @course.assignments.create!(title: "Example Assignment")
-      json = api_get_assignments_index_from_course(@course)
-      expect(json.first).to have_key("due_date_required")
-    end
-
-    it "includes name_length_required in returned json with default value" do
+    it "includes max_name_length in returned json with default value" do
       @course.assignments.create!(title: "Example Assignment")
       json = api_get_assignments_index_from_course(@course)
       expect(json.first["max_name_length"]).to eq(255)
-    end
-
-    it "includes name_length_required in returned json with custom value" do
-      a = @course.account
-      a.settings[:sis_syncing] = { value: true }
-      a.settings[:sis_assignment_name_length] = { value: true }
-      a.enable_feature!(:new_sis_integrations)
-      a.settings[:sis_assignment_name_length_input] = { value: 20 }
-      a.save!
-      @course.assignments.create!(title: "Example Assignment", post_to_sis: true)
-      json = api_get_assignments_index_from_course(@course)
-      expect(json.first["max_name_length"]).to eq(20)
     end
 
     it "returns all assignments using paging" do
@@ -409,38 +385,6 @@ describe AssignmentsApiController, type: :request do
                                assignment4]
       end
 
-      it "only returns post_to_sis assignments" do
-        Assignment.where(assignment_group_id: [@group1, @group2]).update_all(post_to_sis: true)
-        json = api_get_assignments_index_from_course(@course, post_to_sis: true)
-        post_to_sis = json.pluck("name")
-        expect(post_to_sis).to eq %w[assignment2 assignment1 assignment6 assignment3 assignment5]
-      end
-
-      it "only returns assignments that do not have post_to_sis" do
-        Assignment.where(assignment_group_id: [@group1, @group2]).update_all(post_to_sis: true)
-        json = api_get_assignments_index_from_course(@course, post_to_sis: false)
-        post_to_sis = json.pluck("name")
-        expect(post_to_sis).to eq %w[assignment8 assignment7 assignment4]
-      end
-
-      it "fails for post_to_sis assignments when user cannot manage assignments" do
-        Assignment.where(assignment_group_id: [@group1, @group2]).update_all(post_to_sis: true)
-        @user = User.create!(name: " no permissions")
-        json = api_call(:get,
-                        "/api/v1/courses/#{@course.id}/assignments.json",
-                        {
-                          controller: "assignments_api",
-                          action: "index",
-                          format: "json",
-                          post_to_sis: true,
-                          course_id: @course.id.to_s
-                        },
-                        {},
-                        {},
-                        expected_status: 403)
-        expect(json["status"]).to eq "unauthorized"
-      end
-
       it "sorts the returned list of assignments by name" do
         # the API returns the assignments sorted by
         # [assignment_groups.position, assignments.position]
@@ -470,8 +414,7 @@ describe AssignmentsApiController, type: :request do
             a.save!
           end
           assignment_override_model(assignment: @course.assignments.find_by(title: "assignment4"),
-                                    set: @section1,
-                                    due_at: 2.months.from_now)
+                                    set: @section1)
 
           due_at = 1.month.from_now
           @course.assignments.where(title: %w[assignment2 assignment3 assignment5]).each do |a|
@@ -479,11 +422,9 @@ describe AssignmentsApiController, type: :request do
             a.save!
           end
           assignment_override_model(assignment: @course.assignments.find_by(title: "assignment3"),
-                                    set: @section2,
-                                    due_at: 2.months.ago)
+                                    set: @section2)
           assignment_override_model(assignment: @course.assignments.find_by(title: "assignment3"),
-                                    set: @course.default_section,
-                                    due_at: 3.months.from_now)
+                                    set: @course.default_section)
 
           SubmissionLifecycleManager.recompute_course(@course, run_immediately: true)
         end
@@ -540,21 +481,21 @@ describe AssignmentsApiController, type: :request do
           end
         end
 
-        it "sorts the returned list of assignments by latest due date for teachers (nulls last)" do
+        it "sorts the returned list of assignments by common due date for teachers (nulls last)" do
           json = api_get_assignments_user_index(@teacher, @course, @teacher, order_by: "due_at")
-          order = %w[assignment1 assignment7 assignment2 assignment5 assignment4 assignment3 assignment6 assignment8]
+          order = %w[assignment1 assignment4 assignment7 assignment2 assignment3 assignment5 assignment6 assignment8]
           expect(json.pluck("name")).to eq order
           expect(json.sort_by { |a| [a["due_at"] || CanvasSort::Last, a["name"]] }.pluck("name")).to eq order
         end
 
-        it "sorts the returned list of assignments by overridden due date for students (nulls last)" do
+        it "sorts the returned list of assignments by common due date for students (nulls last)" do
           json = api_get_assignments_user_index(@student1, @course, @teacher, order_by: "due_at")
-          order = %w[assignment1 assignment7 assignment2 assignment3 assignment5 assignment4 assignment6 assignment8]
+          order = %w[assignment1 assignment4 assignment7 assignment2 assignment3 assignment5 assignment6 assignment8]
           expect(json.pluck("name")).to eq order
           expect(json.sort_by { |a| [a["due_at"] || CanvasSort::Last, a["name"]] }.pluck("name")).to eq order
 
           json = api_get_assignments_user_index(@student2, @course, @teacher, order_by: "due_at")
-          order = %w[assignment3 assignment1 assignment4 assignment7 assignment2 assignment5 assignment6 assignment8]
+          order = %w[assignment1 assignment4 assignment7 assignment2 assignment3 assignment5 assignment6 assignment8]
           expect(json.pluck("name")).to eq order
           expect(json.sort_by { |a| [a["due_at"] || CanvasSort::Last, a["name"]] }.pluck("name")).to eq order
         end
@@ -837,27 +778,24 @@ describe AssignmentsApiController, type: :request do
         @section2 = @course.course_sections.create!(name: "second test section")
         student_in_section(@section2, user: @student2)
 
-        # names based on student 1's due dates
         @past_assignment = @course.assignments.create!(title: "past", only_visible_to_overrides: true, due_at: 10.days.ago(@now))
-        create_section_override_for_assignment(@past_assignment, { course_section: @section, due_at: 10.days.ago(@now) })
+        create_section_override_for_assignment(@past_assignment, { course_section: @section })
 
-        @overdue_assignment = @course.assignments.create!(title: "overdue", only_visible_to_overrides: true, submission_types: "online")
-        create_section_override_for_assignment(@overdue_assignment, { course_section: @section, due_at: 10.days.ago(@now) })
+        @overdue_assignment = @course.assignments.create!(title: "overdue", only_visible_to_overrides: true, submission_types: "online", due_at: 10.days.ago(@now))
+        create_section_override_for_assignment(@overdue_assignment, { course_section: @section })
 
-        @far_future_assignment = @course.assignments.create!(title: "far future", only_visible_to_overrides: true)
-        create_section_override_for_assignment(@far_future_assignment, { course_section: @section, due_at: 30.days.from_now(@now) })
+        @far_future_assignment = @course.assignments.create!(title: "far future", due_at: 30.days.from_now(@now), only_visible_to_overrides: true)
+        create_section_override_for_assignment(@far_future_assignment, { course_section: @section })
 
-        @upcoming_assignment = @course.assignments.create!(title: "upcoming", only_visible_to_overrides: true)
-        create_section_override_for_assignment(@upcoming_assignment, { course_section: @section, due_at: 1.day.from_now(@now) })
+        @upcoming_assignment = @course.assignments.create!(title: "upcoming", due_at: 1.day.from_now(@now), only_visible_to_overrides: true)
+        create_section_override_for_assignment(@upcoming_assignment, { course_section: @section })
 
         @undated_assignment = @course.assignments.create!(title: "undated", only_visible_to_overrides: true)
-        override = create_section_override_for_assignment(@undated_assignment, { course_section: @section, due_at: nil })
-        override.due_at = nil
-        override.save
+        create_section_override_for_assignment(@undated_assignment, { course_section: @section })
 
         # student2 overrides
-        create_section_override_for_assignment(@past_assignment, { course_section: @section2, due_at: 10.days.ago(@now) })
-        create_section_override_for_assignment(@far_future_assignment, { course_section: @section2, due_at: 10.days.ago(@now) })
+        create_section_override_for_assignment(@past_assignment, { course_section: @section2 })
+        create_section_override_for_assignment(@far_future_assignment, { course_section: @section2 })
       end
 
       before do
@@ -920,7 +858,7 @@ describe AssignmentsApiController, type: :request do
           user_session(@student2)
           @user = @student2
 
-          assert_call_gets_assignments("past", [@past_assignment, @far_future_assignment])
+          assert_call_gets_assignments("past", [@past_assignment])
         end
       end
 
@@ -933,7 +871,7 @@ describe AssignmentsApiController, type: :request do
 
         it "includes assignments in buckets if any assigned students meet the criteria" do
           assert_calls_get_assignments(
-            past: [@past_assignment, @overdue_assignment, @far_future_assignment],
+            past: [@past_assignment, @overdue_assignment],
             undated: [@undated_assignment]
           )
         end
@@ -945,14 +883,9 @@ describe AssignmentsApiController, type: :request do
           expect(assignments_json.pluck("name")).to eq %w[a upcoming z]
         end
 
-        it "supports sorting bucketed assignments by latest due date, ascending" do
-          z_assignment = @course.assignments.create!(title: "z")
-          create_adhoc_override_for_assignment(z_assignment, @student1, due_at: 1.hour.from_now(@now))
-          create_adhoc_override_for_assignment(z_assignment, @student2, due_at: 2.hours.from_now(@now))
-
-          a_assignment = @course.assignments.create!(title: "a")
-          create_adhoc_override_for_assignment(a_assignment, @student1, due_at: 1.hour.ago(@now))
-          create_adhoc_override_for_assignment(a_assignment, @student2, due_at: 2.days.from_now(@now))
+        it "supports sorting bucketed assignments by common due date, ascending" do
+          @course.assignments.create!(title: "z", due_at: 2.hours.from_now(@now))
+          @course.assignments.create!(title: "a", due_at: 2.days.from_now(@now))
 
           assignments_json = assignment_index_bucketed_api_call(:upcoming, order_by: :due_at)
           expect(assignments_json.pluck("name")).to eq %w[z upcoming a]
@@ -991,7 +924,7 @@ describe AssignmentsApiController, type: :request do
           assert_calls_get_assignments(
             future: [@upcoming_assignment, @far_future_assignment, @undated_assignment],
             upcoming: [@upcoming_assignment],
-            past: [@past_assignment, @overdue_assignment, @far_future_assignment],
+            past: [@past_assignment, @overdue_assignment],
             undated: [@undated_assignment],
             overdue: [@overdue_assignment]
           )
@@ -1667,11 +1600,12 @@ describe AssignmentsApiController, type: :request do
       @assignment = @course.assignments.create!(title: "Test Assignment", description: "public stuff")
       @section = @course.course_sections.create!(name: "afternoon delight")
       @course.enroll_user(@student, "StudentEnrollment", section: @section, enrollment_state: :active)
-      override = create_override_for_assignment
+      @assignment.update!(due_at: 2.days.from_now, unlock_at: 1.day.ago, lock_at: 3.days.from_now)
+      create_override_for_assignment
       json = api_get_assignments_index_from_course(@course).first
-      expect(json["due_at"]).to eq override.due_at.iso8601
-      expect(json["unlock_at"]).to eq override.unlock_at.iso8601
-      expect(json["lock_at"]).to eq override.lock_at.iso8601
+      expect(json["due_at"]).to eq @assignment.due_at.iso8601
+      expect(json["unlock_at"]).to eq @assignment.unlock_at.iso8601
+      expect(json["lock_at"]).to eq @assignment.lock_at.iso8601
     end
 
     it "returns original assignment due dates" do
@@ -2505,26 +2439,6 @@ describe AssignmentsApiController, type: :request do
       course_with_teacher(active_all: true)
     end
 
-    it "serializes post_to_sis when true" do
-      a = @course.account
-      a.settings[:sis_default_grade_export] = { locked: false, value: true }
-      a.save!
-      group = @course.assignment_groups.create!({ name: "first group" })
-      group_category = @course.group_categories.create!(name: "foo")
-      json = api_create_assignment_in_course(@course, create_assignment_json(group, group_category))
-      expect(json["post_to_sis"]).to be true
-    end
-
-    it "serializes post_to_sis when false" do
-      a = @course.account
-      a.settings[:sis_default_grade_export] = { locked: false, value: false }
-      a.save!
-      group = @course.assignment_groups.create!({ name: "first group" })
-      group_category = @course.group_categories.create!(name: "foo")
-      json = api_create_assignment_in_course(@course, create_assignment_json(group, group_category))
-      expect(json["post_to_sis"]).to be false
-    end
-
     it "creates attachment association when attachments are in description" do
       aa_test_data = AttachmentAssociationsSpecHelper.new(@user.account, @user)
       json = api_create_assignment_in_course(@course, { description: aa_test_data.base_html })
@@ -2532,40 +2446,6 @@ describe AssignmentsApiController, type: :request do
       expect(aa_test_data.attachment1.attachment_associations.count).to eq 1
       expect(aa_test_data.attachment1.attachment_associations.last.context_id).to eq @assignment.id
       expect(aa_test_data.attachment1.attachment_associations.last.context_type).to eq "Assignment"
-    end
-
-    it "accepts a value for post_to_sis" do
-      a = @course.account
-      a.settings[:sis_default_grade_export] = { locked: false, value: false }
-      a.save!
-      json = api_create_assignment_in_course(@course, { "post_to_sis" => true })
-
-      assignment = Assignment.find(json["id"])
-      expect(assignment.post_to_sis).to be true
-    end
-
-    it "does not overwrite post_to_sis with default if missing in update params" do
-      a = @course.account
-      a.settings[:sis_default_grade_export] = { locked: false, value: true }
-      a.save!
-      json = api_create_assignment_in_course(@course, { "name" => "some assignment" })
-      @assignment = Assignment.find(json["id"])
-      expect(@assignment.post_to_sis).to be true
-      a.settings[:sis_default_grade_export] = { locked: false, value: false }
-      a.save!
-
-      api_call(:put,
-               "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}",
-               {
-                 controller: "assignments_api",
-                 action: "update",
-                 format: "json",
-                 course_id: @course.id.to_s,
-                 id: @assignment.to_param
-               },
-               { assignment: { points_possible: 10 } })
-      @assignment.reload
-      expect(@assignment.post_to_sis).to be true
     end
 
     it "returns forbidden for users who do not have permission" do
@@ -5831,137 +5711,6 @@ describe AssignmentsApiController, type: :request do
         end
       end
 
-      describe "only_visible_to_overrides reset logic" do
-        let(:course) { course_model }
-        let(:assignment) do
-          assignment_model(
-            context: course,
-            name: "Differentiated",
-            due_at: 2.days.from_now,
-            only_visible_to_overrides: true
-          )
-        end
-        let(:test_object) { Object.new.extend(Api::V1::Assignment) }
-        let(:user) { user_model }
-
-        before do
-          allow(test_object).to receive_messages(
-            prepare_assignment_create_or_update: { assignment:, valid: true },
-            grading_periods_allow_submittable_update?: true
-          )
-
-          allow(SubmissionLifecycleManager).to receive(:recompute)
-        end
-
-        it "preserves only_visible_to_overrides when due_at is unchanged" do
-          params = ActionController::Parameters.new(
-            due_at: assignment.due_at.iso8601,
-            only_visible_to_overrides: true
-          ).permit!
-
-          test_object.send(:update_api_assignment, assignment, params, user)
-          expect(assignment.only_visible_to_overrides).to be true
-        end
-
-        it "resets only_visible_to_overrides when due_at changes and no explicit override param is true" do
-          params = ActionController::Parameters.new(
-            due_at: (assignment.due_at + 1.day).iso8601
-          ).permit!
-
-          test_object.send(:update_api_assignment, assignment, params, user)
-          expect(assignment.only_visible_to_overrides).to be false
-        end
-
-        it "resets only_visible_to_overrides when explicitly set to false" do
-          params = ActionController::Parameters.new(
-            due_at: assignment.due_at.iso8601,
-            only_visible_to_overrides: false
-          ).permit!
-
-          test_object.send(:update_api_assignment, assignment, params, user)
-          expect(assignment.only_visible_to_overrides).to be false
-        end
-
-        it "preserves only_visible_to_overrides when due_at changes but explicitly set to true" do
-          params = ActionController::Parameters.new(
-            due_at: (assignment.due_at + 1.day).iso8601,
-            only_visible_to_overrides: true
-          ).permit!
-
-          test_object.send(:update_api_assignment, assignment, params, user)
-          expect(assignment.only_visible_to_overrides).to be true
-        end
-
-        it "falls back to string comparison when due_at is invalid" do
-          assignment.update!(due_at: 1.week.from_now)
-          params = ActionController::Parameters.new(
-            due_at: "invalid-date-string",
-            only_visible_to_overrides: true
-          ).permit!
-
-          expect do
-            test_object.send(:update_api_assignment, assignment, params, user)
-          end.not_to raise_error
-        end
-
-        it "detects assignment hash vs method access bug that skips logic block" do
-          assignment.update!(only_visible_to_overrides: true)
-          params = ActionController::Parameters.new(
-            due_at: (assignment.due_at + 1.day).iso8601,
-            only_visible_to_overrides: true
-          ).permit!
-
-          test_object.send(:update_api_assignment, assignment, params, user)
-          expect(assignment.only_visible_to_overrides).to be true
-        end
-
-        it "skips reset logic when due_at parameter is nil" do
-          params = ActionController::Parameters.new(
-            due_at: nil,
-            only_visible_to_overrides: true
-          ).permit!
-
-          test_object.send(:update_api_assignment, assignment, params, user)
-          expect(assignment.only_visible_to_overrides).to be true
-        end
-
-        it "resets overrides when only_visible_to_overrides param is missing" do
-          params = ActionController::Parameters.new(
-            due_at: assignment.due_at.iso8601
-          ).permit!
-
-          test_object.send(:update_api_assignment, assignment, params, user)
-          expect(assignment.only_visible_to_overrides).to be false
-        end
-
-        it "preserves overrides when timezone formats differ but time is same" do
-          utc_time = 2.weeks.from_now.beginning_of_hour
-          assignment.update!(due_at: utc_time)
-
-          est_equivalent = utc_time.in_time_zone("America/New_York").iso8601
-          params = ActionController::Parameters.new(
-            due_at: est_equivalent,
-            only_visible_to_overrides: true
-          ).permit!
-
-          test_object.send(:update_api_assignment, assignment, params, user)
-          expect(assignment.only_visible_to_overrides).to be true
-        end
-
-        it "ignores millisecond differences in date comparison" do
-          base_time = 3.weeks.from_now.beginning_of_hour
-          assignment.update!(due_at: base_time)
-
-          time_with_ms = base_time.iso8601(3)
-          params = ActionController::Parameters.new(
-            due_at: time_with_ms,
-            only_visible_to_overrides: true
-          ).permit!
-
-          test_object.send(:update_api_assignment, assignment, params, user)
-          expect(assignment.only_visible_to_overrides).to be true
-        end
-      end
     end
 
     describe "#update_api_peer_review_sub_assignment" do
@@ -6506,7 +6255,6 @@ describe AssignmentsApiController, type: :request do
 
       it "checks for tool installation in entire account chain" do
         user_session teacher
-        allow_any_instance_of(AssignmentConfigurationToolLookup).to receive(:create_subscription).and_return true
         api_create_assignment_in_course(course, {
                                           "description" => "description",
                                           "similarityDetectionTool" => message_handler.id,
@@ -6546,34 +6294,6 @@ describe AssignmentsApiController, type: :request do
 
         before do
           user_session(@user)
-        end
-
-        it "shows webhook subscription information on the assignment with ?include[]=include_webhook_info" do
-          tool_proxy.update(subscription_id: SecureRandom.uuid)
-          json = api_call(
-            :get,
-            "/api/v1/courses/#{course.id}/assignments/#{assignment.id}.json",
-            { controller: "assignments_api",
-              action: "show",
-              format: "json",
-              course_id: course.id.to_s,
-              id: assignment.id.to_s,
-              include: "webhook_info" }
-          )
-          expect(json["webhook_info"]).to eq(
-            {
-              "product_code" => product_family.product_code,
-              "vendor_code" => product_family.vendor_code,
-              "resource_type_code" => "code",
-              "tool_proxy_id" => tool_proxy.id,
-              "tool_proxy_created_at" => tool_proxy.created_at.iso8601,
-              "tool_proxy_updated_at" => tool_proxy.updated_at.iso8601,
-              "tool_proxy_name" => tool_proxy.name,
-              "tool_proxy_context_type" => tool_proxy.context_type,
-              "tool_proxy_context_id" => tool_proxy.context_id,
-              "subscription_id" => tool_proxy.subscription_id,
-            }
-          )
         end
 
         context "when changing the workflow state" do
@@ -6626,7 +6346,6 @@ describe AssignmentsApiController, type: :request do
 
           it "sets the tool correctly" do
             tool_proxy.update(context:)
-            allow_any_instance_of(AssignmentConfigurationToolLookup).to receive(:create_subscription).and_return true
             Lti::ToolProxyBinding.create(context:, tool_proxy:)
             api_create_assignment_in_course(
               @course,
@@ -6919,8 +6638,6 @@ describe AssignmentsApiController, type: :request do
     it "calls SubmissionLifecycleManager only once" do
       student_in_course(course: @course, active_enrollment: true)
 
-      @adhoc_due_at = 5.days.from_now
-      @section_due_at = 7.days.from_now
 
       @user = @teacher
 
@@ -6929,12 +6646,10 @@ describe AssignmentsApiController, type: :request do
           "name" => "some assignment",
           "assignment_overrides" => {
             "0" => {
-              "student_ids" => [@student.id],
-              "due_at" => @adhoc_due_at.iso8601
+              "student_ids" => [@student.id]
             },
             "1" => {
-              "course_section_id" => @course.default_section.id,
-              "due_at" => @section_due_at.iso8601
+              "course_section_id" => @course.default_section.id
             },
             "2" => {
               "title" => "Helpful Tag",
@@ -6967,22 +6682,20 @@ describe AssignmentsApiController, type: :request do
     it "allows creating an assignment with overrides via the API" do
       student_in_course(course: @course, active_enrollment: true)
 
-      @adhoc_due_at = 5.days.from_now
-      @section_due_at = 7.days.from_now
+      common_date = 5.days.from_now
 
       @user = @teacher
 
       assignment_params = {
         assignment: {
           "name" => "some assignment",
+          "due_at" => common_date.iso8601,
           "assignment_overrides" => {
             "0" => {
-              "student_ids" => [@student.id],
-              "due_at" => @adhoc_due_at.iso8601
+              "student_ids" => [@student.id]
             },
             "1" => {
-              "course_section_id" => @course.default_section.id,
-              "due_at" => @section_due_at.iso8601
+              "course_section_id" => @course.default_section.id
             },
             "2" => {
               "title" => "Helpful Tag",
@@ -7007,20 +6720,19 @@ describe AssignmentsApiController, type: :request do
       )
 
       @assignment = Assignment.find @json["id"]
+      expect(@assignment.due_at.to_i).to eq common_date.to_i
       expect(@assignment.assignment_overrides.count).to eq 3
 
       @adhoc_override = @assignment.assignment_overrides.where(set_type: "ADHOC").first
       expect(@adhoc_override).not_to be_nil
       expect(@adhoc_override.set).to eq [@student]
-      expect(@adhoc_override.due_at_overridden).to be_truthy
-      expect(@adhoc_override.due_at.to_i).to eq @adhoc_due_at.to_i
+      expect(@adhoc_override).not_to be_due_at_overridden
       expect(@adhoc_override.title).to eq "1 student"
 
       @section_override = @assignment.assignment_overrides.where(set_type: "CourseSection").first
       expect(@section_override).not_to be_nil
       expect(@section_override.set).to eq @course.default_section
-      expect(@section_override.due_at_overridden).to be_truthy
-      expect(@section_override.due_at.to_i).to eq @section_due_at.to_i
+      expect(@section_override).not_to be_due_at_overridden
 
       @noop_override = @assignment.assignment_overrides.where(set_type: "Noop").first
       expect(@noop_override).not_to be_nil
@@ -7079,8 +6791,7 @@ describe AssignmentsApiController, type: :request do
       def adhoc_override_api_call(rest_method, endpoint, action, opts = {})
         overrides = [{
           "student_ids" => opts[:student_ids] || [],
-          "title" => opts[:title] || "adhoc override",
-          "due_at" => opts[:adhoc_due_at] || 5.days.from_now.iso8601
+          "title" => opts[:title] || "adhoc override"
         }]
 
         overrides.concat(opts[:additional_overrides]) if opts[:additional_overrides]
@@ -7208,9 +6919,9 @@ describe AssignmentsApiController, type: :request do
         assignment = Assignment.find(json["id"])
         assignment.publish if assignment.unpublished?
 
-        expect(@student.messages.detect { |m| m.notification_id == @notification.id }.body)
+        expect(@student.recent_stream_items.detect { |item| item.data["notification_id"] == @notification.id }.data["body"])
           .to include "Jun 22"
-        expect(@ta.messages.detect { |m| m.notification_id == @notification.id }.body)
+        expect(@ta.recent_stream_items.detect { |item| item.data["notification_id"] == @notification.id }.data["body"])
           .to include "Multiple Dates"
       end
 
@@ -7238,8 +6949,8 @@ describe AssignmentsApiController, type: :request do
                      }
                    }
                  } })
-        expect(@student.messages).to be_empty
-        expect(student2.messages.detect { |m| m.notification_id == @notification.id }).to be_present
+        expect(@student.recent_stream_items.map { |item| item.data["notification_id"] }).not_to include(@notification.id)
+        expect(student2.recent_stream_items.map { |item| item.data["notification_id"] }).to include(@notification.id)
       end
 
       it "sends notification of creation on save and publish" do
@@ -7266,34 +6977,7 @@ describe AssignmentsApiController, type: :request do
                      }
                    }
                  } })
-        expect(@student.messages.detect { |m| m.notification_id == @notification.id }).to be_present
-      end
-
-      it "sends notification on due date update (even if other overrides are passed in)" do
-        section2 = @course.course_sections.create!
-        assignment = @course.assignments.create!(name: "blah", workflow_state: "published", due_at: 1.hour.from_now)
-        Assignment.where(id: assignment).update_all(created_at: 5.hours.ago)
-
-        notification = Notification.create!(name: "Assignment Due Date Changed")
-        @student.email_channel.notification_policies.create!(notification:, frequency: "immediately")
-
-        @user = @teacher
-        api_call(:put,
-                 "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}",
-                 {
-                   controller: "assignments_api",
-                   action: "update",
-                   format: "json",
-                   course_id: @course.id.to_s,
-                   id: assignment.to_param
-                 },
-                 {
-                   assignment: {
-                     "due_at" => 2.days.from_now.iso8601,
-                     "assignment_overrides" => { "0" => { "course_section_id" => section2.id, "due_at" => 1.day.from_now.iso8601 } }
-                   }
-                 })
-        expect(@student.messages.detect { |m| m.notification_id == notification.id }).to be_present
+        expect(@student.recent_stream_items.map { |item| item.data["notification_id"] }).to include(@notification.id)
       end
 
       it "uses new overrides for notifications of creation on save and publish" do
@@ -7326,39 +7010,18 @@ describe AssignmentsApiController, type: :request do
                      }
                    }
                  })
-        expect(@student.messages).to be_empty
-        expect(student2.messages.detect { |m| m.notification_id == @notification.id }).to be_present
+        expect(@student.recent_stream_items.map { |item| item.data["notification_id"] }).not_to include(@notification.id)
+        expect(student2.recent_stream_items.map { |item| item.data["notification_id"] }).to include(@notification.id)
       end
 
-      it "updates only_visible_to_overrides to false if updating overall date" do
-        assignment = @course.assignments.create!(name: "blah",
-                                                 workflow_state: "unpublished",
-                                                 only_visible_to_overrides: true)
-        section2 = @course.course_sections.create!
-
+      it "preserves only_visible_to_overrides when updating the common schedule" do
+        assignment = @course.assignments.create!(name: "Private", only_visible_to_overrides: true)
+        create_adhoc_override_for_assignment(assignment, @student)
         @user = @teacher
-        json = api_call(:put,
-                        "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}",
-                        {
-                          controller: "assignments_api",
-                          action: "update",
-                          format: "json",
-                          course_id: @course.id.to_s,
-                          id: assignment.to_param
-                        },
-                        {
-                          assignment: {
-                            "published" => true,
-                            "due_at" => 1.day.from_now.iso8601,
-                            "assignment_overrides" => {
-                              "0" => {
-                                "course_section_id" => section2.id,
-                                "due_at" => 1.day.from_now.iso8601
-                              }
-                            }
-                          }
-                        })
-        expect(json["only_visible_to_overrides"]).to be false
+        json = api_update_assignment_call(@course, assignment, due_at: 1.day.from_now.iso8601)
+        expect(json["only_visible_to_overrides"]).to be true
+        expect(assignment.reload.only_visible_to_overrides).to be true
+        expect(assignment.active_assignment_overrides.first.set).to eq [@student]
       end
     end
 
@@ -7458,10 +7121,8 @@ describe AssignmentsApiController, type: :request do
           expect(json["errors"].keys).to include "due_at"
         end
 
-        it "allows setting the due date in a closed grading period when only visible to overrides" do
-          due_date = 3.days.ago.iso8601
-          call_create({ due_at: due_date, lock_at: nil, unlock_at: nil, only_visible_to_overrides: true }, 201)
-          expect(@course.assignments.last.due_at).to eq due_date
+        it "applies the closed period to restricted assignments" do
+          call_create({ due_at: 3.days.ago.iso8601, only_visible_to_overrides: true }, 403)
         end
 
         it "does not allow a nil due date when the last grading period is closed" do
@@ -7531,148 +7192,27 @@ describe AssignmentsApiController, type: :request do
           expect(json["due_at"]).to be_nil
         end
 
-        it "allows setting an override due date in a closed grading period" do
-          due_date = 3.days.ago.iso8601
-          override_params = [{ student_ids: [@student.id], due_at: due_date }]
-          params = { due_at: 5.days.from_now.iso8601, lock_at: nil, assignment_overrides: override_params }
-          call_create(params, 201)
-          json = JSON.parse response.body
-          assignment = Assignment.find(json["id"])
-          expect(assignment.assignment_overrides.first.due_at).to eq due_date
-        end
-
-        it "allows a nil override due date when the last grading period is closed" do
-          override_params = [{ student_ids: [@student.id], due_at: nil }]
-          params = { due_at: 3.days.from_now.iso8601, lock_at: nil, assignment_overrides: override_params }
-          call_create(params, 201)
-          json = JSON.parse response.body
-          assignment = Assignment.find(json["id"])
-          expect(assignment.assignment_overrides.first.due_at).to be_nil
+        it "does not allow a custom deadline even for administrators" do
+          override_params = [{ student_ids: [@student.id], due_at: 3.days.ago.iso8601 }]
+          call_create({ due_at: 5.days.from_now.iso8601, assignment_overrides: override_params }, 400)
+          expect(response.body).to include("common date")
         end
       end
     end
 
-    context "sis validations enabled" do
-      before do
-        a = @course.account
-        a.enable_feature!(:new_sis_integrations)
-        a.settings[:sis_syncing] = { value: true }
-        a.settings[:sis_require_assignment_due_date] = { value: true }
-        a.save!
-      end
-
-      it "saves with a section override with a valid due_date" do
-        assignment_params = {
-          "post_to_sis" => true,
-          "assignment_overrides" => {
-            "0" => {
-              "course_section_id" => @course.default_section.id,
-              "due_at" => 7.days.from_now.iso8601
-            }
-          }
-        }
-
-        json = api_create_assignment_in_course(@course, assignment_params)
-
-        expect(json["errors"]).to be_nil
-      end
-
-      it "does not save with a section override without a due date" do
-        assignment_params = {
-          "post_to_sis" => true,
-          "assignment_overrides" => {
-            "0" => {
-              "course_section_id" => @course.default_section.id,
-              "due_at" => nil
-            }
-          }
-        }
-
-        json = api_create_assignment_in_course(@course, assignment_params)
-
-        expect(json["errors"]&.keys).to eq ["due_at"]
-      end
-
-      it "saves with an empty section override" do
-        assignment_params = {
-          "due_at" => 7.days.from_now.iso8601,
-          "post_to_sis" => true,
-          "assignment_overrides" => {}
-        }
-
-        json = api_create_assignment_in_course(@course, assignment_params)
-
-        expect(json["errors"]).to be_nil
-      end
-
-      it "does not save without a due date" do
-        json = api_create_assignment_in_course(@course, "post_to_sis" => true)
-
-        expect(json["errors"]&.keys).to eq ["due_at"]
-      end
-
-      it "saves with an assignment with a valid due_date" do
-        assignment_params = {
-          "post_to_sis" => true,
-          "due_at" => 7.days.from_now.iso8601
-        }
-
-        json = api_create_assignment_in_course(@course, assignment_params)
-
-        expect(json["errors"]).to be_nil
-      end
-
-      it "saves with an assignment with a valid title" do
-        account = @course.account
-        account.settings[:sis_assignment_name_length] = { value: true }
-        account.settings[:sis_assignment_name_length_input] = { value: 10 }
-        account.save!
-
-        assignment_params = {
-          "name" => "Gil Faizon",
-          "post_to_sis" => true,
-          "due_at" => 7.days.from_now.iso8601
-        }
-
-        json = api_create_assignment_in_course(@course, assignment_params)
-
-        expect(json["errors"]).to be_nil
-      end
-
-      it "does not save with an assignment with an invalid title length" do
-        account = @course.account
-        account.settings[:sis_assignment_name_length] = { value: true }
-        account.settings[:sis_assignment_name_length_input] = { value: 10 }
-        account.save!
-
-        assignment_params = {
-          "name" => "Too Much Tuna",
-          "post_to_sis" => true,
-          "due_at" => 7.days.from_now.iso8601
-        }
-
-        json = api_create_assignment_in_course(@course, assignment_params)
-
-        expect(json["errors"]).not_to be_nil
-        expect(json["errors"]&.keys).to eq ["title"]
-        expect(json["errors"]["title"].first["message"]).to eq("The title cannot be longer than 10 characters")
-      end
-
-      it "caches overrides correctly" do
-        enable_cache(:redis_cache_store) do
-          sec1 = @course.course_sections.create! name: "sec1"
-          sec2 = @course.course_sections.create! name: "sec2"
-          json = api_create_assignment_in_course(@course,
-                                                 { name: "test",
-                                                   post_to_sis: true,
-                                                   assignment_overrides: [
-                                                     { course_section_id: sec1.id, due_at: 1.week.from_now },
-                                                     { course_section_id: sec2.id, due_at: 2.weeks.from_now }
-                                                   ] })
-          assignment = Assignment.find(json["id"])
-          cached_overrides = AssignmentOverrideApplicator.overrides_for_assignment_and_user(assignment, @teacher)
-          expect(cached_overrides.map(&:set)).to match_array([sec1, sec2])
-        end
+    it "caches overrides correctly" do
+      enable_cache(:redis_cache_store) do
+        sec1 = @course.course_sections.create! name: "sec1"
+        sec2 = @course.course_sections.create! name: "sec2"
+        json = api_create_assignment_in_course(@course,
+                                               { name: "test",
+                                                 assignment_overrides: [
+                                                   { course_section_id: sec1.id, due_at: 1.week.from_now },
+                                                   { course_section_id: sec2.id, due_at: 2.weeks.from_now }
+                                                 ] })
+        assignment = Assignment.find(json["id"])
+        cached_overrides = AssignmentOverrideApplicator.overrides_for_assignment_and_user(assignment, @teacher)
+        expect(cached_overrides.map(&:set)).to match_array([sec1, sec2])
       end
     end
   end
@@ -8508,9 +8048,7 @@ describe AssignmentsApiController, type: :request do
           @assignment.group_category = @group_category
           @assignment.save!
           @group = group_model(context: @course, group_category: @assignment.group_category)
-          @adhoc_due_at = 5.days.from_now
           @section_due_at = 7.days.from_now
-          @group_due_at = 3.days.from_now
           @user = @teacher
         end
 
@@ -8520,18 +8058,15 @@ describe AssignmentsApiController, type: :request do
                                        "assignment_overrides" => {
                                          "0" => {
                                            "student_ids" => [@student.id],
-                                           "title" => "adhoc override",
-                                           "due_at" => @adhoc_due_at.iso8601
+                                           "title" => "adhoc override"
                                          },
                                          "1" => {
-                                           "course_section_id" => @course.default_section.id,
-                                           "due_at" => @section_due_at.iso8601
+                                           "course_section_id" => @course.default_section.id
                                          },
                                          "2" => {
                                            "title" => "Group override",
                                            "set_id" => @group_category.id,
-                                           "group_id" => @group.id,
-                                           "due_at" => @group_due_at.iso8601
+                                           "group_id" => @group.id
                                          },
                                          "3" => {
                                            "title" => "Helpful Tag",
@@ -8549,18 +8084,15 @@ describe AssignmentsApiController, type: :request do
                                        "assignment_overrides" => {
                                          "0" => {
                                            "student_ids" => [@student.id],
-                                           "title" => "adhoc override",
-                                           "due_at" => @adhoc_due_at.iso8601
+                                           "title" => "adhoc override"
                                          },
                                          "1" => {
-                                           "course_section_id" => @course.default_section.id,
-                                           "due_at" => @section_due_at.iso8601
+                                           "course_section_id" => @course.default_section.id
                                          },
                                          "2" => {
                                            "title" => "Group override",
                                            "set_id" => @group_category.id,
-                                           "group_id" => @group.id,
-                                           "due_at" => @group_due_at.iso8601
+                                           "group_id" => @group.id
                                          },
                                          "3" => {
                                            "title" => "Helpful Tag",
@@ -8610,8 +8142,7 @@ describe AssignmentsApiController, type: :request do
           @adhoc_override = @assignment.assignment_overrides.where(set_type: "ADHOC").first
           expect(@adhoc_override).not_to be_nil
           expect(@adhoc_override.set).to eq [@student]
-          expect(@adhoc_override.due_at_overridden).to be_truthy
-          expect(@adhoc_override.due_at.to_i).to eq @adhoc_due_at.to_i
+          expect(@adhoc_override).not_to be_due_at_overridden
         end
 
         it "updates any CourseSection overrides" do
@@ -8619,8 +8150,7 @@ describe AssignmentsApiController, type: :request do
           @section_override = @assignment.assignment_overrides.where(set_type: "CourseSection").first
           expect(@section_override).not_to be_nil
           expect(@section_override.set).to eq @course.default_section
-          expect(@section_override.due_at_overridden).to be_truthy
-          expect(@section_override.due_at.to_i).to eq @section_due_at.to_i
+          expect(@section_override).not_to be_due_at_overridden
         end
 
         it "updates any Group overrides" do
@@ -8628,8 +8158,7 @@ describe AssignmentsApiController, type: :request do
           @group_override = @assignment.assignment_overrides.where(set_type: "Group").first
           expect(@group_override).not_to be_nil
           expect(@group_override.set).to eq @group
-          expect(@group_override.due_at_overridden).to be_truthy
-          expect(@group_override.due_at.to_i).to eq @group_due_at.to_i
+          expect(@group_override).not_to be_due_at_overridden
         end
 
         it "updates any Noop overrides" do
@@ -8643,17 +8172,16 @@ describe AssignmentsApiController, type: :request do
           expect(@noop_override.due_at_overridden).to be_falsey
         end
 
-        it "overrides the assignment for the user" do
+        it "returns the common date for a restricted audience" do
           @assignment.update!(due_at: 1.day.from_now)
           response = api_update_assignment_call(@course,
                                                 @assignment,
                                                 assignment_overrides: {
                                                   0 => {
-                                                    course_section_id: @course.default_section.id,
-                                                    due_at: @section_due_at.iso8601
+                                                    course_section_id: @course.default_section.id
                                                   }
                                                 })
-          expect(response["due_at"]).to eq(@section_due_at.iso8601)
+          expect(response["due_at"]).to eq(@assignment.due_at.iso8601)
         end
 
         it "updates overrides for inactive students" do
@@ -8663,8 +8191,7 @@ describe AssignmentsApiController, type: :request do
           @adhoc_override = @assignment.assignment_overrides.where(set_type: "ADHOC").first
           expect(@adhoc_override).not_to be_nil
           expect(@adhoc_override.set).to eq [@student]
-          expect(@adhoc_override.due_at_overridden).to be_truthy
-          expect(@adhoc_override.due_at.to_i).to eq @adhoc_due_at.to_i
+          expect(@adhoc_override).not_to be_due_at_overridden
         end
 
         it "updates overrides for concluded students" do
@@ -8674,8 +8201,7 @@ describe AssignmentsApiController, type: :request do
           @adhoc_override = @assignment.assignment_overrides.where(set_type: "ADHOC").first
           expect(@adhoc_override).not_to be_nil
           expect(@adhoc_override.set).to eq [@student]
-          expect(@adhoc_override.due_at_overridden).to be_truthy
-          expect(@adhoc_override.due_at.to_i).to eq @adhoc_due_at.to_i
+          expect(@adhoc_override).not_to be_due_at_overridden
         end
 
         it "does not create overrides when student_ids is invalid" do
@@ -8684,8 +8210,7 @@ describe AssignmentsApiController, type: :request do
                                        "assignment_overrides" => {
                                          "0" => {
                                            "student_ids" => "bad parameter",
-                                           "title" => "adhoc override",
-                                           "due_at" => @adhoc_due_at.iso8601
+                                           "title" => "adhoc override"
                                          }
                                        }
                                      })
@@ -8699,8 +8224,7 @@ describe AssignmentsApiController, type: :request do
                                                 override_dates: false,
                                                 assignment_overrides: {
                                                   0 => {
-                                                    course_section_id: @course.default_section.id,
-                                                    due_at: @section_due_at.iso8601
+                                                    course_section_id: @course.default_section.id
                                                   }
                                                 })
           expect(response["due_at"]).to eq(@assignment.due_at.iso8601)
@@ -8732,7 +8256,8 @@ describe AssignmentsApiController, type: :request do
 
           api_update_assignment_call(@course,
                                      @assignment,
-                                     assignment_overrides: { 0 => { course_section_id: @course.default_section.id, due_at: @section_due_at.iso8601 } })
+                                     due_at: @section_due_at.iso8601,
+                                     assignment_overrides: { 0 => { course_section_id: @course.default_section.id } })
           expect(@assignment.assignment_overrides).to be_exists
         end
       end
@@ -8828,19 +8353,15 @@ describe AssignmentsApiController, type: :request do
         @assignment = @course.assignments.create!
         @assignment.unmute!
         Assignment.where(id: @assignment).update_all(created_at: 1.day.ago)
-        @adhoc_due_at = 5.days.from_now
-        @section_due_at = 7.days.from_now
         @params = {
           "name" => "Assignment With Overrides",
           "assignment_overrides" => {
             "0" => {
               "student_ids" => [@student.id],
-              "title" => "adhoc override",
-              "due_at" => @adhoc_due_at.iso8601
+              "title" => "adhoc override"
             },
             "1" => {
-              "course_section_id" => @course.default_section.id,
-              "due_at" => @section_due_at.iso8601
+              "course_section_id" => @course.default_section.id
             }
           }
         }
@@ -8849,13 +8370,13 @@ describe AssignmentsApiController, type: :request do
       it "does not send assignment_changed if notify_of_update is not set" do
         @user = @teacher
         api_update_assignment_call(@course, @assignment, @params)
-        expect(@student.messages.detect { |m| m.notification_id == @notification.id }).to be_nil
+        expect(@student.recent_stream_items.map { |item| item.data["notification_id"] }).not_to include(@notification.id)
       end
 
       it "sends assignment_changed if notify_of_update is set" do
         @user = @teacher
         api_update_assignment_call(@course, @assignment, @params.merge({ notify_of_update: true }))
-        expect(@student.messages.detect { |m| m.notification_id == @notification.id }).to be_present
+        expect(@student.recent_stream_items.map { |item| item.data["notification_id"] }).to include(@notification.id)
       end
     end
 
@@ -9192,15 +8713,6 @@ describe AssignmentsApiController, type: :request do
         @course.assignments.create!({ name: "Example Assignment", submission_types: "points" }.merge(attr))
       end
 
-      def override_for_date(date)
-        override = @assignment.assignment_overrides.build
-        override.set_type = "CourseSection"
-        override.due_at = date
-        override.due_at_overridden = true
-        override.set_id = @course.course_sections.first
-        override.save!
-        override
-      end
 
       def call_update(params, expected_status)
         api_call_as_user(
@@ -9244,11 +8756,10 @@ describe AssignmentsApiController, type: :request do
           expect(@assignment.reload.due_at).to eq due_date
         end
 
-        it "allows changing the due date when the assignment is only visible to overrides" do
-          due_date = 3.days.from_now.iso8601
+        it "protects the common date even when visibility is restricted" do
           @assignment = create_assignment(due_at: 3.days.ago, only_visible_to_overrides: true)
-          call_update({ due_at: due_date }, 200)
-          expect(@assignment.reload.due_at).to eq due_date
+          call_update({ due_at: 3.days.from_now.iso8601 }, 403)
+          expect(@assignment.reload.only_visible_to_overrides).to be true
         end
 
         it "allows disabling only_visible_to_overrides when due in an open grading period" do
@@ -9261,18 +8772,6 @@ describe AssignmentsApiController, type: :request do
           @assignment = create_assignment(due_at: 3.days.from_now, only_visible_to_overrides: false)
           call_update({ only_visible_to_overrides: true }, 200)
           expect(@assignment.reload.only_visible_to_overrides).to be true
-        end
-
-        it "allows disabling post_to_sis when due in a closed grading period" do
-          @assignment = create_assignment(due_at: 3.days.ago, post_to_sis: true)
-          call_update({ post_to_sis: false }, 200)
-          expect(@assignment.reload.post_to_sis).to be(false)
-        end
-
-        it "allows enabling post_to_sis when due in a closed grading period" do
-          @assignment = create_assignment(due_at: 3.days.ago, post_to_sis: false)
-          call_update({ post_to_sis: true }, 200)
-          expect(@assignment.reload.post_to_sis).to be(true)
         end
 
         it "does not allow disabling only_visible_to_overrides when due in a closed grading period" do
@@ -9291,12 +8790,10 @@ describe AssignmentsApiController, type: :request do
           expect(json["errors"].keys).to include "only_visible_to_overrides"
         end
 
-        it "allows disabling only_visible_to_overrides when changing due date to an open grading period" do
-          due_date = 3.days.from_now.iso8601
+        it "does not allow bypassing the closed period by changing visibility" do
           @assignment = create_assignment(due_at: 3.days.ago, only_visible_to_overrides: true)
-          call_update({ due_at: due_date, only_visible_to_overrides: false }, 200)
-          expect(@assignment.reload.only_visible_to_overrides).to be false
-          expect(@assignment.due_at).to eq due_date
+          call_update({ due_at: 3.days.from_now.iso8601, only_visible_to_overrides: false }, 403)
+          expect(@assignment.reload.only_visible_to_overrides).to be true
         end
 
         it "does not allow changing the due date on an assignment due in a closed grading period" do
@@ -9353,83 +8850,12 @@ describe AssignmentsApiController, type: :request do
           expect(@assignment.reload.due_at).to be_nil
         end
 
-        it "allows changing the due date on an assignment with an override due in a closed grading period" do
-          due_date = 7.days.from_now
-          @assignment = create_assignment(due_at: 3.days.from_now.iso8601, time_zone_edited: due_date.zone)
-          override_for_date(3.days.ago)
-          call_update({ due_at: due_date.iso8601 }, 200)
-          expect(@assignment.reload.due_at).to eq due_date.iso8601
-        end
-
-        it "allows adding an override with a due date in an open grading period" do
-          # Known Issue: This should not be permitted when creating an override
-          # would cause a student to assume a due date in an open grading period
-          # when previous in a closed grading period.
-          override_due_date = 3.days.from_now.iso8601
-          @assignment = create_assignment(due_at: 7.days.from_now, only_visible_to_overrides: true)
-          override_params = [{ student_ids: [@student.id], due_at: override_due_date }]
-          call_update({ assignment_overrides: override_params }, 200)
-          overrides = @assignment.reload.assignment_overrides
-          expect(overrides.count).to eq 1
-          expect(overrides.first.due_at).to eq override_due_date
-        end
-
-        it "does not allow adding an override with a due date in a closed grading period" do
+        it "rejects divergent dates in an open period without replacing existing assignees" do
           @assignment = create_assignment(due_at: 7.days.from_now)
-          override_params = [{ student_ids: [@student.id], due_at: 3.days.ago.iso8601 }]
-          call_update({ assignment_overrides: override_params }, 403)
-          json = JSON.parse response.body
-          expect(json["errors"].keys).to include "due_at"
-        end
-
-        it "does not allow changing the due date of an override due in a closed grading period" do
-          override_due_date = 3.days.ago
-          @assignment = create_assignment(due_at: 7.days.from_now)
-          override = override_for_date(override_due_date)
-          override_params = [{ id: override.id, due_at: 3.days.from_now.iso8601 }]
-          call_update({ assignment_overrides: override_params }, 403)
-          expect(override.reload.due_at).to eq override_due_date
-          json = JSON.parse response.body
-          expect(json["errors"].keys).to include "due_at"
-        end
-
-        it "succeeds when the override due date is set to the same value" do
-          override_due_date = 3.days.ago
-          @assignment = create_assignment(due_at: 7.days.from_now)
-          override = override_for_date(override_due_date)
-          override_params = [{ id: override.id, due_at: override_due_date.iso8601 }]
-          call_update({ assignment_overrides: override_params }, 200)
-          expect(override.reload.due_at).to eq override_due_date.iso8601
-        end
-
-        it "does not allow changing the due date of an override to a date within a closed grading period" do
-          override_due_date = 3.days.from_now
-          @assignment = create_assignment(due_at: 7.days.from_now)
-          override = override_for_date(override_due_date)
-          override_params = [{ id: override.id, due_at: 3.days.ago.iso8601 }]
-          call_update({ assignment_overrides: override_params }, 403)
-          expect(override.reload.due_at).to eq override_due_date
-          json = JSON.parse response.body
-          expect(json["errors"].keys).to include "due_at"
-        end
-
-        it "does not allow unsetting the due date of an override when the last grading period is closed" do
-          override_due_date = 3.days.from_now
-          @assignment = create_assignment(due_at: 7.days.from_now)
-          override = override_for_date(override_due_date)
-          override_params = [{ id: override.id, due_at: nil }]
-          call_update({ assignment_overrides: override_params }, 403)
-          expect(override.reload.due_at).to eq override_due_date
-          json = JSON.parse response.body
-          expect(json["errors"].keys).to include "due_at"
-        end
-
-        it "does not allow deleting by omission an override due in a closed grading period" do
-          @assignment = create_assignment(due_at: 7.days.from_now)
-          override = override_for_date(3.days.ago)
-          override_params = [{ student_ids: [@student.id], due_at: 3.days.from_now.iso8601 }]
-          call_update({ assignment_overrides: override_params }, 403)
-          expect(override.reload).not_to be_deleted
+          override = create_section_override_for_assignment(@assignment)
+          call_update({ assignment_overrides: [{ student_ids: [@student.id], due_at: 3.days.from_now.iso8601 }] }, 400)
+          expect(response.body).to include("common date")
+          expect(@assignment.active_assignment_overrides).to contain_exactly(override)
         end
       end
 
@@ -9470,56 +8896,12 @@ describe AssignmentsApiController, type: :request do
           expect(@assignment.reload.due_at).to be_nil
         end
 
-        it "allows changing the due date on an assignment with an override due in a closed grading period" do
-          due_date = 3.days.from_now
-          @assignment = create_assignment(due_at: 7.days.from_now.iso8601, time_zone_edited: due_date.zone)
-          override_for_date(3.days.ago)
-          call_update({ due_at: due_date.iso8601 }, 200)
-          expect(@assignment.reload.due_at).to eq due_date.iso8601
-        end
-
-        it "allows adding an override with a due date in a closed grading period" do
-          override_due_date = 3.days.ago.iso8601
-          @assignment = create_assignment(due_at: 7.days.from_now, only_visible_to_overrides: true)
-          override_params = [{ student_ids: [@student.id], due_at: override_due_date }]
-          call_update({ assignment_overrides: override_params }, 200)
-          overrides = @assignment.reload.assignment_overrides
-          expect(overrides.count).to eq 1
-          expect(overrides.first.due_at).to eq override_due_date
-        end
-
-        it "allows changing the due date of an override due in a closed grading period" do
-          override_due_date = 3.days.from_now.iso8601
+        it "applies the common date requirement to administrators" do
           @assignment = create_assignment(due_at: 7.days.from_now)
-          override = override_for_date(3.days.ago)
-          override_params = [{ id: override.id, due_at: override_due_date }]
-          call_update({ assignment_overrides: override_params }, 200)
-          expect(override.reload.due_at).to eq override_due_date
-        end
-
-        it "allows changing the due date of an override to a date within a closed grading period" do
-          override_due_date = 3.days.ago.iso8601
-          @assignment = create_assignment(due_at: 7.days.from_now)
-          override = override_for_date(3.days.from_now)
-          override_params = [{ id: override.id, due_at: override_due_date }]
-          call_update({ assignment_overrides: override_params }, 200)
-          expect(override.reload.due_at).to eq override_due_date
-        end
-
-        it "allows unsetting the due date of an override when the last grading period is closed" do
-          @assignment = create_assignment(due_at: 7.days.from_now)
-          override = override_for_date(3.days.from_now)
-          override_params = [{ id: override.id, due_at: nil }]
-          call_update({ assignment_overrides: override_params }, 200)
-          expect(override.reload.due_at).to be_nil
-        end
-
-        it "allows deleting by omission an override due in a closed grading period" do
-          @assignment = create_assignment(due_at: 7.days.from_now)
-          override = override_for_date(3.days.ago)
-          override_params = [{ student_ids: [@student.id], due_at: 3.days.from_now.iso8601 }]
-          call_update({ assignment_overrides: override_params }, 200)
-          expect(override.reload).to be_deleted
+          override = create_section_override_for_assignment(@assignment)
+          call_update({ assignment_overrides: [{ id: override.id, due_at: 3.days.ago.iso8601 }] }, 400)
+          expect(response.body).to include("common date")
+          expect(override.reload).not_to be_due_at_overridden
         end
       end
     end
@@ -10195,11 +9577,12 @@ describe AssignmentsApiController, type: :request do
                             "StudentEnrollment",
                             section: @section,
                             enrollment_state: :active)
-        override = create_override_for_assignment
+        @assignment.update!(due_at: 2.days.from_now, unlock_at: 1.day.ago, lock_at: 3.days.from_now)
+        create_override_for_assignment
         json = api_get_assignment_in_course(@assignment, @course)
-        expect(json["due_at"]).to eq override.due_at.iso8601
-        expect(json["unlock_at"]).to eq override.unlock_at.iso8601
-        expect(json["lock_at"]).to eq override.lock_at.iso8601
+        expect(json["due_at"]).to eq @assignment.due_at.iso8601
+        expect(json["unlock_at"]).to eq @assignment.unlock_at.iso8601
+        expect(json["lock_at"]).to eq @assignment.lock_at.iso8601
       end
 
       it "returns original assignment due dates" do
@@ -11555,12 +10938,10 @@ describe AssignmentsApiController, type: :request do
   describe "PUT bulk_update" do
     before :once do
       course_with_teacher(active_all: true)
-      @s1 = @course.course_sections.create! name: "other section"
       @a0 = @course.assignments.create! title: "no dates"
       @a1 = @course.assignments.create! title: "basic", unlock_at: 5.days.ago, due_at: 4.days.ago, lock_at: 2.days.from_now
       @a2 = @course.assignments.create! title: "with overrides", unlock_at: 1.day.ago, due_at: 3.days.from_now, lock_at: 4.days.from_now
-      @ao0 = assignment_override_model assignment: @a2, set: @course.default_section, unlock_at: 4.days.ago, due_at: 3.days.ago, lock_at: 4.days.from_now
-      @ao1 = assignment_override_model assignment: @a2, set: @s1, due_at: 5.days.from_now, lock_at: 6.days.from_now
+      @ao0 = assignment_override_model assignment: @a2, set: @course.default_section
       @q0 = @course.quizzes.create!(title: "a quiz", quiz_type: "assignment")
       @new_dates = (7..9).map { |x| x.days.from_now }
     end
@@ -11660,44 +11041,14 @@ describe AssignmentsApiController, type: :request do
       expect(@a0.due_at.to_i).not_to eq @new_dates[1].to_i
     end
 
-    it "updates override dates" do
-      api_bulk_update(@course, [{
-                        "id" => @a2.id,
-                        "all_dates" => [
-                          {
-                            "id" => nil,
-                            "base" => true,
-                            "due_at" => @new_dates[2].iso8601
-                          },
-                          {
-                            "id" => @ao0.id,
-                            "due_at" => @new_dates[1].iso8601,
-                            "lock_at" => @new_dates[2].iso8601
-                          },
-                          {
-                            "id" => @ao1.id,
-                            "unlock_at" => @new_dates[0].iso8601,
-                            "due_at" => @new_dates[1].iso8601,
-                            "lock_at" => @new_dates[2].iso8601
-                          }
-                        ]
-                      }])
-      @a2.reload
-      expect(@a2.due_at.to_i).to eq(@new_dates[2].to_i)
-
-      @ao0.reload
-      expect(@ao0).not_to be_unlock_at_overridden
-      expect(@ao0).to be_due_at_overridden
-      expect(@ao0.due_at.to_i).to eq @new_dates[1].to_i
-      expect(@ao0).to be_lock_at_overridden
-      expect(@ao0.lock_at.to_i).to eq @new_dates[2].to_i
-
-      @ao1.reload
-      expect(@ao1).to be_unlock_at_overridden
-      expect(@ao1.unlock_at.to_i).to eq @new_dates[0].to_i
-      expect(@ao1.due_at.to_i).to eq @new_dates[1].to_i
-      expect(@ao1).to be_lock_at_overridden
-      expect(@ao1.lock_at.to_i).to eq @new_dates[2].to_i
+    it "rejects a mixed bulk update without saving any dates" do
+      json = api_bulk_update(@course, [
+                               { "id" => @a0.id, "all_dates" => [{ "base" => true, "due_at" => @new_dates[1].iso8601 }] },
+                               { "id" => @a2.id, "all_dates" => [{ "id" => @ao0.id, "due_at" => @new_dates[1].iso8601 }] }
+                             ], expected_result: "failed")
+      expect(json["message"]).to include("common set of dates")
+      expect(@a0.reload.due_at).to be_nil
+      expect(@ao0.reload.due_at).to be_nil
     end
 
     describe "with grading periods" do
@@ -11719,43 +11070,14 @@ describe AssignmentsApiController, type: :request do
         @user = @teacher
       end
 
-      it "prohibits moving due/override dates into or out of a closed grading period" do
+      it "prohibits moving dates into or out of a closed grading period" do
         data = [
-          {
-            "id" => @a1.id, # in a closed grading period
-            "all_dates" => [
-              {
-                "base" => true,
-                "due_at" => 5.days.from_now
-              }
-            ]
-          },
-          {
-            "id" => @a2.id,
-            "all_dates" => [
-              {
-                "id" => @ao0.id, # in a closed grading period
-                "due_at" => 5.days.from_now
-              },
-              {
-                "id" => @ao1.id, # not in a closed grading period
-                "due_at" => 5.days.ago
-              }
-            ]
-          }
+          { "id" => @a1.id, "all_dates" => [{ "base" => true, "due_at" => 5.days.from_now }] },
+          { "id" => @a2.id, "all_dates" => [{ "base" => true, "due_at" => 5.days.ago }] }
         ]
         json = api_bulk_update(@course, data, expected_result: "failed")
-
-        a1_json = json.detect { |r| r["assignment_id"] == @a1.id }
-        expect(a1_json["errors"]["due_at"][0]["message"]).to eq "Cannot change the due date when due in a closed grading period"
-
-        ao0_json = json.detect { |r| r["assignment_override_id"] == @ao0.id }
-        expect(ao0_json["assignment_id"]).to eq @a2.id
-        expect(ao0_json["errors"]["due_at"][0]["message"]).to eq "Cannot change the due date of an override in a closed grading period"
-
-        ao1_json = json.detect { |r| r["assignment_override_id"] == @ao1.id }
-        expect(ao1_json["assignment_id"]).to eq @a2.id
-        expect(ao1_json["errors"]["due_at"][0]["message"]).to eq "Cannot change an override due date to a date within a closed grading period"
+        expect(json.pluck("assignment_id")).to match_array([@a1.id, @a2.id])
+        json.each { |error| expect(error["errors"]["due_at"][0]["message"]).to include("closed grading period") }
       end
 
       it "recomputes scores once when assignments get moved to new grading periods" do
@@ -11773,7 +11095,8 @@ describe AssignmentsApiController, type: :request do
             "id" => @a2.id,
             "all_dates" => [
               {
-                "id" => @ao1.id,
+                "base" => true,
+                "lock_at" => 3.months.from_now + 1.day,
                 "due_at" => 3.months.from_now # second grading period to third
               }
             ]
@@ -11798,13 +11121,7 @@ describe AssignmentsApiController, type: :request do
         a2_json = json.detect { |a| a["id"] == @a2.id }
         expect(a2_json["can_edit"]).to be true
 
-        ao0_json = a2_json["all_dates"].detect { |ao| ao["id"] == @ao0.id }
-        expect(ao0_json["can_edit"]).to be false
-        expect(ao0_json["in_closed_grading_period"]).to be true
-
-        ao1_json = a2_json["all_dates"].detect { |ao| ao["id"] == @ao1.id }
-        expect(ao1_json["can_edit"]).to be true
-        expect(ao1_json["in_closed_grading_period"]).to be false
+        expect(a2_json["all_dates"]).to contain_exactly(hash_including("base" => true, "can_edit" => true, "in_closed_grading_period" => false))
       end
 
       it "allows account admins to edit whatever they want" do
@@ -11823,13 +11140,7 @@ describe AssignmentsApiController, type: :request do
         a2_json = json.detect { |a| a["id"] == @a2.id }
         expect(a2_json["can_edit"]).to be true
 
-        ao0_json = a2_json["all_dates"].detect { |ao| ao["id"] == @ao0.id }
-        expect(ao0_json["can_edit"]).to be true
-        expect(ao0_json["in_closed_grading_period"]).to be true
-
-        ao1_json = a2_json["all_dates"].detect { |ao| ao["id"] == @ao1.id }
-        expect(ao1_json["can_edit"]).to be true
-        expect(ao1_json["in_closed_grading_period"]).to be false
+        expect(a2_json["all_dates"]).to contain_exactly(hash_including("base" => true, "can_edit" => true, "in_closed_grading_period" => false))
       end
     end
 

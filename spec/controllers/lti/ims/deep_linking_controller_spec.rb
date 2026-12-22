@@ -64,7 +64,7 @@ module Lti
         subject { post :deep_linking_response, params: }
 
         let(:placement) { "editor_button" }
-        let(:return_url_params) { { placement:, content_item_id: 123 } }
+        let(:return_url_params) { { placement: } }
         let(:data_token) { Lti::DeepLinkingData.jwt_from(return_url_params) }
         let(:params) { { JWT: deep_linking_jwt, account_id: account.id, data: data_token } }
         let(:course) { course_model(account:) }
@@ -82,7 +82,6 @@ module Lti
                                                         deep_link_response: {
                                                           placement:,
                                                           content_items:,
-                                                          service_id: 123,
                                                           msg:,
                                                           log:,
                                                           errormsg:,
@@ -1043,39 +1042,6 @@ module Lti
               it "adds assignment to given module" do
                 expect { subject }.to change { course.context_modules.last.content_tags.count }.by 1
               end
-            end
-          end
-
-          context "when a content item for a collaboration is received" do
-            before do
-              course
-              user_session(@user)
-              context_external_tool
-            end
-
-            let(:content_items) do
-              [
-                { type: "ltiResourceLink", url: launch_url, title: "Item 1" }
-              ]
-            end
-
-            let(:return_url_params) { super().merge(placement: "collaboration") }
-
-            it "does not create a resource link" do
-              expect do
-                subject
-              end.not_to change { Lti::ResourceLink.count }
-            end
-
-            it "includes tool_id in the js_env deep_link_response" do
-              allow(controller).to receive(:js_env)
-              subject
-              expected_js_env_attributes = {
-                tool_id: context_external_tool.id,
-                content_items:
-              }
-
-              expect(controller).to have_received(:js_env).with(deep_link_response: hash_including(expected_js_env_attributes))
             end
           end
 

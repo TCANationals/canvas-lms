@@ -133,13 +133,6 @@ module Types
     field :end_at, DateTimeType, null: true
     field :start_at, DateTimeType, null: true
 
-    field :sis_import_id, ID, null: true
-    def sis_import_id
-      return nil unless enrollment.root_account.grants_right?(current_user, :manage_sis)
-
-      enrollment.sis_batch_id
-    end
-
     field :sis_section_id, ID, null: true
     def sis_section_id
       load_association(:course).then do |course|
@@ -248,14 +241,7 @@ module Types
     def can_be_removed
       return nil unless context[:course]
 
-      (!enrollment.defined_by_sis? ||
-        context[:domain_root_account].grants_any_right?(
-          current_user,
-          context[:session],
-          :manage_account_settings,
-          :manage_sis
-        )
-      ) && enrollment.can_be_deleted_by(current_user, context[:course], context[:session])
+      enrollment.can_be_deleted_by(current_user, context[:course], context[:session])
     end
 
     field :concluded, Boolean, null: true

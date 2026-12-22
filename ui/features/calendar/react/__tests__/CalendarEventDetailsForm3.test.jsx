@@ -20,7 +20,7 @@ import React from 'react'
 import $ from 'jquery'
 import moment from 'moment-timezone'
 import {act, fireEvent, render, waitFor} from '@testing-library/react'
-import {eventFormProps, conference, userContext, courseContext, accountContext} from './mocks'
+import {eventFormProps, userContext, courseContext, accountContext} from './mocks'
 import CalendarEventDetailsForm from '../CalendarEventDetailsForm'
 import commonEventFactory from '@canvas/calendar/jquery/CommonEvent/index'
 import * as UpdateCalendarEventDialogModule from '@canvas/calendar/react/RecurringEvents/UpdateCalendarEventDialog'
@@ -134,37 +134,6 @@ describe('CalendarEventDetailsForm', () => {
   afterEach(() => {
     fakeENV.teardown()
     vi.clearAllMocks()
-  })
-
-  it('renders and updates an event with conferencing when it is available', async () => {
-    defaultProps.event.webConference = conference
-    const component = render(<CalendarEventDetailsForm {...defaultProps} />)
-
-    expect(component.getByText('Conferencing')).toBeInTheDocument()
-    component.getByText('Submit').click()
-    expect(defaultProps.event.save).toHaveBeenCalledWith(
-      expect.objectContaining({
-        'calendar_event[web_conference][conference_type]': 'BigBlueButton',
-        'calendar_event[web_conference][name]': 'BigBlueButton',
-      }),
-      expect.any(Function),
-      expect.any(Function),
-    )
-  })
-
-  it('can remove conferences when conferencing is available', async () => {
-    defaultProps.event.webConference = conference
-    const component = render(<CalendarEventDetailsForm {...defaultProps} />)
-
-    component.getByText('Remove conference: Conference').click()
-    component.getByText('Submit').click()
-    expect(defaultProps.event.save).toHaveBeenCalledWith(
-      expect.objectContaining({
-        'calendar_event[web_conference]': '',
-      }),
-      expect.any(Function),
-      expect.any(Function),
-    )
   })
 
   it('renders and updates an event with important dates checkbox when context is a k5 subject', async () => {

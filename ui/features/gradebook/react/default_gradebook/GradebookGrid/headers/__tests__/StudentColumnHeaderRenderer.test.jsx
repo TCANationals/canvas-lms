@@ -47,7 +47,6 @@ describe('GradebookGrid StudentLastNameColumnHeaderRenderer', () => {
 
     gradebook = createGradebook({
       login_handle_name: 'a_jones',
-      sis_name: 'Example SIS',
     })
     gradebook.saveSettings = vi.fn().mockResolvedValue()
     renderer = new StudentColumnHeaderRenderer(
@@ -105,7 +104,6 @@ describe('GradebookGrid StudentColumnHeaderRenderer', () => {
 
     gradebook = createGradebook({
       login_handle_name: 'a_jones',
-      sis_name: 'Example SIS',
     })
     gradebook.saveSettings = vi.fn().mockResolvedValue()
     renderer = new StudentColumnHeaderRenderer(gradebook, StudentColumnHeader, 'student')
@@ -260,11 +258,6 @@ describe('GradebookGrid StudentColumnHeaderRenderer', () => {
     it('includes the selected secondary info setting', () => {
       renderComponent()
       expect(component.props.selectedSecondaryInfo).toBe('none')
-    })
-
-    it('includes the SIS name', () => {
-      renderComponent()
-      expect(component.props.sisName).toBe('Example SIS')
     })
 
     it('includes the "Sort by" direction setting', () => {

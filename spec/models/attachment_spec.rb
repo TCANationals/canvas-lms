@@ -178,116 +178,6 @@ describe Attachment do
       a.destroy_permanently!
     end
   end
-
-  def configure_canvadocs(opts = {})
-    ps = PluginSetting.where(name: "canvadocs").first_or_create
-    ps.update_attribute :settings, {
-      "api_key" => "blahblahblahblahblah",
-      "base_url" => "http://example.com",
-      "annotations_supported" => true
-    }.merge(opts)
-  end
-
-  context "canvadocs" do
-    before :once do
-      course_model
-      configure_canvadocs
-    end
-
-    before do
-      allow_any_instance_of(Canvadocs::API).to receive(:upload).and_return "id" => 1234
-    end
-
-    it "treats text files equally" do
-      a = attachment_model(content_type: "text/x-ruby-script")
-      allow(Canvadoc).to receive(:mime_types).and_return(["text/plain"])
-      expect(a.canvadocable?).to be_truthy
-    end
-
-    describe "submit_to_canvadocs" do
-      it "submits canvadocable documents" do
-        a = canvadocable_attachment_model
-        a.submit_to_canvadocs
-        expect(a.canvadoc.document_id).not_to be_nil
-      end
-
-      it "works from the bulk uploader" do
-        a1 = canvadocable_attachment_model
-        Attachment.submit_to_canvadocs([a1.id])
-        expect(a1.canvadoc.document_id).not_to be_nil
-      end
-
-      it "doesn't submit non-canvadocable documents" do
-        a = attachment_model
-        a.submit_to_canvadocs
-        expect(a.canvadoc).to be_nil
-      end
-
-      it "submits images when they are in the Student Annotation Documents folder" do
-        att = attachment_model(
-          context: @course,
-          content_type: "image/jpeg",
-          folder: @course.student_annotation_documents_folder
-        )
-        att.submit_to_canvadocs
-        expect(att.canvadoc).not_to be_nil
-      end
-
-      it "does not submit images when they are not in the Student Annotation Documents folder" do
-        att = attachment_model(context: @course, content_type: "image/jpeg")
-        att.submit_to_canvadocs
-        expect(att.canvadoc).to be_nil
-      end
-
-      it "tries again later when upload fails" do
-        allow_any_instance_of(Canvadocs::API).to receive(:upload).and_return(nil)
-        expects_job_with_tag("Attachment#submit_to_canvadocs") do
-          canvadocable_attachment_model.submit_to_canvadocs
-        end
-      end
-
-      it "sends annotatable documents to canvadocs if supported" do
-        a = canvadocable_attachment_model
-        a.submit_to_canvadocs 1, wants_annotation: true
-        expect(a.canvadoc).not_to be_nil
-      end
-
-      it "downgrades Canvadoc upload timeouts to WARN" do
-        canvadocable = canvadocable_attachment_model content_type: "application/pdf"
-        cd_double = double
-        allow(canvadocable).to receive(:canvadoc).and_return(cd_double)
-        expect(canvadocable.canvadoc).not_to be_nil
-        expect(canvadocable.canvadoc).to receive(:upload).and_raise(Canvadoc::UploadTimeout, "test timeout")
-        captured = false
-        allow(Canvas::Errors).to receive(:capture) do |e, _error_data, error_level|
-          if e.is_a?(Canvadoc::UploadTimeout)
-            captured = true
-            expect(error_level).to eq(:warn)
-          end
-        end
-        canvadocable.submit_to_canvadocs 1
-        expect(captured).to be_truthy
-      end
-
-      it "downgrades Canvadocs heavy load errors to WARN" do
-        canvadocable = canvadocable_attachment_model content_type: "application/pdf"
-        cd_double = double
-        allow(canvadocable).to receive(:canvadoc).and_return(cd_double)
-        expect(canvadocable.canvadoc).not_to be_nil
-        expect(canvadocable.canvadoc).to receive(:upload).and_raise(Canvadocs::HeavyLoadError)
-        captured = false
-        allow(Canvas::Errors).to receive(:capture) do |e, _error_data, error_level|
-          if e.is_a?(Canvadocs::HeavyLoadError)
-            captured = true
-            expect(error_level).to eq(:warn)
-          end
-        end
-        canvadocable.submit_to_canvadocs 1
-        expect(captured).to be_truthy
-      end
-    end
-  end
-
   it "sets the uuid" do
     attachment_model
     expect(@attachment.uuid).not_to be_nil
@@ -1118,22 +1008,11 @@ describe Attachment do
       expect(attachment.computed_visibility_level).to eq("context")
     end
 
-    it "returns the Course setting if 'inherit'" do
-      attachment.update(visibility_level: "inherit")
-
-      course.apply_custom_visibility_configuration("files", "course")
-      course.save!
-      expect(attachment.computed_visibility_level).to eq("context")
-
-      course.apply_custom_visibility_configuration("files", "institution")
-      course.save!
-      attachment.reload
-      expect(attachment.computed_visibility_level).to eq("institution")
-
-      course.apply_custom_visibility_configuration("files", "public")
-      course.save!
-      attachment.reload
-      expect(attachment.computed_visibility_level).to eq("public")
+    it "restricts legacy file flags to the course" do
+      %w[inherit context institution public].each do |level|
+        attachment.update!(visibility_level: level)
+        expect(attachment.computed_visibility_level).to eq("context")
+      end
     end
   end
 
@@ -1164,10 +1043,15 @@ describe Attachment do
       expect(a.grants_right?(user, :read)).to be(false)
     end
 
-    it "allows anonymous access for public contexts" do
-      a = attachment_model(context: course_model, visibility_level: "public")
-      @course.offer
-      expect(a.grants_right?(user, :read)).to be(true)
+    it "keeps files out of public and nonmember searches even with legacy public flags" do
+      course.update!(is_public: true, is_public_to_auth_users: true)
+      attachment.update!(visibility_level: "public")
+      [nil, user].each do |outsider|
+        expect(course.grants_right?(outsider, :read)).to be_falsey
+        expect(attachment.grants_right?(outsider, :read)).to be_falsey
+        expect(course.attachments.visible_to(outsider, course)).not_to include(attachment)
+      end
+      expect(course.attachments.visible_to(student, course)).to include(attachment)
     end
 
     it "allows students to read files" do
@@ -1215,7 +1099,7 @@ describe Attachment do
       expect(a.grants_right?(nil, mock_session, :download)).to be(false)
     end
 
-    it "allows user access to anyone if the course is public to auth users (with 'file_access_user_id' and 'file_access_expiration' in the session)" do
+    it "denies signed file access to nonmembers despite legacy institution visibility" do
       mock_session = ActionController::TestSession.new({
                                                          "file_access_user_id" => user.id,
                                                          "file_access_expiration" => 1.hour.from_now.to_i,
@@ -1233,8 +1117,8 @@ describe Attachment do
 
       expect(a.grants_right?(nil, :read)).to be(false)
       expect(a.grants_right?(nil, :download)).to be(false)
-      expect(a.grants_right?(nil, mock_session, :read)).to be(true)
-      expect(a.grants_right?(nil, mock_session, :download)).to be(true)
+      expect(a.grants_right?(nil, mock_session, :read)).to be(false)
+      expect(a.grants_right?(nil, mock_session, :download)).to be(false)
     end
 
     it "does not allow user access based on incorrect 'file_access_user_id' in the session" do
@@ -1310,33 +1194,6 @@ describe Attachment do
 
         @submission.add_comment(author: student, comment: "comment", attachments: [attachment_model(context: @assignment)])
         expect(@attachment.grants_right?(@student2, :download)).to be false
-      end
-
-      context "with observer" do
-        let(:observer) do
-          observer = user_model
-          observer_enrollment = @course.enroll_user(observer, "ObserverEnrollment")
-          observer_enrollment.update!(associated_user_id: student.id)
-          observer
-        end
-
-        it "allows observers to access attachments on submission comments associated to their observees submissions" do
-          @submission.add_comment(author: @teacher, comment: "comment", attachments: [attachment_model(context: @assignment)])
-          expect(@attachment.grants_right?(observer, :download)).to be true
-
-          @submission.add_comment(author: student, comment: "comment", attachments: [attachment_model(context: @assignment)])
-          expect(@attachment.grants_right?(observer, :download)).to be true
-        end
-
-        it "allows observers to access attachments on submission comments associated to their concluded observees submissions" do
-          @course.enrollments.find_by(user_id: student.id).conclude
-
-          @submission.add_comment(author: @teacher, comment: "comment", attachments: [attachment_model(context: @assignment)])
-          expect(@attachment.grants_right?(observer, :download)).to be true
-
-          @submission.add_comment(author: student, comment: "comment", attachments: [attachment_model(context: @assignment)])
-          expect(@attachment.grants_right?(observer, :download)).to be true
-        end
       end
 
       it "allows students to access attachments on submissions" do
@@ -2332,7 +2189,7 @@ describe Attachment do
       Notification.create!(name: "New Files Added - ended", category: "TestImmediately")
     end
 
-    it "sends a single-file notification" do
+    it "processes a single file without sending email" do
       attachment_model(uploaded_data: stub_file_data("file.txt", nil, "text/html"), content_type: "text/html")
       expect(@attachment.need_notify).to be_truthy
 
@@ -2340,7 +2197,7 @@ describe Attachment do
 
       @attachment.reload
       expect(@attachment.need_notify).not_to be_truthy
-      expect(Message.where(user_id: @student, notification_name: "New File Added").first).not_to be_nil
+      expect(Message.where(user_id: @student, notification_name: "New File Added")).not_to exist
     end
 
     it "does not send to student on hidden files" do
@@ -2349,7 +2206,7 @@ describe Attachment do
       expect(Message.where(user_id: @student, notification_name: "New File Added").first).to be_nil
     end
 
-    it "sends a batch notification" do
+    it "processes a batch without sending email" do
       att1 = attachment_model(uploaded_data: stub_file_data("file1.txt", nil, "text/html"), content_type: "text/html")
       att2 = attachment_model(uploaded_data: stub_file_data("file2.txt", nil, "text/html"), content_type: "text/html")
       att3 = attachment_model(uploaded_data: stub_file_data("file3.txt", nil, "text/html"), content_type: "text/html")
@@ -2358,7 +2215,7 @@ describe Attachment do
       Timecop.freeze(10.minutes.from_now) { Attachment.do_notifications }
 
       [att1, att2, att3].each { |att| expect(att.reload.need_notify).not_to be_truthy }
-      expect(Message.where(user_id: @student, notification_name: "New Files Added").first).not_to be_nil
+      expect(Message.where(user_id: @student, notification_name: "New Files Added")).not_to exist
     end
 
     it "does not notify before a file finishes uploading" do
@@ -2379,7 +2236,7 @@ describe Attachment do
 
       Timecop.freeze(6.minutes.from_now) { Attachment.do_notifications }
       [att1, att2, att3].each { |att| expect(att.reload.need_notify).not_to be_truthy }
-      expect(Message.where(user_id: @student, notification_name: "New Files Added").first).not_to be_nil
+      expect(Message.where(user_id: @student, notification_name: "New Files Added")).not_to exist
     end
 
     it "discards really old pending notifications" do
@@ -2429,7 +2286,7 @@ describe Attachment do
       @attachment.reload
       expect(@attachment.need_notify).not_to be_truthy
       expect(Message.where(user_id: @student, notification_name: "New File Added").first).to be_nil
-      expect(Message.where(user_id: @teacher, notification_name: "New File Added").first).not_to be_nil
+      expect(Message.where(user_id: @teacher, notification_name: "New File Added")).not_to exist
     end
 
     it "does not send notifications to students if the file is unpublished because of usage rights" do
@@ -2447,7 +2304,7 @@ describe Attachment do
       @attachment.reload
       expect(@attachment.need_notify).not_to be_truthy
       expect(Message.where(user_id: @student, notification_name: "New File Added").first).to be_nil
-      expect(Message.where(user_id: @teacher, notification_name: "New File Added").first).not_to be_nil
+      expect(Message.where(user_id: @teacher, notification_name: "New File Added")).not_to exist
     end
 
     it "does not send notifications to students if the files navigation is hidden from student view" do
@@ -2464,7 +2321,7 @@ describe Attachment do
       @attachment.reload
       expect(@attachment.need_notify).not_to be_truthy
       expect(Message.where(user_id: @student, notification_name: "New File Added").first).to be_nil
-      expect(Message.where(user_id: @teacher, notification_name: "New File Added").first).not_to be_nil
+      expect(Message.where(user_id: @teacher, notification_name: "New File Added")).not_to exist
     end
 
     it "does not fail if the attachment context does not have participants" do

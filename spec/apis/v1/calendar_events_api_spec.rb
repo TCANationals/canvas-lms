@@ -2938,247 +2938,6 @@ describe CalendarEventsApiController, type: :request do
       end
     end
 
-    context "web_conferences" do
-      before(:once) do
-        plugin = PluginSetting.create!(name: "big_blue_button")
-        plugin.update_attribute(:settings, { key: "value" })
-      end
-
-      let_once(:conference) { WebConference.create(context: @course, user: @user, conference_type: "BigBlueButton") }
-      let_once(:event_with_conference) do
-        @course.calendar_events.create(title: "event with conference",
-                                       workflow_state: "active",
-                                       web_conference: conference)
-      end
-
-      context "notifications" do
-        before do
-          Notification.create!(name: "Web Conference Invitation",
-                               category: "TestImmediately")
-          course_with_teacher(active_all: true, user: user_with_communication_channel(active_all: true))
-        end
-
-        it "sends only one conference invite notification for created web conference" do
-          api_call(:post,
-                   "/api/v1/calendar_events.json",
-                   {
-                     controller: "calendar_events_api", action: "create", format: "json"
-                   },
-                   {
-                     calendar_event: {
-                       context_code: "course_#{@course.id}",
-                       title: "API Test",
-                       web_conference: { conference_type: "BigBlueButton", title: "BBB Conference" }
-                     }
-                   })
-
-          expect(Message.count).to eq 1
-          expect(Message.last.user_id).to eq @user.id
-          expect(Message.last.notification_name).to eq "Web Conference Invitation"
-        end
-
-        it "only creates stream items but not notifications when suppress_notifications is true" do
-          initial_stream_item_count = StreamItem.count
-          account = Account.default
-          account.settings[:suppress_notifications] = true
-          account.save!
-
-          api_call(:post,
-                   "/api/v1/calendar_events.json",
-                   {
-                     controller: "calendar_events_api", action: "create", format: "json"
-                   },
-                   {
-                     calendar_event: {
-                       context_code: "course_#{@course.id}",
-                       title: "API Test",
-                       web_conference: { conference_type: "BigBlueButton", title: "BBB Conference" }
-                     }
-                   })
-          expect(Message.count).to eq 0
-          expect(StreamItem.count).to eq(initial_stream_item_count + 1)
-        end
-      end
-
-      it "does not show web conferences by default" do
-        json = api_call(:get, "/api/v1/calendar_events/#{event_with_conference.id}", {
-                          controller: "calendar_events_api", action: "show", format: "json", id: event_with_conference.id
-                        })
-        expect(json).not_to have_key "web_conference"
-      end
-
-      it "shows web conferences when include specified" do
-        json = api_call(:get, "/api/v1/calendar_events/#{event_with_conference.id}?include[]=web_conference", {
-                          controller: "calendar_events_api",
-                          action: "show",
-                          format: "json",
-                          id: event_with_conference.id,
-                          include: ["web_conference"]
-                        })
-        expect(json).to have_key "web_conference"
-        expect(json["web_conference"]["id"]).to eq conference.id
-      end
-
-      it "creates with existing web_conference" do
-        json = api_call(:post,
-                        "/api/v1/calendar_events.json",
-                        {
-                          controller: "calendar_events_api", action: "create", format: "json"
-                        },
-                        {
-                          calendar_event: {
-                            context_code: "course_#{@course.id}",
-                            title: "API Test",
-                            web_conference: { id: conference.id }
-                          }
-                        })
-        expect(CalendarEvent.find(json["id"]).web_conference_id).to eq conference.id
-      end
-
-      it "creates with new web_conference" do
-        json = api_call(:post,
-                        "/api/v1/calendar_events.json",
-                        {
-                          controller: "calendar_events_api", action: "create", format: "json"
-                        },
-                        {
-                          calendar_event: {
-                            context_code: "course_#{@course.id}",
-                            title: "API Test",
-                            web_conference: { conference_type: "BigBlueButton", title: "BBB Conference" }
-                          }
-                        })
-        expect(CalendarEvent.find(json["id"]).web_conference).to have_attributes(conference_type: "BigBlueButton", title: "API Test")
-      end
-
-      it "sets defaults for new web_conference" do
-        json = api_call(:post,
-                        "/api/v1/calendar_events.json",
-                        {
-                          controller: "calendar_events_api", action: "create", format: "json"
-                        },
-                        {
-                          calendar_event: {
-                            context_code: "course_#{@course.id}",
-                            title: "API Test",
-                            web_conference: { conference_type: "BigBlueButton", title: "My BBB Conference" }
-                          }
-                        })
-        conference = CalendarEvent.find(json["id"]).web_conference
-        expect(conference.settings[:default_return_url]).to match(%r{/courses/#{@course.id}$})
-        expect(conference.user).to eq @user
-      end
-
-      it "does not fail with blank titles" do
-        json = api_call(:post,
-                        "/api/v1/calendar_events.json",
-                        {
-                          controller: "calendar_events_api", action: "create", format: "json"
-                        },
-                        {
-                          calendar_event: {
-                            context_code: "course_#{@course.id}",
-                            title: "",
-                            web_conference: { conference_type: "BigBlueButton", title: "" }
-                          }
-                        })
-        conference = CalendarEvent.find(json["id"]).web_conference
-        expect(conference.settings[:default_return_url]).to match(%r{/courses/#{@course.id}$})
-        expect(conference.user).to eq @user
-      end
-
-      it "fails to create with invald web_conference" do
-        json = api_call(:post,
-                        "/api/v1/calendar_events.json",
-                        {
-                          controller: "calendar_events_api", action: "create", format: "json"
-                        },
-                        {
-                          calendar_event: {
-                            context_code: "course_#{@course.id}",
-                            title: "API Test",
-                            web_conference: { title: "My BBB Conference" }
-                          }
-                        })
-        expect(json["errors"]).to have_key("web_conference.conference_type")
-      end
-
-      it "updates with existing web_conference" do
-        event = @course.calendar_events.create(title: "to update", workflow_state: "active")
-        api_call(:put,
-                 "/api/v1/calendar_events/#{event.id}",
-                 {
-                   controller: "calendar_events_api", action: "update", format: "json", id: event.id
-                 },
-                 {
-                   calendar_event: {
-                     web_conference: { id: conference.id }
-                   }
-                 })
-        expect(event.reload.web_conference_id).to eq conference.id
-      end
-
-      it "updates with new web conference" do
-        event = @course.calendar_events.create(title: "to update", workflow_state: "active", web_conference: conference)
-        api_call(:put,
-                 "/api/v1/calendar_events/#{event.id}",
-                 {
-                   controller: "calendar_events_api", action: "update", format: "json", id: event.id
-                 },
-                 {
-                   calendar_event: {
-                     web_conference: { conference_type: "BigBlueButton", title: "My Other BBB Conference" }
-                   }
-                 })
-        expect(event.reload.web_conference).to have_attributes(conference_type: "BigBlueButton", title: "My Other BBB Conference")
-      end
-
-      it "fails to update with invalid web_conference" do
-        event = @course.calendar_events.create(title: "to update", workflow_state: "active")
-        json = api_call(:put,
-                        "/api/v1/calendar_events/#{event.id}",
-                        {
-                          controller: "calendar_events_api", action: "update", format: "json", id: event.id
-                        },
-                        {
-                          calendar_event: {
-                            web_conference: { title: "Bad" }
-                          }
-                        })
-        expect(json["errors"]).to have_key("web_conference.conference_type")
-      end
-
-      it "removes a web conference if empty argument provided" do
-        event = @course.calendar_events.create(title: "to update", workflow_state: "active", web_conference: conference)
-        api_call(:put,
-                 "/api/v1/calendar_events/#{event.id}",
-                 {
-                   controller: "calendar_events_api", action: "update", format: "json", id: event.id
-                 },
-                 {
-                   calendar_event: {
-                     web_conference: ""
-                   }
-                 })
-        expect(event.reload.web_conference).to be_nil
-      end
-
-      it "does not remove a web conference if no argument provided" do
-        event = @course.calendar_events.create(title: "to update", workflow_state: "active", web_conference: conference)
-        api_call(:put,
-                 "/api/v1/calendar_events/#{event.id}",
-                 {
-                   controller: "calendar_events_api", action: "update", format: "json", id: event.id
-                 },
-                 {
-                   calendar_event: {
-                     location: "foo"
-                   }
-                 })
-        expect(event.reload.web_conference_id).to eq conference.id
-      end
-    end
-
     context "important dates" do
       before :once do
         @course.calendar_events.create(title: "important date", start_at: Time.zone.today, important_dates: true)
@@ -4702,11 +4461,10 @@ describe CalendarEventsApiController, type: :request do
 
       it "paginates events from multiple shards correctly" do
         json = api_call(:get,
-                        "/api/v1/calendar_events?context_codes[]=course_#{@c0.id}&context_codes[]=course_#{@c1.id}&all_events=1&per_page=1&include[]=web_conference",
+                        "/api/v1/calendar_events?context_codes[]=course_#{@c0.id}&context_codes[]=course_#{@c1.id}&all_events=1&per_page=1",
                         controller: "calendar_events_api",
                         action: "index",
                         format: "json",
-                        include: ["web_conference"],
                         context_codes: [@c0.asset_string, @c1.global_asset_string],
                         all_events: 1,
                         per_page: 1)
@@ -4723,7 +4481,6 @@ describe CalendarEventsApiController, type: :request do
                         action: "index",
                         format: "json",
                         context_codes: [@c0.asset_string, @c1.global_asset_string],
-                        include: ["web_conference"],
                         all_events: 1,
                         per_page: 1,
                         page: next_link["page"])
@@ -5439,49 +5196,6 @@ describe CalendarEventsApiController, type: :request do
         }
       )
       expect(json.map { |a| a.dig("assignment", "id") }).to match_array [text_assignment.id, ungraded_assignment.id]
-    end
-
-    context "web_conferences" do
-      before(:once) do
-        plugin = PluginSetting.create!(name: "big_blue_button")
-        plugin.update_attribute(:settings, { key: "value" })
-        3.times do |idx|
-          conference = WebConference.create!(context: @course, user: @user, conference_type: "BigBlueButton")
-          conference.add_initiator(@user)
-          @course.calendar_events.create!(title: "event #{idx}",
-                                          workflow_state: "active",
-                                          web_conference: conference)
-        end
-      end
-
-      it "does not return web conferences by default" do
-        json = api_call(:get,
-                        "/api/v1/users/#{@user.id}/calendar_events?all_events=true&context_codes[]=#{@ctx_str}",
-                        {
-                          controller: "calendar_events_api",
-                          action: "user_index",
-                          format: "json",
-                          context_codes: @contexts,
-                          all_events: true,
-                          user_id: @user.id
-                        })
-        expect(json.any? { |e| e.key?("web_conference") }).to be false
-      end
-
-      it "includes web conferences when include specified" do
-        json = api_call(:get,
-                        "/api/v1/users/#{@user.id}/calendar_events?all_events=true&context_codes[]=#{@ctx_str}&include[]=web_conference",
-                        {
-                          controller: "calendar_events_api",
-                          action: "user_index",
-                          format: "json",
-                          context_codes: @contexts,
-                          all_events: true,
-                          user_id: @user.id,
-                          include: ["web_conference"]
-                        })
-        expect(json.pluck("web_conference").compact.length).to be 3
-      end
     end
   end
 

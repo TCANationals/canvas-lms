@@ -147,7 +147,7 @@ describe('ContentTabs', () => {
   }
 
   describe('the submission type is student_annotation', () => {
-    it('renders the canvadocs iframe', async () => {
+    it('renders the document-preview iframe', async () => {
       const assignmentAndSubmission = await mockAssignmentAndSubmission({
         Assignment: {submissionTypes: ['student_annotation']},
       })
@@ -163,10 +163,9 @@ describe('ContentTabs', () => {
         </MockedProvider>,
       )
       await new Promise(resolve => setTimeout(resolve, CUSTOM_TIMEOUT_LIMIT))
-      expect(await waitFor(() => getByTestId('canvadocs-pane'))).toBeInTheDocument()
+      expect(await waitFor(() => getByTestId('document-preview-pane'))).toBeInTheDocument()
     })
   })
-
   describe('the submission type is online_text_entry', () => {
     let submitButtonRef
     beforeAll(async () => {

@@ -54,4 +54,3 @@ More topics to write about:
 - Services (implementation specifics)
   - AGS 1.3
   - Plagiarism Platform 2.0
-  - Data Services/Subscriptions

@@ -984,8 +984,7 @@ describe "Common Cartridge exporting" do
     end
 
     it "does not crash on a file from a weird place" do
-      sis_batch = SisBatch.create!(account: Account.default)
-      att = attachment_with_context(sis_batch, uploaded_data: stub_png_data)
+      att = attachment_with_context(Account.default, uploaded_data: stub_png_data)
       body = <<~HTML
         <p><iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="audio" src="/media_attachments_iframe/#{att.id}?embedded=true&type=video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="some-kaltura-id"></iframe></p>
         <p><img src="/users/#{@user.id}/files/#{att.id}/preview" width="150" height="150" /></p>

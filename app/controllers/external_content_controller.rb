@@ -65,19 +65,12 @@ class ExternalContentController < ApplicationController
         end
       end
     end
-    if params[:id]
-      message_auth = Lti::MessageAuthenticator.new(request.original_url, request.GET.merge(request.POST))
-      return render_unauthorized_action unless message_auth.valid?
-      return render_unauthorized_action unless json_data[:content_item_id] == params[:id]
-      return render_unauthorized_action unless json_data[:oauth_consumer_key] == params[:oauth_consumer_key]
-    end
     @headers = false
 
     js_env({
              retrieved_data: @retrieved_data || {},
              lti_response_messages:,
              service: params[:service],
-             service_id: params[:id],
              message: param_if_set(:lti_msg),
              log: param_if_set(:lti_log),
              error_message: param_if_set(:lti_errormsg),

@@ -138,7 +138,6 @@ const createView = (model, options = {}) => {
     ENV.PERMISSIONS.by_assignment_id[model.id] = options.individualAssignmentPermissions
   }
 
-  ENV.POST_TO_SIS = options.post_to_sis
   ENV.DIRECT_SHARE_ENABLED = options.directShareEnabled
   ENV.COURSE_ID = options.courseId
   ENV.FLAGS = {
@@ -235,53 +234,6 @@ describe('AssignmentListItemViewSpec', () => {
     expect(view.publishIconView).toBeFalsy()
     expect(view.vddTooltipView).toBeFalsy()
     expect(view.editAssignmentView).toBeFalsy()
-  })
-
-  test('initializes sis toggle if post to sis enabled', () => {
-    const view = createView(assignment1(), {canManage: true, post_to_sis: true})
-    expect(view.sisButtonView).toBeTruthy()
-  })
-
-  test('does not initialize sis toggle if post to sis disabled', () => {
-    const view = createView(assignment1(), {canManage: true, post_to_sis: false})
-    expect(view.sisButtonView).toBeFalsy()
-  })
-
-  test('does not initialize sis toggle if assignment is not graded', () => {
-    const model = buildAssignment({
-      id: 1,
-      submission_types: ['not_graded'],
-    })
-    const view = createView(model, {canManage: true, post_to_sis: true})
-    expect(view.sisButtonView).toBeFalsy()
-  })
-
-  test("does not initialize sis toggle if post to sis disabled but can't manage", () => {
-    const view = createView(assignment1(), {canManage: false, post_to_sis: false})
-    expect(view.sisButtonView).toBeFalsy()
-  })
-
-  test("does not initialize sis toggle if sis enabled but can't manage", () => {
-    const view = createView(assignment1(), {canManage: false, post_to_sis: true})
-    expect(view.sisButtonView).toBeFalsy()
-  })
-
-  test("does not initialize sis toggle if post to sis disabled, can't manage and is unpublished", () => {
-    const unpublishedModel = buildAssignment({
-      id: 1,
-      published: false,
-    })
-    const view = createView(unpublishedModel, {canManage: false, post_to_sis: false})
-    expect(view.sisButtonView).toBeFalsy()
-  })
-
-  test("does not initialize sis toggle if sis enabled, can't manage and is unpublished", () => {
-    const unpublishedModel = buildAssignment({
-      id: 1,
-      published: false,
-    })
-    const view = createView(unpublishedModel, {canManage: false, post_to_sis: true})
-    expect(view.sisButtonView).toBeFalsy()
   })
 
   test('does not show sharing and copying menu items if not DIRECT_SHARE_ENABLED', () => {

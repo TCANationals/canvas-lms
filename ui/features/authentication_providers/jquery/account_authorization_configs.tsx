@@ -84,11 +84,6 @@ $('.add_federated_attribute_button').click(function (this: HTMLElement, event: J
   const $selected_canvas_attribute = $canvas_attribute_select.find('option:selected')
   const id_suffix = $template.data('idsuffix') as string
   const canvas_attribute_html = $selected_canvas_attribute.text()
-  const provisioning_only_checkbox_name = `authentication_provider[federated_attributes][${canvas_attribute_html}][provisioning_only]`
-  const provisioning_only_checkbox_id = `aacfa_${canvas_attribute_html}_provisioning_only_${id_suffix}`
-  $template.find('.provisioning_only_column label').attr('for', provisioning_only_checkbox_id)
-  $template.find("input[type='checkbox']").attr('name', provisioning_only_checkbox_name)
-  $template.find("input[type='checkbox']").attr('id', provisioning_only_checkbox_id)
   $template.find('.canvas_attribute_name').append($selected_canvas_attribute.text())
   const provider_attribute_name = `authentication_provider[federated_attributes][${canvas_attribute_html}][attribute]`
   const provider_attribute_id = `aacfa_${canvas_attribute_html}_attribute_${id_suffix}`
@@ -138,17 +133,5 @@ $('.remove_federated_attribute').click(function (this: HTMLElement) {
     $federated_attributes.find('.add_attribute .canvas_attribute').focus()
   } else {
     $next.focus()
-  }
-})
-
-$('.jit_provisioning_checkbox').click(function (this: HTMLElement) {
-  const $provisioning_elements = $(this)
-    .closest('.authentication_provider_form')
-    .find('.provisioning_only_column')
-  if ($(this).prop('checked')) {
-    $provisioning_elements.show()
-  } else {
-    $provisioning_elements.hide()
-    $provisioning_elements.find("input[type='checkbox']").removeAttr('checked')
   }
 })

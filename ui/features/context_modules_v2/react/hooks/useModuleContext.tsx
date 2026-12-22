@@ -30,7 +30,6 @@ const ContextModule = createContext<{
   isMasterCourse: boolean
   isChildCourse: boolean
   permissions: Record<string, boolean>
-  DEFAULT_POST_TO_SIS: boolean
   teacherViewEnabled: boolean
   studentViewEnabled: boolean
   restrictQuantitativeData: boolean
@@ -56,7 +55,6 @@ const ContextModule = createContext<{
     isMasterCourse: boolean
     isChildCourse: boolean
     permissions: Record<string, boolean>
-    DEFAULT_POST_TO_SIS: boolean
     teacherViewEnabled: boolean
     studentViewEnabled: boolean
     restrictQuantitativeData: boolean
@@ -89,7 +87,6 @@ export const ContextModuleProvider = ({
   permissions,
   NEW_QUIZZES_ENABLED,
   NEW_QUIZZES_BY_DEFAULT,
-  DEFAULT_POST_TO_SIS,
   teacherViewEnabled,
   studentViewEnabled,
   restrictQuantitativeData,
@@ -119,7 +116,6 @@ export const ContextModuleProvider = ({
     | undefined
   NEW_QUIZZES_ENABLED: boolean | undefined
   NEW_QUIZZES_BY_DEFAULT: boolean | undefined
-  DEFAULT_POST_TO_SIS: boolean | undefined
   teacherViewEnabled: boolean
   studentViewEnabled: boolean
   restrictQuantitativeData: boolean | undefined
@@ -149,7 +145,6 @@ export const ContextModuleProvider = ({
         isMasterCourse,
         isChildCourse,
         permissions: permissions ?? {},
-        DEFAULT_POST_TO_SIS: DEFAULT_POST_TO_SIS ?? false,
         teacherViewEnabled,
         studentViewEnabled,
         restrictQuantitativeData: restrictQuantitativeData ?? false,
@@ -196,7 +191,6 @@ export const contextModuleDefaultProps = {
   },
   NEW_QUIZZES_BY_DEFAULT: true,
   NEW_QUIZZES_ENABLED: false,
-  DEFAULT_POST_TO_SIS: false,
   teacherViewEnabled: false,
   studentViewEnabled: false,
   restrictQuantitativeData: false,

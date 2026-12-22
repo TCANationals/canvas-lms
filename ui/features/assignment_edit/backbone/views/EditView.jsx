@@ -41,7 +41,6 @@ import GroupCategorySelector, {
 } from '@canvas/groups/backbone/views/GroupCategorySelector'
 import ConditionalRelease from '@canvas/conditional-release-editor'
 import deparam from 'deparam'
-import SisValidationHelper from '@canvas/sis/SisValidationHelper'
 import SimilarityDetectionTools from '../../react/AssignmentConfigurationTools'
 import ModeratedGradingFormFieldGroup from '../../react/ModeratedGradingFormFieldGroup'
 import AllowedAttemptsWithState from '../../react/allowed_attempts/AllowedAttemptsWithState'
@@ -116,7 +115,6 @@ const POINTS_TOOLTIP = '#points_tooltip'
 const SECURE_PARAMS = '#secure_params'
 const PEER_REVIEWS_BOX = '#assignment_peer_reviews'
 const PEER_REVIEWS_ALLOCATION_AND_GRADING_BOX = '#assignment_peer_reviews_checkbox'
-const POST_TO_SIS_BOX = '#assignment_post_to_sis'
 const INTRA_GROUP_PEER_REVIEWS = '#intra_group_peer_reviews_toggle'
 const GROUP_CATEGORY_BOX = '#has_group_category'
 const CONDITIONAL_RELEASE_TARGET = '#conditional_release_target'
@@ -288,7 +286,6 @@ EditView.prototype.els = {
     els['' + SIMILARITY_DETECTION_TOOLS] = '$similarityDetectionTools'
     els['' + SECURE_PARAMS] = '$secureParams'
     els['' + ANONYMOUS_GRADING_BOX] = '$anonymousGradingBox'
-    els['' + POST_TO_SIS_BOX] = '$postToSisBox'
     els['' + ASSIGNMENT_EXTERNAL_TOOLS] = '$assignmentExternalTools'
     els['' + ASSET_PROCESSORS_CONTAINER] = '$assetProcessorsContainer'
     els['' + HIDE_ZERO_POINT_QUIZZES_BOX] = '$hideZeroPointQuizzesBox'
@@ -319,7 +316,6 @@ EditView.prototype.events = {
     events['change ' + PEER_REVIEWS_BOX] = 'togglePeerReviewsAndGroupCategoryEnabled'
     events['change ' + PEER_REVIEWS_ALLOCATION_AND_GRADING_BOX] =
       'togglePeerReviewsAndGroupCategoryEnabled'
-    events['change ' + POST_TO_SIS_BOX] = 'handlePostToSisBoxChange'
     events['change ' + GROUP_CATEGORY_BOX] = 'handleGroupCategoryChange'
     events['change ' + ANONYMOUS_GRADING_BOX] = 'handleAnonymousGradingChange'
     events['change ' + HIDE_ZERO_POINT_QUIZZES_BOX] = 'handleHideZeroPointQuizChange'
@@ -614,11 +610,6 @@ EditView.prototype.handleAnonymousGradingChange = function () {
       return this.enableCheckbox(this.$groupCategoryBox)
     }
   }
-}
-
-EditView.prototype.handlePostToSisBoxChange = function () {
-  const postToSISChecked = this.$postToSisBox.prop('checked')
-  this.model.set('post_to_sis', postToSISChecked)
 }
 
 EditView.prototype.handleHideZeroPointQuizChange = function () {
@@ -1509,9 +1500,6 @@ EditView.prototype.toJSON = function () {
       typeof ENV !== 'undefined' && ENV !== null ? ENV.assignment_attempts_enabled : void 0,
     kalturaEnabled:
       (typeof ENV !== 'undefined' && ENV !== null ? ENV.KALTURA_ENABLED : void 0) || false,
-    postToSISEnabled:
-      (typeof ENV !== 'undefined' && ENV !== null ? ENV.POST_TO_SIS : void 0) || false,
-    postToSISName: ENV.SIS_NAME,
     isLargeRoster:
       (typeof ENV !== 'undefined' && ENV !== null ? ENV.IS_LARGE_ROSTER : void 0) || false,
     conditionalReleaseServiceEnabled:
@@ -1531,10 +1519,6 @@ EditView.prototype.toJSON = function () {
         ? this.assignment.isQuizLTIAssignment() && !ENV.NEW_QUIZZES_ANONYMOUS_GRADING_ENABLED
           ? void 0
           : ENV.ANONYMOUS_GRADING_ENABLED
-        : void 0) || false,
-    anonymousInstructorAnnotationsEnabled:
-      (typeof ENV !== 'undefined' && ENV !== null
-        ? ENV.ANONYMOUS_INSTRUCTOR_ANNOTATIONS_ENABLED
         : void 0) || false,
     is_horizon_course: !!ENV.horizon_course,
     showAnonymousSubmissionSelector:
@@ -1601,9 +1585,6 @@ EditView.prototype.getFormData = function () {
     !(typeof ENV !== 'undefined' && ENV !== null ? ENV.IS_LARGE_ROSTER : void 0)
   ) {
     data = this.groupCategorySelector.filterFormData(data)
-  }
-  if (!data.post_to_sis) {
-    data.post_to_sis = false
   }
   const defaultDates = this.dueDateOverrideView.getDefaultDueDate()
   if (defaultDates != null) {
@@ -2070,7 +2051,6 @@ EditView.prototype.validateBeforeSave = function (data, errors) {
   errors = this._validateAllowedAttempts(data, errors)
   const data2 = {
     assignment_overrides: this.dueDateOverrideView.getAllDates(),
-    postToSIS: data.post_to_sis === '1',
   }
   errors = this.dueDateOverrideView.validateBeforeSave(data2, errors)
   if (ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED) {
@@ -2174,35 +2154,17 @@ EditView.prototype.validateInput = function (e) {
 }
 
 EditView.prototype._validateTitle = function (data, errors) {
-  let max_name_length
   if (includes(this.model.frozenAttributes(), 'title')) {
     return errors
   }
-  const post_to_sis = data.post_to_sis === '1'
-  max_name_length = 255
-  if (
-    post_to_sis &&
-    ENV.MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT &&
-    data.grading_type !== 'not_graded'
-  ) {
-    max_name_length = ENV.MAX_NAME_LENGTH
-  }
-  const validationHelper = new SisValidationHelper({
-    postToSIS: post_to_sis,
-    maxNameLength: max_name_length,
-    name: data.name,
-    maxNameLengthRequired: ENV.MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT,
-  })
+  const max_name_length = 255
   if (!data.name || $.trim(data.name.toString()).length === 0) {
     errors.name = [
       {
         message: I18n.t('name_is_required', 'Name is required'),
       },
     ]
-  } else if (
-    (post_to_sis && validationHelper.nameTooLong()) ||
-    (!post_to_sis && data.name.length > max_name_length)
-  ) {
+  } else if (data.name.length > max_name_length) {
     errors.name = [
       {
         message: I18n.t('Must be fewer than %{length} characters', {
@@ -2470,7 +2432,6 @@ EditView.prototype.disableFields = function () {
     '#assignment_peer_reviews_fields *',
     '#assignment_description',
     '#assignment_notify_of_update',
-    '#assignment_post_to_sis',
   ]
   const ignoreFilter = ignoreFields
     .map(function (field) {

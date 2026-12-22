@@ -50,7 +50,6 @@ module Factories
 
   def create_enrollments(course, users, options = {})
     enrollment_state = options[:enrollment_state] || "active"
-    sis_batch_id = options[:sis_batch_id]
     associated_user_id = options[:associated_user_id]
     limit_privileges_to_course_section = options[:limit_privileges_to_course_section] || false
     user_ids = if users.first.is_a?(User)
@@ -85,7 +84,6 @@ module Factories
                                 root_account_id: course.root_account_id,
                                 workflow_state: enrollment_state,
                                 role_id:,
-                                sis_batch_id:,
                                 associated_user_id:,
                                 limit_privileges_to_course_section:,
                                 created_at: now,

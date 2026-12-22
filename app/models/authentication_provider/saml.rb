@@ -38,8 +38,6 @@ class AuthenticationProvider::SAML < AuthenticationProvider::Delegated
       identifier_format
       login_attribute
       idp_entity_id
-      parent_registration
-      jit_provisioning
       metadata
       metadata_uri
       sig_alg
@@ -448,7 +446,6 @@ class AuthenticationProvider::SAML < AuthenticationProvider::Delegated
   end
 
   def generate_authn_request_redirect(host: nil,
-                                      parent_registration: false,
                                       relay_state: nil,
                                       force_login: false)
     sp_metadata = self.class.sp_metadata_for_account(account, host).service_providers.first
@@ -461,7 +458,7 @@ class AuthenticationProvider::SAML < AuthenticationProvider::Delegated
       authn_request.requested_authn_context.class_ref = requested_authn_context
       authn_request.requested_authn_context.comparison = :exact
     end
-    authn_request.force_authn = true if parent_registration || force_login
+    authn_request.force_authn = true if force_login
     private_key = self.class.private_key
     private_key = nil if sig_alg.nil?
     forward_url = SAML2::Bindings::HTTPRedirect.encode(authn_request,

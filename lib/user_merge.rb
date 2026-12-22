@@ -168,15 +168,12 @@ class UserMerge
       %w[access_tokens
          asset_user_accesses
          calendar_events
-         collaborations
          context_module_progressions
          group_memberships
          ignores
          Polling::Poll
          rubric_assessments
          user_services
-         web_conference_participants
-         web_conferences
          wiki_pages].each do |key|
         updates[key] = "user_id"
       end
@@ -428,8 +425,6 @@ class UserMerge
       to_retire = identify_to_retire(cc, target_cc, max_position)
       next unless to_retire
 
-      keeper = ([target_cc, cc] - [to_retire]).first
-      copy_notificaion_policies(to_retire, keeper)
       to_retire_ids << to_retire.id
     end
 
@@ -514,24 +509,6 @@ class UserMerge
       end
     end
     to_retire
-  end
-
-  def copy_notificaion_policies(to_retire, keeper)
-    # if the communication_channel is already retired, don't bother.
-    return if to_retire.workflow_state == "retired"
-
-    time = Time.zone.now
-    new_nps = []
-    keeper.shard.activate do
-      to_retire.notification_policies.where.not(notification_id: keeper.notification_policies.pluck(:notification_id)).each do |np|
-        new_nps << NotificationPolicy.new(notification_id: np.notification_id,
-                                          communication_channel_id: keeper.id,
-                                          frequency: np.frequency,
-                                          created_at: time,
-                                          updated_at: time)
-      end
-      NotificationPolicy.bulk_insert_objects(new_nps)
-    end
   end
 
   def move_observees

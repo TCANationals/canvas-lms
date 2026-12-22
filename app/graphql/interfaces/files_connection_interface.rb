@@ -49,26 +49,7 @@ module Interfaces::FilesConnectionInterface
       files = files.where(Attachment.wildcard(:display_name, search_term))
     end
 
-    # Only return files the user has permission to view, ensure we return a scope
-    if scoped_user && course.grants_right?(scoped_user, :read_as_admin)
-      files
-    else
-      visible_files = files.where(
-        "attachments.context_id = ? AND attachments.context_type = ?",
-        course.id,
-        course.class.to_s
-      )
-
-      if course.respond_to?(:files_visibility_option)
-        visible_files = visible_files.where(
-          "attachments.visibility IN (?) OR attachments.user_id = ?",
-          %w[public institution course],
-          scoped_user&.id
-        )
-      end
-
-      visible_files
-    end
+    files.visible_to(scoped_user, course)
   end
 
   field :files_connection,

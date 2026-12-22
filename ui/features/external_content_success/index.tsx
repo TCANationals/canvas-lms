@@ -40,7 +40,7 @@ interface LtiResponseMessages {
 }
 
 interface ExternalContentSuccessModule {
-  dataReady: (contentItems: Lti1p1ContentItem[], service_id: string | number) => void
+  dataReady: (contentItems: Lti1p1ContentItem[]) => void
   a2DataReady: (data: unknown) => void
   processLtiMessages: (
     messages: LtiResponseMessages | undefined,
@@ -50,12 +50,12 @@ interface ExternalContentSuccessModule {
 }
 
 const ExternalContentSuccess: ExternalContentSuccessModule = {
-  dataReady(contentItems: Lti1p1ContentItem[], service_id: string | number) {
+  dataReady(contentItems: Lti1p1ContentItem[]) {
     // @ts-expect-error - Canvas ENV global not typed
     const {service}: {service: Service} = ENV
     const parentWindow = window.parent || window.opener
 
-    postMessageExternalContentReady(parentWindow, {contentItems, service_id, service})
+    postMessageExternalContentReady(parentWindow, {contentItems, service})
 
     setTimeout(() => {
       $('#dialog_message').text(
@@ -128,7 +128,7 @@ const ExternalContentSuccess: ExternalContentSuccessModule = {
 
   async start(): Promise<void> {
     // @ts-expect-error - Canvas ENV global not typed
-    const {lti_response_messages, service_id, retrieved_data: data} = ENV
+    const {lti_response_messages, retrieved_data: data} = ENV
 
     await this.processLtiMessages(lti_response_messages, document.querySelector('.ic-app'))
 
@@ -149,7 +149,7 @@ const ExternalContentSuccess: ExternalContentSuccessModule = {
         url,
         'GET',
         {},
-        (responseData: Lti1p1ContentItem[]) => ExternalContentSuccess.dataReady(responseData, ''),
+        (responseData: Lti1p1ContentItem[]) => ExternalContentSuccess.dataReady(responseData),
         () =>
           $('#dialog_message').text(
             I18n.t(
@@ -159,7 +159,7 @@ const ExternalContentSuccess: ExternalContentSuccessModule = {
           ),
       )
     } else {
-      ExternalContentSuccess.dataReady(data, service_id)
+      ExternalContentSuccess.dataReady(data)
       ExternalContentSuccess.a2DataReady(data)
     }
   },

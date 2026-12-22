@@ -84,12 +84,6 @@ describe StudentEnrollment do
       expect(enrollment.override_score).to eq 70.0
     end
 
-    it "emits a grade_override live event" do
-      updated_score = enrollment.find_score({ grading_period_id: grading_period.id })
-
-      expect(Canvas::LiveEvents).to receive(:grade_override).with(updated_score, nil, enrollment, course).once
-      enrollment.update_override_score(override_score: 70.0, grading_period_id: grading_period.id, updating_user: teacher)
-    end
 
     it "returns the affected score object" do
       score = enrollment.update_override_score(override_score: 80.0, grading_period_id: grading_period.id, updating_user: teacher)
@@ -158,20 +152,6 @@ describe StudentEnrollment do
     let(:teacher) { @course.enroll_teacher(User.create!, enrollment_state: "active").user }
     let(:custom_grade_status) { CustomGradeStatus.create!(name: "custom", color: "#000000", root_account_id: @course.root_account_id, created_by: teacher) }
 
-    it "emits a final_grade_custom_status live event" do
-      updated_score = enrollment.find_score
-
-      expect(Canvas::LiveEvents).to receive(:final_grade_custom_status).with(updated_score, nil, enrollment, @course).once
-      enrollment.update_override_status(custom_grade_status:)
-    end
-
-    it "emits a final_grade_custom_status live event with the old status" do
-      updated_score = enrollment.find_score
-      updated_score.update!(custom_grade_status:)
-
-      expect(Canvas::LiveEvents).to receive(:final_grade_custom_status).with(updated_score, custom_grade_status, enrollment, @course).once
-      enrollment.update_override_status(custom_grade_status: nil)
-    end
   end
 
   describe "course pace republishing" do

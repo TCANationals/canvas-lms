@@ -196,35 +196,33 @@ export default function BulkEdit({courseId, onCancel, onSave, defaultDueTime}) {
   }, [setJobSuccess, setProgressUrl])
 
   // @ts-expect-error
-  const findOverride = useCallback((someAssignments, assignmentId, overrideId) => {
-    const isBaseOverride = !overrideId
+  const findDates = useCallback((someAssignments, assignmentId) => {
     // @ts-expect-error
     const assignment = someAssignments.find(a => a.id === assignmentId)
     // @ts-expect-error
-    const override = assignment.all_dates.find(o => (isBaseOverride ? o.base : o.id === overrideId))
-    return override
+    return assignment.all_dates.find(dates => dates.base)
   }, [])
 
   const updateAssignmentDate = useCallback(
     // @ts-expect-error
-    ({dateKey, newDate, assignmentId, overrideId}) => {
+    ({dateKey, newDate, assignmentId}) => {
       clearPreviousSave()
       setAssignments(currentAssignments =>
         produce(currentAssignments, draftAssignments => {
-          const override = findOverride(draftAssignments, assignmentId, overrideId)
+          const override = findDates(draftAssignments, assignmentId)
           setDateOnOverride(override, dateKey, newDate)
         }),
       )
     },
-    [clearPreviousSave, findOverride, setDateOnOverride],
+    [clearPreviousSave, findDates, setDateOnOverride],
   )
 
   const clearOverrideEdits = useCallback(
     // @ts-expect-error
-    ({assignmentId, overrideId}) => {
+    ({assignmentId}) => {
       setAssignments(currentAssignments =>
         produce(currentAssignments, draftAssignments => {
-          const override = findOverride(draftAssignments, assignmentId, overrideId)
+          const override = findDates(draftAssignments, assignmentId)
           ;['due_at', 'unlock_at', 'lock_at'].forEach(dateField => {
             const originalField = originalDateField(dateField)
             if (override.hasOwnProperty(originalField)) {
@@ -237,7 +235,7 @@ export default function BulkEdit({courseId, onCancel, onSave, defaultDueTime}) {
         }),
       )
     },
-    [findOverride],
+    [findDates],
   )
 
   // @ts-expect-error

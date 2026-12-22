@@ -17,6 +17,16 @@ RSpec.describe "ContestHub installation contract" do
     end
   end
 
+  it "enrolls participants together without exposing section management" do
+    course_with_teacher(active_all: true)
+    participant = @course.enroll_student(User.create!, enrollment_state: "active")
+    expect(@course.course_sections.active.sole).to eq(@course.default_section)
+    expect(participant.course_section).to eq(@course.default_section)
+
+    actions = routes.routes.filter_map { |route| route.defaults[:action] if route.defaults[:controller] == "sections" }
+    expect(actions.uniq).to match_array(%w[index show users user_count])
+  end
+
   contract.fetch("retired").each do |feature, removed|
     it "removes #{feature} from dispatch and storage" do
       paths = routes.routes.map { |route| route.path.spec.to_s }

@@ -2,12 +2,6 @@
 - verb: GET
   path: '/accounts/:account_id/files/:file_id/download'
 - verb: GET
-  path: '/api/sis/accounts/:account_id/assignments'
-- verb: GET
-  path: '/api/sis/courses/:course_id/assignments'
-- verb: PUT
-  path: '/api/sis/courses/:course_id/disable_post_to_sis'
-- verb: GET
   path: '/api/v1/acceptable_use_policy'
 - verb: GET
   path: '/api/v1/account_calendars'
@@ -290,18 +284,6 @@
 - verb: GET
   path: '/api/v1/accounts/:account_id/quiz_ip_filters'
 - verb: GET
-  path: '/api/v1/accounts/:account_id/reports'
-- verb: GET
-  path: '/api/v1/accounts/:account_id/reports/:report'
-- verb: POST
-  path: '/api/v1/accounts/:account_id/reports/:report'
-- verb: DELETE
-  path: '/api/v1/accounts/:account_id/reports/:report/:id'
-- verb: GET
-  path: '/api/v1/accounts/:account_id/reports/:report/:id'
-- verb: PUT
-  path: '/api/v1/accounts/:account_id/reports/:report/:id/abort'
-- verb: GET
   path: '/api/v1/accounts/:account_id/roles'
 - verb: POST
   path: '/api/v1/accounts/:account_id/roles'
@@ -339,24 +321,6 @@
   path: '/api/v1/accounts/:account_id/shared_brand_configs'
 - verb: PUT
   path: '/api/v1/accounts/:account_id/shared_brand_configs/:id'
-- verb: GET
-  path: '/api/v1/accounts/:account_id/sis_import_errors'
-- verb: GET
-  path: '/api/v1/accounts/:account_id/sis_imports'
-- verb: POST
-  path: '/api/v1/accounts/:account_id/sis_imports'
-- verb: GET
-  path: '/api/v1/accounts/:account_id/sis_imports/:id'
-- verb: PUT
-  path: '/api/v1/accounts/:account_id/sis_imports/:id/abort'
-- verb: GET
-  path: '/api/v1/accounts/:account_id/sis_imports/:id/errors'
-- verb: PUT
-  path: '/api/v1/accounts/:account_id/sis_imports/:id/restore_states'
-- verb: PUT
-  path: '/api/v1/accounts/:account_id/sis_imports/abort_all_pending'
-- verb: GET
-  path: '/api/v1/accounts/:account_id/sis_imports/importing'
 - verb: GET
   path: '/api/v1/accounts/:account_id/sso_settings'
 - verb: PUT
@@ -508,10 +472,6 @@
 - verb: GET
   path: '/api/v1/calendar_events/visible_contexts'
 - verb: GET
-  path: '/api/v1/canvadoc_session'
-- verb: POST
-  path: '/api/v1/canvadoc_session'
-- verb: GET
   path: '/api/v1/career/enabled'
 - verb: GET
   path: '/api/v1/career/experience_summary'
@@ -524,11 +484,7 @@
 - verb: POST
   path: '/api/v1/career/user_experiences'
 - verb: GET
-  path: '/api/v1/collaborations/:id/members'
-- verb: GET
   path: '/api/v1/comm_messages'
-- verb: GET
-  path: '/api/v1/conferences'
 - verb: GET
   path: '/api/v1/conversations'
 - verb: POST
@@ -695,18 +651,12 @@
   path: '/api/v1/courses/:course_id/assignments/:assignment_id/submissions/:user_id'
 - verb: PUT
   path: '/api/v1/courses/:course_id/assignments/:assignment_id/submissions/:user_id'
-- verb: POST
-  path: '/api/v1/courses/:course_id/assignments/:assignment_id/submissions/:user_id/annotation_notification'
 - verb: DELETE
   path: '/api/v1/courses/:course_id/assignments/:assignment_id/submissions/:user_id/comments/:id'
 - verb: PUT
   path: '/api/v1/courses/:course_id/assignments/:assignment_id/submissions/:user_id/comments/:id'
 - verb: POST
   path: '/api/v1/courses/:course_id/assignments/:assignment_id/submissions/:user_id/comments/files'
-- verb: GET
-  path: '/api/v1/courses/:course_id/assignments/:assignment_id/submissions/:user_id/document_annotations/read'
-- verb: PUT
-  path: '/api/v1/courses/:course_id/assignments/:assignment_id/submissions/:user_id/document_annotations/read'
 - verb: POST
   path: '/api/v1/courses/:course_id/assignments/:assignment_id/submissions/:user_id/files'
 - verb: DELETE
@@ -809,16 +759,6 @@
   path: '/api/v1/courses/:course_id/calendar_events/timetable'
 - verb: POST
   path: '/api/v1/courses/:course_id/calendar_events/timetable_events'
-- verb: GET
-  path: '/api/v1/courses/:course_id/collaborations'
-- verb: DELETE
-  path: '/api/v1/courses/:course_id/collaborations/:id'
-- verb: GET
-  path: '/api/v1/courses/:course_id/conferences'
-- verb: POST
-  path: '/api/v1/courses/:course_id/conferences'
-- verb: POST
-  path: '/api/v1/courses/:course_id/conferences/:conference_id/recording_ready'
 - verb: GET
   path: '/api/v1/courses/:course_id/content_exports'
 - verb: POST
@@ -1259,8 +1199,6 @@
   path: '/api/v1/courses/:course_id/permissions'
 - verb: POST
   path: '/api/v1/courses/:course_id/ping'
-- verb: GET
-  path: '/api/v1/courses/:course_id/potential_collaborators'
 - verb: POST
   path: '/api/v1/courses/:course_id/preview_html'
 - verb: POST
@@ -1481,16 +1419,6 @@
   path: '/api/v1/courses/:course_id/web_zip_exports/:id'
 - verb: PUT
   path: '/api/v1/courses/:course_id/what_if_grades/reset'
-- verb: GET
-  path: '/api/v1/courses/:course_id/youtube_migration/conversion_status'
-- verb: POST
-  path: '/api/v1/courses/:course_id/youtube_migration/convert'
-- verb: GET
-  path: '/api/v1/courses/:course_id/youtube_migration/scan'
-- verb: POST
-  path: '/api/v1/courses/:course_id/youtube_migration/scan'
-- verb: PUT
-  path: '/api/v1/courses/:course_id/youtube_migration/scan/:scan_id'
 - verb: DELETE
   path: '/api/v1/courses/:id'
 - verb: GET
@@ -1543,14 +1471,10 @@
   path: '/api/v1/files/:id/create_success'
 - verb: GET
   path: '/api/v1/files/:id/icon_metadata'
-- verb: GET
-  path: '/api/v1/files/:id/public_url'
 - verb: POST
   path: '/api/v1/files/:id/reset_verifier'
 - verb: POST
   path: '/api/v1/files/capture'
-- verb: POST
-  path: '/api/v1/files/update_word_count'
 - verb: POST
   path: '/api/v1/folders/:dest_folder_id/copy_file'
 - verb: POST
@@ -1605,16 +1529,6 @@
   path: '/api/v1/groups/:group_id/activity_stream/summary'
 - verb: GET
   path: '/api/v1/groups/:group_id/assignments/:assignment_id/override'
-- verb: GET
-  path: '/api/v1/groups/:group_id/collaborations'
-- verb: DELETE
-  path: '/api/v1/groups/:group_id/collaborations/:id'
-- verb: GET
-  path: '/api/v1/groups/:group_id/conferences'
-- verb: POST
-  path: '/api/v1/groups/:group_id/conferences'
-- verb: POST
-  path: '/api/v1/groups/:group_id/conferences/:conference_id/recording_ready'
 - verb: GET
   path: '/api/v1/groups/:group_id/content_exports'
 - verb: POST
@@ -1793,8 +1707,6 @@
   path: '/api/v1/groups/:group_id/pages_ai/alt_text'
 - verb: GET
   path: '/api/v1/groups/:group_id/permissions'
-- verb: GET
-  path: '/api/v1/groups/:group_id/potential_collaborators'
 - verb: POST
   path: '/api/v1/groups/:group_id/preview_html'
 - verb: GET
@@ -2043,10 +1955,6 @@
   path: '/api/v1/sections/:section_id/assignments/:assignment_id/submissions/:user_id'
 - verb: PUT
   path: '/api/v1/sections/:section_id/assignments/:assignment_id/submissions/:user_id'
-- verb: GET
-  path: '/api/v1/sections/:section_id/assignments/:assignment_id/submissions/:user_id/document_annotations/read'
-- verb: PUT
-  path: '/api/v1/sections/:section_id/assignments/:assignment_id/submissions/:user_id/document_annotations/read'
 - verb: POST
   path: '/api/v1/sections/:section_id/assignments/:assignment_id/submissions/:user_id/files'
 - verb: DELETE
@@ -2169,22 +2077,12 @@
   path: '/api/v1/users/:user_id/communication_channels'
 - verb: POST
   path: '/api/v1/users/:user_id/communication_channels'
-- verb: GET
-  path: '/api/v1/users/:user_id/communication_channels/:communication_channel_id/notification_preference_categories'
-- verb: GET
-  path: '/api/v1/users/:user_id/communication_channels/:communication_channel_id/notification_preferences'
-- verb: GET
-  path: '/api/v1/users/:user_id/communication_channels/:communication_channel_id/notification_preferences/:notification'
 - verb: DELETE
   path: '/api/v1/users/:user_id/communication_channels/:id'
 - verb: POST
   path: '/api/v1/users/:user_id/communication_channels/:id'
 - verb: DELETE
   path: '/api/v1/users/:user_id/communication_channels/:type/:address'
-- verb: GET
-  path: '/api/v1/users/:user_id/communication_channels/:type/:address/notification_preferences'
-- verb: GET
-  path: '/api/v1/users/:user_id/communication_channels/:type/:address/notification_preferences/:notification'
 - verb: GET
   path: '/api/v1/users/:user_id/content_exports'
 - verb: POST
@@ -2379,16 +2277,6 @@
   path: '/api/v1/users/self/bookmarks/:id'
 - verb: PUT
   path: '/api/v1/users/self/bookmarks/:id'
-- verb: PUT
-  path: '/api/v1/users/self/communication_channels/:communication_channel_id/notification_preference_categories/:category'
-- verb: PUT
-  path: '/api/v1/users/self/communication_channels/:communication_channel_id/notification_preferences'
-- verb: PUT
-  path: '/api/v1/users/self/communication_channels/:communication_channel_id/notification_preferences/:notification'
-- verb: PUT
-  path: '/api/v1/users/self/communication_channels/:type/:address/notification_preferences'
-- verb: PUT
-  path: '/api/v1/users/self/communication_channels/:type/:address/notification_preferences/:notification'
 - verb: DELETE
   path: '/api/v1/users/self/communication_channels/push'
 - verb: DELETE

@@ -51,9 +51,6 @@ module Api::V1::GroupCategory
     if group_category.root_account.grants_any_right?(user, :read_sis, :manage_sis)
       hash["sis_group_category_id"] = group_category.sis_source_id
     end
-    if group_category.root_account.grants_right?(user, :manage_sis)
-      hash["sis_import_id"] = group_category.sis_batch_id
-    end
     hash
   end
 

@@ -76,8 +76,6 @@ class User < ApplicationRecord
   end
 
   has_many :communication_channels, -> { order("communication_channels.position ASC") }, dependent: :destroy, inverse_of: :user
-  has_many :notification_policies, through: :communication_channels
-  has_many :notification_policy_overrides, through: :communication_channels
   has_one :communication_channel, -> { unretired.ordered }
   has_many :ignores
   has_many :planner_notes, dependent: :destroy
@@ -192,27 +190,20 @@ class User < ApplicationRecord
   has_many :context_module_progressions
   has_many :assessment_question_bank_users
   has_many :assessment_question_banks, through: :assessment_question_bank_users
-  has_many :collaborators
-  has_many :collaborations, -> { preload(:user, :collaborators) }, through: :collaborators
   has_many :assigned_submission_assessments, -> { preload(:user, submission: :assignment) }, class_name: "AssessmentRequest", foreign_key: "assessor_id", inverse_of: :assessor
   has_many :assigned_assessments, class_name: "AssessmentRequest", foreign_key: "assessor_id", inverse_of: :assessor
-  has_many :web_conference_participants
-  has_many :web_conferences, through: :web_conference_participants
   has_many :account_users
   has_many :media_objects, as: :context, inverse_of: :context
   has_many :user_generated_media_objects, class_name: "MediaObject"
   has_many :content_shares, dependent: :destroy
   has_many :received_content_shares
   has_many :sent_content_shares
-  has_many :account_reports, inverse_of: :user
   has_many :stream_item_instances, dependent: :delete_all
   has_many :all_conversations, -> { preload(:conversation) }, class_name: "ConversationParticipant"
   has_many :conversation_batches, -> { preload(:root_conversation_message) }
   has_many :authored_conversation_messages, foreign_key: :author_id, class_name: "ConversationMessage", inverse_of: :author
   has_many :favorites
   has_many :messages
-  has_many :sis_batches
-  has_many :sis_post_grades_statuses
   has_many :content_migrations, as: :context, inverse_of: :context
   has_many :content_exports, as: :context, inverse_of: :context
   has_many :usage_rights,
@@ -518,13 +509,8 @@ class User < ApplicationRecord
 
   attr_accessor :require_acceptance_of_terms,
                 :require_presence_of_name,
-                :require_self_enrollment_code,
-                :self_enrollment_code,
-                :self_enrollment_course,
-                :self_enrollment_section,
                 :validation_root_account,
                 :sortable_name_explicitly_set
-  attr_reader :self_enrollment
 
   validates :name, length: { maximum: maximum_string_length, allow_nil: true }
   validates :short_name, length: { maximum: maximum_string_length, allow_nil: true }
@@ -533,30 +519,9 @@ class User < ApplicationRecord
   validates_locale :locale, :browser_locale, allow_nil: true
   validates :terms_of_use, acceptance: { if: :require_acceptance_of_terms, allow_nil: false }
   validates :instructure_identity_id, uniqueness: true, allow_nil: true
-  validates_each :self_enrollment_code do |record, attr, value|
-    next unless record.require_self_enrollment_code
-
-    if value.blank?
-      record.errors.add(attr, "blank")
-    elsif record.validation_root_account
-      course = record.validation_root_account.self_enrollment_course_for(value)
-      record.self_enrollment_course = course
-      if course&.self_enrollment_enabled?
-        record.errors.add(attr, "full") if course.self_enrollment_limit_met?
-        record.errors.add(attr, "concluded") if course.concluded?("StudentEnrollment")
-        record.errors.add(attr, "already_enrolled") if course.user_is_student?(record, include_future: true)
-      else
-        record.errors.add(attr, "invalid")
-      end
-    else
-      record.errors.add(attr, "account_required")
-    end
-  end
-
   before_save :assign_uuid
   before_save :record_acceptance_of_terms
   after_save :update_account_associations_if_necessary
-  after_save :self_enroll_if_necessary
 
   def courses_for_enrollments(enrollment_scope, associated_user = nil, include_completed_courses: true)
     if associated_user && associated_user != self
@@ -1154,33 +1119,6 @@ class User < ApplicationRecord
     Rails.cache.exist?(email_cache_key)
   end
 
-  def gmail_channel
-    addr = user_services
-           .where(service_domain: "google.com")
-           .limit(1).pick(:service_user_id)
-    communication_channels.email.by_path(addr).first
-  end
-
-  def gmail
-    res = gmail_channel&.path
-    res ||= google_drive_address
-    res ||= google_docs_address
-    res || email
-  end
-
-  def google_docs_address
-    google_service_address("google_docs")
-  end
-
-  def google_drive_address
-    google_service_address("google_drive")
-  end
-
-  def google_service_address(service_name)
-    user_services.where(service: service_name)
-                 .limit(1).pick((service_name == "google_drive") ? :service_user_name : :service_user_id)
-  end
-
   def email=(e)
     if e.is_a?(CommunicationChannel) && e.user_id == id
       cc = e
@@ -1325,18 +1263,7 @@ class User < ApplicationRecord
     new_cc.shard = new_user.shard
     new_cc.position += max_position
     new_cc.user = new_user
-    new_cc.workflow_state = "unconfirmed"
     new_cc.save!
-    cc.notification_policies.each do |np|
-      new_np = np.clone
-      new_np.shard = new_user.shard
-      new_np.communication_channel = new_cc
-      new_np.save!
-    end
-    unless cc.unconfirmed?
-      new_cc.workflow_state = cc.workflow_state
-      new_cc.save!
-    end
   end
 
   # Overwrites the old user name, if there was one.  Fills in the new one otherwise.
@@ -2084,19 +2011,6 @@ class User < ApplicationRecord
     set_preference(:closed_notifications, closed.uniq)
   end
 
-  def unread_submission_annotations?(submission)
-    !!get_preference(:unread_submission_annotations, submission.global_id)
-  end
-
-  def mark_submission_annotations_unread!(submission)
-    set_preference(:unread_submission_annotations, submission.global_id, true)
-  end
-
-  def mark_submission_annotations_read!(submission)
-    # this will delete the user_preference_value
-    set_preference(:unread_submission_annotations, submission.global_id, nil)
-  end
-
   def unread_rubric_assessments?(submission)
     !!get_preference(:unread_rubric_comments, submission.global_id)
   end
@@ -2191,16 +2105,6 @@ class User < ApplicationRecord
     preferences[:create_announcements_unlocked] = bool
   end
 
-  def default_notifications_disabled=(val)
-    # if this is set then all notifications will be disabled by default
-    # for the user and will need to be explicitly enabled
-    preferences[:default_notifications_disabled] = val
-  end
-
-  def default_notifications_disabled?
-    !!preferences[:default_notifications_disabled]
-  end
-
   def last_seen_release_note=(val)
     preferences[:last_seen_release_note] = val
   end
@@ -2258,17 +2162,6 @@ class User < ApplicationRecord
 
   def secondary_identifier
     email || id
-  end
-
-  def self_enroll_if_necessary
-    return unless @self_enrollment_course
-    return if @self_enrolling # avoid infinite recursion when enrolling across shards (pseudonym creation + shard association stuff)
-
-    @self_enrolling = true
-    enrollment_options = { skip_pseudonym: @just_created, skip_touch_user: true }
-    enrollment_options[:section] = @self_enrollment_section if @self_enrollment_section
-    @self_enrollment = @self_enrollment_course.self_enroll_student(self, enrollment_options)
-    @self_enrolling = false
   end
 
   def is_a_context?
@@ -3257,7 +3150,6 @@ class User < ApplicationRecord
   end
 
   TAB_PROFILE = 0
-  TAB_COMMUNICATION_PREFERENCES = 1
   TAB_FILES = 2
   TAB_HOME = 4
 
@@ -3562,33 +3454,6 @@ class User < ApplicationRecord
     end
   end
 
-  # despite the name being crocodoc_id, this is still used for DocViewer. It's also sometimes used for moderated grading
-  # ids as well. Renaming it would be too much work for now.
-  def crocodoc_id!
-    cid = crocodoc_id
-    return cid if cid
-
-    Setting.transaction do
-      s = Setting.lock.where(name: "crocodoc_counter").first_or_create(value: 0)
-      cid = s.value = s.value.to_i + 1
-      s.save!
-    end
-
-    update_attribute(:crocodoc_id, cid)
-    cid
-  end
-
-  def crocodoc_user
-    "#{crocodoc_id!},#{short_name.delete(",")}"
-  end
-
-  def moderated_grading_ids(create_crocodoc_id: false)
-    {
-      crocodoc_id: create_crocodoc_id ? crocodoc_id! : crocodoc_id,
-      global_id: global_id.to_s
-    }
-  end
-
   # mfa settings for a user are the most restrictive of any pseudonyms the user has
   # a login for
   def mfa_settings(pseudonym_hint: nil)
@@ -3628,62 +3493,6 @@ class User < ApplicationRecord
     return :disabled if result.nil?
 
     [:disabled, :optional][result]
-  end
-
-  def weekly_notification_bucket
-    # place in the next 24 hours after saturday morning midnight is
-    # determined by account and user. messages for any user in the same
-    # account (on the same shard) map into the same 6-hour window, and then
-    # are spread within that window by user. this is specifically 24 real
-    # hours, not 1 day, because DST sucks. so it'll go to 1am sunday
-    # morning and 11pm saturday night on the DST transition days, but
-    # midnight sunday morning the rest of the time.
-    account_bucket = (shard.id.to_i + pseudonym.try(:account_id).to_i) % DelayedMessage::WEEKLY_ACCOUNT_BUCKETS
-    user_bucket = id % DelayedMessage::MINUTES_PER_WEEKLY_ACCOUNT_BUCKET
-    (account_bucket * DelayedMessage::MINUTES_PER_WEEKLY_ACCOUNT_BUCKET) + user_bucket
-  end
-
-  def daily_notification_time
-    # The time daily notifications are sent out is 6pm local time. This is
-    # referencing the definition in our documentation and in DelayedMessage#set_send_at
-    time_zone = self.time_zone || ActiveSupport::TimeZone["America/Denver"] || Time.zone
-    target = time_zone.now.change(hour: 18)
-    target += 1.day if target < time_zone.now
-    target
-  end
-
-  def weekly_notification_time
-    # weekly notification scheduling happens in Eastern-time
-    time_zone = ActiveSupport::TimeZone.us_zones.find { |zone| zone.name == "Eastern Time (US & Canada)" }
-
-    # start at midnight saturday morning before next monday
-    target = time_zone.now.next_week - 2.days
-
-    minutes = weekly_notification_bucket.minutes
-
-    # if we're already past that (e.g. it's sunday or late saturday),
-    # advance by a week
-    target += 1.week if target + minutes < time_zone.now
-
-    # move into the 24 hours after midnight saturday morning and return
-    target + minutes
-  end
-
-  def weekly_notification_range
-    # weekly notification scheduling happens in Eastern-time
-    time_zone = ActiveSupport::TimeZone.us_zones.find { |zone| zone.name == "Eastern Time (US & Canada)" }
-
-    # start on January first instead of "today" to avoid DST, but still move to
-    # a saturday from there so we get the right day-of-week on start_hour
-    target = time_zone.now.change(month: 1, day: 1).next_week - 2.days + weekly_notification_bucket.minutes
-
-    # 2 hour on-the-hour span around the target such that distance from the
-    # start hour is at least 30 minutes.
-    start_hour = target - 30.minutes
-    start_hour = start_hour.change(hour: start_hour.hour)
-    end_hour = start_hour + 2.hours
-
-    [start_hour, end_hour]
   end
 
   # Given a text string, return a value suitable for the user's initial_enrollment_type.
@@ -3862,12 +3671,9 @@ class User < ApplicationRecord
   end
 
   def update_bouncing_channel_message!(channel = nil)
-    force_set_bouncing = channel&.bouncing? && !channel.imported?
-    return show_bouncing_channel_message! if force_set_bouncing
+    return show_bouncing_channel_message! if channel&.bouncing?
 
-    sis_channel_ids = pseudonyms.shard(self).where.not(sis_communication_channel_id: nil).pluck(:sis_communication_channel_id)
-    set_bouncing = communication_channels.unretired.bouncing.where.not(id: sis_channel_ids).exists?
-
+    set_bouncing = communication_channels.unretired.bouncing.exists?
     if set_bouncing
       show_bouncing_channel_message! unless bouncing_channel_message_dismissed?
     else

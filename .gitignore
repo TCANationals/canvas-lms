@@ -71,7 +71,6 @@ tsconfig.tsbuildinfo
 /gems/*/tmp
 /gems/*/node_modules
 /gems/plugins/*
-!/gems/plugins/account_reports/
 !/gems/plugins/qti_exporter/
 !/gems/plugins/simply_versioned/
 
@@ -95,7 +94,6 @@ docker-compose/api-gateway.override.yml
 /doc/api/api_token_scopes.md
 
 # generated live events docs
-/doc/api/data_services/md/dynamic/*.md
 
 # generated permissions docs
 /doc/api/permissions/md/dynamic/*.md

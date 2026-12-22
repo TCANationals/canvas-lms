@@ -135,15 +135,16 @@ describe Account do
 
     it "does not wipe out services that are substrings of each other" do
       AccountServices.register_service(
-        :google_docs_prev,
+        :avatar,
         {
-          name: "My google docs prev", description: "", expose_to_ui: :service, default: true
+          name: "My avatar", description: "", expose_to_ui: :service, default: true
         }
       )
 
-      @a.disable_service("google_docs_previews")
-      @a.disable_service("google_docs_prev")
-      expect(@a.allowed_services).to eq "-google_docs_previews,-google_docs_prev"
+      @a.enable_service("avatars")
+      @a.disable_service("avatar")
+      expect(@a.service_enabled?(:avatars)).to be true
+      expect(@a.service_enabled?(:avatar)).to be false
     end
 
     describe "services_exposed_to_ui_hash" do
@@ -206,14 +207,14 @@ describe Account do
   context "settings=" do
     it "filters non-hash hash settings" do
       a = Account.new
-      a.settings = { "sis_default_grade_export" => "string" }.with_indifferent_access
-      expect(a.settings[:error_reporting]).to be_nil
+      a.settings = { "restrict_student_future_view" => "string" }.with_indifferent_access
+      expect(a.settings[:restrict_student_future_view]).to be_nil
 
-      a.settings = { "sis_default_grade_export" => {
+      a.settings = { "restrict_student_future_view" => {
         "value" => true
       } }.with_indifferent_access
-      expect(a.settings[:sis_default_grade_export]).to be_is_a(Hash)
-      expect(a.settings[:sis_default_grade_export][:value]).to be true
+      expect(a.settings[:restrict_student_future_view]).to be_is_a(Hash)
+      expect(a.settings[:restrict_student_future_view][:value]).to be true
     end
   end
 
@@ -755,22 +756,15 @@ describe Account do
     account = Account.default
     expect(account.login_handle_name_with_inference).to eq "Email"
 
-    config = account.authentication_providers.create!(auth_type: "cas")
-    account.authentication_providers.first.move_to_bottom
-    expect(account.login_handle_name_with_inference).to eq "Login"
-
-    config.destroy
     config = account.authentication_providers.create!(auth_type: "saml")
     account.authentication_providers.active.first.move_to_bottom
     expect(account.reload.login_handle_name_with_inference).to eq "Login"
 
     config.destroy
-    account.authentication_providers.create!(auth_type: "ldap")
-    account.authentication_providers.active.first.move_to_bottom
     expect(account.reload.login_handle_name_with_inference).to eq "Email"
-    account.login_handle_name = "LDAP Login"
+    account.login_handle_name = "SAML Login"
     account.save!
-    expect(account.reload.login_handle_name_with_inference).to eq "LDAP Login"
+    expect(account.reload.login_handle_name_with_inference).to eq "SAML Login"
   end
 
   context "users_not_in_groups" do
@@ -1135,7 +1129,7 @@ describe Account do
 
   describe "authentication_providers.active" do
     let(:account) { Account.default }
-    let!(:aac) { account.authentication_providers.create!(auth_type: "facebook") }
+    let!(:aac) { account.authentication_providers.create!(auth_type: "saml") }
 
     it "pulls active AACS" do
       expect(account.authentication_providers.active).to include(aac)
@@ -1154,13 +1148,13 @@ describe Account do
       account.authentication_providers.scope.delete_all
     end
 
-    it "is false for LDAP" do
-      account.authentication_providers.create!(auth_type: "ldap")
+    it "is false for Canvas" do
+      account.authentication_providers.create!(auth_type: "canvas")
       expect(account.delegated_authentication?).to be false
     end
 
-    it "is true for CAS" do
-      account.authentication_providers.create!(auth_type: "cas")
+    it "is true for SAML" do
+      account.authentication_providers.create!(auth_type: "saml")
       expect(account.delegated_authentication?).to be true
     end
   end
@@ -1173,12 +1167,12 @@ describe Account do
     end
 
     it "is true for having aacs" do
-      Account.default.authentication_providers.create!(auth_type: "ldap")
+      Account.default.authentication_providers.create!(auth_type: "saml")
       expect(account.non_canvas_auth_configured?).to be_truthy
     end
 
     it "is false after aacs deleted" do
-      Account.default.authentication_providers.create!(auth_type: "ldap")
+      Account.default.authentication_providers.create!(auth_type: "saml")
       account.authentication_providers.destroy_all
       expect(account.non_canvas_auth_configured?).to be_falsey
     end
@@ -1713,29 +1707,29 @@ describe Account do
 
     context "empty setting elision" do
       before :once do
-        @account.update settings: { sis_assignment_name_length_input: { value: "100" } }
-        @sub1.update settings: { sis_assignment_name_length_input: { value: "150" } }
-        @sub2.update settings: { sis_assignment_name_length_input: { value: "200" } }
+        @account.update settings: { default_due_time: { value: "18:00:00" } }
+        @sub1.update settings: { default_due_time: { value: "15:00:00" } }
+        @sub2.update settings: { default_due_time: { value: "20:00:00" } }
       end
 
       it "elides an empty setting" do
-        @sub1.update settings: { sis_assignment_name_length_input: { value: "" } }
-        expect(@sub1.reload.sis_assignment_name_length_input).to eq({ value: "100", inherited: true })
+        @sub1.update settings: { default_due_time: { value: "" } }
+        expect(@sub1.reload.default_due_time).to eq({ value: "18:00:00", inherited: true })
       end
 
       it "elides a nil setting" do
-        @sub1.update settings: { sis_assignment_name_length_input: { value: nil } }
-        expect(@sub1.reload.sis_assignment_name_length_input).to eq({ value: "100", inherited: true })
+        @sub1.update settings: { default_due_time: { value: nil } }
+        expect(@sub1.reload.default_due_time).to eq({ value: "18:00:00", inherited: true })
       end
 
       it "elides an explicitly-unlocked setting" do
-        @sub1.update settings: { sis_assignment_name_length_input: { value: nil, locked: false } }
-        expect(@sub1.reload.sis_assignment_name_length_input).to eq({ value: "100", inherited: true })
+        @sub1.update settings: { default_due_time: { value: nil, locked: false } }
+        expect(@sub1.reload.default_due_time).to eq({ value: "18:00:00", inherited: true })
       end
 
       it "doesn't elide a locked setting" do
-        @sub1.update settings: { sis_assignment_name_length_input: { value: nil, locked: true } }
-        expect(@sub2.reload.sis_assignment_name_length_input).to eq({ value: nil, inherited: true, locked: true })
+        @sub1.update settings: { default_due_time: { value: nil, locked: true } }
+        expect(@sub2.reload.default_due_time).to eq({ value: nil, inherited: true, locked: true })
       end
     end
 
@@ -1922,9 +1916,6 @@ describe Account do
     deleted_admin.account_users.destroy_all
     Account.default.reload
     n = Notification.create(name: "New Account User", category: "TestImmediately")
-    [active_admin, deleted_admin].each do |u|
-      NotificationPolicy.create(notification: n, communication_channel: u.communication_channel, frequency: "immediately")
-    end
     user_factory(active_all: true)
     au = Account.default.account_users.create!(user: @user)
     expect(au.messages_sent[n.name].map(&:user)).to match_array [active_admin, @user]
@@ -2174,39 +2165,6 @@ describe Account do
     end
   end
 
-  describe "#allow_disable_post_to_sis_when_grading_period_closed?" do
-    let(:root_account) { Account.create!(root_account: nil) }
-    let(:subaccount) { Account.create!(root_account:) }
-
-    it "returns false if the account is not a root account" do
-      root_account.enable_feature!(:new_sis_integrations)
-      root_account.enable_feature!(:disable_post_to_sis_when_grading_period_closed)
-
-      expect(subaccount).not_to be_allow_disable_post_to_sis_when_grading_period_closed
-    end
-
-    context "for a root account" do
-      it "returns false if the root account does not enable the relevant feature flag" do
-        root_account.enable_feature!(:disable_post_to_sis_when_grading_period_closed)
-
-        expect(root_account).not_to be_allow_disable_post_to_sis_when_grading_period_closed
-      end
-
-      it "returns false if this account does not enable the new_sis_integrations feature flag" do
-        root_account.enable_feature!(:new_sis_integrations)
-
-        expect(root_account).not_to be_allow_disable_post_to_sis_when_grading_period_closed
-      end
-
-      it "returns true when the relevant feature flags are enabled" do
-        root_account.enable_feature!(:new_sis_integrations)
-        root_account.enable_feature!(:disable_post_to_sis_when_grading_period_closed)
-
-        expect(root_account).to be_allow_disable_post_to_sis_when_grading_period_closed
-      end
-    end
-  end
-
   context "default_locale cached recursive search" do
     specs_require_cache(:redis_cache_store)
 
@@ -2353,193 +2311,6 @@ describe Account do
       expect(account).to be_enable_as_k5_account
       expect(account.enable_as_k5_account[:value]).to be_truthy
       expect(account.enable_as_k5_account[:locked]).to be_truthy
-    end
-  end
-
-  describe "discovery_page_active setting" do
-    let(:account) { Account.create!(name: "Test", workflow_state: "active") }
-
-    it "defaults discovery_page_active to false" do
-      expect(account.discovery_page_active?).to be(false)
-    end
-
-    it "returns false when active is nil" do
-      account.settings[:discovery_page] = { active: nil }
-      expect(account.discovery_page_active?).to be(false)
-    end
-
-    it "returns false when discovery_page is not set" do
-      account.settings.delete(:discovery_page)
-      expect(account.discovery_page_active?).to be(false)
-    end
-
-    it "returns true when active is true" do
-      account.settings[:discovery_page] = { active: true }
-      expect(account.discovery_page_active?).to be(true)
-    end
-
-    it "returns false when active is explicitly false" do
-      account.settings[:discovery_page] = { active: false }
-      expect(account.discovery_page_active?).to be(false)
-    end
-
-    it "can enable discovery_page_active" do
-      account.discovery_page_active = true
-      expect(account.discovery_page_active?).to be(true)
-    end
-
-    it "can disable discovery_page_active" do
-      account.discovery_page_active = true
-      account.discovery_page_active = false
-      expect(account.discovery_page_active?).to be(false)
-    end
-
-    it "coerces string values to boolean" do
-      account.discovery_page_active = "true"
-      expect(account.discovery_page_active?).to be(true)
-      account.discovery_page_active = "false"
-      expect(account.discovery_page_active?).to be(false)
-    end
-  end
-
-  describe "#discovery_page_allowed?" do
-    it "always returns false" do
-      expect(Account.new.discovery_page_allowed?).to be(false)
-    end
-  end
-
-  describe "#discovery_page_url" do
-    it "returns nil" do
-      expect(Account.new.discovery_page_url).to be_nil
-    end
-  end
-
-  describe "#discovery_page_claims_for" do
-    let(:account) { Account.default }
-    let(:user) { user_model }
-    let(:provider) { account.authentication_providers.create!(auth_type: "cas") }
-
-    it "sets sub to the user global_id as a string" do
-      claims = account.discovery_page_claims_for(user, { primary: [], secondary: [] })
-      expect(claims[:sub]).to eq(user.global_id.to_s)
-    end
-
-    it "sets org to the account uuid" do
-      claims = account.discovery_page_claims_for(user, { primary: [], secondary: [] })
-      expect(claims[:org]).to eq(account.uuid)
-    end
-
-    it "builds primary links for matching providers" do
-      entry = { authentication_provider_id: provider.id, label: "CAS Login", icon: nil }
-      claims = account.discovery_page_claims_for(user, { primary: [entry], secondary: [] })
-      expect(claims[:primary].length).to eq(1)
-      expect(claims[:primary].first[:label]).to eq("CAS Login")
-    end
-
-    it "skips entries with no matching provider" do
-      entry = { authentication_provider_id: 0, label: "Ghost", icon: nil }
-      claims = account.discovery_page_claims_for(user, { primary: [entry], secondary: [] })
-      expect(claims[:primary]).to be_empty
-    end
-
-    it "treats nil config sections as empty" do
-      claims = account.discovery_page_claims_for(user, { primary: nil, secondary: nil })
-      expect(claims[:primary]).to eq([])
-      expect(claims[:secondary]).to eq([])
-    end
-
-    it "includes customMessageDiscovery delegated from discovery_page_custom_message" do
-      Account.site_admin.enable_feature!(:new_login_ui_custom_labels)
-      allow(account).to receive(:discovery_page_allowed?).and_return(true)
-      bc = BrandConfig.create!(variables: { "ic-brand-Discovery-custom-message" => "Hello world" })
-      account.update!(brand_config: bc)
-      claims = account.discovery_page_claims_for(user, { primary: [], secondary: [] })
-      expect(claims[:customMessageDiscovery]).to eq("Hello world")
-    end
-  end
-
-  describe "#discovery_page_custom_message" do
-    let(:account) { Account.default }
-
-    context "when new_login_ui_custom_labels is disabled" do
-      it "returns nil even when a custom message is set" do
-        bc = BrandConfig.create!(variables: { "ic-brand-Discovery-custom-message" => "Hello" })
-        account.update!(brand_config: bc)
-        expect(account.discovery_page_custom_message).to be_nil
-      end
-    end
-
-    context "when new_login_ui_custom_labels is enabled" do
-      before do
-        Account.site_admin.enable_feature!(:new_login_ui_custom_labels)
-        allow(account).to receive(:discovery_page_allowed?).and_return(true)
-      end
-
-      it "returns nil when there is no brand config" do
-        expect(account.discovery_page_custom_message).to be_nil
-      end
-
-      it "returns nil when the variable is not set" do
-        bc = BrandConfig.create!(variables: { "ic-brand-primary" => "#fff" })
-        account.update!(brand_config: bc)
-        expect(account.discovery_page_custom_message).to be_nil
-      end
-
-      it "returns the value with newlines collapsed" do
-        bc = BrandConfig.create!(variables: { "ic-brand-Discovery-custom-message" => "line one\nline two" })
-        account.update!(brand_config: bc)
-        expect(account.discovery_page_custom_message).to eq("line one line two")
-      end
-
-      it "strips leading and trailing whitespace" do
-        bc = BrandConfig.create!(variables: { "ic-brand-Discovery-custom-message" => "  hello  " })
-        account.update!(brand_config: bc)
-        expect(account.discovery_page_custom_message).to eq("hello")
-      end
-    end
-
-    context "when discovery_page_allowed? is false" do
-      before do
-        Account.site_admin.enable_feature!(:new_login_ui_custom_labels)
-        bc = BrandConfig.create!(variables: { "ic-brand-Discovery-custom-message" => "Hello" })
-        account.update!(brand_config: bc)
-      end
-
-      it "returns nil" do
-        allow(account).to receive(:discovery_page_allowed?).and_return(false)
-        expect(account.discovery_page_custom_message).to be_nil
-      end
-    end
-  end
-
-  describe "#discovery_page_link_for" do
-    let(:account) { Account.default }
-    let(:provider) { account.authentication_providers.create!(auth_type: "cas") }
-
-    it "includes label, icon, and path" do
-      entry = { label: "CAS Login", icon: "cas-icon" }
-      link = account.discovery_page_link_for(provider, entry)
-      expect(link[:label]).to eq("CAS Login")
-      expect(link[:icon]).to eq("cas-icon")
-      expect(link[:path]).to be_present
-    end
-
-    it "omits nil values via compact" do
-      entry = { label: "CAS Login", icon: nil }
-      link = account.discovery_page_link_for(provider, entry)
-      expect(link).not_to have_key(:icon)
-    end
-
-    it "sanitizes HTML from the label" do
-      entry = { label: "<script>alert('xss')</script>CAS Login" }
-      link = account.discovery_page_link_for(provider, entry)
-      expect(link[:label]).to eq("CAS Login")
-    end
-
-    it "HTML-encodes & in the label" do
-      entry = { label: "Arts & Sciences" }
-      link = account.discovery_page_link_for(provider, entry)
-      expect(link[:label]).to eq("Arts &amp; Sciences")
     end
   end
 
@@ -3583,135 +3354,6 @@ describe Account do
     end
   end
 
-  describe "#sanitize_discovery_page" do
-    let(:account) { Account.default }
-    let!(:auth_provider) { account.authentication_providers.create!(auth_type: "saml") }
-
-    def valid_discovery_page_entry(auth_provider_id, overrides = {})
-      {
-        authentication_provider_id: auth_provider_id,
-        label: "Test Provider",
-        path: "/login/saml"
-      }.merge(overrides)
-    end
-
-    context "when discovery_page setting changes" do
-      it "sanitizes HTML from labels in primary entries" do
-        account.settings[:discovery_page] = {
-          primary: [valid_discovery_page_entry(auth_provider.id, label: "<script>alert('xss')</script>Safe Label")],
-          secondary: []
-        }
-        account.save!
-
-        expect(account.settings[:discovery_page][:primary][0][:label]).to eq("Safe Label")
-      end
-
-      it "sanitizes HTML from labels in secondary entries" do
-        account.settings[:discovery_page] = {
-          primary: [],
-          secondary: [valid_discovery_page_entry(auth_provider.id, label: "<b>Bold</b> Text")]
-        }
-        account.save!
-
-        expect(account.settings[:discovery_page][:secondary][0][:label]).to eq("Bold Text")
-      end
-
-      it "sanitizes multiple entries in both positions" do
-        account.settings[:discovery_page] = {
-          primary: [
-            valid_discovery_page_entry(auth_provider.id, label: "<em>First</em>"),
-            valid_discovery_page_entry(auth_provider.id, label: "<strong>Second</strong>")
-          ],
-          secondary: [
-            valid_discovery_page_entry(auth_provider.id, label: "<span>Third</span>")
-          ]
-        }
-        account.save!
-
-        expect(account.settings[:discovery_page][:primary][0][:label]).to eq("First")
-        expect(account.settings[:discovery_page][:primary][1][:label]).to eq("Second")
-        expect(account.settings[:discovery_page][:secondary][0][:label]).to eq("Third")
-      end
-
-      it "preserves labels without HTML" do
-        account.settings[:discovery_page] = {
-          primary: [valid_discovery_page_entry(auth_provider.id, label: "Plain Text Label")],
-          secondary: []
-        }
-        account.save!
-
-        expect(account.settings[:discovery_page][:primary][0][:label]).to eq("Plain Text Label")
-      end
-
-      it "HTML-encodes & in labels for safe storage" do
-        account.settings[:discovery_page] = {
-          primary: [valid_discovery_page_entry(auth_provider.id, label: "Arts & Sciences")],
-          secondary: []
-        }
-        account.save!
-        expect(account.settings[:discovery_page][:primary][0][:label]).to eq("Arts &amp; Sciences")
-      end
-
-      it "HTML-encodes angle brackets in non-tag context" do
-        account.settings[:discovery_page] = {
-          primary: [valid_discovery_page_entry(auth_provider.id, label: "Student <-> Teacher")],
-          secondary: []
-        }
-        account.save!
-        expect(account.settings[:discovery_page][:primary][0][:label]).to eq("Student &lt;-&gt; Teacher")
-      end
-
-      it "strips script elements and their content, failing validation when label becomes blank" do
-        account.settings[:discovery_page] = {
-          primary: [valid_discovery_page_entry(auth_provider.id, label: '<script>alert("foo");</script>')],
-          secondary: []
-        }
-        expect(account).not_to be_valid
-        expect(account.errors[:settings]).to include("discovery_page.primary[0].label is required")
-      end
-
-      it "strips script elements while preserving surrounding text" do
-        account.settings[:discovery_page] = {
-          primary: [valid_discovery_page_entry(auth_provider.id, label: 'Foo <script>alert("foo");</script>')],
-          secondary: []
-        }
-        account.save!
-        expect(account.settings[:discovery_page][:primary][0][:label]).to eq("Foo ")
-      end
-
-      it "preserves pre-encoded HTML entities as safe text" do
-        account.settings[:discovery_page] = {
-          primary: [valid_discovery_page_entry(auth_provider.id, label: "&lt;script&gt;alert(1)&lt;/script&gt;")],
-          secondary: []
-        }
-        account.save!
-        expect(account.settings[:discovery_page][:primary][0][:label]).to eq("&lt;script&gt;alert(1)&lt;/script&gt;")
-      end
-    end
-
-    context "when discovery_page setting has not changed" do
-      it "does not run sanitization" do
-        account.settings[:discovery_page] = {
-          primary: [valid_discovery_page_entry(auth_provider.id, label: "Original")],
-          secondary: []
-        }
-        account.save!
-
-        account.settings[:restrict_student_future_view] = { value: true }
-        expect(account).not_to receive(:sanitize_discovery_page)
-        account.valid?
-      end
-    end
-
-    context "when discovery_page is not present" do
-      it "does not raise an error" do
-        account.settings.delete(:discovery_page)
-
-        expect { account.save! }.not_to raise_error
-      end
-    end
-  end
-
   describe "#a11y_checker_account_statistics?" do
     let(:account) { Account.create! }
 
@@ -3965,67 +3607,4 @@ describe Account do
     end
   end
 
-  describe "#suppress_notifications?" do
-    let(:account) { Account.default }
-
-    it "returns true when setting is true" do
-      account.settings[:suppress_notifications] = true
-      expect(account.suppress_notifications?).to be true
-    end
-
-    it "returns false when setting is false" do
-      account.settings[:suppress_notifications] = false
-      expect(account.suppress_notifications?).to be false
-    end
-
-    it "returns false when setting is nil" do
-      account.settings.delete(:suppress_notifications)
-      expect(account.suppress_notifications?).to be false
-    end
-
-    it "returns false when setting is an array of categories" do
-      account.settings[:suppress_notifications] = %w[grading announcement]
-      expect(account.suppress_notifications?).to be false
-    end
-  end
-
-  describe "#suppress_notification?" do
-    let(:account) { Account.default }
-
-    let(:grading_notification) do
-      Notification.create!(name: "Test Grading Notification", category: "Grading")
-    end
-
-    let(:announcement_notification) do
-      Notification.create!(name: "Test Announcement Notification", category: "Announcement")
-    end
-
-    it "returns false when setting is nil" do
-      account.settings.delete(:suppress_notifications)
-      expect(account.suppress_notification?(grading_notification)).to be false
-    end
-
-    it "returns false when setting is false" do
-      account.settings[:suppress_notifications] = false
-      expect(account.suppress_notification?(grading_notification)).to be false
-    end
-
-    it "returns true for any notification when setting is true" do
-      account.settings[:suppress_notifications] = true
-      expect(account.suppress_notification?(grading_notification)).to be true
-      expect(account.suppress_notification?(announcement_notification)).to be true
-    end
-
-    it "suppresses only notifications whose category_slug is in the array" do
-      account.settings[:suppress_notifications] = %w[grading]
-      expect(account.suppress_notification?(grading_notification)).to be true
-      expect(account.suppress_notification?(announcement_notification)).to be false
-    end
-
-    it "suppresses multiple categories when all are in the array" do
-      account.settings[:suppress_notifications] = %w[grading announcement]
-      expect(account.suppress_notification?(grading_notification)).to be true
-      expect(account.suppress_notification?(announcement_notification)).to be true
-    end
-  end
 end

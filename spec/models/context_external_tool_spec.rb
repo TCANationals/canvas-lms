@@ -1901,28 +1901,22 @@ describe ContextExternalTool do
         expect(tool.display_type("course_navigation")).to eq "other_display_type"
       end
 
-      it "is 'full_width' for global_navigation and analytics_hub by default" do
+      it "is 'full_width' for global_navigation by default" do
         tool.global_navigation = { enabled: true }
-        tool.analytics_hub = { enabled: true }
         tool.save!
         expect(tool.display_type("global_navigation")).to eq "full_width"
-        expect(tool.display_type("analytics_hub")).to eq "full_width"
       end
 
-      it "allows the 'full_width' default for global_navigation and analytics_hub to be overridden with accepted type" do
+      it "allows the 'full_width' default for global_navigation to be overridden with accepted type" do
         tool.global_navigation = { display_type: "borderless" }
-        tool.analytics_hub = { display_type: "borderless" }
         tool.save!
         expect(tool.display_type("global_navigation")).to eq "borderless"
-        expect(tool.display_type("analytics_hub")).to eq "borderless"
       end
 
-      it "does not allow the 'full_width' default for global_navigation and analytics_hub to be overridden with unaccepted type" do
+      it "does not allow the 'full_width' default for global_navigation to be overridden with unaccepted type" do
         tool.global_navigation = { display_type: "other_display_type" }
-        tool.analytics_hub = { display_type: "other_display_type" }
         tool.save!
         expect(tool.display_type("global_navigation")).to eq "full_width"
-        expect(tool.display_type("analytics_hub")).to eq "full_width"
       end
 
       it "is full_width for global_navigation when tool does not define global_navigation" do
@@ -2832,14 +2826,6 @@ describe ContextExternalTool do
         a.save!
         a
       end
-      let(:indirect_collaboration) do
-        external_tool_collaboration_model(
-          context: course,
-          title: "Indirect Collaboration",
-          root_account_id: course.root_account_id,
-          url:
-        )
-      end
       let(:old_tool) { external_tool_model(context: course, opts: { url: }) }
       let(:tool) do
         t = old_tool.dup
@@ -2855,13 +2841,6 @@ describe ContextExternalTool do
         subject
         expect(direct_assignment.line_items.count).to eq 1
         expect(indirect_assignment.line_items.count).to eq 1
-      end
-
-      it "calls external_tool_collaboration#migrate_to_1_3_if_needed!" do
-        indirect_collaboration
-        expect(course.lti_resource_links.count).to eq 0
-        subject
-        expect(course.lti_resource_links.count).to eq 1
       end
 
       shared_examples_for "finds related content" do
@@ -2924,12 +2903,6 @@ describe ContextExternalTool do
           subject
           expect(tool).to have_received(:prepare_content_for_migration).with(direct)
           expect(tool).to have_received(:prepare_content_for_migration).with(indirect)
-        end
-
-        it "finds indirect collaboration" do
-          indirect_collaboration
-          subject
-          expect(tool).to have_received(:prepare_content_for_migration).with(indirect_collaboration)
         end
       end
 

@@ -47,25 +47,6 @@
           </select>
         </td>
       </tr>
-      {{#if postToSISEnabled}}
-      <tr>
-        <td>
-          <label class="control-label" id="post_to_sis_label">
-            {{#t}}Sync to {{postToSISName}}:{{/t}}
-          </label>
-        </td>
-        <td>
-          <label>
-            {{checkbox "postToSIS"
-            id="assignment_post_to_sis"
-            name="assignment[post_to_sis]"
-            aria-labelledby="post_to_sis_label"
-            class="post_to_sis_checkbox"
-            }}
-          </label>
-        </td>
-      </tr>
-      {{/if}}
       <tr class="context_select">
         <td>{{#t}}Publish:{{/t}}</td>
         <td>

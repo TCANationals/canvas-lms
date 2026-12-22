@@ -58,10 +58,6 @@ describe AuthenticationMethods do
         klass.find(id)
       end
 
-      def cas_login_url
-        ""
-      end
-
       def zendesk_delegated_auth_pass_through_url(options)
         options[:target]
       end

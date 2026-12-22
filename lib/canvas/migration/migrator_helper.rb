@@ -31,6 +31,22 @@ module Canvas::Migration
 
     QUIZ_FILE_DIRECTORY = "Quiz Files"
 
+    # Check source dates before date shifting or skipping an unsupported target.
+    # Equivalent dates inherit the item schedule, including any import shift.
+    def self.validate_common_dates!(item)
+      item[:assignment_overrides]&.each do |override|
+        AssignmentOverride.overridden_dates.each do |field|
+          next unless override.key?(field)
+
+          base = item[field]
+          base ||= item[:due_date] || item.dig(:grading, :due_at) || item.dig(:grading, :due_date) if field == :due_at
+          next if get_utc_time_from_timestamp(override[field]) == get_utc_time_from_timestamp(base)
+
+          raise ArgumentError, I18n.t("Cannot import %{title}: a custom %{field} differs from the common date.", title: item[:title], field:)
+        end
+      end
+    end
+
     def self.get_utc_time_from_timestamp(timestamp)
       return nil if timestamp.nil?
 

@@ -318,7 +318,6 @@ describe('prepareAssignmentPayload', () => {
       mockAssignedInfoList, // assignedInfoList
       defaultEveryoneOption, // defaultEveryoneOption
       defaultEveryoneElseOption, // defaultEveryoneElseOption
-      false, // postToSis
       null, // peerReviewAssignment
       null, // peerReviewsPerStudent
       null, // peerReviewDueDate

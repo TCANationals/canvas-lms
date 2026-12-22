@@ -29,8 +29,6 @@ module Lti
     belongs_to :product_family, class_name: "Lti::ProductFamily"
     belongs_to :migrated_to_context_external_tool, class_name: "ContextExternalTool", optional: true
 
-    after_save :manage_subscription
-    before_destroy :delete_subscription
 
     scope :active, -> { where(lti_tool_proxies: { workflow_state: "active" }) }
 
@@ -180,38 +178,6 @@ module Lti
       return false if resources.where(resource_type_code:).empty?
 
       true
-    end
-
-    def manage_subscription
-      # Live Event subscriptions for plagiarism tools were too bulky to keep track
-      # of when created from the individual assignments, so we are creating them on
-      # the tool. We only want subscriptions for plagiarism tools, though. These
-      # new subscriptions will get all events for the whole root account, and are
-      # filtered by the associatedIntegrationId (tool guid) inside the live events
-      # publish tool.
-      if subscription_id.blank? && workflow_state == "active" && plagiarism_tool?
-        subscription_id = Lti::PlagiarismSubscriptionsHelper.new(self)&.create_subscription
-        update_columns(subscription_id:)
-      elsif self.subscription_id.present? && workflow_state != "active"
-        delete_subscription
-      end
-    end
-
-    def delete_subscription
-      return if subscription_id.nil?
-
-      Lti::PlagiarismSubscriptionsHelper.new(self).destroy_subscription(subscription_id)
-      update_columns(subscription_id: nil)
-    end
-
-    def plagiarism_tool?
-      raw_data.try(:dig, "enabled_capability")&.include?(Lti::ResourcePlacement::SIMILARITY_DETECTION_LTI2)
-    end
-
-    def event_endpoint
-      raw_data.try(:dig, "tool_profile", "service_offered")&.find do |service|
-        service["@id"].include?("#vnd.Canvas.SubmissionEvent")
-      end&.dig("endpoint")
     end
   end
 end

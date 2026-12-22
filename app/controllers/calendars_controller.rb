@@ -19,8 +19,6 @@
 #
 
 class CalendarsController < ApplicationController
-  include Api::V1::Conferences
-  include CalendarConferencesHelper
   include HorizonMode
 
   before_action :check_limited_access_for_students, only: %i[show]
@@ -119,21 +117,7 @@ class CalendarsController < ApplicationController
           hash
         end
       end
-      if context.is_a? Course
-        post_to_sis = Assignment.sis_grade_export_enabled?(context)
-        sis_name = AssignmentUtil.post_to_sis_friendly_name(context)
-        max_name_length_required_for_account = AssignmentUtil.name_length_required_for_account?(context)
-        max_name_length = AssignmentUtil.assignment_max_name_length(context)
-        due_date_required_for_account = AssignmentUtil.due_date_required_for_account?(context)
-
-        @hash = {
-          POST_TO_SIS: post_to_sis,
-          SIS_NAME: sis_name,
-          MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT: max_name_length_required_for_account,
-          MAX_NAME_LENGTH: max_name_length,
-          DUE_DATE_REQUIRED_FOR_ACCOUNT: due_date_required_for_account
-        }
-      elsif context.is_a? Account
+      if context.is_a? Account
         info[:auto_subscribe] = context.account_calendar_subscription_type == "auto"
         info[:viewed_auto_subscribed_account_calendars] = @viewed_auto_subscribed_account_calendars.include?(context.global_id)
       end
@@ -147,11 +131,6 @@ class CalendarsController < ApplicationController
 
     StringifyIds.recursively_stringify_ids(@contexts_json)
     content_for_head helpers.auto_discovery_link_tag(:atom, @feed_url + ".atom", { title: t(:feed_title, "Course Calendar Atom Feed") })
-    js_env(@hash) if @hash
-
-    calendar_contexts = (@contexts + [@domain_root_account]).uniq
-    add_conference_types_to_js_env(calendar_contexts)
-
     enrollment_types_tags = @current_user.participating_enrollments.pluck(:type).uniq.map { |type| "enrollment_type:#{type}" }
     InstStatsd::Statsd.distributed_increment("calendar.visit", tags: enrollment_types_tags)
   end

@@ -20,7 +20,6 @@
 module SectionTabHelper
   # This should contain all the permissions that are checked in Course#uncached_tabs_available
   PERMISSIONS_TO_PRECALCULATE = [
-    :create_conferences,
     :create_forum,
     :manage_assignments_add,
     :manage_assignments_edit,
@@ -44,7 +43,6 @@ module SectionTabHelper
   FLAGS_FOR_CACHE_KEY = %i[
     new_quizzes_native_experience
     smart_search
-    youtube_migration
   ].freeze
 
   def available_section_tabs
@@ -104,10 +102,6 @@ module SectionTabHelper
       return [] unless context.respond_to?(:tabs_available)
 
       Rails.cache.fetch(cache_key, expires_in: 1.hour) do
-        if context.respond_to?(:feature_enabled?)
-          new_collaborations_enabled = context.feature_enabled?(:new_collaborations)
-        end
-
         context.tabs_available(
           current_user,
           {
@@ -116,13 +110,7 @@ module SectionTabHelper
             precalculated_permissions: @precalculated_permissions
           }
         ).select { |tab| tab_has_required_attributes?(tab) }.reject do |tab|
-          if tab_is?(tab, "TAB_COLLABORATIONS")
-            new_collaborations_enabled || !Collaboration.any_collaborations_configured?(@context)
-          elsif tab_is?(tab, "TAB_COLLABORATIONS_NEW")
-            !new_collaborations_enabled
-          elsif tab_is?(tab, "TAB_CONFERENCES")
-            !WebConference.config(context: @context)
-          elsif Lti::ExternalToolTab.tool_for_tab(tab)&.quiz_lti?
+          if Lti::ExternalToolTab.tool_for_tab(tab)&.quiz_lti?
             !new_quizzes_navigation_placements_enabled?(context)
           elsif tab_is?(tab, "TAB_PEOPLE")
             # can't manage people in template courses
@@ -271,7 +259,7 @@ module SectionTabHelper
 
     # include the css_class of tabs here to show a "new" pill in the nav
     # hide the "new" pill by adding the css_class to the :visited_tabs user preference
-    NEW_TABS = %w[account_calendars account_reports].freeze
+    NEW_TABS = %w[account_calendars].freeze
 
     def indicate_new
       return unless NEW_TABS.include? @tab.css_class

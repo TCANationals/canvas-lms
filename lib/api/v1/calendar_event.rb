@@ -26,7 +26,6 @@ module Api::V1::CalendarEvent
   include Api::V1::User
   include Api::V1::Course
   include Api::V1::Group
-  include Api::V1::Conferences
   include ::RruleHelper
 
   def event_json(event, user, session, options = {})
@@ -181,13 +180,6 @@ module Api::V1::CalendarEvent
                               effective_context: options[:effective_context])
         end
       end
-    end
-
-    if include.include?("web_conference") &&
-       event.web_conference_id.present? &&
-       event.web_conference.grants_right?(user, session, :read) &&
-       web_conference_plugin_enabled?(event.web_conference)
-      hash["web_conference"] = api_conference_json(event.web_conference, user, session)
     end
 
     if options.key?(:url_override) ? options[:url_override] || hash["own_reservation"] : event.grants_right?(user, session, :read)
@@ -382,9 +374,5 @@ module Api::V1::CalendarEvent
     return child_events.first.user if unique_user_ids.length == 1
 
     nil
-  end
-
-  def web_conference_plugin_enabled?(web_conference)
-    !PluginSetting.find_by_name(web_conference.conference_type.underscore)&.disabled
   end
 end

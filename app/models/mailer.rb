@@ -26,10 +26,12 @@ class Mailer < ActionMailer::Base
   # Amazon SES has a weird interpretation of the RFCs and will reject messages if the from is too long
   MAX_EMAIL_DISPLAY_NAME_BYTE = 320
 
-  # define in rails3-style
   def create_message(m)
-    # notifications have context, bounce replies don't.
-    headers("Auto-Submitted" => m.context ? "auto-generated" : "auto-replied")
+    # Direct mail (including OTP) can bypass both the dispatcher and Message#deliver.
+    # Returning before mail() gives Action Mailer a non-deliverable NullMail.
+    return unless m.security_email?
+
+    headers("Auto-Submitted" => "auto-generated")
 
     params = {
       from: from_mailbox(m),
@@ -50,21 +52,8 @@ class Mailer < ActionMailer::Base
     end
   end
 
-  # if you can't go through Message.deliver, this is a fallback that respects
-  # the notification service.
   def self.deliver(mail_obj)
-    InstStatsd::Statsd.distributed_increment("message.deliver",
-                                             tags: { path_type: "mailer_emails", notification_name: "mailer_delivery" })
-    if Account.site_admin.feature_enabled?(:notification_service)
-      Services::NotificationService.process(
-        "direct:#{SecureRandom.hex(10)}",
-        mail_obj.to_s,
-        "email",
-        mail_obj.to.first
-      )
-    else
-      mail_obj.deliver_now
-    end
+    mail_obj.deliver_now
   end
 
   private

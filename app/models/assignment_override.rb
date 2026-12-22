@@ -418,6 +418,28 @@ class AssignmentOverride < ApplicationRecord
   end
 
   OVERRIDDEN_DATES = %i[due_at unlock_at lock_at].freeze
+
+  def self.common_dates_only?(object)
+    object.is_a?(Assignment) || object.is_a?(Quizzes::Quiz)
+  end
+
+  # Visibility can be restricted without creating a separate schedule. Even
+  # an identical copied date would diverge on the next edit of the base dates.
+  validate do
+    next unless AssignmentOverride.common_dates_only?(overridable)
+
+    OVERRIDDEN_DATES.each do |field|
+      value = self[field]
+      next unless self[:"#{field}_overridden"] || value
+
+      if value == overridable.public_send(field)
+        public_send(:"clear_#{field}_override")
+      else
+        errors.add(field, I18n.t("must match the common date. Set dates on the assignment or quiz, not on individual assignees."))
+      end
+    end
+  end
+
   OVERRIDDEN_DATES.each do |field|
     override field
   end

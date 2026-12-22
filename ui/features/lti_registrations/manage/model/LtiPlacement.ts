@@ -42,7 +42,6 @@ export const LtiPlacements = {
    * Similar to account_navigation, but allows for better analytics
    * of what tools use this type of placement.
    */
-  AnalyticsHub: 'analytics_hub',
   /**
    * Renders a frame on the assignment edit page, under
    * the native assignment options
@@ -71,8 +70,6 @@ export const LtiPlacements = {
    * Appears as an option in the Assignment Group ellipsis menu when viewing the list of course assigments
    */
   AssignmentGroupMenu: 'assignment_group_menu',
-  Collaboration: 'collaboration',
-  ConferenceSelection: 'conference_selection',
   /**
    * Appears as an option in the Assignment ellipsis menu when viewing an assignment
    */
@@ -120,7 +117,6 @@ export const LtiPlacements = {
   ModuleIndexMenuModal: 'module_index_menu_modal',
   ModuleMenu: 'module_menu',
   ModuleMenuModal: 'module_menu_modal',
-  PostGrades: 'post_grades',
   QuizMenu: 'quiz_menu',
   QuizIndexMenu: 'quiz_index_menu',
   SubmissionTypeSelection: 'submission_type_selection',
@@ -136,7 +132,6 @@ export const LtiPlacements = {
 
 export const AllLtiPlacements = [
   LtiPlacements.AccountNavigation,
-  LtiPlacements.AnalyticsHub,
   LtiPlacements.AssignmentEdit,
   LtiPlacements.AssignmentSelection,
   LtiPlacements.AssignmentView,
@@ -144,8 +139,6 @@ export const AllLtiPlacements = [
   LtiPlacements.AssignmentMenu,
   LtiPlacements.AssignmentIndexMenu,
   LtiPlacements.AssignmentGroupMenu,
-  LtiPlacements.Collaboration,
-  LtiPlacements.ConferenceSelection,
   LtiPlacements.CourseAssignmentsMenu,
   LtiPlacements.CourseHomeSubNavigation,
   LtiPlacements.CourseNavigation,
@@ -163,7 +156,6 @@ export const AllLtiPlacements = [
   LtiPlacements.ModuleIndexMenuModal,
   LtiPlacements.ModuleMenu,
   LtiPlacements.ModuleMenuModal,
-  LtiPlacements.PostGrades,
   LtiPlacements.QuizMenu,
   LtiPlacements.QuizIndexMenu,
   LtiPlacements.SubmissionTypeSelection,
@@ -178,9 +170,7 @@ export const AllLtiPlacements = [
 ] as const
 
 export const InternalOnlyLtiPlacements = [
-  LtiPlacements.ConferenceSelection, // Locked behind a Site Admin FF that's off
   LtiPlacements.SimilarityDetection, // Only really relevant for LTI 2
-  LtiPlacements.AnalyticsHub,
 ] as const
 
 export const isInternalOnlyLtiPlacement = (placement: string): boolean => {
@@ -219,15 +209,12 @@ export const LtiPlacementsWithDefaultIcon = [
 export const LtiPlacementsByMessageType = {
   [LtiResourceLinkRequest]: [
     LtiPlacements.AccountNavigation,
-    LtiPlacements.AnalyticsHub,
     LtiPlacements.AssignmentEdit,
     LtiPlacements.AssignmentGroupMenu,
     LtiPlacements.AssignmentIndexMenu,
     LtiPlacements.AssignmentMenu,
     LtiPlacements.AssignmentSelection,
     LtiPlacements.AssignmentView,
-    LtiPlacements.Collaboration,
-    LtiPlacements.ConferenceSelection,
     LtiPlacements.CourseAssignmentsMenu,
     LtiPlacements.CourseHomeSubNavigation,
     LtiPlacements.CourseNavigation,
@@ -244,7 +231,6 @@ export const LtiPlacementsByMessageType = {
     LtiPlacements.ModuleIndexMenuModal,
     LtiPlacements.ModuleMenuModal,
     LtiPlacements.ModuleMenu,
-    LtiPlacements.PostGrades,
     LtiPlacements.QuizIndexMenu,
     LtiPlacements.QuizMenu,
     LtiPlacements.SimilarityDetection,
@@ -258,8 +244,6 @@ export const LtiPlacementsByMessageType = {
   ],
   [LtiDeepLinkingRequest]: [
     LtiPlacements.AssignmentSelection,
-    LtiPlacements.Collaboration,
-    LtiPlacements.ConferenceSelection,
     LtiPlacements.CourseAssignmentsMenu,
     LtiPlacements.EditorButton,
     LtiPlacements.HomeworkSubmission,

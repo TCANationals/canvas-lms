@@ -170,15 +170,6 @@ class DeveloperKeysApp extends React.Component {
           I18n.t(
             `API GET requests with a body instead of query parameters will be blocked in Production soon, as part of the transition to serving Canvas using AWS CloudFront. These requests are already blocked in Beta and Test.`,
           ),
-          I18n.t(
-            `You are being notified because this Canvas instance has recently received requests which would be blocked. You can review any current GET requests with a body on the *Reports Page*, read more in the **API Changelog**, and learn how to mitigate this change in the blog post linked there.`,
-            {
-              wrappers: [
-                `<a data-pendo='dev-key-reports-page' target='_blank' href='/accounts/${window.ENV.ACCOUNT_ID}/settings#tab-reports' style='text-decoration: underline'>$1</a>`,
-                `<a data-pendo='api-cdn-change-log' target='_blank' href='https://community.instructure.com/en/discussion/664378/2026-api-and-cli-change-log' style='text-decoration: underline'>$1</a>`,
-              ],
-            },
-          ),
         ],
         type: 'warning',
         shouldShow: ENV.showApiGetWithBodyNotice,
@@ -190,15 +181,6 @@ class DeveloperKeysApp extends React.Component {
             {
               wrappers: [
                 `<a data-pendo='dev-key-change-log' target='_blank' href='https://community.instructure.com/en/discussion/626858/2025-api-and-cli-change-log/p1' style='text-decoration: underline'>$1</a>`,
-              ],
-            },
-          ),
-          I18n.t(
-            `You can review any current calls without a User-Agent set in Test and Production on the *Reports Page* until the enforcement date, and read more about the change on our **blog**.`,
-            {
-              wrappers: [
-                `<a data-pendo='dev-key-reports-page' target='_blank' href='/accounts/${window.ENV.ACCOUNT_ID}/settings#tab-reports' style='text-decoration: underline'>$1</a>`,
-                `<a data-pendo='dev-key-blog' target='_blank' href='https://community.canvaslms.com/t5/Canvas-LMS-Blog/Enforcing-User-Agent-Header-for-Canvas-API-Requests/ba-p/658205' style='text-decoration: underline'>$1</a>`,
               ],
             },
           ),

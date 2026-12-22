@@ -86,7 +86,6 @@ import {ItemAssignToTrayWrapper} from '../DiscussionOptions/ItemAssignToTrayWrap
 import {SendEditNotificationModal} from '../SendEditNotificationModal'
 import {Views, DiscussionTopicFormViewSelector} from './DiscussionTopicFormViewSelector'
 import {MasteryPathsReactWrapper} from '@canvas/conditional-release-editor/react/MasteryPathsReactWrapper'
-import {showPostToSisFlashAlert} from '@canvas/due-dates/util/differentiatedModulesUtil'
 import {existingAttachedAssetProcessorFromGraphql} from '@canvas/lti/model/AssetProcessor'
 import {useAssetProcessorsState} from '@canvas/lti-asset-processor/react/hooks/AssetProcessorsState'
 
@@ -153,8 +152,6 @@ function DiscussionTopicForm({
   const dateInputRef = useRef()
   const groupOptionsRef = useRef()
   const gradedDiscussionRef = useRef()
-  const shouldForceFocusAfterRenderRef = useRef(false)
-  const postToSisForCards = useRef(!!currentDiscussionTopic?.assignment?.postToSis || false)
   const {setOnFailure} = useContext(AlertManagerContext)
 
   const isAnnouncement = ENV?.DISCUSSION_TOPIC?.ATTRIBUTES?.is_announcement ?? false
@@ -456,10 +453,6 @@ function DiscussionTopicForm({
   )
   const [usageRightsErrorState, setUsageRightsErrorState] = useState(false)
 
-  const [postToSis, setPostToSis] = useState(
-    !!currentDiscussionTopic?.assignment?.postToSis || false,
-  )
-
   const [gradingSchemeId, setGradingSchemeId] = useState(
     currentDiscussionTopic?.assignment?.gradingStandard?._id || undefined,
   )
@@ -551,7 +544,6 @@ function DiscussionTopicForm({
     pointsPossible,
     isGraded,
     isCheckpoints,
-    postToSis: postToSisForCards.current,
   }
 
   const getSectionList = () => {
@@ -561,19 +553,6 @@ function DiscussionTopicForm({
     }
     return sectionsForUser
   }
-
-  useEffect(() => {
-    // Expects to force the focus the errors on re-render once
-    if (shouldForceFocusAfterRenderRef.current) {
-      const sectionViewRef = document.getElementById(
-        'manage-assign-to-container',
-        // @ts-expect-error TS2339 (typescriptify)
-      )?.reactComponentInstance
-      if (sectionViewRef?.focusErrors()) {
-        shouldForceFocusAfterRenderRef.current = false
-      }
-    }
-  })
 
   useEffect(() => {
     if (isAnnouncement && availableFrom) {
@@ -706,7 +685,6 @@ function DiscussionTopicForm({
         assignedInfoList,
         defaultEveryoneOption,
         defaultEveryoneElseOption,
-        postToSis,
         peerReviewAssignment,
         peerReviewsPerStudent,
         peerReviewDueDate,
@@ -826,51 +804,31 @@ function DiscussionTopicForm({
       setAvailabilityValidationMessages,
       shouldShowPostToSectionOption,
       sectionIdsToPostTo,
-      assignedInfoList,
-      postToSis,
-      showPostToSisFlashAlert('manage-assign-to', false),
-      isCheckpoints,
     )
 
   // @ts-expect-error TS7006 (typescriptify)
   const continueSubmitForm = (shouldPublish, shouldNotifyUsers = false) => {
     setTimeout(() => {
-      postToSisForCards.current = postToSis
       setIsSubmitting(true)
     }, 0)
 
     let formIsValid = validateForm()
-    let hasAfterRenderIssue = false
     let sectionViewRef = null
 
     if (
       // Not validate override dates for announcements or ungraded group discussions
       !(isAnnouncement || (isGroupDiscussion && !isGraded) || ENV?.context_type === 'Group')
     ) {
-      const aDueDateMissing = isCheckpoints
-        ? assignedInfoList.some(
-            // @ts-expect-error TS7006 (typescriptify)
-            assignee => !assignee.replyToTopicDueDate && !assignee.requiredRepliesDueDate,
-          )
-        : // @ts-expect-error TS7006 (typescriptify)
-          assignedInfoList.some(assignee => !assignee.dueDate)
-      const postToSisEnabled = isGraded && postToSis && ENV.DUE_DATE_REQUIRED_FOR_ACCOUNT
-
       const isPacedDiscussion = ENV.IN_PACED_COURSE
       if (!isPacedDiscussion) {
         sectionViewRef = document.getElementById(
           'manage-assign-to-container',
           // @ts-expect-error TS2339 (typescriptify)
         )?.reactComponentInstance
-        // Runs custom validation for all cards with the current post to sis selection without re-renders
         if (!isCheckpoints) {
-          formIsValid =
-            formIsValid && sectionViewRef?.allCardsValidCustom({dueDateRequired: postToSisEnabled})
+          formIsValid = formIsValid && sectionViewRef?.allCardsValidCustom()
         }
       }
-
-      // If hasAfterRenderIssue is true, a useEffect hook will be responsible to run the focus logic
-      hasAfterRenderIssue = postToSisEnabled && aDueDateMissing
     }
 
     if (formIsValid) {
@@ -880,15 +838,7 @@ function DiscussionTopicForm({
     }
 
     setTimeout(() => {
-      if (!formIsValid) {
-        // If there are errors visible already don't force the focus
-        if (hasAfterRenderIssue) {
-          shouldForceFocusAfterRenderRef.current = true
-        } else {
-          // Focus errors that are already visible
-          sectionViewRef?.focusErrors()
-        }
-      }
+      sectionViewRef?.focusErrors()
       setIsSubmitting(false)
     }, 0)
 
@@ -1035,8 +985,6 @@ function DiscussionTopicForm({
               setPeerReviewsPerStudent={setPeerReviewsPerStudent}
               peerReviewDueDate={peerReviewDueDate}
               setPeerReviewDueDate={setPeerReviewDueDate}
-              postToSis={postToSis}
-              setPostToSis={setPostToSis}
               gradingSchemeId={gradingSchemeId}
               setGradingSchemeId={setGradingSchemeId}
               intraGroupPeerReviews={intraGroupPeerReviews}
@@ -1103,7 +1051,6 @@ function DiscussionTopicForm({
     peerReviewDueDate,
     peerReviewsPerStudent,
     pointsPossible,
-    postToSis,
     shouldShowAssignToForUngradedDiscussions,
   ])
 

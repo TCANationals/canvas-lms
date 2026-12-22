@@ -33,12 +33,10 @@ module Canvas::Migration::ExternalContent
 
       # tells the services to begin exporting
       # should return the info we need to go retrieve the exported data later (e.g. a status url)
-      def begin_exports(course, content_export = nil, opts = {})
+      def begin_exports(course, opts = {})
         pending_exports = {}
         registered_services.each do |key, service|
           next unless service.applies_to_course?(course)
-
-          next if key == "quizzes_next_export" && should_load_new_quizzes_export?(content_export)
 
           begin
             if (export = service.begin_export(course, opts))
@@ -122,12 +120,6 @@ module Canvas::Migration::ExternalContent
         retry_block_for_each(pending_imports.keys) do |key|
           registered_services.fetch(key).import_completed?(pending_imports[key])
         end
-      end
-
-      private
-
-      def should_load_new_quizzes_export?(content_export)
-        content_export&.contains_new_quizzes? && content_export.common_cartridge?
       end
     end
   end

@@ -42,22 +42,13 @@ class UserProfile < ApplicationRecord
             allow_blank: true
 
   TAB_PROFILE = 0
-  TAB_COMMUNICATION_PREFERENCES = 1
   TAB_FILES = 2
   TAB_PROFILE_SETTINGS = 4
-  TAB_OBSERVEES = 5
   TAB_QR_MOBILE_LOGIN = 6
   TAB_PAST_GLOBAL_ANNOUNCEMENTS = 7
   TAB_CONTENT_SHARES = 8
 
   BASE_TABS = [
-    {
-      id: TAB_COMMUNICATION_PREFERENCES,
-      label: -> { I18n.t("#user_profile.tabs.notifications", "Notifications") },
-      css_class: "notifications",
-      href: :communication_profile_path,
-      no_args: true
-    }.freeze,
     {
       id: TAB_FILES,
       label: -> { I18n.t("#tabs.files", "Files") },
@@ -97,7 +88,6 @@ class UserProfile < ApplicationRecord
         insert_content_shares_tab(tabs, user, opts)
         insert_lti_tool_tabs(tabs, user, opts) if user && opts[:root_account]
         tabs = tabs.slice(0, 2) if user&.fake_student?
-        insert_observer_tabs(tabs, user)
         insert_qr_mobile_login_tab(tabs, user, opts)
         insert_past_global_announcements(tabs, user, opts)
         insert_nav_menu_link_tabs(tabs, opts)
@@ -144,19 +134,6 @@ class UserProfile < ApplicationRecord
 
   def show_lti_tab?(tab, user, account)
     tab[:visibility] != "admins" || grants_right?(user, account, :view_lti_tool)
-  end
-
-  def insert_observer_tabs(tabs, user)
-    if user&.as_observer_observation_links&.active&.exists?
-      tabs <<
-        {
-          id: TAB_OBSERVEES,
-          label: I18n.t("#tabs.observees", "Observing"),
-          css_class: "observees",
-          href: :observees_profile_path,
-          no_args: true
-        }
-    end
   end
 
   def insert_qr_mobile_login_tab(tabs, user, opts)

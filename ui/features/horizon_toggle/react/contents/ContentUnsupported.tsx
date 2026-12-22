@@ -23,7 +23,6 @@ import {Text} from '@instructure/ui-text'
 import {Discussions} from './Discussions'
 import {Groups} from './Groups'
 import {View} from '@instructure/ui-view'
-import {Collaborations} from './Collaborations'
 import {Outcomes} from './Outcomes'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {Quizzes} from './Quizzes'
@@ -39,10 +38,9 @@ export const ContentUnsupported = () => {
       </Flex>
       <Text as="p">
         {I18n.t(
-          'These content types will not be available in Canvas Career. You may modify these items to a supported format or proceed without including them. Discussions will be removed from your course. Collaborations and Outcomes will be hidden. Classic Quizzes must be converted to New Quizzes.',
+          'These content types will not be available in Canvas Career. You may modify these items to a supported format or proceed without including them. Discussions will be removed from your course. Outcomes will be hidden. Classic Quizzes must be converted to New Quizzes.',
         )}
       </Text>
-      <Collaborations />
       <Discussions />
       <Outcomes />
       <Groups />

@@ -27,8 +27,6 @@ import {showFlashAlert} from '@instructure/platform-alerts'
 const I18n = createI18nScope('CreateEditAssignmentModalAdapter')
 
 const CreateAssignmentViewAdapter = ({assignment, assignmentGroup, closeHandler}) => {
-  const maxNameLength = ENV.MAX_NAME_LENGTH || 255
-  const minNameLength = ENV.MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT || 1
 
   // Different Assignment Types
   const ONLINE_QUIZ = 'online_quiz'
@@ -41,7 +39,6 @@ const CreateAssignmentViewAdapter = ({assignment, assignmentGroup, closeHandler}
       name: data.name,
       due_at: data.dueAt,
       points_possible: data.points,
-      post_to_sis: data.syncToSIS,
     }
 
     // Redirect to appropriate "edit" page
@@ -61,7 +58,6 @@ const CreateAssignmentViewAdapter = ({assignment, assignmentGroup, closeHandler}
       name: data.name,
       due_at: data.dueAt !== '' ? data.dueAt : null,
       points_possible: data.points,
-      post_to_sis: data.syncToSIS,
     }
 
     if (data.publish) {
@@ -139,11 +135,6 @@ const CreateAssignmentViewAdapter = ({assignment, assignmentGroup, closeHandler}
         timezone={ENV.TIMEZONE}
         validDueAtRange={ENV.VALID_DATE_RANGE}
         defaultDueTime={ENV.DEFAULT_DUE_TIME}
-        dueDateRequired={ENV.DUE_DATE_REQUIRED_FOR_ACCOUNT}
-        maxNameLength={maxNameLength}
-        minNameLength={minNameLength}
-        syncGradesToSISFF={ENV.POST_TO_SIS}
-        shouldSyncGradesToSIS={assignment ? assignment.postToSIS() : ENV.POST_TO_SIS_DEFAULT}
         courseHasGradingPeriods={!!ENV.HAS_GRADING_PERIODS}
         activeGradingPeriods={ENV.active_grading_periods}
       />

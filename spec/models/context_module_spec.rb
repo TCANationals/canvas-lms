@@ -1139,19 +1139,6 @@ describe ContextModule do
       expect(@progression).to be_completed
     end
 
-    it "triggers completion events" do
-      course_module
-      @module.completion_events = [:publish_final_grade]
-      @module.context = @course
-      @user = User.create!(name: "some name")
-      @course.enroll_student(@user).accept!
-
-      allow(Canvas::Plugin.find!("grade_export")).to receive(:enabled?).and_return(true)
-      expect(@course).to receive(:publish_final_grades).with(@user, @user.id).once
-
-      @module.evaluate_for(@user)
-    end
-
     it "creates an unlocked progression for no prerequisites" do
       course_module
       @user = User.create!(name: "some name")
@@ -1955,31 +1942,6 @@ describe ContextModule do
     it "does not prevent a student from completing a module" do
       @other_assignment.grade_student(@student, grade: "95", grader: @teacher)
       expect(@module.evaluate_for(@student)).to be_completed
-    end
-  end
-
-  describe "#completion_events" do
-    it "serializes correctly" do
-      cm = ContextModule.new
-      cm.completion_events = []
-      expect(cm.completion_events).to eq []
-
-      cm.completion_events = ["publish_final_grade"]
-      expect(cm.completion_events).to eq [:publish_final_grade]
-    end
-
-    it "serializes an empty string" do
-      cm = ContextModule.new(completion_events: "")
-      expect(cm.completion_events).to eq []
-    end
-
-    it "generates methods correctly" do
-      cm = ContextModule.new
-      expect(cm.publish_final_grade?).to be_falsey
-      cm.publish_final_grade = true
-      expect(cm.publish_final_grade?).to be_truthy
-      cm.publish_final_grade = false
-      expect(cm.publish_final_grade?).to be_falsey
     end
   end
 

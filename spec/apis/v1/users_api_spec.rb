@@ -111,7 +111,6 @@ describe Api::V1::User do
       expect(@test_api.user_json(@user, @admin, {}, [], Account.default)).to eq({
                                                                                   "name" => "User",
                                                                                   "sortable_name" => "User",
-                                                                                  "sis_import_id" => nil,
                                                                                   "id" => @user.id,
                                                                                   "created_at" => @user.created_at,
                                                                                   "short_name" => "User",
@@ -214,14 +213,10 @@ describe Api::V1::User do
       @user = User.create!(name: "User")
       @account2 = Account.create!
       @user.pseudonyms.create!(unique_id: "abc", account: Account.default)
-      p = @user.pseudonyms.create!(unique_id: "xyz", account: Account.default, sis_user_id: "xyz")
-      sis_batch = p.account.sis_batches.create
-      SisBatch.where(id: sis_batch).update_all(workflow_state: "imported")
-      Pseudonym.where(id: p.id).update_all(sis_batch_id: sis_batch.id)
+      @user.pseudonyms.create!(unique_id: "xyz", account: Account.default, sis_user_id: "xyz")
       expect(@test_api.user_json(@user, @admin, {}, [], Account.default)).to eq({
                                                                                   "name" => "User",
                                                                                   "sortable_name" => "User",
-                                                                                  "sis_import_id" => sis_batch.id,
                                                                                   "id" => @user.id,
                                                                                   "created_at" => @user.created_at,
                                                                                   "short_name" => "User",
@@ -252,7 +247,6 @@ describe Api::V1::User do
                                                                                   "sis_user_id" => "a",
                                                                                   "integration_id" => nil,
                                                                                   "root_account" => "school1",
-                                                                                  "sis_import_id" => nil,
                                                                                 })
     end
 
@@ -269,7 +263,6 @@ describe Api::V1::User do
                                                                                   "created_at" => @user.created_at,
                                                                                   "short_name" => "User",
                                                                                   "integration_id" => nil,
-                                                                                  "sis_import_id" => nil,
                                                                                   "sis_user_id" => nil,
                                                                                   "login_id" => "xyz",
                                                                                 })
@@ -375,7 +368,6 @@ describe Api::V1::User do
                            "short_name" => "Sheldon Cooper",
                            "sis_user_id" => "sis-user-id",
                            "integration_id" => nil,
-                           "sis_import_id" => @student.pseudonym.sis_batch_id,
                            "login_id" => "pvuser@example.com"
                          })
     end
@@ -878,7 +870,6 @@ describe "Users API", type: :request do
         expect(json).to eq({
                              "name" => @other_user.name,
                              "sortable_name" => @other_user.sortable_name,
-                             "sis_import_id" => nil,
                              "id" => @other_user.id,
                              "created_at" => @other_user.created_at.as_json,
                              "first_name" => @other_user.first_name,
@@ -1128,7 +1119,6 @@ describe "Users API", type: :request do
         expect(json).to eq [{
           "name" => user.name,
           "sortable_name" => user.sortable_name,
-          "sis_import_id" => nil,
           "id" => user.id,
           "created_at" => user.created_at.as_json,
           "short_name" => user.short_name,
@@ -1638,7 +1628,7 @@ describe "Users API", type: :request do
     context "preloading" do
       before(:once) do
         @account = Account.default
-        @ap1 = @account.authentication_providers.create!(auth_type: "ldap")
+        @ap1 = @account.authentication_providers.create!(auth_type: "saml")
         @ap2 = @account.authentication_providers.create!(auth_type: "saml")
         @user1 = user_with_pseudonym(active_all: true, account: @account, name: "User One")
         @user1.pseudonym.update!(authentication_provider: @ap1)
@@ -1774,7 +1764,6 @@ describe "Users API", type: :request do
                                "name" => "",
                                "sortable_name" => "",
                                "short_name" => "",
-                               "sis_import_id" => nil,
                                "sis_user_id" => nil,
                                "login_id" => "bademail@",
                                "locale" => nil,
@@ -1835,7 +1824,6 @@ describe "Users API", type: :request do
           "id" => user.id,
           "created_at" => user.created_at.as_json,
           "sis_user_id" => "12345",
-          "sis_import_id" => user.pseudonym.sis_batch_id,
           "login_id" => "test@example.com",
           "integration_id" => nil,
           "locale" => "en",
@@ -1846,7 +1834,7 @@ describe "Users API", type: :request do
         expect(JSON.parse(response.body)).to eq(expected_response)
       end
 
-      it "accepts a valid destination param" do
+      it "never issues a login token in the provisioning response" do
         json = api_call(:post,
                         "/api/v1/accounts/#{@site_admin.account.id}/users",
                         { controller: "users", action: "create", format: "json", account_id: @site_admin.account.id.to_s },
@@ -1860,7 +1848,7 @@ describe "Users API", type: :request do
                           },
                           destination: "http://www.example.com/courses/1"
                         })
-        expect(json["destination"]).to start_with("http://www.example.com/courses/1?session_token=")
+        expect(json).not_to have_key("destination")
       end
 
       it "ignores a destination with a mismatched host" do
@@ -1980,8 +1968,6 @@ describe "Users API", type: :request do
           # We need to return the pseudonym here, or one is created from the api_call method,
           # or we'd need to setup more stuff in a plugin that would make this return happen without the allow method
           allow(SisPseudonym).to receive(:for).with(@user, Account.default, type: :implicit, require_sis: false).and_return(@pseudonym)
-          # this is not relevant to this spec, and confused the above stub
-          allow(Canvas::LiveEvents).to receive(:user_updated)
           api_call(:put,
                    "/api/v1/users/#{@user.id}",
                    { controller: "users", action: "update", format: "json", id: @user.id.to_s },
@@ -1991,7 +1977,7 @@ describe "Users API", type: :request do
       end
 
       it "respects authentication_provider_id" do
-        ap = Account.site_admin.authentication_providers.create!(auth_type: "facebook")
+        ap = Account.site_admin.authentication_providers.create!(auth_type: "saml")
         api_call(:post,
                  "/api/v1/accounts/#{Account.site_admin.id}/users",
                  { controller: "users", action: "create", format: "json", account_id: Account.site_admin.id.to_s },
@@ -2008,7 +1994,7 @@ describe "Users API", type: :request do
                      password: "password123",
                      sis_user_id: "12345",
                      send_confirmation: 0,
-                     authentication_provider_id: "facebook"
+                     authentication_provider_id: "saml"
                    },
                    communication_channel: {
                      type: "sms",
@@ -2034,7 +2020,7 @@ describe "Users API", type: :request do
         user_factory(active_all: true)
       end
 
-      it "does not let you create a user if self_registration is off" do
+      it "requires account login management rights" do
         raw_api_call(:post,
                      "/api/v1/accounts/#{@admin.account.id}/users",
                      { controller: "users", action: "create", format: "json", account_id: @admin.account.id.to_s },
@@ -2045,49 +2031,10 @@ describe "Users API", type: :request do
         assert_forbidden
       end
 
-      it "requires an email pseudonym" do
-        @admin.account.canvas_authentication_provider.update_attribute(:self_registration, true)
-        @admin.account.save!
-        raw_api_call(:post,
-                     "/api/v1/accounts/#{@admin.account.id}/users",
-                     { controller: "users", action: "create", format: "json", account_id: @admin.account.id.to_s },
-                     {
-                       user: { name: "Test User", terms_of_use: "1" },
-                       pseudonym: { unique_id: "invalid" }
-                     })
-        assert_status(400)
-      end
-
-      it "requires acceptance of the terms" do
-        @admin.account.canvas_authentication_provider.update_attribute(:self_registration, true)
-        @admin.account.create_terms_of_service!(terms_type: "default", passive: false)
-        @admin.account.save!
-        raw_api_call(:post,
-                     "/api/v1/accounts/#{@admin.account.id}/users",
-                     { controller: "users", action: "create", format: "json", account_id: @admin.account.id.to_s },
-                     {
-                       user: { name: "Test User" },
-                       pseudonym: { unique_id: "test@example.com" }
-                     })
-        assert_status(400)
-      end
-
-      it "lets you create a user if you pass all the validations" do
-        @admin.account.canvas_authentication_provider.update_attribute(:self_registration, true)
-        @admin.account.save!
-        json = api_call(:post,
-                        "/api/v1/accounts/#{@admin.account.id}/users",
-                        { controller: "users", action: "create", format: "json", account_id: @admin.account.id.to_s },
-                        {
-                          user: { name: "Test User", terms_of_use: "1" },
-                          pseudonym: { unique_id: "test@example.com" }
-                        })
-        expect(json["name"]).to eq "Test User"
-      end
     end
 
-    it "sends a confirmation if send_confirmation is set to 1" do
-      expect_any_instance_of(Pseudonym).to receive(:send_registration_done_notification!)
+    it "never sends registration mail from administrative provisioning" do
+      expect_any_instance_of(Pseudonym).not_to receive(:send_registration_done_notification!)
       api_call(:post,
                "/api/v1/accounts/#{@admin.account.id}/users",
                { controller: "users", action: "create", format: "json", account_id: @admin.account.id.to_s },
@@ -2145,105 +2092,6 @@ describe "Users API", type: :request do
       expect(email.path_type).to eq "email"
     end
 
-    context "as an anonymous user" do
-      before do
-        user_factory(active_all: true)
-        @user = nil
-      end
-
-      it "does not let you create a user if self_registration is off" do
-        raw_api_call(:post,
-                     "/api/v1/accounts/#{@admin.account.id}/self_registration",
-                     { controller: "users", action: "create_self_registered_user", format: "json", account_id: @admin.account.id.to_s },
-                     {
-                       user: { name: "Test User" },
-                       pseudonym: { unique_id: "test@example.com" }
-                     })
-        assert_forbidden
-      end
-
-      it "requires an email pseudonym" do
-        @admin.account.canvas_authentication_provider.update_attribute(:self_registration, true)
-        raw_api_call(:post,
-                     "/api/v1/accounts/#{@admin.account.id}/self_registration",
-                     { controller: "users", action: "create_self_registered_user", format: "json", account_id: @admin.account.id.to_s },
-                     {
-                       user: { name: "Test User", terms_of_use: "1" },
-                       pseudonym: { unique_id: "invalid" }
-                     })
-        assert_status(400)
-      end
-
-      it "requires acceptance of the terms" do
-        @admin.account.create_terms_of_service!(terms_type: "default", passive: false)
-        @admin.account.canvas_authentication_provider.update_attribute(:self_registration, true)
-        raw_api_call(:post,
-                     "/api/v1/accounts/#{@admin.account.id}/self_registration",
-                     { controller: "users", action: "create_self_registered_user", format: "json", account_id: @admin.account.id.to_s },
-                     {
-                       user: { name: "Test User" },
-                       pseudonym: { unique_id: "test@example.com" }
-                     })
-        assert_status(400)
-      end
-
-      it "lets you create a user if you pass all the validations" do
-        @admin.account.canvas_authentication_provider.update_attribute(:self_registration, true)
-        json = api_call(:post,
-                        "/api/v1/accounts/#{@admin.account.id}/self_registration",
-                        { controller: "users", action: "create_self_registered_user", format: "json", account_id: @admin.account.id.to_s },
-                        {
-                          user: { name: "Test User", terms_of_use: "1" },
-                          pseudonym: { unique_id: "test@example.com" }
-                        })
-        expect(json["name"]).to eq "Test User"
-      end
-
-      it "returns a 400 error if the request doesn't include a unique id" do
-        @admin.account.canvas_authentication_provider.update_attribute(:self_registration, true)
-        raw_api_call(:post,
-                     "/api/v1/accounts/#{@admin.account.id}/self_registration",
-                     { controller: "users",
-                       action: "create_self_registered_user",
-                       format: "json",
-                       account_id: @admin.account.id.to_s },
-                     {
-                       user: { name: "Test User", terms_of_use: "1" },
-                       pseudonym: { password: "password123" }
-                     })
-        assert_status(400)
-        errors = JSON.parse(response.body)["errors"]
-        expect(errors["pseudonym"]).to be_present
-        expect(errors["pseudonym"]["unique_id"]).to be_present
-      end
-
-      it "sets user's email address via communication_channel[address]" do
-        @admin.account.canvas_authentication_provider.update_attribute(:self_registration, true)
-        api_call(:post,
-                 "/api/v1/accounts/#{@admin.account.id}/self_registration",
-                 { controller: "users",
-                   action: "create_self_registered_user",
-                   format: "json",
-                   account_id: @admin.account.id.to_s },
-                 {
-                   user: { name: "Test User", terms_of_use: "1" },
-                   pseudonym: {
-                     unique_id: "test@test.com",
-                     password: "password123"
-                   },
-                   communication_channel: {
-                     address: "test@example.com"
-                   }
-                 })
-        expect(response).to be_successful
-        users = User.where(name: "Test User").to_a
-        expect(users.size).to eq 1
-        expect(users.first.pseudonyms.first.unique_id).to eq "test@test.com"
-        email = users.first.communication_channels.email.first
-        expect(email.path).to eq "test@example.com"
-        expect(email.path_type).to eq "email"
-      end
-    end
   end
 
   describe "user account updates" do
@@ -2282,7 +2130,6 @@ describe "Users API", type: :request do
                              "name" => "Tobias Funke",
                              "sortable_name" => "Funke, Tobias",
                              "sis_user_id" => "sis-user-id",
-                             "sis_import_id" => nil,
                              "id" => user.id,
                              "created_at" => user.created_at.as_json,
                              "short_name" => "Tobias",

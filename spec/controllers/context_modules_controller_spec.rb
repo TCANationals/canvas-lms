@@ -544,35 +544,6 @@ describe ContextModulesController do
       end
     end
 
-    context "default post to SIS" do
-      before :once do
-        @course.account.tap do |a|
-          a.enable_feature! :new_sis_integrations
-          a.settings[:sis_syncing] = { locked: false, value: true }
-          a.settings[:sis_default_grade_export] = { locked: false, value: true }
-          a.save!
-        end
-      end
-
-      before do
-        user_session(@teacher)
-      end
-
-      it "is true if account setting is on" do
-        get "index", params: { course_id: @course.id }
-        expect(controller.js_env[:DEFAULT_POST_TO_SIS]).to be true
-      end
-
-      it "is false if a due date is required" do
-        @course.account.tap do |a|
-          a.settings[:sis_require_assignment_due_date] = { locked: false, value: true }
-          a.save!
-        end
-        get "index", params: { course_id: @course.id }
-        expect(controller.js_env[:DEFAULT_POST_TO_SIS]).to be false
-      end
-    end
-
     context "assign to differentiation tags" do
       before :once do
         @course.account.tap do |a|
@@ -1037,18 +1008,6 @@ describe ContextModulesController do
       expect(m2.updated_at > time).to be_truthy
     end
 
-    it "fires the module_updated live event for any module with changed positions" do
-      course_with_teacher_logged_in(active_all: true)
-      m1 = @course.context_modules.create!(position: 1)
-      m2 = @course.context_modules.create!(position: 2)
-      m3 = @course.context_modules.create!(position: 3)
-      time = 1.minute.ago
-      ContextModule.where(id: [m1, m2, m3]).update_all(updated_at: time)
-
-      expect(Canvas::LiveEvents).to receive(:module_updated).twice
-      post "reorder", params: { course_id: @course.id, order: "#{m2.id},#{m1.id},#{m3.id}" }
-      expect(response).to be_successful
-    end
 
     context "course pacing" do
       before :once do

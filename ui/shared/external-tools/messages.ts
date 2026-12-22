@@ -24,19 +24,10 @@ export type Service = 'external_tool_dialog' | 'external_tool_redirect'
 export type ExternalContentReadyInnerData = {
   contentItems: Lti1p1ContentItem[]
   service: Service
-
-  // for editing collaborations. currently comes in thru ENV as a stringified
-  // number, but it doesn't matter as it's just interpolated in a URL.
-  service_id: number | string
 }
 export type ExternalContentReady = ExternalContentReadyInnerData & {
   subject: typeof EXTERNAL_CONTENT_READY
 }
-
-// TODO in one place we send a message with "service_id"
-// so  probably add
-//   service_id?: string
-//  (double-check it's a string)
 
 export type Lti1p1ContentItem = {
   '@type': 'FileItem' | 'LtiLinkItem'

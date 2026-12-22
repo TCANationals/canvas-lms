@@ -71,7 +71,6 @@ const createView = (quiz, options = {}) => {
   ENV.FEATURES = ENV.FEATURES || {}
 
   ENV.FLAGS = {
-    post_to_sis_enabled: options.post_to_sis,
     migrate_quiz_enabled: options.migrate_quiz_enabled,
     DIRECT_SHARE_ENABLED: options.DIRECT_SHARE_ENABLED || false,
     quiz_lti_enabled: !!options.quiz_lti_enabled,
@@ -218,13 +217,6 @@ describe('QuizItemView', () => {
     const quiz = createQuiz({id: 1, title: 'Foo', can_update: true})
     const view = createView(quiz, {canManage: true})
     expect(view.$('i.icon-quiz:not(.icon-Solid)')).toHaveLength(1)
-  })
-
-  it('initializes sis toggle when post to sis is enabled', () => {
-    const quiz = createQuiz({id: 1, title: 'Foo', can_update: true, published: true})
-    quiz.set('post_to_sis', true)
-    const view = createView(quiz, {canManage: true, post_to_sis: true})
-    expect(view.sisButtonView).toBeTruthy()
   })
 
   describe('delete functionality', () => {

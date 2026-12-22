@@ -84,7 +84,6 @@ module Quizzes
                :show_correct_answers_last_attempt,
                :version_number,
                :has_access_code,
-               :post_to_sis,
                :anonymous_submissions,
                :migration_id,
                :in_paced_course
@@ -443,10 +442,6 @@ module Quizzes
 
     def has_file_uploads?
       quiz.has_file_upload_question?
-    end
-
-    def post_to_sis
-      quiz.post_to_sis?
     end
 
     def timer_autosubmit_disabled

@@ -24,7 +24,6 @@ class GradeCalculator
 
   def initialize(user_ids, course, **opts)
     opts = opts.reverse_merge(
-      emit_live_event: true,
       ignore_muted: true,
       update_all_grading_period_scores: true,
       update_course_score: true,
@@ -70,7 +69,6 @@ class GradeCalculator
     # The developers of the future, I leave you this gift:
     #   If you add a new options here, make sure you also update the
     #   opts in the compute_branch method
-    @emit_live_event = opts[:emit_live_event]
     @ignore_muted = opts[:ignore_muted]
     @effective_due_dates = opts[:effective_due_dates]
     @enrollments = opts[:enrollments]
@@ -145,11 +143,7 @@ class GradeCalculator
     # the branch that does."
     calculate_hidden_scores if @ignore_muted
 
-    # Since we @emit_live_event only in the outer call when @ignore_muted is true, this has to be
-    # done after calculate_hidden_scores -- so changes in that inner call are also captured. But
-    # it must be done before calculate_course_score so if @update_course_score is true (we are
-    # scoring a grading period, not a course) we don't trigger an additional alert/live event here.
-    create_course_grade_alerts_and_live_events(scores_prior_to_compute)
+    create_course_grade_alerts(scores_prior_to_compute)
 
     calculate_course_score if @update_course_score
   end
@@ -167,7 +161,7 @@ class GradeCalculator
                                         .uniq
   end
 
-  def create_course_grade_alerts_and_live_events(scores)
+  def create_course_grade_alerts(scores)
     @course.shard.activate do
       ActiveRecord::Associations.preload(scores, :enrollment)
       # Make only one alert per user even if they have multiple enrollments (sections in same course)
@@ -186,24 +180,11 @@ class GradeCalculator
         reloaded_scores = Score.where(id: scores_info[:ids]).index_by(&:id)
         scores_batch.each do |score|
           reloaded_score = reloaded_scores[score.id]
-          # NOTE: only the old score has enrollment pre-loaded
-          create_course_grade_live_event(score, reloaded_score) if @emit_live_event
-
           thresholds = preloaded_thresholds.fetch(score.enrollment.user_id, [])
           create_course_grade_alert(score, reloaded_score, thresholds)
         end
       end
     end
-  end
-
-  LIVE_EVENT_FIELDS = %i[current_score final_score unposted_current_score unposted_final_score].freeze
-  private_constant :LIVE_EVENT_FIELDS
-
-  def create_course_grade_live_event(old_score, score)
-    return if LIVE_EVENT_FIELDS.all? { |f| old_score.send(f) == score.send(f) }
-
-    old_score_values = LIVE_EVENT_FIELDS.index_with { |f| old_score.send(f) }
-    Canvas::LiveEvents.course_grade_change(score, old_score_values, old_score.enrollment)
   end
 
   def create_course_grade_alert(old_score, score, thresholds)
@@ -354,7 +335,6 @@ class GradeCalculator
       update_all_grading_period_scores: false,
       update_course_score: false,
       assignments: @assignments,
-      emit_live_event: @emit_live_event,
       ignore_muted: @ignore_muted,
       ignore_unposted_anonymous: @ignore_unposted_anonymous,
       periods: grading_periods_for_course,
@@ -369,7 +349,7 @@ class GradeCalculator
 
   def calculate_hidden_scores
     # re-run this calculator, except include muted assignments/unposted submissions
-    compute_branch(ignore_muted: false, emit_live_event: false)
+    compute_branch(ignore_muted: false)
   end
 
   def calculate_grading_period_scores

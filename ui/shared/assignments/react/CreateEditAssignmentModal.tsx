@@ -22,7 +22,6 @@ import {Modal} from '@instructure/ui-modal'
 import {Flex} from '@instructure/ui-flex'
 import {DateTimeInput} from '@instructure/ui-date-time-input'
 import {Button, IconButton} from '@instructure/ui-buttons'
-import {Checkbox} from '@instructure/ui-checkbox'
 import {IconXSolid} from '@instructure/ui-icons'
 import {NumberInput} from '@instructure/ui-number-input'
 import {TextInput} from '@instructure/ui-text-input'
@@ -56,7 +55,6 @@ export type SaveProps = {
   name: string
   dueAt: string | undefined
   points: number
-  syncToSIS: boolean
   publish: boolean
 }
 
@@ -65,7 +63,6 @@ export type MoreOptionsProps = {
   name: string
   dueAt: string
   points: number
-  syncToSIS: boolean
 }
 
 export type CreateEditAssignmentModalProps = {
@@ -77,11 +74,8 @@ export type CreateEditAssignmentModalProps = {
   timezone: string
   validDueAtRange: any | undefined
   defaultDueTime: string
-  dueDateRequired: boolean
   maxNameLength: number
   minNameLength: number
-  syncGradesToSISFF: boolean
-  shouldSyncGradesToSIS: boolean
   courseHasGradingPeriods: boolean
   activeGradingPeriods: any[] | undefined
 }
@@ -103,11 +97,8 @@ const CreateEditAssignmentModal = ({
   timezone,
   validDueAtRange,
   defaultDueTime = '23:59',
-  dueDateRequired = false,
   maxNameLength = 255,
   minNameLength = 1,
-  syncGradesToSISFF = false,
-  shouldSyncGradesToSIS = false,
   courseHasGradingPeriods = false,
   activeGradingPeriods,
 }: CreateEditAssignmentModalProps) => {
@@ -120,7 +111,6 @@ const CreateEditAssignmentModal = ({
   const [name, setName] = useState<string>(isEditMode ? assignment.name : '')
   const [dueAt, setDueAt] = useState<string>(isEditMode && assignment.dueAt ? assignment.dueAt : '')
   const [points, setPoints] = useState<string>(isEditMode ? String(assignment.points) : '0')
-  const [syncToSIS, setSyncToSIS] = useState<boolean>(shouldSyncGradesToSIS)
 
   const [saveDisabled, setSaveDisabled] = useState<boolean>(false)
 
@@ -213,7 +203,6 @@ const CreateEditAssignmentModal = ({
       hasGradingPeriods: courseHasGradingPeriods,
       gradingPeriods: GradingPeriodsAPI.deserializePeriods(activeGradingPeriods || []),
       userIsAdmin,
-      postToSIS: syncToSIS,
     })
     const errors = dateValidator.validateDatetimes(data)
     // If errors are empty, then we have a valid due date
@@ -260,20 +249,6 @@ const CreateEditAssignmentModal = ({
     return true
   }
 
-  const validateForSIS = () => {
-    if (!syncGradesToSISFF || !syncToSIS) return true
-
-    // The only thing we must check is if a due date is is required
-    if (dueDateRequired && !assignment?.multipleDueDates && (dueAt === '' || dueAt === undefined)) {
-      setDueDateInputMessage([
-        {text: I18n.t('Due date is required to enable "Sync to SIS"'), type: 'newError'},
-      ])
-      return false
-    }
-
-    return true
-  }
-
   const setFocusToErrorField = (validName: boolean, validDueAt: boolean, validPoints: boolean) => {
     let errorField = null
 
@@ -297,7 +272,7 @@ const CreateEditAssignmentModal = ({
     const validDueAt = validateAssignmentDueAt(dueAt)
     const validPoints = validateAssignmentPoints()
 
-    const valid = validType && validName && validDueAt && validPoints && validateForSIS()
+    const valid = validType && validName && validDueAt && validPoints
 
     // Put focus on inputs with errors if any
     if (!valid) {
@@ -374,7 +349,6 @@ const CreateEditAssignmentModal = ({
         points: Number(points),
         name,
         dueAt,
-        syncToSIS,
       },
       isNewAssignment,
     )
@@ -394,7 +368,6 @@ const CreateEditAssignmentModal = ({
         points: Number(points),
         name,
         dueAt,
-        syncToSIS,
         publish: false,
       },
       !isEditMode,
@@ -416,7 +389,6 @@ const CreateEditAssignmentModal = ({
         points: Number(points),
         name,
         dueAt,
-        syncToSIS,
         publish: true,
       },
       !isEditMode,
@@ -545,18 +517,6 @@ const CreateEditAssignmentModal = ({
               onChange={onPointsInputChange}
               messages={pointsInputMessage}
               data-testid="points-input"
-            />
-          </View>
-        )}
-        {syncGradesToSISFF && (
-          <View>
-            <hr />
-            <Checkbox
-              variant="toggle"
-              label={I18n.t('Sync to SIS')}
-              checked={syncToSIS}
-              onChange={event => setSyncToSIS(!!event.target.checked)}
-              data-testid="sync-sis-toggle"
             />
           </View>
         )}

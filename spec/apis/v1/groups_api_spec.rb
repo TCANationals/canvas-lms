@@ -62,7 +62,6 @@ describe "Groups API", type: :request do
       json["group_category"] = group_category_json(group.group_category, @user)
     end
     if group.context_type == "Account" && opts[:is_admin]
-      json["sis_import_id"] = group.sis_batch_id
       json["sis_group_id"] = group.sis_source_id
     end
     json
@@ -85,7 +84,6 @@ describe "Groups API", type: :request do
       "created_at" => group_category.created_at.iso8601
     }
     json["sis_group_category_id"] = group_category.sis_source_id if group_category.context.grants_any_right?(user, :read_sis, :manage_sis)
-    json["sis_import_id"] = group_category.sis_batch_id if group_category.context.grants_right?(user, :manage_sis)
     json
   end
 
@@ -112,7 +110,6 @@ describe "Groups API", type: :request do
       "moderator" => membership.moderator,
       "created_at" => membership.created_at.iso8601
     }
-    json["sis_import_id"] = membership.sis_batch_id if membership.group.context_type == "Account" && is_admin
     json["sis_group_id"] = membership.group.sis_source_id if membership.group.context_type == "Account" && is_admin
     json
   end
@@ -157,14 +154,12 @@ describe "Groups API", type: :request do
       @user = @admin_user
       json = api_call(:get, "/api/v1/groups/#{@group.id}", @category_path_options.merge(action: "show", group_id: @group.id))
       expect(json).to have_key("sis_group_id")
-      expect(json).to have_key("sis_import_id")
     end
 
     it "does not show if the user doesn't have permission", priority: 3 do
       @user = @member
       json = api_call(:get, "/api/v1/users/self/groups", @category_path_options.merge(action: "index"))
       expect(json[0]).not_to have_key("sis_group_id")
-      expect(json[0]).not_to have_key("sis_import_id")
     end
   end
 
@@ -259,10 +254,7 @@ describe "Groups API", type: :request do
 
   it "allows listing all of an account's groups for account admins" do
     @account = Account.default
-    sis_batch = @account.sis_batches.create
-    SisBatch.where(id: sis_batch).update_all(workflow_state: "imported")
     @community.sis_source_id = "sis"
-    @community.sis_batch_id = sis_batch.id
     @community.save!
     account_admin_user(account: @account)
 
@@ -275,7 +267,6 @@ describe "Groups API", type: :request do
 
     expect(json.first["id"]).to eq @community.id
     expect(json.first["sis_group_id"]).to eq "sis"
-    expect(json.first["sis_import_id"]).to eq sis_batch.id
   end
 
   it "does not allow non-admins to view an account's groups" do
@@ -992,21 +983,6 @@ describe "Groups API", type: :request do
       @membership = GroupMembership.where(user_id: @to_add, group_id: @group).first
       expect(@membership.workflow_state).to eq "accepted"
       expect(json).to eq membership_json(@membership, is_admin: true).merge("just_created" => true)
-    end
-
-    it "shows sis_import_id for group" do
-      user_model
-      sis_batch = @community.root_account.sis_batches.create
-      SisBatch.where(id: sis_batch).update_all(workflow_state: "imported")
-      membership = @community.add_user(@user, "invited")
-      membership.sis_batch_id = sis_batch.id
-      membership.save!
-      @user = account_admin_user(account: @account, active_all: true)
-      json = api_call(:get, @memberships_path, @memberships_path_options.merge(group_id: @community.to_param, action: "index"), {
-                        filter_states: ["invited"]
-                      })
-      expect(json.first["sis_import_id"]).to eq sis_batch.id
-      expect(json.first).to eq membership_json(@community.group_memberships.where(workflow_state: "invited").first, is_admin: true)
     end
 
     it "allows a user to join a group whose self sign-up is still open" do

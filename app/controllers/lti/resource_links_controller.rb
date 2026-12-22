@@ -26,7 +26,7 @@
 # Canvas for future launches.
 #
 # Resource Links can be associated with Assignments, Module Items,
-# Collaborations, and Rich Content embeddings.
+# and Rich Content embeddings.
 #
 # List and Show endpoints require the `manage_assignments_add` permission.
 # Create, Update, and Delete endpoints additionally require `manage_lti_add`.
@@ -60,8 +60,7 @@
 #           "enum":
 #           [
 #             "Course",
-#             "Assignment",
-#             "Collaboration"
+#             "Assignment"
 #           ]
 #         },
 #         "context_external_tool_id": {
@@ -77,7 +76,6 @@
 #           [
 #             "assignment",
 #             "module_item",
-#             "collaboration",
 #             "rich_content"
 #           ]
 #         },
@@ -162,7 +160,7 @@ class Lti::ResourceLinksController < ApplicationController
 
   # @API List LTI Resource Links
   # Returns all Resource Links in the specified course. This includes links
-  # that are associated with Assignments, Module Items, Collaborations, and
+  # that are associated with Assignments, Module Items, and
   # that are embedded in rich content. This endpoint is paginated, and will
   # return 50 links per page by default.
   # Links are sorted by the order in which they were created.
@@ -220,7 +218,7 @@ class Lti::ResourceLinksController < ApplicationController
   # knowledge of links created via this API, and may not be able to handle or launch them.
   #
   # Links created using this API cannot be associated with a specific piece of Canvas content,
-  # like an Assignment, Module Item, or Collaboration. Links created using this API are only suitable
+  # like an Assignment or Module Item. Links created using this API are only suitable
   # for embedding in rich content using the `canvas_launch_url` provided in the API response.
   #
   # This link will be associated with the ContextExternalTool available in this context that matches the provided url.
@@ -264,7 +262,7 @@ class Lti::ResourceLinksController < ApplicationController
   # knowledge of links created via this API, and may not be able to handle or launch them.
   #
   # Links created using this API cannot be associated with a specific piece of Canvas content,
-  # like an Assignment, Module Item, or Collaboration. Links created using this API are only suitable
+  # like an Assignment or Module Item. Links created using this API are only suitable
   # for embedding in rich content using the `canvas_launch_url` provided in the API response.
   #
   # Each link will be associated with the ContextExternalTool available in this context that matches the provided url.
@@ -361,7 +359,7 @@ class Lti::ResourceLinksController < ApplicationController
   # - resource_link_uuid:<uuid> - Find the resource link by its resource_link_uuid
   # - lookup_uuid:<uuid> - Find the resource link by its lookup_uuid
   #
-  # Only links that are not associated with Assignments, Module Items, or Collaborations can be deleted.
+  # Only links that are not associated with Assignments or Module Items can be deleted.
   #
   # @example_request
   #
@@ -375,7 +373,7 @@ class Lti::ResourceLinksController < ApplicationController
 
     link_type = resource_link_type(resource_link)
     unless link_type == :rich_content
-      return render_error(:invalid_resource_link, "Cannot delete resource links associated with Assignments, Module Items, or Collaborations")
+      return render_error(:invalid_resource_link, "Cannot delete resource links associated with Assignments or Module Items")
     end
 
     resource_link.destroy!
@@ -420,13 +418,8 @@ class Lti::ResourceLinksController < ApplicationController
   def resource_link_type(link)
     return :assignment if link.context_type == "Assignment"
     return :module_item if module_item_resource_link_ids.include?(link.id)
-    return :collaboration if collaboration_lookup_uuids.include?(link.lookup_uuid)
 
     :rich_content
-  end
-
-  def collaboration_lookup_uuids
-    @collaboration_lookup_uuids ||= base_scope(ExternalToolCollaboration.where(context: @context)).pluck(:resource_link_lookup_uuid).compact
   end
 
   def module_item_resource_link_ids

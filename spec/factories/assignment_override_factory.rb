@@ -36,8 +36,7 @@ module Factories
 
   def create_section_override_for_assignment(assignment_or_quiz, opts = {})
     opts_with_default = opts.reverse_merge({
-                                             due_at: 2.days.from_now,
-                                             due_at_overridden: true,
+                                             due_at_overridden: opts.key?(:due_at),
                                              set_type: "CourseSection",
                                              course_section: assignment_or_quiz.context.default_section,
                                              title: "test override",
@@ -81,8 +80,7 @@ module Factories
 
     group.add_user(opts[:user], "accepted", opts[:moderator]) if opts[:user]
     opts_with_default = opts.reverse_merge({
-                                             due_at: 2.days.from_now,
-                                             due_at_overridden: true,
+                                             due_at_overridden: opts.key?(:due_at),
                                              set_type: "Group",
                                              group:,
                                              title: "group override",

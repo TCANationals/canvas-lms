@@ -29,22 +29,6 @@ module Lti
 
     DEFAULT_TCP_UUID = "339b6700-e4cb-47c5-a54f-3ee0064921a9"
 
-    WEBHOOK_GRANT_ALL_CAPABILITY = "vnd.instructure.webhooks.root_account.all"
-    WEBHOOK_SUBSCRIPTION_CAPABILITIES = {
-      all: [WEBHOOK_GRANT_ALL_CAPABILITY].freeze,
-      quiz_submitted: %w[vnd.instructure.webhooks.root_account.quiz_submitted
-                         vnd.instructure.webhooks.assignment.quiz_submitted].freeze,
-      grade_change: %w[vnd.instructure.webhooks.root_account.grade_change].freeze,
-      attachment_created: %w[vnd.instructure.webhooks.root_account.attachment_created
-                             vnd.instructure.webhooks.assignment.attachment_created].freeze,
-      submission_created: %w[vnd.instructure.webhooks.root_account.submission_created
-                             vnd.instructure.webhooks.assignment.submission_created].freeze,
-      plagiarism_resubmit: %w[vnd.instructure.webhooks.root_account.plagiarism_resubmit
-                              vnd.instructure.webhooks.assignment.plagiarism_resubmit].freeze,
-      submission_updated: %w[vnd.instructure.webhooks.root_account.submission_updated
-                             vnd.instructure.webhooks.assignment.submission_updated].freeze,
-    }.freeze
-
     DEFAULT_CAPABILITIES = %w[
       basic-lti-launch-request
       ToolProxyRegistrationRequest
@@ -54,7 +38,6 @@ module Lti
       Canvas.placements.assignmentSelection
       Canvas.placements.assignmentView
       Canvas.placements.linkSelection
-      Canvas.placements.postGrades
       Security.splitSecret
       Context.sourcedId
     ].concat(
@@ -63,8 +46,7 @@ module Lti
 
     RESTRICTED_CAPABILITIES = [
       "Canvas.placements.similarityDetection",
-      "#{Lti::OriginalityReportsApiController::ORIGINALITY_REPORT_SERVICE}.url",
-      *WEBHOOK_SUBSCRIPTION_CAPABILITIES.values.flatten
+      "#{Lti::OriginalityReportsApiController::ORIGINALITY_REPORT_SERVICE}.url"
     ].freeze
 
     DEFAULT_SERVICES = [
@@ -75,7 +57,6 @@ module Lti
 
     RESTRICTED_SERVICES = [
       *Lti::OriginalityReportsApiController::SERVICE_DEFINITIONS,
-      *Lti::SubscriptionsApiController::SERVICE_DEFINITIONS,
       *Lti::SubmissionsApiController::SERVICE_DEFINITIONS,
       *Lti::UsersApiController::SERVICE_DEFINITIONS,
       *Lti::PlagiarismAssignmentsApiController::SERVICE_DEFINITIONS
@@ -95,14 +76,6 @@ module Lti
         global_dev_key_id = Shard.global_id_for(dev_key_id)
         "tool_consumer_profile/dev_key/#{global_dev_key_id}"
       end
-    end
-
-    def self.webhook_subscription_capabilities
-      WEBHOOK_SUBSCRIPTION_CAPABILITIES
-    end
-
-    def self.webhook_grant_all_capability
-      WEBHOOK_GRANT_ALL_CAPABILITY
     end
 
     private

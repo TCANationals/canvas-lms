@@ -20,7 +20,6 @@ import $ from 'jquery'
 import React from 'react'
 import {userEvent} from '@testing-library/user-event'
 import {cleanup, render, screen, waitFor} from '@testing-library/react'
-import PostGradesApp from '../../../SISGradePassback/PostGradesApp'
 import GradebookExportManager from '../../../shared/GradebookExportManager'
 import ActionMenu from '../ActionMenu'
 import {getActionMenuProps} from './helpers'
@@ -73,31 +72,6 @@ describe('ActionMenu', () => {
       expect(screen.getByText('Previous Export (Jan 20, 2009 at 5pm)')).toBeInTheDocument()
     })
 
-    test('renders the Sync Grades LTI menu items', async () => {
-      await subject(props)
-      expect(screen.getByText('Sync to Pinnacle')).toBeInTheDocument()
-    })
-
-    test('renders no Post Grades feature menu item when disabled', async () => {
-      await subject(props)
-      const postGradesMenuItem = screen.queryByText('Sync to SIS')
-      expect(postGradesMenuItem).not.toBeInTheDocument()
-    })
-
-    test('renders the Post Grades feature menu item when enabled', async () => {
-      props.postGradesFeature.enabled = true
-      await subject(props)
-      const postGradesMenuItem = screen.getByText('Sync to SIS')
-      expect(postGradesMenuItem).toBeInTheDocument()
-    })
-
-    test('renders the Post Grades feature menu item with label when sis handle is set', async () => {
-      props.postGradesFeature.enabled = true
-      props.postGradesFeature.label = 'Powerschool'
-      await subject(props)
-      const postGradesMenuItem = screen.getByText('Sync to Powerschool')
-      expect(postGradesMenuItem).toBeInTheDocument()
-    })
   })
 
   describe('getExistingExport', () => {
@@ -377,71 +351,4 @@ describe('ActionMenu', () => {
     })
   })
 
-  describe('Post Grade Ltis', () => {
-    async function subject(specific_properties: any, ref?: any) {
-      render(<ActionMenu {...specific_properties} ref={ref} />)
-      const actionButton = screen.getByText('Actions')
-      await userEvent.click(actionButton)
-    }
-
-    test('Invokes the onSelect prop when selected', async function () {
-      props.postGradesLtis[0].onSelect = vi.fn()
-      await subject(props)
-      const syncButton = screen.getByText('Sync to Pinnacle')
-      await userEvent.click(syncButton)
-      expect(props.postGradesLtis[0].onSelect).toHaveBeenCalledTimes(1)
-    })
-  })
-
-  describe('Post Grade Feature', () => {
-    async function subject(specific_properties: any) {
-      render(<ActionMenu {...specific_properties} />)
-      const actionButton = screen.getByText('Actions')
-      await userEvent.click(actionButton)
-    }
-
-    test('launches the PostGrades App when selected', async function () {
-      const spy = vi.spyOn(PostGradesApp, 'AppLaunch').mockImplementation(() => {})
-      props.postGradesFeature.enabled = true
-      await subject(props)
-
-      const syncButton = screen.getByTestId('post_grades_feature_tool')
-      await userEvent.click(syncButton)
-
-      await waitFor(() => {
-        expect(spy).toHaveBeenCalledTimes(1)
-      })
-    })
-  })
-
-  describe('Publish grades to SIS', () => {
-    async function subject(specific_properties: any) {
-      render(<ActionMenu {...specific_properties} />)
-      const actionButton = screen.getByText('Actions')
-      await userEvent.click(actionButton)
-    }
-
-    test('Calls gotoUrl with publishToSisUrl when clicked', async function () {
-      props.publishGradesToSis = {
-        isEnabled: true,
-        publishToSisUrl: 'http://example.com',
-      }
-      await subject(props)
-      const spy = vi.spyOn(ActionMenu, 'gotoUrl')
-      await userEvent.click(screen.getByText('Sync grades to SIS'))
-      expect(spy).toHaveBeenCalledWith('http://example.com')
-    })
-
-    test('Does not render menu item when isEnabled is false and publishToSisUrl is undefined', async () => {
-      props.publishGradesToSis = {isEnabled: false}
-      await subject(props)
-      expect(screen.queryByText('Sync grades to SIS')).not.toBeInTheDocument()
-    })
-
-    test('Does not render menu item when isEnabled is true and publishToSisUrl is undefined', async () => {
-      props.publishGradesToSis = {isEnabled: true}
-      await subject(props)
-      expect(screen.queryByText('Sync grades to SIS')).not.toBeInTheDocument()
-    })
-  })
 })

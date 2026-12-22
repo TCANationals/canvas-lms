@@ -185,7 +185,6 @@ function Body({
           footerHeight={footerHeight}
           onDismiss={onDismiss}
           moduleElement={moduleElement}
-          enablePublishFinalGrade={ENV?.PUBLISH_FINAL_GRADE}
           mountNodeRef={trayRef}
           updateParentData={newSettingsData => (settingsData.current = newSettingsData)}
           onDidSubmit={onDismiss}
@@ -208,7 +207,6 @@ function Body({
               onDismiss={onDismiss}
               moduleElement={moduleElement}
               moduleId={moduleId}
-              enablePublishFinalGrade={ENV?.PUBLISH_FINAL_GRADE}
               mountNodeRef={trayRef}
               updateParentData={(newSettingsData, changed) => {
                 settingsData.current = newSettingsData

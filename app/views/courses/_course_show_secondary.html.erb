@@ -99,19 +99,6 @@
     </div>
     <% end %>
 
-    <% if visible_self_enrollment_option == :enroll %>
-    <a href="<%= enroll_url(@context.self_enrollment_code) %>" class="btn button-sidebar-wide self_enrollment_link">
-      <i class="icon-user-add"></i>
-      <%= t('links.join_course', %{Join this Course}) %>
-    </a>
-    <% elsif visible_self_enrollment_option == :unenroll %>
-    <a href="#" class="btn button-sidebar-wide self_unenrollment_link">
-      <i class="icon-end"></i>
-      <%= t('links.drop_course', %{Drop this Course}) %>
-    </a>
-    <div id="self_unenrollment_modal_mount_point" data-api-url="<%= course_self_unenrollment_path(@context, @context_enrollment.uuid) %>"></div>
-    <% end %>
-
     <% if @context_enrollment&.student? %>
     <a class="btn button-sidebar-wide" href="<%= calendar_url_for(@context) %>">
       <i class="icon-calendar-day"></i>
@@ -119,12 +106,6 @@
     </a>
     <% end %>
 
-    <% if @context_enrollment %>
-    <a id="view_course_notifications_btn" class="btn button-sidebar-wide" href="<%= context_url(@context, :context_url, :view => 'notifications') %>">
-      <i class="icon-<%= @course_notifications_enabled ? "unmuted" : "muted" %>"></i>
-      <%= t('links.view_course_notification_settings', %{View Course Notifications}) %>
-    </a>
-    <% end %>
 
     <%#
       TODO: BUG - @context_enrollment is set via context_enrollment_scope.first which is non-deterministic

@@ -22,9 +22,6 @@ const I18n = createI18nScope('lti_registrations')
 
 export const LtiPlacementDescriptionTranslations: Record<LtiPlacement, string> = {
   account_navigation: I18n.t('Accessed from the administrator menu of the account.'),
-  analytics_hub: I18n.t(
-    'Similar to account navigation, but allows for better analytics of what tools use this type of placement.',
-  ),
   assignment_edit: I18n.t(
     'This allows the tool to provide content in an iframe within the assignment edit page',
   ),
@@ -44,10 +41,6 @@ export const LtiPlacementDescriptionTranslations: Record<LtiPlacement, string> =
   assignment_group_menu: I18n.t(
     'On the assignments page when assignments are grouped, this placement is available in the dropdown menu from the assignment group header',
   ),
-  collaboration: I18n.t(
-    'This allows the tool to provide content in an iframe on the Collaborations page. It is visible to students.',
-  ),
-  conference_selection: I18n.t('Allows the tool to be selected when creating conferences.'),
   course_assignments_menu: I18n.t(
     'On the assignments page launching the tool from the dropdown at the top of the page opens a modal over the current page.',
   ),
@@ -94,9 +87,6 @@ export const LtiPlacementDescriptionTranslations: Record<LtiPlacement, string> =
   ),
   module_menu_modal: I18n.t(
     'On the modules page this placement is available from the dropdown next to a module header and opens a modal above the current screen',
-  ),
-  post_grades: I18n.t(
-    'From the gradebook when you click the actions button this provides an option to sync grades to the tool. Not pictured: when enabled on a tool available at the root account the SIS grade export settings on the Account Settings page under the Settings tab are enabled.',
   ),
   quiz_menu: I18n.t(
     'On the Quizzes page within a course the tool can be launched from the dropdown next to a quiz',

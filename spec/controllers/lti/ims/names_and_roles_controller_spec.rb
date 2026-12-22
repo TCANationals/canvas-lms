@@ -214,7 +214,6 @@ describe Lti::IMS::NamesAndRolesController do
           @cc_pseud = user.pseudonyms.create!({
                                                 account: course.account,
                                                 unique_id: cc.path,
-                                                sis_communication_channel_id: cc.id,
                                                 communication_channel_id: cc.id,
                                                 workflow_state: "active",
                                                 sis_user_id: "user-1-sis-user-id-1",

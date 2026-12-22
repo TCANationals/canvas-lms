@@ -56,11 +56,6 @@
         <%= link[:text] %>
       </a>
     <% end %>
-    <% if @user.grants_right?(@current_user, :generate_observer_pairing_code) &&
-          @user.has_student_enrollment? &&
-          @domain_root_account.self_registration? %>
-      <div id="pairing-code"></div>
-    <% end %>
   </div>
   <a href="<%= user_profile_path(@current_user) %>" class="profile_url" style="display: none;">&nbsp;</a>
 <% end %>
@@ -83,7 +78,7 @@
         <% @enrollments.sort_by(&:id).each do |enrollment| %>
           <tr class="enrollment">
             <td scope="row" style="width: 30%;">
-              <a href="<%= context_url(@context, :context_section_url, enrollment.course_section_id) rescue "#" %>"><%= enrollment.try_rescue(:course_section).try_rescue(:display_name) || enrollment.short_name %></a>
+              <%= enrollment.try_rescue(:course_section).try_rescue(:display_name) || enrollment.short_name %>
             </td>
             <td style="width: 50%;">
               <%= t 'enrolled_as', "Enrolled as: %{enrollment_type}", :enrollment_type => enrollment.readable_role_name %>
@@ -115,11 +110,7 @@
             </td>
             <td style="width: 70px;">
               <div>
-                <% if enrollment.defined_by_sis? && !@context.grants_any_right?(@current_user, session, :manage_account_settings, :manage_sis) %>
-                  <a href="#" title="<%= t('links.title.enrollment_sis_defined', %{This enrollment was defined by the university, and can't be deleted}) %>"><%= t('links.cant_delete', %{Can't Delete}) %></a>
-                <% else %>
                   <a class="delete_enrollment_link" href="<%= context_url(@context, :context_unenroll_url, enrollment.id) %>"><%= t('links.delete_enrollment', %{Delete}) %></a>
-                <% end %>
               </div>
             </td>
             <% end %>

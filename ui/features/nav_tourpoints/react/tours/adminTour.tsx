@@ -52,7 +52,6 @@ export default [
         <ol>
           <li>{I18n.t('Add People and Courses to Canvas')}</li>
           <li>{I18n.t('Quickly share Course Content and Templates with Teachers')}</li>
-          <li>{I18n.t('Set up Video Conferencing and Other Tools')}</li>
           <li>{I18n.t('Find Training Resources and More Help')}</li>
         </ol>
         <div className="tour-star-image" aria-hidden={true}>
@@ -89,16 +88,6 @@ export default [
             {I18n.t('To add individual users, click People.')}
           </Link>
         </Text>
-        <Text as="p">
-          <Link
-            as="a"
-            href={I18n.t('#community.admin_import_sis')}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {I18n.t('To add bulk users, courses, and enrollments, click SIS Imports.')}
-          </Link>
-        </Text>
       </section>
     ),
     actionBefore: async () => {
@@ -120,29 +109,6 @@ export default [
             rel="noopener noreferrer"
           >
             {I18n.t('Learn more about using Commons and Blueprints.')}
-          </Link>
-        </Text>
-      </section>
-    ),
-    actionBefore: async () => {
-      await handleOpenTray('accounts')
-    },
-  },
-  {
-    selector: '.navigation-tray-container',
-    content: (
-      <section>
-        <Heading level="h3">{I18n.t('Set up Video Conferencing')}</Heading>
-        <Text as="p">
-          <Link
-            as="a"
-            href={I18n.t('#community.contingency_web_conferencing')}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {I18n.t(
-              'Video conferencing tools enable face-to-face connection between teachers and students.',
-            )}
           </Link>
         </Text>
       </section>

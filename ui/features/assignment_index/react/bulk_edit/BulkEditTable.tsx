@@ -57,14 +57,10 @@ BulkEditTable.propTypes = {
   //   dateKey: one of null, "due_at", "lock_at", or "unlock_at"
   //   newDate: iso8601 date string
   //   assignmentId: assignment id string
-  //
-  //   overrideId: override id string, if this is an override.
-  //   - or -
-  //   base: true if this is the base assignment dates
   // }) => {...}
   updateAssignmentDate: func.isRequired,
 
-  // {assignmentId, overrideId or base: true}
+  // {assignmentId}
   clearOverrideEdits: func.isRequired,
 
   setAssignmentSelected: func.isRequired, // (assignmentId, selected) => {}
@@ -106,7 +102,7 @@ export default function BulkEditTable({
   }
 
   // @ts-expect-error
-  function renderDateInput(assignmentId, dateKey, dates, overrideId = null) {
+  function renderDateInput(assignmentId, dateKey, dates) {
     // @ts-expect-error
     const label = DATE_INPUT_META[dateKey].label
     const calculatedWidth = `${DATE_COLUMN_WIDTH_REMS - 1}rem`
@@ -118,8 +114,6 @@ export default function BulkEditTable({
         messages={processErrors(dates.errors, dateKey)}
         dateKey={dateKey}
         assignmentId={assignmentId}
-        // @ts-expect-error
-        overrideId={overrideId}
         updateAssignmentDate={updateAssignmentDate}
         fancyMidnight={
           // @ts-expect-error
@@ -200,7 +194,7 @@ export default function BulkEditTable({
             screenReaderLabel={I18n.t('Revert date changes')}
             withBackground={false}
             withBorder={false}
-            onClick={event => handleRevertClick(assignment, override, event)}
+            onClick={event => handleRevertClick(assignment, event)}
           />
         </Tooltip>
       )
@@ -265,47 +259,6 @@ export default function BulkEditTable({
     }
   }
 
-  // @ts-expect-error
-  function renderOverrideRows(assignment) {
-    // @ts-expect-error
-    const overrides = assignment.all_dates.filter(dates => !dates.base)
-    // @ts-expect-error
-    return overrides.map(override => {
-      return (
-        <Table.Row key={`override_${override.id}`} data-testid="bulk-edit-table-row">
-          <Table.Cell>
-            <ScreenReaderContent>
-              {assignment.selected
-                ? I18n.t('parent assignment is selected')
-                : I18n.t('parent assignment is not selected')}
-            </ScreenReaderContent>
-          </Table.Cell>
-          <Table.Cell>{renderOverrideTitle(assignment, override)}</Table.Cell>
-          <Table.Cell>{renderDateInput(assignment.id, 'due_at', override, override.id)}</Table.Cell>
-          <Table.Cell>
-            {renderDateInput(assignment.id, 'unlock_at', override, override.id)}
-          </Table.Cell>
-          <Table.Cell>
-            {renderDateInput(assignment.id, 'lock_at', override, override.id)}
-          </Table.Cell>
-          <Table.Cell>{renderActions(assignment, override)}</Table.Cell>
-          <Table.Cell>{renderNote(assignment, override)}</Table.Cell>
-        </Table.Row>
-      )
-    })
-  }
-
-  function renderAssignments() {
-    // @ts-expect-error
-    const rows = []
-    // @ts-expect-error
-    assignments.forEach(assignment => {
-      rows.push(renderBaseRow(assignment))
-      rows.push(...renderOverrideRows(assignment))
-    })
-    // @ts-expect-error
-    return rows
-  }
 
   const handleSelectAllAssignments = useCallback(
     () => selectAllAssignments(!allAssignmentsSelected),
@@ -313,7 +266,7 @@ export default function BulkEditTable({
   )
 
   // @ts-expect-error
-  const handleRevertClick = (assignment, override, event) => {
+  const handleRevertClick = (assignment, event) => {
     // assuming the revert button is going away, so we reset focus to the prior input before that
     // happens.
     const tableRow = event.target.closest('[data-testid="bulk-edit-table-row"]')
@@ -321,7 +274,7 @@ export default function BulkEditTable({
       const rowInputs = tableRow.querySelectorAll('input')
       if (rowInputs.length) rowInputs[rowInputs.length - 1].focus()
     }
-    clearOverrideEdits({assignmentId: assignment.id, overrideId: override.id})
+    clearOverrideEdits({assignmentId: assignment.id})
   }
 
   function renderTable(_props = {}, matches = []) {
@@ -392,7 +345,7 @@ export default function BulkEditTable({
               </Table.ColHeader>
             </Table.Row>
           </Table.Head>
-          <Table.Body>{renderAssignments()}</Table.Body>
+          <Table.Body>{assignments.map(renderBaseRow)}</Table.Body>
         </Table>
       </div>
     )

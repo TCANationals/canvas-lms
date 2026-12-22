@@ -125,8 +125,6 @@ describe "profile" do
     end
 
     it "adds a new email address on profile settings page" do
-      notification_model(category: "Grading")
-      notification_policy_model(notification_id: @notification.id)
 
       get "/profile/settings"
       add_email_link
@@ -484,28 +482,6 @@ describe "profile" do
         # using :visible because we don't want to grab the template element
         fj("#access_tokens .show_token_link:visible").click
         expect(element_exists?(".regenerate_token")).to be_falsey
-      end
-    end
-  end
-
-  context "services test" do
-    before do
-      course_with_teacher_logged_in
-    end
-
-    context "google drive" do
-      it "links back to profile/settings in oauth callbacks" do
-        allow(Canvas::Plugin).to receive(:find).and_call_original
-        allow(Canvas::Plugin).to receive(:find).with(:google_drive).and_return(instance_double(Canvas::Plugin, enabled?: true))
-        @user.account.enable_service(:google_drive)
-        @user.account.save!
-        get "/profile/settings"
-
-        f("#unregistered_service_google_drive > a").click
-
-        dialog = f("[role=dialog][aria-label='Authorize Google Drive']")
-        link = dialog.find_element(:css, "a[aria-label='Authorize Google Drive Access']")
-        expect(link).to have_attribute("href", "profile%2Fsettings")
       end
     end
   end

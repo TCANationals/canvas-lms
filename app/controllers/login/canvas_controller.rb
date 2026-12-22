@@ -39,7 +39,6 @@ class Login::CanvasController < ApplicationController
     @headers = false
     flash.now[:error] = params[:message] if params[:message]
     flash.now[:notice] = t("Your password has been changed.") if params[:password_changed] == "1"
-    @include_recaptcha = recaptcha_enabled?(failsafe: false)
 
     # TODO: remove feature flag check and fallback when `login_registration_ui_identity` is no longer needed
     if @domain_root_account.feature_enabled? :login_registration_ui_identity
@@ -84,36 +83,8 @@ class Login::CanvasController < ApplicationController
       @pseudonym_session.save
     end
 
-    # look for LDAP pseudonyms where we get the unique_id back from LDAP, or if we're doing JIT provisioning
-    if !found && !@pseudonym_session.attempted_record
-      found = @domain_root_account.authentication_providers.active.where(auth_type: "ldap").any? do |aac|
-        next unless aac.identifier_format.present? || aac.jit_provisioning?
-
-        res = aac.ldap_bind_result(params[:pseudonym_session][:unique_id], params[:pseudonym_session][:password])
-        next unless res
-
-        unique_id = if aac.identifier_format.present?
-                      res.first[aac.identifier_format].first
-                    else
-                      params[:pseudonym_session][:unique_id]
-                    end
-        next unless unique_id
-
-        pseudonym = @domain_root_account.pseudonyms.for_auth_configuration(unique_id, aac)
-        pseudonym ||= aac.provision_user(unique_id) if aac.jit_provisioning?
-        next unless pseudonym
-
-        pseudonym.instance_variable_set(:@ldap_result, res.first)
-        @aac = aac
-        pseudonym.infer_auth_provider(aac)
-        @pseudonym_session = PseudonymSession.new(pseudonym, params[:pseudonym_session][:remember_me] == "1")
-        @pseudonym_session.save
-        session[:login_aac] = aac.id
-      end
-    end
-
     if !found && params[:pseudonym_session]
-      pseudonym = Pseudonym.authenticate(params[:pseudonym_session], @domain_root_account.trusted_account_ids)
+      pseudonym = Pseudonym.authenticate(params[:pseudonym_session], [Account.site_admin.id])
       if pseudonym.is_a?(Pseudonym)
         @pseudonym_session = PseudonymSession.new(pseudonym, params[:pseudonym_session][:remember_me] == "1")
         found = @pseudonym_session.save
@@ -205,7 +176,6 @@ class Login::CanvasController < ApplicationController
     if mobile_device?
       render_mobile_login
     else
-      @aacs_with_buttons = auth_providers_with_buttons
       render :new, status:
     end
   end
@@ -214,10 +184,6 @@ class Login::CanvasController < ApplicationController
     # disable custom js/css if flag enabled
     @exclude_account_css = @exclude_account_js = @domain_root_account.feature_enabled?(:login_registration_ui_identity)
     render "login/canvas/new_login", layout: "bare", status: status || :ok
-  end
-
-  def auth_providers_with_buttons
-    @domain_root_account.authentication_providers.active.select { |aac| aac.class.login_button? }
   end
 
   def render_mobile_login

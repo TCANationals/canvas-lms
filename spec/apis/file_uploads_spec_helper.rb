@@ -74,7 +74,7 @@ shared_examples "file uploads api" do
     end
 
     unless options[:no_doc_preview]
-      json["canvadoc_session_url"] = nil
+      json["document_preview_url"] = attachment.document_preview_url
     end
 
     json
@@ -137,10 +137,9 @@ shared_examples "file uploads api" do
           "modified_at" => attachment.modified_at.as_json,
           "mime_class" => attachment.mime_class,
           "media_entry_id" => attachment.media_entry_id,
-          "canvadoc_session_url" => nil,
+          "document_preview_url" => "/private_documents/#{attachment.id}",
           "category" => "uncategorized"
         }
-
         expected_json["uuid"] = attachment.uuid if (attachment.context_type == "User" && attachment.context_id == @user.id) || !attachment.root_account.feature_enabled?(:deprecate_uuid_in_files_api)
 
         if attachment.context.is_a?(User) || attachment.context.is_a?(Course) || attachment.context.is_a?(Group)

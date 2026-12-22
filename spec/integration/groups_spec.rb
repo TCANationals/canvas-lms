@@ -48,8 +48,7 @@ describe GroupsController do
 
   it "renders uncategorized groups" do
     user_session(account_admin_user)
-    group = Account.default.groups.create!(name: "SIS imported")
-
+    group = Account.default.groups.create!(name: "Uncategorized")
     get "/groups/#{group.id}"
     expect(response).to be_successful
   end

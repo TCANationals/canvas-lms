@@ -67,10 +67,6 @@ module Types
 
     field :grading_standard_id, ID, "ID of the grading standard, if enabled", null: true
     delegate :grading_standard_id, to: :course
-
-    field :grade_passback_setting, String, "Grade passback setting for the course", null: true
-    delegate :grade_passback_setting, to: :course
-
     field :allow_student_organized_groups, Boolean, "Whether the course allows student organized groups", null: true
     def allow_student_organized_groups
       course.allow_student_organized_groups?

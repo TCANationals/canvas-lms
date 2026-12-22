@@ -998,14 +998,14 @@ describe Quizzes::QuizSubmission do
         expect(qs.grants_right?(nil, :record_events)).to be_falsey
       end
 
-      it "can take events for any users for a ungraded quiz in a public course" do
+      it "requires a participant to record practice quiz events even on legacy public courses" do
         course_with_student(active_all: true)
         @course.is_public = true
         @course.is_public_to_auth_users = true
         @course.save!
         @quiz = @course.quizzes.create!(quiz_type: "practice_quiz")
         qs = @quiz.generate_submission(@user)
-        expect(qs.grants_right?(nil, { user_id: nil }, :record_events)).to be_truthy
+        expect(qs.grants_right?(nil, { user_id: nil }, :record_events)).to be_falsey
       end
     end
 
@@ -1593,8 +1593,9 @@ describe Quizzes::QuizSubmission do
         expect(@observer.messages.where(notification_name: "Submission Graded").length).to eq 0
         Quizzes::SubmissionGrader.new(@submission).grade_submission
         expect(@submission.reload.messages_sent.keys).to include "Submission Graded"
-        expect(@student.messages.where(notification_name: "Submission Graded").length).to eq 1
-        expect(@observer.messages.where(notification_name: "Submission Graded").length).to eq 1
+        expect(@submission.messages_sent["Submission Graded"].map(&:user)).to match_array([@student, @observer])
+        expect(@student.messages.where(notification_name: "Submission Graded")).not_to exist
+        expect(@observer.messages.where(notification_name: "Submission Graded")).not_to exist
         expect(@other_student.messages.where(notification_name: "Submission Graded").length).to eq 0
         expect(@other_observer.messages.where(notification_name: "Submission Graded").length).to eq 0
       end
@@ -1606,8 +1607,9 @@ describe Quizzes::QuizSubmission do
         @submission.score = @submission.score + 5
         @submission.save!
         expect(@submission.reload.messages_sent.keys).to include("Submission Grade Changed")
-        expect(@student.messages.where(notification_name: "Submission Grade Changed").length).to eq 1
-        expect(@observer.messages.where(notification_name: "Submission Grade Changed").length).to eq 1
+        expect(@submission.messages_sent["Submission Grade Changed"].map(&:user)).to match_array([@student, @observer])
+        expect(@student.messages.where(notification_name: "Submission Grade Changed")).not_to exist
+        expect(@observer.messages.where(notification_name: "Submission Grade Changed")).not_to exist
         expect(@other_student.messages.where(notification_name: "Submission Grade Changed").length).to eq 0
         expect(@other_observer.messages.where(notification_name: "Submission Grade Changed").length).to eq 0
       end

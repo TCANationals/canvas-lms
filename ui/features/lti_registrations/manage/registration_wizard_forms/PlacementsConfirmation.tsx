@@ -87,7 +87,6 @@ const I18n = createI18nScope('lti_registration.wizard')
  * We have purposefully chosen to leave them undocumented.
  */
 export const UNDOCUMENTED_PLACEMENTS = [
-  LtiPlacements.ConferenceSelection, // Locked behind a Site Admin FF that's off
   LtiPlacements.SimilarityDetection, // Only really relevant for LTI 2
 ]
 

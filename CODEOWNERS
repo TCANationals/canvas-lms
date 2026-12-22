@@ -3,8 +3,8 @@
 
 # =============================================================================
 # App Fundamentals
-# Account Settings, Login, Permissions, Enrollments, Profile, SIS Imports,
-# Feature Flags, DocViewer, i18n, Theme Editor
+# Account Settings, Login, Permissions, Enrollments, Profile,
+# Feature Flags, i18n, Theme Editor
 # =============================================================================
 /ui/features/acceptable_use_policy/ @instructure/app-fundamentals
 /ui/features/accessibility/ @instructure/app-fundamentals
@@ -13,10 +13,8 @@
 /ui/features/account_course_user_search/ @instructure/app-fundamentals
 /ui/features/account_manage/ @instructure/app-fundamentals
 /ui/features/account_notification_settings/ @instructure/app-fundamentals
-/ui/features/account_reports/ @instructure/app-fundamentals
 /ui/features/account_search/ @instructure/app-fundamentals
 /ui/features/account_settings/ @instructure/app-fundamentals
-/ui/features/account_statistics/ @instructure/app-fundamentals
 /ui/features/act_as_modal/ @instructure/app-fundamentals
 /ui/features/admin_split/ @instructure/app-fundamentals
 /ui/features/authentication_providers/ @instructure/app-fundamentals
@@ -32,7 +30,6 @@
 /ui/features/jobs/ @instructure/app-fundamentals
 /ui/features/jobs_v2/ @instructure/app-fundamentals
 /ui/features/k5_theme/ @instructure/app-fundamentals
-/ui/features/ldap_cert_upload/ @instructure/app-fundamentals
 /ui/features/locale/ @instructure/app-fundamentals
 /ui/features/login/ @instructure/app-fundamentals
 /ui/features/manage_avatars/ @instructure/app-fundamentals
@@ -52,7 +49,6 @@
 /ui/features/rate_limiting_settings/ @instructure/app-fundamentals
 /ui/features/registration/ @instructure/app-fundamentals
 /ui/features/registration_confirmation/ @instructure/app-fundamentals
-/ui/features/release_notes_edit/ @instructure/app-fundamentals
 /ui/features/self_enrollment/ @instructure/app-fundamentals
 /ui/features/sis_import/ @instructure/app-fundamentals
 /ui/features/sub_accounts/ @instructure/app-fundamentals
@@ -69,7 +65,6 @@
 /ui/features/users_admin_merge/ @instructure/app-fundamentals
 /ui/features/users_index/ @instructure/app-fundamentals
 /ui/shared/access-tokens/ @instructure/app-fundamentals
-/ui/shared/account_reports/ @instructure/app-fundamentals
 /ui/shared/authenticity-token/ @instructure/app-fundamentals
 /ui/shared/avatar/ @instructure/app-fundamentals
 /ui/shared/avatar-dialog-view/ @instructure/app-fundamentals
@@ -94,7 +89,7 @@
 
 # =============================================================================
 # Application Services
-# Inst.fs, Notification Service, Pandapush, API Gateway, LiveEvents
+# Inst.fs, Notification Service, Pandapush, API Gateway
 # =============================================================================
 /ui/features/inst_fs_service_worker/ @instructure/appservices-live-events
 
@@ -364,9 +359,8 @@
 
 # =============================================================================
 # Insights
-# Analytics Hub, State and National Assessments
+# State and National Assessments
 # =============================================================================
-/ui/features/analytics_hub/ @instructure/insights-6
 
 # =============================================================================
 # Interop
@@ -491,7 +485,6 @@
 /ui/features/wiki_page_index/ @instructure/rich-content-experience
 /ui/features/wiki_page_revisions/ @instructure/rich-content-experience
 /ui/features/wiki_page_show/ @instructure/rich-content-experience
-/ui/features/youtube_migration/ @instructure/rich-content-experience
 /ui/shared/block-content-editor/ @instructure/rich-content-experience
 /ui/shared/block-editor/ @instructure/rich-content-experience
 /ui/shared/blueprint-courses/ @instructure/rich-content-experience
@@ -532,15 +525,13 @@
 
 # =============================================================================
 # Vice (Collaborate)
-# Announcements, Collaborations, Conferences, Discussions, Inbox, Calendar,
+# Announcements, Discussions, Inbox, Calendar,
 # Planner, Better Chat
 # =============================================================================
 /ui/features/announcements/ @instructure/vice
 /ui/features/announcements_on_home_page/ @instructure/vice
 /ui/features/calendar/ @instructure/vice
 /ui/features/calendar_appointment_group_edit/ @instructure/vice
-/ui/features/collaborations/ @instructure/vice
-/ui/features/conferences/ @instructure/vice
 /ui/features/conversations/ @instructure/vice
 /ui/features/discussion_topic_edit_v2/ @instructure/vice
 /ui/features/discussion_topic_insights/ @instructure/vice
@@ -548,11 +539,9 @@
 /ui/features/discussion_topics_post/ @instructure/vice
 /ui/features/edit_calendar_event/ @instructure/vice
 /ui/features/inbox/ @instructure/vice
-/ui/features/lti_collaborations/ @instructure/vice
 /ui/features/messages/ @instructure/vice
 /ui/shared/announcements/ @instructure/vice
 /ui/shared/calendar/ @instructure/vice
-/ui/shared/calendar-conferences/ @instructure/vice
 /ui/shared/context-cards/ @instructure/vice
 /ui/shared/discussions/ @instructure/vice
 /ui/shared/message-attachments/ @instructure/vice

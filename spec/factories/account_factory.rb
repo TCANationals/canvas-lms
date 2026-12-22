@@ -56,20 +56,6 @@ module Factories
       name: "value for name"
     }
   end
-
-  def account_with_cas(opts = {})
-    @account = opts[:account]
-    @account ||= Account.create!
-    config = AuthenticationProvider::CAS.new
-    cas_url = opts[:cas_url] || "https://localhost/cas"
-    config.auth_type = "cas"
-    config.auth_base = cas_url
-    config.log_in_url = opts[:cas_log_in_url] if opts[:cas_log_in_url]
-    @account.authentication_providers << config
-    @account.authentication_providers.first.move_to_bottom
-    @account
-  end
-
   def account_with_saml(opts = {})
     @account = opts[:account]
     @account ||= Account.create!

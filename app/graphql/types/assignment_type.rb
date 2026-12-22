@@ -402,11 +402,6 @@ module Types
           "internal use",
           null: false
 
-    field :post_to_sis,
-          Boolean,
-          "present if Sync Grades to SIS feature is enabled",
-          null: true
-
     field :peer_reviews, AssignmentPeerReviews, null: true
     def peer_reviews
       assignment
@@ -459,7 +454,6 @@ module Types
     field :anonymous_grading,
           Boolean,
           null: true
-    field :anonymous_instructor_annotations, Boolean, null: true
     field :can_duplicate, Boolean, method: :can_duplicate?, null: true
     field :graded_submissions_exist,
           Boolean,
@@ -492,7 +486,6 @@ module Types
           null: true
     field :group_category_id, Int, null: true
 
-    field :allow_google_docs_submission, Boolean, method: :allow_google_docs_submission?, null: true
     field :anonymize_students, Boolean, method: :anonymize_students?, null: true
     field :expects_external_submission, Boolean, method: :expects_external_submission?, null: true
     field :expects_submission, Boolean, method: :expects_submission?, null: true
@@ -505,8 +498,6 @@ module Types
     field :time_zone_edited, String, null: true
 
     field :can_unpublish, Boolean, method: :can_unpublish?, null: true
-    field :due_date_required, Boolean, method: :due_date_required?, null: true
-
     field :has_rubric, Boolean, null: false
     def has_rubric
       Loaders::AssignmentLoaders::HasRubricLoader.load(object.id)

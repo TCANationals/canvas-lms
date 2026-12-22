@@ -119,7 +119,7 @@ describe('SpeedGrader Attachments', () => {
     })
 
     it('returns an iframe for pdf attachments', () => {
-      const attachment = {id: 1, mime_class: 'pdf', canvadoc_url: 'fake_url'}
+      const attachment = {id: 1, mime_class: 'pdf', document_preview_url: '/private_documents/1'}
       const contents = SpeedGrader.EG.attachmentIframeContents(attachment)
       expect(contents).toMatch(/<iframe/)
     })

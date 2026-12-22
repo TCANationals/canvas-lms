@@ -766,31 +766,6 @@ describe "discussions" do
         expect(dt.assignment.automatic_peer_reviews).to be false
       end
 
-      it "creates a discussion topic with an assignment with Sync to SIS" do
-        @account = @course.root_account
-        @account.set_feature_flag! "post_grades", "on"
-        get "/courses/#{course.id}/discussion_topics/new"
-
-        title = "Graded Discussion Topic with Sync to SIS"
-        message = "replying to topic"
-
-        f("input[placeholder='Topic Title']").send_keys title
-        type_in_tiny("textarea", message)
-
-        force_click_native('input[type=checkbox][value="graded"]')
-        wait_for_ajaximations
-
-        f("input[data-testid='points-possible-input']").send_keys "12"
-        force_click_native('input[type=checkbox][value="post_to_sis"]')
-
-        f("button[data-testid='save-and-publish-button']").click
-        wait_for_ajaximations
-
-        dt = DiscussionTopic.last
-        expect(dt.assignment.post_to_sis).to be true
-        expect(dt.assignment.name).to eq title
-      end
-
       it "creates a discussion topic with selected grading scheme/standard and archived grading schemes is disabled" do
         Account.site_admin.disable_feature!(:archived_grading_schemes)
         grading_standard = course.grading_standards.create!(title: "Win/Lose", data: [["Winner", 0.94], ["Loser", 0]])
@@ -918,28 +893,6 @@ describe "discussions" do
           expect(dt.assignment.name).to eq title
           expect(dt.assignment.grading_standard_id).to eq grading_standard.id
         end
-      end
-
-      it "edits a topic with an assignment with sync to sis" do
-        @account = @course.root_account
-        @account.set_feature_flag! "post_grades", "on"
-
-        # topic with assignment
-        dt = @course.discussion_topics.create!(title: "no options enabled - topic", message: "test")
-
-        assignment = dt.context.assignments.build(points_possible: 50, post_to_sis: true)
-        dt.assignment = assignment
-        dt.save!
-        dt.reload
-
-        expect(dt.assignment.post_to_sis).to be true
-
-        get "/courses/#{course.id}/discussion_topics/#{dt.id}/edit"
-        force_click_native('input[type=checkbox][value="post_to_sis"]')
-        f("button[data-testid='save-button']").click
-        wait_for_ajaximations
-
-        expect(dt.reload.assignment.post_to_sis).to be false
       end
 
       context "assignment overrides" do
@@ -1126,71 +1079,6 @@ describe "discussions" do
             expect(assignment.important_dates).to be(true)
           end
 
-          context "post to sis" do
-            before do
-              course.account.set_feature_flag! "post_grades", "on"
-              course.account.set_feature_flag! :new_sis_integrations, "on"
-              course.account.settings[:sis_syncing] = { value: true, locked: false }
-              course.account.settings[:sis_require_assignment_due_date] = { value: true }
-              course.account.save!
-            end
-
-            it "default value is false" do
-              get "/courses/#{course.id}/discussion_topics/new"
-              Discussion.click_graded_checkbox
-              expect(is_checked(Discussion.sync_to_sis_checkbox_selector)).to be_falsey
-            end
-
-            it "blocks when enabled", :ignore_js_errors do
-              get "/courses/#{course.id}/discussion_topics/new"
-
-              Discussion.update_discussion_topic_title
-              Discussion.click_graded_checkbox
-              Discussion.click_sync_to_sis_checkbox
-              Discussion.save_button.click
-              wait_for_ajaximations
-
-              expect(driver.current_url).to include("new")
-              expect_instui_flash_message("Please set a due date or change your selection for the “Sync to SIS” option.")
-
-              expect(assign_to_date_and_time[0].text).to include("Please add a due date")
-
-              update_due_date(0, format_date_for_view(Time.zone.now, "%-m/%-d/%Y"))
-              update_due_time(0, "11:59 PM")
-
-              expect_new_page_load { Discussion.save_button.click }
-              expect(driver.current_url).not_to include("new")
-              expect(DiscussionTopic.last.assignment.post_to_sis).to be_truthy
-            end
-
-            it "does not block when disabled" do
-              get "/courses/#{course.id}/discussion_topics/new"
-
-              Discussion.update_discussion_topic_title
-              Discussion.click_graded_checkbox
-              expect_new_page_load { Discussion.save_button.click }
-              expect(driver.current_url).not_to include("new")
-              expect(DiscussionTopic.last.assignment.post_to_sis).to be_falsey
-            end
-
-            it "validates due date when user checks/unchecks the box", :ignore_js_errors do
-              get "/courses/#{course.id}/discussion_topics/new"
-              Discussion.update_discussion_topic_title
-              Discussion.click_graded_checkbox
-              Discussion.click_sync_to_sis_checkbox
-
-              expect(assign_to_date_and_time[0].text).not_to include("Please add a due date")
-
-              Discussion.save_button.click
-              expect(assign_to_date_and_time[0].text).to include("Please add a due date")
-
-              Discussion.click_sync_to_sis_checkbox
-              expect_new_page_load { Discussion.save_button.click }
-
-              expect(driver.current_url).not_to include("new")
-              expect(DiscussionTopic.last.assignment.post_to_sis).to be_falsey
-            end
-          end
         end
 
         context "checkpoints" do

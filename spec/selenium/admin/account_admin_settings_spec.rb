@@ -27,7 +27,6 @@ describe "root account basic settings" do
 
     let(:account) { Account.default }
     let(:account_settings_url) { "/accounts/#{account.id}/settings" }
-    let(:reports_url) { "/accounts/#{account.id}/reports_tab" }
     let(:admin_tab_url) { "/accounts/#{account.id}/settings#tab-users" }
 
     it "is able to disable enable_gravatar" do
@@ -117,21 +116,6 @@ describe "root account basic settings" do
           expect(Account.default.reload.settings[:restrict_quantitative_data][:locked]).to be true
         end
       end
-    end
-
-    it "lets admins enable suppress_notifications on root account settings", :ignore_js_errors do
-      account.settings[:suppress_notifications] = false
-      account.save!
-
-      user_session(@admin)
-      get account_settings_url
-      el = f("label[for='account_settings_suppress_notifications']")
-      scroll_into_view(el)
-      el.click
-      submit_form("#account_settings")
-      driver.switch_to.alert.accept
-      wait_for_ajaximations
-      expect(Account.default.reload.settings[:suppress_notifications]).to be true
     end
 
     it "updates the account's allow_observers_in_appointment_groups setting" do
@@ -241,105 +225,6 @@ describe "root account basic settings" do
             end
           end
         end
-      end
-    end
-
-    context "reports" do
-      before do
-        course_with_admin_logged_in
-      end
-
-      def modal_body
-        f("#configure_modal_body")
-      end
-
-      it "downloads reports" do
-        course_with_admin_logged_in
-        account.account_reports.create!(
-          user: @user,
-          report_type: "course_storage_csv"
-        ).run_report(synchronous: true)
-        get reports_url
-
-        expect(f("#course_storage_csv .last-run a").attribute("href")).to match(/download_frd=1/)
-      end
-
-      it "has date pickers for reports tab" do
-        course_with_admin_logged_in
-        get account_settings_url
-        f("#tab-reports").click
-        wait_for_ajax_requests
-        f("#configure_zero_activity_csv").click
-        expect(modal_body.find('[data-testid="parameters[start_at]"]')).to be_present
-      end
-
-      it "handles linking directly to reports tab" do
-        course_with_admin_logged_in
-        get account_settings_url + "#tab-reports"
-        f("#configure_zero_activity_csv").click
-        expect(modal_body.find('[data-testid="parameters[start_at]"]')).to be_present
-      end
-
-      it "disables report options for provisioning report form when a report hasn't been selected" do
-        course_with_admin_logged_in
-        get account_settings_url + "#tab-reports"
-
-        f("#configure_provisioning_csv").click
-        expect(modal_body.find("#parameters_created_by_sis")).to be_disabled
-        expect(modal_body.find("#parameters_include_deleted")).to be_disabled
-
-        modal_body.find("#parameters_courses").click
-        expect(modal_body.find("#parameters_created_by_sis")).not_to be_disabled
-        expect(modal_body.find("#parameters_include_deleted")).not_to be_disabled
-      end
-
-      it "disables report options for SIS export report form when a report hasn't been selected" do
-        course_with_admin_logged_in
-        get account_settings_url + "#tab-reports"
-
-        f("#configure_sis_export_csv").click
-        expect(modal_body.find("#parameters_created_by_sis")).to be_disabled
-        expect(modal_body.find("#parameters_include_deleted")).to be_disabled
-
-        modal_body.find("#parameters_users").click
-        expect(modal_body.find("#parameters_created_by_sis")).not_to be_disabled
-        expect(modal_body.find("#parameters_include_deleted")).not_to be_disabled
-      end
-
-      it "creates a report with correct parameters" do
-        course_with_admin_logged_in
-
-        get account_settings_url + "#tab-reports"
-
-        f("#configure_students_with_no_submissions_csv").click
-        # change start_at date
-        start_at = modal_body.find('[data-testid="parameters[start_at]"]')
-        start_at.click
-        start_at.clear
-        start_at.send_keys("2023-01-01")
-
-        # change end_at date
-        end_at = modal_body.find('[data-testid="parameters[end_at]"]')
-        end_at.click
-        end_at.clear
-        end_at.send_keys("2023-01-15")
-
-        # change the enrollment state (select)
-        enrollment_state = modal_body.find("select[name='parameters[enrollment_state][]']")
-        enrollment_state.click
-        enrollment_state.find('[value="active"').click
-
-        f("[data-testid='run-report']").click
-
-        report = Account.default.account_reports.last
-        expect(report).to be_present
-        params = report.parameters
-        # unchecked params are excluded from the report
-        expect(params["enrollment_term_id"]).to eq("")
-        expect(params).to have_key("start_at")
-        expect(params).to have_key("end_at")
-        expect(params).not_to have_key("include_enrollment_state")
-        expect(params["enrollment_state"]).to eq(["active"])
       end
     end
 

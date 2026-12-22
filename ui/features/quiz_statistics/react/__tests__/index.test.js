@@ -714,7 +714,6 @@ const fixture = {
       sis_section_id: null,
       sis_course_id: null,
       integration_id: null,
-      sis_import_id: null,
     },
   ],
 }

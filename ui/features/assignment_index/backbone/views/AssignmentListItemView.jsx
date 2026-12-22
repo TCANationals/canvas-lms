@@ -32,7 +32,6 @@ import * as MoveItem from '@canvas/move-item-tray'
 import PublishIconView from '@canvas/publish-icon-view'
 import '@canvas/rails-flash-notifications'
 import round from '@canvas/round'
-import SisButtonView from '@canvas/sis/backbone/views/SisButtonView'
 import {StudentViewPeerReviews} from '@canvas/student_view_peer_reviews/react/StudentViewPeerReviews'
 import {shimGetterShorthand} from '@canvas/util/legacyCoffeesScriptHelpers'
 import {scoreToGrade} from '@instructure/grading-utils'
@@ -105,7 +104,6 @@ export default (AssignmentListItemView = (function () {
 
       this.child('publishIconView', '[data-view=publish-icon]')
       this.child('lockIconView', '[data-view=lock-icon]')
-      this.child('sisButtonView', '[data-view=sis-button]')
 
       this.prototype.els = {
         '.al-trigger': '$settingsButton',
@@ -186,7 +184,6 @@ export default (AssignmentListItemView = (function () {
     initializeChildViews() {
       this.publishIconView = false
       this.lockIconView = false
-      this.sisButtonView = false
       this.editAssignmentView = false
 
       if (this.canManage()) {
@@ -205,26 +202,6 @@ export default (AssignmentListItemView = (function () {
           content_type: 'assignment',
         })
         this.editAssignmentView = new CreateAssignmentView({model: this.model})
-      }
-
-      this.initializeSisButton()
-    }
-
-    initializeSisButton() {
-      if (
-        this.canManage() &&
-        this.isGraded() &&
-        this.model.postToSISEnabled() &&
-        this.model.published()
-      ) {
-        return (this.sisButtonView = new SisButtonView({
-          model: this.model,
-          sisName: this.model.postToSISName(),
-          dueDateRequired: this.model.dueDateRequiredForAccount(),
-          maxNameLengthRequired: this.model.maxNameLengthRequiredForAccount(),
-        }))
-      } else if (this.sisButtonView) {
-        this.sisButtonView.remove()
       }
     }
 
@@ -366,7 +343,6 @@ export default (AssignmentListItemView = (function () {
       this.cleanupModuleToolTip()
 
       super.render(...arguments)
-      this.initializeSisButton()
       $('.ig-details').addClass('rendered')
       // reset the model's view property; it got overwritten by child views
       if (this.model) {

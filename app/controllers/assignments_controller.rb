@@ -64,12 +64,6 @@ class AssignmentsController < ApplicationController
 
         add_crumb(t("#crumbs.assignments", "Assignments"), named_context_url(@context, :context_assignments_url))
 
-        max_name_length_required_for_account = AssignmentUtil.name_length_required_for_account?(@context)
-        max_name_length = AssignmentUtil.assignment_max_name_length(@context)
-        sis_name = AssignmentUtil.post_to_sis_friendly_name(@context)
-        due_date_required_for_account = AssignmentUtil.due_date_required_for_account?(@context)
-        sis_integration_settings_enabled = AssignmentUtil.sis_integration_settings_enabled?(@context)
-
         # It'd be nice to do this as an after_create, but it's not that simple
         # because of course import/copy.
         @context.require_assignment_group
@@ -84,14 +78,7 @@ class AssignmentsController < ApplicationController
           CAN_MANAGE_DIFFERENTIATION_TAGS: @context.grants_any_right?(@current_user, *RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS),
           PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED: @context.feature_enabled?(:peer_review_allocation_and_grading),
           WEIGHT_FINAL_GRADES: @context.apply_group_weights?,
-          POST_TO_SIS_DEFAULT: @context.account.sis_default_grade_export[:value],
-          SIS_INTEGRATION_SETTINGS_ENABLED: sis_integration_settings_enabled,
-          SIS_NAME: sis_name,
-          MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT: max_name_length_required_for_account,
-          MAX_NAME_LENGTH: max_name_length,
-          HAS_ASSIGNMENTS: @context.active_assignments.count > 0,
           QUIZ_LTI_ENABLED: quiz_lti_tool_enabled?,
-          DUE_DATE_REQUIRED_FOR_ACCOUNT: due_date_required_for_account,
           MODERATED_GRADING_GRADER_LIMIT: Course::MODERATED_GRADING_GRADER_LIMIT,
           SHOW_SPEED_GRADER_LINK: @current_user.present? && context.allows_speed_grader? && context.grants_any_right?(@current_user, :manage_grades, :view_all_grades),
           FLAGS: {
@@ -407,8 +394,6 @@ class AssignmentsController < ApplicationController
                        MODULE_ITEM_ID: params[:module_item_id],
                        HAS_GRADING_PERIODS: @context.grading_periods?,
                        VALID_DATE_RANGE: CourseDateRange.new(@context),
-                       POST_TO_SIS: Assignment.sis_grade_export_enabled?(@context),
-                       DUE_DATE_REQUIRED_FOR_ACCOUNT: AssignmentUtil.due_date_required_for_account?(@context),
                        ALLOW_ASSIGN_TO_DIFFERENTIATION_TAGS: assign_to_tags,
                        CAN_MANAGE_DIFFERENTIATION_TAGS: @context.grants_any_right?(@current_user, session, *RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS),
                        PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED: @context.feature_enabled?(:peer_review_allocation_and_grading),
@@ -854,9 +839,6 @@ class AssignmentsController < ApplicationController
 
   def create
     defaults = {}
-    if params[:assignment] && params[:assignment][:post_to_sis].nil?
-      defaults[:post_to_sis] = @context.account.sis_default_grade_export[:value]
-    end
     defaults[:time_zone_edited] = Time.zone.name if params[:assignment]
     group = get_assignment_group(params[:assignment])
     @assignment ||= @context.assignments.build(strong_assignment_params.merge(defaults))
@@ -930,12 +912,6 @@ class AssignmentsController < ApplicationController
         @assignment.suppress_assignment = value_to_boolean(params[:suppress_assignment]) if params.key?(:suppress_assignment)
       end
 
-      if params.key?(:post_to_sis)
-        @assignment.post_to_sis = value_to_boolean(params[:post_to_sis])
-      elsif @assignment.new_record?
-        @assignment.post_to_sis = @context.account.sis_default_grade_export[:value]
-      end
-
       if @assignment.submission_types == "online_quiz" && @assignment.quiz
         return redirect_to edit_course_quiz_url(@context, @assignment.quiz, index_edit_params)
       elsif @assignment.submission_types == "discussion_topic" && @assignment.discussion_topic
@@ -960,8 +936,6 @@ class AssignmentsController < ApplicationController
       json_for_assignment_groups = assignment_groups.map do |group|
         assignment_group_json(group, @current_user, session, [], { stringify_json_ids: true })
       end
-
-      post_to_sis = Assignment.sis_grade_export_enabled?(@context)
 
       assign_to_tags = @context.account.allow_assign_to_differentiation_tags?
 
@@ -995,8 +969,6 @@ class AssignmentsController < ApplicationController
           @assignment.course,
           Lti::ResourcePlacement::SIMILARITY_DETECTION_LTI2
         ),
-        POST_TO_SIS: post_to_sis,
-        SIS_NAME: AssignmentUtil.post_to_sis_friendly_name(@context),
         VALID_DATE_RANGE: CourseDateRange.new(@context),
         NEW_QUIZZES_ASSIGNMENT_BUILD_BUTTON_ENABLED:
           Account.site_admin.feature_enabled?(:new_quizzes_assignment_build_button),
@@ -1018,7 +990,6 @@ class AssignmentsController < ApplicationController
         add_crumb(@assignment.title, polymorphic_url([@context, @assignment])) unless @assignment.new_record?
       end
 
-      hash[:POST_TO_SIS_DEFAULT] = @context.account.sis_default_grade_export[:value] if post_to_sis && @assignment.new_record?
       hash[:ASSIGNMENT] = assignment_json(@assignment, @current_user, session, override_dates: false, include_peer_review: true)
       hash[:ASSIGNMENT][:has_submitted_submissions] = @assignment.has_submitted_submissions?
       hash[:URL_ROOT] = polymorphic_url([:api_v1, @context, :assignments])
@@ -1027,9 +998,6 @@ class AssignmentsController < ApplicationController
       hash[:CONTEXT_ID] = @context.id
       hash[:CONTEXT_ACTION_SOURCE] = :assignments
       hash[:MODERATED_GRADING_GRADER_LIMIT] = Course::MODERATED_GRADING_GRADER_LIMIT
-      hash[:DUE_DATE_REQUIRED_FOR_ACCOUNT] = AssignmentUtil.due_date_required_for_account?(@context)
-      hash[:MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT] = AssignmentUtil.name_length_required_for_account?(@context)
-      hash[:MAX_NAME_LENGTH] = try(:context).try(:account).try(:sis_assignment_name_length_input).try(:[], :value).to_i
       hash[:IS_MODULE_ITEM] = !@assignment.context_module_tags.empty?
 
       selected_tool = @assignment.tool_settings_tool
@@ -1047,7 +1015,6 @@ class AssignmentsController < ApplicationController
 
       hash[:ANONYMOUS_GRADING_ENABLED] = @context.feature_enabled?(:anonymous_marking)
       hash[:MODERATED_GRADING_ENABLED] = @context.feature_enabled?(:moderated_grading)
-      hash[:ANONYMOUS_INSTRUCTOR_ANNOTATIONS_ENABLED] = @context.feature_enabled?(:anonymous_instructor_annotations)
       hash[:NEW_QUIZZES_ANONYMOUS_GRADING_ENABLED] = Account.site_admin.feature_enabled?(:anonymous_grading_with_new_quizzes)
       hash[:ASSET_PROCESSORS] = @assignment.lti_asset_processors.info_for_display
       hash[:SUBMISSION_TYPE_SELECTION_TOOLS] = external_tools_display_hashes(
@@ -1255,7 +1222,6 @@ class AssignmentsController < ApplicationController
                   :external_tool_tag_attributes,
                   :freeze_on_copy,
                   :only_visible_to_overrides,
-                  :post_to_sis,
                   :sis_assignment_id,
                   :integration_id,
                   :moderated_grading,

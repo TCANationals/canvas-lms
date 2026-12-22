@@ -81,10 +81,6 @@
 #           "description": "The SIS identifier for the group category. This field is only included if the user has permission to manage or view SIS information.",
 #           "type": "string"
 #         },
-#         "sis_import_id": {
-#           "description": "The unique identifier for the SIS import. This field is only included if the user has permission to manage SIS information.",
-#           "type": "integer"
-#         },
 #         "progress": {
 #           "description": "If the group category has not yet finished a randomly student assignment request, a progress object will be attached, which will contain information related to the progress of the assignment request. Refer to the Progress API for more information",
 #           "$ref": "Progress"

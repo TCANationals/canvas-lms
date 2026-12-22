@@ -327,7 +327,7 @@ describe Login::SamlController do
     expect(session[:saml_unique_id]).to be_nil
   end
 
-  it "creates an unfound user when JIT provisioning is enabled" do
+  it "rejects unknown users even with a legacy JIT setting" do
     unique_id = "foo@example.com"
 
     account = account_with_saml
@@ -352,14 +352,11 @@ describe Login::SamlController do
     controller.request.env["canvas.domain_root_account"] = account
 
     expect(account.pseudonyms.active.by_unique_id(unique_id)).not_to be_exists
-    # Default to Login url if set to nil or blank
     post :create, params: { SAMLResponse: "foo" }
-    expect(response).to redirect_to(dashboard_url(login_success: 1))
-    p = account.pseudonyms.active.by_unique_id(unique_id).first!
-    expect(p.authentication_provider).to eq ap
-    expect(p.user.short_name).to eq "Cody Cutrer"
+    expect(response).to redirect_to(login_url)
+    expect(session[:saml_unique_id]).to be_nil
+    expect(account.pseudonyms.active.by_unique_id(unique_id)).not_to be_exists
   end
-
   it "skips JIT user provisioning for suspended pseudonyms" do
     account = account_with_saml
     user = user_with_pseudonym(active_all: 1, account:)
@@ -464,34 +461,6 @@ describe Login::SamlController do
     post :create, params: { SAMLResponse: "foo" }
     expect(response).to redirect_to(dashboard_url(login_success: 1))
     expect(@user.reload.short_name).to eq "Cody Cutrer"
-  end
-
-  it "handles student logout for parent registration" do
-    unique_id = "foo@example.com"
-
-    account1 = account_with_saml(
-      parent_registration: true,
-      saml_log_out_url: "http://example.com/logout"
-    )
-    user_with_pseudonym({ active_all: true, username: unique_id })
-    @pseudonym.account = account1
-    @pseudonym.save!
-
-    saml_response = SAML2::Response.new
-    saml_response.issuer = SAML2::NameID.new("saml_entity")
-    saml_response.assertions << (assertion = SAML2::Assertion.new)
-    assertion.subject = SAML2::Subject.new
-    assertion.subject.name_id = SAML2::NameID.new(unique_id)
-    allow(SAML2::Bindings::HTTP_POST).to receive(:decode).and_return(
-      [saml_response, nil]
-    )
-    allow_any_instance_of(SAML2::Entity).to receive(:valid_response?)
-
-    controller.request.env["canvas.domain_root_account"] = account1
-    session[:parent_registration] = { observee: { unique_id: "foo@example.com" } }
-    post :create, params: { SAMLResponse: "foo" }
-    expect(response).to be_redirect
-    expect(response.location).to match(%r{example.com/logout})
   end
 
   context "with relay state" do

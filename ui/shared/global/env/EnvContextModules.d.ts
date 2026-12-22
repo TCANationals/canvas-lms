@@ -55,7 +55,6 @@ export interface EnvContextModules {
     | undefined
   NEW_QUIZZES_BY_DEFAULT: boolean | undefined
   NEW_QUIZZES_ENABLED: boolean | undefined
-  DEFAULT_POST_TO_SIS: boolean | undefined
   MODULE_TOOLS: Record<string, unknown>
 
   MASTER_COURSE_SETTINGS?: {
@@ -63,13 +62,11 @@ export interface EnvContextModules {
     IS_CHILD_COURSE: boolean
     MASTER_COURSE_DATA_URL: string
   }
-  PUBLISH_FINAL_GRADE: boolean
   HAS_GRADING_PERIODS?: boolean
   VALID_DATE_RANGE: {
     start_at: {date: string; date_context: string}
     end_at?: {date: string; date_context: string}
   }
-  POST_TO_SIS: boolean
   DEFAULT_DUE_TIME?: string
   FEATURE_MODULES_PERF?: boolean
   IS_STUDENT?: boolean

@@ -16,7 +16,6 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {assignLocation} from '@canvas/util/globalUtils'
 import type {FormMessage} from '@instructure/ui-form-field'
 
 /**
@@ -38,17 +37,3 @@ export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
  */
 export const createErrorMessage = (text: string): FormMessage[] =>
   text ? [{type: 'newError', text}] : []
-
-/**
- * Handle possible redirects after successful registration
- * @param data Response data containing potential destination or course info
- */
-export const handleRegistrationRedirect = (data: any): void => {
-  if (data.destination) {
-    assignLocation(data.destination)
-  } else if (data.course) {
-    assignLocation(`/courses/${data.course.course.id}?registration_success=1`)
-  } else {
-    assignLocation('/?registration_success=1')
-  }
-}

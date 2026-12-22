@@ -34,7 +34,6 @@ export type Enrollment = Readonly<{
   section_integration_id: null | string
   sis_account_id: null | string
   sis_course_id: null | string
-  sis_import_id: null | string
   sis_section_id: null | string
   sis_user_id: null | string
   start_at: null | string
@@ -67,7 +66,6 @@ export type Student = Readonly<{
   integration_id: null | string
   login_id: string | null
   short_name: string
-  sis_import_id: null | string
   sis_user_id: null | string
 }> & {
   enrollments: Enrollment[]
@@ -114,7 +112,6 @@ export type StudentGroup = Partial<
     name: string
     role: null | string
     sis_group_id: null | string
-    sis_import_id: null | string
     storage_quota_mb: string
   },
   'id' | 'name'
@@ -135,7 +132,6 @@ export type StudentGroupCategory = Readonly<{
   role: null | string
   self_signup: null | string
   sis_group_category_id: null | string
-  sis_import_id: null | string
   non_collaborative: null | boolean
 }>
 
@@ -176,7 +172,6 @@ export type Assignment = Readonly<{
   allowed_extensions: string[]
   annotatable_attachment_id: null | string
   anonymous_grading: boolean
-  anonymous_instructor_annotations: boolean
   anonymous_peer_reviews: boolean
   assessment_requests?: AssessmentRequest[]
   assignment_group_id: string
@@ -185,7 +180,6 @@ export type Assignment = Readonly<{
   course_id: string
   checkpoints: Checkpoint[]
   discussion_topic: DiscussionTopic
-  due_date_required: boolean
   final_grader_id: null | string
   grade_group_students_individually: boolean
   graded_submissions_exist: boolean
@@ -229,7 +223,6 @@ export type Assignment = Readonly<{
   parent_assignment?: Assignment
   points_possible: number | null
   position: number
-  post_to_sis: boolean
   published: boolean
   require_lockdown_browser: boolean
   secure_params: string
@@ -315,7 +308,7 @@ export type AttachmentData = Readonly<{
 
 export type Attachment = {
   _id: string
-  canvadoc_url?: string
+  document_preview_url?: string
   comment_id?: string
   content_type: string
   created_at: string
@@ -323,7 +316,6 @@ export type Attachment = {
   filename: string
   id: string
   mime_class: string
-  provisional_canvadoc_url?: null | string
   submitter_id: string
   updated_at: string
   upload_status: 'pending' | 'failed' | 'success'
@@ -354,7 +346,6 @@ export type Section = Readonly<{
   nonxlist_course_id: null | string
   restrict_enrollments_to_section_dates: null | boolean
   sis_course_id: null | string
-  sis_import_id: null | string
   sis_section_id: null | string
   start_at: null | string
 }>
@@ -745,75 +736,6 @@ export type CheckpointOverride = {
   unassign_item: boolean
   unlock_at: string | null
   lock_at: string | null
-}
-
-export type AttachmentPreflight = {
-  upload_url: string
-  upload_params: any
-  file_param: string
-}
-
-export type PreAttachmentRequest = {
-  name: string
-  size?: number
-  content_type?: string
-  no_redirect?: boolean
-  [key: string]: any // Other file upload properties per documentation
-}
-
-export type SisImportRequestBody = {
-  import_type?: 'instructure_csv'
-  // File upload options
-  attachment?: File | Blob
-  pre_attachment?: PreAttachmentRequest
-  extension?: 'zip' | 'xml' | 'csv' | string
-  // Batch mode options
-  batch_mode?: boolean
-  batch_mode_term_id?: string
-  multi_term_batch_mode?: boolean
-  // Processing options
-  skip_deletes?: boolean
-  override_sis_stickiness?: boolean
-  add_sis_stickiness?: boolean
-  clear_sis_stickiness?: boolean
-  update_sis_id_if_login_claimed?: boolean
-  // Diffing options
-  diffing_data_set_identifier?: string
-  diffing_remaster_data_set?: boolean
-  diffing_drop_status?: 'deleted' | 'completed' | 'inactive'
-  diffing_user_remove_status?: 'deleted' | 'suspended'
-  batch_mode_enrollment_drop_status?: 'deleted' | 'completed' | 'inactive'
-  change_threshold?: number
-}
-
-export type SisImport = {
-  id: string
-  created_at: string
-  started_at: string | null
-  ended_at: string | null
-  updated_at: string
-  progress: number
-  workflow_state: string
-  data: {
-    import_type: string
-  }
-  batch_mode: boolean
-  batch_mode_term_id: string
-  multi_term_batch_mode: boolean
-  override_sis_stickiness: boolean
-  add_sis_stickiness: boolean
-  update_sis_id_if_login_claimed: boolean
-  clear_sis_stickiness: boolean
-  diffing_data_set_identifier: string
-  diffing_remaster: boolean
-  diffed_against_import_id: string
-  diffing_drop_status: string
-  diffing_user_remove_status: string
-  skip_deletes: boolean
-  change_threshold: number
-  diff_row_count_threshold: number
-  user: User
-  pre_attachment?: AttachmentPreflight
 }
 
 export type ExperienceSummary = {

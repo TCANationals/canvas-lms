@@ -45,7 +45,6 @@ describe Types::CourseSettingsType do
       expect(course_type.resolve("settings { defaultDueTime }")).to eq "21:30:00"
       expect(course_type.resolve("settings { filterSpeedGraderByStudentGroup }")).to eq course.filter_speed_grader_by_student_group?
       expect(course_type.resolve("settings { friendlyName }")).to eq "My Friendly Course"
-      expect(course_type.resolve("settings { gradePassbackSetting }")).to eq course.grade_passback_setting
       expect(course_type.resolve("settings { gradingStandardEnabled }")).to be true
       expect(course_type.resolve("settings { gradingStandardId }")).to eq "1"
       expect(course_type.resolve("settings { hideDistributionGraphs }")).to eq course.hide_distribution_graphs?

@@ -21,27 +21,12 @@
 describe Api::V1::CalendarEvent do
   include Api::V1::CalendarEvent
 
-  before(:once) do
-    %w[big_blue_button wimba].each do |name|
-      plugin = PluginSetting.create!(name:)
-      plugin.update_attribute(:settings, { key: "value" })
-    end
-  end
-
   let_once(:course) { course_model }
-
-  def conference(context:, user: @user, type: "BigBlueButton")
-    WebConference.create!(context:, user:, conference_type: type)
-  end
 
   # Splat signature avoids ArgumentError since the real api_user_content
   # (lib/api.rb) accepts multiple positional and keyword arguments.
   def api_user_content(description, context, *_args, **_kwargs)
     "api_user_content(#{description}, #{context.id})"
-  end
-
-  def api_conference_json(conference, user, _)
-    "api_conference_json(#{conference.type}, #{user.id})"
   end
 
   def api_v1_calendar_event_url(event)
@@ -51,25 +36,6 @@ describe Api::V1::CalendarEvent do
 
   def calendar_url_for(event, _)
     "calendar_url_for(#{event.id})"
-  end
-
-  it "includes web conference in json" do
-    event = course.calendar_events.create! title: "Foo", web_conference: conference(context: course)
-
-    json = event_json(event, @user, @session, { include: ["web_conference"] })
-
-    expect(json["web_conference"]).to be_present
-  end
-
-  it "excludes web conference in json if plugin is disabled" do
-    event = course.calendar_events.create! title: "Foo", web_conference: conference(context: course)
-
-    ps = PluginSetting.where("name = 'big_blue_button'").first
-    ps.disabled = true
-    ps.save!
-
-    json = event_json(event, @user, @session, { include: ["web_conference"] })
-    expect(json["web_conference"]).not_to be_present
   end
 
   it "does not include the CourseSection name if already present on the event" do

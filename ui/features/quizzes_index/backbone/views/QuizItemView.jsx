@@ -23,7 +23,6 @@ import Backbone from '@canvas/backbone'
 import CyoeHelper from '@canvas/conditional-release-cyoe-helper'
 import LockIconView from '@canvas/lock-icon'
 import PublishIconView from '@canvas/publish-icon-view'
-import SisButtonView from '@canvas/sis/backbone/views/SisButtonView'
 import $ from 'jquery'
 import {each, extend} from 'es-toolkit/compat'
 import template from '../../jst/QuizItemView.handlebars'
@@ -48,7 +47,6 @@ export default class ItemView extends Backbone.View {
 
     this.child('publishIconView', '[data-view=publish-icon]')
     this.child('lockIconView', '[data-view=lock-icon]')
-    this.child('sisButtonView', '[data-view=sis-button]')
 
     this.prototype.events = {
       click: 'clickRow',
@@ -87,7 +85,6 @@ export default class ItemView extends Backbone.View {
   initializeChildViews() {
     this.publishIconView = false
     this.lockIconView = false
-    this.sisButtonView = false
     const content_type = this.model.get('quiz_type') === 'quizzes.next' ? 'assignment' : 'quiz'
 
     if (this.canManage()) {
@@ -105,18 +102,6 @@ export default class ItemView extends Backbone.View {
         content_id: this.model.get('id'),
         content_type,
       })
-      if (
-        this.model.postToSISEnabled() &&
-        this.model.postToSIS() !== null &&
-        this.model.attributes.published
-      ) {
-        this.sisButtonView = new SisButtonView({
-          model: this.model,
-          sisName: this.model.postToSISName(),
-          dueDateRequired: this.model.dueDateRequiredForAccount(),
-          maxNameLengthRequired: this.model.maxNameLengthRequiredForAccount(),
-        })
-      }
     }
   }
 

@@ -25,13 +25,11 @@ class StreamItem < ApplicationRecord
   has_many :users, through: :stream_item_instances
   belongs_to :context, polymorphic: %i[course account group assignment_override assignment]
   belongs_to :asset, polymorphic: %i[
-    collaboration
     conversation
     discussion_entry
     discussion_topic
     message
     submission
-    web_conference
     assessment_request
   ]
   validates :asset_type, :data, presence: true
@@ -225,9 +223,6 @@ class StreamItem < ApplicationRecord
       res.delete "body" # this can be pretty large, and we don't display it
       res["assignment"] = object.assignment.attributes.slice("id", "title", "due_at", "points_possible", "submission_types", "group_category_id")
       res[:course_id] = object.context.id
-    when Collaboration, WebConference
-      res = object.attributes
-      res["users"] = object.users.map { |u| prepare_user(u) }
     when AssessmentRequest
       res = object.attributes
     else

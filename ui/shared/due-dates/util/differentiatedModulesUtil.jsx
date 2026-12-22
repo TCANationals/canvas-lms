@@ -16,16 +16,8 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import React from 'react'
 import {compact, flatMap, groupBy, map} from 'es-toolkit/compat'
 import {getOverriddenAssignees} from '@canvas/context-modules/differentiated-modules/utils/assignToHelper'
-import {showFlashAlert} from '@instructure/platform-alerts'
-import {View} from '@instructure/ui-view'
-import {Link} from '@instructure/ui-link'
-import {useScope as createI18nScope} from '@canvas/i18n'
-import {IconEditLine} from '@instructure/ui-icons'
-
-const I18n = createI18nScope('DueDateOverrideView')
 
 export const cloneObject = object => JSON.parse(JSON.stringify(object))
 
@@ -277,32 +269,3 @@ export const processModuleOverrides = (overrides, initialModuleOverrides) => {
 
   return withoutModuleOverrides
 }
-
-export const showPostToSisFlashAlert =
-  (assignToButtonId, isTray = false) =>
-  () =>
-    showFlashAlert({
-      message: (
-        <>
-          {I18n.t('Please set a due date or change your selection for the “Sync to SIS” option.')}
-          {isTray && (
-            <>
-              <br />
-              <View display="flex">
-                <View as="div" margin="xx-small none none none" width="25px">
-                  <IconEditLine size="x-small" color="primary" />
-                </View>
-                <Link
-                  margin="xx-small none none none"
-                  isWithinText={false}
-                  onClick={() => document.getElementById(assignToButtonId)?.click()}
-                >
-                  {I18n.t('Manage Due Dates and Assign To')}
-                </Link>
-              </View>
-            </>
-          )}
-        </>
-      ),
-      type: 'error',
-    })

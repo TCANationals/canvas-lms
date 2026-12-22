@@ -305,13 +305,6 @@ describe "MustViewModuleProgressor" do
       expect(second_progression.requirements_met).to eq([{ id: second_page_tag.id, type: "must_view" }])
     end
 
-    it "triggers completion events" do
-      expect_any_instance_of(ContextModuleProgression).to receive(:trigger_completion_events)
-      module_with_item(:page)
-      progressor = MustViewModuleProgressor.new(@student, @course)
-      progressor.make_progress
-    end
-
     it "ignores assignments that are hidden by overrides" do
       first_student = @student
       course_with_student(course: @course, active_all: true)

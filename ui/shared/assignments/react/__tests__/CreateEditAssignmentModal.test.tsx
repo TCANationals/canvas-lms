@@ -72,11 +72,8 @@ describe('CreateEditAssignmentModal', () => {
     timezone: 'UTC',
     validDueAtRange: {},
     defaultDueTime: '23:59',
-    dueDateRequired: false,
     maxNameLength: 255,
     minNameLength: 1,
-    syncGradesToSISFF: false,
-    shouldSyncGradesToSIS: false,
     courseHasGradingPeriods: false,
     activeGradingPeriods: [],
     ...overrides,
@@ -115,7 +112,6 @@ describe('CreateEditAssignmentModal', () => {
         name: 'Test Assignment',
         dueAt: '2024-01-15T00:00:00.000Z',
         points: 100,
-        syncToSIS: false,
       },
       false,
     )
@@ -178,18 +174,6 @@ describe('CreateEditAssignmentModal', () => {
       expect(getByTestId('save-and-publish-button')).toBeInTheDocument()
     })
 
-    it('renders "Sync To SIS" toggle when passed into modal props', () => {
-      const overrides = {
-        syncGradesToSISFF: true,
-        shouldSyncGradesToSIS: true,
-      }
-      const {getByTestId} = render(<CreateEditAssignmentModal {...defaultProps(overrides)} />)
-
-      const toggle = getByTestId('sync-sis-toggle')
-      expect(toggle).toBeInTheDocument()
-      expect(toggle).toBeChecked()
-    })
-
     it('can select different assignment types', () => {
       const {getByTestId, getAllByTestId} = render(
         <CreateEditAssignmentModal {...defaultProps()} />,
@@ -228,7 +212,6 @@ describe('CreateEditAssignmentModal', () => {
           dueAt: '',
           points: 0,
           publish: false,
-          syncToSIS: false,
         },
         true,
       )
@@ -267,7 +250,6 @@ describe('CreateEditAssignmentModal', () => {
           dueAt: '',
           points: 100,
           publish: false,
-          syncToSIS: false,
         },
         true,
       )
@@ -287,7 +269,6 @@ describe('CreateEditAssignmentModal', () => {
           dueAt: '',
           points: 100,
           publish: true,
-          syncToSIS: false,
         },
         true,
       )
@@ -314,7 +295,6 @@ describe('CreateEditAssignmentModal', () => {
           dueAt: '2024-01-15T23:59:00.000Z',
           points: 100,
           publish: false,
-          syncToSIS: false,
         },
         true,
       )
@@ -342,7 +322,6 @@ describe('CreateEditAssignmentModal', () => {
           dueAt: '2024-01-15T03:00:00.000Z',
           points: 100,
           publish: false,
-          syncToSIS: false,
         },
         true,
       )
@@ -362,7 +341,6 @@ describe('CreateEditAssignmentModal', () => {
           dueAt: '',
           points: 35.35,
           publish: false,
-          syncToSIS: false,
         },
         true,
       )
@@ -382,7 +360,6 @@ describe('CreateEditAssignmentModal', () => {
           dueAt: '',
           points: 0,
           publish: false,
-          syncToSIS: false,
         },
         true,
       )
@@ -457,7 +434,6 @@ describe('CreateEditAssignmentModal', () => {
           dueAt: '2024-01-15T00:00:00.000Z',
           points: 100,
           publish: false,
-          syncToSIS: false,
         },
         false,
       )
@@ -478,7 +454,6 @@ describe('CreateEditAssignmentModal', () => {
           dueAt: '2024-01-14T23:00:00Z',
           points: 100,
           publish: false,
-          syncToSIS: false,
         },
         false,
       )
@@ -499,7 +474,6 @@ describe('CreateEditAssignmentModal', () => {
           dueAt: '2024-01-14T00:00:00Z',
           points: 100,
           publish: false,
-          syncToSIS: false,
         },
         false,
       )

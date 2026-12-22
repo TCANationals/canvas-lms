@@ -259,21 +259,6 @@ module AssignmentsCommon
     }
   end
 
-  def create_post_grades_tool(opts = {})
-    @course.context_external_tools.create!(
-      name: opts[:name] || "test tool",
-      domain: "example.com",
-      url: "http://example.com/lti",
-      consumer_key: "key",
-      shared_secret: "secret",
-      settings: {
-        post_grades: {
-          url: "http://example.com/lti/post_grades"
-        }
-      }
-    )
-  end
-
   def click_cog_to_edit
     ff(".al-trigger")[2].click
     wait_for_ajaximations

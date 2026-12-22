@@ -30,7 +30,6 @@ require "fileutils"
 require "nokogiri"
 require "documentation_helpers"
 
-Rails.root.glob("doc/api/data_services/*.rb").sort.each { |file| require file }
 require_relative "../../permissions/permissions_markdown_creator"
 
 include Helpers::ModuleHelper
@@ -184,7 +183,6 @@ def init
   options[:resources] = options[:objects]
                         .group_by { |o| o.tags("API").first.text }
                         .sort_by  { |o| o.first.downcase }
-  generate_data_services_markdown_pages
   generate_permissions_markdown_pages
   scope_writer = ApiScopeMappingWriter.new(options[:resources])
   scope_writer.generate_scope_mapper
@@ -257,17 +255,12 @@ def extract_page_title_from_markdown(file)
   File.open(file).readline
 end
 
-def generate_data_services_markdown_pages
-  DataServicesMarkdownCreator.run
-end
-
 def generate_permissions_markdown_pages
   PermissionsMarkdownCreator.run(:md)
 end
 
 def serialize_markdown_pages
   (Dir.glob("doc/api/*.md") +
-   Dir.glob("doc/api/data_services/md/**/*.md") +
    Dir.glob("doc/api/permissions/md/**/*.md")).each do |file|
     options[:file] = file
     filename = File.split(file).last

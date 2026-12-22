@@ -67,16 +67,6 @@ module Lti
             return
           end
 
-          # Collaboration -- resource link creation and updating is handled by
-          # CollaborationController. So we should
-          # * not create a resource link
-          # * not reload the page
-          # * pass the tool ID into the CollaborationController via the content item so the LRL can be properly created
-          if for_placement?(:collaboration)
-            render_content_items(reload_page: false, extra: { tool_id: tool.id })
-            return
-          end
-
           # Asset Processor creation for Assignments is handled by AssignmentApiController
           if for_placement?(:ActivityAssetProcessor)
             items = content_items.filter { |item| item[:type] == "ltiAssetProcessor" }
@@ -183,7 +173,6 @@ module Lti
                  deep_link_response: {
                    placement: return_url_parameters[:placement],
                    content_items: items,
-                   service_id: return_url_parameters[:content_item_id],
                    msg: messaging_value("msg"),
                    log: messaging_value("log"),
                    errormsg: messaging_value("errormsg"),

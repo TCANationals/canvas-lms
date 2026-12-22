@@ -63,8 +63,6 @@ describe "Quizzes2 Exporter" do
     end
 
     it "creates a Quizzes2 assignment" do
-      @course.enable_feature!(:post_grades)
-      @quiz.assignment.update!(post_to_sis: true)
       @quizzes2.export
       assignment = @course.assignments.where.not(id: @quiz.assignment.id).first
       expect(assignment.title).to eq @quiz.title
@@ -72,21 +70,9 @@ describe "Quizzes2 Exporter" do
       expect(assignment.due_at).to eq @quiz.due_at
       expect(assignment.unlock_at).to eq @quiz.unlock_at
       expect(assignment.lock_at).to eq @quiz.lock_at
-      expect(assignment.post_to_sis).to eq @quiz.assignment.post_to_sis
       expect(assignment.submission_types).to eq "external_tool"
       expect(assignment.external_tool_tag.url).to eq @tool.url
       expect(assignment.assignment_group.name).to eq Exporters::Quizzes2Exporter::GROUP_NAME
-    end
-
-    it "doesn't fail when exporting an ungraded quiz and SIS grade export is enabled" do
-      @course.enable_feature!(:post_grades)
-      survey_quiz = @course.quizzes.create!(title: "blah", quiz_type: "survey")
-      ce = @course.content_exports.create!(
-        export_type: ContentExport::QUIZZES2,
-        selected_content: survey_quiz.id
-      )
-      exporter = Exporters::Quizzes2Exporter.new(ce)
-      expect { exporter.export }.to change { @course.assignments.count }.by(1)
     end
 
     it "builds assignment payload" do

@@ -310,18 +310,16 @@ module Api::V1::Submission
 
     hash["has_originality_report"] = true if show_originality_reports?(attempt)
 
-    if (includes.include?("webhook_info") || attempt.originality_data.present?) &&
+    if attempt.originality_data.present? &&
        attempt.grants_right?(@current_user, :view_turnitin_report)
       hash["turnitin_data"] = attempt.originality_data
-      hash["turnitin_data"]["webhook_info"] = attempt.turnitin_data[:webhook_info] if includes
-                                                                                      .include?("webhook_info")
     end
 
     if attempt.vericite_data(lookup_data: false).present? &&
        attempt.can_view_plagiarism_report("vericite", @current_user, session) &&
        attempt.assignment.vericite_enabled?
       vericite_hash = attempt.vericite_data(lookup_data: false).dup
-      hash["vericite_data"] = vericite_hash.except(:last_processed_attempt, :webhook_info)
+      hash["vericite_data"] = vericite_hash.except(:last_processed_attempt)
     end
 
     if other_fields.include?("attachments")
@@ -333,17 +331,9 @@ module Api::V1::Submission
       unless attachments.blank?
         hash["attachments"] =
           attachments.filter_map do |attachment|
-            includes =
-              if includes.include?("canvadoc_document_id")
-                %w[preview_url canvadoc_document_id]
-              else
-                ["preview_url"]
-              end
             options = {
-              anonymous_instructor_annotations: !assignment.user_can_read_grades?(user, session),
-              enable_annotations: true,
-              enrollment_type: user_type(context, user, preloaded_enrollments_by_user_id),
-              include: includes,
+              attempt: attempt.attempt,
+              include: ["preview_url"],
               skip_permission_checks: true,
               submission_id: attempt.id
             }
@@ -601,16 +591,8 @@ module Api::V1::Submission
         assignment.grader_ids_to_anonymous_ids[json.delete(:scorer_id).to_s]
     end
 
-    if includes.include?("crocodoc_urls") && assignment.can_view_student_names?(current_user)
-      json["crocodoc_urls"] =
-        submission.versioned_attachments.map do |a|
-          provisional_grade.attachment_info(current_user, a)
-        end
-    end
-
     json
   end
-
   def submission_provisional_grades_json(
     course:,
     assignment:,

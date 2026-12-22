@@ -21,8 +21,7 @@
 describe WikiPage do
   it "sends page updated notifications" do
     course_with_teacher(active_all: true)
-    n = Notification.create(name: "Updated Wiki Page", category: "TestImmediately")
-    NotificationPolicy.create(notification: n, communication_channel: @user.communication_channel, frequency: "immediately")
+    Notification.create(name: "Updated Wiki Page", category: "TestImmediately")
     p = @course.wiki_pages.create(title: "some page")
     p.created_at = 3.days.ago
     p.notify_of_update = true
@@ -38,8 +37,7 @@ describe WikiPage do
 
   it "sends page updated notifications to students if active" do
     course_with_student(active_all: true)
-    n = Notification.create(name: "Updated Wiki Page", category: "TestImmediately")
-    NotificationPolicy.create(notification: n, communication_channel: @user.communication_channel, frequency: "immediately")
+    Notification.create(name: "Updated Wiki Page", category: "TestImmediately")
     p = @course.wiki_pages.create(title: "some page")
     p.created_at = 3.days.ago
     p.notify_of_update = true
@@ -50,8 +48,7 @@ describe WikiPage do
 
   it "does not send page updated notifications to students if not active" do
     course_with_student(active_all: true)
-    n = Notification.create(name: "Updated Wiki Page", category: "TestImmediately")
-    NotificationPolicy.create(notification: n, communication_channel: @user.communication_channel, frequency: "immediately")
+    Notification.create(name: "Updated Wiki Page", category: "TestImmediately")
     @course.update(start_at: 2.days.from_now, restrict_enrollments_to_course_dates: true)
     p = @course.wiki_pages.create(title: "some page")
     p.created_at = 3.days.ago
@@ -66,9 +63,7 @@ describe WikiPage do
     student1 = student_in_course(active_all: true).user
     student2 = student_in_course(active_all: true).user
 
-    notification = Notification.create(name: "Updated Wiki Page", category: "TestImmediately")
-    NotificationPolicy.create(notification:, communication_channel: student1.communication_channel, frequency: "immediately")
-    NotificationPolicy.create(notification:, communication_channel: student2.communication_channel, frequency: "immediately")
+    Notification.create(name: "Updated Wiki Page", category: "TestImmediately")
 
     page = @course.wiki_pages.create!(title: "Selective Page", body: "Initial content")
     page.only_visible_to_overrides = true
@@ -99,9 +94,7 @@ describe WikiPage do
     student2 = user_factory(active_all: true)
     @course.enroll_user(student2, "StudentEnrollment", section: section2, enrollment_state: "active", limit_privileges_to_course_section: true)
 
-    notification = Notification.create(name: "Updated Wiki Page", category: "TestImmediately")
-    NotificationPolicy.create(notification:, communication_channel: student1.communication_channel, frequency: "immediately")
-    NotificationPolicy.create(notification:, communication_channel: student2.communication_channel, frequency: "immediately")
+    Notification.create(name: "Updated Wiki Page", category: "TestImmediately")
 
     page = @course.wiki_pages.create!(title: "Section Page", body: "Initial content")
     page.only_visible_to_overrides = true

@@ -1273,11 +1273,10 @@ describe UserMerge do
       expect(@user2.associated_shards).to eq [@shard1, Shard.default]
     end
 
-    it "handles conflicting notification policies" do
+    it "moves the pseudonym and retires the original channel across shards" do
       user1 = user_with_pseudonym(username: "user1@example.com", active_all: 1)
       p1 = @pseudonym
       cc1 = @cc
-      notification_policy_model(notification: notification_model, communication_channel: cc1)
 
       @shard1.activate { @user2 = user_model }
 
@@ -1577,7 +1576,7 @@ describe UserMerge do
         course_factory
         @course.offer!
 
-        # create an active enrollment (usually through an SIS import)
+        # create an active enrollment
         user1 = user_with_pseudonym(username: email, active_all: true)
         @course.enroll_user(user1).accept!
 

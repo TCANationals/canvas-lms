@@ -61,14 +61,11 @@ class Group < ApplicationRecord
   has_many :folders, -> { order("folders.name") }, as: :context, inverse_of: :context, dependent: :destroy
   has_many :active_folders, -> { where("folders.workflow_state<>'deleted'").order("folders.name") }, class_name: "Folder", as: :context, inverse_of: :context
   has_many :submissions_folders, -> { where.not(folders: { submission_context_code: nil }) }, as: :context, inverse_of: :context, class_name: "Folder"
-  has_many :collaborators
   has_many :external_feeds, as: :context, inverse_of: :context, dependent: :destroy
   has_many :messages, as: :context, inverse_of: :context, dependent: :destroy
   belongs_to :wiki
   has_many :wiki_pages, as: :context, inverse_of: :context
   has_many :wiki_page_lookups, as: :context, inverse_of: :context
-  has_many :web_conferences, as: :context, inverse_of: :context, dependent: :destroy
-  has_many :collaborations, -> { order(Arel.sql("collaborations.title, collaborations.created_at")) }, as: :context, inverse_of: :context, dependent: :destroy
   has_many :media_objects, as: :context, inverse_of: :context
   has_many :content_migrations, as: :context, inverse_of: :context
   has_many :content_exports, as: :context, inverse_of: :context
@@ -416,15 +413,6 @@ class Group < ApplicationRecord
   scope :by_name, -> { order(Bookmarker.order_by) }
   scope :uncategorized, -> { where(groups: { group_category_id: nil }) }
 
-  def potential_collaborators
-    if context.is_a?(Course)
-      # >99.9% of groups have fewer than 100 members
-      User.where(id: participating_users_in_context.pluck(:id) + context.participating_admins.pluck(:id))
-    else
-      participating_users
-    end
-  end
-
   def full_name
     res = before_label(name) + " "
     res += context.try(:course_code) || context.name if context
@@ -649,7 +637,6 @@ class Group < ApplicationRecord
         :manage_wiki_delete,
         :manage_wiki_update,
         :post_to_forum,
-        :create_collaborations,
         :create_forum
 
     # Course-level groups don't grant any permissions besides :participate (because for a teacher to add a student to a
@@ -720,7 +707,6 @@ class Group < ApplicationRecord
       can %i[
         read
         update
-        create_collaborations
         manage
         allow_course_admin_actions
         manage_calendar
@@ -766,12 +752,6 @@ class Group < ApplicationRecord
 
       given { |user| user && (self.group_category.try(:allows_multiple_memberships?) || allow_self_signup?(user)) }
       can :leave
-
-      given do |user, session|
-        grants_right?(user, session, :manage_course_content_add) &&
-          context&.grants_right?(user, session, :create_conferences)
-      end
-      can :create_conferences
 
       given { |user, session| context&.grants_right?(user, session, :read_as_admin) }
       can :read_as_admin
@@ -952,11 +932,11 @@ class Group < ApplicationRecord
     self.storage_quota = val.try(:to_i).try(:decimal_megabytes)
   end
 
-  TAB_HOME, TAB_PAGES, TAB_PEOPLE, TAB_DISCUSSIONS, TAB_FILES,
-    TAB_CONFERENCES, TAB_ANNOUNCEMENTS, TAB_PROFILE, TAB_SETTINGS, TAB_COLLABORATIONS,
-    TAB_COLLABORATIONS_NEW = *1..20
-  def tabs_available(user = nil, *)
-    available_tabs = [
+  TAB_HOME, TAB_PAGES, TAB_PEOPLE, TAB_DISCUSSIONS, TAB_FILES = *1..5
+  TAB_ANNOUNCEMENTS, TAB_PROFILE, TAB_SETTINGS = *7..9
+
+  def tabs_available(*)
+    [
       { id: TAB_HOME,          label: t("#group.tabs.home", "Home"), css_class: "home", href: :group_path },
       { id: TAB_ANNOUNCEMENTS, label: t("#tabs.announcements", "Announcements"), css_class: "announcements", href: :group_announcements_path },
       { id: TAB_PAGES,         label: t("#group.tabs.pages", "Pages"), css_class: "pages", href: :group_wiki_path },
@@ -964,14 +944,6 @@ class Group < ApplicationRecord
       { id: TAB_DISCUSSIONS,   label: t("#group.tabs.discussions", "Discussions"), css_class: "discussions", href: :group_discussion_topics_path },
       { id: TAB_FILES,         label: t("#group.tabs.files", "Files"), css_class: "files", href: :group_files_path },
     ]
-
-    if user && grants_right?(user, :read)
-      available_tabs << { id: TAB_CONFERENCES, label: WebConference.conference_tab_name, css_class: "conferences", href: :group_conferences_path }
-      available_tabs << { id: TAB_COLLABORATIONS, label: t("#tabs.collaborations", "Collaborations"), css_class: "collaborations", href: :group_collaborations_path }
-      available_tabs << { id: TAB_COLLABORATIONS_NEW, label: t("#tabs.collaborations", "Collaborations"), css_class: "collaborations", href: :group_lti_collaborations_path }
-    end
-
-    available_tabs
   end
 
   def self.serialization_excludes

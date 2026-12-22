@@ -53,7 +53,7 @@ class PseudonymsController < ApplicationController
   #       "unique_id": "belieber@example.com",
   #       "user_id": 2,
   #       "authentication_provider_id": 1,
-  #       "authentication_provider_type": "facebook",
+  #       "authentication_provider_type": "saml",
   #       "workflow_state": "active",
   #       "declared_user_type": null,
   #     }
@@ -272,9 +272,7 @@ class PseudonymsController < ApplicationController
   # @argument login[authentication_provider_id] [String]
   #   The authentication provider this login is associated with. Logins
   #   associated with a specific provider can only be used with that provider.
-  #   Legacy providers (LDAP, CAS, SAML) will search for logins associated with
-  #   them, or unassociated logins. New providers will only search for logins
-  #   explicitly associated with them. This can be the integer ID of the
+  #   SAML can also match unassociated logins. Specify the integer ID of the
   #   provider, or the type of the provider (in which case, it will find the
   #   first matching provider).
   #
@@ -315,11 +313,11 @@ class PseudonymsController < ApplicationController
   #
   # @example_request
   #
-  #   #create a facebook login for user with ID 123
+  #   #create a SAML login for user with ID 123
   #   curl 'https://<canvas>/api/v1/accounts/<account_id>/logins' \
   #        -F 'user[id]=123' \
   #        -F 'login[unique_id]=112233445566' \
-  #        -F 'login[authentication_provider_id]=facebook' \
+  #        -F 'login[authentication_provider_id]=saml' \
   #        -H 'Authorization: Bearer <token>'
   #
   # @example_request
@@ -405,9 +403,7 @@ class PseudonymsController < ApplicationController
   # @argument login[authentication_provider_id] [String]
   #   The authentication provider this login is associated with. Logins
   #   associated with a specific provider can only be used with that provider.
-  #   Legacy providers (LDAP, CAS, SAML) will search for logins associated with
-  #   them, or unassociated logins. New providers will only search for logins
-  #   explicitly associated with them. This can be the integer ID of the
+  #   SAML can also match unassociated logins. Specify the integer ID of the
   #   provider, or the type of the provider (in which case, it will find the
   #   first matching provider). To unassociate from a known provider, specify
   #   null or an empty string.
@@ -432,7 +428,6 @@ class PseudonymsController < ApplicationController
   #
   # @argument override_sis_stickiness [boolean]
   #   Default is true. If false, any fields containing “sticky” changes will not be updated.
-  #   See SIS CSV Format documentation for information on which fields can have SIS stickiness
   #
   # @example_request
   #   curl https://<canvas>/api/v1/accounts/:account_id/logins/:login_id \

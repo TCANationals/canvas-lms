@@ -22,7 +22,7 @@ import moment from 'moment-timezone'
 import {act, fireEvent, render, waitFor} from '@testing-library/react'
 import {screen} from '@testing-library/dom'
 import userEvent from '@testing-library/user-event'
-import {eventFormProps, conference, userContext, courseContext, accountContext} from './mocks'
+import {eventFormProps, userContext, courseContext, accountContext} from './mocks'
 import CalendarEventDetailsForm from '../CalendarEventDetailsForm'
 import commonEventFactory from '@canvas/calendar/jquery/CommonEvent/index'
 import * as UpdateCalendarEventDialogModule from '@canvas/calendar/react/RecurringEvents/UpdateCalendarEventDialog'
@@ -147,7 +147,6 @@ describe('CalendarEventDetailsForm', () => {
         'calendar_event[start_at]': '2022-07-23T02:00:00.000Z',
         'calendar_event[end_at]': '2022-07-23T15:00:00.000Z',
         'calendar_event[location_name]': 'The Zoo',
-        'calendar_event[web_conference]': '',
         'calendar_event[important_dates]': false,
         'calendar_event[blackout_date]': false,
       }),

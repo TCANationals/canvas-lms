@@ -23,8 +23,6 @@ class InstitutionalTagAssociation < ApplicationRecord
 
   belongs_to :institutional_tag, optional: false, inverse_of: :institutional_tag_associations
   belongs_to :context, polymorphic: %i[user course], separate_columns: true, optional: false
-  belongs_to :sis_batch, optional: true
-
   resolves_root_account through: :institutional_tag
 
   validates :sis_source_id, length: { maximum: 255, allow_blank: true }

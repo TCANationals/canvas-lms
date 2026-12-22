@@ -131,7 +131,6 @@ function loadBackboneComponents() {
         'js-assignment-overrides': new DueDateOverride({
           model: dueDateList,
           views: {},
-          postToSIS: assignment.postToSIS(),
           dueDatesReadonly: !!lockedItems.due_dates,
           availabilityDatesReadonly: !!lockedItems.availability_dates,
           inPacedCourse: assignment.inPacedCourse(),

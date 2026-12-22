@@ -94,7 +94,6 @@ module Api::V1::Group
     end
     hash["html_url"] = group_url(group) if includes.include? "html_url"
     hash["sis_group_id"] = group.sis_source_id if group.root_account.grants_any_right?(user, session, :read_sis, :manage_sis)
-    hash["sis_import_id"] = group.sis_batch_id if group.root_account.grants_right?(user, session, :manage_sis)
     hash["has_submission"] = group.submission?
     hash["concluded"] = group.context.concluded? || group.context.deleted?
     hash["tabs"] = tabs_available_json(group, user, session, ["external"]) if includes.include?("tabs")
@@ -120,9 +119,6 @@ module Api::V1::Group
     end
     if membership.group.root_account.grants_any_right?(user, session, :read_sis, :manage_sis)
       hash["sis_group_id"] = membership.group.sis_source_id
-    end
-    if membership.group.root_account.grants_right?(user, session, :manage_sis)
-      hash["sis_import_id"] = membership.sis_batch_id
     end
     hash
   end

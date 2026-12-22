@@ -38,8 +38,6 @@ import {publish} from 'jquery-tinypubsub'
 import '@canvas/jquery/jquery.ajaxJSON'
 import '@canvas/jquery/jquery.instructure_misc_helpers'
 import '@canvas/jquery/jquery.instructure_misc_plugins'
-import Conference from '@canvas/calendar-conferences/react/Conference'
-import getConferenceType from '@canvas/calendar-conferences/getConferenceType'
 import replaceTags from '@canvas/util/replaceTags'
 import {subAssignmentOrOverride} from '@canvas/calendar/jquery/CommonEvent/SubAssignment'
 
@@ -483,18 +481,6 @@ export default class ShowEventDetailsDialog {
         new MessageParticipantsDialog({timeslot: this.event.calendarEvent}).show()
       }),
     )
-
-    if (params.webConference) {
-      const conferenceNode = this.popover.el.find('.conferencing')[0]
-
-      ReactDOM.render(
-        <Conference
-          conference={params.webConference}
-          conferenceType={getConferenceType(ENV.conferences.conference_types, params.webConference)}
-        />,
-        conferenceNode,
-      )
-    }
 
     publish('userContent/change')
   }

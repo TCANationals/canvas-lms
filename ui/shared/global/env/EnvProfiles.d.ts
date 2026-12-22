@@ -19,7 +19,6 @@
 export interface EnvProfiles {
   register_cc_tabs: Array<'email' | 'sms' | 'slack'>
   is_default_account: boolean
-  google_drive_oauth_url: string
   PERMISSIONS: {
     can_update_tokens: boolean
     can_view_user_generated_access_tokens: boolean

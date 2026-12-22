@@ -22,7 +22,6 @@ import moment from 'moment'
 import natcompare from '@canvas/util/natcompare'
 import commonEventFactory from '@canvas/calendar/jquery/CommonEvent/index'
 import ValidatedFormView from '@canvas/forms/backbone/views/ValidatedFormView'
-import SisValidationHelper from '@canvas/sis/SisValidationHelper'
 import replaceTags from '@canvas/util/replaceTags'
 import editAssignmentTemplate from '../../jst/editAssignment.handlebars'
 import editAssignmentOverrideTemplate from '../../jst/editAssignmentOverride.handlebars'
@@ -51,10 +50,6 @@ export default class EditAssignmentDetailsRewrite extends ValidatedFormView {
       title: this.event.title,
       contexts: this.event.possibleContexts(),
       date: this.event.startDate(),
-      postToSISEnabled: ENV.POST_TO_SIS,
-      postToSISName: ENV.SIS_NAME,
-      postToSIS:
-        this.event.eventType === 'assignment' ? this.event.assignment.post_to_sis : undefined,
       datePickerFormat: 'full_with_weekday',
       important_dates: this.event.important_dates,
     })
@@ -277,24 +272,10 @@ export default class EditAssignmentDetailsRewrite extends ValidatedFormView {
   }
 
   _validateTitle(data, errors) {
-    const post_to_sis = data.post_to_sis === '1'
-    let max_name_length = 256
-    const max_name_length_required = ENV.MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT
-
-    if (post_to_sis && max_name_length_required) {
-      max_name_length = ENV.MAX_NAME_LENGTH
-    }
-
-    const validationHelper = new SisValidationHelper({
-      postToSIS: post_to_sis,
-      maxNameLength: max_name_length,
-      name: data.name,
-      maxNameLengthRequired: max_name_length_required,
-    })
-
+    const max_name_length = 256
     if (!data.name || $.trim(data.name.toString()).length === 0) {
       errors['assignment[name]'] = [{message: I18n.t('title_is_required', 'Title is required!')}]
-    } else if (validationHelper.nameTooLong()) {
+    } else if (data.name.length > max_name_length) {
       errors['assignment[name]'] = [
         {
           message: I18n.t('Name is too long, must be under %{length} characters', {
@@ -327,21 +308,6 @@ export default class EditAssignmentDetailsRewrite extends ValidatedFormView {
           type: 'error',
         })
       }
-    }
-    const post_to_sis = data.post_to_sis === '1'
-    if (!post_to_sis) {
-      return errors
-    }
-
-    const validationHelper = new SisValidationHelper({
-      postToSIS: post_to_sis,
-      dueDateRequired: ENV.DUE_DATE_REQUIRED_FOR_ACCOUNT,
-      dueDate: data.due_at,
-    })
-
-    const error_tag = data.name != null ? 'assignment[due_at]' : 'assignment_override[due_at]'
-    if (validationHelper.dueDateMissing()) {
-      errors[error_tag] = [{message: I18n.t('Due Date is required!')}]
     }
     return errors
   }

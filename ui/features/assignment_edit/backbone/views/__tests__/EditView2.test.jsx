@@ -275,8 +275,8 @@ describe('EditView', () => {
     const view = editView({
       due_at: unfudgeDateForProfileTimezone(new Date('2000-08-29T11:59:23')),
     })
-    const override = view.assignment.attributes.assignment_overrides.models[0]
-    expect(override.get('due_at').getSeconds()).toBe(23)
+    view.dueDateOverrideView.getDefaultDueDate().set('due_at', unfudgeDateForProfileTimezone(new Date('2000-08-29T11:59:00')))
+    expect(view.getFormData().due_at).toBe('2000-08-29T11:59:23.000Z')
   })
 
   it('hides the build button for non NQ assignments', () => {
@@ -458,58 +458,16 @@ describe('EditView', () => {
     expect(data.points_possible).toBe(1.23)
   })
 
-  it('sets seconds of due_at to 59 if the new minute value is 59', () => {
-    const view = editView({
-      due_at: unfudgeDateForProfileTimezone(new Date('2000-08-28T11:58:23')),
+  describe.each(['due_at', 'unlock_at', 'lock_at'])('common %s', field => {
+    it.each([
+      ['11:58:23', '11:59:23', '11:59:59'],
+      ['11:59:23', '11:58:23', '11:58:00'],
+    ])('changes %s to %s and saves %s', (before, after, expected) => {
+      const date = time => unfudgeDateForProfileTimezone(new Date(`2000-08-28T${time}`))
+      const view = editView({[field]: date(before)})
+      view.dueDateOverrideView.getDefaultDueDate().set(field, date(after))
+      expect(view.getFormData()[field]).toBe(`2000-08-28T${expected}.000Z`)
     })
-    const override = view.assignment.attributes.assignment_overrides.models[0]
-    override.attributes.due_at = unfudgeDateForProfileTimezone(new Date('2000-08-28T11:59:23'))
-    expect(view.getFormData().due_at).toBe('2000-08-28T11:59:59.000Z')
-  })
-
-  it('sets seconds of due_at to 00 if the new minute value is not 59', () => {
-    const view = editView({
-      due_at: unfudgeDateForProfileTimezone(new Date('2000-08-28T11:59:23')),
-    })
-    const override = view.assignment.attributes.assignment_overrides.models[0]
-    override.attributes.due_at = unfudgeDateForProfileTimezone(new Date('2000-09-28T11:58:23'))
-    expect(view.getFormData().due_at).toBe('2000-09-28T11:58:00.000Z')
-  })
-
-  it('sets seconds of unlock_at to 59 if the new minute value is 59', () => {
-    const view = editView({
-      unlock_at: unfudgeDateForProfileTimezone(new Date('2000-08-28T11:58:23')),
-    })
-    const override = view.assignment.attributes.assignment_overrides.models[0]
-    override.attributes.unlock_at = unfudgeDateForProfileTimezone(new Date('2000-08-28T11:59:23'))
-    expect(view.getFormData().unlock_at).toBe('2000-08-28T11:59:59.000Z')
-  })
-
-  it('sets seconds of unlock_at to 00 if the new minute value is not 59', () => {
-    const view = editView({
-      unlock_at: unfudgeDateForProfileTimezone(new Date('2000-08-28T11:59:23')),
-    })
-    const override = view.assignment.attributes.assignment_overrides.models[0]
-    override.attributes.unlock_at = unfudgeDateForProfileTimezone(new Date('2000-09-28T11:58:23'))
-    expect(view.getFormData().unlock_at).toBe('2000-09-28T11:58:00.000Z')
-  })
-
-  it('sets seconds of lock_at to 59 if the new minute value is 59', () => {
-    const view = editView({
-      lock_at: unfudgeDateForProfileTimezone(new Date('2000-08-28T11:58:23')),
-    })
-    const override = view.assignment.attributes.assignment_overrides.models[0]
-    override.attributes.lock_at = unfudgeDateForProfileTimezone(new Date('2000-08-28T11:59:23'))
-    expect(view.getFormData().lock_at).toBe('2000-08-28T11:59:59.000Z')
-  })
-
-  it('sets seconds of lock_at to 00 if the new minute value is not 59', () => {
-    const view = editView({
-      lock_at: unfudgeDateForProfileTimezone(new Date('2000-08-28T11:59:23')),
-    })
-    const override = view.assignment.attributes.assignment_overrides.models[0]
-    override.attributes.lock_at = unfudgeDateForProfileTimezone(new Date('2000-09-28T11:58:23'))
-    expect(view.getFormData().lock_at).toBe('2000-09-28T11:58:00.000Z')
   })
 
   it('getFormData returns custom_params as a JSON object, not a string', () => {
@@ -569,13 +527,6 @@ describe('EditView', () => {
 
     expect(view.$el.find('#assignment_grading_type').attr('readonly')).toBeTruthy()
     expect(view.$el.find('input[name="grading_type"]').attr('type')).toBe('hidden')
-  })
-
-  it('does not disable post to sis when inClosedGradingPeriod', () => {
-    ENV.POST_TO_SIS = true
-    const view = editView({in_closed_grading_period: true})
-    view.$el.appendTo($(fixtures))
-    expect(view.$el.find('#assignment_post_to_sis').prop('disabled')).toBeFalsy()
   })
 
   it('ignoreClickHandler is called for a disabled radio', () => {

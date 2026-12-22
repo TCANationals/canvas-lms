@@ -18,9 +18,8 @@
 
 import formatMessage from '../format-message'
 import {showFlashAlert} from '../common/FlashAlert'
-import {isPreviewable, loadDocPreview, removeLoadingImage, showLoadingImage} from './doc_previews'
+import {loadDocPreview, removeLoadingImage, showLoadingImage} from './doc_previews'
 import {show} from './jqueryish_funcs'
-import {parseUrlOrNull} from '../util/url-util'
 import psl from 'psl'
 
 const youTubeRegEx = /^https?:\/\/(www\.youtube\.com\/watch.*v(=|\/)|youtu\.be\/)([^&#]*)/
@@ -64,7 +63,7 @@ export function isExternalLink(element, canvasOrigin = window.location.origin) {
 export function showFilePreview(event, opts = {}) {
   event.stopPropagation()
 
-  const {canvasOrigin, disableGooglePreviews} = {...opts}
+  const {canvasOrigin} = {...opts}
   let target = null
   if (event.target?.href) {
     target = event.target
@@ -83,8 +82,14 @@ export function showFilePreview(event, opts = {}) {
   ) {
     showFilePreviewInOverlay(event, canvasOrigin)
   } else {
-    showFilePreviewInline(event, canvasOrigin, disableGooglePreviews)
+    showFilePreviewInline(event)
   }
+}
+
+function localFileId(link) {
+  if (link?.origin !== window.location.origin) return null
+  const path = /^\/(?:(?:courses|users|groups|assignments|assessment_questions)\/[\d~]+\/)?files\/((?:\d+~)?\d+)(?:\/(?:download|preview))?$/
+  return link.pathname.match(path)?.[1]
 }
 
 export function showFilePreviewInOverlay(event, canvasOrigin) {
@@ -94,8 +99,8 @@ export function showFilePreviewInOverlay(event, canvasOrigin) {
   } else if (event.currentTarget?.href) {
     target = event.currentTarget
   }
-  const matches = target?.href.match(/\/files\/(\d+~\d+|\d+)/)
-  if (matches) {
+  const file_id = localFileId(target)
+  if (file_id) {
     if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) {
       // if any modifier keys are pressed, do the browser default thing
       return
@@ -103,17 +108,9 @@ export function showFilePreviewInOverlay(event, canvasOrigin) {
     event.preventDefault()
     const url = new URL(target.href)
     const verifier = url?.searchParams.get('verifier')
-    const access_token = url?.searchParams.get('access_token')
-    const instfs_id = url?.searchParams.get('instfs_id')
-    const location = url?.searchParams.get('location')
-    const file_id = matches[1]
-
+    const location = url.searchParams.get('location')
     const params = {subject: 'preview_file', file_id}
     if (verifier) params.verifier = verifier
-    if (access_token && instfs_id) {
-      params.access_token = access_token
-      params.instfs_id = instfs_id
-    }
     if (location) {
       params.location = location
     }
@@ -125,13 +122,15 @@ export function showFilePreviewInOverlay(event, canvasOrigin) {
   }
 }
 
-export function showFilePreviewInline(event, canvasOrigin, disableGooglePreviews) {
+export function showFilePreviewInline(event) {
   if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) {
     // if any modifier keys are pressed, do the browser default thing
     return
   }
-  event.preventDefault()
   const $link = event.currentTarget || event.target
+  if (!localFileId($link)) return
+  const url = new URL($link.href)
+  event.preventDefault()
   if ($link.getAttribute('aria-expanded') === 'true') {
     // close the preview by clicking the "Minimize File Preview" link
     const $preview = document.getElementById($link.getAttribute('aria-controls'))
@@ -139,18 +138,14 @@ export function showFilePreviewInline(event, canvasOrigin, disableGooglePreviews
     return
   }
   showLoadingImage($link)
-  fetch(
-    $link
-      .getAttribute('href')
-      .replace(/\/(download|preview)/, '') // download as part of the path
-      .replace(/wrap=1&?/, '') // wrap=1 as part of the query_string
-      .replace(/[?&]$/, ''), // any trailing chars if wrap=1 was at the end
-    {
-      method: 'GET',
-      headers: {Accept: 'application/json'},
-      credentials: 'include',
-    },
-  )
+  const metadata = new URL(url.pathname.replace(/\/(download|preview)$/, ''), window.location.origin)
+  for (const key of ['verifier', 'location']) {
+    if (url.searchParams.has(key)) metadata.searchParams.set(key, url.searchParams.get(key))
+  }
+  fetch(metadata.href, {
+    headers: {Accept: 'application/json'},
+    redirect: 'error',
+  })
     .then(response => {
       if (!response.ok) throw new Error(`${response.status}: ${response.statusText}`)
       return response
@@ -160,29 +155,18 @@ export function showFilePreviewInline(event, canvasOrigin, disableGooglePreviews
       const attachment = data && data.attachment
       removeLoadingImage($link)
 
-      let canvadoc_session_url = attachment.canvadoc_session_url
-
-      if (
-        attachment &&
-        ((!disableGooglePreviews && isPreviewable(attachment.content_type)) || canvadoc_session_url)
-      ) {
+      if (attachment?.document_preview_url) {
         $link.setAttribute('aria-expanded', 'true')
-
-        if (canvasOrigin && canvadoc_session_url !== null) {
-          canvadoc_session_url = parseUrlOrNull(canvadoc_session_url, canvasOrigin)?.toString()
-        }
 
         const $div = document.querySelector(`[id="${$link.getAttribute('aria-controls')}"]`)
         $div.style.display = 'block'
         loadDocPreview($div, {
-          canvadoc_session_url,
+          document_preview_url: attachment.document_preview_url,
           mimeType: attachment.content_type,
-          public_url: attachment.public_url,
           attachment_preview_processing:
             attachment.workflow_state === 'pending_upload' ||
             attachment.workflow_state === 'processing',
           attachment_name: attachment.display_name,
-          disableGooglePreviews,
         })
         const $minimizeLink = document.createElement('a')
         $minimizeLink.setAttribute('href', '#')

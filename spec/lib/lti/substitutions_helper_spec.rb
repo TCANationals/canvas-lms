@@ -871,7 +871,6 @@ module Lti
           cc.user = user
           cc.save!
           pseudonym = cc.user.pseudonyms.build(unique_id: cc.path, account: root_account)
-          pseudonym.sis_communication_channel_id = cc.id
           pseudonym.communication_channel_id = cc.id
           pseudonym.sis_user_id = "some_sis_id"
           pseudonym.save
@@ -972,7 +971,6 @@ module Lti
           cc.user = user
           cc.save!
           pseudonym = cc.user.pseudonyms.build(unique_id: cc.path, account: root_account)
-          pseudonym.sis_communication_channel_id = cc.id
           pseudonym.communication_channel_id = cc.id
           pseudonym.sis_user_id = "some_sis_id"
           pseudonym.save

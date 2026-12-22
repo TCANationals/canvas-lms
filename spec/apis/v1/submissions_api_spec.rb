@@ -273,33 +273,6 @@ describe "Submissions API", type: :request do
       expect(json["error"]).to eq "invalid enrollment_state"
     end
 
-    it "returns submissions based on assignments.post_to_sis" do
-      batch = @course.root_account.sis_batches.create
-      @course.enrollments.where(user_id: @student1).update_all(sis_batch_id: batch.id)
-
-      json = api_call(:get,
-                      "/api/v1/sections/sis_section_id:my-section-sis-id/students/submissions",
-                      { controller: "submissions_api",
-                        action: "for_students",
-                        format: "json",
-                        section_id: "sis_section_id:my-section-sis-id" },
-                      post_to_sis: "true",
-                      student_ids: "all")
-      expect(json.size).to eq 0
-
-      @a1.post_to_sis = true
-      @a1.save!
-      json = api_call(:get,
-                      "/api/v1/sections/sis_section_id:my-section-sis-id/students/submissions",
-                      { controller: "submissions_api",
-                        action: "for_students",
-                        format: "json",
-                        section_id: "sis_section_id:my-section-sis-id" },
-                      post_to_sis: "true",
-                      student_ids: "all")
-      expect(json.size).to eq 1
-    end
-
     it "returns submissions based on submitted_since" do
       assignment = Assignment.create!(course: @course)
       @submit_homework_time = 12.hours.ago
@@ -364,52 +337,6 @@ describe "Submissions API", type: :request do
                       graded_since: 1.day.ago.iso8601,
                       student_ids: "all")
       expect(json.size).to eq 0
-    end
-
-    it "scopes call to enrollment_state with post_to_sis" do
-      @a1.post_to_sis = true
-      @a1.save!
-      batch = @course.root_account.sis_batches.create
-      @course.enrollments.where(user_id: @student1).update_all(sis_batch_id: batch.id)
-
-      json = api_call(:get,
-                      "/api/v1/sections/sis_section_id:my-section-sis-id/students/submissions",
-                      { controller: "submissions_api",
-                        action: "for_students",
-                        format: "json",
-                        section_id: "sis_section_id:my-section-sis-id" },
-                      enrollment_state: "active",
-                      student_ids: "all",
-                      post_to_sis: "true")
-      expect(json.size).to eq 1
-    end
-
-    it "returns filter submissions to enrollments from sis for post_to_sis" do
-      @a1.post_to_sis = true
-      @a1.save!
-
-      json = api_call(:get,
-                      "/api/v1/sections/sis_section_id:my-section-sis-id/students/submissions",
-                      { controller: "submissions_api",
-                        action: "for_students",
-                        format: "json",
-                        section_id: "sis_section_id:my-section-sis-id" },
-                      post_to_sis: "true",
-                      student_ids: "all")
-      expect(json.size).to eq 0
-
-      batch = @course.root_account.sis_batches.create
-      @course.enrollments.where(user_id: @student1).update_all(sis_batch_id: batch.id)
-
-      json = api_call(:get,
-                      "/api/v1/sections/sis_section_id:my-section-sis-id/students/submissions",
-                      { controller: "submissions_api",
-                        action: "for_students",
-                        format: "json",
-                        section_id: "sis_section_id:my-section-sis-id" },
-                      post_to_sis: "true",
-                      student_ids: "all")
-      expect(json.size).to eq 1
     end
 
     it "includes user" do
@@ -2091,12 +2018,9 @@ describe "Submissions API", type: :request do
 
   it "returns sis_user_id for user when grouped" do
     student = user_with_pseudonym(active_all: true)
-    batch = SisBatch.create(account_id: Account.default.id, workflow_state: "imported")
     student.pseudonym.update_attribute(:sis_user_id, "my-student-id")
-    student.pseudonym.update_attribute(:sis_batch_id, batch.id)
 
     course_with_teacher(active_all: true)
-    @course.update_attribute(:sis_batch_id, batch.id)
 
     @course.enroll_student(student).accept!
 
@@ -2113,13 +2037,10 @@ describe "Submissions API", type: :request do
 
   it "returns integration_id for the user when grouped" do
     student = user_with_pseudonym(active_all: true)
-    batch = SisBatch.create(account_id: Account.default.id, workflow_state: "imported")
     student.pseudonym.update_attribute(:integration_id, "xyz")
     student.pseudonym.update_attribute(:sis_user_id, "my-student-id")
-    student.pseudonym.update_attribute(:sis_batch_id, batch.id)
 
     course_with_teacher(active_all: true)
-    @course.update_attribute(:sis_batch_id, batch.id)
     @course.enroll_student(student).accept!
 
     account_admin_user
@@ -2252,31 +2173,6 @@ describe "Submissions API", type: :request do
       expect(json["turnitin_data"]).to eq sample_turnitin_data.with_indifferent_access
     end
 
-    it "shows webhook_info with ?include[]=webhook_info" do
-      webhook_data = {
-        "product_code" => "product_code",
-        "vendor_code" => "vendor_code",
-        "resource_type_code" => "code",
-        "tool_proxy_id" => "tool_proxy_id",
-        "tool_proxy_created_at" => "date",
-        "tool_proxy_updated_at" => "date",
-        "tool_proxy_name" => "tool_proxy_name",
-        "tool_proxy_context_type" => "Account",
-        "tool_proxy_context_id" => 1,
-        "subscription_id" => "2a1cbf1c-cacb-4ebe-a418-c7463b34fca2",
-      }
-      @submission.update(turnitin_data: { webhook_info: webhook_data })
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course.id}/assignments/#{@a1.id}/submissions/#{@student.id}.json",
-                      { controller: "submissions_api",
-                        action: "show",
-                        format: "json",
-                        course_id: @course.id.to_s,
-                        assignment_id: @a1.id.to_s,
-                        user_id: @student.id.to_s,
-                        include: ["webhook_info"] })
-      expect(json.dig("turnitin_data", "webhook_info")).to eq(webhook_data)
-    end
   end
 
   describe "#for_students" do
@@ -6859,7 +6755,6 @@ describe "Submissions API", type: :request do
   end
 
   it "includes preview urls for attachments" do
-    allow(Canvadocs).to receive(:config).and_return({ a: 1 })
 
     course_with_teacher_logged_in active_all: true
     student_in_course active_all: true
@@ -6867,7 +6762,7 @@ describe "Submissions API", type: :request do
     a = @course.assignments.create!
     a.submit_homework(@student,
                       submission_type: "online_upload",
-                      attachments: [canvadocable_attachment_model(context: @student)])
+                      attachments: [pdf_attachment_model(context: @student)])
     json = api_call(:get,
                     "/api/v1/courses/#{@course.id}/assignments/#{a.id}/submissions?include[]=submission_history",
                     { course_id: @course.id.to_s,
@@ -6878,12 +6773,11 @@ describe "Submissions API", type: :request do
                       include: %w[submission_history] })
 
     expect(json[0]["submission_history"][0]["attachments"][0]["preview_url"]).to match(
-      /canvadoc_session/
+      %r{\A/private_documents/}
     )
   end
 
-  it "includes anonymous instructor annotation parameters in the preview urls for attachments" do
-    allow(Canvadocs).to receive(:config).and_return({ a: 1 })
+  it "limits preview parameters to the submission and attempt" do
 
     course_with_teacher_logged_in active_all: true
     student_in_course active_all: true
@@ -6891,7 +6785,7 @@ describe "Submissions API", type: :request do
     a = @course.assignments.create!
     a.submit_homework(@student,
                       submission_type: "online_upload",
-                      attachments: [canvadocable_attachment_model(context: @student)])
+                      attachments: [pdf_attachment_model(context: @student)])
     json = api_call(:get,
                     "/api/v1/courses/#{@course.id}/assignments/#{a.id}/submissions?include[]=submission_history",
                     { course_id: @course.id.to_s,
@@ -6902,36 +6796,7 @@ describe "Submissions API", type: :request do
                       include: %w[submission_history] })
 
     url = URI.parse(URI::DEFAULT_PARSER.unescape(json[0]["submission_history"][0]["attachments"][0]["preview_url"]))
-    blob = JSON.parse(URI.decode_www_form(url.query).to_h["blob"])
-    expect(blob).to include({
-                              "enable_annotations" => true,
-                              "anonymous_instructor_annotations" => false,
-                              "enrollment_type" => "teacher"
-                            })
-  end
-
-  it "includes canvadoc_document_id when specified" do
-    allow(Canvadocs).to receive(:config).and_return({ a: 1 })
-
-    course_with_teacher_logged_in active_all: true
-    student_in_course active_all: true
-    @user = @teacher
-    a = @course.assignments.create!
-    a.submit_homework(@student,
-                      submission_type: "online_upload",
-                      attachments: [canvadocable_attachment_model(context: @student)])
-    canvadoc_params = { attachment_id: a.submissions[0].attachments[0].id, document_id: "testing_doc_id" }
-    a.submissions[0].attachments[0].canvadoc = Canvadoc.new(canvadoc_params)
-    json = api_call(:get,
-                    "/api/v1/courses/#{@course.id}/assignments/#{a.id}/submissions?include[]=canvadoc_document_id",
-                    { course_id: @course.id.to_s,
-                      assignment_id: a.id.to_s,
-                      action: "index",
-                      controller: "submissions_api",
-                      format: "json",
-                      include: %w[canvadoc_document_id] })
-    canvadoc_document_id = a.submissions[0].attachments[0].canvadoc.document_id
-    expect(json[0]["attachments"][0]["canvadoc_document_id"]).to eq canvadoc_document_id
+    expect(URI.decode_www_form(url.query).to_h).to eq("submission_id" => a.submissions.first.id.to_s, "attempt" => "1")
   end
 
   def course_with_student_and_submitted_homework
@@ -7013,86 +6878,6 @@ describe "Submissions API", type: :request do
         api_call_as_user(@teacher, :put, endpoint, params, {}, {}, { expected_status: 403 })
         expect(@submission.reload.unread_item?(@student, "comment")).to be_truthy
       end
-    end
-  end
-
-  context "document annotation read state" do
-    before :once do
-      course_with_student_and_submitted_homework
-    end
-
-    it "retrieves document annotation read state" do
-      @student.mark_submission_annotations_unread!(@submission)
-      json = api_call_as_user(@student,
-                              :get,
-                              "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student.id}/document_annotations/read",
-                              { course_id: @course.to_param,
-                                assignment_id: @assignment.to_param,
-                                user_id: @student.to_param,
-                                action: "document_annotations_read_state",
-                                controller: "submissions_api",
-                                format: "json" })
-      expect(json).to eq({ "read" => false })
-
-      @student.mark_submission_annotations_read!(@submission)
-      json = api_call_as_user(@student,
-                              :get,
-                              "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student.id}/document_annotations/read",
-                              { course_id: @course.to_param,
-                                assignment_id: @assignment.to_param,
-                                user_id: @student.to_param,
-                                action: "document_annotations_read_state",
-                                controller: "submissions_api",
-                                format: "json" })
-      expect(json).to eq({ "read" => true })
-    end
-
-    it "requires read permission on the submission" do
-      temp = @student
-      other_student = student_in_course(active_all: true).user
-      @student = temp
-
-      api_call_as_user(other_student,
-                       :get,
-                       "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student.id}/document_annotations/read",
-                       { course_id: @course.to_param,
-                         assignment_id: @assignment.to_param,
-                         user_id: @student.to_param,
-                         action: "document_annotations_read_state",
-                         controller: "submissions_api",
-                         format: "json" },
-                       {},
-                       {},
-                       { expected_status: 403 })
-    end
-
-    it "marks document annotations read" do
-      @student.mark_submission_annotations_unread!(@submission)
-      api_call_as_user(@student,
-                       :put,
-                       "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student.id}/document_annotations/read",
-                       { course_id: @course.to_param,
-                         assignment_id: @assignment.to_param,
-                         user_id: @student.to_param,
-                         action: "mark_document_annotations_read",
-                         controller: "submissions_api",
-                         format: "json" })
-      expect(@user.reload.unread_submission_annotations?(@submission)).to be false
-    end
-
-    it "doesn't allow you to mark someone else's document annotations read" do
-      api_call_as_user(@teacher,
-                       :put,
-                       "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student.id}/document_annotations/read",
-                       { course_id: @course.to_param,
-                         assignment_id: @assignment.to_param,
-                         user_id: @student.to_param,
-                         action: "mark_document_annotations_read",
-                         controller: "submissions_api",
-                         format: "json" },
-                       {},
-                       {},
-                       { expected_status: 403 })
     end
   end
 

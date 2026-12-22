@@ -215,49 +215,6 @@ describe "dashboard" do
       end
     end
 
-    it "displays scheduled web conference in stream", priority: "1" do
-      PluginSetting.create!(name: "wimba", settings: { "domain" => "wimba.instructure.com" })
-
-      # NOTE: recently changed the behavior here: conferences only display on
-      # the course page, and they only display when they are in progress
-      @conference = @course.web_conferences.build({ title: "my Conference", conference_type: "Wimba", duration: 60 })
-      @conference.user = @user
-      @conference.save!
-      @conference.restart
-      @conference.add_initiator(@user)
-      @conference.add_invitee(@user)
-      @conference.save!
-
-      get "/courses/#{@course.to_param}"
-      expect(f(".conference .notification_message")).to include_text(@conference.title)
-    end
-
-    it "ends conferences from stream", priority: "1" do
-      skip_if_safari(:alert)
-      PluginSetting.create!(name: "wimba", settings: { "domain" => "wimba.instructure.com" })
-
-      course_with_teacher_logged_in
-      @course.default_view = "feed"
-      @course.save!
-
-      @conference = @course.web_conferences.build({ title: "my Conference", conference_type: "Wimba", duration: nil })
-      @conference.user = @user
-      @conference.save!
-      @conference.restart
-      @conference.add_initiator(@user)
-      @conference.add_invitee(@user)
-      @conference.save!
-
-      get "/courses/#{@course.to_param}"
-      f(".conference .close_conference_link").click
-      expect(alert_present?).to be_truthy
-      accept_alert
-      wait_for_ajaximations
-      expect(f(".conference")).not_to be_displayed
-      @conference.reload
-      expect(@conference).to be_finished
-    end
-
     it "creates an announcement for the first course that is not visible in the second course", priority: "1" do
       @context = @course
       announcement_model({ title: "hey all read this k", message: "announcement" })

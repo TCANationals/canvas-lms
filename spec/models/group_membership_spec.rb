@@ -121,16 +121,6 @@ describe GroupMembership do
         expect(group_membership.messages_sent["New Context Group Membership"]).not_to be_empty
       end
 
-      it "does not dispatch a message if the membership has been created with SIS" do
-        membership = @group1.group_memberships.build(user: @student1)
-        Notification.create!(name: "New Context Group Membership", category: "TestImmediately")
-        Notification.create!(name: "New Context Group Membership Invitation", category: "TestImmediately")
-        batch = @course.root_account.sis_batches.create!
-        membership.sis_batch_id = batch.id
-        membership.save!
-        expect(membership.messages_sent).to be_empty
-      end
-
       it "dispatches a message if the course is available and has started" do
         membership = @group1.group_memberships.build(user: @student1)
         Notification.create!(name: "New Context Group Membership", category: "TestImmediately")

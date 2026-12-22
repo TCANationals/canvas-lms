@@ -34,24 +34,6 @@ module Services
       )
     end
     let(:submit_assignment) { true }
-    let(:failure_email) do
-      instance_double(Message,
-                      from_name: "notifications@instructure.com",
-                      subject: "Submission upload failed: #{assignment.name}",
-                      to: user.email,
-                      path_type: "email",
-                      context: nil,
-                      context_type: nil,
-                      id: nil,
-                      global_id: nil,
-                      created_at: nil,
-                      reply_to_name: nil,
-                      html_body: nil,
-                      body: "Your file, #{attachment.display_name}, failed to upload to your " \
-                            "Canvas assignment, #{assignment.name}. Please re-submit to " \
-                            "the assignment or contact your instructor if you are no " \
-                            "longer able to do so.")
-    end
     let(:eula_agreement_timestamp) { "1522419910" }
     let(:comment) { "what a comment" }
     let(:url) { "url" }
@@ -123,12 +105,6 @@ module Services
           expect(AttachmentUploadStatus.upload_status(attachment)).to eq "failed"
         end
 
-        it "sends a failure email" do
-          email_job = Delayed::Job.order(:id).last
-          expect(email_job.handler).to match(/#{described_class::EmailWorker.name}/)
-          expect(Mailer).to receive(:deliver).with(Mailer.create_message(failure_email))
-          email_job.invoke_job
-        end
       end
 
       context "queues up a delayed job" do
@@ -166,17 +142,5 @@ module Services
       end
     end
 
-    context "sending an email" do
-      let(:email_job) { Delayed::Job.last }
-
-      describe "#failure_email" do
-        it "enqueues a failure email" do
-          subject.failure_email
-          expect(email_job.handler).to match(/#{described_class::EmailWorker.name}/)
-          expect(Mailer).to receive(:deliver).with(Mailer.create_message(failure_email))
-          email_job.invoke_job
-        end
-      end
-    end
   end
 end

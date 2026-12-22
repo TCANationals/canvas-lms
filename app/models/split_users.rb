@@ -31,11 +31,6 @@ class SplitUsers
     { table: "calendar_events",
       scope: -> { joins(:context_group).where(groups: { context_type: "Course" }) },
       context_id: "groups.context_id" }.freeze,
-    { table: "collaborations",
-      scope: -> { where(context_type: "Course") } }.freeze,
-    { table: "collaborations",
-      scope: -> { joins(:group).where(groups: { context_type: "Course" }) },
-      context_id: "groups.context_id" }.freeze,
     { table: "context_module_progressions",
       scope: -> { joins(:context_module) },
       context_id: "context_modules.context_id" }.freeze,
@@ -75,17 +70,6 @@ class SplitUsers
       scope: -> { joins({ submission: :assignment }) },
       context_id: "assignments.context_id" }.freeze,
     { table: "submission_comments", foreign_key: :author_id }.freeze,
-    { table: "web_conference_participants",
-      scope: -> { joins(:web_conference).where(web_conferences: { context_type: "Course" }) },
-      context_id: "web_conferences.context_id" }.freeze,
-    { table: "web_conference_participants",
-      scope: -> { joins({ web_conference: :group }).where(web_conferences: { context_type: "Course" }, groups: { context_type: "Course" }) },
-      context_id: "groups.context_id" }.freeze,
-    { table: "web_conferences",
-      scope: -> { where(context_type: "Course") } }.freeze,
-    { table: "web_conferences",
-      scope: -> { joins(:group).where(web_conferences: { context_type: "Course" }, groups: { context_type: "Course" }) },
-      context_id: "groups.context_id" }.freeze,
     { table: "wiki_pages",
       scope: -> { joins({ wiki: :course }) },
       context_id: "courses.id" }.freeze
@@ -261,9 +245,6 @@ class SplitUsers
       source_user.shard.activate do
         # remove communication channels that didn't exist prior to the merge
         ccs = CommunicationChannel.where(id: cc_records.where(previous_workflow_state: "non_existent").pluck(:context_id))
-        DelayedMessage.where(communication_channel_id: ccs).delete_all
-        NotificationPolicy.where(communication_channel: ccs).delete_all
-        NotificationPolicyOverride.where(communication_channel: ccs).delete_all
         ccs.delete_all
       end
     end

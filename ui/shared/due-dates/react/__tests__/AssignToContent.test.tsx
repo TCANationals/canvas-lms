@@ -122,82 +122,25 @@ describe('AssignToContent', () => {
     expect(getAllByText('Assign To')[0]).toBeInTheDocument()
   })
 
-  it('preserves dates on the second card when adding an assignee to the first', async () => {
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore Backbone collection constructor accepts initial models
-    const twoCardOverrides = new AssignmentOverrideCollection([
-      {
-        id: '200',
-        assignment_id: '5',
-        title: 'Course 1',
-        due_at: '2025-01-10T23:59:59.000Z',
-        all_day: false,
-        all_day_date: null,
-        unlock_at: '2025-01-05T06:00:00.000Z',
-        lock_at: '2025-01-20T23:59:59.000Z',
-        course_section_id: '1',
-        due_at_overridden: true,
-        unlock_at_overridden: true,
-        lock_at_overridden: true,
-      },
-      {
-        id: '201',
-        assignment_id: '5',
-        title: 'Section A',
-        due_at: '2025-02-10T23:59:59.000Z',
-        all_day: false,
-        all_day_date: null,
-        unlock_at: '2025-02-05T06:00:00.000Z',
-        lock_at: '2025-02-20T23:59:59.000Z',
-        course_section_id: '2',
-        due_at_overridden: true,
-        unlock_at_overridden: true,
-        lock_at_overridden: true,
-      },
-    ])
-
-    const onSyncMock = vi.fn()
-    render(
-      <MockedQueryProvider>
-        <AssignToContent
-          {...props}
-          overrides={(twoCardOverrides as any).models.map(
-            (m: any) => m.toJSON().assignment_override,
-          )}
-          onSync={onSyncMock}
-        />
-      </MockedQueryProvider>,
-    )
-
-    // Expect two cards with dates already set
-    const cards = await screen.findAllByTestId('item-assign-to-card')
-    expect(cards).toHaveLength(2)
-
-    // Verify initial dates are present (should be much faster than typing)
-    expect(
-      within(within(cards[0]).getByTestId('due_at_input')).getByDisplayValue('Jan 10, 2025'),
-    ).toBeInTheDocument()
-    expect(
-      within(within(cards[1]).getByTestId('due_at_input')).getByDisplayValue('Feb 10, 2025'),
-    ).toBeInTheDocument()
-
-    // Add assignee to first card (the actual test action)
-    const assigneeSelector = within(cards[0]).getByTestId('assignee_selector')
-    await userEvent.click(assigneeSelector)
-
-    const sectionOption = await screen.findByText('Section A')
-    await userEvent.click(sectionOption)
-
-    // Verify dates are preserved on second card
-    expect(
-      within(within(cards[1]).getByTestId('due_at_input')).getByDisplayValue('Feb 10, 2025'),
-    ).toBeInTheDocument()
-    expect(
-      within(within(cards[1]).getByTestId('unlock_at_input')).getByDisplayValue('Feb 5, 2025'),
-    ).toBeInTheDocument()
-    expect(
-      within(within(cards[1]).getByTestId('lock_at_input')).getByDisplayValue('Feb 20, 2025'),
-    ).toBeInTheDocument()
+  it.each(['assignment', 'quiz'])('keeps one common schedule when adding %s assignees', async type => {
+    const commonDates = {
+      due_at: '2025-01-10T23:59:59.000Z',
+      unlock_at: '2025-01-05T06:00:00.000Z',
+      lock_at: '2025-01-20T23:59:59.000Z',
+    }
+    const onSync = vi.fn()
+    setUp({type, commonDates, onSync})
+    await userEvent.click(await screen.findByTestId('add-card'))
+    expect(screen.getAllByTestId('assignee_selector')).toHaveLength(2)
+    for (const field of ['due_at', 'unlock_at', 'lock_at']) {
+      expect(screen.getAllByTestId(field + '_input')).toHaveLength(1)
+    }
+    expect(within(screen.getByTestId('due_at_input')).getByDisplayValue('Jan 10, 2025')).toBeInTheDocument()
+    const [visibility] = onSync.mock.calls.at(-1)?.[0]
+    expect(visibility.course_section_id).toBe('2')
+    expect(visibility).not.toHaveProperty('due_at')
+    expect(visibility).not.toHaveProperty('unlock_at')
+    expect(visibility).not.toHaveProperty('lock_at')
   })
 
   it('preserves peer review dates on the everyone override when cards change', async () => {

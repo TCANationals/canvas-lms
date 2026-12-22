@@ -744,32 +744,6 @@ describe Group do
       @group.users << @student = student_in_course(course: @course).user
     end
 
-    describe "TAB_CONFERENCES" do
-      context "when WebConferences are enabled" do
-        before do
-          allow(WebConference).to receive(:plugins).and_return(
-            [
-              web_conference_plugin_mock("big_blue_button", { domain: "bbb.instructure.com", secret_dec: "secret" }),
-              web_conference_plugin_mock("wimba", { domain: "wimba.test" }),
-              web_conference_plugin_mock("broken_plugin", { foor: :bar })
-            ]
-          )
-        end
-
-        it "returns the plugin names" do
-          tabs = @group.tabs_available(@user)
-          expect(tabs.find { |t| t[:css_class] == "conferences" }[:label]).to eq("Big blue button Wimba")
-        end
-      end
-
-      context "when WebConferences are not enabled" do
-        it "returns Conferences" do
-          tabs = @group.tabs_available(@user)
-          expect(tabs.find { |t| t[:css_class] == "conferences" }[:label]).to eq("Conferences")
-        end
-      end
-    end
-
     it "lets members see everything" do
       expect(@group.tabs_available(@student).pluck(:id)).to eql [
         Group::TAB_HOME,
@@ -777,10 +751,7 @@ describe Group do
         Group::TAB_PAGES,
         Group::TAB_PEOPLE,
         Group::TAB_DISCUSSIONS,
-        Group::TAB_FILES,
-        Group::TAB_CONFERENCES,
-        Group::TAB_COLLABORATIONS,
-        Group::TAB_COLLABORATIONS_NEW
+        Group::TAB_FILES
       ]
     end
 
@@ -791,15 +762,8 @@ describe Group do
         Group::TAB_PAGES,
         Group::TAB_PEOPLE,
         Group::TAB_DISCUSSIONS,
-        Group::TAB_FILES,
-        Group::TAB_CONFERENCES,
-        Group::TAB_COLLABORATIONS,
-        Group::TAB_COLLABORATIONS_NEW
+        Group::TAB_FILES
       ]
-    end
-
-    it "does not let nobodies see conferences" do
-      expect(@group.tabs_available(nil).pluck(:id)).not_to include Group::TAB_CONFERENCES
     end
   end
 

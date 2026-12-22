@@ -71,24 +71,16 @@ This approach requires an LTI integration (any version) to be configured and vis
 Supplemental Provisioning via API <a name="supplemental-provisioning"></a>
 ==============
 
-In the event that the LTI standard alone is not enough to satisfy your tool's provisioning needs, Canvas has an open REST API and a data service (<a href="https://community.canvaslms.com/t5/Admin-Guide/What-is-Canvas-Data-Services/ta-p/142" target="_blank"> Canvas Data</a>). Using the API or Canvas Data can help overcome some of the limitations of LTI-only integrations, but they have their own challenges. Where possible, tools should try to avoid using services that are not part of the LTI standards unless it is absolutely necessary.
+Canvas provides a REST API for provisioning workflows that the LTI standard does not support.
 
 ### Configuring
 Accessing Canvas API's requires an institution to issue a <a href="file.developer_keys.html" target="_blank">Developer Key</a>. Once issued, tools can begin using <a href="file.oauth.html#accessing-canvas-api" target="_blank">OAuth2</a> to request access tokens from individual users. The access token issued to access LTI advantage services **will not work** to access REST APIs.
 
-Accessing Canvas Data also has its own authentication system that is <a href="https://community.canvaslms.com/t5/Admin-Guide/What-is-Canvas-Data-Services/ta-p/142" target="_blank">discussed elsewhere</a>.
-
 ### Advantages
 - bi-directional enrollment synchronization via the <a href="enrollments.html" target="_blank">enrollments API</a>
-- more efficiently pre-provision an entire account by <a href="account_reports.html" target="_blank"> exporting provisioning reports</a> or using Canvas Data.
 - Obtaining course_id's/group_id's required to sync courses via NRPS without a launch occurring from that course.
 
 ### Limitations/Challenges
 - Requires implementation of additional authentication systems.
 - Results in non-interoperable integrations.
 - If using Canvas APIs to sync entire accounts, can be slow for large accounts due to <a href="file.throttling.html" target="_blank">API throttling</a> and the sheer volume of requests being made
-- Reports can take hours to generate for large accounts; breaking into many smaller reports broken by term or object is recommended.
-- Canvas Data is not updated in real-time.
-
-
-Other options include connecting directly to that same SIS that the client may be using, or leveraging <a href="https://community.canvaslms.com/t5/Admin-Guide/What-is-Canvas-Data-Services/ta-p/142" target="_blank"> Canvas Data</a> to pull flat files for courses and enrollments.

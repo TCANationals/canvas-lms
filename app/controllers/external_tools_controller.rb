@@ -163,11 +163,6 @@
 #           "example": {"type": "ContextExternalToolPlacement"},
 #           "$ref": "ContextExternalToolPlacement"
 #         },
-#         "analytics_hub": {
-#           "description": "Configuration for analytics hub placement. Null if not configured for this placement.",
-#           "example": {"type": "ContextExternalToolPlacement"},
-#           "$ref": "ContextExternalToolPlacement"
-#         },
 #         "assignment_edit": {
 #           "description": "Configuration for assignment edit placement. Null if not configured for this placement.",
 #           "example": {"type": "ContextExternalToolPlacement"},
@@ -195,16 +190,6 @@
 #         },
 #         "assignment_view": {
 #           "description": "Configuration for assignment view placement. Null if not configured for this placement.",
-#           "example": {"type": "ContextExternalToolPlacement"},
-#           "$ref": "ContextExternalToolPlacement"
-#         },
-#         "collaboration": {
-#           "description": "Configuration for collaboration placement. Null if not configured for this placement.",
-#           "example": {"type": "ContextExternalToolPlacement"},
-#           "$ref": "ContextExternalToolPlacement"
-#         },
-#         "conference_selection": {
-#           "description": "Configuration for conference selection placement. Null if not configured for this placement.",
 #           "example": {"type": "ContextExternalToolPlacement"},
 #           "$ref": "ContextExternalToolPlacement"
 #         },
@@ -300,11 +285,6 @@
 #         },
 #         "page_menu": {
 #           "description": "Configuration for page menu placement. Null if not configured for this placement.",
-#           "example": {"type": "ContextExternalToolPlacement"},
-#           "$ref": "ContextExternalToolPlacement"
-#         },
-#         "post_grades": {
-#           "description": "Configuration for post grades (sync grades) placement. Null if not configured for this placement.",
 #           "example": {"type": "ContextExternalToolPlacement"},
 #           "$ref": "ContextExternalToolPlacement"
 #         },
@@ -490,7 +470,7 @@
 #           "enum": ["enabled", "disabled"]
 #         },
 #         "display_type": {
-#           "description": "The layout type to use when launching the tool. For global_navigation and analytics_hub, defaults to 'full_width'.",
+#           "description": "The layout type to use when launching the tool. For global_navigation, defaults to 'full_width'.",
 #           "example": "full_width_in_context",
 #           "type": "string",
 #           "enum": ["default", "full_width", "full_width_in_context", "full_width_with_nav", "in_nav_context", "borderless"]
@@ -724,7 +704,6 @@ class ExternalToolsController < ApplicationController
         tool: @tool,
         selection_type: placement,
         launch_url: url,
-        content_item_id: params[:content_item_id],
         secure_params: params[:secure_params]
       )
       unless @lti_launch
@@ -1091,7 +1070,7 @@ class ExternalToolsController < ApplicationController
   end
   protected :find_tool
 
-  def lti_launch(tool:, selection_type: nil, launch_url: nil, content_item_id: nil, secure_params: nil, launch_token: nil, post_live_event: true)
+  def lti_launch(tool:, selection_type: nil, launch_url: nil, secure_params: nil, launch_token: nil, record_asset_access: true)
     link_params = { custom: {}, ext: {} }
     if secure_params.present?
       jwt_body = Canvas::Security.decode_jwt(secure_params)
@@ -1100,7 +1079,7 @@ class ExternalToolsController < ApplicationController
     opts = { launch_url:, link_params:, launch_token:, context_module_id: params[:context_module_id], parent_frame_context: params[:parent_frame_context] }
     @return_url ||= url_for(@context)
     message_type = tool.extension_setting(selection_type, "message_type") if selection_type
-    log_asset_access(@tool, "external_tools", "external_tools") if post_live_event
+    log_asset_access(@tool, "external_tools", "external_tools") if record_asset_access
 
     @tool_form_id = random_lti_tool_form_id
     js_env({ LTI_TOOL_FORM_ID: @tool_form_id })
@@ -1110,10 +1089,8 @@ class ExternalToolsController < ApplicationController
       # ContentItemSelectionResponse is deprecated, use ContentItemSelection instead
       content_item_selection(tool, selection_type, message_type, opts)
     when "ContentItemSelectionRequest"
-      opts[:content_item_id] = content_item_id if content_item_id
       content_item_selection_request(tool, selection_type, opts)
     else
-      opts[:content_item_id] = content_item_id if content_item_id
       basic_lti_launch_request(tool, selection_type, opts)
     end
   rescue Lti::Errors::UnauthorizedError => e
@@ -1228,12 +1205,6 @@ class ExternalToolsController < ApplicationController
       opts[:overrides]["resource_link_title"] = assignment.title
     end
 
-    # This is only for 1.3: editing collaborations for 1.1 goes thru content_item_selection_request()
-    if selection_type == "collaboration"
-      collaboration = opts[:content_item_id].presence&.then { ExternalToolCollaboration.find it }
-      collaboration = nil unless collaboration&.update_url == params[:url]
-    end
-
     expander = variable_expander(
       assignment:,
       tool:,
@@ -1242,7 +1213,6 @@ class ExternalToolsController < ApplicationController
       secure_params: params[:secure_params],
       placement: opts[:resource_type],
       launch_url: opts[:launch_url],
-      collaboration:,
       resource_link: lookup_resource_link(tool)
     )
 
@@ -1383,16 +1353,12 @@ class ExternalToolsController < ApplicationController
     opts = {
       post_only: @tool.settings["post_only"].present?,
       launch_url: tool.launch_url(extension_type: placement, preferred_launch_url: opts[:launch_url]),
-      content_item_id: opts[:content_item_id],
       assignment:,
       parent_frame_context: opts[:parent_frame_context]
     }
 
-    collaboration = opts[:content_item_id].present? ? ExternalToolCollaboration.find(opts[:content_item_id]) : nil
-
     base_expander = variable_expander(
       tool:,
-      collaboration:,
       launch_url: opts[:launch_url]
     )
 
@@ -1675,7 +1641,7 @@ class ExternalToolsController < ApplicationController
 
     raise ActiveRecord::RecordNotFound if tool.nil?
 
-    launch = lti_launch(tool:, post_live_event: false)
+    launch = lti_launch(tool:, record_asset_access: false)
     return unless launch
 
     params = launch.params.reject { |p| p.starts_with?("oauth_") }

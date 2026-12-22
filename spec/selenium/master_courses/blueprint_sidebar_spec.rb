@@ -205,9 +205,9 @@ describe "master courses sidebar" do
       expect(f('span[aria-label="Associations"]')).to be_displayed
       f("body").find_element(:xpath, '//*[@aria-label="Associations"]//button[contains(., "Close")]').click
       expect(f("body")).not_to contain_css('[aria-label="Associations"]')
-      # try again from the sections tab, just to be sure
-      f("#tab-sections").click
-      expect(f("#tab-sections-mount")).to be_displayed
+      # try again from the navigation tab, just to be sure
+      f("#tab-navigation").click
+      expect(f("#tab-navigation-mount")).to be_displayed
       f("button#mcSidebarAsscBtn").click
       expect(f('span[aria-label="Associations"]')).to be_displayed
       f("body").find_element(:xpath, '//*[@aria-label="Associations"]//button[contains(., "Close")]').click

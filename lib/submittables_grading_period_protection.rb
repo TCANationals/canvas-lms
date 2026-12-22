@@ -26,7 +26,6 @@ module SubmittablesGradingPeriodProtection
     apply_grading_params(submittable, submittable_params)
     return true unless submittable.graded?
     return true unless constrained_by_grading_periods?
-    return true if submittable_params[:only_visible_to_overrides]
 
     submittable.due_at = submittable_params[:due_at]
     return true unless GradingPeriodHelper.date_in_closed_grading_period?(submittable.due_at, context_grading_periods)
@@ -48,7 +47,7 @@ module SubmittablesGradingPeriodProtection
 
     in_closed_grading_period = date_in_closed_grading_period?(submittable.due_at_was)
 
-    if in_closed_grading_period && !submittable.only_visible_to_overrides_was
+    if in_closed_grading_period && (due_at_changed?(submittable) || !submittable.only_visible_to_overrides_was)
       if due_at_changed?(submittable)
         apply_error(submittable, :due_at, ERROR_MESSAGES[:change_due_at_in_closed], flash_message)
       else
@@ -58,7 +57,6 @@ module SubmittablesGradingPeriodProtection
       return false
     end
 
-    return true if submittable.only_visible_to_overrides && submittable.only_visible_to_overrides_was
     return true unless date_in_closed_grading_period?(submittable.due_at)
 
     apply_error(submittable, :due_at, ERROR_MESSAGES[:change_due_at_to_closed], flash_message)
@@ -67,7 +65,7 @@ module SubmittablesGradingPeriodProtection
 
   def grading_periods_allow_assignment_overrides_batch_create?(submittable, overrides, flash_message: false)
     return true unless constrained_by_grading_periods?
-    return true unless overrides.any? { |override| date_in_closed_grading_period?(override[:due_at]) }
+    return true unless overrides.any? { |override| date_in_closed_grading_period?(override.fetch(:due_at, submittable.due_at)) }
 
     apply_error(submittable, :due_at, ERROR_MESSAGES[:set_override_due_at_in_closed], flash_message)
     false
@@ -79,23 +77,6 @@ module SubmittablesGradingPeriodProtection
     can_create_overrides?(submittable, prepared_batch[:overrides_to_create], flash_message:) &&
       can_update_overrides?(submittable, prepared_batch[:overrides_to_update], flash_message:) &&
       can_delete_overrides?(submittable, prepared_batch[:overrides_to_delete], flash_message:)
-  end
-
-  def grading_periods_allow_assignment_override_update?(override)
-    return true unless constrained_by_grading_periods?
-    return true unless override.changed?
-
-    if date_in_closed_grading_period?(override.due_at_was)
-      apply_error(override, :due_at, ERROR_MESSAGES[:change_override_due_at_in_closed], false)
-      return false
-    end
-
-    if date_in_closed_grading_period?(override.due_at)
-      apply_error(override, :due_at, ERROR_MESSAGES[:change_override_due_at_to_closed], false)
-      return false
-    end
-
-    true
   end
 
   def date_in_closed_grading_period?(date)
@@ -118,10 +99,7 @@ module SubmittablesGradingPeriodProtection
   end
 
   def can_create_overrides?(submittable, overrides, flash_message: false)
-    # Known Issue: This method explicitly does not handle the case where
-    # creating an override would cause a student to assume a due date in an
-    # open grading period when previously in a closed grading period.
-    return true unless overrides.any? { |override| date_in_closed_grading_period?(override.due_at) }
+    return true unless overrides.any? { |override| date_in_closed_grading_period?(override.due_at_overridden? ? override.due_at : submittable.due_at) }
 
     apply_error(submittable, :due_at, ERROR_MESSAGES[:set_override_due_at_in_closed], flash_message)
     false
@@ -143,10 +121,7 @@ module SubmittablesGradingPeriodProtection
   end
 
   def can_delete_overrides?(submittable, overrides, flash_message: false)
-    # Known Issue: This method explicitly does not handle the case where
-    # deleting an override would cause a student to assume a due date in a
-    # closed grading period when previously in an open grading period.
-    return true unless overrides.any? { |override| date_in_closed_grading_period?(override.due_at) }
+    return true unless overrides.any? && date_in_closed_grading_period?(submittable.due_at)
 
     apply_error(submittable, :due_at, ERROR_MESSAGES[:delete_override_in_closed], flash_message)
     false

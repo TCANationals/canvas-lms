@@ -93,8 +93,6 @@ export type GradebookOptions = {
   groupWeightingScheme?: string | null
   finalGradeOverrideEnabled?: boolean | null
   proxySubmissionEnabled: boolean
-  publishToSisEnabled?: boolean | null
-  publishToSisUrl?: string | null
   reorderCustomColumnsUrl?: string | null
   saveViewUngradedAsZeroToServer?: boolean | null
   settingUpdateUrl?: string | null

@@ -72,13 +72,9 @@ function createValidator({
   gradingPeriods,
   userIsAdmin,
   hasGradingPeriods = true,
-  postToSIS = null,
-  dueDateRequiredForAccount = false,
   termStart,
   termEnd,
 }) {
-  ENV.DUE_DATE_REQUIRED_FOR_ACCOUNT = dueDateRequiredForAccount
-
   const params = {
     date_range: {
       start_at: {
@@ -93,7 +89,6 @@ function createValidator({
     hasGradingPeriods,
     userIsAdmin,
     gradingPeriods,
-    postToSIS,
   }
 
   return new DateValidator(params)
@@ -182,41 +177,6 @@ describe('#DateValidator with grading periods', () => {
     expect(isValid(validator, data)).toBe(true)
   })
 
-  test('it is valid to have no due date when postToSISEnabled is false when dueDateRequiredForAccount is true', () => {
-    const data = generateData({due_at: null})
-    const validator = createValidator({
-      gradingPeriods: null,
-      userIsAdmin: false,
-      hasGradingPeriods: false,
-      postToSIS: false,
-      dueDateRequiredForAccount: true,
-    })
-    expect(isValid(validator, data)).toBe(true)
-  })
-
-  test('it is not valid to have a missing due date when postToSISEnabled is true when dueDateRequiredForAccount is true', () => {
-    const data = generateData({due_at: null})
-    const validator = createValidator({
-      gradingPeriods: null,
-      userIsAdmin: false,
-      hasGradingPeriods: false,
-      postToSIS: true,
-      dueDateRequiredForAccount: true,
-    })
-    expect(isValid(validator, data)).toBe(false)
-  })
-
-  test('it is valid to have a missing due date when postToSISEnabled is true and dueDateRequiredForAccount is false', () => {
-    const data = generateData({due_at: null})
-    const validator = createValidator({
-      gradingPeriods: null,
-      userIsAdmin: false,
-      hasGradingPeriods: false,
-      postToSIS: true,
-      dueDateRequiredForAccount: false,
-    })
-    expect(isValid(validator, data)).toBe(true)
-  })
 })
 
 describe('when applied to one or more individual students', () => {
@@ -225,10 +185,8 @@ describe('when applied to one or more individual students', () => {
   beforeEach(() => {
     makeIndividualValidator = (params = {}) =>
       createValidator({
-        dueDateRequiredForAccount: false,
         gradingPeriods: null,
         hasGradingPeriods: false,
-        postToSIS: true,
         userIsAdmin: false,
         ...params,
       })
@@ -298,10 +256,8 @@ describe('term dates', () => {
   beforeEach(() => {
     makeIndividualValidator = (params = {}) =>
       createValidator({
-        dueDateRequiredForAccount: false,
         gradingPeriods: null,
         hasGradingPeriods: false,
-        postToSIS: true,
         userIsAdmin: false,
         ...params,
       })
@@ -363,10 +319,8 @@ describe('section dates', () => {
   beforeEach(() => {
     makeIndividualValidator = (params = {}) =>
       createValidator({
-        dueDateRequiredForAccount: false,
         gradingPeriods: null,
         hasGradingPeriods: false,
-        postToSIS: true,
         userIsAdmin: false,
         ...params,
       })
@@ -529,10 +483,8 @@ describe('peer review dates', () => {
     ENV.PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED = true
     makeValidator = (params = {}) =>
       createValidator({
-        dueDateRequiredForAccount: false,
         gradingPeriods: null,
         hasGradingPeriods: false,
-        postToSIS: false,
         userIsAdmin: false,
         ...params,
       })

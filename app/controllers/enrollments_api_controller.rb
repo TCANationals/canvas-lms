@@ -145,11 +145,6 @@
 #             "example": true,
 #             "type": "boolean"
 #           },
-#           "sis_import_id": {
-#             "description": "The unique identifier for the SIS import. This field is only included if the user has permission to manage SIS information.",
-#             "example": 83,
-#             "type": "integer"
-#           },
 #           "root_account_id": {
 #             "description": "The unique id of the user's account.",
 #             "example": 1,
@@ -421,7 +416,7 @@ class EnrollmentsApiController < ApplicationController
   #   enrollments for the specified SIS ID(s).
   #   If a user has two sis_id's, one enrollment may be created using one of the
   #   two ids. This would limit the enrollments returned from the endpoint to
-  #   enrollments that were created from a sis_import with that sis_user_id
+  #   enrollments with that sis_user_id
   #
   # @returns [Enrollment]
   def index
@@ -586,7 +581,7 @@ class EnrollmentsApiController < ApplicationController
   # @argument enrollment[user_id] [Required, String]
   #   The ID of the user to be enrolled in the course.
   #
-  # @argument enrollment[type] [Required, String, "StudentEnrollment"|"TeacherEnrollment"|"TaEnrollment"|"ObserverEnrollment"|"DesignerEnrollment"]
+  # @argument enrollment[type] [Required, String, "StudentEnrollment"|"TeacherEnrollment"|"TaEnrollment"|"DesignerEnrollment"]
   #   Enroll the user as a student, teacher, TA, observer, or designer. If no
   #   value is given, the type will be inferred by +enrollment[role]+ if supplied,
   #   otherwise 'StudentEnrollment' will be used.
@@ -623,24 +618,6 @@ class EnrollmentsApiController < ApplicationController
   # @argument enrollment[notify] [Boolean]
   #   If true, a notification will be sent to the enrolled user.
   #   Notifications are not sent by default.
-  #
-  # @argument enrollment[self_enrollment_code] [String]
-  #   If the current user is not allowed to manage enrollments in this
-  #   course, but the course allows self-enrollment, the user can self-
-  #   enroll as a student in the default section by passing in a valid
-  #   code. When self-enrolling, the user_id must be 'self'. The
-  #   enrollment_state will be set to 'active' and all other arguments
-  #   will be ignored.
-  #
-  # @argument enrollment[self_enrolled] [Boolean]
-  #   If true, marks the enrollment as a self-enrollment, which gives
-  #   students the ability to drop the course if desired. Defaults to false.
-  #
-  # @argument enrollment[associated_user_id] [Integer]
-  #   For an observer enrollment, the ID of a student to observe.
-  #   This is a one-off operation; to automatically observe all a
-  #   student's enrollments (for example, as a parent), please use
-  #   the {api:UserObserveesController#create User Observees API}.
   #
   # @argument enrollment[sis_user_id] [String]
   #   Required if the user is being enrolled from another trusted account.
@@ -680,7 +657,6 @@ class EnrollmentsApiController < ApplicationController
     if params[:enrollment].blank?
       errors << @@errors[:missing_parameters] if params[:enrollment].blank?
     else
-      return create_self_enrollment if params[:enrollment][:self_enrollment_code]
 
       type = params[:enrollment].delete(:type)
 
@@ -698,7 +674,9 @@ class EnrollmentsApiController < ApplicationController
 
       if role&.course_role? && !role.deleted?
         type = role.base_role_type if type.blank?
-        if role.inactive?
+        if role.base_role_type == "ObserverEnrollment"
+          errors << @@errors[:bad_type]
+        elsif role.inactive?
           errors << @@errors[:inactive_role]
         elsif type != role.base_role_type
           errors << @@errors[:base_type_mismatch]
@@ -767,7 +745,6 @@ class EnrollmentsApiController < ApplicationController
       :role,
       :start_at,
       :end_at,
-      :self_enrolled,
       :no_notify
     )
 
@@ -782,52 +759,6 @@ class EnrollmentsApiController < ApplicationController
     end
   end
 
-  def create_self_enrollment
-    options = params[:enrollment]
-    code = options[:self_enrollment_code]
-    # we don't just do a straight-up comparison of the code, since
-    # plugins can override Account#self_enrollment_course_for to allow
-    # for synthetic ones
-    errors = []
-    if @context != @context.root_account.self_enrollment_course_for(code)
-      errors << "enrollment[self_enrollment_code] is invalid"
-    end
-    if options[:user_id] != "self"
-      errors << "enrollment[user_id] must be 'self' when self-enrolling"
-    end
-    if MasterCourses::MasterTemplate.is_master_course?(@context)
-      errors << "course is not open for self-enrollment"
-    end
-
-    return render_create_errors(errors) if errors.present?
-
-    section = nil
-    if params[:enrollment][:course_section_id].present?
-      section = @context.course_sections.active.find(params[:enrollment][:course_section_id])
-    end
-
-    if section.blank? && @context.default_section(no_create: true)&.concluded?
-      section = @context.course_sections.active.find { |course_section| !course_section.concluded? }
-
-      unless section.present?
-        return render_create_errors([@@errors[:no_open_section]])
-      end
-    end
-
-    @current_user.validation_root_account = @domain_root_account
-    @current_user.require_self_enrollment_code = true
-    @current_user.self_enrollment_section = section if section.present?
-    @current_user.self_enrollment_code = code
-
-    SubmissionLifecycleManager.with_executing_user(@current_user) do
-      if @current_user.save
-        render(json: enrollment_json(@current_user.self_enrollment, @current_user, session))
-      else
-        render(json: { user: ::Api::Errors::Reporter.to_json(@current_user.errors) }, status: :bad_request)
-      end
-    end
-  end
-
   # @API Enroll multiple users to one or more courses
   # Enrolls multiple users in one or more courses in a single operation.
   # @argument user_ids[] [Required, Integer]
@@ -836,7 +767,7 @@ class EnrollmentsApiController < ApplicationController
   # @argument course_ids[] [Required, Integer]
   #  The course IDs to enroll each user in.
   #
-  # @argument enrollment_type [String, "StudentEnrollment"|"TeacherEnrollment"|"TaEnrollment"|"ObserverEnrollment"|"DesignerEnrollment"]
+  # @argument enrollment_type [String, "StudentEnrollment"|"TeacherEnrollment"|"TaEnrollment"|"DesignerEnrollment"]
   #   Enroll each user as a student, teacher, TA, observer, or designer. If no
   #   value is given, the type will be 'StudentEnrollment'.
   #

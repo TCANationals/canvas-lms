@@ -93,16 +93,8 @@ describe SubmissionsController do
       expect(response).to be_unauthorized
     end
 
-    it "only emits one live event" do
-      expect(Canvas::LiveEvents).to receive(:submission_created).once
-      expect(Canvas::LiveEvents).not_to receive(:submission_updated)
-      course_with_student_logged_in(active_all: true)
-      @course.account.enable_service(:avatars)
-      @assignment = @course.assignments.create!(title: "some assignment", submission_types: "online_url,online_upload")
-      post "create", params: { course_id: @course.id, assignment_id: @assignment.id, submission: { submission_type: "online_url", url: "url" } }
-    end
 
-    it "does not double-send notifications to a teacher" do
+    it "records a submission without emailing the teacher" do
       course_with_student_logged_in(active_all: true)
       @course.account.enable_service(:avatars)
       @teacher = user_with_pseudonym(username: "teacher@example.com", active_all: 1)
@@ -112,8 +104,8 @@ describe SubmissionsController do
       @assignment = @course.assignments.create!(title: "some assignment", submission_types: "online_url,online_upload")
       post "create", params: { course_id: @course.id, assignment_id: @assignment.id, submission: { submission_type: "online_url", url: "url" } }
       expect(response).to be_redirect
-      expect(@teacher.messages.count).to eq 1
-      expect(@teacher.messages.first.notification).to eq n
+      expect(@assignment.submissions.find_by!(user: @student)).to be_submitted
+      expect(@teacher.messages.where(notification: n)).not_to exist
     end
 
     it "allows submitting homework as attachments" do
@@ -544,7 +536,7 @@ describe SubmissionsController do
         end
       end
 
-      it "changes a CanvadocsAnnotationContext from draft attempt to the current attempt" do
+      it "changes a DocumentAnnotationContext from draft attempt to the current attempt" do
         course_with_student_logged_in(active_all: true, course: @course)
         submission = @assignment.submissions.find_by(user: @student)
         annotation_context = submission.annotation_context(draft: true)
@@ -1374,24 +1366,6 @@ describe SubmissionsController do
         assignment = assignment_model
         post "resubmit_to_turnitin", params: { course_id: assignment.context_id, assignment_id: "assignment-id", submission_id: test_student.id }
         expect(response).to have_http_status(:bad_request)
-      end
-
-      it "emits a 'plagiarism_resubmit' live event if originality report exists" do
-        expect(Canvas::LiveEvents).to receive(:plagiarism_resubmit)
-        post "resubmit_to_turnitin", params: { course_id: assignment.context_id, assignment_id: assignment.id, submission_id: test_student.id }
-      end
-
-      it "emits a 'plagiarism_resubmit' live event if originality report does not exists" do
-        originality_report.destroy
-        expect(Canvas::LiveEvents).to receive(:plagiarism_resubmit)
-        post "resubmit_to_turnitin", params: { course_id: assignment.context_id, assignment_id: assignment.id, submission_id: test_student.id }
-      end
-    end
-
-    describe "POST resubmit_to_vericite" do
-      it "emits a 'plagiarism_resubmit' live event" do
-        expect(Canvas::LiveEvents).to receive(:plagiarism_resubmit)
-        post "resubmit_to_vericite", params: { course_id: assignment.context_id, assignment_id: assignment.id, submission_id: test_student.id }
       end
     end
   end

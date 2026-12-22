@@ -88,16 +88,6 @@ describe AnonymousOrModerationEvent do
         expect { AnonymousOrModerationEvent.create!(params) }.to raise_error(ActiveRecord::RecordInvalid)
       end
     end
-
-    context "docviewer events" do
-      subject(:event) { AnonymousOrModerationEvent.new(params.merge(event_type: :docviewer_comment_created)) }
-
-      it "requires the payload to have an annotation body" do
-        event.validate
-        expect(event.errors[:payload]).to include "annotation_body can't be blank"
-      end
-    end
-
     context '"provisional_grade_selected" events' do
       subject(:event) { AnonymousOrModerationEvent.new(params.merge(event_type: :provisional_grade_selected)) }
 

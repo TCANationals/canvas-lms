@@ -39,14 +39,6 @@
 
         <div class="ic-Login-header">
           <%= render :partial => 'login/shared/header_logo' %>
-          <div class="ic-Login-header__links">
-            <%= render "login/canvas/login_banner" %>
-            <% if @domain_root_account.enable_course_catalog? %>
-              <a href="/search/all_courses" class="ic-Login__link">
-                <%= t('browse_courses', 'Browse courses') %>
-              </a>
-            <% end %>
-          </div>
         </div>
 
         <div class="ic-Login__body">
@@ -81,7 +73,6 @@
                 <%= submit_tag t('log_in', 'Log In'), type: login_btn_type, class: "Button Button--login" %>
               </div>
             </div> <!-- ic-Login__actions -->
-            <%= render partial: "sso_buttons", locals: { aacs: @aacs_with_buttons } %>
           <% end %>
           <%= form_for :pseudonym_session, :url => forgot_password_path, :html => {:id => "forgot_password_form", :style => "display: none;"} do |f| %>
             <h1 class="ui-helper-hidden-accessible"><%= t('Forgot Password?') %></h1>

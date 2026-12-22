@@ -2142,10 +2142,6 @@ describe Submission do
       submission.save!
     end
 
-    it "emits a grade change live event when force_audit" do
-      expect(Canvas::LiveEvents).to receive(:grade_changed).once
-      submission.grade_change_audit(force_audit: true)
-    end
 
     it "moves mastery path along on force audit if appropriate" do
       expect(ConditionalRelease::Rule).to receive(:is_trigger_assignment?).with(submission.assignment).once
@@ -2334,14 +2330,15 @@ describe Submission do
         expect(@submission.messages_sent.keys).to eq ["Assignment Submitted Late"]
       end
 
-      it "sends the correct message when an assignment is resubmitted on-time" do
+      it "records a resubmission without sending optional email" do
         @assignment.submission_types = ["online_text_entry"]
         @assignment.due_at = Time.zone.now + 1000
         @assignment.save!
 
         @assignment.submit_homework(@student, body: "lol")
         resubmission = @assignment.submit_homework(@student, body: "frd")
-        expect(resubmission.messages_sent.keys).to eq ["Assignment Resubmitted"]
+        expect(resubmission.reload.body).to eq "frd"
+        expect(resubmission.messages_sent.keys).not_to include("Assignment Resubmitted")
       end
 
       it "sends the correct message when an assignment is resubmitted late" do
@@ -2390,22 +2387,12 @@ describe Submission do
             submission.grade_posting_in_progress = true
           end
 
-          it "sends a notification when a submission is posted and assignment posts manually" do
-            @assignment.ensure_post_policy(post_manually: true)
-
-            expect do
-              submission.update!(posted_at: Time.zone.now)
-            end.to change {
-              submission_posted_messages.count
-            }.by(1)
-          end
-
-          it "sends a notification when a submission is posted and assignment posts automatically" do
-            expect do
-              submission.update!(posted_at: Time.zone.now)
-            end.to change {
-              submission_posted_messages.count
-            }.by(1)
+          [true, false].each do |post_manually|
+            it "releases grades without sending mail when post_manually is #{post_manually}" do
+              @assignment.ensure_post_policy(post_manually:)
+              expect { submission.update!(posted_at: Time.zone.now) }.not_to change { submission_posted_messages.count }
+              expect(submission.reload.posted_at).to be_present
+            end
           end
         end
 
@@ -2643,7 +2630,7 @@ describe Submission do
         @assignment.ensure_post_policy(post_manually: false)
       end
 
-      it "creates a message when the score is changed and the grades were already published" do
+      it "updates a published score without emailing the student" do
         Notification.create(name: "Submission Grade Changed")
         allow(@assignment).to receive_messages(score_to_grade: "10.0", due_at: Time.zone.now - 100)
         submission_spec_model
@@ -2654,7 +2641,8 @@ describe Submission do
         s.save
         @submission = @assignment.grade_student(@user, grade: 9, grader: @teacher)[0]
         expect(@submission).to eql(s)
-        expect(@submission.messages_sent).to include("Submission Grade Changed")
+        expect(@submission.reload.score).to eq 9
+        expect(@submission.messages_sent).not_to include("Submission Grade Changed")
       end
 
       it "does not create a grade changed message when theres a quiz attached" do
@@ -3576,19 +3564,7 @@ describe Submission do
 
         it "merges turnitin_data with originality report data when no report in turnitin_data" do
           submission.turnitin_data = {
-            eula_agreement_timestamp: "1725631351175",
-            webhook_info: {
-              product_code: "turnitin-lti",
-              vendor_code: "turnitin.com",
-              resource_type_code: "abc-cba-settings",
-              tool_proxy_id: 273,
-              tool_proxy_created_at: Time.zone.parse("2020-07-09 09:31:59.543183000 EDT"),
-              tool_proxy_updated_at: Time.zone.parse("2022-09-29 11:26:41.957018000 EDT"),
-              tool_proxy_name: "Turnitin Originality",
-              tool_proxy_context_type: "Account",
-              tool_proxy_context_id: 416,
-              subscription_id: "22a61zd9-3bca-2281-1373-21gb64292c2b"
-            }
+            eula_agreement_timestamp: "1725631351175"
           }
 
           originality_report.update!(
@@ -3610,7 +3586,6 @@ describe Submission do
 
           expect(result).to include(:eula_agreement_timestamp)
           expect(result[:eula_agreement_timestamp]).to eq("1725631351175")
-          expect(result).not_to include(:webhook_info)
         end
 
         context "when vericite is enabled" do
@@ -6567,85 +6542,6 @@ describe Submission do
     end
   end
 
-  describe "#submit_attachments_to_canvadocs" do
-    context "canvadocs_submissions records" do
-      before(:once) do
-        @student1, @student2 = n_students_in_course(2)
-        @attachment = canvadocable_attachment_model(context: @student1)
-        @assignment = @course.assignments.create! name: "A1",
-                                                  submission_types: "online_upload"
-      end
-
-      before do
-        allow(Canvadocs).to receive_messages(enabled?: true, annotations_supported?: true, config: nil)
-      end
-
-      it "ties submissions to canvadocs" do
-        s = @assignment.submit_homework(@student1,
-                                        submission_type: "online_upload",
-                                        attachments: [@attachment])
-        expect(@attachment.canvadoc.submissions).to eq [s]
-      end
-
-      context "preferred_plugins" do
-        it "does not send o365 as preferred plugins by default" do
-          @assignment.submit_homework(@student1,
-                                      submission_type: "online_upload",
-                                      attachments: [@attachment])
-
-          job = Delayed::Job.where(strand: "canvadocs").last
-          expect(job.payload_object.kwargs[:preferred_plugins]).to eq [
-            Canvadocs::RENDER_PDFJS,
-            Canvadocs::RENDER_BOX
-          ]
-        end
-
-        it "sends o365 as a preferred plugin when the 'Prefer Office 365 file viewer' account setting is enabled" do
-          @assignment.context.root_account.settings[:canvadocs_prefer_office_online] = true
-          @assignment.context.root_account.save!
-          @assignment.submit_homework(@student1,
-                                      submission_type: "online_upload",
-                                      attachments: [@attachment])
-
-          job = Delayed::Job.where(strand: "canvadocs").last
-          expect(job.payload_object.kwargs[:preferred_plugins]).to eq [
-            Canvadocs::RENDER_O365,
-            Canvadocs::RENDER_PDFJS,
-            Canvadocs::RENDER_BOX
-          ]
-        end
-      end
-
-      it "create records for each group submission" do
-        gc = @course.group_categories.create! name: "Project Groups"
-        group = gc.groups.create! name: "A Team", context: @course
-        group.add_user(@student1)
-        group.add_user(@student2)
-
-        @assignment.update_attribute :group_category, gc
-        @assignment.submit_homework(@student1,
-                                    submission_type: "online_upload",
-                                    attachments: [@attachment])
-
-        [@student1, @student2].each do |student|
-          submission = @assignment.submission_for_student(student)
-          expect(@attachment.canvadoc.submissions).to include submission
-        end
-      end
-    end
-
-    it "doesn't create jobs for non-previewable documents" do
-      job_scope = Delayed::Job.where(strand: "canvadocs")
-      orig_job_count = job_scope.count
-
-      attachment = attachment_model(context: @user)
-      @assignment.submit_homework(@user,
-                                  submission_type: "online_upload",
-                                  attachments: [attachment])
-      expect(job_scope.count).to eq orig_job_count
-    end
-  end
-
   describe "#annotation_context" do
     before(:once) do
       @attachment = attachment_model(context: @user)
@@ -6653,29 +6549,29 @@ describe Submission do
       @submission = @assignment.submissions.find_by(user: @user)
     end
 
-    it "creates a canvadocs_annotation_context if draft is true" do
+    it "creates a document_annotation_context if draft is true" do
       new_student = @course.enroll_student(User.create!).user
       new_submission = @assignment.submissions.find_by(user: new_student)
 
       expect do
         new_submission.annotation_context(draft: true)
       end.to change {
-        new_submission.canvadocs_annotation_contexts.where(attachment: @attachment, submission_attempt: nil).count
+        new_submission.document_annotation_contexts.where(attachment: @attachment, submission_attempt: nil).count
       }.by(1)
     end
 
-    it "returns the already existing canvadocs_annotation_context when passed draft multiple times" do
+    it "returns the already existing document_annotation_context when passed draft multiple times" do
       existing_context = @submission.annotation_context(draft: true)
       expect(@submission.annotation_context(draft: true)).to eq existing_context
     end
 
-    it "returns nil if a canvadocs_annotation_context does not exist" do
+    it "returns nil if a document_annotation_context does not exist" do
       expect(@submission.annotation_context(attempt: 1)).to be_nil
     end
 
     it "returns the annotation_context if one exists for the attempt" do
       @submission.update!(attempt: 1)
-      context = @submission.canvadocs_annotation_contexts.create!(
+      context = @submission.document_annotation_contexts.create!(
         attachment: @attachment,
         submission_attempt: @submission.attempt
       )
@@ -7077,527 +6973,6 @@ describe Submission do
       @submission.find_or_create_provisional_grade!(@teacher)
       expect { @submission.find_or_create_provisional_grade!(@teacher, force_save: true) }
         .not_to change { @submission.provisional_grades.last.source_provisional_grade }
-    end
-  end
-
-  describe "moderated_grading_allow_list" do
-    before(:once) do
-      @student = @user
-      @assignment.update!(
-        final_grader: @teacher,
-        grader_comments_visible_to_graders: false,
-        grader_count: 3,
-        moderated_grading: true,
-        submission_types: :online_text_entry
-      )
-      @assignment.submit_homework(@student, body: "my submission", submission_type: :online_text_entry)
-      @submission = @assignment.submissions.find_by(user: @student)
-    end
-
-    let(:user_ids_in_allow_list) { allow_list.map { |user| user.fetch(:global_id)&.to_i } }
-
-    it "returns nil when the assignment is not moderated" do
-      # Skipping validations here because they'd prevent turning off Moderated Grading
-      # for an assignment with graded submissions.
-      @assignment.update_column(:moderated_grading, false)
-      expect(@submission.moderated_grading_allow_list).to be_nil
-    end
-
-    it "returns nil when the user is not present" do
-      expect(@submission.moderated_grading_allow_list(nil)).to be_nil
-    end
-
-    it "returns a collection of moderated grading ids" do
-      moderated_grading_ids = @student.moderated_grading_ids
-      expect(@submission.moderated_grading_allow_list.first).to eq moderated_grading_ids
-    end
-
-    it "calls moderation_allow_list_for_user to generate the allow_list" do
-      expect(@submission).to receive(:moderation_allow_list_for_user).with(@student).once.and_call_original
-      @submission.moderated_grading_allow_list
-    end
-  end
-
-  describe "moderation_allow_list_for_user" do
-    before(:once) do
-      @student = @user
-      @provisional_grader = User.create!
-      @other_provisional_grader = User.create!
-      @course.enroll_teacher(@provisional_grader, enrollment_state: :active)
-      @course.enroll_teacher(@other_provisional_grader, enrollment_state: :active)
-      @eligible_provisional_grader = User.create!
-      @course.enroll_teacher(@eligible_provisional_grader, enrollment_state: :active)
-      @admin = account_admin_user(account: @course.root_account)
-      @assignment.update!(
-        final_grader: @teacher,
-        grader_comments_visible_to_graders: false,
-        grader_count: 3,
-        moderated_grading: true,
-        submission_types: :online_text_entry
-      )
-      @assignment.submit_homework(@student, body: "my submission", submission_type: :online_text_entry)
-      @submission = @assignment.submissions.find_by(user: @student)
-      @assignment.grade_student(@student, grader: @teacher, provisional: true, score: 5)
-      @assignment.grade_student(@student, grader: @provisional_grader, provisional: true, score: 1)
-      @assignment.grade_student(@student, grader: @other_provisional_grader, provisional: true, score: 3)
-    end
-
-    let(:user_ids_in_allow_list) { allow_list.map { |user| user.fetch(:global_id)&.to_i } }
-
-    it "returns an empty array when the assignment is not moderated" do
-      # Skipping validations here because they'd prevent turning off Moderated Grading
-      # for an assignment with graded submissions.
-      @assignment.update_column(:moderated_grading, false)
-      expect(@submission.moderation_allow_list_for_user(@teacher)).to be_empty
-    end
-
-    it "returns an empty array when the user is not present" do
-      expect(@submission.moderation_allow_list_for_user(nil)).to be_empty
-    end
-
-    it "returns an empty array when the user is not permitted to view annotations for the submission" do
-      other_student = User.create!
-      @course.enroll_student(other_student, enrollment_state: :active)
-      expect(@submission.moderation_allow_list_for_user(other_student)).to be_empty
-    end
-
-    it "always includes the submission owner when the assignment is of type Student Annotation" do
-      ta = @course.enroll_ta(User.create!).user
-      @assignment.update!(grader_count: 2, submission_types: "student_annotation")
-      expect(@submission.moderation_allow_list_for_user(ta)).to eq [@student]
-    end
-
-    context "when the submission is not posted" do
-      context "when the user is the final grader" do
-        let(:allow_list) { @submission.moderation_allow_list_for_user(@teacher) }
-
-        it "includes the current user" do
-          expect(allow_list).to include @teacher
-        end
-
-        it "includes all provisional graders" do
-          expect(allow_list).to include(*@assignment.moderation_grader_users)
-        end
-
-        it "includes the student" do
-          expect(allow_list).to include @student
-        end
-
-        it "does not include eligible provisional graders" do
-          expect(allow_list).not_to include @eligible_provisional_grader
-        end
-
-        it "does not include duplicates" do
-          expect(allow_list.uniq).to eq allow_list
-        end
-
-        it "does not include nil values" do
-          expect(allow_list).not_to include nil
-        end
-      end
-
-      context "when the user is a provisional grader" do
-        let(:allow_list) { @submission.moderation_allow_list_for_user(@provisional_grader) }
-
-        context "when grader comments are visible to other graders" do
-          before(:once) do
-            @assignment.update!(grader_comments_visible_to_graders: true)
-          end
-
-          it "includes all provisional graders" do
-            expect(allow_list).to include(*@assignment.moderation_grader_users)
-          end
-
-          it "includes the final grader" do
-            expect(allow_list).to include @teacher
-          end
-
-          it "includes the student" do
-            expect(allow_list).to include @student
-          end
-
-          it "does not include eligible provisional graders" do
-            expect(allow_list).not_to include @eligible_provisional_grader
-          end
-
-          it "does not include duplicates" do
-            expect(allow_list.uniq).to eq allow_list
-          end
-
-          it "does not include nil values" do
-            expect(allow_list).not_to include nil
-          end
-        end
-
-        context "when grader comments are not visible to other graders" do
-          it "includes the current user" do
-            expect(allow_list).to include @provisional_grader
-          end
-
-          it "does not include other provisional graders" do
-            expect(allow_list).not_to include @other_provisional_grader
-          end
-
-          it "does not include the final grader" do
-            expect(allow_list).not_to include @teacher
-          end
-
-          it "includes the student" do
-            expect(allow_list).to include @student
-          end
-
-          it "does not include eligible provisional graders" do
-            expect(allow_list).not_to include @eligible_provisional_grader
-          end
-
-          it "does not include duplicates" do
-            expect(allow_list.uniq).to eq allow_list
-          end
-
-          it "does not include nil values" do
-            expect(allow_list).not_to include nil
-          end
-        end
-      end
-
-      context "when the user is an eligible provisional grader" do
-        let(:allow_list) { @submission.moderation_allow_list_for_user(@eligible_provisional_grader) }
-
-        context "when grader comments are visible to other graders" do
-          before(:once) do
-            @assignment.update!(grader_comments_visible_to_graders: true)
-          end
-
-          it "includes the current user" do
-            expect(allow_list).to include @eligible_provisional_grader
-          end
-
-          it "includes all provisional graders" do
-            expect(allow_list).to include(*@assignment.moderation_grader_users)
-          end
-
-          it "includes the final grader" do
-            expect(allow_list).to include @teacher
-          end
-
-          it "includes the student" do
-            expect(allow_list).to include @student
-          end
-
-          it "does not include other eligible provisional graders" do
-            other_eligible_provisional_grader = User.create!
-            @course.enroll_teacher(other_eligible_provisional_grader, enrollment_state: :active)
-            expect(allow_list).not_to include other_eligible_provisional_grader
-          end
-
-          it "does not include duplicates" do
-            expect(allow_list.uniq).to eq allow_list
-          end
-
-          it "does not include nil values" do
-            expect(allow_list).not_to include nil
-          end
-        end
-
-        context "when grader comments are not visible to other graders" do
-          it "includes the current user" do
-            expect(allow_list).to include @eligible_provisional_grader
-          end
-
-          it "does not include provisional graders" do
-            expect(allow_list).not_to include(*@assignment.moderation_grader_users)
-          end
-
-          it "does not include the final grader" do
-            expect(allow_list).not_to include @teacher
-          end
-
-          it "includes the student" do
-            expect(allow_list).to include @student
-          end
-
-          it "does not include other eligible provisional graders" do
-            other_eligible_provisional_grader = User.create!
-            @course.enroll_teacher(other_eligible_provisional_grader, enrollment_state: :active)
-            expect(allow_list).not_to include other_eligible_provisional_grader
-          end
-
-          it "does not include duplicates" do
-            expect(allow_list.uniq).to eq allow_list
-          end
-
-          it "does not include nil values" do
-            expect(allow_list).not_to include nil
-          end
-        end
-      end
-
-      context "when the user is an admin" do
-        let(:allow_list) { @submission.moderation_allow_list_for_user(@admin) }
-
-        it "includes the current user" do
-          expect(allow_list).to include @admin
-        end
-
-        it "includes all provisional graders" do
-          expect(allow_list).to include(*@assignment.moderation_grader_users)
-        end
-
-        it "includes the final grader" do
-          expect(allow_list).to include @teacher
-        end
-
-        it "includes the student" do
-          expect(allow_list).to include @student
-        end
-
-        it "does not include eligible provisional graders" do
-          expect(allow_list).not_to include @eligible_provisional_grader
-        end
-
-        it "does not include duplicates" do
-          expect(allow_list.uniq).to eq allow_list
-        end
-
-        it "does not include nil values" do
-          expect(allow_list).not_to include nil
-        end
-      end
-
-      context "when the user is a student" do
-        let(:allow_list) { @submission.moderation_allow_list_for_user(@student) }
-
-        it "includes the current user" do
-          expect(allow_list).to include @student
-        end
-
-        it "does not include the admin" do
-          expect(allow_list).not_to include @admin
-        end
-
-        it "does not include provisional graders" do
-          expect(allow_list).not_to include(*@assignment.moderation_grader_users)
-        end
-
-        it "does not include eligible provisional graders" do
-          expect(allow_list).not_to include @eligible_provisional_grader
-        end
-
-        it "does not include duplicates" do
-          expect(allow_list.uniq).to eq allow_list
-        end
-
-        it "does not include nil values" do
-          expect(allow_list).not_to include nil
-        end
-      end
-    end
-
-    context "when the submission is posted" do
-      before(:once) do
-        provisional_grade = @submission.find_or_create_provisional_grade!(@provisional_grader)
-        selection = @assignment.moderated_grading_selections.find_by(student: @student)
-        selection.update!(provisional_grade:)
-        provisional_grade.publish!
-        @assignment.update!(grades_published_at: 1.hour.ago)
-        @assignment.post_submissions
-        @submission.reload
-      end
-
-      context "when the user is the final grader" do
-        let(:allow_list) { @submission.moderation_allow_list_for_user(@teacher) }
-
-        it "includes the current user" do
-          expect(allow_list).to include @teacher
-        end
-
-        it "includes the provisional grader whose grade was selected" do
-          expect(allow_list).to include @provisional_grader
-        end
-
-        it "does not include the provisional grader whose grade was not selected" do
-          expect(allow_list).not_to include @other_provisional_grader
-        end
-
-        it "includes the student" do
-          expect(allow_list).to include @student
-        end
-
-        it "does not include eligible provisional graders" do
-          expect(allow_list).not_to include @eligible_provisional_grader
-        end
-
-        it "does not include duplicates" do
-          expect(allow_list.uniq).to eq allow_list
-        end
-
-        it "does not include nil values" do
-          expect(allow_list).not_to include nil
-        end
-
-        it "does not raise an error when the submission has no grader" do
-          @submission.update!(grader: nil, score: nil)
-          expect { allow_list }.not_to raise_error
-        end
-      end
-
-      context "when the user is a provisional grader" do
-        let(:allow_list) { @submission.moderation_allow_list_for_user(@provisional_grader) }
-
-        it "includes the current user" do
-          expect(allow_list).to include @provisional_grader
-        end
-
-        it "does not include other provisional graders whose grades were not selected" do
-          expect(allow_list).not_to include @other_provisional_grader
-        end
-
-        it "does not include the final grader if their grade was not selected" do
-          expect(allow_list).not_to include @teacher
-        end
-
-        it "includes the student" do
-          expect(allow_list).to include @student
-        end
-
-        it "does not include eligible provisional graders" do
-          expect(allow_list).not_to include @eligible_provisional_grader
-        end
-
-        it "does not include duplicates" do
-          expect(allow_list.uniq).to eq allow_list
-        end
-
-        it "does not include nil values" do
-          expect(allow_list).not_to include nil
-        end
-
-        it "does not raise an error when the submission has no grader" do
-          @submission.update!(grader: nil, score: nil)
-          expect { allow_list }.not_to raise_error
-        end
-      end
-
-      context "when the user is an eligible provisional grader" do
-        let(:allow_list) { @submission.moderation_allow_list_for_user(@eligible_provisional_grader) }
-
-        it "includes the current user" do
-          expect(allow_list).to include @eligible_provisional_grader
-        end
-
-        it "includes the provisional grader whose grade was selected" do
-          expect(allow_list).to include @provisional_grader
-        end
-
-        it "does not include the provisional grader whose grade was not selected" do
-          expect(allow_list).not_to include @other_provisional_grader
-        end
-
-        it "does not include the final grader if their grade was not selected" do
-          expect(allow_list).not_to include @teacher
-        end
-
-        it "includes the student" do
-          expect(allow_list).to include @student
-        end
-
-        it "does not include other eligible provisional graders" do
-          other_eligible_provisional_grader = User.create!
-          @course.enroll_teacher(other_eligible_provisional_grader, enrollment_state: :active)
-          expect(allow_list).not_to include other_eligible_provisional_grader
-        end
-
-        it "does not include duplicates" do
-          expect(allow_list.uniq).to eq allow_list
-        end
-
-        it "does not include nil values" do
-          expect(allow_list).not_to include nil
-        end
-
-        it "does not raise an error when the submission has no grader" do
-          @submission.update!(grader: nil, score: nil)
-          expect { allow_list }.not_to raise_error
-        end
-      end
-
-      context "when the user is an admin" do
-        let(:allow_list) { @submission.moderation_allow_list_for_user(@admin) }
-
-        it "includes the current user" do
-          expect(allow_list).to include @admin
-        end
-
-        it "includes the provisional grader whose grade was selected" do
-          expect(allow_list).to include @provisional_grader
-        end
-
-        it "does not include the provisional grader whose grade was not selected" do
-          expect(allow_list).not_to include @other_provisional_grader
-        end
-
-        it "does not include the final grader if their grade was not selected" do
-          expect(allow_list).not_to include @teacher
-        end
-
-        it "includes the student" do
-          expect(allow_list).to include @student
-        end
-
-        it "does not include eligible provisional graders" do
-          expect(allow_list).not_to include @eligible_provisional_grader
-        end
-
-        it "does not include duplicates" do
-          expect(allow_list.uniq).to eq allow_list
-        end
-
-        it "does not include nil values" do
-          expect(allow_list).not_to include nil
-        end
-
-        it "does not raise an error when the submission has no grader" do
-          @submission.update!(grader: nil, score: nil)
-          expect { allow_list }.not_to raise_error
-        end
-      end
-
-      context "when the user is a student" do
-        let(:allow_list) { @submission.moderation_allow_list_for_user(@student) }
-
-        it "includes the current user" do
-          expect(allow_list).to include @student
-        end
-
-        it "includes the provisional grader whose grade was selected" do
-          expect(allow_list).to include @provisional_grader
-        end
-
-        it "does not include the provisional grader whose grade was not selected" do
-          expect(allow_list).not_to include @other_provisional_grader
-        end
-
-        it "does not include the final grader if their grade was not selected" do
-          expect(allow_list).not_to include @teacher
-        end
-
-        it "does not include eligible provisional graders" do
-          expect(allow_list).not_to include @eligible_provisional_grader
-        end
-
-        it "does not include duplicates" do
-          expect(allow_list.uniq).to eq allow_list
-        end
-
-        it "does not include nil values" do
-          expect(allow_list).not_to include nil
-        end
-
-        it "does not raise an error when the submission has no grader" do
-          @submission.update!(grader: nil, score: nil)
-          expect { allow_list }.not_to raise_error
-        end
-      end
     end
   end
 
@@ -10806,7 +10181,6 @@ describe Submission do
       submission_text = "Text based submission with some words"
       attachment1 = attachment_model(uploaded_data: stub_file_data("submission.txt", submission_text, "text/plain"), context: @student)
       attachment2 = attachment_model(uploaded_data: stub_file_data("submission.txt", submission_text, "text/plain"), context: @student)
-      # Simulate DocViewer setting word counts
       attachment1.update_column(:word_count, 6)
       attachment2.update_column(:word_count, 6)
       sub = @assignment.submit_homework(@student, attachments: [attachment1, attachment2])
@@ -10819,7 +10193,6 @@ describe Submission do
       attachment = attachment_model(uploaded_data: stub_file_data("submission.txt", submission_text, "text/plain"), context: @student)
       sub = @assignment.submit_homework(@student, attachments: [attachment])
       sub.update!(body: "")
-      # Simulate DocViewer setting word counts
       attachment.update_column(:word_count, 8)
       expect(sub.reload.word_count).to eq 8
     end

@@ -21,7 +21,6 @@ import Course from '@canvas/courses/backbone/models/Course'
 import AssignmentGroupCollection from '@canvas/assignments/backbone/collections/AssignmentGroupCollection'
 import AssignmentGroupListView from '../AssignmentGroupListView'
 import AssignmentSettingsView from '../AssignmentSettingsView'
-import AssignmentSyncSettingsView from '../AssignmentSyncSettingsView'
 import AssignmentGroupWeightsView from '../AssignmentGroupWeightsView'
 import IndexView from '../IndexView'
 import ToggleShowByView from '../ToggleShowByView'
@@ -63,7 +62,6 @@ const createAssignmentIndex = (opts = {withAssignmentSettings: false}) => {
   assignmentGroups = new AssignmentGroupCollection([group1, group2], {course})
 
   let assignmentSettingsView = false
-  let assignmentSyncSettingsView = false
   if (opts.withAssignmentSettings) {
     assignmentSettingsView = new AssignmentSettingsView({
       model: course,
@@ -72,12 +70,6 @@ const createAssignmentIndex = (opts = {withAssignmentSettings: false}) => {
       userIsAdmin: true,
     })
   }
-  assignmentSyncSettingsView = new AssignmentSyncSettingsView({
-    collection: assignmentGroups,
-    model: course,
-    sisName: 'ENV.SIS_NAME',
-  })
-
   const assignmentGroupsView = new AssignmentGroupListView({
     collection: assignmentGroups,
     course,
@@ -96,7 +88,6 @@ const createAssignmentIndex = (opts = {withAssignmentSettings: false}) => {
     collection: assignmentGroups,
     createGroupView: false,
     assignmentSettingsView,
-    assignmentSyncSettingsView,
     showByView,
     ...opts,
   })

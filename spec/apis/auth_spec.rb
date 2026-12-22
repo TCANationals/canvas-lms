@@ -175,7 +175,7 @@ describe "API Authentication", type: :request do
         expect(AccessToken.authenticate(json["access_token"])).to eq AccessToken.last
       end
 
-      it "executes for password/ldap login" do
+      it "executes for password login" do
         flow do
           follow_redirect!
           expect(response).to redirect_to(canvas_login_url)
@@ -202,31 +202,6 @@ describe "API Authentication", type: :request do
         end
       end
 
-      it "executes for cas login" do
-        flow do
-          account = account_with_cas(account: Account.default)
-          # it should *not* redirect to the alternate log_in_url on the config, when doing oauth
-          account.authentication_providers.first.update_attribute(:log_in_url, "https://www.example.com/bogus")
-
-          cas = CASClient::Client.new(cas_base_url: account.authentication_providers.first.auth_base)
-          cas.instance_variable_set(:@stub_user, @user)
-          def cas.validate_service_ticket(st)
-            response = CASClient::ValidationResponse.new("yes\n#{@stub_user.pseudonyms.first.unique_id}\n")
-            st.user = response.user
-            st.success = response.is_success?
-            st
-          end
-          allow(CASClient::Client).to receive(:new).and_return(cas)
-
-          follow_redirect!
-          expect(response).to redirect_to("/login/cas")
-          follow_redirect!
-          expect(response).to redirect_to(cas.add_service_to_login_url(url_for(controller: "login/cas", action: :new)))
-
-          get "/login/cas", params: { ticket: "ST-abcd" }
-          expect(response).to be_redirect
-        end
-      end
 
       it "does not require logging in again, or log out afterwards" do
         course_with_student_logged_in(active_all: true, user: user_with_pseudonym)

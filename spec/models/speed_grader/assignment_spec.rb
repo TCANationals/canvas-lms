@@ -384,8 +384,6 @@ describe SpeedGrader::Assignment do
       @assignment.submit_homework(@student_1, submission_type: "online_text_entry", body: "blah")
       @assignment.submit_homework(@student_2, submission_type: "online_text_entry", body: "blah")
 
-      allow(Canvadocs).to receive(:config).and_return({ a: 1 })
-      allow(Canvadoc).to receive(:mime_types).and_return("image/png")
     end
 
     it "loads the current grading revision with a manual override" do
@@ -453,16 +451,10 @@ describe SpeedGrader::Assignment do
       expect(submission.fetch("grading_period_id")).to eq period.id.to_s
     end
 
-    context "DocViewer" do
+    context "private document previews" do
       let(:course) { student_in_course(active_all: true).course }
       let(:assignment) { assignment_model(course:) }
-      let(:attachment) do
-        attachment_model(
-          context: @student,
-          uploaded_data: stub_png_data,
-          filename: "homework.png"
-        )
-      end
+      let(:attachment) { pdf_attachment_model(context: @student) }
       let(:json) { SpeedGrader::Assignment.new(assignment, @teacher).json }
       let(:sub) do
         json[:submissions].find do |submission|
@@ -470,69 +462,17 @@ describe SpeedGrader::Assignment do
         end
       end
       let(:versioned_attachments) { sub[:submission_history][0][:submission][:versioned_attachments] }
-      let(:canvadoc_url) { versioned_attachments.first.dig(:attachment, :canvadoc_url) }
+      let(:document_preview_url) { versioned_attachments.first.dig(:attachment, :document_preview_url) }
 
-      it "creates a non-annotatable DocViewer session for Discussion attachments" do
-        assignment.anonymous_grading = true
-        topic = course.discussion_topics.create!(assignment:)
-        entry = topic.reply_from(user: @student, text: "entry")
-        entry.attachment = attachment
-        entry.save!
-        topic.ensure_submission(@student)
-
-        expect(canvadoc_url.include?("enable_annotations%22:false")).to be true
-      end
-
-      it "creates DocViewer session anonymous instructor annotations if assignment has it set" do
-        assignment.anonymous_instructor_annotations = true
-        topic = course.discussion_topics.create!(assignment:)
-        entry = topic.reply_from(user: @student, text: "entry")
-        entry.attachment = attachment
-        entry.save!
-        topic.ensure_submission(@student)
-
-        expect(canvadoc_url.include?("anonymous_instructor_annotations%22:true")).to be true
-      end
-
-      it "passes enrollment type to DocViewer" do
-        topic = course.discussion_topics.create!(assignment:)
-        entry = topic.reply_from(user: @student, text: "entry")
-        entry.attachment = attachment
-        entry.save!
-        topic.ensure_submission(@student)
-
-        expect(canvadoc_url.include?("enrollment_type%22:%22teacher%22")).to be true
-      end
-
-      it "passes submission id to DocViewer" do
+      it "includes the submission and attempt without an external URL" do
         submission = assignment.submit_homework(@student, attachments: [attachment])
-        allow(Canvadocs).to receive(:enabled?).and_return(true)
 
-        expect(canvadoc_url.include?("%22submission_id%22:#{submission.id}")).to be true
+        url = URI.parse(document_preview_url)
+        expect(url.host).to be_nil
+        expect(url.path).to eq("/private_documents/#{submission.versioned_attachments.first.id}")
+        expect(URI.decode_www_form(url.query).to_h).to eq("submission_id" => submission.id.to_s, "attempt" => submission.attempt.to_s)
       end
 
-      describe "disable_annotation_notifications" do
-        it "disables annotations if the assignment posts manually and the submission is not posted" do
-          assignment.ensure_post_policy(post_manually: true)
-          assignment.submit_homework(@student, attachments: [attachment])
-          allow(Canvadocs).to receive(:enabled?).and_return(true)
-          expect(canvadoc_url).to include "disable_annotation_notifications%22:true"
-        end
-
-        it "enables annotations if the assignment posts automatically" do
-          assignment.submit_homework(@student, attachments: [attachment])
-          allow(Canvadocs).to receive(:enabled?).and_return(true)
-          expect(canvadoc_url).to include "disable_annotation_notifications%22:false"
-        end
-
-        it "enables annotations if the assignment posts manually and the submission has been posted" do
-          assignment.ensure_post_policy(post_manually: true)
-          submission = assignment.submit_homework(@student, attachments: [attachment])
-          assignment.post_submissions(submission_ids: [submission.id])
-          allow(Canvadocs).to receive(:enabled?).and_return(true)
-          expect(canvadoc_url).to include "disable_annotation_notifications%22:false"
-        end
-      end
     end
 
     it "includes submission missing status in each submission history version" do
@@ -1636,32 +1576,6 @@ describe SpeedGrader::Assignment do
                                           "teacher provisional comment"
                                         ])
       end
-    end
-
-    it "creates a non-annotatable DocViewer session when the user cannot adjudicate" do
-      assignment.final_grader = final_grader
-      assignment.save!
-      assignment.moderation_graders.create!(user: teacher, anonymous_id: "ababa")
-      assignment.moderation_graders.create!(user: ta, anonymous_id: "atata")
-
-      other_ta = course_with_ta(course:, active_all: true).user
-
-      attachment = attachment_model(
-        context: student,
-        uploaded_data: stub_png_data,
-        filename: "homework.png"
-      )
-      assignment.submit_homework(student, attachments: [attachment])
-
-      allow(Canvadocs).to receive(:enabled?).twice.and_return(true)
-      allow(Canvadocs).to receive(:config).and_return({ a: 1 })
-      allow(Canvadoc).to receive(:mime_types).and_return("image/png")
-
-      json = SpeedGrader::Assignment.new(assignment, other_ta, grading_role: :provisional_grader).json
-      sub = json[:submissions].first[:submission_history].last[:submission]
-
-      canvadoc_url = sub[:versioned_attachments].first.dig(:attachment, :canvadoc_url)
-      expect(canvadoc_url).to include("enable_annotations%22:false")
     end
 
     context "for provisional grader" do

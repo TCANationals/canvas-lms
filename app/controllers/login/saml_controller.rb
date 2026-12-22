@@ -27,7 +27,7 @@ class Login::SamlController < ApplicationController
   before_action :run_login_hooks, only: [:new, :create]
   before_action :fix_ms_office_redirects, only: :new
   before_action :parse_response, only: :create
-  skip_before_action :require_user, only: %i[new create destroy metadata observee_validation]
+  skip_before_action :require_user, only: %i[new create destroy metadata]
 
   attr_reader :relay_state, :issuer
 
@@ -45,7 +45,6 @@ class Login::SamlController < ApplicationController
       host: request.host_with_port,
       relay_state: forced_relay_state,
       force_login: force_login_after_logout? ||
-       session[:parent_registration] ||
        Canvas::Plugin.value_to_boolean(params[:force_login])
     )
   end
@@ -136,17 +135,6 @@ class Login::SamlController < ApplicationController
 
     persist_saml_signing_certificates(aac, saml_response)
 
-    # for parent using self-registration to observe a student
-    # the student is logged out after validation
-    # and registration process resumed
-    if session[:parent_registration]
-      expected_unique_id = session[:parent_registration][:observee][:unique_id]
-      session[:parent_registration][:unique_id_match] = (expected_unique_id == unique_id)
-      saml = ExternalAuthObservation::SAML.new(@domain_root_account, request, saml_response)
-      redirect_to saml.logout_url
-      return
-    end
-
     reset_session_for_login
 
     pseudonym =
@@ -164,9 +152,7 @@ class Login::SamlController < ApplicationController
       end
     end
 
-    if !pseudonym && aac.jit_provisioning?
-      pseudonym = aac.provision_user(unique_id, provider_attributes)
-    elsif pseudonym && !pseudonym.suspended?
+    if pseudonym && !pseudonym.suspended?
       aac.apply_federated_attributes(pseudonym, provider_attributes)
     end
 
@@ -322,41 +308,6 @@ class Login::SamlController < ApplicationController
   end
 
   def handle_slo_response(_message)
-    # for parent using self-registration to observe a student
-    # following saml validation of student
-    # resume registration process
-    if (data = session.delete(:parent_registration))
-      if data[:unique_id_match]
-        if data[:observee_only].present?
-          # TODO: a race condition exists where the observee unique_id is
-          # already checked during pre-login form submit, but might have gone
-          # away during login. this should be very rare, and we don't have a
-          # mechanism for displaying and correcting the error yet.
-
-          # create the observee relationship, then send them back to that index
-          complete_observee_addition(data)
-          redirect_to observees_profile_path
-        else
-          # TODO: a race condition exists where the observer unique_id and
-          # observee unique_id are already checked during pre-login form
-          # submit, but the former might have been taken or the latter gone
-          # away during login. this should be very rare, and we don't have a
-          # mechanism for displaying and correcting the error yet.
-
-          # create the observer user connected to the observee
-          pseudonym = complete_parent_registration(data)
-
-          # log the new user in and send them to the dashboard
-          PseudonymSession.new(pseudonym).save
-          redirect_to dashboard_path(registration_success: 1)
-        end
-      else
-        flash[:error] = t("We're sorry, a login error has occurred, please check your child's credentials and try again.")
-        redirect_to data[:observee_only].present? ? observees_profile_path : canvas_login_path
-      end
-      return
-    end
-
     redirect_to saml_login_url(id: aac.id)
   end
 
@@ -434,12 +385,6 @@ class Login::SamlController < ApplicationController
     render xml: metadata.to_xml
   end
 
-  def observee_validation
-    redirect_to
-    @domain_root_account.parent_registration_ap.generate_authn_request_redirect(host: request.host_with_port,
-                                                                                force_login: session[:parent_registration])
-  end
-
   protected
 
   def parse_response
@@ -497,55 +442,6 @@ class Login::SamlController < ApplicationController
 
     aac.settings["signing_certificates"] = existing_certs + new_certs
     aac.save!
-  end
-
-  def complete_observee_addition(registration_data)
-    observee_unique_id = registration_data[:observee][:unique_id]
-    observee = @domain_root_account.pseudonyms.by_unique_id(observee_unique_id).first.user
-    unless @current_user.as_observer_observation_links.where(user_id: observee, root_account: @domain_root_account).exists?
-      UserObservationLink.create_or_restore(student: observee, observer: @current_user, root_account: @domain_root_account)
-      @current_user.touch
-    end
-  end
-
-  def complete_parent_registration(registration_data)
-    user_name = registration_data[:user][:name]
-    terms_of_use = registration_data[:user][:terms_of_use]
-    observee_unique_id = registration_data[:observee][:unique_id]
-    observer_unique_id = registration_data[:pseudonym][:unique_id]
-
-    # create observer with specificed name
-    user = User.new
-    user.name = user_name
-    user.terms_of_use = terms_of_use
-    user.initial_enrollment_type = "observer"
-    user.workflow_state = "pre_registered"
-    user.require_presence_of_name = true
-    user.require_acceptance_of_terms = @domain_root_account.terms_required?
-    user.validation_root_account = @domain_root_account
-
-    # add the desired pseudonym
-    pseudonym = user.pseudonyms.build(account: @domain_root_account)
-    pseudonym.account.email_pseudonyms = true
-    pseudonym.unique_id = observer_unique_id
-    pseudonym.workflow_state = "active"
-    pseudonym.user = user
-    pseudonym.account = @domain_root_account
-
-    # add the email communication channel
-    cc = user.communication_channels.build(path_type: CommunicationChannel::TYPE_EMAIL, path: observer_unique_id)
-    cc.workflow_state = "unconfirmed"
-    cc.user = user
-    user.save!
-
-    # set the new user (observer) to observe the target user (observee)
-    observee = @domain_root_account.pseudonyms.active.by_unique_id(observee_unique_id).first.user
-    UserObservationLink.create_or_restore(student: observee, observer: user, root_account: @domain_root_account)
-
-    notify_policy = Users::CreationNotifyPolicy.new(false, unique_id: observer_unique_id)
-    notify_policy.dispatch!(user, pseudonym, cc)
-
-    pseudonym
   end
 
   def auth_type

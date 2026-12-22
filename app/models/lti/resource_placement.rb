@@ -37,7 +37,6 @@ module Lti
     ASSIGNMENT_VIEW = "assignment_view"
     COURSE_NAVIGATION = "course_navigation"
     LINK_SELECTION = "link_selection"
-    POST_GRADES = "post_grades"
     RESOURCE_SELECTION = "resource_selection"
     SIMILARITY_DETECTION = "similarity_detection"
     GLOBAL_NAVIGATION = "global_navigation"
@@ -61,15 +60,12 @@ module Lti
     PLACEMENTS_BY_MESSAGE_TYPE = {
       LtiAdvantage::Messages::ResourceLinkRequest::MESSAGE_TYPE => %i[
         account_navigation
-        analytics_hub
         assignment_edit
         assignment_group_menu
         assignment_index_menu
         assignment_menu
         assignment_selection
         assignment_view
-        collaboration
-        conference_selection
         course_assignments_menu
         course_home_sub_navigation
         course_navigation
@@ -86,7 +82,6 @@ module Lti
         module_index_menu_modal
         module_menu_modal
         module_menu
-        post_grades
         quiz_index_menu
         quiz_menu
         resource_selection
@@ -103,8 +98,6 @@ module Lti
         assignment_selection
         ActivityAssetProcessor
         ActivityAssetProcessorContribution
-        collaboration
-        conference_selection
         course_assignments_menu
         editor_button
         homework_submission
@@ -139,7 +132,6 @@ module Lti
 
     def self.valid_placements(root_account)
       PLACEMENTS.dup.tap do |p|
-        p.delete(:conference_selection) unless Account.site_admin.feature_enabled?(:conference_selection_lti_placement)
         p.delete(:ActivityAssetProcessor) unless root_account&.feature_enabled?(:lti_asset_processor)
         p.delete(:ActivityAssetProcessorContribution) unless root_account&.feature_enabled?(:lti_asset_processor_discussions)
         p.delete(:top_navigation) unless root_account&.feature_enabled?(:top_navigation_placement)
@@ -170,7 +162,6 @@ module Lti
       "Canvas.placements.assignmentView" => ASSIGNMENT_VIEW,
       "Canvas.placements.courseNavigation" => COURSE_NAVIGATION,
       "Canvas.placements.linkSelection" => LINK_SELECTION,
-      "Canvas.placements.postGrades" => POST_GRADES,
       SIMILARITY_DETECTION_LTI2 => SIMILARITY_DETECTION,
     }.freeze
 

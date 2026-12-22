@@ -147,37 +147,6 @@ namespace :db do
     end
   end
 
-  desc "Configure usage statistics collection"
-  task configure_statistics_collection: [:load_environment] do
-    gather_data = ENV["CANVAS_LMS_STATS_COLLECTION"] || ""
-    gather_data = "opt_out" if gather_data.empty?
-
-    if !Rails.env.test? && (ENV["CANVAS_LMS_STATS_COLLECTION"] || "").empty?
-      require "highline/import"
-      choose do |menu|
-        menu.header = "To help our developers better serve you, Instructure would like to collect some usage data about your Canvas installation. You can change this setting at any time."
-        menu.prompt = "> "
-        menu.choice("Opt in") do
-          gather_data = "opt_in"
-          puts "Thank you for participating!"
-        end
-        menu.choice("Only send anonymized data") do
-          gather_data = "anonymized"
-          puts "Thank you for participating in anonymous usage collection."
-        end
-        menu.choice("Opt out completely") do
-          gather_data = "opt_out"
-          puts "You have opted out."
-        end
-      end
-
-      puts "You can change this feature at any time by running the rake task 'rake db:configure_statistics_collection'"
-    end
-
-    Setting.set("usage_statistics_collection", gather_data)
-    Reporting::CountsReport.process_shard
-  end
-
   desc "Configure default settings"
   task configure_default_settings: :load_environment do
     Setting.set("support_multiple_account_types", "false")
@@ -215,7 +184,7 @@ namespace :db do
   end
 
   desc "Create all the initial data, including notifications and admin account"
-  task load_initial_data: %i[create_default_accounts configure_admin configure_account_name configure_statistics_collection generate_data] do
+  task load_initial_data: %i[create_default_accounts configure_admin configure_account_name generate_data] do
     puts "\nInitial data loaded"
   end # Task: load_initial_data
 

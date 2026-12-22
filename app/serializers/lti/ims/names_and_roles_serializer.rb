@@ -69,7 +69,6 @@ module Lti::IMS
           variable_whitelist: %w[
             Caliper.url
             Canvas.course.endAt
-            Canvas.course.gradePassbackSetting
             Canvas.course.hideDistributionGraphs
             Canvas.course.id
             Canvas.course.name

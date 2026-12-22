@@ -45,7 +45,6 @@ describe Auditors::ActiveRecord::CourseRecord do
       expect(ar_rec.event_source).to eq("manual")
       expect(ar_rec.event_type).to eq("unconcluded")
       expect(ar_rec.event_data).to eq({ "data-key" => "data-val" })
-      expect(ar_rec.sis_batch_id).to be_nil
       expect(ar_rec.created_at).not_to be_nil
     end
 

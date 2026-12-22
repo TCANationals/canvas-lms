@@ -66,7 +66,7 @@ module Lti
           *extra_expected_audience_hosts(request),
           *UNIVERSAL_GRANT_HOSTS
         ].uniq.map do |h|
-          Rails.application.routes.url_helpers.oauth2_token_url(host: h, protocol: request.protocol)
+          "#{request.protocol}#{h}/login/oauth2/token"
         end
       end
 

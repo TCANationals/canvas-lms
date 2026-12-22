@@ -18,7 +18,7 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 #
 
-require_relative "../../gems/plugins/account_reports/spec_canvas/report_spec_helper"
+require_relative "../spec_helper"
 
 # These tests and a subset of tests in gradebook_exporter_spec collectively cover csv_i18n_settings
 describe CSVWithI18n do

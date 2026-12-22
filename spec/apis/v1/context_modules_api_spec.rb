@@ -187,7 +187,6 @@ describe "Modules API", type: :request do
             "published" => true,
             "items_count" => 5,
             "items_url" => "http://www.example.com/api/v1/courses/#{@course.id}/modules/#{@module1.id}/items",
-            "publish_final_grade" => false,
           },
           {
             "name" => @module2.name,
@@ -200,7 +199,6 @@ describe "Modules API", type: :request do
             "published" => true,
             "items_count" => 2,
             "items_url" => "http://www.example.com/api/v1/courses/#{@course.id}/modules/#{@module2.id}/items",
-            "publish_final_grade" => false,
           },
           {
             "name" => @module3.name,
@@ -213,7 +211,6 @@ describe "Modules API", type: :request do
             "published" => false,
             "items_count" => 0,
             "items_url" => "http://www.example.com/api/v1/courses/#{@course.id}/modules/#{@module3.id}/items",
-            "publish_final_grade" => false,
           }
         ]
       end
@@ -515,7 +512,6 @@ describe "Modules API", type: :request do
                              "published" => true,
                              "items_count" => 2,
                              "items_url" => "http://www.example.com/api/v1/courses/#{@course.id}/modules/#{@module2.id}/items",
-                             "publish_final_grade" => false,
                            })
       end
 
@@ -649,7 +645,6 @@ describe "Modules API", type: :request do
                              "published" => false,
                              "items_count" => 0,
                              "items_url" => "http://www.example.com/api/v1/courses/#{@course.id}/modules/#{@module3.id}/items",
-                             "publish_final_grade" => false,
                            })
       end
 

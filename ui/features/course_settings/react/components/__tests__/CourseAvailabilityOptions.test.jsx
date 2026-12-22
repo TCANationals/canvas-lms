@@ -116,7 +116,7 @@ describe('CourseAvailabilityOptions', () => {
     expect(endDate).toBeInTheDocument()
     expect(endDate).not.toBeDisabled()
     expect(
-      getByText('Any section dates created in the course may override course dates.', {
+      getByText('start and end dates.', {
         exact: false,
       }),
     ).toBeInTheDocument()

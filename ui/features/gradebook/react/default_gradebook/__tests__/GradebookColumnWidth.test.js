@@ -143,7 +143,6 @@ describe('Gradebook Grid Column Widths', () => {
       prerequisites: [],
       requirement_count: 0,
       name_length: 9,
-      publish_final_grade: false,
       require_sequential_progress: false,
       items_count: 1,
       items_url: 'http://canvas.docker/api/v1/courses/2/modules/2601/items',

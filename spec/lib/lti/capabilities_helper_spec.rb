@@ -30,13 +30,6 @@ module Lti
     let(:group) { course.groups.new(name: "Group", group_category:) }
     let(:user) { User.new }
     let(:assignment) { Assignment.new }
-    let(:collaboration) do
-      ExternalToolCollaboration.new(
-        title: "my collab",
-        user:,
-        url: "http://www.example.com"
-      )
-    end
     let(:substitution_helper) { instance_double(Lti::SubstitutionsHelper).as_null_object }
     let(:right_now) { Time.zone.now }
     let(:tool) do

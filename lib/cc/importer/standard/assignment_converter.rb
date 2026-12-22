@@ -166,13 +166,11 @@ module CC::Importer::Standard
          hide_in_gradebook
          intra_group_peer_reviews
          only_visible_to_overrides
-         post_to_sis
          moderated_grading
          grader_comments_visible_to_graders
          anonymous_grading
          graders_anonymous_to_graders
-         grader_names_visible_to_final_grader
-         anonymous_instructor_annotations].each do |bool_val|
+         grader_names_visible_to_final_grader].each do |bool_val|
         val = get_bool_val(meta_doc, bool_val)
         assignment[bool_val] = val unless val.nil?
       end

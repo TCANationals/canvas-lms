@@ -17,11 +17,9 @@
  */
 import React, {Component} from 'react'
 import classnames from 'classnames'
-import moment from 'moment-timezone'
 import {colors} from '@instructure/canvas-theme'
 import {InstUISettingsProvider} from '@instructure/emotion'
 import {
-  AccessibleContent,
   ScreenReaderContent,
   PresentationContent,
 } from '@instructure/ui-a11y-content'
@@ -29,7 +27,7 @@ import {Text} from '@instructure/ui-text'
 import {Pill} from '@instructure/ui-pill'
 import {Avatar} from '@instructure/ui-avatar'
 import {Checkbox} from '@instructure/ui-checkbox'
-import {Button, IconButton} from '@instructure/ui-buttons'
+import {IconButton} from '@instructure/ui-buttons'
 import {Link} from '@instructure/ui-link'
 import {
   IconAssignmentLine,
@@ -41,8 +39,6 @@ import {
   IconEditLine,
   IconPeerReviewLine,
   IconWarningLine,
-  IconVideoCameraSolid,
-  IconVideoCameraLine,
 } from '@instructure/ui-icons'
 import {arrayOf, bool, number, string, func, shape, object} from 'prop-types'
 import {momentObj} from 'react-moment-proptypes'
@@ -99,7 +95,6 @@ export class PlannerItem_raw extends Component {
     simplifiedControls: bool,
     isMissingItem: bool,
     readOnly: bool,
-    onlineMeetingURL: string,
     isObserving: bool,
     newActivityTestId: string,
     missingIndicatorTestId: string,
@@ -573,8 +568,6 @@ export class PlannerItem_raw extends Component {
             </Text>
           </div>
         </div>
-        {/* @ts-expect-error TS2339 (typescriptify) */}
-        {this.props.responsiveSize !== 'small' && this.renderOnlineMeeting()}
       </div>
     )
   }
@@ -643,7 +636,6 @@ export class PlannerItem_raw extends Component {
           {/* @ts-expect-error TS2339 (typescriptify) */}
           <div className={this.style.classNames.moreDetails}>
             {this.renderTitle()}
-            {this.renderOnlineMeeting()}
           </div>
           {this.renderCourseName()}
         </>
@@ -808,41 +800,6 @@ export class PlannerItem_raw extends Component {
         </InstUISettingsProvider>
       </div>
     )
-  }
-
-  renderOnlineMeeting() {
-    // @ts-expect-error TS2339 (typescriptify)
-    if (this.props.onlineMeetingURL) {
-      const now = moment()
-      const enabled =
-        // @ts-expect-error TS2339 (typescriptify)
-        (this.props.allDay && now.isSame(this.props.date, 'day')) || // an all day event today
-        // @ts-expect-error TS2339 (typescriptify)
-        (this.props.endTime && now.isBetween(this.props.date, this.props.endTime)) || // during an event
-        // @ts-expect-error TS2339 (typescriptify)
-        (!this.props.endTime && now.isSame(this.props.date, 'day') && now > this.props.date) // after start time today for an event with no end time
-      const srlabel = enabled ? I18n.t('join active online meeting') : I18n.t('join online meeting')
-      return (
-        // @ts-expect-error TS2339 (typescriptify)
-        <div className={this.style.classNames.onlineMeeting}>
-          <Button
-            data-testid={enabled ? 'join-button-hot' : 'join-button'}
-            size="small"
-            color={enabled ? 'success' : 'secondary'}
-            // @ts-expect-error TS2339 (typescriptify)
-            margin={this.props.responsiveSize === 'small' ? '0' : '0 0 0 x-small'}
-            // @ts-expect-error TS2769 (typescriptify)
-            renderIcon={enabled ? IconVideoCameraSolid : IconVideoCameraLine}
-            onClick={() => {
-              // @ts-expect-error TS2339 (typescriptify)
-              window.open(this.props.onlineMeetingURL)
-            }}
-          >
-            <AccessibleContent alt={srlabel}>{I18n.t('Join')}</AccessibleContent>
-          </Button>
-        </div>
-      )
-    }
   }
 
   render() {

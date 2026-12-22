@@ -25,10 +25,6 @@ module CourseSettingsPage
     "#tab-details"
   end
 
-  def sections_tab_link_selector
-    "#tab-sections"
-  end
-
   def navigation_tab_link_selector
     "#tab-navigation"
   end
@@ -52,10 +48,6 @@ module CourseSettingsPage
   #------------------------- Elements ---------------------------
   def course_details_tab_link
     f(course_details_tab_link_selector)
-  end
-
-  def sections_tab_link
-    f(sections_tab_link_selector)
   end
 
   def navigation_tab_link
@@ -85,10 +77,6 @@ module CourseSettingsPage
 
   def visit_course_details_tab
     course_details_tab_link.click
-  end
-
-  def visit_sections_tab
-    sections_tab_link.click
   end
 
   def visit_navigation_tab

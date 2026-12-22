@@ -403,20 +403,13 @@ describe "submissions" do
       expect(submission.reload.body).to eq body_html
     end
 
-    context "with Canvadocs enabled" do
-      before(:once) do
-        PluginSetting.create! name: "canvadocs",
-                              settings: { "api_key" => "blahblahblahblahblah",
-                                          "base_url" => "http://example.com",
-                                          "disabled" => false }
-      end
-
-      it "shows preview link after submitting a canvadocable file type", priority: "1" do
+    context "with document uploads" do
+      it "shows preview link after submitting a supported file type", priority: "1" do
         @assignment.submission_types = "online_upload"
         @assignment.save!
 
-        # Add a fake pdf, which is a canvadocable file type
-        file_attachment = attachment_model(content_type: "application/pdf", context: @student)
+        # Add a fake pdf, which is a supported file type
+        file_attachment = pdf_attachment_model(context: @student)
         @assignment.submit_homework(@student, submission_type: "online_upload", attachments: [file_attachment])
 
         # Open assignment

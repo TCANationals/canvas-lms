@@ -51,7 +51,6 @@ import addAriaDescription from './quiz_labels'
 import RichContentEditor from '@canvas/rce/RichContentEditor'
 import ConditionalRelease from '@canvas/conditional-release-editor'
 import deparam from 'deparam'
-import SisValidationHelper from '@canvas/sis/SisValidationHelper'
 import LockManager from '@canvas/blueprint-courses/react/components/LockManager/index'
 import '@canvas/jquery/jquery.ajaxJSON'
 import {unfudgeDateForProfileTimezone} from '@instructure/moment-utils'
@@ -94,37 +93,6 @@ let dueDateList,
 
 RichContentEditor.preloadRemoteModule()
 
-function adjustOverridesForFormParams(overrides) {
-  let idx = 0
-  const overridesLength = overrides.length
-  let _override = null
-  const dates = ['due_at', 'lock_at', 'unlock_at']
-  // make sure we don't send the literal string "null" to the server.
-  for (idx; idx < overridesLength; idx++) {
-    _override = overrides[idx]
-    for (const date in dates) {
-      const _date = dates[date]
-      if (!dates.hasOwnProperty(date)) continue
-      if (_override[_date]) {
-        if (_override[_date].toUTCString) {
-          _override[_date] = _override[_date].toUTCString()
-        }
-      } else {
-        _override[_date] = ''
-      }
-    }
-    // TODO: let the quiz API handle this.
-    // The AssignmentOverride model can take care of these values.
-    // See the automatically defined methods via self.override
-    // in app/models/assignment_override.rb
-    delete _override.unlock_at_overridden
-    delete _override.lock_at_overridden
-    delete _override.all_day_date
-    delete _override.due_at_overridden
-    delete _override.all_day
-  }
-}
-
 const isShowingResults = function () {
   return $('#never_hide_results').prop('checked')
 }
@@ -141,7 +109,6 @@ const renderDueDates = lockedItems => {
     sectionList = new SectionList(ENV.SECTION_LIST)
 
     dueDateList = new DueDateList(quizModel.get('assignment_overrides'), sectionList, quizModel)
-    quizModel.set('post_to_sis', $('#quiz_post_to_sis').prop('checked'))
 
     overrideView = window.overrideView = new DueDateOverrideView({
       el: '.js-assignment-overrides',
@@ -152,11 +119,6 @@ const renderDueDates = lockedItems => {
       inPacedCourse: ENV.QUIZ.in_paced_course,
       isModuleItem: ENV.IS_MODULE_ITEM,
       courseId: ENV.COURSE_ID,
-    })
-
-    $('#quiz_post_to_sis').on('change', e => {
-      const postToSISChecked = e.target.checked
-      quizModel.set('post_to_sis', postToSISChecked)
     })
 
     overrideView.render()
@@ -2488,28 +2450,13 @@ ready(function () {
       RichContentEditor.closeRCE($('#quiz_description'))
       $(this).attr('method', 'PUT')
       const quiz_title = $("input[name='quiz[title]']").val()
-      const postToSIS = data['quiz[post_to_sis]'] === '1'
-      const vaildQuizType =
-        data['quiz[quiz_type]'] !== 'survey' && data['quiz[quiz_type]'] !== 'practice_quiz'
-      let maxNameLength = 256
-
-      if (postToSIS && ENV.MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT && vaildQuizType) {
-        maxNameLength = ENV.MAX_NAME_LENGTH
-      }
+      const maxNameLength = 256
 
       const validationData = {
         assignment_overrides: overrideView.getAllDates(),
-        postToSIS: data['quiz[post_to_sis]'] === '1',
       }
 
       const overrideErrs = overrideView.validateBeforeSave(validationData, {})
-
-      const validationHelper = new SisValidationHelper({
-        postToSIS: validationData.postToSIS,
-        maxNameLengthRequired: ENV.MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT,
-        maxNameLength,
-        name: quiz_title,
-      })
 
       if (keys(overrideErrs).length > 0) {
         forEach(overrideErrs, err => {
@@ -2518,7 +2465,7 @@ ready(function () {
         return false
       }
 
-      if (validationHelper.nameTooLong()) {
+      if (quiz_title.length > maxNameLength) {
         renderError(
           $('.title'),
           I18n.t('The Quiz name must be under %{length} characters', {length: maxNameLength + 1}),
@@ -2574,19 +2521,11 @@ ready(function () {
         missingDateView.render()
         return false
       } else {
-        let finalQuiz = overrideView.getDefaultDueDate()
-        if (finalQuiz) {
-          finalQuiz = finalQuiz.toJSON().assignment_override
-          adjustOverridesForFormParams([finalQuiz])
-          data['quiz[due_at]'] = finalQuiz.due_at || ''
-          data['quiz[unlock_at]'] = finalQuiz.unlock_at || ''
-          data['quiz[lock_at]'] = finalQuiz.lock_at || ''
-        } else {
-          data['quiz[due_at]'] = ''
-          data['quiz[unlock_at]'] = ''
-          data['quiz[lock_at]'] = ''
+        const finalQuiz = overrideView.getDefaultDueDate()
+        for (const field of ['due_at', 'unlock_at', 'lock_at']) {
+          const value = finalQuiz?.get(field)
+          data[`quiz[${field}]`] = value?.toUTCString?.() ?? value ?? ''
         }
-        adjustOverridesForFormParams(overrides)
         if (overrides.length === 0) {
           overrides = false
         }
@@ -2755,7 +2694,6 @@ ready(function () {
       $('#quiz_title').showIf(true)
       const gradedQuiz =
         event.target.value === 'assignment' || event.target.value === 'graded_survey'
-      $('#post_to_sis_option').showIf(gradedQuiz)
       $('#quiz_options_form .quiz_survey_setting').showIf(
         assignment_id && assignment_id.match(/survey/),
       )

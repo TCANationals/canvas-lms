@@ -74,7 +74,6 @@ module NotificationSpecHelpers
   #   end
   def clear_all_notifications
     Message.delete_all if defined?(Message)
-    DelayedMessage.delete_all if defined?(DelayedMessage)
     @notification_spy&.clear
   end
 
@@ -220,19 +219,3 @@ RSpec.shared_examples "sends update notification" do |notification_name, field, 
   end
 end
 
-# Example usage:
-#   describe Assignment do
-#     let(:user) { @student }
-#     let(:trigger_notification) { @assignment.save! }
-#     it_behaves_like "respects notification preferences", :assignment_created
-#   end
-RSpec.shared_examples "respects notification preferences" do |notification_name|
-  it "respects user notification preferences for #{notification_name}" do
-    user.notification_preferences.create!(
-      notification: Notification.find_by(name: notification_name),
-      frequency: "never"
-    )
-
-    expect_no_notifications.when { trigger_notification }
-  end
-end

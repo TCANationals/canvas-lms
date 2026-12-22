@@ -25,9 +25,7 @@ describe "Accounts API", type: :request do
     user_with_pseudonym(active_all: true)
     @a1 = account_model(name: "root", default_time_zone: "UTC", default_storage_quota_mb: 123, default_user_storage_quota_mb: 45, default_group_storage_quota_mb: 42)
     @a1.account_users.create!(user: @user)
-    @sis_batch = @a1.sis_batches.create
-    SisBatch.where(id: @sis_batch).update_all(workflow_state: "imported")
-    @a2 = account_model(name: "subby", parent_account: @a1, root_account: @a1, sis_source_id: "sis1", sis_batch_id: @sis_batch.id, default_time_zone: "Alaska", default_storage_quota_mb: 321, default_user_storage_quota_mb: 54, default_group_storage_quota_mb: 41)
+    @a2 = account_model(name: "subby", parent_account: @a1, root_account: @a1, sis_source_id: "sis1", default_time_zone: "Alaska", default_storage_quota_mb: 321, default_user_storage_quota_mb: 54, default_group_storage_quota_mb: 41)
     @a2.account_users.create!(user: @user)
     @a3 = account_model(name: "no-access")
     # even if we have access to it implicitly, it's not listed
@@ -62,7 +60,6 @@ describe "Accounts API", type: :request do
           "root_account_id" => @a1.id,
           "parent_account_id" => @a1.id,
           "sis_account_id" => "sis1",
-          "sis_import_id" => @sis_batch.id,
           "default_time_zone" => "America/Juneau",
           "default_storage_quota_mb" => 321,
           "default_user_storage_quota_mb" => 54,
@@ -747,27 +744,6 @@ describe "Accounts API", type: :request do
   end
 
   describe "update" do
-    let(:header_options_hash) do
-      {
-        controller: "accounts",
-        action: "update",
-        id: @a1.to_param,
-        format: "json"
-      }
-    end
-
-    let(:query_params_hash) do
-      {
-        account: {
-          settings: {
-            sis_assignment_name_length_input: {
-              value: nil
-            }
-          }
-        }
-      }
-    end
-
     it "updates the name for an account" do
       new_name = "root2"
       json = api_call(:put,
@@ -792,42 +768,6 @@ describe "Accounts API", type: :request do
 
       @a1.reload
       expect(@a1.restrict_student_past_view).to eq({ value: true, locked: false })
-    end
-
-    describe "suppress_notifications" do
-      def update_suppress_notifications(value)
-        api_call(:put,
-                 "/api/v1/accounts/#{@a1.id}",
-                 { controller: "accounts", action: "update", id: @a1.to_param, format: "json" },
-                 { account: { settings: { suppress_notifications: value } } })
-        @a1.reload
-      end
-
-      it "sets to true" do
-        update_suppress_notifications(true)
-        expect(@a1.settings[:suppress_notifications]).to be true
-      end
-
-      it "sets to an array of category slugs" do
-        Notification.create!(name: "Test Grading", category: "Grading")
-        Notification.create!(name: "Test Announcement", category: "Announcement")
-        update_suppress_notifications(%w[grading announcement])
-        expect(@a1.settings[:suppress_notifications]).to match_array(%w[grading announcement])
-      end
-
-      it "filters out invalid category slugs" do
-        Notification.create!(name: "Test Grading", category: "Grading")
-        update_suppress_notifications(%w[grading not_a_real_category])
-        expect(@a1.settings[:suppress_notifications]).to eq(%w[grading])
-      end
-
-      it "clears when set to false" do
-        @a1.settings[:suppress_notifications] = true
-        @a1.save!
-
-        update_suppress_notifications(false)
-        expect(@a1.settings[:suppress_notifications]).to be false
-      end
     end
 
     it "updates services" do
@@ -860,74 +800,6 @@ describe "Accounts API", type: :request do
                       expected_status: 401)
       expect(json["errors"]["unauthorized"].first["message"]).to eq "Cannot set sis_account_id on a root_account."
       expect(Account.find(@a1.id).sis_source_id).to be_nil
-    end
-
-    # These following tests focus on testing the sis_assignment_name_length_input account setting
-    # through the API. This setting is used to enforce assignment name length for assignments.
-    # Valid values for this setting are integers/strings between 0-255. If a value is set greater
-    # than or less than those boundaries OR if the value is nil/some arbitrary string the default
-    # assignment name length value of 255 will be assigned to the setting to mitigate these cases.
-    # Otherwise the value sent in will be assigned to the setting.
-    it "updates account with sis_assignment_name_length_input with string number value" do
-      query_params_hash[:account][:settings][:sis_assignment_name_length_input][:value] = "120"
-      api_call(:put, "/api/v1/accounts/#{@a1.id}", header_options_hash, query_params_hash)
-
-      expect(Account.find(@a1.id).settings[:sis_assignment_name_length_input][:value]).to eq "120"
-    end
-
-    it "updates account with sis_assignment_name_length_input with string text value" do
-      query_params_hash[:account][:settings][:sis_assignment_name_length_input][:value] = "too much tuna"
-      api_call(:put, "/api/v1/accounts/#{@a1.id}", header_options_hash, query_params_hash)
-
-      expect(Account.find(@a1.id).settings[:sis_assignment_name_length_input][:value]).to eq "255"
-    end
-
-    it "updates account with sis_assignment_name_length_input with nil value" do
-      api_call(:put, "/api/v1/accounts/#{@a1.id}", header_options_hash, query_params_hash)
-
-      expect(Account.find(@a1.id).settings[:sis_assignment_name_length_input][:value]).to eq "255"
-    end
-
-    it "updates account with sis_assignment_name_length_input with empty string value" do
-      query_params_hash[:account][:settings][:sis_assignment_name_length_input][:value] = ""
-      api_call(:put, "/api/v1/accounts/#{@a1.id}", header_options_hash, query_params_hash)
-
-      expect(Account.find(@a1.id).settings[:sis_assignment_name_length_input][:value]).to eq "255"
-    end
-
-    it "updates account with sis_assignment_name_length_input with integer value" do
-      query_params_hash[:account][:settings][:sis_assignment_name_length_input][:value] = 200
-      api_call(:put, "/api/v1/accounts/#{@a1.id}", header_options_hash, query_params_hash)
-
-      expect(Account.find(@a1.id).settings[:sis_assignment_name_length_input][:value]).to eq "200"
-    end
-
-    it "sets sis_assignment_name_length_input to default 255 if value is integer and over 255" do
-      query_params_hash[:account][:settings][:sis_assignment_name_length_input][:value] = 400
-      api_call(:put, "/api/v1/accounts/#{@a1.id}", header_options_hash, query_params_hash)
-
-      expect(Account.find(@a1.id).settings[:sis_assignment_name_length_input][:value]).to eq "255"
-    end
-
-    it "sets sis_assignment_name_length_input to default 255 if value is string and over 255" do
-      query_params_hash[:account][:settings][:sis_assignment_name_length_input][:value] = "300"
-      api_call(:put, "/api/v1/accounts/#{@a1.id}", header_options_hash, query_params_hash)
-
-      expect(Account.find(@a1.id).settings[:sis_assignment_name_length_input][:value]).to eq "255"
-    end
-
-    it "sets sis_assignment_name_length_input to default 255 if value is string and less than 0" do
-      query_params_hash[:account][:settings][:sis_assignment_name_length_input][:value] = "-2"
-      api_call(:put, "/api/v1/accounts/#{@a1.id}", header_options_hash, query_params_hash)
-
-      expect(Account.find(@a1.id).settings[:sis_assignment_name_length_input][:value]).to eq "255"
-    end
-
-    it "sets sis_assignment_name_length_input to default 255 if value is integer and under 0" do
-      query_params_hash[:account][:settings][:sis_assignment_name_length_input][:value] = -12
-      api_call(:put, "/api/v1/accounts/#{@a1.id}", header_options_hash, query_params_hash)
-
-      expect(Account.find(@a1.id).settings[:sis_assignment_name_length_input][:value]).to eq "255"
     end
 
     it "does not update with a blank name" do

@@ -73,11 +73,6 @@ function typeCollection(contextId, contextType) {
             href: `/courses/${contextId}/modules`,
             title: formatMessage('Modules'),
           },
-          // conferences
-          {
-            href: `/courses/${contextId}/collaborations`,
-            title: formatMessage('Collaborations'),
-          },
           // settings
         ],
       }
@@ -99,10 +94,6 @@ function typeCollection(contextId, contextType) {
           {
             href: `/groups/${contextId}/files`,
             title: formatMessage('Files Index'),
-          },
-          {
-            href: `/groups/${contextId}/collaborations`,
-            title: formatMessage('Collaborations'),
           },
           {
             href: `/groups/${contextId}/users`,

@@ -102,28 +102,9 @@ const validateGradedDiscussionFields = (
   gradedDiscussionRefMap,
   gradedDiscussionRef,
   isGraded,
-  assignedInfoList,
-  postToSis,
-  showPostToSisError,
-  isCheckpoints,
 ) => {
   if (!isGraded) {
     return true
-  }
-
-  if (ENV.DUE_DATE_REQUIRED_FOR_ACCOUNT && assignedInfoList && postToSis) {
-    const CheckpointDueDateMissing = assignedInfoList.some(
-      assignee => !assignee.replyToTopicDueDate || !assignee.requiredRepliesDueDate,
-    )
-    const aDueDateMissing = assignedInfoList.some(assignee => !assignee.dueDate)
-    if (aDueDateMissing && !isCheckpoints) {
-      showPostToSisError()
-      return false
-    }
-    if (CheckpointDueDateMissing && isCheckpoints) {
-      showPostToSisError()
-      return false
-    }
   }
 
   for (const refMap of gradedDiscussionRefMap.values()) {
@@ -160,10 +141,6 @@ export const validateFormFields = (
   setAvailabilityValidationMessages,
   shouldShowPostToSectionOption,
   sectionIdsToPostTo,
-  assignedInfoList,
-  postToSis,
-  showPostToSisError,
-  isCheckpoints,
 ) => {
   let isValid = true
 
@@ -198,10 +175,6 @@ export const validateFormFields = (
         gradedDiscussionRefMap,
         gradedDiscussionRef,
         isGraded,
-        assignedInfoList,
-        postToSis,
-        showPostToSisError,
-        isCheckpoints,
       ),
       ref: gradedDiscussionRef.current,
     },

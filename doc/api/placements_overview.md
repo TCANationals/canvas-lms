@@ -14,7 +14,6 @@ For placement settings, go to the <a href="file.lti_dev_key_config.html#placemen
 - [Assignment Menu](#assignment-menu)
 - [Assignment Selection](#assignment-selection)
 - [Assignment View](#assignment-view)
-- [Collaboration](#collaboration)
 - [Course Assignments Menu](#course-assignments-menu)
 - [Course Home Sub Navigation](#course-home-sub-navigation)
 - [Course Navigation](#course-navigation)
@@ -91,12 +90,6 @@ name: assignment_selection
 name: assignment_view
 
 <img class="lti-placement-image" src="./images/placements/assignment_view.png" alt="Assignment View Screenshot">
-
-# Collaboration
-
-name: collaboration
-
-<img class="lti-placement-image" src="./images/placements/collaboration.png" alt="Collaboration Screenshot">
 
 # Course Assignments Menu
 
@@ -243,12 +236,6 @@ name: student_context_card
 name: submission_type_selection
 
 <img class="lti-placement-image" src="./images/placements/submission_type_selection.png" alt="Submission Type Selection Screenshot">
-
-# Sync Grades
-
-name: post_grades
-
-<img class="lti-placement-image" src="./images/placements/post_grades.png" alt="Sync Grades Screenshot">
 
 # Tool Configuration
 

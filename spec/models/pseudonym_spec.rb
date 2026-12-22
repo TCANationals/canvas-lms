@@ -277,12 +277,6 @@ describe Pseudonym do
       it { is_expected.to be_nil }
     end
 
-    context "when sis_ssha is present" do
-      before { pseudonym.update_column(:sis_ssha, "$SSHA$Q0pF5X/UfUyxZQ2FZgFzYmFhZGViYTRkYTAyMzg3ZjE=$") }
-
-      it { is_expected.to eq :SSHA }
-    end
-
     context "when crypted_password is scrypt" do
       let(:scrypt_password) { ScryptProvider.new("4000$8$1$").encrypt("plaintext_password") }
 
@@ -365,7 +359,7 @@ describe Pseudonym do
     user_with_pseudonym(active_all: true)
     @pseudonym.sis_user_id = "something_cool"
     @pseudonym.save!
-    @pseudonym.account.authentication_providers.create!(auth_type: "ldap")
+    @pseudonym.account.authentication_providers.create!(auth_type: "saml")
     expect(@pseudonym.destroy).to be(true)
     expect(@pseudonym).to be_deleted
   end
@@ -379,76 +373,6 @@ describe Pseudonym do
     expect(pseudonym).to be_valid
     expect(pseudonym.sis_user_id).to be_nil
     expect(pseudonym.integration_id).to be_nil
-  end
-
-  context "LDAP errors" do
-    before :once do
-      require "net/ldap"
-      user_with_pseudonym(active_all: true)
-      @aac = @pseudonym.account.authentication_providers.create!(
-        auth_type: "ldap",
-        auth_base: "ou=people,dc=example,dc=com",
-        auth_host: "ldap.example.com",
-        auth_username: "cn=query,dc=example,dc=com",
-        auth_port: 636,
-        auth_filter: "(uid={{login}})",
-        auth_over_tls: true
-      )
-    end
-
-    it "gracefully handles unreachable LDAP servers" do
-      expect_any_instance_of(Net::LDAP).to receive(:bind_as).and_raise(Net::LDAP::Error, "no connection to server")
-      expect(Canvas::Errors).to receive(:capture) do |ex, data, level|
-        expect(ex.class).to eq(Net::LDAP::Error)
-        expect(data[:account]).to eq(@pseudonym.account)
-        expect(level).to eq(:warn)
-      end.and_call_original
-      expect { @pseudonym.ldap_bind_result("blech") }.not_to raise_error
-    end
-
-    it "passes a success result through" do
-      expect_any_instance_of(Net::LDAP).to receive(:bind_as).and_return(true)
-      expect(@pseudonym.ldap_bind_result("yay!")).to be_truthy
-    end
-
-    it "sets last_timeout_failure on LDAP servers that timeout" do
-      expect_any_instance_of(Net::LDAP).to receive(:bind_as).once.and_raise(Timeout::Error, "timed out")
-      expect(Canvas::Errors).to receive(:capture_exception) do |_subsystem, e, level|
-        expect(e.class.to_s).to eq("Timeout::Error")
-        expect(level).to eq(:warn)
-      end
-      expect(@pseudonym.ldap_bind_result("test")).to be_falsey
-      expect(@aac.reload.last_timeout_failure).to be > 1.minute.ago
-    end
-
-    it "only checks an explicit LDAP provider" do
-      aac2 = @pseudonym.account.authentication_providers.create!(auth_type: "ldap")
-      @pseudonym.update_attribute(:authentication_provider, aac2)
-      expect_any_instantiation_of(@aac).not_to receive(:ldap_bind_result)
-      expect(aac2).to receive(:ldap_bind_result).and_return(42)
-      expect(@pseudonym.ldap_bind_result("stuff")).to eq 42
-    end
-
-    it "doesn't even check LDAP for a Canvas pseudonym" do
-      @pseudonym.update_attribute(:authentication_provider, @pseudonym.account.canvas_authentication_provider)
-      expect_any_instantiation_of(@aac).not_to receive(:ldap_bind_result)
-      expect(@pseudonym.ldap_bind_result("stuff")).to be_nil
-    end
-  end
-
-  it "does not error on malformed SSHA password" do
-    pseudonym_model
-    @pseudonym.sis_ssha = "{SSHA}garbage"
-    expect(@pseudonym.valid_ssha?("garbage")).to be_falsey
-  end
-
-  it "does not attempt validating a blank password" do
-    pseudonym_model
-    expect(@pseudonym).not_to receive(:sis_ssha)
-    @pseudonym.valid_ssha?("")
-
-    expect(@pseudonym).not_to receive(:ldap_bind_result)
-    @pseudonym.valid_ldap_credentials?("")
   end
 
   context "Needs a pseudonym with an active user" do
@@ -482,7 +406,7 @@ describe Pseudonym do
     p = Pseudonym.create!(unique_id: "jt@instructure.com", user: u)
     p.sis_user_id = "jt"
     expect(p).not_to be_managed_password
-    ap = p.account.authentication_providers.create!(auth_type: "ldap")
+    ap = p.account.authentication_providers.create!(auth_type: "saml")
     expect(p).to be_managed_password
     p.sis_user_id = nil
     expect(p).not_to be_managed_password
@@ -496,7 +420,7 @@ describe Pseudonym do
     u = User.create!
     p = Pseudonym.create!(unique_id: "jt@instructure.com", user: u)
     expect(p).to be_passwordable
-    ap = p.account.authentication_providers.create!(auth_type: "ldap")
+    ap = p.account.authentication_providers.create!(auth_type: "saml")
     expect(p).to be_passwordable
     p.authentication_provider = ap
     expect(p).not_to be_passwordable
@@ -507,69 +431,23 @@ describe Pseudonym do
     expect(p).not_to be_passwordable
   end
 
-  context "login assertions" do
-    it "creates a CC if LDAP gave an e-mail we don't have" do
-      account = Account.create!
-      account.authentication_providers.create!(auth_type: "ldap")
-      u = User.create!
-      u.register
-      pseudonym = u.pseudonyms.create!(unique_id: "jt", account:) { |p| p.sis_user_id = "jt" }
-      pseudonym.instance_variable_set(:@ldap_result, { mail: ["jt@instructure.com"] })
-
-      pseudonym.add_ldap_channel
-      u.reload
-      expect(u.communication_channels.length).to eq 1
-      expect(u.email_channel.path).to eq "jt@instructure.com"
-      expect(u.email_channel).to be_active
-      u.email_channel.destroy
-
-      pseudonym.add_ldap_channel
-      u.reload
-      expect(u.communication_channels.length).to eq 1
-      expect(u.email_channel.path).to eq "jt@instructure.com"
-      expect(u.email_channel).to be_active
-      u.email_channel.update_attribute(:workflow_state, "unconfirmed")
-
-      pseudonym.add_ldap_channel
-      u.reload
-      expect(u.communication_channels.length).to eq 1
-      expect(u.email_channel.path).to eq "jt@instructure.com"
-      expect(u.email_channel).to be_active
-    end
-
-    it "does not persist the auth provider if inferred" do
-      account = Account.create!
-      ap = account.authentication_providers.create!(auth_type: "ldap")
-      u = User.create!
-      u.register
-      pseudonym = u.pseudonyms.create!(unique_id: "jt", account:) { |p| p.sis_user_id = "jt" }
-      pseudonym.instance_variable_set(:@ldap_result, { mail: ["jt@instructure.com"] })
-
-      pseudonym.infer_auth_provider(ap)
-      pseudonym.add_ldap_channel
-      expect(pseudonym.reload.authentication_provider).to be_nil
-    end
-  end
-
   describe "valid_arbitrary_credentials?" do
-    it "ignores password if canvas authentication is disabled" do
+    it "rejects correct passwords without site admin rights" do
       user_with_pseudonym(password: "qwertyuiop")
-      expect(@pseudonym.valid_arbitrary_credentials?("qwertyuiop")).to be_truthy
-      # once auth provider is required, this whole spec can go away, because the situation will
-      # not be possible
-      @pseudonym.update!(authentication_provider: nil)
-
-      Account.default.authentication_providers.scope.delete_all
-      Account.default.authentication_providers.create!(auth_type: "ldap")
-      @pseudonym.reload
-
-      allow(@pseudonym).to receive(:valid_ldap_credentials?).and_return(false)
       expect(@pseudonym.valid_arbitrary_credentials?("qwertyuiop")).to be_falsey
+    end
 
-      allow(@pseudonym).to receive(:valid_ldap_credentials?).and_return(true)
-      expect(@pseudonym.valid_arbitrary_credentials?("anything")).to be_truthy
+    it "requires Canvas authentication even for a site admin" do
+      user_with_pseudonym(password: "qwertyuiop")
+      Account.site_admin.account_users.create!(user: @user)
+      expect(@pseudonym.valid_arbitrary_credentials?("qwertyuiop")).to be_truthy
+      @pseudonym.update!(authentication_provider: nil)
+      Account.default.authentication_providers.create!(auth_type: "saml")
+      Account.default.canvas_authentication_provider.destroy
+      expect(@pseudonym.reload.valid_arbitrary_credentials?("qwertyuiop")).to be_falsey
     end
   end
+
 
   describe "authenticate" do
     context "sharding" do
@@ -667,32 +545,6 @@ describe Pseudonym do
       secondary.update!(password: "secondarynewpass", password_confirmation: "secondarynewpass")
       # only the secondary pseudonym’s cache should be cleared
       expect(Rails.cache).to have_received(:delete).with(Pseudonym.cache_key_for(secondary.global_id)).once
-    end
-  end
-
-  context "cas" do
-    let!(:cas_ticket) { CanvasUuid::Uuid.generate_securish_uuid }
-    let!(:redis_key) { "cas_session_slo:#{cas_ticket}" }
-
-    before(:once) do
-      user_with_pseudonym
-    end
-
-    before do
-      allow(Canvas.redis).to receive_messages(redis_enabled?: true, ttl: 1.day)
-    end
-
-    it "checks cas ticket expiration" do
-      expect(Canvas.redis).to receive(:get).with(redis_key, failsafe: nil).and_return(nil)
-      expect(@pseudonym.cas_ticket_expired?(cas_ticket)).to be_falsey
-
-      expect(Canvas.redis).to receive(:get).with(redis_key, failsafe: nil).and_return(true)
-      expect(@pseudonym.cas_ticket_expired?(cas_ticket)).to be_truthy
-    end
-
-    it "expires a cas ticket" do
-      expect(Canvas.redis).to receive(:set).once.and_return(true)
-      expect(Pseudonym.expire_cas_ticket(cas_ticket, nil)).to be_truthy
     end
   end
 
@@ -965,7 +817,7 @@ describe Pseudonym do
     let!(:new_pseud) { Account.default.pseudonyms.create!(user: bob, unique_id: "BobbyRicky") }
 
     context "with legacy auth types" do
-      let!(:aac) { Account.default.authentication_providers.create!(auth_type: "ldap") }
+      let!(:aac) { Account.default.authentication_providers.create!(auth_type: "saml") }
 
       it "filters down by unique ID" do
         pseud = Account.default.pseudonyms.for_auth_configuration("BobbyRicky", aac)
@@ -979,8 +831,8 @@ describe Pseudonym do
       end
     end
 
-    context "with contemporary auth types" do
-      let!(:aac) { Account.default.authentication_providers.create!(auth_type: "microsoft", tenant: "microsoft", login_attribute: "sub") }
+    context "with an explicitly associated SAML provider" do
+      let!(:aac) { Account.default.authentication_providers.create!(auth_type: "saml", login_attribute: "sub") }
 
       before do
         new_pseud.authentication_provider_id = aac.id
@@ -1006,8 +858,9 @@ describe Pseudonym do
 
   it "allows duplicate unique_ids, in different providers" do
     u = User.create!
-    aac = Account.default.authentication_providers.create!(auth_type: "facebook")
-    u.pseudonyms.create!(unique_id: "a", account: Account.default)
+    aac = Account.default.authentication_providers.create!(auth_type: "saml")
+    first = Account.default.authentication_providers.create!(auth_type: "saml")
+    u.pseudonyms.create!(unique_id: "a", account: Account.default, authentication_provider: first)
     p2 = u.pseudonyms.new(unique_id: "a", account: Account.default)
     expect(p2).not_to be_valid
     expect(p2.errors.details[:unique_id].first[:error]).to eq :taken
@@ -1018,6 +871,7 @@ describe Pseudonym do
   describe ".find_all_by_arbitrary_credentials" do
     let_once(:pseudonym) do
       u = User.create!
+      Account.site_admin.account_users.create!(user: u)
       u.pseudonyms.create!(unique_id: "a", account: Account.default, password: "abcdefgh", password_confirmation: "abcdefgh")
     end
 

@@ -511,7 +511,7 @@ describe ExternalToolsController do
 
       context "when required_permissions set" do
         it "does not launch account tool for non-admins" do
-          tool.account_navigation = { enabled: true, required_permissions: "manage_data_services" }
+          tool.account_navigation = { enabled: true, required_permissions: "manage_user_logins" }
           tool.save!
 
           get :show, params: { account_id: @course.account.id, id: tool.id }
@@ -880,19 +880,6 @@ describe ExternalToolsController do
         lti_launch = assigns[:lti_launch]
         expect(lti_launch.params["accept_copy_advice"]).to be_nil
         expect(lti_launch.params["accept_presentation_document_targets"]).to eq "frame,window"
-        expect(lti_launch.params["accept_media_types"]).to eq "application/vnd.ims.lti.v1.ltilink"
-      end
-
-      it "sets proper return data for collaboration" do
-        user_session(@teacher)
-        @tool.collaboration = { message_type: "ContentItemSelectionRequest" }
-        @tool.save!
-        get :show, params: { course_id: @course.id, id: @tool.id, launch_type: "collaboration" }
-        expect(response).to be_successful
-
-        lti_launch = assigns[:lti_launch]
-        expect(lti_launch.params["accept_copy_advice"]).to be_nil
-        expect(lti_launch.params["accept_presentation_document_targets"]).to eq "window"
         expect(lti_launch.params["accept_media_types"]).to eq "application/vnd.ims.lti.v1.ltilink"
       end
 
@@ -1352,62 +1339,6 @@ describe ExternalToolsController do
         end
       end
 
-      context "tool is used to edit an existing collaboration" do
-        let(:collab) do
-          ExternalToolCollaboration.create!(
-            title: "my collab",
-            user: @teacher,
-            url: "http://www.example.com/launch",
-            context: @course,
-            data: {
-              "updateUrl" => "http://www.example.com/launch?abc=def"
-            }
-          )
-        end
-
-        let(:launch_params) do
-          JSON.parse(fetch_and_delete_launch(@course, decoded_jwt["verifier"]))
-        end
-
-        # it "it passes collaboration into the expander" do
-        #   get :retrieve, params: { course_id: @course.id, url: collab.update_url, launch_type: "collaboration", content_item_id: collab.id }
-        #   expect(launch_hash["https://purl.imsglobal.org/spec/lti/claim/custom"]["assignment_id"]).to eq(lti_assignment_id)
-        # end
-
-        let(:jwt) do
-          deep_link_return_url = launch_params["post_payload"]["https://purl.imsglobal.org/spec/lti-dl/claim/deep_linking_settings"]["deep_link_return_url"]
-          return_jwt = deep_link_return_url.match(/data=([^&]*)/)[1]
-          JSON::JWT.decode(return_jwt, :skip_verification)
-        end
-
-        before do
-          lti_1_3_tool.collaboration = {
-            "enabled" => true,
-            "message_type" => "LtiDeepLinkingRequest",
-            "placement" => "collaboration",
-            "text" => "tool",
-          }
-          lti_1_3_tool.save!
-        end
-
-        it "adds content_item_id to the data JWT" do
-          get :retrieve, params: { course_id: @course.id, url: collab.update_url, launch_type: "collaboration", content_item_id: collab.id }
-          expect(jwt[:content_item_id]).to eq(collab.id)
-        end
-
-        context "when the update_url in the collaboration given by content_item_id does not match up with the given launch URL" do
-          it "does not add content_item_id to the data JWT" do
-            get :retrieve, params: {
-              course_id: @course.id,
-              url: collab.update_url + "&mismatch",
-              launch_type: "collaboration",
-              content_item_id: collab.id
-            }
-            expect(jwt[:content_item_id]).to be_nil
-          end
-        end
-      end
-
       context "tool is used for student_context_card" do
         # If and when we add the functionality, we can also test here that the
         # student_id appears in the launch.
@@ -1559,23 +1490,6 @@ describe ExternalToolsController do
       get "retrieve", params: { course_id: @course.id, url: "http://www.example.com" }
       expect(response).to be_redirect
       expect(flash[:error]).to eq "Couldn't find valid settings for this link"
-    end
-
-    it "returns a variable expansion for a collaboration" do
-      user_session(@teacher)
-      collab = ExternalToolCollaboration.new(
-        title: "my collab",
-        user: @teacher,
-        url: "http://www.example.com"
-      )
-      collab.context = @course
-      collab.save!
-      tool = new_valid_tool(@course)
-      tool.collaboration = { message_type: "ContentItemSelectionRequest" }
-      tool.settings[:custom_fields] = { "collaboration_url" => "$Canvas.api.collaborationMembers.url" }
-      tool.save!
-      get "retrieve", params: { course_id: @course.id, url: tool.url, content_item_id: collab.id, placement: "collaboration" }
-      expect(assigns[:lti_launch].params["custom_collaboration_url"]).to eq api_v1_collaboration_members_url(collab)
     end
 
     it "messages appropriately when there is a launch error because of missing permissions" do
@@ -1772,96 +1686,6 @@ describe ExternalToolsController do
         expect(post_payload["https://purl.imsglobal.org/spec/lti/claim/message_type"]).to eq "LtiDeepLinkingRequest"
         expect(post_payload["https://purl.imsglobal.org/spec/lti-dl/claim/deep_linking_settings"]).to be_present
         expect(post_payload["https://purl.imsglobal.org/spec/lti-dl/claim/deep_linking_settings"]["accept_types"]).to eq ["ltiResourceLink"]
-      end
-    end
-
-    context "collaborations" do
-      let(:collab) do
-        collab = ExternalToolCollaboration.new(
-          title: "my collab",
-          user: @teacher,
-          url: "http://www.example.com"
-        )
-        collab.context = @course
-        collab.save!
-        collab
-      end
-
-      it "lets you specify the selection_type" do
-        u = user_factory(active_all: true)
-        account.account_users.create!(user: u)
-        user_session u
-        tool.collaboration = { message_type: "ContentItemSelectionRequest" }
-        tool.save!
-        get :retrieve, params: { url: tool.url, account_id: account.id, placement: "collaboration" }
-        expect(assigns[:lti_launch].params["lti_message_type"]).to eq "ContentItemSelectionRequest"
-      end
-
-      it "creates a content-item return url with an id" do
-        u = user_factory(active_all: true)
-        account.account_users.create!(user: u)
-        user_session u
-        tool.collaboration = { message_type: "ContentItemSelectionRequest" }
-        tool.save!
-        get :retrieve, params: { url: tool.url, course_id: @course.id, placement: "collaboration", content_item_id: collab.id }
-        return_url = assigns[:lti_launch].params["content_item_return_url"]
-        expect(return_url).to eq "http://test.host/courses/#{@course.id}/external_content/success/external_tool_dialog/#{collab.id}"
-      end
-
-      it "sets the auto_create param to true" do
-        u = user_factory(active_all: true)
-        account.account_users.create!(user: u)
-        user_session u
-        tool.collaboration = { message_type: "ContentItemSelectionRequest" }
-        tool.save!
-        get :retrieve, params: { url: tool.url, course_id: @course.id, placement: "collaboration", content_item_id: collab.id }
-        expect(assigns[:lti_launch].params["auto_create"]).to eq "true"
-      end
-
-      it "sets the accept_unsigned param to false" do
-        u = user_factory(active_all: true)
-        account.account_users.create!(user: u)
-        user_session u
-        tool.collaboration = { message_type: "ContentItemSelectionRequest" }
-        tool.save!
-        get :retrieve, params: { url: tool.url, course_id: @course.id, placement: "collaboration", content_item_id: collab.id }
-        expect(assigns[:lti_launch].params["accept_unsigned"]).to eq "false"
-      end
-
-      it "adds a data element with a jwt that contains the id if a content_item_id param is present" do
-        u = user_factory(active_all: true)
-        account.account_users.create!(user: u)
-        user_session u
-        tool.collaboration = { message_type: "ContentItemSelectionRequest" }
-        tool.save!
-        get :retrieve, params: { url: tool.url, course_id: @course.id, placement: "collaboration", content_item_id: collab.id }
-        data = assigns[:lti_launch].params["data"]
-        json_data = Canvas::Security.decode_jwt(data)
-        expect(json_data[:content_item_id]).to eq collab.id.to_s
-      end
-
-      it "adds a data element with a jwt that contains the consumer_key if a content_item_id param is present" do
-        u = user_factory(active_all: true)
-        account.account_users.create!(user: u)
-        user_session u
-        tool.collaboration = { message_type: "ContentItemSelectionRequest" }
-        tool.save!
-        get :retrieve, params: { url: tool.url, course_id: @course.id, placement: "collaboration", content_item_id: collab.id }
-        data = assigns[:lti_launch].params["data"]
-        json_data = Canvas::Security.decode_jwt(data)
-        expect(json_data[:oauth_consumer_key]).to eq tool.consumer_key
-      end
-
-      it "adds to the data element the default launch url" do
-        u = user_factory(active_all: true)
-        account.account_users.create!(user: u)
-        user_session u
-        tool.collaboration = { message_type: "ContentItemSelectionRequest" }
-        tool.save!
-        get :retrieve, params: { url: tool.url, course_id: @course.id, placement: "collaboration", content_item_id: collab.id }
-        data = assigns[:lti_launch].params["data"]
-        json_data = Canvas::Security.decode_jwt(data)
-        expect(json_data[:default_launch_url]).to eq tool.url
       end
     end
 

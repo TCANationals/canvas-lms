@@ -16,9 +16,6 @@
 #
 # You should have received a copy of the GNU Affero General Public License along
 # with this program. If not, see <http://www.gnu.org/licenses/>.
-require_relative "job_live_events_context"
-Delayed::Job.include(JobLiveEventsContext)
-
 Delayed::Backend::Base.class_eval do
   attr_writer :current_shard
 
@@ -84,9 +81,8 @@ Delayed::Settings.worker_procname_prefix     = -> { "#{Shard.current(Delayed::Ba
 Delayed::Settings.worker_health_check_type   = Delayed::CLI.instance&.config&.dig("health_check", "type")&.to_sym || :none
 Delayed::Settings.worker_health_check_config = Delayed::CLI.instance&.config&.[]("health_check")
 # this is effectively disabled for now. The following areas of code use stranded jobs with long-delayed run_at:
-# ResendPlagiarismEvents
 # MicrosoftSync::StateMachineJob
-# turnitin/veracite/canvadocs/etc.
+# turnitin/veracite/etc.
 Delayed::Settings.stranded_run_at_grace_period = 1.year
 
 # load our periodic_jobs.yml (cron overrides config file)
@@ -133,8 +129,6 @@ Delayed::Worker.lifecycle.around(:perform) do |worker, job, &block|
     session_id: worker.name,
   }
 
-  LiveEvents.set_context(job.live_events_context)
-
   Sentry.set_tags({
                     jobs_cluster: job.current_shard.delayed_jobs_shard&.id,
                     shard: job.current_shard.id,
@@ -159,8 +153,6 @@ Delayed::Worker.lifecycle.around(:perform) do |worker, job, &block|
     system_cpu = ending_cpu.stime - starting_cpu.stime
 
     Attachment.current_root_account = old_root_account
-
-    LiveEvents.clear_context!
 
     Rails.logger.info "[STAT] #{starting_mem} #{ending_mem} #{ending_mem - starting_mem} #{user_cpu} #{system_cpu}"
 

@@ -81,10 +81,6 @@ class MissingPolicyApplicator
         submissions.each(&:aggregate_checkpoint_submissions)
       end
 
-      if assignment.course.root_account.feature_enabled?(:missing_policy_applicator_emits_live_events)
-        Canvas::LiveEvents.delay_if_production.submissions_bulk_updated(submissions)
-      end
-
       if Account.site_admin.feature_enabled?(:fix_missing_policy_applicator_gradebook_history)
         Auditors::GradeChange.delay_if_production.bulk_record_submission_events(submissions.reload)
       end

@@ -79,67 +79,6 @@ describe AssignmentsController do
       expect(assigns[:js_env][:HAS_ASSIGNMENTS]).to be(false)
     end
 
-    it "js_env DUE_DATE_REQUIRED_FOR_ACCOUNT is true when AssignmentUtil.due_date_required_for_account? == true" do
-      user_session(@teacher)
-      allow(AssignmentUtil).to receive(:due_date_required_for_account?).and_return(true)
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:DUE_DATE_REQUIRED_FOR_ACCOUNT]).to be(true)
-    end
-
-    it "js_env SIS_INTEGRATION_SETTINGS_ENABLED is true when AssignmentUtil.sis_integration_settings_enabled? == true" do
-      user_session(@teacher)
-      allow(AssignmentUtil).to receive(:sis_integration_settings_enabled?).and_return(true)
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:SIS_INTEGRATION_SETTINGS_ENABLED]).to be(true)
-    end
-
-    it "js_env SIS_INTEGRATION_SETTINGS_ENABLED is false when AssignmentUtil.sis_integration_settings_enabled? == false" do
-      user_session(@teacher)
-      allow(AssignmentUtil).to receive(:sis_integration_settings_enabled?).and_return(false)
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:SIS_INTEGRATION_SETTINGS_ENABLED]).to be(false)
-    end
-
-    it "js_env DUE_DATE_REQUIRED_FOR_ACCOUNT is false when AssignmentUtil.due_date_required_for_account? == false" do
-      user_session(@teacher)
-      allow(AssignmentUtil).to receive(:due_date_required_for_account?).and_return(false)
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:DUE_DATE_REQUIRED_FOR_ACCOUNT]).to be(false)
-    end
-
-    it "js_env SIS_NAME is SIS when @context does not respond_to assignments" do
-      user_session(@teacher)
-      allow(@course).to receive(:respond_to?).and_return(false)
-      allow(controller).to receive(:set_js_assignment_data).and_return({ js_env: {} })
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:SIS_NAME]).to eq("SIS")
-    end
-
-    it "js_env SIS_NAME is Foo Bar when AssignmentUtil.post_to_sis_friendly_name is Foo Bar" do
-      user_session(@teacher)
-      allow(AssignmentUtil).to receive(:post_to_sis_friendly_name).and_return("Foo Bar")
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:SIS_NAME]).to eq("Foo Bar")
-    end
-
-    it "js_env POST_TO_SIS_DEFAULT is false when sis_default_grade_export is false on the account" do
-      user_session(@teacher)
-      a = @course.account
-      a.settings[:sis_default_grade_export] = { locked: false, value: false }
-      a.save!
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:POST_TO_SIS_DEFAULT]).to be(false)
-    end
-
-    it "js_env POST_TO_SIS_DEFAULT is true when sis_default_grade_export is true on the account" do
-      user_session(@teacher)
-      a = @course.account
-      a.settings[:sis_default_grade_export] = { locked: false, value: true }
-      a.save!
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:POST_TO_SIS_DEFAULT]).to be(true)
-    end
-
     it "sets QUIZ_LTI_ENABLED in js_env if quizzes 2 is available" do
       user_session @teacher
       @course.context_external_tools.create!(
@@ -280,27 +219,6 @@ describe AssignmentsController do
       @course.enable_feature!(:new_quizzes_by_default)
       get "index", params: { course_id: @course.id }
       expect(assigns[:js_env][:FLAGS][:new_quizzes_by_default]).to be_falsey
-    end
-
-    it "js_env MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT is true when AssignmentUtil.name_length_required_for_account? == true" do
-      user_session(@teacher)
-      allow(AssignmentUtil).to receive(:name_length_required_for_account?).and_return(true)
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT]).to be(true)
-    end
-
-    it "js_env MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT is false when AssignmentUtil.name_length_required_for_account? == false" do
-      user_session(@teacher)
-      allow(AssignmentUtil).to receive(:name_length_required_for_account?).and_return(false)
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT]).to be(false)
-    end
-
-    it "js_env MAX_NAME_LENGTH is a 15 when AssignmentUtil.assignment_max_name_length returns 15" do
-      user_session(@teacher)
-      allow(AssignmentUtil).to receive(:assignment_max_name_length).and_return(15)
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:MAX_NAME_LENGTH]).to eq(15)
     end
 
     it "sets PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED in js_env as true if enabled" do
@@ -883,10 +801,8 @@ describe AssignmentsController do
 
       let(:assignment) { @course.assignments.create(title: "some assignment") }
 
-      before do
-        allow_any_instance_of(AssignmentConfigurationToolLookup).to receive(:create_subscription).and_return true
-
-        user_session(@student)
+       before do
+         user_session(@student)
 
         AssignmentConfigurationToolLookup.create!(
           assignment:,
@@ -2478,27 +2394,6 @@ describe AssignmentsController do
       expect(assigns[:assignment].workflow_state).to eq "unpublished"
     end
 
-    it "js_env DUE_DATE_REQUIRED_FOR_ACCOUNT is true when AssignmentUtil.due_date_required_for_account? == true" do
-      user_session(@teacher)
-      allow(AssignmentUtil).to receive(:due_date_required_for_account?).and_return(true)
-      get "new", params: { course_id: @course.id, id: @assignment.id }
-      expect(assigns[:js_env][:DUE_DATE_REQUIRED_FOR_ACCOUNT]).to be(true)
-    end
-
-    it "js_env DUE_DATE_REQUIRED_FOR_ACCOUNT is false when AssignmentUtil.due_date_required_for_account? == false" do
-      user_session(@teacher)
-      allow(AssignmentUtil).to receive(:due_date_required_for_account?).and_return(false)
-      get "new", params: { course_id: @course.id, id: @assignment.id }
-      expect(assigns[:js_env][:DUE_DATE_REQUIRED_FOR_ACCOUNT]).to be(false)
-    end
-
-    it "js_env SIS_NAME is Foo Bar when AssignmentUtil.post_to_sis_friendly_name is Foo Bar" do
-      user_session(@teacher)
-      allow(AssignmentUtil).to receive(:post_to_sis_friendly_name).and_return("Foo Bar")
-      get "new", params: { course_id: @course.id, id: @assignment.id }
-      expect(assigns[:js_env][:SIS_NAME]).to eq("Foo Bar")
-    end
-
     it "sets the root folder ID in the ENV" do
       user_session(@teacher)
       root_folder = Folder.root_folders(@course).first
@@ -2684,15 +2579,6 @@ describe AssignmentsController do
       group2 = course2.assignment_groups.create!(name: "group2")
       post "create", params: { course_id: @course.id, assignment: { title: "some assignment", assignment_group_id: group2.to_param } }
       expect(response).to be_not_found
-    end
-
-    it "uses the default post-to-SIS setting" do
-      user_session(@teacher)
-      a = @course.account
-      a.settings[:sis_default_grade_export] = { locked: false, value: true }
-      a.save!
-      post "create", params: { course_id: @course.id, assignment: { title: "some assignment" } }
-      expect(assigns[:assignment]).to be_post_to_sis
     end
 
     it "sets important_dates if provided" do
@@ -2988,27 +2874,6 @@ describe AssignmentsController do
       expect(assigns[:js_env][:REPORT_VISIBILITY_SETTING]).to eq("immediate")
     end
 
-    it "js_env DUE_DATE_REQUIRED_FOR_ACCOUNT is true when AssignmentUtil.due_date_required_for_account? == true" do
-      user_session(@teacher)
-      allow(AssignmentUtil).to receive(:due_date_required_for_account?).and_return(true)
-      get "edit", params: { course_id: @course.id, id: @assignment.id }
-      expect(assigns[:js_env][:DUE_DATE_REQUIRED_FOR_ACCOUNT]).to be(true)
-    end
-
-    it "js_env DUE_DATE_REQUIRED_FOR_ACCOUNT is false when AssignmentUtil.due_date_required_for_account? == false" do
-      user_session(@teacher)
-      allow(AssignmentUtil).to receive(:due_date_required_for_account?).and_return(false)
-      get "edit", params: { course_id: @course.id, id: @assignment.id }
-      expect(assigns[:js_env][:DUE_DATE_REQUIRED_FOR_ACCOUNT]).to be(false)
-    end
-
-    it "js_env SIS_NAME is Foo Bar when AssignmentUtil.post_to_sis_friendly_name is Foo Bar" do
-      user_session(@teacher)
-      allow(AssignmentUtil).to receive(:post_to_sis_friendly_name).and_return("Foo Bar")
-      get "edit", params: { course_id: @course.id, id: @assignment.id }
-      expect(assigns[:js_env][:SIS_NAME]).to eq("Foo Bar")
-    end
-
     it "js_env AVAILABLE_MODERATORS includes the name and id for each available moderator" do
       user_session(@teacher)
       @assignment.update!(grader_count: 2, moderated_grading: true)
@@ -3168,43 +3033,8 @@ describe AssignmentsController do
       end
     end
 
-    describe "js_env ANONYMOUS_INSTRUCTOR_ANNOTATIONS_ENABLED" do
-      before do
-        user_session(@teacher)
-      end
-
-      it "is true when the course has anonymous_instructor_annotations on" do
-        @course.enable_feature!(:anonymous_instructor_annotations)
-        get "edit", params: { course_id: @course.id, id: @assignment.id }
-
-        expect(assigns[:js_env][:ANONYMOUS_INSTRUCTOR_ANNOTATIONS_ENABLED]).to be true
-      end
-
-      it "is true when the account has anonymous_instructor_annotations on" do
-        @course.account.enable_feature!(:anonymous_instructor_annotations)
-        get "edit", params: { course_id: @course.id, id: @assignment.id }
-
-        expect(assigns[:js_env][:ANONYMOUS_INSTRUCTOR_ANNOTATIONS_ENABLED]).to be true
-      end
-
-      it "is false when the course has anonymous_instructor_annotations off" do
-        @course.disable_feature!(:anonymous_instructor_annotations)
-        get "edit", params: { course_id: @course.id, id: @assignment.id }
-
-        expect(assigns[:js_env][:ANONYMOUS_INSTRUCTOR_ANNOTATIONS_ENABLED]).to be false
-      end
-
-      it "is false when the account has anonymous_instructor_annotations off" do
-        @course.account.disable_feature!(:anonymous_instructor_annotations)
-        get "edit", params: { course_id: @course.id, id: @assignment.id }
-
-        expect(assigns[:js_env][:ANONYMOUS_INSTRUCTOR_ANNOTATIONS_ENABLED]).to be false
-      end
-    end
-
     context "plagiarism detection platform" do
       include_context "lti2_spec_helper"
-
       let(:service_offered) do
         [
           {
@@ -3217,7 +3047,6 @@ describe AssignmentsController do
       end
 
       before do
-        allow_any_instance_of(AssignmentConfigurationToolLookup).to receive(:create_subscription).and_return true
         allow(Lti::ToolProxy).to receive(:find_active_proxies_for_context).with(@course) { Lti::ToolProxy.where(id: tool_proxy.id) }
         tool_proxy.resources << resource_handler
         tool_proxy.update!(context: @course)

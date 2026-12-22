@@ -215,8 +215,6 @@ class SubmissionsApiController < ApplicationController
   before_action :get_course_from_section, :require_context, :require_user
   batch_jobs_in_actions only: [:update, :update_anonymous], batch: { priority: Delayed::LOW_PRIORITY }
   before_action :ensure_submission, only: %i[show
-                                             document_annotations_read_state
-                                             mark_document_annotations_read
                                              rubric_assessments_read_state
                                              mark_rubric_assessments_read
                                              mark_submission_item_read]
@@ -238,7 +236,7 @@ class SubmissionsApiController < ApplicationController
   # @response_field assignment_id The unique identifier for the assignment.
   # @response_field user_id The id of the user who submitted the assignment.
   # @response_field grader_id The id of the user who graded the submission. This will be null for submissions that haven't been graded yet. It will be a positive number if a real user has graded the submission and a negative number if the submission was graded by a process (e.g. Quiz autograder and autograding LTI tools).  Specifically autograded quizzes set grader_id to the negative of the quiz id.  Submissions autograded by LTI tools set grader_id to the negative of the tool id.
-  # @response_field canvadoc_document_id The id for the canvadoc document associated with this submission, if it was a file upload.
+
   # @response_field submitted_at The timestamp when the assignment was submitted, if an actual submission has been made.
   # @response_field score The raw score for the assignment submission.
   # @response_field attempt If multiple submissions have been made, this is the attempt number.
@@ -316,11 +314,6 @@ class SubmissionsApiController < ApplicationController
   # @argument grouped [Boolean]
   #   If this argument is present, the response will be grouped by student,
   #   rather than a flat array of submissions.
-  #
-  # @argument post_to_sis [Boolean]
-  #   If this argument is set to true, the response will only include
-  #   submissions for assignments that have the post_to_sis flag set to true and
-  #   user enrollments that were added through sis.
   #
   # @argument submitted_since [DateTime]
   #   If this argument is set, the response will only include submissions that
@@ -445,14 +438,6 @@ class SubmissionsApiController < ApplicationController
       student_ids = enrollments.where(user_id: student_ids).select(:user_id)
     end
 
-    if value_to_boolean(params[:post_to_sis])
-      student_ids = if student_ids.is_a?(Array)
-                      enrollments.where(user_id: student_ids).where.not(sis_batch_id: nil).select(:user_id)
-                    else
-                      student_ids.where.not(sis_batch_id: nil)
-                    end
-    end
-
     includes = Array(params[:include])
 
     assignment_scope = AbstractAssignment.assignment_or_peer_review.where(context: @context).published.preload(:quiz, :discussion_topic, :post_policy)
@@ -463,7 +448,6 @@ class SubmissionsApiController < ApplicationController
       assignment_scope = assignment_scope.preload(:peer_review_sub_assignment)
     end
 
-    assignment_scope = assignment_scope.where(post_to_sis: true) if value_to_boolean(params[:post_to_sis])
     requested_assignment_ids = Array(params[:assignment_ids]).map(&:to_i)
     if requested_assignment_ids.present?
       assignment_scope = assignment_scope.where(id: requested_assignment_ids)
@@ -1596,52 +1580,6 @@ class SubmissionsApiController < ApplicationController
     return render_unauthorized_action unless @user == @current_user
 
     @user.mark_rubric_assessments_read!(@submission)
-    render json: { read: true }
-  end
-
-  # @API Get document annotations read state
-  #
-  # Return whether annotations made on a submitted document have been read by the student
-  #
-  # @example_request
-  #
-  #   curl 'https://<canvas>/api/v1/courses/<course_id>/assignments/<assignment_id>/submissions/<user_id>/document_annotations/read' \
-  #        -H "Authorization: Bearer <token>"
-  #
-  # @example_response
-  #   {
-  #     "read": false
-  #   }
-  #
-  def document_annotations_read_state
-    if authorized_action(@submission, @current_user, :read)
-      render json: { read: !@user.unread_submission_annotations?(@submission) }
-    end
-  end
-
-  # @API Mark document annotations as read
-  #
-  # Indicate that annotations made on a submitted document have been read by the student.
-  # Only the student who owns the submission can use this endpoint.
-  #
-  # NOTE: Document annotations will be marked as read automatically when they are viewed in Canvas web.
-  #
-  # @example_request
-  #
-  #   curl 'https://<canvas>/api/v1/courses/<course_id>/assignments/<assignment_id>/submissions/<user_id>/document_annotations/read' \
-  #        -X PUT \
-  #        -H "Authorization: Bearer <token>" \
-  #        -H "Content-Length: 0"
-  #
-  # @example_response
-  #   {
-  #     "read": true
-  #   }
-  #
-  def mark_document_annotations_read
-    return render_unauthorized_action unless @user == @current_user
-
-    @user.mark_submission_annotations_read!(@submission)
     render json: { read: true }
   end
 

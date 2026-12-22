@@ -50,14 +50,6 @@ function assignmentWithEditedOverride() {
         {
           base: true,
           unlock_at: '2020-03-19T00:00:00Z',
-          due_at: '2020-03-20T03:00:00Z',
-          lock_at: '2020-04-11T00:00:00Z',
-          can_edit: true,
-        },
-        {
-          id: 'override_1',
-          title: 'Section A',
-          unlock_at: '2020-03-19T00:00:00Z',
           due_at: '2020-03-21T03:00:00Z',
           lock_at: '2020-04-11T00:00:00Z',
           can_edit: true,
@@ -141,7 +133,6 @@ describe('BulkEditTable Layout', () => {
 
       expect(mockClearOverrideEdits).toHaveBeenCalledWith({
         assignmentId: 'assignment_1',
-        overrideId: 'override_1',
       })
     })
   })
@@ -221,7 +212,6 @@ describe('BulkEditTable Layout', () => {
 
       expect(mockClearOverrideEdits).toHaveBeenCalledWith({
         assignmentId: 'assignment_1',
-        overrideId: 'override_1',
       })
     })
   })

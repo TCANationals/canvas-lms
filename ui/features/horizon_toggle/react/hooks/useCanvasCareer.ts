@@ -68,7 +68,6 @@ export const useCanvasCareer = ({
       data?.errors?.discussions ||
         data?.errors?.groups ||
         data?.errors?.outcomes ||
-        data?.errors?.collaborations ||
         data?.errors?.quizzes,
     )
   }, [data])

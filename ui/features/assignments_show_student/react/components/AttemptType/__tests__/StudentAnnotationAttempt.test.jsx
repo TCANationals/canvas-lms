@@ -33,7 +33,7 @@ async function makeProps(overrides) {
 }
 
 describe('StudentAnnotationAttempt', () => {
-  describe('when fetching canvadocs session fails', () => {
+  describe('when fetching document-preview session fails', () => {
     beforeEach(() => {
       vi.spyOn(axios, 'post').mockRejectedValue({})
     })
@@ -47,19 +47,19 @@ describe('StudentAnnotationAttempt', () => {
     })
   })
 
-  describe('when fetching canvadocs session succeeds', () => {
+  describe('when fetching document-preview session succeeds', () => {
     let axiosMock
     beforeEach(() => {
       axiosMock = vi
         .spyOn(axios, 'post')
-        .mockResolvedValue({data: {canvadocs_session_url: 'CANVADOCS_SESSION_URL'}})
+        .mockResolvedValue({data: {document_preview_url: '/private_documents/1'}})
     })
 
-    it('renders an iframe for canvadocs', async () => {
+    it('renders an iframe for document-preview', async () => {
       const props = await makeProps({})
       const {getByTestId} = render(<StudentAnnotationAttempt {...props} />)
       await waitFor(() => {
-        expect(getByTestId('canvadocs-iframe')).toBeInTheDocument()
+        expect(getByTestId('document-preview-iframe')).toBeInTheDocument()
       })
     })
 
@@ -67,8 +67,8 @@ describe('StudentAnnotationAttempt', () => {
       const props = await makeProps({})
       const {getByTestId} = render(<StudentAnnotationAttempt {...props} />)
       await waitFor(() => {
-        expect(getByTestId('canvadocs-iframe').src).toEqual(
-          'http://localhost/CANVADOCS_SESSION_URL',
+        expect(getByTestId('document-preview-iframe').src).toEqual(
+          'http://localhost/private_documents/1',
         )
       })
     })

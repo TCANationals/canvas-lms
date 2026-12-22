@@ -33,7 +33,6 @@ gem "addressable", "~> 2.8", require: false
 gem "authlogic", github: "binarylogic/authlogic", ref: "d155fff4672595af99cb3488d9731f1efc595049"
   gem "scrypt", "~> 3.0"
 gem "aws-sdk-bedrockruntime", "~> 1.7", require: false
-gem "aws-sdk-kinesis", "~> 1.45", require: false
 gem "aws-sdk-s3", "~> 1.119", require: false
 gem "aws-sdk-sns", "~> 1.60", require: false
 gem "aws-sdk-sqs", "~> 1.53", require: false
@@ -43,9 +42,7 @@ gem "benchmark", "~> 0.4", require: false
 gem "bigdecimal", "~> 3.1"
 gem "browser", "~> 6.0", require: false
 gem "business_time", "0.13.0"
-gem "canvas_connect", "0.3.16"
 gem "canvas_link_migrator", "~> 1.0"
-gem "canvas_webex", "0.18.2"
 gem "code_ownership", "~> 2.1"
 gem "datadog", "~> 2.1", require: false
 gem "docx", "~> 0.8"
@@ -77,9 +74,7 @@ gem "mime-types", "~> 3.5"
 gem "mini_magick", "~> 5.0"
 gem "multi_json", "~> 1.19"
 gem "net-http", "~> 0.1", require: false
-gem "net-ldap", "~> 0.18", require: false
 gem "oauth", "~> 1.1", require: false
-gem "oauth2", "~> 2.0", require: false
 gem "oj", "~> 3.16"
 gem "outrigger", "~> 3.0"
 gem "parallel", "~> 1.23", require: false
@@ -90,7 +85,6 @@ gem "prawn-rails", "~> 1.4"
 gem "prosopite", "~> 2.1"
 gem "puma", "~> 7.0", require: false
 gem "rack3-brotli", "~> 1.0", require: "rack/brotli"
-gem "waterdrop", "~> 2.9", require: false
 gem "rails-observers", "0.1.5"
 gem "feedjira", "~> 4.0", require: false
 gem "redcarpet", "~> 3.6", require: false
@@ -99,7 +93,6 @@ gem "ritex", "1.0.1", require: false
 gem "rotp", "~> 6.2", require: false
 gem "rss", "~> 0.3", require: false
 gem "ruby-duration", "3.2.3", require: false
-gem "rubycas-client", "2.3.9", require: false
   gem "pstore", "~> 0.2", require: false
 gem "rubyzip", "~> 3.0", require: "zip"
 gem "saml2", "~> 3.1"
@@ -147,12 +140,10 @@ path "../gems" do
   gem "diigo"
   gem "dynamic_settings"
   gem "event_stream"
-  gem "google_drive"
   gem "html_text_helper"
   gem "incoming_mail_processor"
   gem "json_token"
   gem "legacy_multipart"
-  gem "live_events"
   gem "lti-advantage"
   gem "lti_outbound"
   gem "paginated_collection"

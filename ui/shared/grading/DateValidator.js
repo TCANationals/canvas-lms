@@ -123,7 +123,6 @@ export default class DateValidator {
     this.hasGradingPeriods = params.hasGradingPeriods
     this.gradingPeriods = params.gradingPeriods
     this.userIsAdmin = params.userIsAdmin
-    this.dueDateRequired = params.postToSIS && ENV.DUE_DATE_REQUIRED_FOR_ACCOUNT
   }
 
   validateDatetimes(data) {
@@ -215,13 +214,6 @@ export default class DateValidator {
         },
         range: 'end_range',
         type: 'replyToTopicDue',
-      })
-    }
-
-    if (this.dueDateRequired) {
-      datetimesToValidate.push({
-        date: dueAt,
-        dueDateRequired: this.dueDateRequired,
       })
     }
 
@@ -344,9 +336,6 @@ export default class DateValidator {
 
   _validateDatetimeSequences(datetimesToValidate, errs) {
     datetimesToValidate.forEach(datetimeSet => {
-      if (datetimeSet.dueDateRequired && !datetimeSet.date) {
-        errs.due_at = I18n.t('Please add a due date')
-      }
       if (datetimeSet.range === 'grading_period_range') {
         this._validateMultipleGradingPeriods(datetimeSet.date, errs)
       } else if (datetimeSet.date) {

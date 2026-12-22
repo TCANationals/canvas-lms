@@ -172,10 +172,6 @@
 
 - category: Invitation
   notifications:
-    - name: Collaboration Invitation
-      delay_for: 0
-    - name: Web Conference Invitation
-      delay_for: 0
     - name: New Context Group Membership Invitation
       delay_for: 0
     - name: Rubric Assessment Submission Reminder
@@ -222,20 +218,11 @@
       delay_for: 0
     - name: New Course
       delay_for: 0
-    - name: Report Generated
-      delay_for: 0
-    - name: Report Generation Failed
-      delay_for: 0
     - name: New User
       delay_for: 0
     - name: New Student Organized Group
       delay_for: 0
     - name: Enrollment Accepted
-      delay_for: 0
-
-- category: Recording Ready
-  notifications:
-    - name: Web Conference Recording Ready
       delay_for: 0
 
 - category: Registration
@@ -287,13 +274,4 @@
     - name: Submission Comment
       delay_for: 0
     - name: Submission Comment For Teacher
-      delay_for: 0
-    - name: Annotation Notification
-      delay_for: 0
-    - name: Annotation Teacher Notification
-      delay_for: 0
-
-- category: Summaries
-  notifications:
-    - name: Summaries
       delay_for: 0

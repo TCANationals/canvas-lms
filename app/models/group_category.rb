@@ -30,7 +30,6 @@ class GroupCategory < ApplicationRecord
   attr_readonly :non_collaborative
 
   belongs_to :context, polymorphic: [:course, :account]
-  belongs_to :sis_batch
   belongs_to :root_account, class_name: "Account", inverse_of: :all_group_categories
   has_many :assignments, inverse_of: :group_category
   has_many :groups, dependent: :destroy
@@ -545,7 +544,7 @@ class GroupCategory < ApplicationRecord
     groups.preload(:group_memberships).find_each do |group|
       new_group = group.dup
       new_group.group_category = new_group_category
-      %i[sis_batch_id sis_source_id uuid wiki_id].each do |attr|
+      %i[sis_source_id uuid wiki_id].each do |attr|
         new_group[attr] = nil
       end
       new_group.save!

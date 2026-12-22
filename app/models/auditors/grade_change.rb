@@ -312,7 +312,6 @@ class Auditors::GradeChange
     if submission
       submission.shard.activate do
         event_record = Auditors::GradeChange::Record.generate(submission, event_type)
-        Canvas::LiveEvents.grade_changed(submission, event_record.previous_submission, event_record.previous_assignment)
         insert_record(event_record) unless skip_insert
       end
     else

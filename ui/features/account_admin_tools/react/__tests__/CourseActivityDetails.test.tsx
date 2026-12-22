@@ -82,20 +82,6 @@ describe('CourseActivityDetails', () => {
   )
 
   describe('when the source is SIS', () => {
-    it('should render the SIS Batch information', () => {
-      const sis_batch_id = '5'
-      const modifiedProps: CourseActivityDetailsProps = {
-        ...props,
-        event_source: 'sis',
-        links: {sis_batch: sis_batch_id},
-      }
-      render(<CourseActivityDetails {...modifiedProps} />)
-      const sisBatchLabel = screen.getByText('SIS Batch:')
-      const sisBatchValue = screen.getByText(sis_batch_id)
-
-      expect(sisBatchLabel).toBeInTheDocument()
-      expect(sisBatchValue).toBeInTheDocument()
-    })
   })
 
   it('should render the table correctly for event type "created"', () => {

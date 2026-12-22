@@ -23,7 +23,6 @@ module Api::V1::Course
   include Api::V1::EnrollmentTerm
   include Api::V1::Account
   include Api::V1::SectionEnrollments
-  include Api::V1::PostGradesStatus
   include Api::V1::User
   include Api::V1::Tab
   include Api::V1::AccessibilityCourseStatistic
@@ -41,7 +40,6 @@ module Api::V1::Course
     settings[:filter_speed_grader_by_student_group] = course.filter_speed_grader_by_student_group?
     settings[:grading_standard_enabled] = course.grading_standard_enabled?
     settings[:grading_standard_id] = course.grading_standard_id
-    settings[:grade_passback_setting] = course.grade_passback_setting
     settings[:allow_student_organized_groups] = course.allow_student_organized_groups?
     settings[:hide_final_grades] = course.hide_final_grades?
     settings[:hide_distribution_graphs] = course.hide_distribution_graphs?
@@ -133,7 +131,6 @@ module Api::V1::Course
                            end
       end
       hash["total_students"] = course.student_count || course.student_enrollments.not_fake.distinct.count(:user_id) if includes.include?("total_students")
-      hash["passback_status"] = post_grades_status_json(course) if includes.include?("passback_status")
       hash["is_favorite"] = course.favorite_for_user?(subject_user) if includes.include?("favorites")
       if includes.include?("teachers")
         if course.teacher_count

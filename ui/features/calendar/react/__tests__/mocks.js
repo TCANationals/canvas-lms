@@ -75,12 +75,6 @@ const event = {
   old_context_code: null,
 }
 
-export const conference = {
-  name: 'BigBlueButton',
-  title: 'BigBlueButton',
-  conference_type: 'BigBlueButton',
-}
-
 export const defaultEvent = event
 
 export const eventFormProps = () => {

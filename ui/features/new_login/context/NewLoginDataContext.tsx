@@ -18,19 +18,16 @@
 
 import React, {createContext, type ReactNode, useContext} from 'react'
 import {useFetchNewLoginData} from '../hooks'
-import type {AuthProvider, HelpLink, PasswordPolicy, SelfRegistrationType} from '../types'
+import type {HelpLink, PasswordPolicy} from '../types'
 
 interface NewLoginDataContextType {
   isDataLoading: boolean
-  enableCourseCatalog?: boolean
-  authProviders?: AuthProvider[]
   loginHandleName?: string
   loginLogoUrl?: string
   loginLogoText?: string
   bodyBgColor?: string
   bodyBgImage?: string
   isPreviewMode?: boolean
-  selfRegistrationType?: SelfRegistrationType
   recaptchaKey?: string
   termsRequired?: boolean
   termsOfUseUrl?: string
@@ -43,9 +40,6 @@ interface NewLoginDataContextType {
   requireAup?: boolean
   discoveryEnabled?: boolean
   customMessageLogin?: string
-  customMessageRegistration?: string
-  customMessageRegistrationParent?: string
-  freeForTeacherRegistrationUrl?: string
 }
 
 const NewLoginDataContext = createContext<NewLoginDataContextType | undefined>(undefined)
@@ -58,15 +52,12 @@ export const NewLoginDataProvider = ({children}: NewLoginDataProviderProps) => {
   const {data, isDataLoading} = useFetchNewLoginData()
 
   const {
-    enableCourseCatalog,
-    authProviders,
     loginHandleName,
     loginLogoUrl,
     loginLogoText,
     bodyBgColor,
     bodyBgImage,
     isPreviewMode,
-    selfRegistrationType,
     recaptchaKey,
     termsRequired,
     termsOfUseUrl,
@@ -79,22 +70,16 @@ export const NewLoginDataProvider = ({children}: NewLoginDataProviderProps) => {
     requireAup,
     discoveryEnabled,
     customMessageLogin,
-    customMessageRegistration,
-    customMessageRegistrationParent,
-    freeForTeacherRegistrationUrl,
   } = data
 
   const value: NewLoginDataContextType = {
     isDataLoading,
-    enableCourseCatalog,
-    authProviders,
     loginHandleName,
     loginLogoUrl,
     loginLogoText,
     bodyBgColor,
     bodyBgImage,
     isPreviewMode,
-    selfRegistrationType,
     recaptchaKey,
     termsRequired,
     termsOfUseUrl,
@@ -107,9 +92,6 @@ export const NewLoginDataProvider = ({children}: NewLoginDataProviderProps) => {
     requireAup,
     discoveryEnabled,
     customMessageLogin,
-    customMessageRegistration,
-    customMessageRegistrationParent,
-    freeForTeacherRegistrationUrl,
   }
 
   return <NewLoginDataContext.Provider value={value}>{children}</NewLoginDataContext.Provider>

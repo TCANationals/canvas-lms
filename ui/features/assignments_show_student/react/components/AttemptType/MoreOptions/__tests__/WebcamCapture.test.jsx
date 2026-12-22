@@ -17,7 +17,7 @@
  */
 
 import React from 'react'
-import {fireEvent, render, screen} from '@testing-library/react'
+import {act, fireEvent, render, screen} from '@testing-library/react'
 import WebcamCapture from '../WebcamCapture'
 
 const onSelectImage = vi.fn()
@@ -70,6 +70,20 @@ describe('WebcamCapture', () => {
     renderWebcamCapture()
 
     expect(await screen.findByText(/Canvas needs access to your camera/)).toBeInTheDocument()
+  })
+
+  it('stops the camera when access is granted after closing the photo dialog', async () => {
+    let grant
+    const stop = vi.fn()
+    getUserMedia.mockReturnValueOnce(
+      new Promise(resolve => {
+        grant = resolve
+      }),
+    )
+    const {unmount} = renderWebcamCapture()
+    unmount()
+    await act(async () => grant({getTracks: () => [{stop}]}))
+    expect(stop).toHaveBeenCalledTimes(1)
   })
 
   describe('when permission has been granted', () => {

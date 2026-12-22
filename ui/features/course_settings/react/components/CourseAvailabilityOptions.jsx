@@ -88,7 +88,7 @@ export default function CourseAvailabilityOptions({canManage, viewPastLocked, vi
           wrappers: [`<strong>$1</strong>`],
         })
       : I18n.t(
-          'Course participation is limited to *course* start and end dates. Any section dates created in the course may override course dates.',
+          'Course participation is limited to *course* start and end dates.',
           {
             wrappers: [`<strong>$1</strong>`],
           },

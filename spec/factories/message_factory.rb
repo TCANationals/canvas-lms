@@ -48,7 +48,6 @@ module Factories
                            user:,
                            communication_channel: @cc,
                            data:)
-    @message.delayed_messages = []
     @message.parse!(path_type.to_s)
     @message
   end

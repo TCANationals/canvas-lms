@@ -50,11 +50,8 @@ class Enrollment < ApplicationRecord
 
   validates :user_id, :course_id, :type, :root_account_id, :course_section_id, :workflow_state, :role_id, presence: true
   validates :limit_privileges_to_course_section, inclusion: { in: [true, false] }
-  validates :associated_user_id, inclusion: { in: [nil],
-                                              unless: ->(enrollment) { enrollment.type == "ObserverEnrollment" },
-                                              message: ->(_object, _data) { t("only ObserverEnrollments may have an associated_user_id") } }
-  validate :cant_observe_self, if: ->(enrollment) { enrollment.type == "ObserverEnrollment" }
-  validate :cant_observe_observer, if: ->(enrollment) { enrollment.type == "ObserverEnrollment" }
+  validates :associated_user_id, absence: true
+  validates :type, exclusion: { in: ["ObserverEnrollment"] }
 
   validate :valid_role?
   validate :valid_course?
@@ -87,7 +84,6 @@ class Enrollment < ApplicationRecord
   after_update :needs_grading_count_updated, if: :active_student_changed?
 
   after_commit :sync_microsoft_group
-  after_commit :sync_to_invite_all_conferences, if: :should_sync_to_conferences?
   scope :microsoft_sync_relevant, -> { active_or_pending.accepted.not_fake }
   scope :microsoft_sync_irrelevant_but_not_fake, -> { not_fake.where("enrollments.workflow_state IN ('rejected', 'completed', 'inactive', 'invited')") }
 
@@ -105,25 +101,6 @@ class Enrollment < ApplicationRecord
 
   def ensure_role_id
     self.role_id ||= role.id
-  end
-
-  def cant_observe_self
-    errors.add(:associated_user_id, "Cannot observe yourself") if user_id == associated_user_id
-  end
-
-  def should_sync_to_conferences?
-    saved_change_to_workflow_state? &&
-      workflow_state == "active" &&
-      course.is_a?(Course) &&
-      workflow_state_before_last_save != "active"
-  end
-
-  def cant_observe_observer
-    if !deleted? && course.enrollments.where(type: "ObserverEnrollment",
-                                             user_id: associated_user_id,
-                                             associated_user_id: user_id).exists?
-      errors.add(:associated_user_id, "Cannot observe observer observing self")
-    end
   end
 
   def valid_course?
@@ -582,7 +559,6 @@ class Enrollment < ApplicationRecord
     self.end_at = other.end_at
     self.course_section_id = other.course_section_id
     self.root_account_id = other.root_account_id
-    self.sis_batch_id = other.sis_batch_id unless sis_batch_id.nil?
     self.skip_touch_user = other.skip_touch_user
     if skip_broadcasts
       save_without_broadcasting!
@@ -632,10 +608,6 @@ class Enrollment < ApplicationRecord
   def reactivate
     self.workflow_state = "active"
     save
-  end
-
-  def defined_by_sis?
-    !!sis_batch_id
   end
 
   def assigned_observer?
@@ -794,18 +766,6 @@ class Enrollment < ApplicationRecord
 
       Favorite.create_or_find_by(user:, context: course)
     end
-  end
-
-  def sync_to_invite_all_conferences
-    return unless course.is_a?(Course)
-
-    course.web_conferences.active.each do |conference|
-      next unless conference.invite_all_enabled?
-
-      conference.add_new_enrollment_user(user_id)
-    end
-  rescue => e
-    Canvas::Errors.capture_exception(:web_conference_sync, e, :info)
   end
 
   workflow do

@@ -587,18 +587,6 @@ describe "admin_tools" do
       expect(first_row_data[1].text).to eq @course.name
     end
 
-    it "shows sis batch id if source is sis" do
-      old_name = @course.name
-      @course.name = "Course Updated"
-
-      sis_batch = @account.root_account.sis_batches.create
-      @event = Auditors::Course.record_updated(@course, @teacher, @course.changes, source: :sis, sis_batch:)
-
-      show_event_details("Updated", old_name)
-      expect(f('[data-testid="event-source"]').text).to eq "SIS"
-      expect(f('[data-testid="event-sis-batch"]').text).to eq sis_batch.id.to_s
-    end
-
     it "shows concluded event details" do
       @event = Auditors::Course.record_concluded(@course, @teacher)
       show_event_details("Concluded")

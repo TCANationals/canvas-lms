@@ -50,7 +50,6 @@ services:
       environment:
         CANVAS_LMS_ADMIN_EMAIL: jenkins@fake.com
         CANVAS_LMS_ADMIN_PASSWORD: iamjenkins
-        CANVAS_LMS_STATS_COLLECTION: opt_out
         CANVAS_LMS_ACCOUNT_NAME: 'School of Butters'
 EOF
         '''

@@ -135,10 +135,6 @@ class Discussion
       "[data-testid='discussion-entry-container']"
     end
 
-    def sync_to_sis_checkbox_selector
-      "input[type=checkbox][value='post_to_sis']"
-    end
-
     def group_discussion_checkbox_selector
       "input[type=checkbox][value='group-discussion']"
     end
@@ -244,10 +240,6 @@ class Discussion
       ff(discussion_entries_selector)
     end
 
-    def sync_to_sis_checkbox
-      f(sync_to_sis_checkbox_selector)
-    end
-
     def mastery_path_toggle
       f("[data-testid='MasteryPathToggle'] svg[name='IconCheck'], [data-testid='MasteryPathToggle'] svg[name='IconX']")
     end
@@ -342,10 +334,6 @@ class Discussion
 
     def select_sort_option(option)
       fj("[data-testid='sort-order-select-option-#{option}']").click
-    end
-
-    def click_sync_to_sis_checkbox
-      force_click_native(sync_to_sis_checkbox_selector)
     end
 
     def click_group_discussion_checkbox

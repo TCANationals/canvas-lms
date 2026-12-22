@@ -185,7 +185,6 @@ it('is invalid when icon url is invalid', async () => {
 const alwaysDeeplinkingPlacements = [
   'editor_button',
   'homework_submission',
-  'conference_selection',
   'submission_type_selection',
 ]
 

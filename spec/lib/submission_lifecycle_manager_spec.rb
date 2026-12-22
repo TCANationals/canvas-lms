@@ -396,41 +396,7 @@ describe SubmissionLifecycleManager do
   end
 
   describe ".recompute_users_for_course" do
-    context "when run for a sis import" do
-      specs_require_sharding
-
-      before do
-        allow(Rails.env).to receive(:production?).and_return(true)
-      end
-
-      it "calls recompute_for_sis_import in a delayed job" do
-        expect do
-          SubmissionLifecycleManager.recompute_users_for_course(@student.id, @course, nil, sis_import: true)
-        end.to change {
-          Delayed::Job.where(tag: "SubmissionLifecycleManager#recompute_for_sis_import").count
-        }.from(0).to(1)
-      end
-
-      it "limits the number of sis recompute jobs that can run concurrently" do
-        course_with_student(active_all: true)
-        assignment_model(course: @course)
-
-        stub_const("SubmissionLifecycleManager::MAX_RUNNING_JOBS", 1)
-        Delayed::Job.create!(
-          locked_at: Time.zone.now,
-          locked_by: "foo",
-          tag: "SubmissionLifecycleManager#recompute_for_sis_import",
-          shard_id: @course.shard.id
-        )
-        expect do
-          SubmissionLifecycleManager.recompute_users_for_course(@student.id, @course, nil, sis_import: true)
-        end.not_to change {
-          Delayed::Job.where(tag: "SubmissionLifecycleManager#recompute_for_sis_import").count
-        }.from(1)
-      end
-    end
-
-    context "when not run for a sis import" do
+    context "when scheduling recalculation" do
       let!(:assignment_1) { @assignment }
       let(:assignment_2) { assignment_model(course: @course) }
       let(:assignments) { [assignment_1, assignment_2] }

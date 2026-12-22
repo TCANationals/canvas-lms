@@ -52,12 +52,6 @@ Other 1.1 tools in the Canvas ecosystem:
 
 This tool is capable of testing 1.3 launches from all supported placements, and also supports all AGS actions (the 1.3 equivalent of Grade Passback). The README has instructions on how to configure Canvas to talk to this tool. This tool also supports multiple configurations within the same installation, which can be helpful for different types of testing.
 
-### Data Services
-
-[Code](https://gerrit.instructure.com/plugins/gitiles/live-events-lti)
-
-This is a deployed-to-production tool that has a fairly simple Ruby implementation, and has been used as a reference for other internally-developed 1.3 tools. Note that it has other dependencies for it to fully work locally, but can be installed as a standalone way to test 1.3 launches.
-
 ### "The Vercel Tool"
 
 [Deployed 1.3 Tool](https://lti-1p1-test-tool.vercel.app/1_3)

@@ -90,8 +90,6 @@ module Api::V1::Tab
   end
 
   def context_tabs(context, user, precalculated_permissions: nil, session: nil)
-    new_collaborations_enabled = context.feature_enabled?(:new_collaborations)
-
     if context.is_a?(User)
       root_account = @domain_root_account
       context = context.profile
@@ -109,12 +107,6 @@ module Api::V1::Tab
     tabs = context.tabs_available(user, **opts).select do |tab|
       if !tab[:href] || !tab[:label]
         false
-      elsif Api::V1::Tab.tab_is?(tab, context, :TAB_COLLABORATIONS)
-        !new_collaborations_enabled && ::Collaboration.any_collaborations_configured?(context)
-      elsif Api::V1::Tab.tab_is?(tab, context, :TAB_COLLABORATIONS_NEW)
-        new_collaborations_enabled
-      elsif Api::V1::Tab.tab_is?(tab, context, :TAB_CONFERENCES)
-        feature_enabled?(:web_conferences)
       elsif Lti::ExternalToolTab.tool_for_tab(tab)&.quiz_lti?
         new_quizzes_navigation_placements_enabled?(context)
       else

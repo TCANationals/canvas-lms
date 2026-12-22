@@ -23,7 +23,10 @@ import ItemAssignToManager from '@canvas/context-modules/differentiated-modules/
 import {View} from '@instructure/ui-view'
 import {uid} from '@instructure/uid'
 import {getParsedOverrides, removeOverriddenAssignees} from '../util/differentiatedModulesUtil'
-import {generateDateDetailsPayload} from '../../context-modules/differentiated-modules/utils/assignToHelper'
+import {
+  commonDatesCard,
+  generateDateDetailsPayload,
+} from '../../context-modules/differentiated-modules/utils/assignToHelper'
 import type {
   ItemAssignToCardSpec,
   DateDetailsOverride,
@@ -34,6 +37,8 @@ import type {ItemType} from '@canvas/context-modules/differentiated-modules/reac
 
 interface AssignToContentProps {
   onSync: (overrides?: DateDetailsOverride[], importantDates?: boolean) => void
+  commonDates?: Pick<ItemAssignToCardSpec, 'due_at' | 'unlock_at' | 'lock_at'>
+  onCommonDatesChange?: (dates: ItemAssignToCardSpec) => void
   assignmentId?: string
   getGroupCategoryId?: () => string | null
   type: ItemType
@@ -43,7 +48,6 @@ interface AssignToContentProps {
   importantDates?: boolean
   supportDueDates?: boolean
   isCheckpointed?: boolean
-  postToSIS?: boolean
   defaultGroupCategoryId?: string | null
   discussionId?: string | null
 }
@@ -226,6 +230,8 @@ const convertOverridesToCards = (
 
 const AssignToContent = ({
   onSync,
+  commonDates,
+  onCommonDatesChange,
   assignmentId,
   getGroupCategoryId,
   type,
@@ -235,7 +241,6 @@ const AssignToContent = ({
   importantDates,
   supportDueDates = true,
   isCheckpointed,
-  postToSIS = false,
   defaultGroupCategoryId = null,
   discussionId = null,
 }: AssignToContentProps) => {
@@ -247,18 +252,18 @@ const AssignToContent = ({
   const [unassignedOverrides, setUnassignedOverrides] = useState<DateDetailsOverride[]>([])
 
   // Convert initial overrides to cards only on initial render
-  const convertedData = useMemo(
-    () =>
-      convertOverridesToCards(overrides, defaultSectionId, groupCategoryId) || {
-        cards: [],
-        selectedOptionIds: [],
-        moduleAssignees: [],
-        hasModuleOverrides: false,
-        unassignedOverrides: [],
-      },
+  const convertedData = useMemo(() => {
+    const data: ConvertedData = convertOverridesToCards(overrides, defaultSectionId, groupCategoryId) || {
+      cards: [],
+      selectedOptionIds: [],
+      moduleAssignees: [],
+      hasModuleOverrides: false,
+      unassignedOverrides: [],
+    }
+    if (commonDates) data.cards.unshift(commonDatesCard(commonDates))
+    return data
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  )
+  }, [])
 
   const {cards: defaultCards, selectedOptionIds, hasModuleOverrides} = convertedData
 
@@ -353,6 +358,7 @@ const AssignToContent = ({
       )
       const noModuleOverrides = overrides.filter(o => !o.context_module_id)
 
+      if (cards[0]?.key === 'common-dates') onCommonDatesChange?.(cards[0])
       onSync(noModuleOverrides, stagedImportantDates)
       setAssignToCards(cards)
       return cards
@@ -378,7 +384,7 @@ const AssignToContent = ({
       return null
     }
 
-    const disabled = !assignToCards.some(card => card.due_at)
+    const disabled = commonDates ? !assignToCards[0]?.due_at : !assignToCards.some(card => card.due_at)
     const checked = !disabled && stagedImportantDates
 
     return (
@@ -420,7 +426,6 @@ const AssignToContent = ({
         defaultSectionId={defaultSectionId?.toString()}
         removeDueDateInput={!supportDueDates}
         isCheckpointed={isCheckpointed}
-        postToSIS={postToSIS}
         isTray={false}
         onChange={handleChange}
         setOverrides={setOverrides}

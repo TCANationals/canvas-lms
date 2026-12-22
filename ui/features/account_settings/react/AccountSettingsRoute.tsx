@@ -19,11 +19,9 @@
 import React from 'react'
 import {useParams} from 'react-router-dom'
 import {Portal} from '@instructure/ui-portal'
-import NotificationSettings from './notification_settings'
 import FeatureFlags from '@canvas/feature-flags'
 import AlertList, {calculateUIMetadata} from '@canvas/student-alerts/react/AlertList'
 import QuizIPFilters, {type IPFilterSpec} from './components/QuizIPFilters'
-import SuppressNotifications, {type NotificationCategory} from './suppress_notifications'
 
 type PortalMount = {
   mountPoint: HTMLElement
@@ -33,25 +31,6 @@ type PortalMount = {
 // This is set up so it can be used to render multiple portals across the
 // entire settings page settings page React code! Just repeat the pattern
 // for each tab or bundle you want to render.
-
-// notifications tab
-function notificationsTab(portals: PortalMount[], accountId?: string): void {
-  const mountPoint = document.getElementById('tab-notifications-mount')
-  if (!mountPoint) return
-  const data = JSON.parse(mountPoint.dataset.values ?? '{}')
-  portals.push({
-    mountPoint,
-    component: (
-      <NotificationSettings
-        externalWarning={data.externalWarning}
-        customNameOption={data.customNameOption}
-        customName={data.customName}
-        defaultName={data.defaultName}
-        accountId={accountId!}
-      />
-    ),
-  })
-}
 
 // Quiz IP Filters section on Settings tab
 function quizIPFilters(portals: PortalMount[]): void {
@@ -106,29 +85,11 @@ function alertsTab(portals: PortalMount[], accountId?: string): void {
   })
 }
 
-// Suppress Notifications on Settings tab
-function suppressNotifications(portals: PortalMount[]): void {
-  const mountPoint = document.getElementById('suppress-notifications-mount')
-  if (!mountPoint) return
-  const data = JSON.parse(mountPoint.dataset.values ?? '{}')
-  portals.push({
-    mountPoint,
-    component: (
-      <SuppressNotifications
-        suppressNotifications={data.suppressNotifications}
-        notificationCategories={data.notificationCategories as NotificationCategory[]}
-      />
-    ),
-  })
-}
-
 export function Component(): JSX.Element | null {
   const params = useParams()
   const portals: Array<PortalMount> = []
 
-  notificationsTab(portals, params.accountId)
   quizIPFilters(portals)
-  suppressNotifications(portals)
   featureFlagsTab(portals)
   alertsTab(portals, params.accountId)
 

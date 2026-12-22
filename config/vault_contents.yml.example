@@ -57,8 +57,6 @@ development:
 #      canvas_cdn_creds:
 #        aws_access_key_id: <access_key_id>
 #        aws_secret_access_key: <secret_access_key>
-#      google_docs_creds:
-#        secret_key: so-secret
 #      immersive_reader:
 #        tenant_id: ""
 #        client_id: ""
@@ -83,9 +81,6 @@ development:
         # app_host: "http://inst-fs-api.<your INST_DOMAIN>"
         app_host: "http://api.inst-fs.docker"
         secret: "YXN0cmluZ3RoYXRpc2FjdHVhbGx5MzJieXRlc2xvbmc="
-#      kafka_events:
-#        brokers: localhost:9094 # or `kafka:9092` inside docker network
-#        security_protocol: PLAINTEXT
 #      linked_in_creds:
 #        api_key: <api_key>
 #        secret_key: <secret_key>

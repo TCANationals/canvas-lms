@@ -206,21 +206,6 @@
       </div>
     {{/unless}}
 
-    {{#if postToSISEnabled}}
-      <div>
-        <div class="form-column-left">{{#t}}Sync to {{postToSISName}}{{/t}}</div>
-          <div class="form-column-right" style="margin-top: 14px;">
-            <label class="checkbox">
-              {{checkbox "postToSIS"
-                id="assignment_post_to_sis"
-                name="post_to_sis"
-              }}
-              {{#t}}Include this assignment's grades when syncing to your school's Student Information System{{/t}}
-            </label>
-        </div>
-      </div>
-    {{/if}}
-
     {{#unless isQuizLTIAssignment}}
       <span data-component="ModeratedGradingFormFieldGroup"></span>
     {{/unless}}
@@ -251,17 +236,6 @@
       </div>
     {{/if}}
 
-    {{#if anonymousInstructorAnnotationsEnabled}}
-      <div>
-        <div class="form-column-left">{{#t}}Anonymous Instructor Annotations{{/t}}</div>
-        <div class="form-column-right" style="margin-top: 14px;">
-          <label class="checkbox">
-            {{checkbox "anonymousInstructorAnnotations" id="assignment_anonymous_instructor_annotations" name="anonymous_instructor_annotations"}}
-            {{#t}}Anonymize all annotations made by instructors on submissions for this assignment in DocViewer{{/t}}
-          </label>
-        </div>
-      </div>
-    {{/if}}
   </div>
 
   {{#if canFreeze}}

@@ -21,8 +21,7 @@ module AuthenticationMethods
   # Some authentication providers may provide federated pseudonym attributes.
   #
   # This class captures the expected set of those attributes to make them
-  # available throughout the request lifecycle for features like
-  # live events, etc.
+  # available throughout the request lifecycle.
   class FederatedPseudonymAttributes < ActiveSupport::CurrentAttributes
     attribute :sis_user_id, :unique_id, :target_auth_provider_id
 

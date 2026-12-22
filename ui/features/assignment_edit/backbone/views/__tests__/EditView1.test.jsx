@@ -39,20 +39,6 @@ import '@canvas/jquery/jquery.simulate'
 
 const s_params = 'some super secure params'
 
-const nameLengthHelper = (
-  view,
-  length,
-  maxNameLengthRequiredForAccount,
-  maxNameLength,
-  postToSis,
-  gradingType,
-) => {
-  const name = 'a'.repeat(length)
-  ENV.MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT = maxNameLengthRequiredForAccount
-  ENV.MAX_NAME_LENGTH = maxNameLength
-  return view.validateBeforeSave({name, post_to_sis: postToSis, grading_type: gradingType}, {})
-}
-
 // The async nature of RCE initialization makes it really hard to unit test
 // stub out the function that kicks it off
 EditView.prototype._attachEditorToDescription = () => {}
@@ -332,42 +318,10 @@ describe.skip('EditView', () => {
 
   it('has an error when a name has 256 chars', () => {
     const view = editView()
-    const errors = nameLengthHelper(view, 256, false, 30, '0', 'points')
+    const errors = view.validateBeforeSave({name: 'a'.repeat(256), grading_type: 'points'}, {})
     expect(errors.name).toBeTruthy()
     expect(errors.name).toHaveLength(1)
     expect(errors.name[0].message).toBe('Must be fewer than 256 characters')
-  })
-
-  it('allows assignment to save when a name has 256 chars, MAX_NAME_LENGTH is not required and post_to_sis is true', () => {
-    const view = editView()
-    const errors = nameLengthHelper(view, 256, false, 30, '1', 'points')
-    expect(errors.name).toBeFalsy()
-  })
-
-  it('allows assignment to save when a name has 15 chars, MAX_NAME_LENGTH is 10 and is required, post_to_sis is true and grading_type is not_graded', () => {
-    const view = editView()
-    const errors = nameLengthHelper(view, 15, true, 10, '1', 'not_graded')
-    expect(errors.name).toBeFalsy()
-  })
-
-  it('has an error when a name has 11 chars, MAX_NAME_LENGTH is 10 and required and post_to_sis is true', () => {
-    const view = editView()
-    const errors = nameLengthHelper(view, 11, true, 10, '1', 'points')
-    expect(errors.name).toBeTruthy()
-    expect(errors.name).toHaveLength(1)
-    expect(errors.name[0].message).toBe('Must be fewer than 11 characters')
-  })
-
-  it('allows assignment to save when name has 11 chars, MAX_NAME_LENGTH is 10 and required, but post_to_sis is false', () => {
-    const view = editView()
-    const errors = nameLengthHelper(view, 11, true, 10, '0', 'points')
-    expect(errors.name).toBeFalsy()
-  })
-
-  it('allows assignment to save when name has 10 chars, MAX_NAME_LENGTH is 10 and required, and post_to_sis is true', () => {
-    const view = editView()
-    const errors = nameLengthHelper(view, 10, true, 10, '1', 'points')
-    expect(errors.name).toBeFalsy()
   })
 
   it("don't validate name if it is frozen", () => {

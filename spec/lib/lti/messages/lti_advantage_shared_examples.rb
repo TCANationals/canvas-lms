@@ -40,8 +40,7 @@ RSpec.shared_context "lti_advantage_shared_examples" do
     {
       current_user: user,
       tool:,
-      assignment:,
-      collaboration:
+      assignment:
     }
   end
   let(:expander) do
@@ -52,7 +51,6 @@ RSpec.shared_context "lti_advantage_shared_examples" do
       expander_opts
     )
   end
-  let(:collaboration) { nil }
   let(:assignment) do
     assignment_model(
       course:,

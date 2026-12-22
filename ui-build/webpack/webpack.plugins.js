@@ -30,7 +30,6 @@ const {ModuleFederationPlugin} = require('@module-federation/enhanced/rspack')
 const WebpackHooks = require('./webpackHooks')
 const {
   fetchSpeedGraderLibrary,
-  fetchAnalyticsHub,
   fetchLtiUsage,
   fetchCanvasCareerLearningProviderApp,
   fetchCanvasCareerLearnerApp,
@@ -151,7 +150,6 @@ exports.moduleFederation = new ModuleFederationPlugin({
   name: 'canvas',
   dev: process.env.NODE_ENV === 'development',
   remotes: {
-    analyticshub: `promise new Promise(${fetchAnalyticsHub.toString()})`,
     speedgrader: `promise new Promise(${fetchSpeedGraderLibrary.toString()})`,
     canvas_career_learning_provider: `promise new Promise(${fetchCanvasCareerLearningProviderApp.toString()})`,
     canvas_career_learner: `promise new Promise(${fetchCanvasCareerLearnerApp.toString()})`,

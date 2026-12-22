@@ -47,7 +47,7 @@ describe UsersController, type: :request do
                     "/api/v1/users/activity_stream.json",
                     { controller: "users", action: "activity_stream", format: "json" })
     expect(json.size).to eq 0
-    google_docs_collaboration_model(user_id: @user.id)
+    DiscussionTopic.create!(context: @course).generate_stream_items([@user])
     @context = @course
     @topic1 = discussion_topic_model
     # introduce a dangling StreamItemInstance
@@ -698,7 +698,6 @@ describe UsersController, type: :request do
         "created_at" => @course.created_at.as_json,
         "start_at" => @course.start_at.as_json,
         "grading_standard_id" => nil,
-        "grade_passback_setting" => nil,
         "id" => @course.id,
         "course_code" => @course.course_code,
         "calendar" => { "ics" => "http://www.example.com/feeds/calendars/course_#{@course.uuid}.ics" },
@@ -835,7 +834,6 @@ describe UsersController, type: :request do
         "start_at" => @course.start_at.as_json,
         "created_at" => @course.created_at.as_json,
         "grading_standard_id" => nil,
-        "grade_passback_setting" => nil,
         "id" => @course.id,
         "course_code" => @course.course_code,
         "calendar" => { "ics" => "http://www.example.com/feeds/calendars/course_#{@course.uuid}.ics" },
@@ -939,54 +937,6 @@ describe UsersController, type: :request do
     expect(json.first["assignment_id"]).to eq parent_assignment.id
     expect(json.first["html_url"]).to include("assignments/#{parent_assignment.id}")
     expect(json.first["html_url"]).not_to include("assignments/#{sub_assignment.id}")
-  end
-
-  it "formats Collaboration" do
-    google_docs_collaboration_model(user_id: @user.id, title: "hey")
-    json = api_call(:get,
-                    "/api/v1/users/activity_stream.json",
-                    { controller: "users", action: "activity_stream", format: "json" })
-    expect(json).to eq [{
-      "id" => StreamItem.last.id,
-      "collaboration_id" => @collaboration.id,
-      "title" => "hey",
-      "message" => nil,
-      "type" => "Collaboration",
-      "read_state" => StreamItemInstance.last.read?,
-      "context_type" => "Course",
-      "course_id" => @course.id,
-      "html_url" => "http://www.example.com/courses/#{@course.id}/collaborations/#{@collaboration.id}",
-      "created_at" => StreamItem.last.created_at.as_json,
-      "updated_at" => StreamItem.last.updated_at.as_json,
-    }]
-  end
-
-  it "formats WebConference" do
-    allow(WebConference).to receive(:plugins).and_return(
-      [instance_double(Canvas::Plugin,
-                       id: "big_blue_button",
-                       name: "BigBlueButton",
-                       settings: { domain: "bbb.instructure.com", secret_dec: "secret" },
-                       base: nil,
-                       enabled?: true),]
-    )
-    @conference = BigBlueButtonConference.create!(title: "myconf", user: @user, description: "mydesc", conference_type: "big_blue_button", context: @course)
-    json = api_call(:get,
-                    "/api/v1/users/activity_stream.json",
-                    { controller: "users", action: "activity_stream", format: "json" })
-    expect(json).to eq [{
-      "id" => StreamItem.last.id,
-      "web_conference_id" => @conference.id,
-      "title" => "myconf",
-      "type" => "WebConference",
-      "read_state" => StreamItemInstance.last.read?,
-      "message" => "mydesc",
-      "context_type" => "Course",
-      "course_id" => @course.id,
-      "html_url" => "http://www.example.com/courses/#{@course.id}/conferences/#{@conference.id}",
-      "created_at" => StreamItem.last.created_at.as_json,
-      "updated_at" => StreamItem.last.updated_at.as_json,
-    }]
   end
 
   it "formats AssessmentRequest" do

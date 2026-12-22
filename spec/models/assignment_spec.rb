@@ -322,47 +322,6 @@ describe Assignment do
       end
     end
 
-    describe "start_canvadocs_render" do
-      before(:once) do
-        @attachment = attachment_model(context: @course)
-        @canvadoc = Canvadoc.create!(attachment: @attachment)
-      end
-
-      before do
-        allow(Canvadocs).to receive(:enabled?).and_return true
-      end
-
-      it "does not call submit_to_canvadocs when annotatable_attachment is blank" do
-        assignment = @course.assignments.create!(
-          annotatable_attachment: @attachment,
-          submission_types: "student_annotation"
-        )
-        expect(@attachment).not_to receive(:submit_to_canvadocs)
-        assignment.update!(annotatable_attachment_id: nil)
-      end
-
-      it "does not call submit_to_canvadocs when a canvadoc is already available" do
-        @canvadoc.update!(document_id: "abc")
-        expect(@attachment).not_to receive(:submit_to_canvadocs)
-
-        @course.assignments.create!(
-          annotatable_attachment: @attachment,
-          submission_types: "student_annotation"
-        )
-      end
-
-      it "calls submit_to_canvadocs when a canvadoc is not available and annotatable_attachment is present" do
-        @canvadoc.update!(document_id: nil)
-        expected_opts = { preferred_plugins: [Canvadocs::RENDER_PDFJS], wants_annotation: true }
-        expect(@attachment).to receive(:submit_to_canvadocs).with(1, **expected_opts)
-
-        @course.assignments.create!(
-          annotatable_attachment: @attachment,
-          submission_types: "student_annotation"
-        )
-      end
-    end
-
     describe "automatic setting of post policies" do
       let(:teacher) { @course.enroll_teacher(User.create!, enrollment_state: :active).user }
 
@@ -3634,32 +3593,6 @@ describe Assignment do
       end
     end
 
-    describe "grade change live events" do
-      let(:student) { course.enroll_student(User.create!, enrollment_state: :active).user }
-      let(:teacher) { course.enroll_teacher(User.create!, enrollment_state: :active).user }
-
-      context "when assignment posts manually" do
-        before do
-          assignment.ensure_post_policy(post_manually: true)
-        end
-
-        it "emits an event" do
-          expect(Canvas::LiveEvents).to receive(:grade_changed).once
-          assignment.grade_student(student, grade: 10, grader: teacher)
-        end
-      end
-
-      context "when assignment posts automatically" do
-        before do
-          assignment.ensure_post_policy(post_manually: false)
-        end
-
-        it "emits one event when grading" do
-          expect(Canvas::LiveEvents).to receive(:grade_changed).once
-          assignment.grade_student(student, grade: 10, grader: teacher)
-        end
-      end
-    end
   end
 
   describe "#all_context_module_tags" do
@@ -4702,7 +4635,7 @@ describe Assignment do
         end.to raise_error "Invalid Attachment"
       end
 
-      it "changes a CanvadocsAnnotationContext from draft attempt to the current attempt" do
+      it "changes a DocumentAnnotationContext from draft attempt to the current attempt" do
         submission = @a.submissions.find_by(user: @user)
         submission.update!(attempt: 7)
         annotation_context = submission.annotation_context(draft: true)
@@ -4714,10 +4647,10 @@ describe Assignment do
         }.from(nil).to(8)
       end
 
-      it "does not change unrelated draft CanvadocsAnnotationContexts" do
+      it "does not change unrelated draft DocumentAnnotationContexts" do
         submission = @a.submissions.find_by(user: @user)
         other_attachment = attachment_model(context: @course)
-        unrelated_annotation_context = submission.canvadocs_annotation_contexts.create!(
+        unrelated_annotation_context = submission.document_annotation_contexts.create!(
           attachment: other_attachment,
           submission_attempt: nil
         )
@@ -4825,49 +4758,6 @@ describe Assignment do
       submission = @a.submit_homework(@user, resource_link_lookup_uuid:)
       expect(submission.resource_link_lookup_uuid).to eq resource_link_lookup_uuid
     end
-
-    context "with assignment_configuration_tool_lookups" do
-      include_context "lti2_spec_helper"
-      let(:tool_proxy) { create_tool_proxy(@course.root_account, { add_subscription_id: true }) }
-
-      it "adds webhook info on the turnitin_data hash" do
-        @a.tool_settings_tool = message_handler
-        submission = @a.submit_homework(@user)
-        expect(submission.turnitin_data[:webhook_info]).to eq(
-          {
-            product_code: product_family.product_code,
-            vendor_code: product_family.vendor_code,
-            resource_type_code: resource_handler.resource_type_code,
-            tool_proxy_id: tool_proxy.id,
-            tool_proxy_created_at: tool_proxy.created_at,
-            tool_proxy_updated_at: tool_proxy.updated_at,
-            tool_proxy_name: tool_proxy.name,
-            tool_proxy_context_type: tool_proxy.context_type,
-            tool_proxy_context_id: tool_proxy.context_id,
-            subscription_id: tool_proxy.subscription_id,
-          }
-        )
-      end
-
-      it "clears webhook info if assignment_configuration_tool_lookup is removed and new submission" do
-        submission = @a.submit_homework(@user)
-        webhook_info = {
-          product_code: product_family.product_code,
-          vendor_code: product_family.vendor_code,
-          resource_type_code: resource_handler.resource_type_code,
-          tool_proxy_id: tool_proxy.id,
-          tool_proxy_created_at: tool_proxy.created_at,
-          tool_proxy_updated_at: tool_proxy.updated_at,
-          tool_proxy_name: tool_proxy.name,
-          tool_proxy_context_type: tool_proxy.context_type,
-          tool_proxy_context_id: tool_proxy.context_id,
-          subscription_id: tool_proxy.subscription_id,
-        }
-        submission.update(turnitin_data: { webhook_info: })
-        submission = @a.submit_homework(@user)
-        expect(submission.turnitin_data[:webhook_info]).to be_nil
-      end
-    end
   end
 
   describe "muting" do
@@ -4924,14 +4814,6 @@ describe Assignment do
       end
     end
 
-    describe "grade change live events" do
-      it "emits an event for graded submissions when muting" do
-        @assignment.unmute!
-        @assignment.grade_student(@student, grade: 10, grader: @teacher)
-        expect(Canvas::LiveEvents).to receive(:grade_changed).once
-        @assignment.mute!
-      end
-    end
   end
 
   describe "#unmute!" do
@@ -5023,12 +4905,6 @@ describe Assignment do
       @assignment.unmute!
     end
 
-    it "emits a grade change live event for graded submissions when unmuting" do
-      @assignment.mute!
-      @assignment.grade_student(@student, grade: 10, grader: @teacher)
-      expect(Canvas::LiveEvents).to receive(:grade_changed).once
-      @assignment.unmute!
-    end
   end
 
   describe "infer_times" do
@@ -8106,47 +7982,12 @@ describe Assignment do
     end
   end
 
-  context "with_latest_due_date" do
-    before :once do
-      course_factory
-      @s2 = @course.course_sections.create! name: "other section"
-      @dates = (0..7).map { |x| Time.zone.local(2020, 1, 10 + x, 12, 0, 0) }
-      @a1 = @course.assignments.create!(title: "no due date")
-      @a2 = @course.assignments.create!(title: "no overrides", due_at: @dates[0])
-      @a3 = @course.assignments.create!(title: "latest is override", due_at: @dates[1])
-      assignment_override_model(assignment: @a3, set: @course.default_section, due_at: @dates[2])
-      @a4 = @course.assignments.create!(title: "latest is base", due_at: @dates[4])
-      assignment_override_model(assignment: @a4, set: @course.default_section, due_at: @dates[3])
-      @a5 = @course.assignments.create!(title: "two overrides", due_at: @dates[5])
-      assignment_override_model(assignment: @a5, set: @course.default_section, due_at: @dates[4])
-      assignment_override_model(assignment: @a5, set: @s2, due_at: @dates[6])
-      @a6 = @course.assignments.create!(title: "only overrides")
-      assignment_override_model(assignment: @a6, set: @s2, due_at: @dates[6])
-      assignment_override_model(assignment: @a6, set: @course.default_section, due_at: @dates[7])
-    end
-
-    it "returns the latest override in each circumstance" do
-      assignments = @course.assignments.with_latest_due_date.reorder("latest_due_date").to_a
-      expect(assignments.map { |a| [a.title, a.latest_due_date] }).to eq([
-                                                                           ["no overrides", @dates[0]],
-                                                                           ["latest is override", @dates[2]],
-                                                                           ["latest is base", @dates[4]],
-                                                                           ["two overrides", @dates[6]],
-                                                                           ["only overrides", @dates[7]],
-                                                                           ["no due date", nil]
-                                                                         ])
-    end
-  end
-
   context "due_between_with_overrides" do
     before :once do
       @assignment = @course.assignments.create!(title: "assignment", due_at: Time.zone.now)
       @overridden_assignment = @course.assignments.create!(title: "overridden_assignment", due_at: Time.zone.now)
 
-      override = @assignment.assignment_overrides.build
-      override.due_at = Time.zone.now
-      override.title = "override"
-      override.save!
+      @overridden_assignment.assignment_overrides.create!(set: @course.default_section)
     end
 
     before do
@@ -8597,87 +8438,6 @@ describe Assignment do
   describe "title_and_id" do
     it "extracts the title and id of the assignment" do
       expect(Assignment.title_and_id("Assignment 1 (1)")).to eq(["Assignment 1", "1"])
-    end
-  end
-
-  describe "due_date" do
-    let(:assignment) do
-      @course.assignments.new(assignment_valid_attributes)
-    end
-
-    it "is valid when due_date_ok? is true" do
-      allow(AssignmentUtil).to receive(:due_date_ok?).and_return(true)
-      expect(assignment.valid?).to be(true)
-    end
-
-    it "is not valid when due_date_ok? is false" do
-      allow(AssignmentUtil).to receive(:due_date_ok?).and_return(false)
-      expect(assignment.valid?).to be(false)
-    end
-  end
-
-  describe "validate_assignment_overrides_due_date" do
-    let(:section_1) { @course.course_sections.create!(name: "section 1") }
-    let(:section_2) { @course.course_sections.create!(name: "section 2") }
-
-    let(:assignment) do
-      @course.assignments.create!(assignment_valid_attributes)
-    end
-
-    describe "when an override has no due date" do
-      before do
-        # Create an override with a due date
-        create_section_override_for_assignment(assignment, course_section: section_1)
-
-        # Create an override without a due date
-        override = create_section_override_for_assignment(assignment, course_section: section_2)
-        override.due_at = nil
-        override.save
-      end
-
-      it "is not valid when AssignmentUtil.due_date_required? is true" do
-        allow(AssignmentUtil).to receive(:due_date_required?).and_return(true)
-        expect(assignment.valid?).to be(false)
-      end
-
-      it "is valid when AssignmentUtil.due_date_required? is false" do
-        allow(AssignmentUtil).to receive(:due_date_required?).and_return(false)
-        expect(assignment.valid?).to be(true)
-      end
-    end
-
-    describe "when all overrides have a due date" do
-      before do
-        # Create 2 overrides with due dates
-        create_section_override_for_assignment(assignment, course_section: section_1)
-        create_section_override_for_assignment(assignment, course_section: section_2)
-      end
-
-      it "is valid when AssignmentUtil.due_date_required? is true" do
-        allow(AssignmentUtil).to receive(:due_date_required?).and_return(true)
-        expect(assignment.valid?).to be(true)
-      end
-
-      it "is valid when AssignmentUtil.due_date_required? is false" do
-        allow(AssignmentUtil).to receive(:due_date_required?).and_return(false)
-        expect(assignment.valid?).to be(true)
-      end
-    end
-  end
-
-  describe "due_date_required?" do
-    let(:assignment) do
-      @course.assignments.create!(assignment_valid_attributes)
-    end
-
-    it "is true when due_date_required? is true" do
-      allow(AssignmentUtil).to receive(:due_date_required?).and_return(true)
-      expect(assignment.due_date_required?).to be(true)
-    end
-
-    it "is false when due_date_required? is false" do
-      allow(AssignmentUtil).to receive(:due_date_required?).and_return(false)
-      expect(assignment.due_date_required?).to be(false)
     end
   end
 
@@ -9812,155 +9572,12 @@ describe Assignment do
     end
   end
 
-  describe "#ensure_post_to_sis_valid" do
-    let(:assignment) { assignment_model(course: @course, post_to_sis: true) }
-
-    it "sets post_to_sis to false if the assignment is not_graded" do
-      assignment.submission_types = "not_graded"
-      assignment.save!
-
-      expect(assignment.post_to_sis).to be false
-    end
-
-    it "sets post_to_sis to false if the assignment is a wiki_page" do
-      assignment.submission_types = "wiki_page"
-      assignment.save!
-
-      expect(assignment.post_to_sis).to be false
-    end
-
-    it "does not set post_to_sis to false for other assignments" do
-      expect(assignment.post_to_sis).to be true
-    end
-  end
-
-  describe "validate_overrides_for_sis" do
-    let(:assignment) do
-      @course.assignments.new(assignment_valid_attributes)
-    end
-
-    before do
-      assignment.post_to_sis = true
-      allow(assignment.context.account).to receive_messages(sis_syncing: { value: true }, sis_require_assignment_due_date: { value: true })
-      allow(assignment.context.account).to receive(:feature_enabled?).with("new_sis_integrations").and_return(true)
-    end
-
-    it "raises an invalid record error if overrides are invalid" do
-      overrides = [{
-        "course_section_id" => @course.default_section.id,
-        "due_at" => nil,
-        "due_at_overridden" => true
-      }.with_indifferent_access]
-      expect { assignment.validate_overrides_for_sis(overrides) }.to raise_error(ActiveRecord::RecordInvalid)
-    end
-
-    it "does not raise an invalid record error if overrides do not override due_at" do
-      overrides = [{
-        "course_section_id" => @course.default_section.id,
-        "due_at" => nil,
-        "due_at_overridden" => false
-      }.with_indifferent_access]
-      assignment.validate_overrides_for_sis(overrides)
-      expect(assignment.errors.full_messages).to be_blank
-    end
-
-    it "raises an invalid record error if a provided override (from api) does not specify due_at_overriddenness" do
-      overrides = [{
-        "course_section_id" => @course.default_section.id,
-        "due_at" => nil
-      }.with_indifferent_access]
-      expect { assignment.validate_overrides_for_sis(overrides) }.to raise_error(ActiveRecord::RecordInvalid)
-    end
-  end
-
-  describe "when sis sync with required due dates is enabled" do
-    before do
-      @assignment = assignment_model(course: @course)
-      @overrides = {
-        overrides_to_create: [],
-        overrides_to_update: [],
-        overrides_to_delete: [],
-        override_errors: []
-      }
-      allow(AssignmentUtil).to receive_messages(due_date_required?: true, due_date_required_for_account?: true, sis_integration_settings_enabled?: true)
-    end
-
-    it "can duplicate" do
-      create_section_override_for_assignment(@assignment)
-      assignment_duplicate = @assignment.duplicate
-      expect(assignment_duplicate.save).to be(true)
-    end
-
-    context "checking if overrides are valid" do
-      it "is valid if a new override has a due date" do
-        override = assignment_override_model(assignment: @assignment, due_at: 2.days.from_now)
-        @overrides[:overrides_to_create].push(override)
-        expect { @assignment.validate_overrides_for_sis(@overrides) }.not_to raise_error
-      end
-
-      it "is valid if an override has a due date and everyone else does not have a due date" do
-        @assignment.due_at = nil
-        create_section_override_for_assignment(@assignment)
-        expect { @assignment.validate_overrides_for_sis(@overrides) }.not_to raise_error
-      end
-
-      it "is invalid if a new override does not have a due date" do
-        override = assignment_override_model(assignment: @assignment, due_at: nil, due_at_overridden: false)
-        @overrides[:overrides_to_create].push(override)
-        expect { @assignment.validate_overrides_for_sis(@overrides) }.to raise_error(ActiveRecord::RecordInvalid)
-      end
-
-      it "is invalid if an active existing override does not have a due date and overrides due_at" do
-        create_section_override_for_assignment(@assignment, due_at: nil, due_at_overridden: true)
-        expect { @assignment.validate_overrides_for_sis(@overrides) }.to raise_error(ActiveRecord::RecordInvalid)
-      end
-
-      it "is valid if an active existing override does not have a due date but does not override due_at" do
-        create_section_override_for_assignment(@assignment, due_at: nil, due_at_overridden: false)
-        expect { @assignment.validate_overrides_for_sis(@overrides) }.not_to raise_error
-      end
-
-      it "is valid if a deleted existing override does not have a due date" do
-        create_section_override_for_assignment(@assignment,
-                                               due_at: nil,
-                                               due_at_overridden: false,
-                                               workflow_state: "deleted")
-        expect { @assignment.validate_overrides_for_sis(@overrides) }.not_to raise_error
-      end
-
-      it "is invalid if updating an override to not set a due date" do
-        db_override = create_section_override_for_assignment(@assignment)
-        update_override = db_override.clone
-        update_override[:id] = db_override[:id]
-        update_override[:due_at] = nil
-        @overrides[:overrides_to_update].push(update_override)
-        expect { @assignment.validate_overrides_for_sis(@overrides) }.to raise_error(ActiveRecord::RecordInvalid)
-      end
-
-      it "is valid if an existing override has no due date, but the update sets a due date" do
-        db_override = assignment_override_model(assignment: @assignment, due_at: nil)
-        update_override = db_override.clone
-        update_override[:id] = db_override[:id]
-        update_override[:due_at] = 2.days.from_now
-        @overrides[:overrides_to_update].push(update_override)
-        expect { @assignment.validate_overrides_for_sis(@overrides) }.not_to raise_error
-      end
-    end
-  end
-
   describe "max_name_length" do
     let(:assignment) do
       @course.assignments.new(assignment_valid_attributes)
     end
 
-    it "returns custom name length if sis_assignment_name_length_input is present" do
-      assignment.post_to_sis = true
-      allow(assignment.context.account).to receive_messages(sis_syncing: { value: true }, sis_assignment_name_length: { value: true }, sis_assignment_name_length_input: { value: 15 })
-      allow(assignment.context.account).to receive(:feature_enabled?).with("new_sis_integrations").and_return(true)
-      expect(assignment.max_name_length).to eq(15)
-    end
-
-    it "returns default of 255 if sis_assignment_name_length_input is not present" do
+    it "returns the assignment title limit" do
       expect(assignment.max_name_length).to eq(255)
     end
   end
@@ -11491,56 +11108,6 @@ describe Assignment do
         end
       end
 
-      describe "grade changed live events" do
-        context "when assignment posts manually" do
-          before do
-            assignment.ensure_post_policy(post_manually: true)
-          end
-
-          it "emits an event when grading" do
-            expect(Canvas::LiveEvents).to receive(:grade_changed).once
-            assignment.grade_student(student1, grade: 10, grader: teacher)
-          end
-
-          it "emits an event when posting graded submissions" do
-            assignment.grade_student(student1, grade: 10, grader: teacher)
-            expect(Canvas::LiveEvents).to receive(:grade_changed).once
-            assignment.post_submissions
-          end
-
-          it "emits an event when hiding graded submissions" do
-            assignment.grade_student(student1, grade: 10, grader: teacher)
-            assignment.post_submissions
-            expect(Canvas::LiveEvents).to receive(:grade_changed).once
-            assignment.hide_submissions
-          end
-
-          it "does not emit a live event when skip_muted_changed" do
-            assignment.grade_student(student1, grade: 10, grader: teacher)
-            expect(Canvas::LiveEvents).not_to receive(:grade_changed)
-            assignment.hide_submissions(skip_muted_changed: true)
-            assignment.post_submissions(skip_muted_changed: true)
-          end
-        end
-
-        context "when assignment posts automatically" do
-          before do
-            assignment.ensure_post_policy(post_manually: false)
-          end
-
-          it "emits one event when grading" do
-            expect(Canvas::LiveEvents).to receive(:grade_changed).once
-            assignment.grade_student(student1, grade: 10, grader: teacher)
-          end
-
-          it "does not emit a live event when skip_muted_changed" do
-            assignment.grade_student(student1, grade: 10, grader: teacher)
-            expect(Canvas::LiveEvents).not_to receive(:grade_changed)
-            assignment.hide_submissions(skip_muted_changed: true)
-            assignment.post_submissions(skip_muted_changed: true)
-          end
-        end
-      end
 
       describe "Submissions Posted notification" do
         let_once(:notification) { Notification.find_or_create_by!(category: "Grading", name: "Submissions Posted") }
@@ -12071,7 +11638,6 @@ describe Assignment do
         subject { event.payload }
 
         it { is_expected.to include("anonymous_grading" => true) }
-        it { is_expected.to include("anonymous_instructor_annotations" => false) }
         it { is_expected.to include("grader_comments_visible_to_graders" => true) }
         it { is_expected.to include("grader_count" => 0) }
         it { is_expected.to include("grader_names_visible_to_final_grader" => true) }
@@ -12104,7 +11670,6 @@ describe Assignment do
         subject { event.payload }
 
         it { is_expected.to include("anonymous_grading" => false) }
-        it { is_expected.to include("anonymous_instructor_annotations" => false) }
         it { is_expected.to include("final_grader_id" => @teacher.id) }
         it { is_expected.to include("grader_comments_visible_to_graders" => true) }
         it { is_expected.to include("grader_count" => 2) }
@@ -12132,7 +11697,6 @@ describe Assignment do
         end
 
         it { is_expected.to include("anonymous_grading" => [false, true]) }
-        it { is_expected.to include("anonymous_instructor_annotations" => [false, false]) }
         it { is_expected.to include("grader_comments_visible_to_graders" => [true, true]) }
         it { is_expected.to include("grader_count" => [0, 0]) }
         it { is_expected.to include("grader_names_visible_to_final_grader" => [true, true]) }
@@ -12149,7 +11713,6 @@ describe Assignment do
         end
 
         it { is_expected.to include("anonymous_grading" => [false, false]) }
-        it { is_expected.to include("anonymous_instructor_annotations" => [false, false]) }
         it { is_expected.to include("final_grader_id" => [nil, @ta.id]) }
         it { is_expected.to include("grader_comments_visible_to_graders" => [true, true]) }
         it { is_expected.to include("grader_count" => [0, 1]) }
@@ -12223,11 +11786,6 @@ describe Assignment do
         it "creates an AnonymousOrModerationEvent with assignment changes when omit_from_final_grade is changed" do
           assignment.update!(omit_from_final_grade: true)
           expect(event.payload).to include("omit_from_final_grade" => [false, true])
-        end
-
-        it "creates an AnonymousOrModerationEvent with assignment changes when anonymous_instructor_annotations is changed" do
-          assignment.update!(anonymous_instructor_annotations: true)
-          expect(event.payload).to include("anonymous_instructor_annotations" => [false, true])
         end
 
         it "does not create an AnonymousOrModerationEvent when non-grading-related attributes are updated" do
@@ -12752,211 +12310,6 @@ describe Assignment do
       expect do
         Assignment.create!(course: @course, name: "some assignment", sis_source_id: "BLAH")
       end.to raise_error(ActiveRecord::RecordInvalid)
-    end
-  end
-
-  describe ".disable_post_to_sis_if_grading_period_closed" do
-    let_once(:account) { Account.create!(root_account_id: nil) }
-    let_once(:grading_period_group) do
-      group = account.grading_period_groups.create!
-      group.enrollment_terms << course.enrollment_term
-
-      now = Time.zone.now
-      group.grading_periods.create!(
-        close_date: 1.day.ago(now),
-        end_date: 1.day.ago(now),
-        start_date: 3.days.ago(now),
-        title: "1"
-      )
-      group.grading_periods.create!(
-        close_date: 10.minutes.ago(now),
-        end_date: 10.minutes.ago(now),
-        start_date: 1.day.ago(now),
-        title: "2"
-      )
-      group.grading_periods.create!(
-        close_date: 1.day.from_now(now),
-        end_date: 1.day.from_now(now),
-        start_date: 10.minutes.ago(now),
-        title: "3"
-      )
-
-      group
-    end
-    let_once(:previously_closed_grading_period) { grading_period_group.grading_periods.first }
-    let_once(:newly_closed_grading_period) { grading_period_group.grading_periods.second }
-    let_once(:open_grading_period) { grading_period_group.grading_periods.third }
-    let_once(:course) do
-      course_with_student(active_all: true, account:)
-      @course
-    end
-
-    let(:assignment) { course.assignments.create!(post_to_sis: true) }
-
-    context "when the account has SIS-related features active and the setting enabled" do
-      before(:once) do
-        account.enable_feature!(:new_sis_integrations)
-        account.enable_feature!(:disable_post_to_sis_when_grading_period_closed)
-        account.settings[:disable_post_to_sis_when_grading_period_closed] = true
-        account.save!
-      end
-
-      context "when an assignment is marked as due in a newly-closed grading period" do
-        it "sets post_to_sis to false for an assignment due within the newly-closed grading period, whose course is using the grading period" do
-          assignment.update!(due_at: 1.minute.after(newly_closed_grading_period.start_date))
-          aggregate_failures do
-            expect(GradingPeriod.for(course)).to include newly_closed_grading_period
-            expect do
-              Assignment.disable_post_to_sis_if_grading_period_closed
-              run_jobs
-            end.to change { assignment.reload.post_to_sis }.from(true).to(false)
-          end
-        end
-
-        it "does not set post_to_sis to false for an assignment due within the newly-closed grading period, whose course is NOT using the grading period" do
-          second_term = account.enrollment_terms.create!(name: "Term 2")
-          second_course = Course.create!(account:, enrollment_term: second_term)
-          second_assignment = second_course.assignments.create!(
-            post_to_sis: true,
-            due_at: 1.minute.after(newly_closed_grading_period.start_date)
-          )
-          aggregate_failures do
-            expect(GradingPeriod.for(second_course)).to be_empty
-            expect do
-              Assignment.disable_post_to_sis_if_grading_period_closed
-              run_jobs
-            end.not_to change { second_assignment.reload.post_to_sis }.from(true)
-          end
-        end
-
-        it "sets updated_at for affected assignments" do
-          assignment.update!(due_at: 1.minute.after(newly_closed_grading_period.start_date), updated_at: 1.day.ago)
-          now = Time.zone.now
-
-          Timecop.freeze(now) do
-            newly_closed_grading_period.disable_post_to_sis
-          end
-          expect(assignment.reload.updated_at).to eq now
-        end
-
-        it "does not update an assignment due after the newly-closed grading period" do
-          assignment.update!(due_at: 1.minute.after(newly_closed_grading_period.end_date))
-          expect do
-            Assignment.disable_post_to_sis_if_grading_period_closed
-          end.not_to change { assignment.reload.post_to_sis }
-        end
-
-        it "does not update an assignment due prior to the newly-closed grading period" do
-          assignment.update!(due_at: 1.minute.before(newly_closed_grading_period.start_date))
-          expect do
-            Assignment.disable_post_to_sis_if_grading_period_closed
-          end.not_to change { assignment.reload.post_to_sis }
-        end
-
-        it "does not update assignments due within the relevant timeframe that belong to another root account" do
-          alternate_root_account = Account.create!(root_account: nil)
-          grading_period_group = alternate_root_account.grading_period_groups.create!
-          now = Time.zone.now
-          grading_period_group.grading_periods.create!(
-            close_date: 1.week.from_now(now),
-            end_date: 1.week.from_now(now),
-            start_date: 1.week.ago(now),
-            title: "0"
-          )
-
-          alternate_course = Course.create!(account: alternate_root_account)
-          alternate_assignment = alternate_course.assignments.create!(due_at: 1.day.ago(Time.zone.now), post_to_sis: true)
-
-          expect do
-            Assignment.disable_post_to_sis_if_grading_period_closed
-          end.not_to change { alternate_assignment.reload.post_to_sis }
-        end
-
-        it "does not set updated_at for assignments that are not affected" do
-          assignment.update!(due_at: 1.minute.before(newly_closed_grading_period.start_date))
-          expect do
-            Assignment.disable_post_to_sis_if_grading_period_closed
-          end.not_to change { assignment.reload.updated_at }
-        end
-      end
-
-      context "with assignment overrides" do
-        it "calls disable_post_to_sis if the grading period is over" do
-          expect_any_instantiation_of(newly_closed_grading_period).to receive(:disable_post_to_sis)
-          Assignment.disable_post_to_sis_if_grading_period_closed
-          run_jobs
-        end
-
-        it "sets post_to_sis to false if at least one section has a due date in the closed grading period" do
-          course_section = course.course_sections.create!(name: "section")
-          course.enroll_student(User.create!, enrollment_state: "active", section: course_section)
-          assignment.update!(due_at: 1.week.after(newly_closed_grading_period.end_date))
-          assignment.assignment_overrides.create!(
-            due_at: 10.minutes.before(newly_closed_grading_period.end_date),
-            due_at_overridden: true,
-            set: course_section
-          )
-
-          expect do
-            newly_closed_grading_period.disable_post_to_sis
-          end.to change { assignment.reload.post_to_sis }.from(true).to(false)
-        end
-
-        it "ignores non-section assignment overrides" do
-          group_category = course.group_categories.create!(name: "group category")
-          group_category.create_groups(1)
-
-          assignment.update!(
-            due_at: 1.week.after(newly_closed_grading_period.end_date),
-            group_category:
-          )
-          assignment.assignment_overrides.create!(
-            due_at_overridden: true,
-            due_at: 10.minutes.before(newly_closed_grading_period.end_date),
-            set: group_category.groups.first
-          )
-
-          expect do
-            Assignment.disable_post_to_sis_if_grading_period_closed
-          end.not_to change { assignment.reload.post_to_sis }
-        end
-      end
-
-      it "ignores assignments with no due date" do
-        assignment.update!(due_at: nil)
-        expect do
-          Assignment.disable_post_to_sis_if_grading_period_closed
-        end.not_to change { assignment.reload.post_to_sis }
-      end
-    end
-
-    it "does not run when the root account 'new_sis_integrations' flag is not enabled" do
-      account.enable_feature!(:disable_post_to_sis_when_grading_period_closed)
-      account.settings[:disable_post_to_sis_when_grading_period_closed] = true
-      account.save!
-
-      expect do
-        Assignment.disable_post_to_sis_if_grading_period_closed
-      end.not_to change { assignment.reload.post_to_sis }
-    end
-
-    it "does not run when the feature flag governing the setting is not enabled for the account" do
-      account.enable_feature!(:new_sis_integrations)
-      account.settings[:disable_post_to_sis_when_grading_period_closed] = true
-      account.save!
-
-      expect do
-        Assignment.disable_post_to_sis_if_grading_period_closed
-      end.not_to change { assignment.reload.post_to_sis }
-    end
-
-    it "does not run when the account does not have the setting enabled" do
-      account.enable_feature!(:new_sis_integrations)
-      account.enable_feature!(:disable_post_to_sis_when_grading_period_closed)
-
-      expect do
-        Assignment.disable_post_to_sis_if_grading_period_closed
-      end.not_to change { assignment.reload.post_to_sis }
     end
   end
 

@@ -63,11 +63,6 @@
         <%= link[:text] %>
       </a>
     <% end %>
-    <% if @user.grants_right?(@current_user, :generate_observer_pairing_code) &&
-          @user.has_student_enrollment? &&
-          @domain_root_account.self_registration? %>
-      <div id="pairing-code"></div>
-    <% end %>
   </div>
   <a href="<%= user_profile_path(@current_user) %>" class="profile_url" style="display: none;">&nbsp;</a>
   <h2><%= t 'headings.user_services', "Registered Web Services" %></h2>
@@ -125,7 +120,7 @@
           <% @enrollments.sort_by(&:id).each do |enrollment| %>
             <tr class="enrollment">
               <td>
-                <b><a href="<%= context_url(@context, :context_section_url, enrollment.course_section_id) rescue "#" %>"><%= enrollment.try_rescue(:course_section).try_rescue(:display_name) || enrollment.short_name %></a></b>
+                <b><%= enrollment.try_rescue(:course_section).try_rescue(:display_name) || enrollment.short_name %></b>
                 <div>
                   <%= t 'enrolled_as', "Enrolled as: %{enrollment_type}", :enrollment_type => enrollment.readable_role_name %>
                   <% if enrollment.rejected? %>
@@ -160,11 +155,8 @@
                       <a class="unconclude_enrollment_link" href="<%= context_url(@context, :controller => :courses, :action => :unconclude_user, :id => enrollment.id) %>"><%= t('links.restore_enrollment', %{Restore this Enrollment}) %></a>
                     </div>
                   <% end %>
-                  <div><% if enrollment.defined_by_sis? && !@context.grants_any_right?(@current_user, session, :manage_account_settings, :manage_sis) %>
-                    <a href="#" title="<%= t('links.title.enrollment_sis_defined', %{This enrollment was defined by the university, and can't be deleted}) %>"><%= t('links.cant_delete', %{Can't Delete}) %></a>
-                  <% else %>
+                  <div>
                     <a class="delete_enrollment_link" href="<%= context_url(@context, :context_unenroll_url, enrollment.id) %>"><%= t('links.delete_enrollment', %{Delete this Enrollment}) %></a>
-                  <% end %>
                   </div>
                 </td>
               <% end %>

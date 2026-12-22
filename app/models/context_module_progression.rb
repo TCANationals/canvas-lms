@@ -490,7 +490,6 @@ class ContextModuleProgression < ApplicationRecord
 
       if completion_changed
         trigger_reevaluation_of_dependent_progressions(as_prerequisite_for)
-        trigger_completion_events if completed?
       end
 
       self
@@ -520,13 +519,6 @@ class ContextModuleProgression < ApplicationRecord
     end
   end
   private :trigger_reevaluation_of_dependent_progressions
-
-  def trigger_completion_events
-    context_module.completion_event_callbacks.each do |event|
-      event.call(user)
-    end
-  end
-  private :trigger_completion_events
 
   scope :for_user, ->(user) { where(user_id: user) }
   scope :for_modules, ->(mods) { where(context_module_id: mods) }

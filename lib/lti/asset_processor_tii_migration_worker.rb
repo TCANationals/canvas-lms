@@ -48,15 +48,6 @@ module Lti
       end
       save_migration_report
 
-      # Clean up subscriptions for migrated tool proxies
-      # Can be rolled back with tool_proxy.manage_subscription
-      @migrated_tool_proxies.each do |tp|
-        tp.delete_subscription
-      rescue => e
-        capture_and_log_exception(e)
-        add_proxy_error(tp, "Unexpected error deleting subscriptions of ToolProxy ID=#{tp.id}")
-      end
-
       @progress.set_results(@results.except(:actl_errors, :actl_warnings)) # actl_errors can be large, exclude from progress results
 
       if @coordinator_id.present?
@@ -84,7 +75,7 @@ module Lti
         next unless tool_proxy.migrated_to_context_external_tool.present?
         next unless proxy_in_account?(tool_proxy, @account) || recursive
 
-        resubscribe_tool_proxy(tool_proxy)
+        @migrated_tool_proxies << tool_proxy
 
         migration_id = generate_migration_id(tool_proxy, actl)
         aps = Lti::AssetProcessor.active.where(assignment: actl.assignment, migration_id:)
@@ -129,19 +120,11 @@ module Lti
     def rollback_orphan_proxies(account_ids)
       Rails.logger.info("Rolling back orphan tool proxies for account=#{@account.global_id}")
       migrated_orphan_proxies(account_ids).find_each do |tool_proxy|
-        resubscribe_tool_proxy(tool_proxy)
+        @migrated_tool_proxies << tool_proxy
       rescue => e
         capture_and_log_exception(e)
         Rails.logger.error("Failed to rollback orphan tool proxy ID=#{tool_proxy.id}: #{e.message}")
       end
-    end
-
-    def resubscribe_tool_proxy(tool_proxy)
-      return if @migrated_tool_proxies.include?(tool_proxy)
-
-      @migrated_tool_proxies << tool_proxy
-      Rails.logger.info("Resubscribe tool_proxy #{tool_proxy.id}")
-      tool_proxy.manage_subscription
     end
 
     def migrated_orphan_proxies(account_ids)

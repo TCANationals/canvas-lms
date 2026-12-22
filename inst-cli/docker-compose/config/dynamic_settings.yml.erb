@@ -13,9 +13,6 @@ development:
       address-book:
         app-host: "http://address-book.docker"
         secret: "opensesame"
-      live-events-subscription-service:
-        app-host: "http://les-web.<%= Inst::Config.domain %>"
-        sad-panda: null
       math-man:
         base_url: "http://mathman.docker"
         use_for_svg: "false"
@@ -79,12 +76,6 @@ development:
         oauth_client_id: <%= ENV['CANVAS_CLIENT_ID'] %>
         prod_oauth_client_id: <%= ENV['CANVAS_CLIENT_ID'] %>
         nonprod_oauth_client_id: <%= ENV['CANVAS_CLIENT_ID'] %>
-      live_events.yml: |-
-        aws_endpoint: http://quiz-api-kinesis.<%= Inst::Config.domain %>:4567
-        kinesis_stream_name: canvas-live-events
-        aws_access_key_id: fake-key-id
-        aws_secret_access_key_dec: toomanysecrets
-        aws_region: us-east-1
       auditors.yml: |
         write_paths:
           - active_record

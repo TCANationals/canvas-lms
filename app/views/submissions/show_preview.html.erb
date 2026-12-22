@@ -24,18 +24,9 @@
     current_host: request.host
   )
 
-  # Calls to doc_preview_attributes will result in this hash getting some
-  # attributes deleted; dup this hash before passing it to any methods.
-  preview_url_opts = {
-    anonymous_instructor_annotations: @anonymous_instructor_annotations,
-    enable_annotations: true,
-    enrollment_type: @enrollment_type,
-    submission_id: @submission.id
-  }
-
+  preview_url_opts = { submission_id: @submission.id, attempt: @submission.attempt }
   if @submission.submission_type == "student_annotation"
     annotation_context = @submission.annotation_context(attempt: @submission.attempt)
-    preview_url_opts[:annotation_context] = annotation_context.launch_id
   end
   show_full_discussion_immediately = params[:show_full_discussion_immediately]
   use_discussion_toggle_link = params[:use_discussion_toggle_link]
@@ -277,34 +268,17 @@
               data-submission-type="<%= @submission.submission_type %>"
             ></td>
             <td class="file-upload-submission-attachment">
-              <% unread_annotations = @current_user&.unread_submission_annotations?(@submission) %>
-              <% if attachment.canvadoc.try(:has_annotations?) %>
-                  <% preview_document = unread_annotations ?
-                       t('Preview your submission and view teacher feedback. There are unread comments.') :
-                       t('preview_crocodoc_document', 'Preview your submission and view teacher feedback, if available')
-                     button_text = t('view_feedback_button', 'View Feedback')
-                  %>
-              <% elsif attachment.canvadocable? %>
-                <% preview_document = t('preview_submission', 'Preview your submission')
-                   button_text = t('view_preview_button', 'Preview')
-                %>
-              <% end %>
-              <% if attachment.canvadocable? %>
+              <% if attachment.document_previewable?(submission: true) %>
                 <a
                   href=<%= preview_url %>
-                  data-tooltip title="<%= preview_document %>"
+                  data-tooltip title="<%= t("Preview your submission and view feedback") %>"
                   class="modal_preview_link Button--link"
                   role="button"
-                  data-attachment_id="<%= attachment.id %>"
-                  data-submission_id="<%= @submission.id %>"
                   data-dialog-title="<%= attachment.display_name %>"
                   <%= doc_preview_attributes(attachment, preview_url_opts.dup) %>
                 >
-                  <%= button_text %>
+                  <%= t("Preview and feedback") %>
                 </a>
-                <% if unread_annotations %>
-                  <span class="submission_annotation unread_indicator" aria-hidden="true"></span>
-                <% end %>
               <% end %>
             </td>
           </tr>
@@ -341,7 +315,7 @@
     <iframe
       allowfullscreen
       title="<%= t "Student Annotation submission" %>"
-      src="<%= annotation_context.attachment.canvadoc_url(@current_user, preview_url_opts.dup) %>"
+      src="<%= annotation_context.attachment.document_preview_url(**preview_url_opts) %>"
       class="ef-file-preview-frame annotated-document-submission"
       style="height: 100vh; width: 100%;">
     </iframe>

@@ -97,9 +97,5 @@ module Lti
     def context
       @context ||= Account.active.find_by(lti_context_id: params[:account_id])
     end
-
-    def message_type
-      params[:message_type] || "live-event"
-    end
   end
 end

@@ -564,8 +564,13 @@ module Api::V1::AssignmentOverride
 
     raise ActiveRecord::RecordInvalid, learning_object unless learning_object.valid?
 
-    prepared_overrides[:overrides_to_update].each(&:save!)
-    prepared_overrides[:overrides_to_create].each(&:save!)
+    begin
+      prepared_overrides[:overrides_to_update].each(&:save!)
+      prepared_overrides[:overrides_to_create].each(&:save!)
+    rescue ActiveRecord::RecordInvalid => e
+      learning_object.errors.add(:assignment_overrides, e.record.errors.full_messages.to_sentence)
+      raise ActiveRecord::RecordInvalid, learning_object
+    end
 
     @overrides_affected = prepared_overrides[:overrides_to_delete].size +
                           prepared_overrides[:overrides_to_create].size + prepared_overrides[:overrides_to_update].size

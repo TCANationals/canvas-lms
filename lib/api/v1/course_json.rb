@@ -31,8 +31,7 @@ module Api::V1
                          grading_standard_id
                          root_account_id
                          uuid
-                         license
-                         grade_passback_setting].freeze
+                         license].freeze
 
     INCLUDE_CHECKERS = { grading: "needs_grading_count",
                          syllabus: "syllabus_body",
@@ -117,9 +116,6 @@ module Api::V1
     def set_sis_course_id(hash)
       if has_permission?(:read_sis, :manage_sis)
         hash["sis_course_id"] = @course.sis_source_id
-      end
-      if has_permission?(:manage_sis)
-        hash["sis_import_id"] = @course.sis_batch_id
       end
     end
 

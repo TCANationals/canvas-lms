@@ -16,7 +16,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import React, {useState, useEffect, useLayoutEffect, useCallback, useRef} from 'react'
+import React, {useState, useEffect, useCallback, useRef} from 'react'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {TextInput} from '@instructure/ui-text-input'
 import {Flex} from '@instructure/ui-flex'
@@ -29,9 +29,6 @@ import {IconInfoLine} from '@instructure/ui-icons'
 import {Spinner} from '@instructure/ui-spinner'
 import {Tooltip} from '@instructure/ui-tooltip'
 import {Button, IconButton} from '@instructure/ui-buttons'
-import CalendarConferenceWidget from '@canvas/calendar-conferences/react/CalendarConferenceWidget'
-import filterConferenceTypes from '@canvas/calendar-conferences/filterConferenceTypes'
-import getConferenceType from '@canvas/calendar-conferences/getConferenceType'
 import * as tz from '@instructure/moment-utils'
 import moment from 'moment'
 import commonEventFactory from '@canvas/calendar/jquery/CommonEvent/index'
@@ -78,8 +75,6 @@ const CalendarEventDetailsForm = ({event, closeCB, contextChangeCB, setSetContex
   const [frequency, setFrequency] = useState(
     rrule ? RRULEToFrequencyOptionValue(moment.tz(date, timezone), rrule) : null,
   )
-  const [webConference, setWebConference] = useState(event.webConference)
-  const [shouldShowConferences, setShouldShowConferences] = useState(false)
   const [isImportant, setImportant] = useState(event.important_dates)
   const [isBlackout, setBlackout] = useState(event.blackout_date)
   const [startMessages, setStartMessages] = useState([])
@@ -100,8 +95,6 @@ const CalendarEventDetailsForm = ({event, closeCB, contextChangeCB, setSetContex
   // the rrule of an event. Also we don't save frequency in database.
   const shouldShowLocationField = () => event.calendarEvent?.parent_event_id == null
   const shouldEnableLocationField = () => !isBlackout
-  const shouldShowConferenceField = () => shouldShowConferences
-  const shouldEnableConferenceField = () => !isBlackout
   const shouldShowContextField = () => event.can_change_context
   const shouldShowImportantDatesField = () => context.k5_course || context.k5_account
   const shouldShowBlackoutDateCheckbox = useCallback(() => {
@@ -150,22 +143,6 @@ const CalendarEventDetailsForm = ({event, closeCB, contextChangeCB, setSetContex
     [contextFromCode],
   )
 
-  const canUpdateConference = useCallback(() => !event.lockedTitle, [event])
-
-  const getActiveConferenceTypes = useCallback(
-    (ctxt = context) => {
-      // @ts-expect-error TS2339 (typescriptify)
-      const conferenceTypes = ENV.conferences?.conference_types || []
-      const context_code = ctxt.asset_string
-      return filterConferenceTypes(conferenceTypes, context_code)
-    },
-    [context],
-  )
-
-  const shouldShowConferenceWidget = useCallback(() => {
-    return webConference || (canUpdateConference() && getActiveConferenceTypes().length > 0)
-  }, [webConference, canUpdateConference, getActiveConferenceTypes])
-
   useEffect(() => {
     onContextChange(true)
   }, [context, onContextChange])
@@ -178,23 +155,9 @@ const CalendarEventDetailsForm = ({event, closeCB, contextChangeCB, setSetContex
     }
   }, [firstRender, setFirstRender, onContextChange, setContextWithCode, setSetContextCB])
 
-  useLayoutEffect(() => {
-    setShouldShowConferences(shouldShowConferenceWidget())
-  }, [context, shouldShowConferenceWidget])
-
   // @ts-expect-error TS7006 (typescriptify)
   const changeContext = value => {
-    const newContext = contextFromCode(value)
-
-    if (
-      canUpdateConference() &&
-      webConference &&
-      undefined === getConferenceType(getActiveConferenceTypes(newContext), webConference)
-    ) {
-      setWebConference(null)
-    }
-
-    setContext(newContext)
+    setContext(contextFromCode(value))
     // After this, the useEffect hook will call onContextChange
   }
 
@@ -224,11 +187,6 @@ const CalendarEventDetailsForm = ({event, closeCB, contextChangeCB, setSetContex
       if (!startTime) setStartTime(moment.tz(timezone).startOf('day').toISOString())
       // @ts-expect-error TS2322 (typescriptify)
     } else setEndMessages([{text: I18n.t('End time cannot be before Start time'), type: 'error'}])
-  }
-
-  // @ts-expect-error TS7006 (typescriptify)
-  const setConference = conference => {
-    if (canUpdateConference()) setWebConference(conference)
   }
 
   const getEventUrlParams = () => {
@@ -261,15 +219,6 @@ const CalendarEventDetailsForm = ({event, closeCB, contextChangeCB, setSetContex
       params.rrule = rrule
     }
 
-    if (canUpdateConference()) {
-      if (webConference) {
-        // @ts-expect-error TS2339 (typescriptify)
-        params.web_conference = webConference
-      } else {
-        // @ts-expect-error TS2339 (typescriptify)
-        params.web_conference = ''
-      }
-    }
     return params
   }
 
@@ -352,37 +301,6 @@ const CalendarEventDetailsForm = ({event, closeCB, contextChangeCB, setSetContex
     // @ts-expect-error TS2551 (typescriptify)
     params['calendar_event[rrule]'] = rrule
 
-    if (canUpdateConference()) {
-      if (webConference && shouldEnableConferenceField()) {
-        const webConf = {
-          ...webConference,
-          title:
-            webConference.conference_type !== 'LtiConference'
-              ? params['calendar_event[title]']
-              : webConference.title,
-          user_settings: {
-            ...webConference.user_settings,
-            scheduled_date: params['calendar_event[start_at]'],
-          },
-        }
-        const conferenceParams = new URLSearchParams(
-          encodeQueryString({
-            // @ts-expect-error TS2322 (typescriptify)
-            calendar_event: {
-              web_conference: webConf,
-            },
-          }),
-        )
-        for (const [key, value] of conferenceParams.entries()) {
-          // @ts-expect-error TS7053 (typescriptify)
-          params[key] = value
-        }
-      } else {
-        // @ts-expect-error TS7053 (typescriptify)
-        params['calendar_event[web_conference]'] = ''
-      }
-    }
-
     if (event.isNewEvent()) {
       // @ts-expect-error TS2551 (typescriptify)
       params['calendar_event[context_code]'] = context.asset_string
@@ -395,7 +313,6 @@ const CalendarEventDetailsForm = ({event, closeCB, contextChangeCB, setSetContex
           end_at: endAt && shouldEnableTimeFields() ? endAt.toISOString() : null,
           location_name: shouldEnableLocationField() ? location : null,
           context_code: context.asset_string,
-          webConference: shouldEnableConferenceField() ? webConference : null,
           important_info: isImportant,
           blackout_date: isBlackout,
         },
@@ -418,7 +335,6 @@ const CalendarEventDetailsForm = ({event, closeCB, contextChangeCB, setSetContex
       event.start = shouldEnableTimeFields() ? fcUtil.wrap(startAt) : fcUtil.wrap(date)
       event.end = shouldEnableTimeFields() ? fcUtil.wrap(endAt) : fcUtil.wrap(date)
       event.location_name = shouldEnableLocationField() ? location : null
-      event.webConference = shouldEnableConferenceField() ? webConference : null
       event.important_info = isImportant
       event.blackout_date = isBlackout
       if (event.can_change_context) {
@@ -564,17 +480,6 @@ const CalendarEventDetailsForm = ({event, closeCB, contextChangeCB, setSetContex
             placeholder={I18n.t('Input Event Location...')}
             onChange={(e, value) => setLocation(value)}
           />
-        )}
-        {shouldShowConferenceField() && (
-          <FormField id="edit-calendar-event-form-conferencing" label={I18n.t('Conferencing')}>
-            <CalendarConferenceWidget
-              disabled={!shouldEnableConferenceField()}
-              context={context.asset_string}
-              conference={shouldEnableConferenceField() ? webConference : null}
-              setConference={setConference}
-              conferenceTypes={getActiveConferenceTypes()}
-            />
-          </FormField>
         )}
         {shouldShowContextField() && (
           <SimpleSelect

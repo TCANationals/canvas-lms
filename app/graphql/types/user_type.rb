@@ -396,38 +396,6 @@ module Types
       enrollments.order(:id)
     end
 
-    field :notification_preferences_enabled, Boolean, null: false do
-      argument :account_id, ID, required: false, prepare: GraphQLHelpers.relay_or_legacy_id_prepare_func("Account")
-      argument :context_type, NotificationPreferencesContextType, required: true
-      argument :course_id, ID, required: false, prepare: GraphQLHelpers.relay_or_legacy_id_prepare_func("Course")
-    end
-    def notification_preferences_enabled(account_id: nil, course_id: nil, context_type: nil)
-      enabled_for = lambda do |context|
-        NotificationPolicyOverride.enabled_for(object, context)
-      end
-
-      case context_type
-      when "Account"
-        enabled_for[Account.find(account_id)]
-      when "Course"
-        enabled_for[Course.find(course_id)]
-      end
-    rescue ActiveRecord::RecordNotFound
-      nil
-    end
-
-    field :notification_preferences, NotificationPreferencesType, null: true
-    def notification_preferences
-      return nil unless object.grants_all_rights?(context[:current_user], :read_profile, :read_email_addresses)
-
-      Loaders::AssociationLoader.for(User, :communication_channels).load(object).then do |comm_channels|
-        {
-          channels: comm_channels.supported.unretired,
-          user: object
-        }
-      end
-    end
-
     field :conversations_connection, Types::ConversationParticipantType.connection_type, null: true do
       argument :filter, [String], required: false
       argument :scope, String, required: false

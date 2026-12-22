@@ -1474,51 +1474,6 @@ describe Types::UserType do
     end
   end
 
-  context "notificationPreferences" do
-    it "returns the users notification preferences" do
-      Notification.delete_all
-      @student.communication_channels.create!(path: "test@test.com").confirm!
-      notification_model(name: "test", category: "Announcement")
-
-      expect(
-        user_type.resolve("notificationPreferences { channels { notificationPolicies(contextType: Course) { notification { name } } } }")[0][0]
-      ).to eq "test"
-    end
-
-    it "only returns active communication channels" do
-      Notification.delete_all
-      communication_channel = @student.communication_channels.create!(path: "test@test.com")
-      communication_channel.confirm!
-      notification_model(name: "test", category: "Announcement")
-
-      expect(
-        user_type.resolve("notificationPreferences { channels { notificationPolicies(contextType: Course) { notification { name } } } }")[0][0]
-      ).to eq "test"
-
-      communication_channel.destroy
-      expect(
-        user_type.resolve("notificationPreferences { channels { notificationPolicies(contextType: Course) { notification { name } } } }").count
-      ).to eq 0
-    end
-
-    context "when the requesting user does not have permission to view the communication channels" do
-      let(:user_type) do
-        GraphQLTypeTester.new(
-          @student,
-          current_user: @other_student,
-          domain_root_account: @course.account.root_account,
-          request: ActionDispatch::TestRequest.create
-        )
-      end
-
-      it "returns nil" do
-        expect(
-          user_type.resolve("notificationPreferences { channels { notificationPolicies(contextType: Course) { notification { name } } } }")
-        ).to be_nil
-      end
-    end
-  end
-
   context "differentiation_tags_connection" do
     def resolve_user_type(course_id = @course.id)
       user_type.resolve(%|differentiationTagsConnection(courseId: "#{course_id}") { edges { node { group { _id name } } } }|)

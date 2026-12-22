@@ -61,11 +61,6 @@
 #           "description": "ID of the course that this course was copied to. This is only included if the event_type is copied_to.",
 #           "example": 12345,
 #           "type": "integer"
-#         },
-#         "sis_batch": {
-#           "description": "ID of the SIS batch that triggered the event.",
-#           "example": 12345,
-#           "type": "integer"
 #         }
 #       }
 #     }
@@ -97,7 +92,7 @@
 #         },
 #         "event_source": {
 #           "description": "Course event source depending on the event type.  This will return a string containing the source of the event.",
-#           "example": "manual|sis|api",
+#           "example": "manual|api",
 #           "type": "string"
 #         },
 #         "links": {
@@ -135,7 +130,7 @@
 #         },
 #         "created_source": {
 #           "description": "The type of action that triggered the creation of the course.",
-#           "example": "manual|sis|api",
+#           "example": "manual|api",
 #           "type": "string"
 #         }
 #       }

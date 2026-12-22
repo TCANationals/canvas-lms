@@ -67,17 +67,12 @@ module Api::V1::User
         type = includes.include?("deleted_pseudonyms") ? :exact : :implicit
         pseudonym = SisPseudonym.for(user, sis_context, type:, require_sis: false, root_account: @domain_root_account, in_region: true, current_user:)
         enrollment_json_opts[:sis_pseudonym] = pseudonym if pseudonym&.sis_user_id
-        # the sis fields on pseudonym are poorly named -- sis_user_id is
-        # the id in the SIS import data, where on every other table
-        # that's called sis_source_id.
-
         if user_can_read_sis_data?(current_user, context)
           json[:sis_user_id] = pseudonym&.sis_user_id
           json[:integration_id] = pseudonym&.integration_id
         end
 
         if !excludes.include?("pseudonym") && user_json_is_admin?(context, current_user)
-          json[:sis_import_id] = pseudonym&.sis_batch_id if @domain_root_account.grants_right?(current_user, session, :manage_sis)
           json[:root_account] = HostUrl.context_host(pseudonym&.account) if include_root_account
 
           if pseudonym && context.grants_right?(current_user, session, :view_user_logins)
@@ -308,9 +303,6 @@ module Api::V1::User
         json[:last_attended_at] = enrollment.last_attended_at
         json[:total_activity_time] = enrollment.total_activity_time
       end
-      if enrollment.root_account.grants_right?(user, session, :manage_sis)
-        json[:sis_import_id] = enrollment.sis_batch_id
-      end
       if enrollment.student?
         json[:grades] = grades_hash(enrollment, user, includes, opts)
       end
@@ -337,17 +329,12 @@ module Api::V1::User
       user_includes = includes & %w[avatar_url group_ids uuid email]
 
       json[:user] = user_json(enrollment.user, user, session, user_includes, @context, nil, []) if includes.include?(:user) && enrollment.user
-      if includes.include?("locked")
-        lockedbysis = enrollment.defined_by_sis?
-        lockedbysis &&= !enrollment.course.account.grants_any_right?(@current_user, session, :manage_account_settings, :manage_sis)
-        json[:locked] = lockedbysis
-      end
+      json[:locked] = false if includes.include?("locked")
       if includes.include?("observed_users") && enrollment.observer? && enrollment.associated_user && !enrollment.associated_user.deleted?
         json[:observed_user] = user_json(enrollment.associated_user, user, session, user_includes, @context, enrollment.associated_user.not_ended_enrollments.all_student.shard(enrollment).where(course_id: enrollment.course_id), grading_period: opts[:grading_period])
       end
       if includes.include?("can_be_removed")
-        json[:can_be_removed] = (!enrollment.defined_by_sis? || context.grants_any_right?(@current_user, session, :manage_account_settings, :manage_sis)) &&
-                                enrollment.can_be_deleted_by(@current_user, @context, session)
+        json[:can_be_removed] = enrollment.can_be_deleted_by(@current_user, @context, session)
       end
       if includes.include?("temporary_enrollment_providers") && enrollment.temporary_enrollment_source_user_id
         provider = api_find(User, enrollment.temporary_enrollment_source_user_id)

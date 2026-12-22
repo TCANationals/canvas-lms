@@ -82,11 +82,6 @@
 #           "example": "123xyz",
 #           "type": "string"
 #         },
-#         "sis_import_id": {
-#           "description": "The id of the SIS import if created through SIS. Only included if the user has permission to manage SIS information.",
-#           "example": "12",
-#           "type": "integer"
-#         },
 #         "course_count": {
 #           "description": "The number of courses directly under the account (available via include)",
 #           "example": "10",
@@ -314,7 +309,7 @@ class AccountsController < ApplicationController
 
   include HorizonMode
 
-  before_action :load_canvas_career, only: %i[show users sis_import admin_tools settings]
+  before_action :load_canvas_career, only: %i[show users admin_tools settings]
   around_action :add_career_params, only: [:update]
 
   include Api::V1::Account
@@ -324,7 +319,6 @@ class AccountsController < ApplicationController
   include Api::V1::Progress
 
   INTEGER_REGEX = /\A[+-]?\d+\z/
-  SIS_ASSINGMENT_NAME_LENGTH_DEFAULT = 255
   HORIZON_MAX_ACCOUNTS = 100
 
   # @API List accounts
@@ -678,7 +672,6 @@ class AccountsController < ApplicationController
       tos = @account.root_account.terms_of_service
       res = tos.attributes.slice(*keys)
       res["content"] = tos.terms_of_service_content&.content
-      res["self_registration_type"] = @account.self_registration_type
       render json: res
     end
   end
@@ -1160,9 +1153,6 @@ class AccountsController < ApplicationController
 
       # Set default Dashboard View
       set_default_dashboard_view(params.dig(:account, :settings)&.delete(:default_dashboard_view))
-      # Extract suppress_notifications from raw params before strong params coercion,
-      # since it accepts both boolean and array values
-      suppress_notifications_param = params.dig(:account, :settings)&.delete(:suppress_notifications)
       unauthorized = true if set_course_template == :unauthorized
 
       # account settings (:manage_account_settings)
@@ -1205,20 +1195,6 @@ class AccountsController < ApplicationController
 
             account_settings[:settings].slice!(*permitted_api_account_settings)
             account_settings[:settings][:password_policy] = policy_settings if policy_settings
-
-            # suppress_notifications accepts true/false (all/none) or an array of category slugs
-            account_settings[:settings].delete(:suppress_notifications)
-            unless suppress_notifications_param.nil?
-              validated = if suppress_notifications_param.is_a?(Array)
-                            valid_slugs = Notification.all_cached.map(&:category_slug).uniq
-                            suppress_notifications_param.map(&:to_s) & valid_slugs
-                          else
-                            value_to_boolean(suppress_notifications_param)
-                          end
-              @account.settings[:suppress_notifications] = validated.presence || false
-            end
-
-            ensure_sis_max_name_length_value!(account_settings)
           end
           @account.errors.add(:name, t(:account_name_required, "The account name cannot be blank")) if account_params.key?(:name) && account_params[:name].blank?
           @account.errors.add(:default_time_zone, t(:unrecognized_time_zone, "'%{timezone}' is not a recognized time zone", timezone: account_params[:default_time_zone])) if account_params.key?(:default_time_zone) && ActiveSupport::TimeZone.new(account_params[:default_time_zone]).nil?
@@ -1371,13 +1347,6 @@ class AccountsController < ApplicationController
   # @argument account[settings][enable_course_paces][locked] [Boolean]
   #   Lock this setting for sub-accounts and courses
   #
-  # @argument account[settings][suppress_notifications] [Boolean|Array]
-  #   Suppress notification messages from being created and sent. When set to
-  #   +true+, all notifications are suppressed. When set to an array of
-  #   notification category slugs (e.g. +["grading", "announcement"]+), only
-  #   notifications in those categories are suppressed. Set to +false+ to
-  #   allow all notifications. Root account setting only.
-  #
   # @argument account[settings][password_policy] [Hash]
   #   Hash of optional password policy configuration parameters for a root account
   #
@@ -1405,7 +1374,6 @@ class AccountsController < ApplicationController
   #
   # @argument override_sis_stickiness [boolean]
   #   Default is true. If false, any fields containing “sticky” changes will not be updated.
-  #   See SIS CSV Format documentation for information on which fields can have SIS stickiness
   #
   # @argument account[services] [Hash]
   #   Give this a set of keys and boolean values to enable or disable services matching the keys
@@ -1456,7 +1424,6 @@ class AccountsController < ApplicationController
         end
 
         params[:account][:turnitin_host] = validated_turnitin_host(params[:account][:turnitin_host])
-        allow_sis_import = params[:account].delete :allow_sis_import
         params[:account].delete :default_user_storage_quota_mb unless @account.root_account? && !@account.site_admin?
         unless @account.grants_right? @current_user, :manage_storage_quotas
           %i[storage_quota
@@ -1474,12 +1441,6 @@ class AccountsController < ApplicationController
           params[:account].delete :services
         end
 
-        # If the setting is present (update is called from 2 different settings forms, one for notifications)
-        if params[:account][:settings] && params[:account][:settings][:outgoing_email_default_name_option].present? &&
-           params[:account][:settings][:outgoing_email_default_name_option] == "default"
-          # If set to default, remove the custom name so it doesn't get saved
-          params[:account][:settings][:outgoing_email_default_name] = ""
-        end
 
         emoji_deny_list = params[:account][:settings].try(:delete, :emoji_deny_list)
         if @account.feature_allowed?(:submission_comment_emojis) &&
@@ -1491,14 +1452,6 @@ class AccountsController < ApplicationController
         set_app_center_access_token
 
         if @account.grants_right?(@current_user, :manage_site_settings)
-          google_docs_domain = params[:account][:settings].try(:delete, :google_docs_domain)
-          if @account.feature_enabled?(:google_docs_domain_restriction) &&
-             @account.root_account? &&
-             !@account.site_admin?
-            @account.settings[:google_docs_domain] = google_docs_domain.presence
-          end
-
-          @account.allow_sis_import = allow_sis_import if allow_sis_import && @account.root_account?
           if @account.site_admin? && params[:account][:settings]
             # these shouldn't get set for the site admin account
             params[:account][:settings].delete(:enable_alerts)
@@ -1557,20 +1510,6 @@ class AccountsController < ApplicationController
         help_link_name = params.dig(:account, :settings, :help_link_name)
         params[:account][:settings][:help_link_name] = nil if help_link_name == default_help_link_name
 
-        ensure_sis_max_name_length_value!(params[:account]) if params[:account][:settings]
-
-        # Handle suppress_notifications: accepts "1"/"0" (boolean) or an array of category slugs
-        if params[:account][:settings]&.key?(:suppress_notifications)
-          suppress_val = params[:account][:settings].delete(:suppress_notifications)
-          if suppress_val.is_a?(Array)
-            valid_slugs = Notification.all_cached.map(&:category_slug).uniq
-            validated = suppress_val.map(&:to_s) & valid_slugs
-            @account.settings[:suppress_notifications] = validated.presence || false
-          else
-            @account.settings[:suppress_notifications] = value_to_boolean(suppress_val)
-          end
-        end
-
         if (sis_id = params[:account].delete(:sis_source_id)) &&
            !@account.root_account? && sis_id != @account.sis_source_id &&
            @account.root_account.grants_right?(@current_user, session, :manage_sis)
@@ -1578,11 +1517,6 @@ class AccountsController < ApplicationController
         end
 
         @account.process_external_integration_keys(params[:account][:external_integration_keys], @current_user)
-
-        can_edit_email = params[:account][:settings].try(:delete, :edit_institution_email)
-        if @account.root_account? && !can_edit_email.nil?
-          @account[:settings][:edit_institution_email] = value_to_boolean(can_edit_email)
-        end
 
         remove_ip_filters = params[:account].delete(:remove_ip_filters)
         params[:account][:ip_filters] = [] if remove_ip_filters
@@ -1616,31 +1550,6 @@ class AccountsController < ApplicationController
           format.json { render json: @account.errors, status: :bad_request }
         end
       end
-    end
-  end
-
-  def reports_tab
-    if authorized_action(@account, @current_user, :read_reports)
-      @available_reports = AccountReport.available_reports
-      @root_account = @account.root_account
-      @last_complete_reports = AccountReport.last_complete_reports(account: @account)
-      @last_reports = AccountReport.last_reports(account: @account)
-      render layout: false
-    end
-  end
-
-  def reports
-    raise ActiveRecord::RecordNotFound unless @account.root_account.feature_enabled?(:new_account_reports_ui)
-
-    if authorized_action(@account, @current_user, :read_reports)
-      add_crumb t("Reports")
-      @page_title = join_title(t("Reports"), @account.name)
-      set_active_tab "account_reports"
-      @current_user.add_to_visited_tabs("account_reports")
-      css_bundle :reports
-      page_has_instui_topnav
-
-      render html: '<div id="reports_mount_point"></div>'.html_safe, layout: true
     end
   end
 
@@ -1976,47 +1885,6 @@ class AccountsController < ApplicationController
     end
   end
 
-  def statistics
-    if authorized_action(@account, @current_user, :view_statistics)
-      add_crumb(t(:crumb_statistics, "Statistics"))
-      page_has_instui_topnav
-      if @account.grants_right?(@current_user, :read_course_list)
-        @recently_started_courses = @account.associated_courses.active.recently_started
-        @recently_ended_courses = @account.associated_courses.active.recently_ended
-        @recently_created_courses = @account.associated_courses.active.recently_created
-      end
-      if @account.grants_right?(@current_user, :read_roster)
-        @recently_logged_users = @account.all_users.recently_logged_in
-      end
-      @counts_report = @account.report_snapshots.detailed.order(:created_at).last.try(:data)
-    end
-  end
-
-  def statistics_graph
-    if authorized_action(@account, @current_user, :view_statistics)
-      @items = @account.report_snapshots.progressive.last.try(:report_value_over_time, params[:attribute])
-      respond_to do |format|
-        format.json { render json: @items }
-        format.csv do
-          res = CSV.generate do |csv|
-            csv << ["Timestamp", "Value"]
-            @items.each do |item|
-              csv << [item[0] / 1000, item[1]]
-            end
-          end
-          cancel_cache_buster
-          # TODO: i18n
-          send_data(
-            res,
-            type: "text/csv",
-            filename: "#{params[:attribute].titleize} Report for #{@account.name}.csv",
-            disposition: "attachment"
-          )
-        end
-      end
-    end
-  end
-
   def avatars
     if authorized_action(@account, @current_user, :allow_course_admin_actions)
       @users = @account.all_users
@@ -2037,26 +1905,6 @@ class AccountsController < ApplicationController
         @avatar_state = "reported"
       end
       @users = Api.paginate(@users, self, account_avatars_url)
-    end
-  end
-
-  def sis_import
-    if authorized_action(@account, @current_user, [:import_sis, :manage_sis])
-      return redirect_to account_settings_url(@account) if !@account.allow_sis_import || !@account.root_account?
-
-      is_site_admin = Account.site_admin.grants_right?(@current_user, :read) &&
-                      !@account.account_users.active.where(user_id: @current_user).exists?
-      js_env({
-               SHOW_SITE_ADMIN_CONFIRMATION: is_site_admin,
-               INSTITUTIONAL_TAGS_ENABLED: @account.root_account.feature_enabled?(:institutional_tags)
-             })
-
-      @current_batch = @account.current_sis_batch
-      @last_batch = @account.sis_batches.order(created_at: :desc).first
-      respond_to do |format|
-        format.html
-        format.json { render json: @current_batch }
-      end
     end
   end
 
@@ -2347,27 +2195,12 @@ class AccountsController < ApplicationController
 
   private
 
-  def ensure_sis_max_name_length_value!(account_settings)
-    sis_name_length_setting = account_settings[:settings][:sis_assignment_name_length_input]
-    return if sis_name_length_setting.nil?
-
-    value = sis_name_length_setting[:value]
-    sis_name_length_setting[:value] = if value.to_i.to_s == value.to_s && value.to_i <= SIS_ASSINGMENT_NAME_LENGTH_DEFAULT && value.to_i >= 0
-                                        value
-                                      else
-                                        SIS_ASSINGMENT_NAME_LENGTH_DEFAULT
-                                      end
-  end
-
   PERMITTED_SETTINGS_FOR_UPDATE = [:admins_can_change_passwords,
                                    :admins_can_view_notifications,
                                    :allow_name_pronunciation_edit_for_admins,
                                    :allow_additional_email_at_registration,
                                    { allow_assign_to_differentiation_tags: [:value, :locked] }.freeze,
                                    :allow_invitation_previews,
-                                   :allow_sending_scores_in_emails,
-                                   :author_email_in_notifications,
-                                   :canvadocs_prefer_office_online,
                                    :can_add_pronouns,
                                    :can_change_pronouns,
                                    :consortium_parent_account,
@@ -2382,10 +2215,7 @@ class AccountsController < ApplicationController
                                    :default_user_storage_quota,
                                    :default_user_storage_quota_mb,
                                    :default_time_zone,
-                                   :disable_post_to_sis_when_grading_period_closed,
-                                   :edit_institution_email,
                                    :enable_alerts,
-                                   :enable_course_catalog,
                                    :limit_parent_app_web_access,
                                    :limit_personal_access_tokens,
                                    :restrict_personal_access_tokens_from_students,
@@ -2395,9 +2225,7 @@ class AccountsController < ApplicationController
                                    :enable_profiles,
                                    :enable_gravatar,
                                    :enable_turnitin,
-                                   :external_notification_warning,
                                    :global_includes,
-                                   :google_docs_domain,
                                    :has_underage_users,
                                    :help_link_icon,
                                    :help_link_name,
@@ -2405,7 +2233,6 @@ class AccountsController < ApplicationController
                                    :include_students_in_global_survey,
                                    :kill_joy,
                                    :license_type,
-                                   :suppress_notifications,
                                    { lock_all_announcements: [:value, :locked] }.freeze,
                                    :login_handle_name,
                                    :mfa_settings,
@@ -2417,7 +2244,6 @@ class AccountsController < ApplicationController
                                    :microsoft_sync_login_attribute_suffix,
                                    :microsoft_sync_remote_attribute,
                                    :open_registration,
-                                   :outgoing_email_default_name,
                                    { password_policy: %i[allow_login_suspension
                                                          minimum_character_length
                                                          maximum_login_attempts
@@ -2432,16 +2258,7 @@ class AccountsController < ApplicationController
                                    { restrict_student_future_listing: [:value, :locked] }.freeze,
                                    { restrict_student_future_view: [:value, :locked] }.freeze,
                                    { restrict_student_past_view: [:value, :locked] }.freeze,
-                                   :self_enrollment,
                                    :show_scheduler,
-                                   :sis_app_token,
-                                   :sis_app_url,
-                                   { sis_assignment_name_length: [:value] }.freeze,
-                                   { sis_assignment_name_length_input: [:value] }.freeze,
-                                   { sis_default_grade_export: [:value, :locked] }.freeze,
-                                   :sis_name,
-                                   { sis_require_assignment_due_date: [:value] }.freeze,
-                                   { sis_syncing: [:value, :locked] }.freeze,
                                    :strict_sis_check,
                                    :storage_quota,
                                    :students_can_create_courses,
@@ -2465,7 +2282,6 @@ class AccountsController < ApplicationController
                                    :default_dashboard_view,
                                    :force_default_dashboard_view,
                                    :smart_alerts_threshold,
-                                   :enable_push_notifications,
                                    :teachers_can_create_courses_anywhere,
                                    :students_can_create_courses_anywhere,
                                    { default_due_time: [:value] }.freeze,
@@ -2514,8 +2330,6 @@ class AccountsController < ApplicationController
        restrict_student_future_listing
        restrict_quantitative_data
        lock_all_announcements
-       sis_assignment_name_length_input
-       suppress_notifications
        conditional_release
        enable_course_paces]
   end

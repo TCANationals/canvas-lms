@@ -162,10 +162,6 @@ describe "admin settings tab" do
       check_box_verifier("#account_settings_prevent_course_availability_editing_by_teachers", :prevent_course_availability_editing_by_teachers)
     end
 
-    it "unchecks 'students can opt-in to receiving scores in email notifications'" do
-      check_box_verifier("#account_settings_allow_sending_scores_in_emails", :allow_sending_scores_in_emails, checker: false)
-    end
-
     it "sets trusted referers for account" do
       trusted_referers = "https://example.com,http://example.com"
       set_value f("#account_settings_trusted_referers"), trusted_referers
@@ -270,18 +266,6 @@ describe "admin settings tab" do
       get "/accounts/#{Account.default.id}/settings"
     end
 
-    it "clicks on the google help dialog" do
-      question = f("label[for='account_services_google_docs_previews'] .icon-question")
-      scroll_into_view(question)
-      question.click
-      expect(f("[data-testid='about-google-docs']")).to include_text("About Google Docs Previews")
-    end
-
-    it "unclicks and click on google docs previews" do
-      check_box_verifier("#account_services_google_docs_previews", { allowed_services: :google_docs_previews }, checker: false)
-      check_box_verifier("#account_services_google_docs_previews", { allowed_services: :google_docs_previews })
-    end
-
     it "clicks on user avatars" do
       check_box_verifier("#account_services_avatars", { allowed_services: :avatars })
       check_box_verifier("#account_services_avatars", { allowed_services: :avatars }, checker: false)
@@ -354,24 +338,6 @@ describe "admin settings tab" do
 
       expect(f(help_link_name_input)).to have_value link_name
       expect(is_checked(f("#{help_link_icon_option} input"))).to be_truthy
-    end
-
-    it "does not delete all of the pre-existing custom help links if notifications tab is submitted" do
-      Account.default.settings[:custom_help_links] = [
-        { "text" => "text", "subtext" => "subtext", "url" => "http://www.example.com/example", "available_to" => %w[user student teacher] }
-      ]
-      Account.default.save!
-
-      get "/accounts/#{Account.default.id}/settings"
-
-      f("#tab-notifications").click
-      wait_for_ajax_requests
-      f("#tab-notifications-mount button").click
-      wait_for_ajax_requests
-
-      expect(Account.default.settings[:custom_help_links]).to eq [
-        { "text" => "text", "subtext" => "subtext", "url" => "http://www.example.com/example", "available_to" => %w[user student teacher] }
-      ]
     end
 
     it "preserves the default help links if the account hasn't been configured with the new ui yet" do

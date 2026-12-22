@@ -45,7 +45,7 @@ class Enrollment::BatchStateUpdater
   #
   # ignore_due_date_caching_for: optional hash of (course_id => user_ids_array) of users to _not_
   # re-cache their scores for (presumably the caller already queued one of their own)
-  def self.destroy_batch(batch, sis_batch: nil, batch_mode: false, ignore_due_date_caching_for: {})
+  def self.destroy_batch(batch, ignore_due_date_caching_for: {})
     raise ArgumentError, "Cannot call with more than 1000 enrollments" if batch.count > 1000
 
     Enrollment.transaction do
@@ -60,16 +60,14 @@ class Enrollment::BatchStateUpdater
       @user_ids = Enrollment.where(id: batch).order(:user_id).distinct.pluck(:user_id)
       @courses = Course.where(id: Enrollment.where(id: batch).select(:course_id).distinct).to_a
       @root_account = @courses.first.root_account
-      @data = mark_enrollments_as_deleted(batch, sis_batch:, batch_mode:)
-      gms = remove_group_memberships(batch, @courses, @user_ids, sis_batch:, batch_mode:)
-      @data&.push(*gms) if gms
+      mark_enrollments_as_deleted(batch)
+      remove_group_memberships(batch, @courses, @user_ids)
       # touch users after removing group_memberships to invalidate the cache.
       cancel_future_appointments(@courses, @user_ids)
       disassociate_cross_shard_users(@user_ids)
     end
     update_linked_enrollments(@students)
-    assignment_override_student_rollback_data = update_assignment_overrides(batch, @courses, @user_ids, sis_batch:, batch_mode:)
-    @data&.concat(assignment_override_student_rollback_data)
+    update_assignment_overrides(batch, @courses, @user_ids)
     touch_and_update_associations(@user_ids)
     clear_email_caches(@invited_user_ids) unless @invited_user_ids.empty?
     needs_grading_count_updated(@courses)
@@ -78,29 +76,18 @@ class Enrollment::BatchStateUpdater
     reset_notifications_cache(@user_course_tuples)
     touch_all_graders_if_needed(@students)
     sync_microsoft_group(@courses, @root_account)
-    sis_batch ? @data : batch.count
+    batch.count
   end
 
   # bulk version of Enrollment.destroy
-  def self.mark_enrollments_as_deleted(batch, **)
-    data = mark_enrollments_as_state(batch, workflow_state: "deleted", **)
+  def self.mark_enrollments_as_deleted(batch)
+    Enrollment.where(id: batch).update_all_locked_in_order(workflow_state: "deleted", updated_at: Time.now.utc)
     EnrollmentState.where(enrollment_id: batch).update_all_locked_in_order(state: "deleted", state_valid_until: nil, updated_at: Time.now.utc)
     # we need the order to match the queries in GradeCalculator's save_course_and_grading_period_scores and save_assignment_group_scores,
     # _and_ the fact that the former runs first
     Score.transaction do
       Score.where(enrollment_id: batch).order(Arel.sql("assignment_group_id NULLS FIRST, enrollment_id")).in_batches(of: 10_000).update_all_locked_in_order(workflow_state: "deleted", updated_at: Time.zone.now)
     end
-    data
-  end
-
-  # updates enrollment objects to a workflow_state and generates sis_batch_data
-  # and assigns sis_batch_id if there is a sis_batch.
-  def self.mark_enrollments_as_state(batch, workflow_state:, sis_batch: nil, batch_mode: false)
-    data = SisBatchRollBackData.build_dependent_data(sis_batch:, contexts: batch, updated_state: workflow_state, batch_mode_delete: batch_mode)
-    updates = { workflow_state:, updated_at: Time.now.utc }
-    updates[:sis_batch_id] = sis_batch.id if sis_batch
-    Enrollment.where(id: batch).update_all_locked_in_order(**updates)
-    data
   end
 
   def self.touch_and_update_associations(user_ids)
@@ -109,45 +96,18 @@ class Enrollment::BatchStateUpdater
     User.update_account_associations(user_ids)
   end
 
-  def self.remove_group_memberships(batch, courses, user_ids, sis_batch: nil, batch_mode: false)
-    data = []
+  def self.remove_group_memberships(batch, courses, user_ids)
     courses.each do |c|
       gms = GroupMembership.active.joins(:group)
                            .where(groups: { context_type: "Course", context_id: c },
                                   user_id: user_ids).where.not(user_id: c.enrollments.where.not(id: batch).pluck(:user_id))
       next unless gms.exists?
 
-      gms = gms.to_a.reject { |gm| active_user_course_tuples_for(sis_batch).include?([gm.user_id, c.id]) } if sis_batch&.generated_diff.present?
-      rollback = SisBatchRollBackData.build_dependent_data(sis_batch:, contexts: gms, updated_state: "deleted", batch_mode_delete: batch_mode)
-      data.push(*rollback)
       leader_change_groups = Group.joins(:group_memberships).where(group_memberships: { id: gms }, leader_id: user_ids)
       leader_change_groups.update_all(leader_id: nil, updated_at: Time.zone.now)
       leader_change_groups.each(&:auto_reassign_leader)
       GroupMembership.where(id: gms).update_all(workflow_state: "deleted", updated_at: Time.zone.now)
       Group.joins(:group_memberships).where(group_memberships: { id: gms }).touch_all
-    end
-    data
-  end
-
-  def self.active_user_course_tuples_for(sis_batch)
-    return [] unless sis_batch.present?
-
-    Rails.cache.fetch("active_user_course_tuples/#{sis_batch.id}", expires_in: 3.hours) do
-      Set.new.tap do |set|
-        root_account_id = sis_batch.account.root_account.id
-        sis_batch.downloadable_attachments(:diffed).each do |attachment|
-          file = attachment.open(integrity_check: true)
-          csv = ::CSV.foreach(file.path, **SIS::CSV::CSVBaseImporter::PARSE_ARGS)
-          next unless csv.any? && SIS::CSV::EnrollmentImporter.enrollment_csv?(csv.peek.headers.map(&:downcase))
-
-          csv.each_slice(1000) do |rows|
-            active_rows = rows.select { |row| row["status"] == "active" }
-            users = Pseudonym.where(sis_user_id: active_rows.pluck("user_id"), root_account_id:).pluck(:sis_user_id, :user_id).to_h
-            courses = Course.where(sis_source_id: active_rows.pluck("course_id"), root_account_id:).pluck(:sis_source_id, :id).to_h
-            set.merge(active_rows.map { |row| [users[row["user_id"]], courses[row["course_id"]]] }.filter(&:all?))
-          end
-        end
-      end
     end
   end
 
@@ -195,8 +155,7 @@ class Enrollment::BatchStateUpdater
     end
   end
 
-  def self.update_assignment_overrides(batch, courses, user_ids, sis_batch: nil, batch_mode: false)
-    rollback_data = []
+  def self.update_assignment_overrides(batch, courses, user_ids)
     courses.each do |c|
       assignment_ids = Assignment.where(context_id: c, context_type: "Course").pluck(:id)
       next unless assignment_ids
@@ -209,13 +168,9 @@ class Enrollment::BatchStateUpdater
                                                             .where.not(id: batch).select(:user_id)).to_a
         next if assignment_override_students.empty?
 
-        if sis_batch
-          rollback_data.concat(SisBatchRollBackData.build_dependent_data(contexts: assignment_override_students, updated_state: "deleted", sis_batch:, batch_mode_delete: batch_mode))
-        end
         assignment_override_students.each(&:destroy)
       end
     end
-    rollback_data
   end
 
   def self.needs_grading_count_updated(courses)
@@ -248,41 +203,5 @@ class Enrollment::BatchStateUpdater
     return unless root_account.settings[:microsoft_sync_enabled]
 
     MicrosoftSync::Group.not_deleted.where(course: courses).each(&:enqueue_future_sync)
-  end
-
-  # this is to be used for enrollments that just changed workflow_states but are
-  # not deleted. This also skips notifying users.
-  def self.run_call_backs_for(batch, root_account:, n_strand_root: "restore_states_enrollment_states")
-    raise ArgumentError, "Cannot call with more than 1000 enrollments" if batch.count > 1_000
-    return if batch.empty?
-
-    EnrollmentState.delay_if_production(run_at: Setting.get("wait_time_to_calculate_enrollment_state", 1).to_f.minute.from_now,
-                                        n_strand: [n_strand_root, root_account.global_id],
-                                        max_attempts: 2)
-                   .force_recalculation(batch)
-    students = Enrollment.of_student_type.where(id: batch).preload({ user: :linked_observers }, :root_account).to_a
-    user_ids = Enrollment.where(id: batch).distinct.pluck(:user_id)
-    courses = Course.where(id: Enrollment.where(id: batch).select(:course_id).distinct).to_a
-    touch_and_update_associations(user_ids)
-    update_linked_enrollments(students, restore: true)
-    needs_grading_count_updated(courses)
-    recache_all_course_grade_distribution(courses)
-    update_cached_due_dates(students)
-    touch_all_graders_if_needed(students)
-    sync_microsoft_group(courses, root_account)
-  end
-
-  def self.update_batch_state(batch, root_account:, **)
-    data = mark_enrollments_as_state(batch, **)
-    run_call_backs_for(batch, root_account:, n_strand_root: "batch_mode_for")
-    data
-  end
-
-  def self.complete_batch(batch, **)
-    update_batch_state(batch, workflow_state: "completed", **)
-  end
-
-  def self.inactivate_batch(batch, **)
-    update_batch_state(batch, workflow_state: "inactive", **)
   end
 end

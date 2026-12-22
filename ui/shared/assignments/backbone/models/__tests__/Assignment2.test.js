@@ -67,22 +67,6 @@ describe('Assignment', () => {
       })
     })
 
-    describe('dueDateRequired', () => {
-      it('returns the record dueDateRequired as a getter', () => {
-        const assignment = new Assignment({name: 'foo'})
-        assignment.set('dueDateRequired', true)
-        expect(assignment.dueDateRequired()).toBe(true)
-      })
-
-      it('sets the record dueDateRequired as a setter', () => {
-        const assignment = new Assignment({name: 'foo'})
-        assignment.set('dueDateRequired', null)
-        assignment.dueDateRequired(true)
-        expect(assignment.dueDateRequired()).toBe(true)
-        expect(assignment.get('dueDateRequired')).toBe(true)
-      })
-    })
-
     describe('name', () => {
       it('returns the record name as a getter', () => {
         const assignment = new Assignment({name: 'foo'})

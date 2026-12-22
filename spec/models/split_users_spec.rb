@@ -402,20 +402,15 @@ describe SplitUsers do
       end
 
       it "moves ccs to the new user (but only if they don't already exist)" do
-        Notification.where(name: "Report Generated").first_or_create
         # unconfirmed: active conflict
         communication_channel(restored_user, { username: "a@instructure.com" })
         communication_channel(source_user, { username: "A@instructure.com", active_cc: true })
         # active: unconfirmed conflict
         communication_channel(restored_user, { username: "b@instructure.com", active_cc: true })
         cc1 = communication_channel(source_user, { username: "B@instructure.com" })
-        # active: active conflict + notification policy copy
-        np_cc = communication_channel(restored_user, { username: "c@instructure.com", active_cc: true })
-        np_cc.notification_policies.first.update!(frequency: "weekly")
-
-        # Since active communication_channels have their policies, we need to delete it to have a CC that doens't have a policy
-        needs_np = communication_channel(source_user, { username: "C@instructure.com", active_cc: true })
-        needs_np.notification_policies.first.destroy!
+        # active: active conflict
+        communication_channel(restored_user, { username: "c@instructure.com", active_cc: true })
+        communication_channel(source_user, { username: "C@instructure.com", active_cc: true })
         # unconfirmed: unconfirmed conflict
         communication_channel(restored_user, { username: "d@instructure.com" })
         communication_channel(source_user, { username: "D@instructure.com" })
@@ -454,7 +449,6 @@ describe SplitUsers do
                                      .map { |cc| [cc.path, cc.workflow_state] }.sort
 
         UserMerge.from(restored_user).into(source_user)
-        expect(needs_np.notification_policies.take.frequency).to eq "weekly"
         SplitUsers.split_db_users(source_user)
         restored_user.reload
         source_user.reload
@@ -466,7 +460,6 @@ describe SplitUsers do
       end
 
       it "deconflicts duplicated paths where it can" do
-        Notification.where(name: "Report Generated").first_or_create
         communication_channel(restored_user, { username: "test@instructure.com" })
         restored_user_ccs = restored_user.communication_channels.where.not(workflow_state: "retired")
                                          .map { |cc| [cc.path, cc.workflow_state] }.sort
@@ -671,7 +664,6 @@ describe SplitUsers do
       it "skips restoring a moved association when restored_user already has that tag active" do
         assoc = InstitutionalTagAssociation.create!(institutional_tag: tag, context: restored_user)
         UserMerge.from(restored_user).into(source_user)
-        # Simulate restored_user independently gaining the same tag (e.g. SIS import)
         duplicate = InstitutionalTagAssociation.create!(institutional_tag: tag, context: restored_user)
         SplitUsers.split_db_users(source_user)
         # The moved assoc should stay on source_user since restored_user already has it
@@ -873,9 +865,6 @@ describe SplitUsers do
 
         @shard1.activate do
           UserMerge.from(restored_user).into(shard1_source_user)
-          cc = shard1_source_user.reload.communication_channels.find_by(path: "a@example.com")
-          n = Notification.create!(name: "Assignment Createds", subject: "Tests", category: "TestNevers")
-          NotificationPolicyOverride.create(notification: n, communication_channel: cc, frequency: "immediately", context: shard1_course)
           SplitUsers.split_db_users(shard1_source_user)
         end
 
@@ -905,35 +894,6 @@ describe SplitUsers do
         UserMerge.from(restored_user).into(source_user)
         SplitUsers.split_db_users(source_user)
         expect(submission.reload.user).to eq restored_user
-      end
-
-      it "copies notification policies" do
-        communication_channel(restored_user, { username: "a@example.com", active_cc: true })
-
-        Notification.create!(name: "Assignment", subject: "Tests", category: "TestNevers")
-
-        @shard1.activate do
-          UserMerge.from(restored_user).into(shard1_source_user)
-          cc = shard1_source_user.communication_channels.where(path: "a@example.com").take!
-          expect(cc.notification_policies.count).to eq 1
-        end
-
-        SplitUsers.split_db_users(shard1_source_user)
-        expect(shard1_source_user.communication_channels.count).to eq 0
-      end
-
-      it "copies notification policies on conflict" do
-        communication_channel(restored_user, { username: "a@example.com", active_cc: true })
-
-        Notification.create!(name: "Assignment", subject: "Tests", category: "TestNevers")
-        # conflict_cc
-        cc = communication_channel(shard1_source_user, { username: "a@example.com", active_cc: true })
-
-        UserMerge.from(restored_user).into(shard1_source_user)
-        expect(cc.notification_policies.count).to eq 1
-
-        SplitUsers.split_db_users(shard1_source_user)
-        expect(shard1_source_user.communication_channels.count).to eq 1
       end
 
       it "completes split when cross-shard attachment content is missing" do

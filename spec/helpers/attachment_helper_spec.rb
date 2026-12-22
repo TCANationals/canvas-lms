@@ -24,15 +24,13 @@ describe AttachmentHelper do
 
   before :once do
     course_with_student
-    @att = attachment_model(context: @user)
+    @att = pdf_attachment_model(context: @user)
   end
 
-  it "returns a valid canvadoc session url" do
+  it "returns a valid private preview url" do
     @current_user = @student
-    allow(@att).to receive(:canvadocable?).and_return(true)
     attrs = doc_preview_attributes(@att)
-    expect(attrs).to match(/canvadoc_session/)
-    expect(attrs).to match(/#{@current_user.id}/)
+    expect(attrs).to include("/private_documents/#{@att.id}")
     expect(attrs).to match(/#{@att.id}/)
   end
 
@@ -42,26 +40,11 @@ describe AttachmentHelper do
     expect(attrs).to match(/data-attachment_name="#{@att.name}"/)
   end
 
-  it "includes anonymous_instructor_annotations in canvadoc url" do
-    @current_user = @teacher
-    allow(@att).to receive(:canvadocable?).and_return(true)
-    attrs = doc_preview_attributes(@att, { anonymous_instructor_annotations: true })
-    expect(attrs).to match "anonymous_instructor_annotations%22:true"
-  end
-
-  it "includes enrollment_type in canvadoc url when annotations are enabled" do
-    @current_user = @teacher
-    allow(@att).to receive(:canvadocable?).and_return(true)
-    attrs = doc_preview_attributes(@att, { enable_annotations: true, enrollment_type: "teacher" })
-    expect(attrs).to match "enrollment_type%22:%22teacher"
-  end
-
-  it "includes submission id in canvadoc url" do
+  it "includes submission id in private preview url" do
     id = 23
     @current_user = @teacher
-    allow(@att).to receive(:canvadocable?).and_return(true)
-    attrs = doc_preview_attributes(@att, { enable_annotations: true, enrollment_type: "teacher", submission_id: id })
-    expect(attrs).to match "%22submission_id%22:#{id}"
+    attrs = doc_preview_attributes(@att, { submission_id: id })
+    expect(attrs).to match "submission_id=#{id}"
   end
 
   describe "set_cache_header" do
@@ -219,8 +202,8 @@ describe AttachmentHelper do
     shared_examples_for "scenarios when the file is not locked for the user" do
       let(:preview_json) { raise "set in examples" }
 
-      it "adds the canvadoc session url" do
-        expect(preview_json.keys).to include(:canvadoc_session_url)
+      it "adds the private preview url" do
+        expect(preview_json.keys).to include(:document_preview_url)
       end
     end
 
@@ -241,8 +224,8 @@ describe AttachmentHelper do
     context "when 'locked_for_user' is false" do
       let(:locked_for_user) { true }
 
-      it "does not add the canvadoc session url" do
-        expect(subject.keys).not_to include(:canvadoc_session_url)
+      it "does not add the private preview url" do
+        expect(subject.keys).not_to include(:document_preview_url)
       end
     end
   end

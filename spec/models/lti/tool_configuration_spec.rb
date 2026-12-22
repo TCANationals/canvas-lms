@@ -387,20 +387,20 @@ module Lti
 
         context "placements in root of settings" do
           before do
-            launch_settings["collaboration"] = {
+            launch_settings["assignment_view"] = {
               "message_type" => "LtiResourceLinkRequest",
               "canvas_icon_class" => "icon-lti",
               "icon_url" => "https://static.thenounproject.com/png/131630-211.png",
               "text" => "LTI 1.3 Test Tool Course Navigation",
               "target_link_uri" =>
-              "http://lti13testtool.docker/launch?placement=collaboration",
+              "http://lti13testtool.docker/launch?placement=assignment_view",
               "enabled" => true
             }
             tool_configuration.save!
           end
 
           it "removes the placement" do
-            expect(subject.settings.keys).not_to include "collaboration"
+            expect(subject.settings.keys).not_to include "assignment_view"
           end
         end
 

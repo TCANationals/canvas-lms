@@ -101,7 +101,7 @@ describe UserProfile do
                   "default" => "enabled",
                   "text" => "LTI or die",
                   "visibility" => visibility,
-                  :required_permissions => "manage_data_services"
+                  :required_permissions => "manage_user_logins"
                 }
             }.with_indifferent_access
           end
@@ -179,7 +179,7 @@ describe UserProfile do
                 "default" => "enabled",
                 "text" => "LTI or die",
                 "visibility" => visibility,
-                :required_permissions => "manage_data_services"
+                :required_permissions => "manage_user_logins"
               }
           }.with_indifferent_access
         end

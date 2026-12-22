@@ -45,42 +45,6 @@ module AssignmentOverrideApplicator
     result_learning_object = assignment_with_overrides(learning_object, overrides, user)
     result_learning_object.overridden_for_user = user
 
-    # students get the last overridden date that applies to them, but teachers
-    # should see the assignment's due_date if that is more lenient
-    context = result_learning_object.context
-    if context.is_a?(Course) &&
-       (context.user_has_been_admin?(user) || context.user_has_no_enrollments?(user)) && # don't make a permissions call if we don't need to
-       context.grants_any_right?(user, *RoleOverride::GRANULAR_MANAGE_ASSIGNMENT_PERMISSIONS) # faster than calling :delete rights on each learning object
-
-      overridden_section_ids = result_learning_object
-                               .applied_overrides.select { |o| o.set_type == "CourseSection" }
-                                                 .map(&:set_id)
-      course_section_ids = context.active_course_sections.map(&:id)
-      course_override_due_at = result_learning_object
-                               .applied_overrides.find { |o| o.set_type == "Course" }
-                                                 &.due_at
-
-      if learning_object.is_a?(Assignment) || learning_object.is_a?(Quizzes::Quiz) || learning_object.is_a?(PeerReviewSubAssignment)
-        result_learning_object.due_at =
-          # if only some sections are overridden, return the most due date for
-          # teachers, if all sections are overridden, return the most lenient
-          # section overriddden due date
-          if overridden_section_ids.sort == course_section_ids.sort
-            result_learning_object.due_at
-          else
-            potential_due_dates = [
-              course_override_due_at || result_learning_object.without_overrides.due_at,
-              result_learning_object.due_at
-            ]
-            if potential_due_dates.include?(nil)
-              nil
-            else
-              potential_due_dates.max
-            end
-          end
-      end
-    end
-
     result_learning_object
   end
 
@@ -375,7 +339,7 @@ module AssignmentOverrideApplicator
 
     setup_overridden_clone(unoverridden_learning_object,
                            overrides) do |cloned_learning_object|
-      if overrides&.any?
+      if overrides&.any? && !AssignmentOverride.common_dates_only?(unoverridden_learning_object)
         collapsed_overrides(unoverridden_learning_object, overrides, user).each do |field, value|
           # for any times in the value set, bring them back from raw UTC into the
           # current Time.zone before placing them in the assignment

@@ -125,15 +125,6 @@ function createView(model) {
   return view.render()
 }
 
-function nameLengthHelper(view, length, maxNameLengthRequiredForAccount, maxNameLength, postToSis) {
-  const name = 'a'.repeat(length)
-  ENV.MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT = maxNameLengthRequiredForAccount
-  ENV.MAX_NAME_LENGTH = maxNameLengthRequiredForAccount ? maxNameLength : 256 // Set to 256
-  const data = {name, post_to_sis: !!postToSis, grading_type: view.model.get('grading_type')} // Always include grading_type
-
-  return view.validateBeforeSave(data, [])
-}
-
 describe('CreateAssignmentView', () => {
   let assignment1, assignment2, assignment3, assignment4, assignment5, group
   let fixtures
@@ -207,16 +198,9 @@ describe('CreateAssignmentView', () => {
   })
 
   describe('name length validation', () => {
-    it('allows assignment to save when a name has 256 chars, MAX_NAME_LENGTH is not required and post_to_sis is true', () => {
+    it('allows an assignment name with 256 characters', () => {
       const view = createView(assignment3)
-      const errors = nameLengthHelper(view, 256, false, 30, true)
-      expect(errors.name).toBeFalsy()
-    })
-
-    it('allows assignment to save when a name has 15 chars, MAX_NAME_LENGTH is 10 and is required, post_to_sis is true and grading_type is not_graded', () => {
-      assignment3.grading_type = 'not_graded'
-      const view = createView(assignment3)
-      const errors = nameLengthHelper(view, 15, true, 10, true)
+      const errors = view.validateBeforeSave({name: 'a'.repeat(256)}, [])
       expect(errors.name).toBeFalsy()
     })
 

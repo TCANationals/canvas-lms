@@ -60,7 +60,6 @@ export default class CalendarEvent extends Backbone.Model {
       'location_address',
       'duplicate',
       'comments',
-      'web_conference',
       'important_dates',
       'blackout_date',
       'rrule',
@@ -113,7 +112,7 @@ export default class CalendarEvent extends Backbone.Model {
     const {success, error, ...options} = opts
 
     // @ts-expect-error TS2339 (typescriptify)
-    options.url = this.url() + '?include[]=web_conference&include[]=series_head'
+    options.url = this.url() + '?include[]=series_head'
 
     // @ts-expect-error TS2339 (typescriptify)
     if (this.get('id')) {

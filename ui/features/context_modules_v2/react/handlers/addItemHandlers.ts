@@ -132,7 +132,6 @@ export const buildFormData = (
   newItemName: string,
   selectedAssignmentGroup: string,
   quizEngine: QuizEngine,
-  DEFAULT_POST_TO_SIS: boolean,
 ) => {
   const formData = new FormData()
 
@@ -141,7 +140,6 @@ export const buildFormData = (
 
   if (type === 'assignment') {
     formData.append('assignment[title]', newItemName)
-    formData.append('assignment[post_to_sis]', String(DEFAULT_POST_TO_SIS ?? false))
   } else if (type === 'quiz') {
     if (quizEngine === 'new') {
       formData.append('assignment[title]', newItemName || I18n.t('New Quiz'))
@@ -235,7 +233,6 @@ export const createNewItem = async (
   newItemName: string,
   selectedAssignmentGroup: string,
   quizEngine: QuizEngine,
-  DEFAULT_POST_TO_SIS: boolean,
   selectedFile?: File | null,
   selectedFolder?: string,
 ): Promise<NewItemType | null> => {
@@ -254,7 +251,6 @@ export const createNewItem = async (
         newItemName,
         selectedAssignmentGroup,
         quizEngine,
-        DEFAULT_POST_TO_SIS,
       ),
     })
 

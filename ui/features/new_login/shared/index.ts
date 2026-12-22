@@ -16,7 +16,6 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-export {default as ActionPrompt} from './ActionPrompt'
 export {default as AppNavBar} from './AppNavBar'
 export {default as Background} from './Background'
 export {default as Card} from './Card'
@@ -33,5 +32,4 @@ export {default as OtherWaysToLogin} from './OtherWaysToLogin'
 export {default as RememberMeCheckbox} from './RememberMeCheckbox'
 export {default as ForgotPasswordLink} from './ForgotPasswordLink'
 export {default as SignInPrompt} from './SignInPrompt'
-export {default as SSOButtons} from './SSOButtons'
 export {default as TermsAndPolicyCheckbox} from './TermsAndPolicyCheckbox'

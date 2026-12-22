@@ -25,25 +25,18 @@ const I18n = createI18nScope('assignments_bulk_edit_use_save_assignment')
 
 const DATE_FIELDS = ['due_at', 'lock_at', 'unlock_at']
 
-function extractEditedAssignmentsAndOverrides(assignments) {
-  const editedAssignments = assignments.reduce((filteredAssignments, assignment) => {
-    const editedOverrides = assignment.all_dates.reduce((filteredOverrides, override) => {
-      if (!DATE_FIELDS.some(field => override.hasOwnProperty(originalDateField(field)))) {
-        return filteredOverrides
-      }
-
-      const outputOverride = {id: override.id, base: override.base}
-      // have to copy all the date fields because otherwise the API gives the missing ones their default value
-      DATE_FIELDS.forEach(dateField => (outputOverride[dateField] = override[dateField]))
-      return [...filteredOverrides, outputOverride]
-    }, [])
-
-    if (!editedOverrides.length) return filteredAssignments
-    const outputAssignment = {id: assignment.id, all_dates: editedOverrides}
-    return [...filteredAssignments, outputAssignment]
+function extractEditedAssignments(assignments) {
+  return assignments.reduce((filteredAssignments, assignment) => {
+    const dates = assignment.all_dates.find(date => date.base)
+    if (dates && DATE_FIELDS.some(field => dates.hasOwnProperty(originalDateField(field)))) {
+      const {due_at, unlock_at, lock_at} = dates
+      filteredAssignments.push({
+        id: assignment.id,
+        all_dates: [{base: true, due_at, unlock_at, lock_at}],
+      })
+    }
+    return filteredAssignments
   }, [])
-
-  return editedAssignments
 }
 
 export default function useSaveAssignments(courseId) {
@@ -53,7 +46,7 @@ export default function useSaveAssignments(courseId) {
 
   const saveAssignments = useCallback(
     async assignments => {
-      const editedAssignments = extractEditedAssignmentsAndOverrides(assignments)
+      const editedAssignments = extractEditedAssignments(assignments)
       if (!editedAssignments.length) return
 
       setStartingSave(true)

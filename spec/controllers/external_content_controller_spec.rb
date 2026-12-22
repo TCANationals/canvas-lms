@@ -33,29 +33,6 @@ describe ExternalContentController do
     end
   end
 
-  describe "GET success/:id" do
-    context "no lti_version is passed" do
-      let(:course) { course_factory }
-      let(:params) do
-        {
-          service: "external_tool_dialog",
-          course_id: course.id,
-          id: 123
-        }
-      end
-
-      before do
-        course_with_teacher
-        user_session(@teacher)
-      end
-
-      it "returns a 401 rather than a 500" do
-        get(:success, params:)
-        expect(response).to have_http_status(:unauthorized)
-      end
-    end
-  end
-
   describe "POST success/external_tool_dialog" do
     describe "js_env setting" do
       let(:params) do
@@ -216,99 +193,6 @@ describe ExternalContentController do
             end
           end
         end
-      end
-    end
-
-    context "external_tool service_id" do
-      let(:test_course) { course_factory }
-      let(:launch_url) { "http://test.com/launch" }
-      let(:tool) do
-        test_course.context_external_tools.create!(
-          {
-            name: "test tool",
-            domain: "test.com",
-            consumer_key: oauth_consumer_key,
-            shared_secret: "secret"
-          }
-        )
-      end
-      let(:service_id) { "3" }
-      let(:oauth_consumer_key) { "key" }
-      let(:content_item_selection) do
-        message = IMS::LTI::Models::Messages::ContentItemSelection.new(
-          {
-            lti_message_type: "ContentItemSelection",
-            lti_version: "LTI-1p0",
-            content_items: Rails.root.join("spec/fixtures/lti/content_items.json").read,
-            data: Canvas::Security.create_jwt({ content_item_id: service_id, oauth_consumer_key: }),
-            lti_msg: "",
-            lti_log: "",
-            lti_errormsg: "",
-            lti_errorlog: ""
-          }
-        )
-        message.launch_url = launch_url
-        message.oauth_consumer_key = oauth_consumer_key
-        message
-      end
-
-      before do
-        allow_any_instance_of(Lti::MessageAuthenticator).to receive(:valid?).and_return(true)
-        course_with_teacher
-        user_session(@teacher)
-      end
-
-      it "validates the signature" do
-        expect_any_instance_of(Lti::MessageAuthenticator).to receive(:valid?).and_return(false)
-        post(
-          :success,
-          params: {
-            service: "external_tool_dialog",
-            course_id: test_course.id,
-            id: service_id,
-          }.merge(content_item_selection.signed_post_params(tool.shared_secret))
-        )
-        expect(response).to have_http_status(:unauthorized)
-      end
-
-      it "sets the service_id if one is passed in" do
-        post(
-          :success,
-          params: {
-            service: "external_tool_dialog",
-            course_id: test_course.id,
-            id: service_id,
-          }.merge(content_item_selection.signed_post_params(tool.shared_secret))
-        )
-        expect(controller.js_env[:service_id]).to eq service_id
-      end
-
-      it "returns a 401 if the service_id, and data attribute don't match" do
-        params = content_item_selection.signed_post_params(tool.shared_secret)
-                                       .merge(
-                                         {
-                                           service: "external_tool_dialog",
-                                           course_id: test_course.id,
-                                           id: 3,
-                                           data: Canvas::Security.create_jwt({ content_item_id: "1" })
-                                         }
-                                       )
-        post(:success, params:)
-        expect(response).to have_http_status(:unauthorized)
-      end
-
-      it "returns a 401 if the consumer_key, and data attribute don't match" do
-        params = content_item_selection.signed_post_params(tool.shared_secret)
-                                       .merge(
-                                         {
-                                           service: "external_tool_dialog",
-                                           course_id: test_course.id,
-                                           id: service_id,
-                                           data: Canvas::Security.create_jwt({ content_item_id: service_id, oauth_consumer_key: "invalid" })
-                                         }
-                                       )
-        post(:success, params:)
-        expect(response).to have_http_status(:unauthorized)
       end
     end
   end

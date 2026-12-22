@@ -98,8 +98,7 @@ class PseudonymSession < Authlogic::Session::Base
     true
   end
 
-  # Validate the session using password auth (either local or LDAP, but not
-  # SSO). If too many failed attempts have occured, the validation will fail.
+  # Local password validation fails after too many unsuccessful attempts.
   # In this case, `login_error` will be non-nil, rather than
   # `invalid_password?`.
   def validate_by_password

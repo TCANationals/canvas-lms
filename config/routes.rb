@@ -40,14 +40,16 @@ CanvasRails::Application.routes.draw do
 
   resources :submissions, only: [] do
     resources :submission_comments, path: :comments, only: :index, defaults: { format: :pdf }
-    resources :docviewer_audit_events, only: [:create], constraints: { format: :json }
   end
   resources :submission_comments, only: [:update, :destroy]
+  post "submission_documents" => "private_documents#resolve"
+  get "private_documents/:id" => "private_documents#show", :as => :private_document
+  post "private_documents/:id" => "private_documents#create"
+  delete "private_documents/:id/annotations/:annotation_id" => "private_documents#destroy"
 
   resources :epub_exports, only: [:index]
 
   get "inbox" => "context#inbox"
-  get "oauth/redirect_proxy" => "oauth_proxy#redirect_proxy"
 
   get "conversations/unread" => "conversations#index", :as => :conversations_unread, :redirect_scope => "unread"
   get "conversations/starred" => "conversations#index", :as => :conversations_starred, :redirect_scope => "starred"
@@ -64,7 +66,6 @@ CanvasRails::Application.routes.draw do
     post :remove_messages
   end
 
-  post "/external_auth_observers/redirect_login" => "login/external_auth_observers#redirect_login", :as => :external_auth_validation
 
   # So, this will look like:
   # http://instructure.com/register/5R32s9iqwLK75Jbbj0
@@ -77,9 +78,6 @@ CanvasRails::Application.routes.draw do
   get "pseudonyms/:pseudonym_id/change_password/:nonce" => "pseudonyms#confirm_change_password", :as => :confirm_change_password
   post "pseudonyms/:pseudonym_id/change_password/:nonce" => "pseudonyms#change_password", :as => :change_password
 
-  # callback urls for oauth authorization processes
-  get "oauth" => "users#oauth"
-  get "oauth_success" => "users#oauth_success"
 
   get "mr/:id" => "info#message_redirect", :as => :message_redirect
   get "help_links" => "info#help_links"
@@ -87,7 +85,6 @@ CanvasRails::Application.routes.draw do
 
   # This is a debug route that makes working on error pages easier
   get "test_error" => "info#test_error" unless Rails.env.production?
-  get "live_events/heartbeat" => "info#live_events_heartbeat" unless Rails.env.production?
 
   concern :question_banks do
     resources :question_banks do
@@ -177,16 +174,6 @@ CanvasRails::Application.routes.draw do
     get "new_page" => "wiki_pages#new", :as => :new_page
   end
 
-  concern :conferences do
-    resources :conferences do
-      match :join, via: [:get, :post]
-      match :close, via: [:get, :post]
-      get :recording
-      delete :recording, to: "conferences#delete_recording", as: :delete_recording
-      get :settings
-    end
-  end
-
   get "/courses/:course_id/gradebook2", to: redirect("/courses/%{course_id}/gradebook")
 
   # There are a lot of resources that are all scoped to the course level
@@ -198,11 +185,8 @@ CanvasRails::Application.routes.draw do
   # these contexts, and also generating context-specific urls, easier.
   resources :courses do
     # DEPRECATED
-    get "self_enrollment/:self_enrollment" => "courses#self_enrollment", :as => :self_enrollment
-    post "self_unenrollment/:self_unenrollment" => "courses#self_unenrollment", :as => :self_unenrollment
     post :unconclude
     get :students
-    get "observer_pairing_codes.csv", action: :observer_pairing_codes_csv, as: "observer_pairing_codes"
     post :enrollment_invitation
     # this needs to come before the users concern, or users/:id will preempt it
     get "users/prior" => "context#prior_users", :as => :prior_users
@@ -214,11 +198,8 @@ CanvasRails::Application.routes.draw do
     post "limit_user_grading/:id" => "courses#limit_user", :as => :limit_user_grading
     delete "conclude_user/:id" => "courses#conclude_user", :as => :conclude_user_enrollment
     post "unconclude_user/:id" => "courses#unconclude_user", :as => :unconclude_user_enrollment
-    resources :sections, except: %i[index edit new] do
-      get "crosslist/confirm/:new_course_id" => "sections#crosslist_check", :as => :confirm_crosslist
+    resources :sections, only: [] do
       get "user_count" => "sections#user_count", :on => :collection, :as => :user_count
-      post :crosslist
-      delete "crosslist" => "sections#uncrosslist", :as => :uncrosslist
     end
 
     get "undelete" => "context#undelete_index", :as => :undelete_items
@@ -419,7 +400,6 @@ CanvasRails::Application.routes.draw do
     concerns :files, :file_images, :relative_files, :folders
     concerns :groups
     concerns :pages
-    concerns :conferences
     concerns :question_banks
 
     resources :item_banks, controller: "item_banks", only: [] do
@@ -478,9 +458,6 @@ CanvasRails::Application.routes.draw do
       get :lockdown_browser_required
     end
 
-    resources :collaborations
-    get "lti_collaborations" => "collaborations#lti_index"
-    get "lti_collaborations/*all" => "collaborations#lti_index"
     resources :gradebook_uploads
     resources :rubrics
     resources :rubric_associations do
@@ -524,8 +501,6 @@ CanvasRails::Application.routes.draw do
     get :copy, as: :start_copy
     post "copy" => "courses#copy_course", :as => :copy_course
     concerns :media
-    get "details/sis_publish" => "courses#sis_publish_status", :as => :sis_publish_status
-    post "details/sis_publish" => "courses#publish_to_sis", :as => :publish_to_sis
 
     resources :user_lists, only: :create
     post "invite_users" => "users#invite_users", :as => :invite_users
@@ -538,7 +513,6 @@ CanvasRails::Application.routes.draw do
     delete "test_student" => "courses#reset_test_student"
     get "content_migrations" => "content_migrations#index"
     get "link_validator" => "courses#link_validator", :as => :link_validator
-    get "youtube_migration" => "courses#youtube_migration", :as => :youtube_migration
 
     get "grading_schemes" => "grading_schemes_json#detail_list"
     get "grading_scheme_summaries" => "grading_schemes_json#summary_list"
@@ -605,7 +579,6 @@ CanvasRails::Application.routes.draw do
   delete "media_attachments/:attachment_id/media_tracks/:id" => "media_tracks#destroy", :as => :delete_media_attachment_tracks
 
   get "external_content/success/:service" => "external_content#success", :as => :external_content_success
-  get "external_content/success/:service/:id" => "external_content#success", :as => :external_content_update
   get "external_content/retrieve/oembed" => "external_content#oembed_retrieve", :as => :external_content_oembed_retrieve
   get "external_content/cancel/:service" => "external_content#cancel", :as => :external_content_cancel
 
@@ -620,7 +593,6 @@ CanvasRails::Application.routes.draw do
 
   %w[account course group user].each do |context|
     match "#{context.pluralize}/:#{context}_id/external_content/success/:service" => "external_content#success", :as => "#{context}_external_content_success", :via => [:get, :post]
-    match "#{context.pluralize}/:#{context}_id/external_content/success/:service/:id" => "external_content#success", :as => "#{context}_external_content_update", :via => [:get, :post]
   end
 
   # We offer a bunch of atom and ical feeds for the user to get
@@ -674,12 +646,8 @@ CanvasRails::Application.routes.draw do
     end
 
     concerns :pages
-    concerns :conferences
     concerns :media
 
-    resources :collaborations
-    get "lti_collaborations" => "collaborations#lti_index"
-    get "lti_collaborations/*all" => "collaborations#lti_index"
     get "calendar" => "calendars#show"
 
     resources :external_tools do
@@ -694,7 +662,6 @@ CanvasRails::Application.routes.draw do
   resources :accounts do
     get "search(/:tab)", action: :course_user_search
     get "settings#{full_path_glob}", action: :settings
-    get :reports_tab
     get :settings
     get :admin_tools
     get :rate_limiting, controller: :rate_limiting_settings, action: :index, as: :rate_limiting
@@ -704,9 +671,6 @@ CanvasRails::Application.routes.draw do
     post "account_users" => "accounts#add_account_user", :as => :add_account_user
     delete "account_users/:id" => "accounts#remove_account_user", :as => :remove_account_user
     resources :grading_standards, only: %i[index create update destroy]
-    get :statistics
-    get "statistics/over_time/:attribute" => "accounts#statistics_graph", :as => :statistics_graph
-    get "statistics/over_time/:attribute.:format" => "accounts#statistics_graph", :as => :formatted_statistics_graph
     get :turnitin_confirmation
     resources :permissions, controller: :role_overrides, only: [:index, :create] do
       collection do
@@ -714,12 +678,7 @@ CanvasRails::Application.routes.draw do
         delete :remove_role
       end
     end
-    get :reports
     get "calendar_settings", action: :account_calendar_settings, as: :calendar_settings
-
-    scope(controller: :analytics_hub) do
-      get "analytics_hub", action: :show, as: :analytics_hub
-    end
 
     scope(controller: :brand_configs) do
       get "theme_editor", action: :new, as: :theme_editor
@@ -745,15 +704,13 @@ CanvasRails::Application.routes.draw do
     resources :calendar_events
 
     get :avatars
-    get :sis_import
-    resources :sis_imports, only: %i[create show index], controller: :sis_imports_api
     get "users" => "accounts#users", :as => "users"
     post "users" => "users#create", :as => :add_user
     get "users/:user_id/delete" => "accounts#confirm_delete_user", :as => :confirm_delete_user
     delete "users/:user_id" => "accounts#remove_user", :as => :delete_user
 
     # create/delete are handled by specific routes just above
-    resources :users, only: %i[new edit show update]
+    resources :users, only: %i[edit show update]
     resources :account_notifications, only: %i[create update destroy]
     concerns :announcements
     resources :submissions
@@ -769,10 +726,7 @@ CanvasRails::Application.routes.draw do
       put :debugging, action: :start_debugging
       delete :debugging, action: :stop_debugging
     end
-    get "test_ldap_connections" => "authentication_providers#test_ldap_connection"
-    get "test_ldap_binds" => "authentication_providers#test_ldap_bind"
-    get "test_ldap_searches" => "authentication_providers#test_ldap_search"
-    match "test_ldap_logins" => "authentication_providers#test_ldap_login", :via => [:get, :post]
+
 
     get "external_tools/sessionless_launch" => "external_tools#sessionless_launch"
     resources :external_tools do
@@ -880,65 +834,18 @@ CanvasRails::Application.routes.draw do
   get "login/canvas" => "login/canvas#new", :as => :canvas_login
   get "login/canvas/forgot-password", to: "login/canvas#new"
   post "login/canvas" => "login/canvas#create"
-  scope "login/canvas/register", as: "register" do
-    get "/", to: "login/canvas#new", as: :landing
-    get "/student", to: "login/canvas#new", as: :student
-    get "/parent", to: "login/canvas#new", as: :parent
-    get "/teacher", to: "login/canvas#new", as: :teacher
-  end
-
-  get "login/ldap" => "login/ldap#new"
-  post "login/ldap" => "login/ldap#create"
-
-  get "login/cas" => "login/cas#new"
-  get "login/cas/:id" => "login/cas#new", :as => :cas_login
-  post "login/cas" => "login/cas#destroy", :as => :cas_logout
-  post "login/cas/:id" => "login/cas#destroy"
-
   get "login/saml" => "login/saml#new", :as => :saml_login_base
   get "login/saml/logout" => "login/saml#destroy"
   post "login/saml/logout" => "login/saml#destroy"
   # deprecated alias
   get "saml_logout" => "login/saml#destroy"
   get "login/saml/:id" => "login/saml#new", :as => :saml_login
-  get "saml_observee" => "login/saml#observee_validation", :as => :saml_observee
   post "login/saml" => "login/saml#create"
   # deprecated alias; no longer advertised
   post "saml_consume" => "login/saml#create"
 
   get "login/saml_idp_discovery" => "login/saml_idp_discovery#new"
   get "login/saml_idp_discovery/:id" => "login/saml_idp_discovery#new", :as => :saml_idp_discovery_login
-
-  # the callback URL for all OAuth1.0a based SSO
-  get "login/oauth/callback" => "login/oauth#create", :as => :oauth_login_callback
-  # the callback URL for all OAuth2 based SSO
-  get "login/oauth2/callback" => "login/oauth2#create", :as => :oauth2_login_callback
-  # the callback URL for Apple
-  post "login/oauth2/callback" => "login/oauth2#create"
-  # ActionController::TestCase can't deal with aliased controllers when finding
-  # routes, so we let this route exist only for tests
-  get "login/oauth2" => "login/oauth2#new" if Rails.env.test?
-
-  get "login/apple" => "login/apple#new", :as => :apple_login
-  post "login/apple" => "login/apple#new"
-  get "login/clever" => "login/clever#new", :as => :clever_login
-  # Clever gets their own callback, cause we have to add additional processing
-  # for their Instant Login feature
-  get "login/clever/callback" => "login/clever#create", :as => :clever_callback
-  get "login/clever/:id" => "login/clever#new"
-  get "login/facebook" => "login/facebook#new", :as => :facebook_login
-  get "login/github" => "login/github#new", :as => :github_login
-  get "login/google" => "login/google#new", :as => :google_login
-  post "login/google" => "login/google#new"
-  get "login/google/:id" => "login/google#new"
-  get "login/linkedin" => "login/linkedin#new", :as => :linkedin_login
-  get "login/microsoft" => "login/microsoft#new"
-  post "login/microsoft" => "login/microsoft#new"
-  get "login/microsoft/:id" => "login/microsoft#new", :as => :microsoft_login
-  get "login/openid_connect" => "login/openid_connect#new"
-  post "login/openid_connect" => "login/openid_connect#new"
-  get "login/openid_connect/:id" => "login/openid_connect#new", :as => :openid_connect_login
-  post "login/openid_connect/logout" => "login/openid_connect#destroy", :as => :openid_connect_logout
 
   get "login/otp" => "login/otp#new", :as => :otp_login
   post "login/otp/sms" => "login/otp#send_via_sms", :as => :send_otp_via_sms
@@ -953,14 +860,10 @@ CanvasRails::Application.routes.draw do
   delete "users/:user_id/mfa" => "login/otp#destroy", :as => :disable_mfa
   get "file_session/clear" => "login#clear_file_session", :as => :clear_file_session
 
-  get "register" => "users#new"
-  get "register_from_website" => "users#new"
-  get "enroll/:self_enrollment_code" => "self_enrollments#new", :as => :enroll
   get "services" => "users#services"
   get "search/bookmarks" => "users#bookmark_search", :as => :bookmark_search
   get "search/rubrics" => "search#rubrics"
-  get "search/all_courses" => "search#all_courses"
-  resources :users, except: [:destroy, :index] do
+  resources :users, except: %i[destroy index new create] do
     match "masquerade", via: [:get, :post]
     concerns :files, :file_images
 
@@ -998,11 +901,8 @@ CanvasRails::Application.routes.draw do
     end
     member do
       put :update_profile
-      get :communication
-      put :communication_update
       get :settings
       get :content_shares
-      get :observees
     end
   end
 
@@ -1051,7 +951,6 @@ CanvasRails::Application.routes.draw do
   get "files" => "files#index"
   get "files/folder#{full_path_glob}", controller: "files", action: "react_files", format: false, defaults: { format: "html" }
   get "files/search", controller: "files", action: "react_files", format: false, defaults: { format: "html" }
-  get "files/:id/public_url" => "files#public_url", :as => :public_url
   post "files/pending" => "files#create_pending", :as => :file_create_pending
   resources :assignments, only: :index do
     resources :files, only: [] do
@@ -1178,8 +1077,6 @@ CanvasRails::Application.routes.draw do
       put "courses/:course_id/settings", action: :update_settings
       get "courses/:course_id/recent_students", action: :recent_students, as: "course_recent_students"
       get "courses/:course_id/users", action: :users, as: "course_users"
-      get "courses/:course_id/collaborations", controller: :collaborations, action: :api_index, as: "course_collaborations_index"
-      delete "courses/:course_id/collaborations/:id", controller: :collaborations, action: :destroy
       put "courses/:id/quizzes", action: "new_quizzes_selection_update", as: "course_new_quizzes_selection_update"
       post "courses/:id/dismiss_migration_limitation_message", action: "dismiss_migration_limitation_msg", as: "course_dismiss_migration_limitation_msg"
 
@@ -1220,11 +1117,6 @@ CanvasRails::Application.routes.draw do
       get "courses/:course_id/link_validation", action: :link_validation, as: "course_link_validation"
       post "courses/:course_id/link_validation", action: :start_link_validation
 
-      get "courses/:course_id/youtube_migration/scan", action: :youtube_migration_scan, as: "course_youtube_migration_scan"
-      post "courses/:course_id/youtube_migration/scan", action: :start_youtube_migration_scan
-      put "courses/:course_id/youtube_migration/scan/:scan_id", action: :update_youtube_migration_scan
-      post "courses/:course_id/youtube_migration/convert", action: :start_youtube_migration_convert
-      get "courses/:course_id/youtube_migration/conversion_status", action: :youtube_migration_conversion_status
 
       post "courses/:course_id/reset_content", action: :reset_content
       get  "users/:user_id/courses", action: :user_index, as: "user_courses"
@@ -1275,12 +1167,6 @@ CanvasRails::Application.routes.draw do
       get "accounts/:account_id/visible_calendars_count", action: :visible_calendars_count, as: :visible_calendars_count
     end
 
-    scope(controller: :discovery_pages_api) do
-      get "discovery_pages", action: :show
-      put "discovery_pages", action: :upsert, as: :discovery_pages
-      post "discovery_pages/token", action: :token, as: :discovery_pages_token
-    end
-
     scope(controller: :account_notifications) do
       post "accounts/:account_id/account_notifications", action: :create, as: "account_notification"
       put "accounts/:account_id/account_notifications/:id", action: :update, as: "account_notification_update"
@@ -1327,11 +1213,6 @@ CanvasRails::Application.routes.draw do
       get "courses/:course_id/sections/:id", action: :show, as: "course_section"
       get "sections/:id", action: :show
       get "sections/:id/users", action: :users, as: "section_users"
-      post "courses/:course_id/sections", action: :create
-      put "sections/:id", action: :update
-      delete "sections/:id", action: :destroy
-      post "sections/:id/crosslist/:new_course_id", action: :crosslist
-      delete "sections/:id/crosslist", action: :uncrosslist
     end
 
     scope(controller: :enrollments_api) do
@@ -1479,8 +1360,6 @@ CanvasRails::Application.routes.draw do
         put "#{context.pluralize}/:#{context}_id/assignments/:assignment_id/submissions/:user_id/read/:item", action: :mark_submission_item_read, as: "#{context}_submission_mark_item_read"
         put "#{context.pluralize}/:#{context}_id/submissions/bulk_mark_read", action: :mark_bulk_submissions_as_read, as: "#{context}_submissions_bulk_mark_read"
         put "#{context.pluralize}/:#{context}_id/submissions/:user_id/clear_unread", action: :submissions_clear_unread, as: "#{context}_submissions_clear_unread"
-        get "#{context.pluralize}/:#{context}_id/assignments/:assignment_id/submissions/:user_id/document_annotations/read", action: :document_annotations_read_state, as: "#{path_prefix}_submission_document_annotations_read_state"
-        put "#{context.pluralize}/:#{context}_id/assignments/:assignment_id/submissions/:user_id/document_annotations/read", action: :mark_document_annotations_read, as: "#{path_prefix}_submission_document_annotations_mark_read"
         get "#{context.pluralize}/:#{context}_id/assignments/:assignment_id/submissions/:user_id/rubric_comments/read", action: :rubric_assessments_read_state, as: "#{path_prefix}_submission_rubric_comments_read_state"
         put "#{context.pluralize}/:#{context}_id/assignments/:assignment_id/submissions/:user_id/rubric_comments/read", action: :mark_rubric_assessments_read, as: "#{path_prefix}_submission_rubric_comments_mark_read"
         get "#{context.pluralize}/:#{context}_id/assignments/:assignment_id/submissions/:user_id/rubric_assessments/read", action: :rubric_assessments_read_state, as: "#{path_prefix}_submission_rubric_assessments_read_state"
@@ -1526,7 +1405,6 @@ CanvasRails::Application.routes.draw do
       delete "courses/:course_id/assignments/:assignment_id/submissions/:user_id/comments/:id", action: :destroy
     end
 
-    post "/courses/:course_id/assignments/:assignment_id/submissions/:user_id/annotation_notification", action: :annotation_notification, controller: :submission_comments_api
 
     scope(controller: :gradebook_history_api) do
       get "courses/:course_id/gradebook_history/days", action: :days, as: "gradebook_history"
@@ -1618,12 +1496,6 @@ CanvasRails::Application.routes.draw do
       get "groups/:group_id/discussion_topics/:topic_id/messageable_users", action: :search, as: "group_discussion_messageable_users"
     end
 
-    scope(controller: :collaborations) do
-      get "collaborations/:id/members", action: :members, as: "collaboration_members"
-      get "courses/:course_id/potential_collaborators", action: :potential_collaborators, as: "course_potential_collaborators"
-      get "groups/:group_id/potential_collaborators", action: :potential_collaborators, as: "group_potential_collaborators"
-    end
-
     scope(controller: "microsoft_sync/groups") do
       post "courses/:course_id/microsoft_sync/group", action: :create
       get "courses/:course_id/microsoft_sync/group", action: :show
@@ -1692,21 +1564,6 @@ CanvasRails::Application.routes.draw do
       end
     end
 
-    scope(controller: :sis_imports_api) do
-      post "accounts/:account_id/sis_imports", action: :create
-      put "accounts/:account_id/sis_imports/abort_all_pending", action: :abort_all_pending
-      get "accounts/:account_id/sis_imports/importing", action: :importing
-      get "accounts/:account_id/sis_imports/:id", action: :show
-      get "accounts/:account_id/sis_imports", action: :index, as: "account_sis_imports"
-      put "accounts/:account_id/sis_imports/:id/abort", action: :abort
-      put "accounts/:account_id/sis_imports/:id/restore_states", action: :restore_states
-    end
-
-    scope(controller: :sis_import_errors_api) do
-      get "accounts/:account_id/sis_imports/:id/errors", action: :index, as: :sis_batch_import_errors
-      get "accounts/:account_id/sis_import_errors", action: :index, as: :account_sis_import_errors
-    end
-
     scope(controller: :users) do
       get "users/self/activity_stream", action: :activity_stream, as: "user_activity_stream"
       get "users/activity_stream", action: :activity_stream # deprecated
@@ -1721,7 +1578,6 @@ CanvasRails::Application.routes.draw do
 
       delete "users/self/todo/:asset_string/:purpose", action: :ignore_item, as: "users_todo_ignore"
       post "accounts/:account_id/users", action: :create
-      post "accounts/:account_id/self_registration", action: :create_self_registered_user
       get "accounts/:account_id/users", action: :api_index, as: "account_users"
 
       get "users/:id", action: :api_show
@@ -1772,16 +1628,6 @@ CanvasRails::Application.routes.draw do
 
       post "users/:id/clear_cache", action: :clear_cache, as: "clear_cache"
 
-      scope(controller: :user_observees) do
-        get    "users/:user_id/observers", action: :observers, as: "user_observers"
-        get    "users/:user_id/observees", action: :index, as: "user_observees"
-        post   "users/:user_id/observees", action: :create
-        get    "users/:user_id/observees/:observee_id", action: :show, as: "user_observee"
-        get    "users/:user_id/observers/:observer_id", action: :show_observer, as: "user_observer"
-        put    "users/:user_id/observees/:observee_id", action: :update
-        delete "users/:user_id/observees/:observee_id", action: :destroy
-      end
-
       scope(controller: :learning_object_dates) do
         get "courses/:course_id/modules/:context_module_id/date_details", action: :show, as: "course_context_module_date_details"
         get "courses/:course_id/assignments/:assignment_id/date_details", action: :show, as: "course_assignment_date_details"
@@ -1811,23 +1657,6 @@ CanvasRails::Application.routes.draw do
         get "login/session_token", action: :session_token, as: :login_session_token
       end
 
-      scope(controller: :observer_alerts_api) do
-        get "users/:user_id/observer_alerts/unread_count", action: :alerts_count
-        get "users/:user_id/observer_alerts/:student_id", action: :alerts_by_student, as: "observer_alerts_by_student"
-        put "users/:user_id/observer_alerts/:observer_alert_id/:workflow_state", action: :update
-      end
-
-      scope(controller: :observer_alert_thresholds_api) do
-        get "users/:user_id/observer_alert_thresholds", action: :index
-        post "users/:user_id/observer_alert_thresholds", action: :create
-        get "users/:user_id/observer_alert_thresholds/:observer_alert_threshold_id", action: :show
-        put "users/:user_id/observer_alert_thresholds/:observer_alert_threshold_id", action: :update
-        delete "users/:user_id/observer_alert_thresholds/:observer_alert_threshold_id", action: :destroy
-      end
-
-      scope(controller: :observer_pairing_codes_api) do
-        post "users/:user_id/observer_pairing_codes", action: :create
-      end
     end
 
     scope(controller: :custom_data) do
@@ -1903,15 +1732,6 @@ CanvasRails::Application.routes.draw do
     scope(controller: :permissions_help) do
       get "permissions/groups", action: :groups
       get "permissions/:context_type/:permission/help", action: :help
-    end
-
-    scope(controller: :account_reports) do
-      get "accounts/:account_id/reports/:report", action: :index
-      get "accounts/:account_id/reports", action: :available_reports
-      get "accounts/:account_id/reports/:report/:id", action: :show, as: "account_report"
-      post "accounts/:account_id/reports/:report", action: :create, as: "account_create_report"
-      delete "accounts/:account_id/reports/:report/:id", action: :destroy
-      put "accounts/:account_id/reports/:report/:id/abort", action: :abort
     end
 
     scope(controller: :course_reports) do
@@ -1991,19 +1811,6 @@ CanvasRails::Application.routes.draw do
       delete "users/:user_id/communication_channels/:type/:address", action: :destroy, constraints: { address: %r{[^/?]+} }
     end
 
-    scope(controller: :notification_preferences) do
-      get "users/:user_id/communication_channels/:communication_channel_id/notification_preferences", action: :index
-      get "users/:user_id/communication_channels/:communication_channel_id/notification_preference_categories", action: :category_index
-      get "users/:user_id/communication_channels/:type/:address/notification_preferences", action: :index, constraints: { address: %r{[^/?]+} }
-      get "users/:user_id/communication_channels/:communication_channel_id/notification_preferences/:notification", action: :show
-      get "users/:user_id/communication_channels/:type/:address/notification_preferences/:notification", action: :show, constraints: { address: %r{[^/?]+} }
-      put "users/self/communication_channels/:communication_channel_id/notification_preferences/:notification", action: :update
-      put "users/self/communication_channels/:type/:address/notification_preferences/:notification", action: :update, constraints: { address: %r{[^/?]+} }
-      put "users/self/communication_channels/:communication_channel_id/notification_preferences", action: :update_all
-      put "users/self/communication_channels/:type/:address/notification_preferences", action: :update_all, constraints: { address: %r{[^/?]+} }
-      put "users/self/communication_channels/:communication_channel_id/notification_preference_categories/:category", action: :update_preferences_by_category
-    end
-
     scope(controller: :comm_messages_api) do
       get "comm_messages", action: :index, as: "comm_messages"
     end
@@ -2057,8 +1864,6 @@ CanvasRails::Application.routes.draw do
       post "group_categories/:group_category_id/groups", action: :create
       get "groups/:group_id/activity_stream", action: :activity_stream, as: "group_activity_stream"
       get "groups/:group_id/activity_stream/summary", action: :activity_stream_summary, as: "group_activity_stream_summary"
-      get "groups/:group_id/collaborations", controller: :collaborations, action: :api_index, as: "group_collaborations_index"
-      delete "groups/:group_id/collaborations/:id", controller: :collaborations, action: :destroy
       get "courses/:course_id/bulk_user_tags", to: "groups#bulk_user_tags"
 
       scope(controller: :group_memberships) do
@@ -2154,7 +1959,6 @@ CanvasRails::Application.routes.draw do
     scope(controller: :search) do
       get "search/rubrics", action: "rubrics", as: "search_rubrics"
       get "search/recipients", action: "recipients", as: "search_recipients"
-      get "search/all_courses", action: "all_courses", as: "search_all_courses"
     end
 
     post "files/:id/create_success", controller: :files, action: :api_create_success, as: "files_create_success"
@@ -2172,7 +1976,6 @@ CanvasRails::Application.routes.draw do
       delete "files/:id", action: :destroy
       put "files/:id", action: :api_update
       post "files/:id/reset_verifier", action: :reset_verifier
-      post "files/update_word_count", action: :update_word_count
       post "rce_linked_file_instfs_ids", action: :rce_linked_file_instfs_ids
 
       # exists as an alias of GET for backwards compatibility
@@ -2190,7 +1993,6 @@ CanvasRails::Application.routes.draw do
       # must be used.
       post "files/:id", action: :api_show
 
-      get "files/:id/public_url", action: :public_url
       get "courses/:course_id/files/file_ref/:migration_id", action: :file_ref
       %w[course group user].each do |context|
         get "#{context}s/:#{context}_id/files/quota", action: :api_quota
@@ -2437,7 +2239,6 @@ CanvasRails::Application.routes.draw do
 
     scope(controller: "support_helpers/plagiarism_platform") do
       get "support_helpers/plagiarism_platform/add_service", action: :add_service
-      get "support_helpers/plagiarism_platform/resubmit_for_assignment/:assignment_id", action: :resubmit_for_assignment
     end
 
     scope(controller: "support_helpers/submission_lifecycle_manage") do
@@ -2501,17 +2302,6 @@ CanvasRails::Application.routes.draw do
       get "features/environment", action: :environment
     end
 
-    scope(controller: :conferences) do
-      %w[course group].each do |context|
-        prefix = "#{context}s/:#{context}_id/conferences"
-        get prefix, action: :index, as: "#{context}_conferences"
-        post prefix.to_s, action: :create
-        post "#{prefix}/:conference_id/recording_ready", action: :recording_ready, as: "#{context}_conferences_recording_ready"
-      end
-
-      get "conferences", action: :for_user, as: "conferences"
-    end
-
     scope(controller: :custom_gradebook_columns_api) do
       prefix = "courses/:course_id/custom_gradebook_columns"
       get prefix, action: :index, as: "course_custom_gradebook_columns"
@@ -2571,8 +2361,6 @@ CanvasRails::Application.routes.draw do
       delete "accounts/:account_id/grading_standards/:grading_standard_id", action: :destroy
     end
 
-    get "/canvadoc_session", controller: "canvadoc_sessions", action: "show", as: :canvadoc_session
-    post "/canvadoc_session", controller: "canvadoc_sessions", action: "create"
 
     scope(controller: :grading_period_sets) do
       get "accounts/:account_id/grading_period_sets", action: :index, as: :account_grading_period_sets
@@ -2934,13 +2722,6 @@ CanvasRails::Application.routes.draw do
   # system, so we can't put it in the api uri namespace.
   post "files_api" => "files#api_create", :as => :api_v1_files_create
 
-  get "login/oauth2/auth" => "oauth2_provider#auth", :as => :oauth2_auth
-  post "login/oauth2/token" => "oauth2_provider#token", :as => :oauth2_token
-  get "login/oauth2/confirm" => "oauth2_provider#confirm", :as => :oauth2_auth_confirm
-  post "login/oauth2/accept" => "oauth2_provider#accept", :as => :oauth2_auth_accept
-  get "login/oauth2/deny" => "oauth2_provider#deny", :as => :oauth2_auth_deny
-  post "login/oauth2/deny" => "oauth2_provider#deny", :as => :oauth2_auth_deny_post
-  delete "login/oauth2/token" => "oauth2_provider#destroy", :as => :oauth2_logout
   get "login/oauth2/jwks" => "security#jwks", :as => :oauth2_jwks
 
   get "post_message_forwarding", controller: "lti/platform_storage", action: :post_message_forwarding, as: :lti_post_message_forwarding
@@ -2965,14 +2746,6 @@ CanvasRails::Application.routes.draw do
       %w[account course].each do |context|
         get "#{context}s/:#{context}_id/developer_keys/:developer_key_id/tool_configuration", action: :show, as: "#{context}_show_tool_configuration"
       end
-    end
-
-    scope(controller: "lti/subscriptions_api") do
-      post "subscriptions", action: :create
-      delete "subscriptions/:id", action: :destroy
-      get "subscriptions/:id", action: :show
-      put "subscriptions/:id", action: :update
-      get "subscriptions", action: :index
     end
 
     scope(controller: "lti/users_api") do
@@ -3086,21 +2859,6 @@ CanvasRails::Application.routes.draw do
       post "asset_processors/discussion_notices/:assignment_id/:student_id/resubmit_all", action: :resubmit_discussion_notices_all
     end
 
-    # Dynamic Registration Service
-    scope(controller: "lti/ims/dynamic_registration") do
-      get "accounts/:account_id/registration_token", action: :registration_token
-      get "accounts/:account_id/registrations/uuid/:registration_uuid", action: :ims_registration_by_uuid
-      get "accounts/:account_id/lti_registrations/uuid/:registration_uuid", action: :lti_registration_by_uuid
-      get "accounts/:account_id/lti_registration_update_request/uuid/:registration_uuid", action: :lti_registration_update_request_by_uuid
-      get "accounts/:account_id/registrations/:registration_id", action: :show
-      put "accounts/:account_id/registrations/:registration_id/overlay", action: :update_registration_overlay
-      get "accounts/:account_id/dr_iframe", action: :dr_iframe
-      get "accounts/:account_id/registrations/:registration_id/view", action: :registration_view, as: :lti_registration_config
-      post "registrations", action: :create, as: :create_lti_registration
-      put "registrations/:registration_id", action: :update, as: :update_lti_registration
-      get "registrations/:registration_id", action: :show_configuration, as: :get_lti_registration
-    end
-
     # Public JWK Service
     scope(controller: "lti/public_jwk") do
       put "/developer_key/update_public_jwk", action: :update, as: :public_jwk_update
@@ -3112,15 +2870,6 @@ CanvasRails::Application.routes.draw do
       get "/accounts/:account_id/external_tools/:external_tool_id", action: :show, as: :account_external_tools_show
       get "/accounts/:account_id/external_tools", action: :index, as: :account_external_tools_index
       delete "/accounts/:account_id/external_tools/:external_tool_id", action: :destroy, as: :account_external_tools_destroy
-    end
-
-    # Data Services Service
-    scope(controller: "lti/data_services") do
-      post "/accounts/:account_id/data_services", action: :create, as: :data_services_create
-      get "/accounts/:account_id/data_services/:id", action: :show, as: :data_services_show
-      put "/accounts/:account_id/data_services/:id", action: :update, as: :data_services_update
-      get "/accounts/:account_id/data_services", action: :index, as: :data_services_index
-      delete "/accounts/:account_id/data_services/:id", action: :destroy, as: :data_services_destroy
     end
 
     # Account Lookup service
@@ -3143,7 +2892,6 @@ CanvasRails::Application.routes.draw do
     # Security
     scope(controller: "security") do
       get "security/jwks", action: :jwks, as: :lti_jwks
-      get "security/openid-configuration", action: :openid_configuration, as: :openid_configuration
     end
 
     # Feature Flags
@@ -3155,17 +2903,6 @@ CanvasRails::Application.routes.draw do
     end
 
     # LTI Access Tokens (Site Admin only)
-    get "lti_2_token", controller: "lti/token", action: :lti_2_token, as: :lti_2_token_site_admin
-    get "advantage_token", controller: "lti/token", action: :advantage_access_token, as: :lti_advantage_token_site_admin
   end
 
-  ApiRouteSet.draw(self, "/api/sis") do
-    scope(controller: :sis_api) do
-      get "accounts/:account_id/assignments", action: "sis_assignments", as: :sis_account_assignments
-      get "courses/:course_id/assignments", action: "sis_assignments", as: :sis_course_assignments
-    end
-    scope(controller: :disable_post_to_sis_api) do
-      put "courses/:course_id/disable_post_to_sis", action: "disable_post_to_sis", as: :disable_post_to_sis_course_assignments
-    end
-  end
 end

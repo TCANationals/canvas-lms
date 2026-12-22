@@ -195,7 +195,6 @@ export class Grouping extends Component {
           simplifiedControls={this.props.simplifiedControls}
           readOnly={item.readOnly}
           responsiveSize={this.props.responsiveSize}
-          onlineMeetingURL={item.onlineMeetingURL}
           isObserving={this.props.isObserving}
           newActivityTestId="item-new-activity-indicator"
           missingIndicatorTestId="item-missing-indicator"

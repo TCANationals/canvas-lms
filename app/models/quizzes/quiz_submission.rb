@@ -152,18 +152,9 @@ class Quizzes::QuizSubmission < ApplicationRecord
     state :preview
   end
 
-  def unenrolled_user_can_read?(user)
-    course = quiz.course
-    !quiz.graded? && course.unenrolled_user_can_read?(user, course.course_visibility)
-  end
-
   set_policy do
     given { |user| user && user.id == user_id }
     can :read
-
-    # allow anonymous users take ungraded quizzes from a public course
-    given { |user| unenrolled_user_can_read?(user) }
-    can :record_events
 
     given { |user| user && user.id == user_id && end_date_is_valid? }
     can :record_events

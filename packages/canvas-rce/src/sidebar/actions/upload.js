@@ -171,7 +171,7 @@ export function embedUploadResult(results) {
   } else {
     return bridge.insertLink(
       {
-        'data-canvas-previewable': isPreviewable(results['content-type']),
+        'data-canvas-previewable': isPreviewable(results['content-type'], results.filename),
         href: results.href || results.url,
         title:
           results.alt_text ||

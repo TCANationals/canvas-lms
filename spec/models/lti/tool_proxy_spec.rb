@@ -444,7 +444,6 @@ module Lti
       let(:placement) { ResourcePlacement::SIMILARITY_DETECTION_LTI2 }
 
       it "returns true when tool proxy root contains the enabled capability" do
-        allow_any_instance_of(Lti::PlagiarismSubscriptionsHelper).to receive(:create_subscription).and_return("subscription_id")
         message_handler.update!(capabilities: [])
         tool_proxy.raw_data["enabled_capability"] = [placement]
         tool_proxy.save!
@@ -467,7 +466,6 @@ module Lti
 
       context "with lti_asset_processor_tii_migration feature flag" do
         before do
-          allow_any_instance_of(Lti::PlagiarismSubscriptionsHelper).to receive(:create_subscription).and_return("subscription_id")
           account.root_account.enable_feature!(:lti_asset_processor_tii_migration)
         end
 
@@ -723,107 +721,6 @@ module Lti
       end
     end
 
-    describe "#manage_subscription" do
-      let(:placement) { ResourcePlacement::SIMILARITY_DETECTION_LTI2 }
-      let(:tool_proxy) do
-        create_tool_proxy(raw_data: {
-                            "tool_profile" => {
-                              "service_offered" => [
-                                {
-                                  "endpoint" => "endpoint",
-                                  "action" => ["POST", "GET"],
-                                  "@id" => "#vnd.Canvas.SubmissionEvent",
-                                  "@type" => "RestService"
-                                }
-                              ]
-                            }
-                          },
-                          context: account_model)
-      end
-
-      it "creates subscriptions for Plagiarism ToolProxies" do
-        expect_any_instance_of(Lti::PlagiarismSubscriptionsHelper).to receive(:create_subscription).and_return("subscription_id")
-        tool_proxy.raw_data["enabled_capability"] = [placement]
-        tool_proxy.save!
-        expect(tool_proxy.subscription_id).to eq "subscription_id"
-      end
-
-      it "does not create subscriptions if one already exists" do
-        expect_any_instance_of(Lti::PlagiarismSubscriptionsHelper).not_to receive(:create_subscription)
-        tool_proxy.raw_data["enabled_capability"] = [placement]
-        tool_proxy.subscription_id = "subscription_id1"
-        tool_proxy.save!
-        expect(tool_proxy.subscription_id).to eq "subscription_id1"
-      end
-
-      it "creates a subscription if another matching tool already has one" do
-        ToolProxy.create!(
-          raw_data: {
-            "enabled_capability" => [placement],
-            "tool_profile" => { "service_offered" => [{ "endpoint" => "endpoint", "@id" => "#vnd.Canvas.SubmissionEvent" }] },
-          },
-          subscription_id: "id",
-          context: course_factory(account:),
-          shared_secret: "shared_secret",
-          guid: "guid",
-          product_version: "1.0beta",
-          lti_version: "LTI-2p0",
-          product_family:,
-          workflow_state: "active"
-        )
-
-        psh = instance_double(Lti::PlagiarismSubscriptionsHelper)
-        expect(Lti::PlagiarismSubscriptionsHelper).to receive(:new).and_return(psh)
-        expect(psh).to receive(:create_subscription).and_return("subscription_id2")
-        tool_proxy.context = course_factory(account:)
-        tool_proxy.raw_data["enabled_capability"] = [placement]
-        tool_proxy.save!
-        expect(tool_proxy.subscription_id).to eq "subscription_id2"
-      end
-
-      it "does not create subscriptions for non-plagiarism tools" do
-        expect_any_instance_of(Lti::PlagiarismSubscriptionsHelper).not_to receive(:create_subscription)
-        tool_proxy.raw_data["enabled_capability"] = []
-        tool_proxy.save!
-        expect(tool_proxy.subscription_id).to be_nil
-      end
-
-      it "deletes subscriptions for tools that are soft-deleted" do
-        tool_proxy.subscription_id = "subscription_id1"
-        tool_proxy.save!
-        expect_any_instance_of(Lti::PlagiarismSubscriptionsHelper).to receive(:destroy_subscription)
-        tool_proxy.workflow_state = "deleted"
-        tool_proxy.save!
-        expect(tool_proxy.subscription_id).to be_nil
-      end
-    end
-
-    describe "#delete_subscription" do
-      let(:placement) { ResourcePlacement::SIMILARITY_DETECTION_LTI2 }
-
-      let(:tool_proxy) do
-        create_tool_proxy(raw_data: {
-                            "tool_profile" => {
-                              "service_offered" => [
-                                {
-                                  "endpoint" => "endpoint",
-                                  "action" => ["POST", "GET"],
-                                  "@id" => "id",
-                                  "@type" => "RestService"
-                                }
-                              ]
-                            }
-                          },
-                          context: account_model)
-      end
-
-      it "deletes subscriptions" do
-        expect_any_instance_of(Lti::PlagiarismSubscriptionsHelper).to receive(:destroy_subscription)
-        tool_proxy.subscription_id = "subscription_id1"
-        tool_proxy.save!
-        tool_proxy.destroy
-      end
-    end
 
     describe "#migrated_to_context_external_tool association" do
       let(:account) { Account.create! }

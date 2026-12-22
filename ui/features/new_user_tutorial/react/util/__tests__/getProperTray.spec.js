@@ -30,9 +30,7 @@ import AnnouncementsTray from '../../trays/AnnouncementsTray'
 import GradesTray from '../../trays/GradesTray'
 import DiscussionsTray from '../../trays/DiscussionsTray'
 import SyllabusTray from '../../trays/SyllabusTray'
-import CollaborationsTray from '../../trays/CollaborationsTray'
 import ImportTray from '../../trays/ImportTray'
-import ConferencesTray from '../../trays/ConferencesTray'
 
 describe('getProperTray test', () => {
   test('if no match is in the path argument returns the HomeTray', () => {
@@ -107,27 +105,9 @@ describe('getProperTray test', () => {
     expect(trayObj.label).toBe('Syllabus Tutorial Tray')
   })
 
-  test('if lti_collaborations is in the path argument returns the CollaborationsTray', () => {
-    const trayObj = getProperTray('/courses/3/lti_collaborations/')
-    expect(trayObj.component).toBe(CollaborationsTray)
-    expect(trayObj.label).toBe('Collaborations Tutorial Tray')
-  })
-
-  test('if collaborations is in the path argument returns the CollaborationsTray', () => {
-    const trayObj = getProperTray('/courses/3/collaborations/')
-    expect(trayObj.component).toBe(CollaborationsTray)
-    expect(trayObj.label).toBe('Collaborations Tutorial Tray')
-  })
-
   test('if content_migrations is in the path argument returns the ImportTray', () => {
     const trayObj = getProperTray('/courses/3/content_migrations/')
     expect(trayObj.component).toBe(ImportTray)
     expect(trayObj.label).toBe('Import Tutorial Tray')
-  })
-
-  test('if conferences is in the path argument returns the ConferencesTray', () => {
-    const trayObj = getProperTray('/courses/3/conferences/')
-    expect(trayObj.component).toBe(ConferencesTray)
-    expect(trayObj.label).toBe('Conferences Tutorial Tray')
   })
 })

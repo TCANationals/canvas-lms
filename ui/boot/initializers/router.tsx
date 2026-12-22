@@ -83,12 +83,6 @@ const portalRouter = createBrowserRouter(
         lazy={() => import('../../features/page_views/react/PageViewsRoute')}
       />
       <Route
-        path="/accounts/:accountId/authentication_providers"
-        lazy={() =>
-          import('../../features/authentication_providers/react/AuthenticationProviderRoute')
-        }
-      />
-      <Route
         path="/accounts"
         lazy={() => import('../../features/account_manage/react/AccountListRoute')}
       />
@@ -103,14 +97,6 @@ const portalRouter = createBrowserRouter(
       <Route
         path="/accounts/:accountId/sub_accounts"
         lazy={() => import('../../features/sub_accounts/react/SubaccountRoute')}
-      />
-      <Route
-        path="/accounts/:accountId/reports"
-        lazy={() => import('../../features/account_reports/react/AccountReportsRoute')}
-      />
-      <Route
-        path="/accounts/:accountId/statistics"
-        lazy={() => import('../../features/account_statistics/AccountStatisticsRoute')}
       />
       <Route
         path="/profile/qr_mobile_login"

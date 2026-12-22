@@ -115,14 +115,6 @@ Rails.configuration.after_initialize do
     with_each_shard_by_database(ExternalFeedAggregator, :process)
   end
 
-  Delayed::Periodic.cron "SummaryMessageConsolidator.process", "*/15 * * * *" do
-    with_each_shard_by_database(SummaryMessageConsolidator, :process)
-  end
-
-  Delayed::Periodic.cron "Reporting::CountsReport.process", "0 11 * * 0" do
-    with_each_shard_by_database(Reporting::CountsReport, :process_shard)
-  end
-
   Delayed::Periodic.cron "Account.update_all_update_account_associations", "0 10 * * 0" do
     with_each_shard_by_database(Account, :update_all_update_account_associations)
   end
@@ -185,9 +177,6 @@ Rails.configuration.after_initialize do
     with_each_shard_by_database(Ignore, :cleanup, local_offset: true)
   end
 
-  Delayed::Periodic.cron "DelayedMessageScrubber.scrub_all", "0 1 * * *" do
-    with_each_shard_by_database(DelayedMessageScrubber, :scrub, local_offset: true)
-  end
 
   Delayed::Periodic.cron "ConversationBatchScrubber.scrub_all", "0 2 * * *" do
     with_each_shard_by_database(ConversationBatchScrubber, :scrub, local_offset: true)
@@ -199,10 +188,6 @@ Rails.configuration.after_initialize do
       :process,
       { run_current_region_asynchronously: true }
     )
-  end
-
-  Delayed::Periodic.cron "YoutubeMigrationService.process_stuck_scans", "*/30 * * * *" do
-    with_each_shard_by_database(YoutubeMigrationService, :process_stuck_scans)
   end
 
   Delayed::Periodic.cron "NotificationFailureProcessor.process", "*/5 * * * *" do
@@ -274,24 +259,8 @@ Rails.configuration.after_initialize do
     end
   end
 
-  Delayed::Periodic.cron "AuthenticationProvider::OpenIDConnect::DiscoveryRefresher.refresh_providers", "15 1 * * *" do
-    with_each_shard_by_database(AuthenticationProvider::OpenIDConnect::DiscoveryRefresher, :refresh_providers, local_offset: true)
-  end
-
-  Delayed::Periodic.cron "AuthenticationProvider::OpenIDConnect::JwksRefresher.refresh_providers", "25 1,13 * * *" do
-    with_each_shard_by_database(AuthenticationProvider::OpenIDConnect::JwksRefresher, :refresh_providers, local_offset: true)
-  end
-
-  Delayed::Periodic.cron "AuthenticationProvider::LDAP.ensure_tls_cert_validity", "30 0 * * *" do
-    with_each_shard_by_database(AuthenticationProvider::LDAP, :ensure_tls_cert_validity, local_offset: true)
-  end
-
   Delayed::Periodic.cron "SisBatchError.cleanup_old_errors", "*/15 * * * *", priority: Delayed::LOW_PRIORITY do
     with_each_shard_by_database(SisBatchError, :cleanup_old_errors)
-  end
-
-  Delayed::Periodic.cron "AccountReport.delete_old_rows_and_runners", "*/15 * * * *", priority: Delayed::LOW_PRIORITY do
-    with_each_shard_by_database(AccountReport, :delete_old_rows_and_runners)
   end
 
   Delayed::Periodic.cron "SisBatchRollBackData.cleanup_expired_data", "*/15 * * * *", priority: Delayed::LOW_PRIORITY do
@@ -354,10 +323,6 @@ Rails.configuration.after_initialize do
     with_each_shard_by_database(BrandConfigReconciler, :process, local_offset: true)
   end
 
-  Delayed::Periodic.cron "Assignment.disable_post_to_sis_if_grading_period_closed", "*/5 * * * *", priority: Delayed::LOWER_PRIORITY do
-    with_each_shard_by_database(Assignment, :disable_post_to_sis_if_grading_period_closed)
-  end
-
   Delayed::Periodic.cron "ScheduledSmartAlert.queue_current_jobs", "5 * * * *" do
     with_each_shard_by_database(ScheduledSmartAlert, :queue_current_jobs)
   end
@@ -383,15 +348,6 @@ Rails.configuration.after_initialize do
                                            singleton: "HaStore.validate_consul_event"
                                          })
     end
-  end
-
-  Delayed::Periodic.cron "Canvas::LiveEvents#heartbeat", "*/1 * * * *" do
-    DatabaseServer.send_in_each_region(
-      Canvas::LiveEvents,
-      :heartbeat,
-      { run_current_region_asynchronously: true,
-        singleton: "Canvas::LiveEvents#heartbeat" }
-    )
   end
 
   Delayed::Periodic.cron "ScheduledPost#process_scheduled_posts", "*/30 * * * *" do

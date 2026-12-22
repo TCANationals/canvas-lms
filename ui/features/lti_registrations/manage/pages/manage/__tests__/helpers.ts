@@ -73,7 +73,6 @@ export const mockUser = ({
     login_id: id,
     name: 'User Name',
     short_name: 'Short User Name',
-    sis_import_id: id,
     sis_user_id: id,
     sortable_name: 'Sortable User Name',
     ...overrides,

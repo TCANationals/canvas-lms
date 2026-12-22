@@ -129,8 +129,6 @@ paths:
                               nullable: true
                             integration_id:
                               nullable: true
-                            sis_import_id:
-                              nullable: true
                           required:
                           - id
                           - name
@@ -139,7 +137,6 @@ paths:
                           - short_name
                           - sis_user_id
                           - integration_id
-                          - sis_import_id
                         updated_by:
                           type: object
                           properties:
@@ -157,8 +154,6 @@ paths:
                               nullable: true
                             integration_id:
                               nullable: true
-                            sis_import_id:
-                              nullable: true
                           required:
                           - id
                           - name
@@ -167,7 +162,6 @@ paths:
                           - short_name
                           - sis_user_id
                           - integration_id
-                          - sis_import_id
                         account_binding:
                           type: object
                           properties:
@@ -202,8 +196,6 @@ paths:
                                   nullable: true
                                 integration_id:
                                   nullable: true
-                                sis_import_id:
-                                  nullable: true
                               required:
                               - id
                               - name
@@ -212,7 +204,6 @@ paths:
                               - short_name
                               - sis_user_id
                               - integration_id
-                              - sis_import_id
                             updated_by:
                               type: object
                               properties:
@@ -230,8 +221,6 @@ paths:
                                   nullable: true
                                 integration_id:
                                   nullable: true
-                                sis_import_id:
-                                  nullable: true
                               required:
                               - id
                               - name
@@ -240,7 +229,6 @@ paths:
                               - short_name
                               - sis_user_id
                               - integration_id
-                              - sis_import_id
                           required:
                           - id
                           - registration_id
@@ -296,7 +284,6 @@ paths:
                     short_name: value for name
                     sis_user_id: 
                     integration_id: 
-                    sis_import_id: 
                   updated_by:
                     id: 15122
                     name: value for name
@@ -305,7 +292,6 @@ paths:
                     short_name: value for name
                     sis_user_id: 
                     integration_id: 
-                    sis_import_id: 
                   account_binding:
                     id: 8314
                     registration_id: 9730
@@ -322,7 +308,6 @@ paths:
                       short_name: value for name
                       sis_user_id: 
                       integration_id: 
-                      sis_import_id: 
                     updated_by:
                       id: 15123
                       name: value for name
@@ -331,7 +316,6 @@ paths:
                       short_name: value for name
                       sis_user_id: 
                       integration_id: 
-                      sis_import_id: 
                 - id: 9729
                   internal_service: false
                   account_id: 6700
@@ -354,7 +338,6 @@ paths:
                     short_name: value for name
                     sis_user_id: 
                     integration_id: 
-                    sis_import_id: 
                   updated_by:
                     id: 15120
                     name: value for name
@@ -363,7 +346,6 @@ paths:
                     short_name: value for name
                     sis_user_id: 
                     integration_id: 
-                    sis_import_id: 
                   account_binding:
                     id: 8313
                     registration_id: 9729
@@ -380,7 +362,6 @@ paths:
                       short_name: value for name
                       sis_user_id: 
                       integration_id: 
-                      sis_import_id: 
                     updated_by:
                       id: 15121
                       name: value for name
@@ -389,7 +370,6 @@ paths:
                       short_name: value for name
                       sis_user_id: 
                       integration_id: 
-                      sis_import_id: 
                 - id: 9728
                   internal_service: false
                   account_id: 6700
@@ -412,7 +392,6 @@ paths:
                     short_name: value for name
                     sis_user_id: 
                     integration_id: 
-                    sis_import_id: 
                   updated_by:
                     id: 15118
                     name: value for name
@@ -421,7 +400,6 @@ paths:
                     short_name: value for name
                     sis_user_id: 
                     integration_id: 
-                    sis_import_id: 
                   account_binding:
                     id: 8312
                     registration_id: 9728
@@ -438,7 +416,6 @@ paths:
                       short_name: value for name
                       sis_user_id: 
                       integration_id: 
-                      sis_import_id: 
                     updated_by:
                       id: 15119
                       name: value for name
@@ -447,7 +424,6 @@ paths:
                       short_name: value for name
                       sis_user_id: 
                       integration_id: 
-                      sis_import_id: 
   "/api/v1/accounts/{account_id}/lti_registrations/{id}":
     delete:
       summary: destroy
@@ -528,8 +504,6 @@ paths:
                         nullable: true
                       integration_id:
                         nullable: true
-                      sis_import_id:
-                        nullable: true
                     required:
                     - id
                     - name
@@ -538,7 +512,6 @@ paths:
                     - short_name
                     - sis_user_id
                     - integration_id
-                    - sis_import_id
                   updated_by:
                     type: object
                     properties:
@@ -556,8 +529,6 @@ paths:
                         nullable: true
                       integration_id:
                         nullable: true
-                      sis_import_id:
-                        nullable: true
                     required:
                     - id
                     - name
@@ -566,7 +537,6 @@ paths:
                     - short_name
                     - sis_user_id
                     - integration_id
-                    - sis_import_id
                   configuration:
                     type: object
                     properties:
@@ -691,7 +661,6 @@ paths:
                   short_name: value for name
                   sis_user_id: 
                   integration_id: 
-                  sis_import_id: 
                 updated_by:
                   id: 14752
                   name: value for name
@@ -700,7 +669,6 @@ paths:
                   short_name: value for name
                   sis_user_id: 
                   integration_id: 
-                  sis_import_id: 
                 configuration:
                   name: Test Dynamic Registration
                   description: 
@@ -808,8 +776,6 @@ paths:
                         nullable: true
                       integration_id:
                         nullable: true
-                      sis_import_id:
-                        nullable: true
                     required:
                     - id
                     - name
@@ -818,7 +784,6 @@ paths:
                     - short_name
                     - sis_user_id
                     - integration_id
-                    - sis_import_id
                   updated_by:
                     type: object
                     properties:
@@ -836,8 +801,6 @@ paths:
                         nullable: true
                       integration_id:
                         nullable: true
-                      sis_import_id:
-                        nullable: true
                     required:
                     - id
                     - name
@@ -846,7 +809,6 @@ paths:
                     - short_name
                     - sis_user_id
                     - integration_id
-                    - sis_import_id
                   configuration:
                     type: object
                     properties: {}
@@ -884,8 +846,6 @@ paths:
                             nullable: true
                           integration_id:
                             nullable: true
-                          sis_import_id:
-                            nullable: true
                         required:
                         - id
                         - name
@@ -894,7 +854,6 @@ paths:
                         - short_name
                         - sis_user_id
                         - integration_id
-                        - sis_import_id
                       updated_by:
                         type: object
                         properties:
@@ -912,8 +871,6 @@ paths:
                             nullable: true
                           integration_id:
                             nullable: true
-                          sis_import_id:
-                            nullable: true
                         required:
                         - id
                         - name
@@ -922,7 +879,6 @@ paths:
                         - short_name
                         - sis_user_id
                         - integration_id
-                        - sis_import_id
                     required:
                     - id
                     - registration_id
@@ -975,7 +931,6 @@ paths:
                   short_name: value for name
                   sis_user_id: 
                   integration_id: 
-                  sis_import_id: 
                 updated_by:
                   id: 14754
                   name: value for name
@@ -984,7 +939,6 @@ paths:
                   short_name: value for name
                   sis_user_id: 
                   integration_id: 
-                  sis_import_id: 
                 configuration: {}
                 account_binding:
                   id: 8087
@@ -1002,7 +956,6 @@ paths:
                     short_name: value for name
                     sis_user_id: 
                     integration_id: 
-                    sis_import_id: 
                   updated_by:
                     id: 14755
                     name: value for name
@@ -1011,7 +964,6 @@ paths:
                     short_name: value for name
                     sis_user_id: 
                     integration_id: 
-                    sis_import_id: 
     put:
       summary: update
       tags:
@@ -1096,8 +1048,6 @@ paths:
                         nullable: true
                       integration_id:
                         nullable: true
-                      sis_import_id:
-                        nullable: true
                     required:
                     - id
                     - name
@@ -1106,7 +1056,6 @@ paths:
                     - short_name
                     - sis_user_id
                     - integration_id
-                    - sis_import_id
                   updated_by:
                     type: object
                     properties:
@@ -1124,8 +1073,6 @@ paths:
                         nullable: true
                       integration_id:
                         nullable: true
-                      sis_import_id:
-                        nullable: true
                     required:
                     - id
                     - name
@@ -1134,7 +1081,6 @@ paths:
                     - short_name
                     - sis_user_id
                     - integration_id
-                    - sis_import_id
                 required:
                 - admin_nickname
                 - workflow_state
@@ -1177,7 +1123,6 @@ paths:
                   short_name: User
                   sis_user_id: 
                   integration_id: 
-                  sis_import_id: 
                 updated_by:
                   id: 14751
                   name: A User
@@ -1186,7 +1131,6 @@ paths:
                   short_name: A User
                   sis_user_id: 
                   integration_id: 
-                  sis_import_id: 
   "/api/v1/accounts/{account_id}/lti_registrations/{id}/bind":
     post:
       summary: bind
@@ -1256,8 +1200,6 @@ paths:
                         nullable: true
                       integration_id:
                         nullable: true
-                      sis_import_id:
-                        nullable: true
                     required:
                     - id
                     - name
@@ -1266,7 +1208,6 @@ paths:
                     - short_name
                     - sis_user_id
                     - integration_id
-                    - sis_import_id
                   updated_by:
                     type: object
                     properties:
@@ -1284,8 +1225,6 @@ paths:
                         nullable: true
                       integration_id:
                         nullable: true
-                      sis_import_id:
-                        nullable: true
                     required:
                     - id
                     - name
@@ -1294,7 +1233,6 @@ paths:
                     - short_name
                     - sis_user_id
                     - integration_id
-                    - sis_import_id
                 required:
                 - workflow_state
                 - root_account_id
@@ -1321,7 +1259,6 @@ paths:
                   short_name: value for name
                   sis_user_id: 
                   integration_id: 
-                  sis_import_id: 
                 updated_by:
                   id: 14751
                   name: A User
@@ -1330,4 +1267,3 @@ paths:
                   short_name: A User
                   sis_user_id: 
                   integration_id: 
-                  sis_import_id: 

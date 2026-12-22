@@ -323,8 +323,6 @@ class SubmissionsBaseController < ApplicationController
     return head(:bad_request) if @submission.blank?
 
     if authorized_action(@context, @current_user, [:manage_grades, :view_all_grades])
-      Canvas::LiveEvents.plagiarism_resubmit(@submission)
-
       if type == "vericite"
         # VeriCite
         @submission.resubmit_to_vericite

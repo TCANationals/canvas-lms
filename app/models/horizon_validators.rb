@@ -66,10 +66,4 @@ module HorizonValidators
       end
     end
   end
-
-  class CollaborationsValidator < ActiveModel::Validator
-    def validate(record)
-      record.errors.add(:collaborations, "Collaborations are not supported")
-    end
-  end
 end

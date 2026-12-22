@@ -216,8 +216,6 @@ paths:
                     - assignment_menu
                     - assignment_selection
                     - assignment_view
-                    - collaboration
-                    - conference_selection
                     - course_assignments_menu
                     - course_home_sub_navigation
                     - course_navigation
@@ -234,7 +232,6 @@ paths:
                     - module_index_menu_modal
                     - module_menu_modal
                     - module_menu
-                    - post_grades
                     - quiz_index_menu
                     - quiz_menu
                     - similarity_detection
@@ -247,8 +244,6 @@ paths:
                   - type: LtiDeepLinkingRequest
                     placements:
                     - assignment_selection
-                    - collaboration
-                    - conference_selection
                     - course_assignments_menu
                     - editor_button
                     - homework_submission
@@ -288,7 +283,6 @@ paths:
                   - Message.locale
                   - ToolConsumerInstance.guid
                   - Canvas.api.domain
-                  - Canvas.api.collaborationMembers.url
                   - Canvas.api.baseUrl
                   - ToolProxyBinding.memberships.url
                   - Canvas.account.id
@@ -316,7 +310,6 @@ paths:
                   - Canvas.course.endAt
                   - Canvas.course.workflowState
                   - Canvas.course.hideDistributionGraphs
-                  - Canvas.course.gradePassbackSetting
                   - Canvas.term.startAt
                   - Canvas.term.endAt
                   - Canvas.term.name

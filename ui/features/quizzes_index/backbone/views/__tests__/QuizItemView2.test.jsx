@@ -55,7 +55,6 @@ const createView = (quiz, options = {}) => {
   ENV.FEATURES = ENV.FEATURES || {}
 
   ENV.FLAGS = {
-    post_to_sis_enabled: options.post_to_sis,
     migrate_quiz_enabled: options.migrate_quiz_enabled,
     DIRECT_SHARE_ENABLED: options.DIRECT_SHARE_ENABLED || false,
     quiz_lti_enabled: !!options.quiz_lti_enabled,

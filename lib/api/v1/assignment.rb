@@ -58,7 +58,6 @@ module Api::V1::Assignment
       anonymous_peer_reviews
       automatic_peer_reviews
       intra_group_peer_reviews
-      post_to_sis
       grade_group_students_individually
       group_category_id
       grading_standard_id
@@ -66,7 +65,6 @@ module Api::V1::Assignment
       hide_in_gradebook
       omit_from_final_grade
       suppress_assignment
-      anonymous_instructor_annotations
       anonymous_grading
       allowed_attempts
       annotatable_attachment_id
@@ -81,7 +79,6 @@ module Api::V1::Assignment
       points_possible
       due_at
       assignment_group_id
-      post_to_sis
       annotatable_attachment_id
     ]
   }.freeze
@@ -97,7 +94,6 @@ module Api::V1::Assignment
     allowed_extensions
     due_at
     only_visible_to_overrides
-    post_to_sis
     time_zone_edited
     graders_anonymous_to_graders
     grader_comments_visible_to_graders
@@ -132,7 +128,6 @@ module Api::V1::Assignment
       exclude_response_fields: [],
       include_planner_override: false,
       include_can_edit: false,
-      include_webhook_info: false,
       include_assessment_requests: false,
       include_peer_review: false
     )
@@ -167,7 +162,6 @@ module Api::V1::Assignment
     hash["suppress_assignment"] = assignment.suppress_assignment
     hash["submission_types"] = assignment.submission_types_array
     hash["has_submitted_submissions"] = assignment.has_submitted_submissions?
-    hash["due_date_required"] = assignment.due_date_required?
     hash["max_name_length"] = assignment.max_name_length
     hash["allowed_attempts"] = -1 if assignment.allowed_attempts.nil?
     paced_course = Course.find_by(id: assignment.context_id)&.enable_course_paces?
@@ -280,12 +274,6 @@ module Api::V1::Assignment
                                            assignment_id: assignment.id)
     end
 
-    # the webhook_info is for internal use only and is not intended to be used with
-    # multiple assignments, it will create difficult to fix n+1s
-    if opts[:include_webhook_info]
-      hash["webhook_info"] = assignment.assignment_configuration_tool_lookups[0]&.webhook_info
-    end
-
     peer_review_params = extract_peer_review_params(assignment)
     hash.merge!(peer_review_params) if peer_review_params
 
@@ -375,23 +363,17 @@ module Api::V1::Assignment
     end
 
     if opts[:include_all_dates]
-      overrides = assignment.has_sub_assignments? ? assignment.sub_assignment_overrides : assignment.assignment_overrides
-
-      if overrides
+      if assignment.has_sub_assignments?
+        overrides = assignment.sub_assignment_overrides
         override_count = overrides.loaded? ? overrides.count(&:active?) : overrides.active.count
-
-        if assignment.has_sub_assignments? && override_count < ALL_DATES_LIMIT
-          hash["all_dates"] = []
-
-          assignment.sub_assignments.each do |sub_assignment|
-            hash["all_dates"].concat(sub_assignment.dates_hash_visible_to(user))
-          end
-        elsif override_count < ALL_DATES_LIMIT
-          hash["all_dates"] = assignment.dates_hash_visible_to(user)
+        if override_count < ALL_DATES_LIMIT
+          hash["all_dates"] = assignment.sub_assignments.flat_map { |sub_assignment| sub_assignment.dates_hash_visible_to(user) }
         else
           hash["all_dates_count"] = override_count
           hash["all_dates"] = []
         end
+      else
+        hash["all_dates"] = assignment.dates_hash_visible_to(user)
       end
     end
 
@@ -633,7 +615,6 @@ module Api::V1::Assignment
     hide_in_gradebook
     omit_from_final_grade
     suppress_assignment
-    anonymous_instructor_annotations
     allowed_attempts
     important_dates
   ].freeze
@@ -736,12 +717,8 @@ module Api::V1::Assignment
   def update_api_assignment(assignment, assignment_params, user, context = assignment.context, opts = {})
     return :forbidden unless grading_periods_allow_submittable_update?(assignment, assignment_params)
 
-    # Trying to change the "everyone" due date when the assignment is restricted to a specific section
-    # creates an "everyone else" section
     prepared_update = prepare_assignment_create_or_update(assignment, assignment_params, user, context)
     return false unless prepared_update[:valid]
-
-    handle_only_visible_to_overrides!(assignment, assignment_params)
 
     cached_due_dates_changed = prepared_update[:assignment].update_cached_due_dates?
     response = :ok
@@ -1121,14 +1098,6 @@ module Api::V1::Assignment
       assignment.only_visible_to_overrides = value_to_boolean(assignment_params["only_visible_to_overrides"])
     end
 
-    post_to_sis = assignment_params.key?("post_to_sis") ? value_to_boolean(assignment_params["post_to_sis"]) : nil
-    if !post_to_sis.nil?
-      assignment.post_to_sis = post_to_sis
-    elsif assignment.new_record? && !Assignment.sis_grade_export_enabled?(context)
-      # set the default setting if it is not included.
-      assignment.post_to_sis = context.account.sis_default_grade_export[:value]
-    end
-
     if assignment_params.key?("moderated_grading")
       assignment.moderated_grading = value_to_boolean(assignment_params["moderated_grading"])
     end
@@ -1269,29 +1238,6 @@ module Api::V1::Assignment
 
   private
 
-  # Checks whether the assignment's `only_visible_to_overrides` flag should be reset
-  # when a `due_at` param is provided, and applies the reset if conditions are met
-  def handle_only_visible_to_overrides!(assignment, params)
-    return unless params["due_at"].present? && assignment["only_visible_to_overrides"]
-
-    dates_unchanged = due_dates_unchanged?(assignment, params["due_at"])
-    param_only_visible = params["only_visible_to_overrides"]
-    visibility_unchanged = param_only_visible == assignment.only_visible_to_overrides
-
-    # Decide whether to reset if visibility flag changes or due dates change and they
-    # do not preserve visibility
-    should_reset = !visibility_unchanged || (!dates_unchanged && !param_only_visible)
-    assignment["only_visible_to_overrides"] = false if should_reset
-  end
-
-  def due_dates_unchanged?(assignment, due_at_param)
-    param_time = Time.zone.parse(due_at_param)
-    existing_time = assignment.due_at
-    param_time && existing_time && param_time.to_i == existing_time.to_i
-  rescue ArgumentError
-    due_at_param == assignment.due_at&.iso8601
-  end
-
   def final_grader_changes(assignment, assignment_params)
     no_changes = OpenStruct.new(grader_changed?: false)
     return no_changes unless assignment.moderated_grading && assignment_params.key?("final_grader_id")
@@ -1402,7 +1348,6 @@ module Api::V1::Assignment
     return :forbidden unless grading_periods_allow_assignment_overrides_batch_create?(assignment, overrides)
 
     assignment.transaction do
-      assignment.validate_overrides_for_sis(overrides)
       assignment.save_without_broadcasting!
       batch_update_assignment_overrides(assignment, overrides, user)
     end
@@ -1435,7 +1380,6 @@ module Api::V1::Assignment
     return :forbidden unless grading_periods_allow_assignment_overrides_batch_update?(assignment, prepared_batch)
 
     assignment.transaction do
-      assignment.validate_overrides_for_sis(prepared_batch)
 
       # remove differentiation tag overrides if they are being deleted
       # and account setting is disabled. The assignment will fail validation

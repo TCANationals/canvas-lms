@@ -93,31 +93,6 @@ describe Lti::Messages::DeepLinkingRequest do
       end
     end
 
-    context 'when resource type is "collaboration"' do
-      let(:opts) { { resource_type: "collaboration" } }
-
-      it_behaves_like "sets deep linking attributes" do
-        let(:accept_types) { %w[ltiResourceLink] }
-        let(:accept_presentation_document_targets) { %w[iframe] }
-        let(:accept_media_types) { "application/vnd.ims.lti.v1.ltilink" }
-        let(:auto_create) { true }
-        let(:accept_multiple) { false }
-      end
-
-      context "when editing an existing collaboration (expander.collaboration != nil)" do
-        let(:collaboration) do
-          ExternalToolCollaboration.create! context: course, title: "foo", url: "http://notneededhere.example.com"
-        end
-
-        it "includes the content_item_id in the deep linking return URL's data JWT" do
-          expect(Lti::DeepLinkingData).to receive(:jwt_from) do |claims|
-            expect(claims[:content_item_id]).to eq(collaboration.id)
-          end
-          subject
-        end
-      end
-    end
-
     context 'when resource type is "link_selection"' do
       let(:opts) { { resource_type: "link_selection" } }
 
@@ -161,18 +136,6 @@ describe Lti::Messages::DeepLinkingRequest do
         let(:accept_media_types) { "image/*,text/html,application/vnd.ims.lti.v1.ltilink,*/*" }
         let(:auto_create) { false }
         let(:accept_multiple) { true }
-      end
-    end
-
-    context 'when resource type is "conference_selection"' do
-      let(:opts) { { resource_type: "conference_selection" } }
-
-      it_behaves_like "sets deep linking attributes" do
-        let(:accept_types) { %w[html link] }
-        let(:accept_presentation_document_targets) { %w[iframe window] }
-        let(:accept_media_types) { "text/html,*/*" }
-        let(:auto_create) { true }
-        let(:accept_multiple) { false }
       end
     end
 

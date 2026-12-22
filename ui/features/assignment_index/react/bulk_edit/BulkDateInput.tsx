@@ -30,12 +30,10 @@ interface BulkDateInputProps {
   selectedDateString?: string
   dateKey: 'due_at' | 'unlock_at' | 'lock_at'
   assignmentId: string
-  overrideId?: string
   updateAssignmentDate: (params: {
     newDate: Date | null
     dateKey: string
     assignmentId: string
-    overrideId?: string
   }) => void
   timezone?: string | null
   fancyMidnight?: boolean
@@ -51,7 +49,6 @@ function BulkDateInput({
   messages,
   dateKey,
   assignmentId,
-  overrideId,
   updateAssignmentDate,
   timezone = null,
   fancyMidnight = false,
@@ -65,8 +62,8 @@ function BulkDateInput({
   const formatDate = useDateTimeFormat('date.formats.full_with_weekday', timezone)
 
   const setDate = useCallback(
-    (newDate: Date | null) => updateAssignmentDate({newDate, dateKey, assignmentId, overrideId}),
-    [updateAssignmentDate, dateKey, assignmentId, overrideId],
+    (newDate: Date | null) => updateAssignmentDate({newDate, dateKey, assignmentId}),
+    [updateAssignmentDate, dateKey, assignmentId],
   )
 
   const handleSelectedDateChange = useCallback(

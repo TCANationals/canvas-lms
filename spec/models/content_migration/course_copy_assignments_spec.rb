@@ -195,7 +195,6 @@ describe ContentMigration do
       @assignment.hide_in_gradebook = true
       @assignment.omit_from_final_grade = true
       @assignment.only_visible_to_overrides = true
-      @assignment.post_to_sis = true
       @assignment.allowed_attempts = 10
 
       @assignment.save!
@@ -215,7 +214,6 @@ describe ContentMigration do
                  peer_review_count
                  hide_in_gradebook
                  omit_from_final_grade
-                 post_to_sis
                  allowed_attempts]
 
       run_course_copy
@@ -330,7 +328,6 @@ describe ContentMigration do
       @assignment.anonymous_grading = true
       @assignment.graders_anonymous_to_graders = true
       @assignment.grader_names_visible_to_final_grader = true
-      @assignment.anonymous_instructor_annotations = true
       @assignment.save!
 
       run_course_copy
@@ -351,8 +348,7 @@ describe ContentMigration do
          grader_comments_visible_to_graders
          anonymous_grading
          graders_anonymous_to_graders
-         grader_names_visible_to_final_grader
-         anonymous_instructor_annotations].each do |attr|
+         grader_names_visible_to_final_grader].each do |attr|
         expect(new_assignment.send(attr)).to eq @assignment.send(attr)
       end
     end
@@ -1092,56 +1088,5 @@ describe ContentMigration do
       end
     end
 
-    context "post_to_sis" do
-      before do
-        @course.root_account.enable_feature!(:new_sis_integrations)
-        @course.root_account.settings[:sis_syncing] = true
-        @course.root_account.settings[:sis_require_assignment_due_date] = true
-        @course.root_account.save!
-      end
-
-      it "does not break trying to copy over an assignment with required due dates but only specified via overrides" do
-        assignment_model(course: @copy_from, points_possible: 40, submission_types: "file_upload", grading_type: "points")
-        assignment_override_model(assignment: @assignment, set_type: "CourseSection", set_id: @copy_from.default_section.id, due_at: 1.day.from_now)
-        @assignment.only_visible_to_overrides = true
-        @assignment.post_to_sis = true
-        @assignment.due_at = nil
-        @assignment.save!
-
-        run_course_copy(["The Sync to SIS setting could not be enabled for the assignment \"#{@assignment.title}\" without a due date."])
-
-        a_to = @copy_to.assignments.where(migration_id: mig_id(@assignment)).first
-        expect(a_to.post_to_sis).to be false
-        expect(a_to).to be_valid
-      end
-
-      it "does not break trying to copy over a graded discussion assignment with required due dates but only specified via overrides" do
-        graded_discussion_topic(context: @copy_from)
-        assignment_override_model(assignment: @assignment, set_type: "CourseSection", set_id: @copy_from.default_section.id, due_at: 1.day.from_now)
-        @assignment.only_visible_to_overrides = true
-        @assignment.post_to_sis = true
-        @assignment.due_at = nil
-        @assignment.save!
-
-        run_course_copy(["The Sync to SIS setting could not be enabled for the assignment \"#{@assignment.title}\" without a due date."])
-
-        topic_to = @copy_to.discussion_topics.where(migration_id: mig_id(@topic)).first
-        expect(topic_to).to be_valid
-        expect(topic_to.assignment.post_to_sis).to be false
-      end
-
-      it "is able to copy post_to_sis" do
-        assignment_model(course: @copy_from, points_possible: 40, submission_types: "file_upload", grading_type: "points")
-        @assignment.post_to_sis = true
-        @assignment.due_at = 1.day.from_now
-        @assignment.save!
-
-        run_course_copy
-
-        a_to = @copy_to.assignments.where(migration_id: mig_id(@assignment)).first
-        expect(a_to.post_to_sis).to be true
-        expect(a_to).to be_valid
-      end
-    end
   end
 end

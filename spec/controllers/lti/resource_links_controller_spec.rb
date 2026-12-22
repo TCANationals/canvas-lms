@@ -58,16 +58,6 @@ describe Lti::ResourceLinksController, type: :request do
       )
     end
     let_once(:module_item_rl) { resource_link_model(context: course, overrides:) }
-    let_once(:collaboration) do
-      ExternalToolCollaboration.create!(
-        title: "my collab",
-        user: admin,
-        url:,
-        context: course,
-        resource_link_lookup_uuid: collaboration_rl.lookup_uuid
-      )
-    end
-    let_once(:collaboration_rl) { resource_link_model(context: course) }
     let_once(:rich_content_rl) { resource_link_model(context: course) }
 
     context "without user session" do
@@ -110,7 +100,6 @@ describe Lti::ResourceLinksController, type: :request do
       expect(response_json.to_h { |rl| [rl["id"], rl["resource_type"]] }).to eq({
                                                                                   assignment_rl.id => "assignment",
                                                                                   module_item_rl.id => "module_item",
-                                                                                  collaboration_rl.id => "collaboration",
                                                                                   rich_content_rl.id => "rich_content",
                                                                                 })
     end
@@ -120,7 +109,6 @@ describe Lti::ResourceLinksController, type: :request do
       launch_urls = response_json.to_h { |rl| [rl["id"], rl["canvas_launch_url"]] }
       expect(launch_urls[assignment_rl.id]).to eq("http://www.example.com/courses/#{course.id}/assignments/#{assignment.id}")
       expect(launch_urls[module_item_rl.id]).to eq("http://www.example.com/courses/#{course.id}/external_tools/retrieve?resource_link_lookup_uuid=#{module_item_rl.lookup_uuid}")
-      expect(launch_urls[collaboration_rl.id]).to eq("http://www.example.com/courses/#{course.id}/external_tools/retrieve?resource_link_lookup_uuid=#{collaboration_rl.lookup_uuid}")
       expect(launch_urls[rich_content_rl.id]).to eq("http://www.example.com/courses/#{course.id}/external_tools/retrieve?resource_link_lookup_uuid=#{rich_content_rl.lookup_uuid}")
     end
 
@@ -137,13 +125,13 @@ describe Lti::ResourceLinksController, type: :request do
 
     context "with deleted link and content" do
       before do
-        collaboration_rl.destroy
+        rich_content_rl.destroy
         assignment.destroy
       end
 
       it "does not include the deleted links" do
         subject
-        expect(response_json.size).to eq(2)
+        expect(response_json.pluck("id")).to contain_exactly(module_item_rl.id)
       end
 
       context "with include_deleted param" do
@@ -151,7 +139,7 @@ describe Lti::ResourceLinksController, type: :request do
 
         it "includes the deleted links" do
           subject
-          expect(response_json.size).to eq(4)
+          expect(response_json.pluck("id")).to contain_exactly(assignment_rl.id, module_item_rl.id, rich_content_rl.id)
         end
       end
     end
@@ -797,24 +785,6 @@ describe Lti::ResourceLinksController, type: :request do
           content: tool,
           url:,
           associated_asset: resource_link
-        )
-      end
-      let_once(:resource_link) { resource_link_model(context: course) }
-
-      it "returns 422" do
-        subject
-        expect(response).to be_unprocessable
-      end
-    end
-
-    context "with collaboration resource link" do
-      let_once(:collaboration) do
-        ExternalToolCollaboration.create!(
-          title: "my collab",
-          user: admin,
-          url:,
-          context: course,
-          resource_link_lookup_uuid: resource_link.lookup_uuid
         )
       end
       let_once(:resource_link) { resource_link_model(context: course) }

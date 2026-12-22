@@ -68,8 +68,7 @@ type UploadResponse = {
   locked_for_user: boolean
   preview_url: string
   avatar: Avatar | null
-  canvadoc_session_url: string | null
-  crocodoc_session_url: string | null
+  document_preview_url: string | null
 }
 
 export async function getImage(currentView: TakePictureView | UploadFileView | null) {

@@ -517,36 +517,6 @@ describe AccountsController do
       expect(@account.settings[:emoji_deny_list]).to eq "middle_finger,eggplant"
     end
 
-    it "updates account with sis_assignment_name_length_input with value less than 255" do
-      account_with_admin_logged_in
-      @account = @account.sub_accounts.create!
-      post "update", params: { id: @account.id,
-                               account: {
-                                 settings: {
-                                   sis_assignment_name_length_input: {
-                                     value: 5
-                                   }
-                                 }
-                               } }
-      @account.reload
-      expect(@account.settings[:sis_assignment_name_length_input][:value]).to eq "5"
-    end
-
-    it "updates account with sis_assignment_name_length_input with 255 if none is given" do
-      account_with_admin_logged_in
-      @account = @account.sub_accounts.create!
-      post "update", params: { id: @account.id,
-                               account: {
-                                 settings: {
-                                   sis_assignment_name_length_input: {
-                                     value: nil
-                                   }
-                                 }
-                               } }
-      @account.reload
-      expect(@account.settings[:sis_assignment_name_length_input][:value]).to eq "255"
-    end
-
     it "updates 'show_sections_in_course_tray'" do
       account_with_admin_logged_in
       post(
@@ -1233,20 +1203,6 @@ describe AccountsController do
       end
     end
 
-    it "is set and unset outgoing email name" do
-      account_with_admin_logged_in
-      post "update", params: { id: @account.id,
-                               account: {
-                                 settings: { outgoing_email_default_name_option: "custom", outgoing_email_default_name: "beep" }
-                               } }
-      expect(@account.reload.settings[:outgoing_email_default_name]).to eq "beep"
-      post "update", params: { id: @account.id,
-                               account: {
-                                 settings: { outgoing_email_default_name_option: "default" }
-                               } }
-      expect(@account.reload.settings[:outgoing_email_default_name]).to be_nil
-    end
-
     context "course_template_id" do
       before do
         account_with_admin_logged_in
@@ -1455,17 +1411,6 @@ describe AccountsController do
       user_session(@teacher)
       get "settings", params: { account_id: @course.root_account.id }
       expect(response).to be_unauthorized
-    end
-
-    it "loads account report details" do
-      account_with_admin_logged_in
-      report_type = AccountReport.available_reports.keys.first
-      report = @account.account_reports.create!(report_type:, user: @admin)
-
-      get "reports_tab", params: { account_id: @account }
-      expect(response).to be_successful
-
-      expect(assigns[:last_reports].first.last).to eq report
     end
 
     it "puts up-to-date help link stuff in the env" do
@@ -1707,27 +1652,6 @@ describe AccountsController do
       expect(response.body).to match(/"content":"custom content"/)
     end
 
-    it "returns default self_registration_type" do
-      @account.update_terms_of_service({ terms_type: "custom", content: "custom content" }, @teacher)
-
-      remove_user_session
-      get "terms_of_service", params: { account_id: @account.id }
-
-      expect(response).to be_successful
-      expect(response.body).to match(/"self_registration_type":"none"/)
-    end
-
-    it "returns other self_registration_type" do
-      user_session(@teacher)
-      @account.update_terms_of_service({ terms_type: "custom", content: "custom content" }, @teacher)
-      @account.canvas_authentication_provider.update_attribute(:self_registration, "observer")
-
-      remove_user_session
-      get "terms_of_service", params: { account_id: @account.id }
-
-      expect(response).to be_successful
-      expect(response.body).to match(/"self_registration_type":"observer"/)
-    end
   end
 
   describe "help links" do
@@ -1816,51 +1740,6 @@ describe AccountsController do
       account = json_parse(response.body)
       expect(account["name"]).to eq("Manually-Created Courses")
       expect(account["default_storage_quota_mb"]).to be_nil
-    end
-  end
-
-  describe "#statistics" do
-    before do
-      @account = Account.create!
-      @sub1 = @account.sub_accounts.create!
-      @sub2 = @account.sub_accounts.create!
-      @ssub1 = @sub1.sub_accounts.create!
-      @cr = course_factory(account: @account, course_name: "root")
-      @c1 = course_factory(account: @sub1, course_name: "sc1")
-      @c2 = course_factory(account: @sub2, course_name: "sc2")
-      @c1_1 = course_factory(account: @ssub1, course_name: "ssc1")
-    end
-
-    it "does not allow sibling sub to view another siblings courses" do
-      admin_logged_in(@sub1)
-      get "statistics", params: { account_id: @sub1.id }
-      expect(assigns(:recently_created_courses).to_a).not_to eq([@c2])
-    end
-
-    it "does not allow child to see parents created courses" do
-      admin_logged_in(@sub2)
-      get "statistics", params: { account_id: @sub2.id }
-      expect(assigns(:recently_created_courses).to_a).to eq([@c2])
-      expect(assigns(:recently_created_courses).to_a).not_to eq([@cr])
-    end
-
-    it "returns courses created by children and grandchildren" do
-      admin_logged_in(@account)
-      get "statistics", params: { account_id: @account.id }
-      expect(assigns(:recently_created_courses).to_a).to match_array([@c1_1, @c1, @c2, @cr])
-    end
-
-    it "returns courses created by self and children" do
-      admin_logged_in(@sub1)
-      get "statistics", params: { account_id: @sub1.id }
-      expect(assigns(:recently_created_courses).to_a).to match_array([@c1, @c1_1])
-    end
-
-    it "does not return deleted courses" do
-      admin_logged_in(@sub1)
-      @c1.update!(workflow_state: "deleted")
-      get "statistics", params: { account_id: @sub1.id }
-      expect(assigns(:recently_created_courses).to_a).to match_array([@c1_1])
     end
   end
 
@@ -3416,42 +3295,4 @@ describe AccountsController do
     end
   end
 
-  describe "#sis_import" do
-    before do
-      @account = Account.default
-      @account.allow_sis_import = true
-      @account.save!
-    end
-
-    context "as a site admin" do
-      before do
-        @user = user_factory
-        Account.site_admin.account_users.create!(user: @user)
-        user_session(@user)
-      end
-
-      it "sets SHOW_SITE_ADMIN_CONFIRMATION to true" do
-        get "sis_import", params: { account_id: @account.id }
-        expect(assigns[:js_env][:SHOW_SITE_ADMIN_CONFIRMATION]).to be true
-      end
-
-      it "sets SHOW_SITE_ADMIN_CONFIRMATION to false when also a direct account admin" do
-        @account.account_users.create!(user: @user)
-        get "sis_import", params: { account_id: @account.id }
-        expect(assigns[:js_env][:SHOW_SITE_ADMIN_CONFIRMATION]).to be false
-      end
-    end
-
-    context "as an account admin who is not a site admin" do
-      before do
-        account_admin_user(account: @account)
-        user_session(@admin)
-      end
-
-      it "sets SHOW_SITE_ADMIN_CONFIRMATION to false" do
-        get "sis_import", params: { account_id: @account.id }
-        expect(assigns[:js_env][:SHOW_SITE_ADMIN_CONFIRMATION]).to be false
-      end
-    end
-  end
 end

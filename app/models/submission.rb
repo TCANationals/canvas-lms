@@ -206,8 +206,7 @@ class Submission < ApplicationRecord
 
   has_many :content_participations, as: :content
 
-  has_many :canvadocs_annotation_contexts, inverse_of: :submission, dependent: :destroy
-  has_many :canvadocs_submissions, dependent: :destroy
+  has_many :document_annotation_contexts, inverse_of: :submission, dependent: :destroy
 
   has_many :auditor_grade_change_records,
            class_name: "Auditors::ActiveRecord::GradeChangeRecord",
@@ -516,7 +515,6 @@ class Submission < ApplicationRecord
   after_save :clear_user_submissions_cache
   after_save :touch_graders
   after_save :update_assignment
-  after_save :submit_attachments_to_canvadocs
   after_save :queue_websnap
   after_save :aggregate_checkpoint_submissions, if: :checkpoint_changes?
   after_save :update_final_score
@@ -1018,7 +1016,7 @@ class Submission < ApplicationRecord
        }]
     end
 
-    legacy_turnitin_data = turnitin_data.except(:webhook_info, :provider, :last_processed_attempt)
+    legacy_turnitin_data = turnitin_data.except(:provider, :last_processed_attempt)
     merged_data = legacy_turnitin_data.merge(data)
 
     return merged_data if assignment.vericite_enabled?
@@ -1661,52 +1659,19 @@ class Submission < ApplicationRecord
   end
   private :attachment_fake_belongs_to_group
 
-  def submit_attachments_to_canvadocs
-    if saved_change_to_attachment_ids? && submission_type != "discussion_topic"
-      attachments.preload(:canvadoc).find_each do |a|
-        # associate previewable-document and submission for permission checks
-        if a.canvadocable? && Canvadocs.annotations_supported?
-          submit_to_canvadocs = true
-          a.create_canvadoc! unless a.canvadoc
-          a.shard.activate do
-            CanvadocsSubmission.find_or_create_by(submission_id: id, canvadoc_id: a.canvadoc.id)
-          end
-        end
-
-        next unless submit_to_canvadocs
-
-        opts = {
-          preferred_plugins: [Canvadocs::RENDER_PDFJS, Canvadocs::RENDER_BOX],
-          wants_annotation: true,
-        }
-
-        if context.root_account.settings[:canvadocs_prefer_office_online]
-          # Office 365 should take priority over pdfjs
-          opts[:preferred_plugins].unshift Canvadocs::RENDER_O365
-        end
-
-        a.delay(
-          n_strand: "canvadocs",
-          priority: Delayed::LOW_PRIORITY
-        )
-         .submit_to_canvadocs(1, **opts)
-      end
-    end
-  end
-
   def annotation_context(attempt: nil, in_progress: false, draft: false)
     if draft
-      canvadocs_annotation_contexts.find_or_create_by(
+      document_annotation_contexts.find_or_create_by(
         attachment_id: assignment.annotatable_attachment_id,
         submission_attempt: nil
       )
     elsif in_progress
-      canvadocs_annotation_contexts.find_by(
+      document_annotation_contexts.find_by(
         attachment_id: assignment.annotatable_attachment_id,
         submission_attempt: nil
       )
     else
-      canvadocs_annotation_contexts.find_by(submission_attempt: attempt)
+      document_annotation_contexts.find_by(submission_attempt: attempt)
     end
   end
 
@@ -2138,8 +2103,6 @@ class Submission < ApplicationRecord
 
   def self.bulk_load_attachments_and_previews(submissions)
     bulk_load_versioned_attachments(submissions)
-    attachments = submissions.flat_map(&:versioned_attachments)
-    ActiveRecord::Associations.preload(attachments, :canvadoc)
     Version.preload_version_number(submissions)
   end
 
@@ -2583,40 +2546,6 @@ class Submission < ApplicationRecord
 
   def find_existing_provisional_grade(scorer, final)
     final ? provisional_grades.final.first : provisional_grades.not_final.find_by(scorer:)
-  end
-
-  def moderated_grading_allow_list(current_user = user, loaded_attachments: nil)
-    return nil unless assignment.moderated_grading? && current_user.present?
-
-    moderation_allow_list_for_user(current_user).map(&:moderated_grading_ids)
-  end
-
-  def moderation_allow_list_for_user(current_user)
-    allow_list = []
-    return allow_list unless current_user.present? && assignment.moderated_grading?
-
-    if assignment.annotated_document?
-      # The student's annotations are what make up the submission in this case.
-      allow_list.push(user)
-    end
-
-    if posted?
-      allow_list.push(grader, user, current_user)
-    elsif user == current_user
-      # Requesting user is the student.
-      allow_list << current_user
-    elsif assignment.permits_moderation?(current_user)
-      # Requesting user is the final grader or an administrator.
-      allow_list.push(*assignment.moderation_grader_users_with_slot_taken, user, current_user)
-    elsif assignment.can_be_moderated_grader?(current_user)
-      # Requesting user is a provisional grader, or eligible to be one.
-      if assignment.grader_comments_visible_to_graders
-        allow_list.push(*assignment.moderation_grader_users_with_slot_taken, user, current_user)
-      else
-        allow_list.push(current_user, user)
-      end
-    end
-    allow_list.compact.uniq
   end
 
   def anonymous_identities

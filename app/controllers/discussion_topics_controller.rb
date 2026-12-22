@@ -709,20 +709,10 @@ class DiscussionTopicsController < ApplicationController
     }
     mutate_js_hash_sections_for_show_method(js_hash, @topic)
 
-    post_to_sis = Assignment.sis_grade_export_enabled?(@context)
-    js_hash[:POST_TO_SIS] = post_to_sis
-    if post_to_sis && @topic.new_record?
-      js_hash[:POST_TO_SIS_DEFAULT] = @context.account.sis_default_grade_export[:value]
-    end
     js_hash[:STUDENT_PLANNER_ENABLED] =
       @context.grants_any_right?(@current_user, session, *RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS)
 
     js_hash[:SECTION_SPECIFIC_DISCUSSIONS_ENABLED] = !@context.is_a?(Group)
-    js_hash[:MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT] = AssignmentUtil.name_length_required_for_account?(@context)
-    js_hash[:MAX_NAME_LENGTH] = AssignmentUtil.assignment_max_name_length(@context)
-    js_hash[:DUE_DATE_REQUIRED_FOR_ACCOUNT] = AssignmentUtil.due_date_required_for_account?(@context)
-    js_hash[:SIS_NAME] = AssignmentUtil.post_to_sis_friendly_name(@context)
-
     js_hash["VALID_DATE_RANGE"] = CourseDateRange.new(@context) if @context.is_a?(Course)
 
     js_hash[:CANCEL_TO] = cancel_redirect_url

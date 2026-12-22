@@ -1466,12 +1466,12 @@ describe Enrollment do
   end
 
   context "notifications" do
-    it "sends out invitations if the course is already published" do
+    it "does not email invitations even if the course is already published" do
       Notification.create!(name: "Enrollment Registration")
       course_with_teacher(active_all: true)
       user_with_pseudonym
       e = @course.enroll_student(@user)
-      expect(e.messages_sent).to include("Enrollment Registration")
+      expect(e.messages_sent).not_to include("Enrollment Registration")
     end
 
     it "does not send out invitations immediately if the course restricts future viewing" do
@@ -1495,7 +1495,7 @@ describe Enrollment do
       end
     end
 
-    it "does not send out invitations to an observer if the student doesn't receive an invitation (e.g. sis import)" do
+    it "does not email students or observers with or without no_notify" do
       Notification.create!(name: "Enrollment Registration", category: "Registration")
 
       course_with_teacher(active_all: true)
@@ -1511,7 +1511,7 @@ describe Enrollment do
       @course.enroll_student(student)
       student.reload
       observer.reload
-      expect(student.messages).not_to be_empty
+      expect(student.messages).to be_empty
       expect(observer.messages).to be_empty
     end
 
@@ -1535,7 +1535,7 @@ describe Enrollment do
       expect(e.messages_sent).not_to include("Enrollment Registration")
     end
 
-    it "sends out invitations for previously-created enrollments when the course is published" do
+    it "makes existing invitations available without email when the course is published" do
       n = Notification.create(name: "Enrollment Registration", category: "Registration")
       course_with_teacher
       user_with_pseudonym
@@ -1547,81 +1547,16 @@ describe Enrollment do
       expect(e).to be_invited
       expect(e.user).not_to be_nil
       expect(e.user.pseudonym).not_to be_nil
-      expect(Message.last).not_to be_nil
-      expect(Message.last.notification).to eql(n)
-      expect(Message.last.to).to eql(@user.email)
+      expect(@user.messages.where(notification: n)).not_to exist
     end
 
-    it "sends out notifications for enrollment acceptance correctly" do
+    it "accepts enrollment without emailing the teacher" do
       teacher = user_with_pseudonym(active_all: true)
-      n = Notification.create!(name: "Enrollment Accepted")
-      NotificationPolicy.create!(notification: n, communication_channel: @user.communication_channel, frequency: "immediately")
+      notification = Notification.create!(name: "Enrollment Accepted")
       course_with_teacher(active_all: true, user: teacher)
-      student = user_factory
-      e = @course.enroll_student(student)
-      e.accept!
-      expect(teacher.messages).to be_exists
-    end
-
-    it "does not send out notifications for enrollment acceptance to admins who are section restricted and in other sections" do
-      teacher = user_with_pseudonym(active_all: true)
-      n = Notification.create!(name: "Enrollment Accepted")
-      NotificationPolicy.create!(notification: n, communication_channel: @user.communication_channel, frequency: "immediately")
-      course_with_teacher(active_all: true, user: teacher)
-      teacher.enrollments.first.update_attribute(:limit_privileges_to_course_section, true)
-      other_section = @course.course_sections.create!
-      e1 = @course.enroll_student(user_factory, section: other_section)
-      e1.accept!
-      expect(teacher.messages).not_to exist
-      e2 = @course.enroll_student(user_factory, section: @course.default_section)
-      e2.accept!
-      expect(teacher.reload.messages).to exist
-    end
-
-    context "for course admin temporary enrollments" do
-      before(:once) do
-        Account.default.enable_feature!(:temporary_enrollments)
-        provider = user_factory(active_all: true)
-        @recipient = user_with_pseudonym(active_all: true)
-        @course = course_with_teacher(active_all: true, user: provider).course
-        pairing = TemporaryEnrollmentPairing.create!(root_account: Account.default, created_by: account_admin_user)
-        @temp_enrollment = @course.enroll_user(@recipient,
-                                               "TeacherEnrollment",
-                                               {
-                                                 role: teacher_role,
-                                                 temporary_enrollment_source_user_id: provider.id,
-                                                 temporary_enrollment_pairing_id: pairing.id,
-                                               })
-      end
-
-      it "does not send out notifications for enrollment acceptance with inactive / future enrollments" do
-        @temp_enrollment.update!(start_at: 1.day.from_now, end_at: 1.week.from_now)
-        n = Notification.create!(name: "Enrollment Accepted")
-        NotificationPolicy.create!(notification: n, communication_channel: @recipient.communication_channel, frequency: "immediately")
-        e = @course.enroll_student(user_factory, section: @course.default_section)
-        e.accept!
-        expect(@recipient.reload.messages).not_to exist
-      end
-
-      it "sends out notifications for enrollment acceptance with active temp enrollments" do
-        @temp_enrollment.update!(start_at: 1.day.ago, end_at: 1.day.from_now)
-        n = Notification.create!(name: "Enrollment Accepted")
-        NotificationPolicy.create!(notification: n, communication_channel: @recipient.communication_channel, frequency: "immediately")
-        e = @course.enroll_student(user_factory, section: @course.default_section)
-        e.accept!
-        expect(@recipient.reload.messages).to exist
-        expect(@recipient.messages.take.notification).to eq(n)
-      end
-
-      it "sends out notifications for enrollment acceptance with non-temporary enrollments" do
-        @course.enroll_user(@recipient, "TeacherEnrollment", { role: teacher_role })
-        n = Notification.create!(name: "Enrollment Accepted")
-        NotificationPolicy.create!(notification: n, communication_channel: @recipient.communication_channel, frequency: "immediately")
-        e = @course.enroll_student(user_factory, section: @course.default_section)
-        e.accept!
-        expect(@recipient.reload.messages).to exist
-        expect(@recipient.messages.take.notification).to eq(n)
-      end
+      enrollment = @course.enroll_student(user_factory)
+      expect { enrollment.accept! }.not_to change { teacher.messages.where(notification:).count }
+      expect(enrollment).to be_active
     end
   end
 
@@ -4110,67 +4045,6 @@ describe Enrollment do
     it "does not auto-favorite the new course when the user has never favorited a course" do
       new_enrollment.add_to_favorites
       expect(user.favorites.where(context: new_course)).not_to exist
-    end
-  end
-
-  describe "web conference syncing" do
-    include ExternalToolsSpecHelper
-
-    before do
-      allow(WebConference).to receive(:plugins).and_return(
-        [
-          web_conference_plugin_mock("big_blue_button", { domain: "bbb.instructure.com", secret_dec: "secret" })
-        ]
-      )
-    end
-
-    let(:course) { course_factory(active_all: true) }
-    let(:user) { user_model }
-    let(:teacher) { user_model }
-    let(:conference) do
-      conference = BigBlueButtonConference.create!(
-        title: "Test Conference",
-        user: teacher,
-        context: course
-      )
-      conference.invite_all_enabled = true
-      conference.save!
-      conference
-    end
-
-    it "syncs new active enrollments to invite_all conferences" do
-      conference # Force lazy evaluation to create conference first
-      enrollment = course.enroll_student(user, enrollment_state: "invited")
-
-      expect do
-        enrollment.workflow_state = "active"
-        enrollment.save!
-      end.to change { conference.reload.invitees.include?(user) }.from(false).to(true)
-    end
-
-    it "does not sync to conferences without invite_all" do
-      conference.invite_all_enabled = false
-      conference.save!
-
-      enrollment = course.enroll_student(user, enrollment_state: "invited")
-
-      expect do
-        enrollment.workflow_state = "active"
-        enrollment.save!
-      end.not_to change { conference.reload.invitees.include?(user) }
-    end
-
-    it "respects remove_observers setting" do
-      conference.remove_observers_enabled = true
-      conference.save!
-
-      observer = user_model
-      enrollment = course.enroll_user(observer, "ObserverEnrollment", enrollment_state: "invited")
-
-      expect do
-        enrollment.workflow_state = "active"
-        enrollment.save!
-      end.not_to change { conference.reload.invitees.include?(observer) }
     end
   end
 end

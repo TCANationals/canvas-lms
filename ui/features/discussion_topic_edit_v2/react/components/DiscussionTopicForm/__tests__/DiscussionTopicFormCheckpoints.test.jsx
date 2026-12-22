@@ -36,12 +36,10 @@ describe('DiscussionTopicForm Checkpoints Disabled', () => {
 
   it('uses regular due date validation when checkpoints are disabled', async () => {
     window.ENV.DISCUSSION_CHECKPOINTS_ENABLED = false
-    window.ENV.DUE_DATE_REQUIRED_FOR_ACCOUNT = true
 
     const topicData = DiscussionTopic.mock({
       assignment: Assignment.mock({
         pointsPossible: 10,
-        postToSis: true,
       }),
     })
 

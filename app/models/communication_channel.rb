@@ -30,9 +30,6 @@ class CommunicationChannel < ApplicationRecord
   belongs_to :pseudonym
   has_many :pseudonyms
   belongs_to :user, inverse_of: :communication_channels
-  has_many :notification_policies, dependent: :destroy
-  has_many :notification_policy_overrides, inverse_of: :communication_channel, dependent: :destroy
-  has_many :delayed_messages, dependent: :destroy
   has_many :messages
 
   # IF ANY CALLBACKS ARE ADDED please check #bounce_for_path to see if it should
@@ -49,7 +46,6 @@ class CommunicationChannel < ApplicationRecord
   after_commit :check_if_bouncing_changed
   after_save :clear_user_email_cache, if: -> { workflow_state_before_last_save != workflow_state }
   after_save :after_save_flag_old_microsoft_sync_user_mappings
-  after_save :consider_building_notification_policies, if: -> { workflow_state_before_last_save != "active" && workflow_state == "active" }
 
   acts_as_list scope: :user
 
@@ -75,14 +71,6 @@ class CommunicationChannel < ApplicationRecord
   RESEND_PASSWORD_RESET_TIME = 30.minutes
   MAX_SHARDS_FOR_BOUNCES = 50
   MERGE_CANDIDATE_SEARCH_LIMIT = 10
-
-  # Notification polcies are required for a user to start recieving notifications from an
-  # active communication channel. This code will create these policies if they don't already exist.
-  def consider_building_notification_policies
-    if notification_policies.empty?
-      NotificationPolicy.build_policies_for_channel(self)
-    end
-  end
 
   # Generally, "TYPE_PERSONAL_EMAIL" should be treated exactly the same
   # as TYPE_EMAIL.  It is just kept distinct for the purposes of customers
@@ -223,14 +211,6 @@ class CommunicationChannel < ApplicationRecord
     pseudonym&.account || user.pseudonym&.account
   end
 
-  # Public: Determine if this channel is the product of an SIS import.
-  #
-  # Returns a boolean.
-  def imported?
-    id.present? &&
-      Pseudonym.where(sis_communication_channel_id: self).shard(user).exists?
-  end
-
   # Return the 'path' for simple communication channel types like email and sms.
   def path_description
     case path_type
@@ -278,7 +258,9 @@ class CommunicationChannel < ApplicationRecord
     m = messages.temp_record
     m.to = path
     m.body = message
-    Mailer.deliver(Mailer.create_message(m))
+    m.path_type = TYPE_EMAIL
+    m.notification_name = "2fa"
+    Mailer.create_message(m).deliver_now
   end
 
   def otp_impaired?
@@ -290,23 +272,6 @@ class CommunicationChannel < ApplicationRecord
     raw_number = e164_path.sub(/^\+/, "")
     # return true if the number is not us-based
     !raw_number.start_with?(Login::OtpHelper::DEFAULT_US_COUNTRY_CODE)
-  end
-
-  def send_dsr_notification!(dsr_request)
-    account = dsr_request.account
-    download_url = dsr_request.access_url
-    tz = dsr_request.requestor.time_zone || "UTC"
-    request_time = dsr_request.updated_at.in_time_zone(tz)
-
-    m = messages.temp_record
-    m.to = path
-    m.context = account || Account.default
-    m.user = user
-    m.notification = Notification.new(name: "dsr_request", category: "Registration")
-    m.data = { download_url:, request_time: }
-    m.parse!("email")
-    m.subject = I18n.t("Canvas DSR Report")
-    Mailer.deliver(Mailer.create_message(m))
   end
 
   def send_otp!(code, account = nil)
@@ -339,11 +304,12 @@ class CommunicationChannel < ApplicationRecord
       m.to = path
       m.context = account || Account.default
       m.user = user
+      m.path_type = TYPE_EMAIL
       m.notification = Notification.new(name: "2fa", category: "Registration")
       m.data = { verification_code: code }
       m.parse!("email")
       m.subject = "Canvas Verification Code"
-      Mailer.deliver(Mailer.create_message(m))
+      Mailer.create_message(m).deliver_now
     else
       raise "OTP not supported for #{path_type}"
     end

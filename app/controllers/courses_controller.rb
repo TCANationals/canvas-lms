@@ -95,11 +95,6 @@
 #           "description": "the integration identifier for the course, if defined. This field is only included if the user has permission to view SIS information.",
 #           "type": "string"
 #         },
-#         "sis_import_id": {
-#           "description": "the unique identifier for the SIS import. This field is only included if the user has permission to manage SIS information.",
-#           "example": 34,
-#           "type": "integer"
-#         },
 #         "name": {
 #           "description": "the full name of the course. If the requesting user has set a nickname for the course, the nickname will be shown here.",
 #           "example": "InstructureCon 2012",
@@ -152,11 +147,6 @@
 #            "description": "the grading standard associated with the course",
 #            "example": 25,
 #            "type": "integer"
-#         },
-#         "grade_passback_setting": {
-#            "description": "the grade_passback_setting set on the course",
-#            "example": "nightly_sync",
-#            "type": "string"
 #         },
 #         "created_at": {
 #           "description": "the date the course was created.",
@@ -289,10 +279,6 @@
 #           "example": true,
 #           "type": "boolean"
 #         },
-#         "self_enrollment": {
-#           "example": false,
-#           "type": "boolean"
-#         },
 #         "restrict_enrollments_to_course_dates": {
 #           "example": false,
 #           "type": "boolean"
@@ -367,7 +353,6 @@ class CoursesController < ApplicationController
                                              ping
                                              preview_html
                                              public_feed
-                                             self_enrollment
                                              show]
   before_action :require_user_or_observer, only: [:user_index]
   before_action :require_context, only: %i[
@@ -424,7 +409,7 @@ class CoursesController < ApplicationController
   # @argument exclude_blueprint_courses [Boolean]
   #   When set, only return courses that are not configured as blueprint courses.
   #
-  # @argument include[] [String, "needs_grading_count"|"syllabus_body"|"public_description"|"total_scores"|"current_grading_period_scores"|"grading_periods"|"term"|"account"|"course_progress"|"sections"|"storage_quota_used_mb"|"total_students"|"passback_status"|"favorites"|"teachers"|"observed_users"|"course_image"|"banner_image"|"concluded"|"post_manually"]
+  # @argument include[] [String, "needs_grading_count"|"syllabus_body"|"public_description"|"total_scores"|"current_grading_period_scores"|"grading_periods"|"term"|"account"|"course_progress"|"sections"|"storage_quota_used_mb"|"total_students"|"favorites"|"teachers"|"observed_users"|"course_image"|"banner_image"|"concluded"|"post_manually"]
   #   - "needs_grading_count": Optional information to include with each Course.
   #     When needs_grading_count is given, and the current user has grading
   #     rights, the total number of submissions needing grading for all
@@ -498,7 +483,6 @@ class CoursesController < ApplicationController
   #   - "storage_quota_used_mb": The amount of storage space used by the files in this course
   #   - "total_students": Optional information to include with each Course.
   #     Returns an integer for the total amount of active and invited students.
-  #   - "passback_status": Include the grade passback_status
   #   - "favorites": Optional information to include with each Course.
   #     Indicates if the user has marked the course as a favorite course.
   #   - "teachers": Teacher information to include with each Course.
@@ -669,7 +653,7 @@ class CoursesController < ApplicationController
   # @API List courses for a user
   # Returns a paginated list of active courses for this user. To view the course list for a user other than yourself, you must be either an observer of that user or an administrator.
   #
-  # @argument include[] [String, "needs_grading_count"|"syllabus_body"|"public_description"|"total_scores"|"current_grading_period_scores"|"grading_periods"|term"|"account"|"course_progress"|"sections"|"storage_quota_used_mb"|"total_students"|"passback_status"|"favorites"|"teachers"|"observed_users"|"course_image"|"banner_image"|"concluded"|"post_manually"]
+  # @argument include[] [String, "needs_grading_count"|"syllabus_body"|"public_description"|"total_scores"|"current_grading_period_scores"|"grading_periods"|term"|"account"|"course_progress"|"sections"|"storage_quota_used_mb"|"total_students"|"favorites"|"teachers"|"observed_users"|"course_image"|"banner_image"|"concluded"|"post_manually"]
   #   - "needs_grading_count": Optional information to include with each Course.
   #     When needs_grading_count is given, and the current user has grading
   #     rights, the total number of submissions needing grading for all
@@ -730,7 +714,6 @@ class CoursesController < ApplicationController
   #   - "storage_quota_used_mb": The amount of storage space used by the files in this course
   #   - "total_students": Optional information to include with each Course.
   #     Returns an integer for the total amount of active and invited students.
-  #   - "passback_status": Include the grade passback_status
   #   - "favorites": Optional information to include with each Course.
   #     Indicates if the user has marked the course as a favorite course.
   #   - "teachers": Teacher information to include with each Course.
@@ -783,7 +766,6 @@ class CoursesController < ApplicationController
   #
   # @returns CourseProgress
   def user_progress
-    # NOTE: this endpoint must remain on the primary db since it's queried in response to a live event
     target_user = api_find(@context.users, params[:user_id])
     if @context.grants_right?(@current_user, session, :view_all_grades) || target_user.grants_right?(@current_user, session, :read)
       json = CourseProgress.new(@context, target_user, read_only: true).to_json
@@ -823,18 +805,6 @@ class CoursesController < ApplicationController
   #   - 'cc_by' (CC Attribution)
   #   - 'public_domain' (Public Domain).
   #
-  # @argument course[is_public] [Boolean]
-  #   Set to true if course is public to both authenticated and unauthenticated users.
-  #
-  # @argument course[is_public_to_auth_users] [Boolean]
-  #   Set to true if course is public only to authenticated users.
-  #
-  # @argument course[public_syllabus] [Boolean]
-  #   Set to true to make the course syllabus public.
-  #
-  # @argument course[public_syllabus_to_auth] [Boolean]
-  #   Set to true to make the course syllabus public for authenticated users.
-  #
   # @argument course[public_description] [String]
   #   A publicly visible description of the course.
   #
@@ -846,12 +816,6 @@ class CoursesController < ApplicationController
   #
   # @argument course[allow_student_forum_attachments] [Boolean]
   #   If true, students can attach files to forum posts.
-  #
-  # @argument course[open_enrollment] [Boolean]
-  #   Set to true if the course is open enrollment.
-  #
-  # @argument course[self_enrollment] [Boolean]
-  #   Set to true if the course is self enrollment.
   #
   # @argument course[restrict_enrollments_to_course_dates] [Boolean]
   #   Set to true to restrict user enrollments to the start and end dates of the
@@ -903,9 +867,6 @@ class CoursesController < ApplicationController
   #
   # @argument course[grading_standard_id] [Integer]
   #   The grading standard id to set for the course.  If no value is provided for this argument the current grading_standard will be un-set from this course.
-  #
-  # @argument course[grade_passback_setting] [String]
-  #   Optional. The grade_passback_setting for the course. Only 'nightly_sync', 'disabled', and '' are allowed
   #
   # @argument course[course_format] [String]
   #   Optional. Specifies the format of the course. (Should be 'on_campus', 'online', or 'blended')
@@ -974,15 +935,6 @@ class CoursesController < ApplicationController
         params_for_create.delete :storage_quota_mb
       end
 
-      # Hang on... caller may not have permission to manage course visibility
-      # settings. If not, make sure any attempt doesn't see the light of day.
-      unless course_permission_to?("manage_course_visibility", @account)
-        params_for_create.delete :public_syllabus
-        params_for_create.delete :is_public_to_auth_users
-        params_for_create.delete :public_syllabus_to_auth
-        params_for_create[:is_public] = false
-      end
-
       can_manage_sis = api_request? && @account.grants_right?(@current_user, :manage_sis)
       if can_manage_sis && value_to_boolean(params[:enable_sis_reactivation])
         @course = @domain_root_account.all_courses.where(
@@ -1003,11 +955,6 @@ class CoursesController < ApplicationController
 
       if apply_assignment_group_weights
         @course.apply_assignment_group_weights = value_to_boolean apply_assignment_group_weights
-      end
-
-      if params_for_create.key?(:grade_passback_setting)
-        grade_passback_setting = params_for_create.delete(:grade_passback_setting)
-        update_grade_passback_setting(grade_passback_setting)
       end
 
       changes = changed_settings(@course.changes, @course.settings)
@@ -1033,7 +980,7 @@ class CoursesController < ApplicationController
             Auditors::Course.record_published(@course, @current_user, source: :api)
           end
           # Sync homeroom enrollments and participation if enabled and the course isn't a SIS import
-          if @course.elementary_enabled? && value_to_boolean(params[:course][:sync_enrollments_from_homeroom]) && params[:course][:homeroom_course_id] && @course.sis_batch_id.blank?
+          if @course.elementary_enabled? && value_to_boolean(params[:course][:sync_enrollments_from_homeroom]) && params[:course][:homeroom_course_id]
             progress = Progress.new(context: @course, tag: :sync_homeroom_enrollments)
             progress.user = @current_user
             progress.reset!
@@ -1057,15 +1004,9 @@ class CoursesController < ApplicationController
               [:start_at,
                course_end,
                :license,
-               :is_public,
-               :is_public_to_auth_users,
-               :public_syllabus,
-               :public_syllabus_to_auth,
                :allow_student_assignment_edits,
                :allow_wiki_comments,
                :allow_student_forum_attachments,
-               :open_enrollment,
-               :self_enrollment,
                :root_account_id,
                :account_id,
                :public_description,
@@ -1636,9 +1577,6 @@ class CoursesController < ApplicationController
 
       @invited_count = @context.invited_count_visible_to(@current_user)
 
-      @publishing_enabled = @context.allows_grade_publishing_by(@current_user) &&
-                            can_do(@context, @current_user, :manage_grades)
-
       @homeroom_courses = if can_do(@context.account, @current_user, :manage_courses_admin)
                             @context.account.courses.active.homeroom.to_a
                           else
@@ -1692,7 +1630,6 @@ class CoursesController < ApplicationController
                COURSE_COLOR: @context.elementary_enabled? && @context.course_color,
                PUBLISHING_ENABLED: @publishing_enabled,
                COURSE_COLORS_ENABLED: @context.elementary_enabled?,
-               COURSE_VISIBILITY_OPTION_DESCRIPTIONS: @context.course_visibility_option_descriptions,
                STUDENTS_ENROLLMENT_DATES: @context.enrollment_term&.enrollment_dates_overrides&.detect { |term| term[:enrollment_type] == "StudentEnrollment" }&.slice(:start_at, :end_at),
                DEFAULT_TERM_DATES: @context.enrollment_term&.slice(:start_at, :end_at),
                COURSE_DATES: { start_at: @context.start_at, end_at: @context.conclude_at },
@@ -1971,33 +1908,6 @@ class CoursesController < ApplicationController
     end
   end
 
-  def observer_pairing_codes_csv
-    get_context
-    return render_unauthorized_action unless @context.root_account.self_registration?
-    return unless authorized_action(@context, @current_user, :generate_observer_pairing_code)
-
-    res = CSV.generate do |csv|
-      csv << [
-        I18n.t("Last Name"),
-        I18n.t("First Name"),
-        I18n.t("SIS ID"),
-        I18n.t("Pairing Code"),
-        I18n.t("Expires At"),
-      ]
-      @context.students.each do |u|
-        opc = ObserverPairingCode.create(user: u, expires_at: 1.week.from_now, code: SecureRandom.hex(3))
-        row = []
-        row << opc.user.last_name
-        row << opc.user.first_name
-        row << opc.user.pseudonym&.sis_user_id
-        row << ('="' + opc.code + '"')
-        row << opc.expires_at
-        csv << row
-      end
-    end
-    send_data res, type: "text/csv", filename: "#{@context.course_code}_Pairing_Codes.csv"
-  end
-
   def update_nav
     get_context
     if authorized_action(@context, @current_user, :update_nav)
@@ -2146,10 +2056,6 @@ class CoursesController < ApplicationController
         GuardRail.activate(:primary) { enrollment.save_without_broadcasting }
       end
 
-      if enrollment.self_enrolled?
-        return !!redirect_to(registration_confirmation_path(enrollment.user.email_channel.confirmation_code, enrollment: enrollment.uuid))
-      end
-
       session[:enrollment_uuid] = enrollment.uuid
       session[:enrollment_uuid_course_id] = enrollment.course_id
       session[:permissions_key] = SecureRandom.uuid
@@ -2250,28 +2156,6 @@ class CoursesController < ApplicationController
     end
   end
 
-  def self_unenrollment
-    get_context
-    if @context_enrollment && params[:self_unenrollment] && params[:self_unenrollment] == @context_enrollment.uuid && @context_enrollment.self_enrolled?
-      @context_enrollment.conclude
-      render json: ""
-    else
-      render json: "", status: :bad_request
-    end
-  end
-
-  # DEPRECATED
-  def self_enrollment
-    get_context
-    unless params[:self_enrollment] &&
-           @context.self_enrollment_codes.include?(params[:self_enrollment]) &&
-           @context.self_enrollment_code
-      return redirect_to course_url(@context)
-    end
-
-    redirect_to enroll_url(@context.self_enrollment_code)
-  end
-
   def check_pending_teacher
     store_location if @context.created?
     if session[:saved_course_uuid] == @context.uuid
@@ -2325,7 +2209,7 @@ class CoursesController < ApplicationController
   #
   # Accepts the same include[] parameters as the list action plus:
   #
-  # @argument include[] [String, "needs_grading_count"|"syllabus_body"|"public_description"|"total_scores"|"current_grading_period_scores"|"term"|"account"|"course_progress"|"sections"|"storage_quota_used_mb"|"total_students"|"passback_status"|"favorites"|"teachers"|"observed_users"|"all_courses"|"permissions"|"course_image"|"banner_image"|"concluded"|"lti_context_id"|"post_manually"]
+  # @argument include[] [String, "needs_grading_count"|"syllabus_body"|"public_description"|"total_scores"|"current_grading_period_scores"|"term"|"account"|"course_progress"|"sections"|"storage_quota_used_mb"|"total_students"|"favorites"|"teachers"|"observed_users"|"all_courses"|"permissions"|"course_image"|"banner_image"|"concluded"|"lti_context_id"|"post_manually"]
   #   - "all_courses": Also search recently deleted courses.
   #   - "permissions": Include permissions the current user has
   #     for the course.
@@ -2364,7 +2248,7 @@ class CoursesController < ApplicationController
         @context_membership = @context.enrollments.where(user_id: @current_user).except(:preload).first # for AUA
 
         if authorized_action(@course, @current_user, :read)
-          log_asset_access(["home", @context], "home", "other", nil, @context_membership.class.to_s, context: @context)
+          log_asset_access(["home", @context], "home", "other", nil, @context_membership.class.to_s)
           enrollments = @course.current_enrollments.where(user_id: @current_user).to_a
           if includes.include?("observed_users") &&
              enrollments.any?(&:assigned_observer?)
@@ -2409,7 +2293,6 @@ class CoursesController < ApplicationController
           @context_membership = @context_enrollment # for AUA
           @context_enrollment.course = @context
           @context_enrollment.user = @current_user
-          @course_notifications_enabled = NotificationPolicyOverride.enabled_for(@current_user, @context)
         end
 
         @accessibility_scan_enabled = tab_enabled?(Course::TAB_ACCESSIBILITY, no_render: true)
@@ -2442,7 +2325,7 @@ class CoursesController < ApplicationController
 
         check_for_readonly_enrollment_state
 
-        log_asset_access(["home", @context], "home", "other", nil, @context_enrollment.class.to_s, context: @context)
+        log_asset_access(["home", @context], "home", "other", nil, @context_enrollment.class.to_s)
 
         check_incomplete_registration
 
@@ -2504,7 +2387,6 @@ class CoursesController < ApplicationController
           js_env({ SHOW_ANNOUNCEMENTS: true, ANNOUNCEMENT_LIMIT: @context.home_page_announcement_limit })
         end
 
-        return render_course_notification_settings if params[:view] == "notifications"
 
         # Differentiation Tag Converter Message
         if @context.is_a?(Course) && !@context.account.allow_assign_to_differentiation_tags? && @context.grants_any_right?(@current_user, session, *RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS)
@@ -2531,7 +2413,6 @@ class CoursesController < ApplicationController
           add_crumb(t("#crumbs.assignments", "Assignments"))
           set_js_assignment_data
           js_env({
-                   SIS_NAME: AssignmentUtil.post_to_sis_friendly_name(@context),
                    SHOW_SPEED_GRADER_LINK: @current_user.present? && context.allows_speed_grader? && context.grants_any_right?(@current_user, :manage_grades, :view_all_grades),
                    QUIZ_LTI_ENABLED: @context.feature_enabled?(:quizzes_next) &&
                      !@context.root_account.feature_enabled?(:newquizzes_on_quiz_page) &&
@@ -2571,9 +2452,6 @@ class CoursesController < ApplicationController
           elsif @user_groups
             @contexts += @user_groups
           end
-          web_conferences = @context.web_conferences.active.to_a
-          @current_conferences = web_conferences.select { |c| c.active?(allow_check: false) && c.users.include?(@current_user) }
-          @scheduled_conferences = web_conferences.select { |c| c.scheduled? && c.users.include?(@current_user) }
           @stream_items = @current_user.try(:cached_recent_stream_items, { contexts: @contexts }) || []
         end
 
@@ -2720,9 +2598,6 @@ class CoursesController < ApplicationController
                    RESTRICT_QUANTITATIVE_DATA: @context.restrict_quantitative_data?(@current_user)
                  })
 
-          self_enrollment_option = visible_self_enrollment_option
-          self_enrollment_url = enroll_url(@context.self_enrollment_code) if self_enrollment_option == :enroll
-          self_enrollment_url = course_self_unenrollment_path(@context, @context_enrollment.uuid) if self_enrollment_option == :unenroll
 
           course_env_variables.merge!({
                                         name: @context.nickname_for(@current_user),
@@ -2742,11 +2617,7 @@ class CoursesController < ApplicationController
                                         latest_announcement: latest_announcement && discussion_topic_api_json(latest_announcement, @context, @current_user, session),
                                         has_wiki_pages: @context.wiki_pages.not_deleted.exists?,
                                         has_syllabus_body: @context.syllabus_body.present?,
-                                        is_student_or_fake_student: @context.user_is_student?(@current_user, include_fake_student: true),
-                                        self_enrollment: {
-                                          option: self_enrollment_option,
-                                          url: self_enrollment_url
-                                        }
+                                        is_student_or_fake_student: @context.user_is_student?(@current_user, include_fake_student: true)
                                       })
 
           js_env({ COURSE: course_env_variables }, overwrite: true)
@@ -2770,8 +2641,6 @@ class CoursesController < ApplicationController
 
         set_active_tab "home" unless get_active_tab
         render stream: can_stream_template?
-      elsif @context.indexed && @context.available?
-        render :description
       else
         # clear notices that would have been displayed as a result of processing
         # an enrollment invitation, since we're giving an error
@@ -2780,19 +2649,6 @@ class CoursesController < ApplicationController
         authorized_action(@context, @current_user, :read)
       end
     end
-  end
-
-  def render_course_notification_settings
-    add_crumb(t("Course Notification Settings"))
-    js_env({
-             course_name: @context.name,
-             NOTIFICATION_PREFERENCES_OPTIONS: {
-               allowed_push_categories: Notification.categories_to_send_in_push,
-               send_scores_in_emails_text: Notification.where(category: "Grading").first&.related_user_setting(@current_user, @domain_root_account)
-             }
-           })
-    js_bundle :course_notification_settings
-    render html: "", layout: true
   end
 
   def confirm_action
@@ -2854,7 +2710,7 @@ class CoursesController < ApplicationController
     get_context
     @enrollment = @context.enrollments.find(params[:id])
     if @enrollment.can_be_deleted_by(@current_user, @context, session)
-      if (!@enrollment.defined_by_sis? || @context.grants_any_right?(@current_user, session, :manage_account_settings, :manage_sis)) && @enrollment.destroy
+      if @enrollment.destroy
         render json: @enrollment
       else
         render json: @enrollment, status: :bad_request
@@ -2953,7 +2809,6 @@ class CoursesController < ApplicationController
     @enrollment = @context.enrollments.find(params[:id])
     can_move = [StudentEnrollment, ObserverEnrollment].include?(@enrollment.class) && @context.grants_right?(@current_user, session, :manage_students)
     can_move ||= @context.grants_right?(@current_user, session, :allow_course_admin_actions)
-    can_move &&= @context.grants_any_right?(@current_user, session, :manage_account_settings, :manage_sis) if @enrollment.defined_by_sis?
     if can_move
       respond_to do |format|
         # ensure user_id,section_id,type,associated_user_id is unique (this
@@ -3129,18 +2984,6 @@ class CoursesController < ApplicationController
   #   - 'cc_by' (CC Attribution)
   #   - 'public_domain' (Public Domain).
   #
-  # @argument course[is_public] [Boolean]
-  #   Set to true if course is public to both authenticated and unauthenticated users.
-  #
-  # @argument course[is_public_to_auth_users] [Boolean]
-  #   Set to true if course is public only to authenticated users.
-  #
-  # @argument course[public_syllabus] [Boolean]
-  #   Set to true to make the course syllabus public.
-  #
-  # @argument course[public_syllabus_to_auth] [Boolean]
-  #   Set to true to make the course syllabus to public for authenticated users.
-  #
   # @argument course[public_description] [String]
   #   A publicly visible description of the course.
   #
@@ -3152,12 +2995,6 @@ class CoursesController < ApplicationController
   #
   # @argument course[allow_student_forum_attachments] [Boolean]
   #   If true, students can attach files to forum posts.
-  #
-  # @argument course[open_enrollment] [Boolean]
-  #   Set to true if the course is open enrollment.
-  #
-  # @argument course[self_enrollment] [Boolean]
-  #   Set to true if the course is self enrollment.
   #
   # @argument course[restrict_enrollments_to_course_dates] [Boolean]
   #   Set to true to restrict user enrollments to the start and end dates of the
@@ -3224,9 +3061,6 @@ class CoursesController < ApplicationController
   #
   # @argument course[grading_standard_id] [Integer]
   #   The grading standard id to set for the course.  If no value is provided for this argument the current grading_standard will be un-set from this course.
-  #
-  # @argument course[grade_passback_setting] [String]
-  #   Optional. The grade_passback_setting for the course. Only 'nightly_sync' and '' are allowed
   #
   # @argument course[course_format] [String]
   #   Optional. Specifies the format of the course. (Should be either 'on_campus' or 'online')
@@ -3307,7 +3141,6 @@ class CoursesController < ApplicationController
   #
   # @argument override_sis_stickiness [boolean]
   #   Default is true. If false, any fields containing “sticky” changes will not be updated.
-  #   See SIS CSV Format documentation for information on which fields can have SIS stickiness
   #
   # @example_request
   #   curl https://<canvas>/api/v1/courses/<course_id> \
@@ -3364,9 +3197,6 @@ class CoursesController < ApplicationController
           @course.errors.add(:unparsable_content, e.message)
         end
       end
-      unless @course.grants_right?(@current_user, :manage_course_visibility)
-        params_for_update.delete(:indexed)
-      end
       if params_for_update.key?(:template)
         template = value_to_boolean(params_for_update.delete(:template))
         if (template && @course.grants_right?(@current_user, session, :add_course_template)) ||
@@ -3422,13 +3252,6 @@ class CoursesController < ApplicationController
             @course.grading_standard = nil
           end
         end
-      end
-
-      if params_for_update.key?(:grade_passback_setting)
-        grade_passback_setting = params_for_update.delete(:grade_passback_setting)
-        return unless authorized_action?(@course, @current_user, :manage_grades)
-
-        update_grade_passback_setting(grade_passback_setting)
       end
 
       if params_for_update.key?(:post_manually)
@@ -3597,10 +3420,6 @@ class CoursesController < ApplicationController
 
       @course.attributes = params_for_update
 
-      if params[:course][:course_visibility].present? && @course.grants_right?(@current_user, :manage_course_visibility)
-        visibility_configuration(params[:course])
-      end
-
       if params[:course][:homeroom_course].present? && value_to_boolean(params[:course][:homeroom_course]) && @course.enable_course_paces
         homeroom_message = t("Homeroom Course cannot be used with Course Pacing")
         @course.errors.add(:homeroom_course, homeroom_message)
@@ -3644,7 +3463,6 @@ class CoursesController < ApplicationController
         if params[:update_default_pages]
           @course.wiki.update_default_wiki_page_roles(@course.default_wiki_editing_roles, @default_wiki_editing_roles_was)
         end
-        # Sync homeroom enrollments and participation if enabled and course isn't a SIS import
         if @course.can_sync_with_homeroom?
           progress = Progress.new(context: @course, tag: :sync_homeroom_enrollments)
           progress.user = @current_user
@@ -3860,31 +3678,6 @@ class CoursesController < ApplicationController
     respond_to do |format|
       format.atom { render plain: AtomFeedHelper.render_xml(title:, link:, entries: @entries, context: @context) }
     end
-  end
-
-  def publish_to_sis
-    sis_publish_status(publish_grades: true)
-  end
-
-  def sis_publish_status(publish_grades: false)
-    get_context
-    return unless authorized_action(@context, @current_user, :manage_grades)
-
-    @context.publish_final_grades(@current_user) if publish_grades
-
-    processed_grade_publishing_statuses = {}
-    grade_publishing_statuses, overall_status = @context.grade_publishing_statuses
-    grade_publishing_statuses.each do |message, enrollments|
-      processed_grade_publishing_statuses[message] = enrollments.map do |enrollment|
-        { id: enrollment.user.id,
-          name: enrollment.user.name,
-          sortable_name: enrollment.user.sortable_name,
-          url: course_user_url(@context, enrollment.user) }
-      end
-    end
-
-    render json: { sis_publish_overall_status: overall_status,
-                   sis_publish_statuses: processed_grade_publishing_statuses }
   end
 
   # @API Reset a course
@@ -4185,160 +3978,6 @@ class CoursesController < ApplicationController
     end
   end
 
-  def youtube_migration
-    get_context
-
-    unless @context.feature_enabled?(:youtube_migration)
-      return render status: :not_found, template: "shared/errors/404_message"
-    end
-
-    return unless authorized_action(@context, @current_user, RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS)
-
-    js_env({ COURSE_ID: @context.id })
-    js_bundle :youtube_migration
-
-    render html: "", layout: true
-  end
-
-  def youtube_migration_scan
-    get_context
-
-    unless @context.feature_enabled?(:youtube_migration)
-      return render status: :not_found, template: "shared/errors/404_message"
-    end
-
-    return unless authorized_action(@context, @current_user, RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS)
-
-    progress = YoutubeMigrationService.last_youtube_embed_scan_progress_by_course(@context)
-
-    unless progress
-      render json: { id: nil, workflow_state: nil, resources: [], total_count: 0, page: 1, per_page: 25, total_pages: 0 }, status: :ok
-      return
-    end
-
-    page = params[:page]&.to_i || 1
-    per_page = params[:per_page]&.to_i || 25
-
-    page = [page, 1].max
-    per_page = [per_page, 1].max.clamp(1, 100) # Limit per_page to max 100
-    all_resources = progress.results&.dig(:resources)&.values || []
-    total_count = progress.results&.dig(:total_count) || 0
-    total_pages = (all_resources.length.to_f / per_page).ceil
-
-    # Calculate pagination
-    start_index = (page - 1) * per_page
-    end_index = start_index + per_page - 1
-    paginated_resources = all_resources[start_index..end_index] || []
-
-    json = {
-      id: progress.id,
-      workflow_state: progress.workflow_state,
-      resources: paginated_resources,
-      total_count:,
-      page:,
-      per_page:,
-      total_pages:
-    }
-
-    render json:, status: :ok
-  end
-
-  def start_youtube_migration_scan
-    get_context
-
-    unless @context.feature_enabled?(:youtube_migration)
-      return render status: :not_found, template: "shared/errors/404_message"
-    end
-
-    return unless authorized_action(@context, @current_user, RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS)
-
-    progress = YoutubeMigrationService.queue_scan_course_for_embeds(@context)
-
-    render json: { id: progress.id, workflow_state: progress.workflow_state, resources: [], total_count: 0 }, status: :ok
-  end
-
-  def start_youtube_migration_convert
-    get_context
-
-    unless @context.feature_enabled?(:youtube_migration)
-      return render status: :not_found, template: "shared/errors/404_message"
-    end
-
-    return unless authorized_action(@context, @current_user, RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS)
-
-    embed = params.require(:embed).permit(:width, :height, :field, :id, :content_id, :path, :resource_type, :src, :resource_group_key).to_h.with_indifferent_access
-    embed[:id] = embed[:id].to_i
-    embed[:field] = embed[:field].to_sym
-    scan_id = params.require(:scan_id)
-
-    service = YoutubeMigrationService.new(@context)
-    progress = service.convert_embed(scan_id, embed, user_uuid: @current_user.uuid)
-
-    render json: { id: progress.id }, status: :ok
-  end
-
-  def youtube_migration_conversion_status
-    get_context
-
-    unless @context.feature_enabled?(:youtube_migration)
-      return render status: :not_found, template: "shared/errors/404_message"
-    end
-
-    return unless authorized_action(@context, @current_user, RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS)
-
-    resource_type = params[:resource_type]
-    resource_id = params[:resource_id]
-
-    if resource_type.present? && resource_id.present?
-      resource_key = YoutubeMigrationService.generate_resource_key(resource_type, resource_id)
-      progresses = Progress.where(tag: "youtube_embed_convert", context: @context, message: resource_key)
-                           .is_pending
-                           .select(:id, :workflow_state, :results)
-
-      active_conversions = progresses.map do |progress|
-        {
-          id: progress.id,
-          workflow_state: progress.workflow_state,
-          original_embed: progress.results&.with_indifferent_access&.dig("original_embed")
-        }
-      end
-    else
-      active_conversions = []
-    end
-
-    render json: { conversions: active_conversions }, status: :ok
-  end
-
-  def update_youtube_migration_scan
-    get_context
-
-    unless @context.feature_enabled?(:youtube_migration)
-      return render status: :not_found, template: "shared/errors/404_message"
-    end
-
-    return unless authorized_action(@context, @current_user, RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS)
-
-    scan_id = params.require(:scan_id).to_i
-    required_params = update_youtube_migration_scan_params
-
-    begin
-      service = YoutubeMigrationService.new(@context)
-      service.process_new_quizzes_scan_update(
-        scan_id,
-        new_quizzes_scan_status: required_params[:new_quizzes_scan_status],
-        new_quizzes_scan_results: required_params[:new_quizzes_scan_results]
-      )
-
-      render json: { success: true }, status: :ok
-    rescue ActiveRecord::RecordNotFound
-      reset_progress_with_service if @context
-      render json: { error: "Youtube Scan not found" }, status: :not_found
-    rescue
-      reset_progress_with_service if @context
-      render json: { error: "An Error occured during updating the youtube scan results" }, status: :internal_server_error
-    end
-  end
-
   def start_link_validation
     get_context
     return unless authorized_action(@context, @current_user, RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS)
@@ -4542,20 +4181,6 @@ class CoursesController < ApplicationController
     end
   end
 
-  def visibility_configuration(params)
-    @course.apply_visibility_configuration(params[:course_visibility])
-
-    if params[:custom_course_visibility].present? && !value_to_boolean(params[:custom_course_visibility])
-      Course::CUSTOMIZABLE_PERMISSIONS.each_key do |key|
-        @course.apply_custom_visibility_configuration(key, "inherit")
-      end
-    else
-      Course::CUSTOMIZABLE_PERMISSIONS.each_key do |key|
-        @course.apply_custom_visibility_configuration(key, params[:"#{key}_visibility_option"])
-      end
-    end
-  end
-
   def can_change_group_weighting_scheme?
     return true unless @course.grading_periods?
     return true if @course.account_membership_allows(@current_user)
@@ -4586,18 +4211,6 @@ class CoursesController < ApplicationController
       redirect_to context_url(@context, :context_offline_web_exports_url)
     end
   end
-
-  def visible_self_enrollment_option
-    if @context.available? &&
-       @context.self_enrollment_enabled? &&
-       @context.open_enrollment &&
-       (!@context_enrollment || !@context_enrollment.active?)
-      :enroll
-    elsif @context_enrollment&.self_enrolled && @context_enrollment.active?
-      :unenroll
-    end
-  end
-  helper_method :visible_self_enrollment_option
 
   def accessibility_issues_count(course)
     AccessibilityIssue.active.where(course:).count
@@ -4660,14 +4273,6 @@ class CoursesController < ApplicationController
     @selected_observed_user.present? && @selected_observed_user != @current_user
   end
 
-  def update_grade_passback_setting(grade_passback_setting)
-    valid_states = ["nightly_sync", "disabled"]
-    unless grade_passback_setting.blank? || valid_states.include?(grade_passback_setting)
-      @course.errors.add(:grade_passback_setting, t("Invalid grade_passback_setting"))
-    end
-    @course.grade_passback_setting = grade_passback_setting.presence
-  end
-
   def active_group_memberships(users)
     @active_group_memberships ||= GroupMembership.active_for_context_and_users(@context, users).group_by(&:user_id)
   end
@@ -4685,9 +4290,6 @@ class CoursesController < ApplicationController
       :start_at,
       :conclude_at,
       :grading_standard_id,
-      :grade_passback_setting,
-      :is_public,
-      :is_public_to_auth_users,
       :allow_student_wiki_edits,
       :show_public_context_messages,
       :syllabus_body,
@@ -4701,12 +4303,9 @@ class CoursesController < ApplicationController
       :allow_student_organized_groups,
       :course_code,
       :default_view,
-      :open_enrollment,
       :allow_wiki_comments,
       :turnitin_comments,
-      :self_enrollment,
       :license,
-      :indexed,
       :abstract_course,
       :storage_quota,
       :storage_quota_mb,
@@ -4724,9 +4323,7 @@ class CoursesController < ApplicationController
       :hide_distribution_graphs,
       :hide_sections_on_course_users_page,
       :lock_all_announcements,
-      :public_syllabus,
       :quiz_engine_selected,
-      :public_syllabus_to_auth,
       :course_format,
       :time_zone,
       :organize_epub_by_content_type,
@@ -4751,23 +4348,9 @@ class CoursesController < ApplicationController
     )
   end
 
-  def update_youtube_migration_scan_params
-    {
-      new_quizzes_scan_status: params.require(:new_quizzes_scan_status),
-      new_quizzes_scan_results: params[:new_quizzes_scan_results]&.to_unsafe_h || {}
-    }
-  end
-
   def disable_conditional_release
     ConditionalRelease::Service.delay_if_production(priority: Delayed::LOW_PRIORITY,
                                                     n_strand: ["conditional_release_unassignment", @course.global_root_account_id])
                                .release_mastery_paths_content_in_course(@course)
-  end
-
-  def reset_progress_with_service
-    service = YoutubeMigrationService.new(@context)
-    service.reset_scan_status
-  rescue => e
-    Rails.logger.error("reset_progress failed for course_id=#{@context.id}: #{e.class} #{e.message}")
   end
 end

@@ -22,16 +22,6 @@ module Services
   class SubmitHomeworkService
     CloneUrlError = Class.new(StandardError)
 
-    EmailWorker = Struct.new(:message) do
-      def perform
-        Mailer.deliver(Mailer.create_message(message))
-      end
-
-      def on_permanent_failure(error)
-        Canvas::Errors.capture_exception(self.class.name, error)
-      end
-    end
-
     CloneUrlExecutor = Struct.new(:url, :duplicate_handling, :check_quota, :opts) do
       def execute(attachment)
         attachment.clone_url(url, duplicate_handling, check_quota, opts)
@@ -170,24 +160,6 @@ module Services
     def failed!(error)
       progress_failed!(@progress, error)
       AttachmentUploadStatus.failed!(@attachment, error)
-      failure_email if @attachment
-    end
-
-    def failure_email
-      display_name = @attachment.display_name
-      assignment_name = @progress.context.name
-      body = "Your file, #{display_name}, failed to upload to your " \
-             "Canvas assignment, #{assignment_name}. Please re-submit to " \
-             "the assignment or contact your instructor if you are no " \
-             "longer able to do so."
-
-      message = OpenStruct.new(
-        from_name: "notifications@instructure.com",
-        subject: "Submission upload failed: #{assignment_name}",
-        to: @progress.user.email,
-        body:
-      )
-      queue_email(message)
     end
 
     private
@@ -212,8 +184,5 @@ module Services
       progress.fail
     end
 
-    def queue_email(message)
-      Delayed::Job.enqueue(EmailWorker.new(message))
-    end
   end
 end

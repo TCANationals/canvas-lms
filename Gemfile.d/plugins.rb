@@ -18,7 +18,6 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 
 inline_plugins = %w[
-  account_reports
   qti_exporter
   simply_versioned
 ].freeze

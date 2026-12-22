@@ -1193,6 +1193,7 @@ describe ContentMigration do
         @copy_from.conditional_release = true
         @copy_from.save!
         due_at = 1.hour.from_now.round
+        @quiz_assigned.update!(due_at:)
         assignment_override_model(quiz: @quiz_plain, set_type: "Noop", set_id: 1, title: "Tag 3")
         assignment_override_model(quiz: @quiz_assigned, set_type: "Noop", set_id: 1, title: "Tag 4", due_at:)
         run_course_copy
@@ -1200,7 +1201,8 @@ describe ContentMigration do
         to_quiz_assigned = @copy_to.quizzes.where(migration_id: mig_id(@quiz_assigned)).first
         expect(to_quiz_plain.assignment_overrides.pluck(:title)).to eq ["Tag 3"]
         expect(to_quiz_assigned.assignment_overrides.pluck(:title)).to eq ["Tag 4"]
-        expect(to_quiz_assigned.assignment_overrides.first.due_at).to eq due_at
+        expect(to_quiz_assigned.due_at).to eq(due_at)
+        expect(to_quiz_assigned.assignment_overrides.sole.due_at).to be_nil
       end
 
       it "ignores conditional release noop overrides if feature is not enabled in destination" do

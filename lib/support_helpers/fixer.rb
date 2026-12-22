@@ -34,10 +34,7 @@ module SupportHelpers
 
       fix # actually do it
 
-      notify "Success", success_message
-    rescue => e
-      notify "Error", error_message(e)
-      raise e
+      Rails.logger.info("#{fixer_name} done in #{elapsed_time} seconds!")
     end
 
     def fix
@@ -56,35 +53,5 @@ module SupportHelpers
       (Time.zone.now - @start_time).to_i
     end
 
-    def success_message
-      "#{fixer_name} done in #{elapsed_time} seconds!"
-    end
-
-    def error_message(error)
-      message = error.try(:message)
-      backtrace = error.try(:backtrace).try(:join, "<br/>")
-      "#{fixer_name} failed because #{message}<br/><br/>#{backtrace}"
-    end
-
-    def notify(status, message)
-      m = Message.new(
-        to: @email,
-        from: mail_from,
-        subject: mail_subject(status),
-        body: message,
-        delay_for: 0
-      )
-      Mailer.create_message(m).deliver_now
-    rescue
-      # omg! just ignore delivery failures
-    end
-
-    def mail_from
-      "supporthelperscript@instructure.com"
-    end
-
-    def mail_subject(status)
-      "#{@prefix}Fixer #{status}"
-    end
   end
 end

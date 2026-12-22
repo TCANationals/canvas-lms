@@ -24,25 +24,8 @@ module NotificationsCommon
     @channel = communication_channel(user, { username: path, path_type:, active_cc: true })
   end
 
-  def setup_notification(user, params = {})
-    default_params = {
-      name: "Conversation Message",
-      category: "TestImmediately",
-      frequency: "immediately",
-      sms: false,
-    }
-    params = default_params.merge(params)
-
-    n = Notification.create!(name: params[:name], category: params[:category])
-
-    # we don't send notifications to sms channels automatically so will need a policy set up for that if sms is chosen
-    if params[:sms] == true
-      NotificationPolicy.create!(
-        notification: n,
-        communication_channel: user.communication_channel,
-        frequency: params[:frequency]
-      )
-    end
+  def setup_notification(_user, params = {})
+    Notification.create!(name: params.fetch(:name, "Conversation Message"), category: params.fetch(:category, "TestImmediately"))
   end
 
   def load_all_notifications

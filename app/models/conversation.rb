@@ -229,7 +229,6 @@ class Conversation < ApplicationRecord
           message = add_event_message(current_user, { event_type: :users_added, user_ids: }, options)
         end
         touch
-        Canvas::LiveEvents.conversation_forwarded(self)
       end
     end
     message

@@ -64,7 +64,6 @@ const defaultSectionProps = {
   nonxlist_course_id: null,
   restrict_enrollments_to_section_dates: null,
   sis_course_id: null,
-  sis_import_id: null,
   sis_section_id: null,
   start_at: null,
 }
@@ -86,7 +85,6 @@ const StudentGroupCategoryProps = {
   role: null,
   self_signup: null,
   sis_group_category_id: null,
-  sis_import_id: null,
   non_collaborative: false,
 }
 

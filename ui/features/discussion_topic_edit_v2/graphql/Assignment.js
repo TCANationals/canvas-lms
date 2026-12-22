@@ -27,7 +27,6 @@ export const Assignment = {
       id
       _id
       name
-      postToSis
       pointsPossible
       gradingType
       importantDates
@@ -89,7 +88,6 @@ export const Assignment = {
     id: string,
     name: string,
     assignmentGroup: AssignmentGroup.shape,
-    postToSis: bool,
     pointsPossible: number,
     gradingType: string,
     importantDates: bool,
@@ -130,7 +128,6 @@ export const Assignment = {
     _id = '9',
     name = 'This is an Assignment',
     assignmentGroup = AssignmentGroup.mock(),
-    postToSis = false,
     pointsPossible = 10,
     gradingType = 'points',
     importantDates = false,
@@ -150,7 +147,6 @@ export const Assignment = {
     _id,
     name,
     assignmentGroup,
-    postToSis,
     pointsPossible,
     gradingType,
     importantDates,

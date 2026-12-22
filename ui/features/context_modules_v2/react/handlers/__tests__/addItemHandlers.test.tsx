@@ -231,19 +231,18 @@ describe('addItemHandlers', () => {
     it('should build form data', () => {
       const type = 'assignment'
       const newItemName = 'New Assignment'
-      const result = buildFormData(type, newItemName, '', 'classic', false)
+      const result = buildFormData(type, newItemName, '', 'classic')
       const formData = new FormData()
       formData.append('item[id]', 'new')
       formData.append('item[title]', newItemName)
       formData.append('assignment[title]', newItemName)
-      formData.append('assignment[post_to_sis]', 'false')
       expect(result).toEqual(formData)
     })
 
     it('should build form data for quiz', () => {
       const type = 'quiz'
       const newItemName = 'New Quiz'
-      const result = buildFormData(type, newItemName, '', 'classic', false)
+      const result = buildFormData(type, newItemName, '', 'classic')
       const formData = new FormData()
       formData.append('item[id]', 'new')
       formData.append('item[title]', newItemName)
@@ -255,7 +254,7 @@ describe('addItemHandlers', () => {
     it('should build form data for discussion', () => {
       const type = 'discussion'
       const newItemName = 'New Discussion'
-      const result = buildFormData(type, newItemName, '', 'classic', false)
+      const result = buildFormData(type, newItemName, '', 'classic')
       const formData = new FormData()
       formData.append('item[id]', 'new')
       formData.append('item[title]', newItemName)
@@ -266,7 +265,7 @@ describe('addItemHandlers', () => {
     it('should build form data for page', () => {
       const type = 'page'
       const newItemName = 'New Page'
-      const result = buildFormData(type, newItemName, '', 'classic', false)
+      const result = buildFormData(type, newItemName, '', 'classic')
       const formData = new FormData()
       formData.append('item[id]', 'new')
       formData.append('item[title]', newItemName)
@@ -277,7 +276,7 @@ describe('addItemHandlers', () => {
     it('should build form data for classic quiz', () => {
       const type = 'quiz'
       const newItemName = 'Classic Quiz'
-      const result = buildFormData(type, newItemName, '', 'classic', false)
+      const result = buildFormData(type, newItemName, '', 'classic')
       const formData = new FormData()
       formData.append('item[id]', 'new')
       formData.append('item[title]', newItemName)
@@ -289,7 +288,7 @@ describe('addItemHandlers', () => {
     it('should build form data for new quiz engine', () => {
       const type = 'quiz'
       const newItemName = 'New Quiz'
-      const result = buildFormData(type, newItemName, '', 'new', false)
+      const result = buildFormData(type, newItemName, '', 'new')
       const formData = new FormData()
       formData.append('item[id]', 'new')
       formData.append('item[title]', newItemName)
@@ -404,7 +403,7 @@ describe('addItemHandlers', () => {
       )
       server.listen()
 
-      const result = await createNewItem(type, courseId, '', newItemName, 'classic', false)
+      const result = await createNewItem(type, courseId, '', newItemName, 'classic')
       expect(result).toEqual(responseData)
     })
 
@@ -421,7 +420,7 @@ describe('addItemHandlers', () => {
       )
       server.listen()
 
-      const result = await createNewItem(type, courseId, '', newItemName, 'new', false)
+      const result = await createNewItem(type, courseId, '', newItemName, 'new')
       expect(result).toEqual(responseData)
     })
   })

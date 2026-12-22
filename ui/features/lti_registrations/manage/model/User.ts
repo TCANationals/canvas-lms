@@ -27,7 +27,6 @@ export const ZUser = z.object({
   login_id: z.string().optional().nullable(),
   name: z.string(),
   short_name: z.string(),
-  sis_import_id: z.string().optional().nullable(),
   sis_user_id: z.string().optional().nullable(),
   sortable_name: z.string(),
 })

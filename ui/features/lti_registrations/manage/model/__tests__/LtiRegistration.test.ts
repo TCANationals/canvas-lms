@@ -26,7 +26,7 @@ describe('LtiRegistration', () => {
     // are more than two possible variants of a valid legacy configuration,
     // but most of mine fit one of these two formats.
     const baseConfig = {
-      title: "doesn't specify analytics hub",
+      title: "Example tool",
       custom_fields: {},
       target_link_uri: 'https://example.com/api/registrations/5/launch',
       oidc_initiation_url: 'https://example.com/api/registrations/5/login',
@@ -43,13 +43,13 @@ describe('LtiRegistration', () => {
           platform: 'canvas.instructure.com',
           settings: {
             icon_url: 'https://example.com/api/apps/3/icon.svg',
-            text: "doesn't specify analytics hub",
+            text: "Example tool",
             placements: [
               {
                 placement: 'global_navigation',
                 enabled: true,
                 message_type: 'LtiResourceLinkRequest',
-                text: "doesn't specify analytics hub (Global Navigation)",
+                text: "Example tool (Global Navigation)",
                 icon_url: 'https://example.com/api/apps/3/icon.svg',
                 target_link_uri:
                   'https://example.com/api/registrations/5/launch?placement=https://canvas.instructure.com/lti/global_navigation',

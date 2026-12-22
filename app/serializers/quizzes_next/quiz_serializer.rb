@@ -37,7 +37,6 @@ module QuizzesNext
                :assignment_group_id,
                :migration_id,
                :only_visible_to_overrides,
-               :post_to_sis,
                :allowed_attempts,
                :permissions,
                :html_url,

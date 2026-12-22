@@ -767,12 +767,12 @@ ready(function () {
   const annotatedDocumentSubmission = $('.annotated-document-submission')
   if (ENV.SUBMISSION_ID && annotatedDocumentSubmission.length) {
     return axios
-      .post('/api/v1/canvadoc_session', {
+      .post('/submission_documents', {
         submission_attempt: 'draft',
         submission_id: ENV.SUBMISSION_ID,
       })
       .then(result => {
-        $(annotatedDocumentSubmission).attr('src', result.data.canvadocs_session_url)
+        $(annotatedDocumentSubmission).attr('src', result.data.document_preview_url)
       })
       .catch(error => {
         annotatedDocumentSubmission.replaceWith(

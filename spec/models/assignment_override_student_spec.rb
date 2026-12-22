@@ -191,7 +191,6 @@ describe AssignmentOverrideStudent do
       notification_name = "Assignment Due Date Override Changed"
       @notification = Notification.create! name: notification_name, category: "TestImmediately"
       teacher_in_course(active_all: true)
-      notification_policy_model
 
       expect(DelayedNotification).not_to receive(:process)
       AssignmentOverrideStudent.clean_up_for_assignment(@assignment)

@@ -61,27 +61,6 @@ const labelByEventType = {
   assignment_muted: I18n.t('Assignment muted'),
   assignment_unmuted: I18n.t('Assignment unmuted'),
   assignment_updated: I18n.t('Assignment updated'),
-  docviewer_area_created: I18n.t('Docviewer area created'),
-  docviewer_area_deleted: I18n.t('Docviewer area deleted'),
-  docviewer_area_updated: I18n.t('Docviewer area updated'),
-  docviewer_comment_created: I18n.t('Docviewer comment created'),
-  docviewer_comment_deleted: I18n.t('Docviewer comment deleted'),
-  docviewer_comment_updated: I18n.t('Docviewer comment updated'),
-  docviewer_free_draw_created: I18n.t('Docviewer free draw created'),
-  docviewer_free_draw_deleted: I18n.t('Docviewer free draw deleted'),
-  docviewer_free_draw_updated: I18n.t('Docviewer free draw updated'),
-  docviewer_free_text_created: I18n.t('Docviewer free text created'),
-  docviewer_free_text_deleted: I18n.t('Docviewer free text deleted'),
-  docviewer_free_text_updated: I18n.t('Docviewer free text updated'),
-  docviewer_highlight_created: I18n.t('Docviewer highlight created'),
-  docviewer_highlight_deleted: I18n.t('Docviewer highlight deleted'),
-  docviewer_highlight_updated: I18n.t('Docviewer highlight updated'),
-  docviewer_point_created: I18n.t('Docviewer point created'),
-  docviewer_point_deleted: I18n.t('Docviewer point deleted'),
-  docviewer_point_updated: I18n.t('Docviewer point updated'),
-  docviewer_strikeout_created: I18n.t('Docviewer strikeout created'),
-  docviewer_strikeout_deleted: I18n.t('Docviewer strikeout deleted'),
-  docviewer_strikeout_updated: I18n.t('Docviewer strikeout updated'),
 
   // @ts-expect-error
   grader_count_updated(auditEvent) {
@@ -141,27 +120,6 @@ const trailTypeByEventType = {
   assignment_muted: 'muted',
   assignment_unmuted: 'unmuted',
   assignment_updated: 'updated',
-  docviewer_area_created: 'created',
-  docviewer_area_deleted: 'deleted',
-  docviewer_area_updated: 'updated',
-  docviewer_comment_created: 'created',
-  docviewer_comment_deleted: 'deleted',
-  docviewer_comment_updated: 'updated',
-  docviewer_free_draw_created: 'created',
-  docviewer_free_draw_deleted: 'deleted',
-  docviewer_free_draw_updated: 'updated',
-  docviewer_free_text_created: 'created',
-  docviewer_free_text_deleted: 'deleted',
-  docviewer_free_text_updated: 'updated',
-  docviewer_highlight_created: 'created',
-  docviewer_highlight_deleted: 'deleted',
-  docviewer_highlight_updated: 'updated',
-  docviewer_point_created: 'created',
-  docviewer_point_deleted: 'deleted',
-  docviewer_point_updated: 'updated',
-  docviewer_strikeout_created: 'created',
-  docviewer_strikeout_deleted: 'deleted',
-  docviewer_strikeout_updated: 'updated',
   grader_count_updated: 'updated',
   grader_to_final_grader_anonymity_updated: 'anonymity',
   grader_to_grader_anonymity_updated: 'anonymity',
@@ -216,13 +174,8 @@ export function snippetFor({eventType, payload}) {
     return payload.comment
   }
 
-  if (eventType === 'docviewer_comment_created' || eventType === 'docviewer_comment_updated') {
-    return payload.annotation_body.content
-  }
-
   return null
 }
-
 // @ts-expect-error
 export function roleLabelFor(creator) {
   // @ts-expect-error

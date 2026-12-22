@@ -34,7 +34,6 @@ describe('parseModule', () => {
       unlockAt: undefined,
       requirementCount: 'all',
       requireSequentialProgress: false,
-      publishFinalGrade: false,
       published: false,
       prerequisites: [],
       moduleList: [],
@@ -51,7 +50,6 @@ describe('parseModule', () => {
       unlockAt: '2023-08-02T06:00:00.000Z',
       requirementCount: 'all',
       requireSequentialProgress: false,
-      publishFinalGrade: false,
       published: false,
       prerequisites: [],
       moduleList: [],
@@ -68,7 +66,6 @@ describe('parseModule', () => {
       unlockAt: undefined,
       requirementCount: 'one',
       requireSequentialProgress: false,
-      publishFinalGrade: false,
       published: false,
       prerequisites: [],
       moduleList: [],
@@ -85,24 +82,6 @@ describe('parseModule', () => {
       unlockAt: undefined,
       requirementCount: 'all',
       requireSequentialProgress: true,
-      publishFinalGrade: false,
-      published: false,
-      prerequisites: [],
-      moduleList: [],
-      requirements: [],
-      moduleItems: [],
-    })
-  })
-
-  it('parses publishFinalGrade', async () => {
-    const element = getFixture('publishFinalGrade')
-    expect(await parseModule(element)).toEqual({
-      moduleId: '8',
-      moduleName: '',
-      unlockAt: undefined,
-      requirementCount: 'all',
-      requireSequentialProgress: false,
-      publishFinalGrade: true,
       published: false,
       prerequisites: [],
       moduleList: [],

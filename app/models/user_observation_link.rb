@@ -56,7 +56,6 @@ class UserObservationLink < ApplicationRecord
         if (uo = where(student:, observer:).for_root_accounts(root_account).take)
           if uo.workflow_state == "deleted"
             uo.workflow_state = "active"
-            uo.sis_batch_id = nil
             uo.save!
           end
         else

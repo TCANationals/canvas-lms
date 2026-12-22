@@ -98,7 +98,6 @@ describe "course settings" do
       get "/courses/#{@course.id}/settings"
       expect(ff("[role='tab']").length).to eq 2
       expect(f("#tab-details-selected")).to be_displayed
-      expect(f("#tab-sections")).to be_displayed
     end
 
     it "shows synced subjects" do
@@ -357,8 +356,6 @@ describe "course settings" do
         get "/courses/#{@course.id}/settings"
         expect(f("body")).not_to contain_jqcss("#course_hide_distribution_graphs")
         expect(f("#course_hide_final_grades")).to be_present
-        # Verify that other parts of the settings are not visilbe when they shouldn't be
-        expect(f("#sections").attribute("aria-hidden")).to eq "true"
       end
 
       it "is shown when only restrict_quantitative_data account locked setting and feature flags are ON" do
@@ -529,50 +526,6 @@ describe "course settings" do
       end
     end
 
-    it "adds a section" do
-      section_name = "new section"
-      get "/courses/#{@course.id}/settings#tab-sections"
-
-      section_input = f("#course_section_name")
-      expect(section_input).to be_displayed
-      replace_content(section_input, section_name)
-      submit_form("#add_section_form")
-      wait_for_ajaximations
-      # New sections are added to the top of the list because we moved teh add section form to the top of the page.
-      new_section = ff("#sections > .section")[0]
-      expect(new_section).to include_text(section_name)
-    end
-
-    it "deletes a section" do
-      add_section("Delete Section")
-      get "/courses/#{@course.id}/settings#tab-sections"
-
-      body = f("body")
-      expect(body).to include_text("Delete Section")
-
-      f("#sections > .section .delete_section_link").click
-      expect(driver.switch_to.alert).not_to be_nil
-      driver.switch_to.alert.accept
-      wait_for_ajaximations
-      expect(ff("#sections > .section").count).to eq 1
-    end
-
-    it "edits a section" do
-      edit_text = "Section Edit Text"
-      add_section("Edit Section")
-      get "/courses/#{@course.id}/settings#tab-sections"
-
-      body = f("body")
-      expect(body).to include_text("Edit Section")
-
-      f("#sections > .section .edit_section_link").click
-      section_input = f("#course_section_name_edit")
-      expect(section_input).to be_displayed
-      replace_content(section_input, edit_text)
-      section_input.send_keys(:return)
-      wait_for_ajaximations
-      expect(ff("#sections > .section")[0]).to include_text(edit_text)
-    end
   end
 
   context "right sidebar" do

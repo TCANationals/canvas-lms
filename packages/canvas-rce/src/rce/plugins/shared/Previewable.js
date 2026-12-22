@@ -38,11 +38,16 @@ export const previewableMimeTypes = [
   'text/plain',
   'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'application/postscript',
+  'application/visio',
+  'application/vnd.visio',
+  'application/vnd.ms-visio.drawing',
+  'application/vnd.ms-visio.drawing.main+xml',
+  'application/vnd.oasis.opendocument.graphics',
   'application/pdf',
   'application/vnd.ms-powerpoint',
 ]
 
-export function isPreviewable(type) {
-  return previewableMimeTypes.includes(type)
+export function isPreviewable(type, filename) {
+  // Browsers may report Visio drawings and older Office templates as generic binaries.
+  return previewableMimeTypes.includes(type) || /\.(?:vsdx?|vdx|vss|vst|potx?)$/i.test(filename)
 }

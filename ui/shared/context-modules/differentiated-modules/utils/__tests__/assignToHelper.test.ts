@@ -25,6 +25,7 @@ import type {
 } from '../../react/Item/types'
 import {AssignmentOverridesPayload} from '../../react/types'
 import {
+  commonDatesCard,
   generateAssignmentOverridesPayload,
   generateDateDetailsPayload,
   flattenPeerReviewDates,
@@ -105,6 +106,29 @@ describe('assitnToHelper', () => {
   })
 
   describe('generateDateDetailsPayload', () => {
+    it('keeps dates on the assignment when visibility is limited to one student', () => {
+      const dates = {
+        due_at: '2025-01-10T23:59:59.000Z',
+        unlock_at: '2025-01-05T06:00:00.000Z',
+        lock_at: '2025-01-20T23:59:59.000Z',
+      }
+      const recipient = {
+        ...commonDatesCard(dates),
+        key: 'recipient',
+        selectedAssigneeIds: ['student-12'],
+        due_at: '2025-01-11T23:59:59.000Z',
+      }
+      const payload = generateDateDetailsPayload([commonDatesCard(dates), recipient], false, [])
+      expect(payload).toMatchObject({
+        ...dates,
+        only_visible_to_overrides: true,
+        assignment_overrides: [{student_ids: ['12']}],
+      })
+      for (const field of Object.keys(dates)) {
+        expect(payload.assignment_overrides[0]).not.toHaveProperty(field)
+      }
+    })
+
     it('returns the correct payload when everyone due/unlock/lock dates are removed', () => {
       const cards: ItemAssignToCardSpec[] = [
         {

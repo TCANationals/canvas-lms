@@ -10,6 +10,45 @@
     "DELETE": ["/courses/1", "/courses/1/enrollments/2"]
   },
   "retired": {
+    "public_catalog": {
+      "sources": ["app/views/search/all_courses.html.erb", "ui/features/discovery_page/", "app/controllers/discovery_pages_api_controller.rb"],
+      "paths": ["/search/all_courses", "/discovery_pages"]
+    },
+    "institutional_reporting": {
+      "tables": ["account_reports"],
+      "sources": ["app/controllers/account_reports_controller.rb", "gems/plugins/account_reports/", "gems/live_events/", "app/controllers/analytics_hub_controller.rb"],
+      "paths": ["/accounts/:account_id/reports", "/analytics_hub", "/live_events/heartbeat", "/data_services", "/youtube_migration", "/reports_tab", "/statistics/over_time"]
+    },
+    "sis_batches": {
+      "tables": ["sis_batches", "sis_batch_errors"],
+      "sources": ["app/controllers/sis_imports_api_controller.rb", "app/controllers/sis_import_errors_api_controller.rb", "app/models/sis_batch.rb"],
+      "paths": ["/sis_imports", "/sis_import_errors", "/details/sis_publish", "/disable_post_to_sis"]
+    },
+    "observer_access": {
+      "sources": ["app/controllers/user_observees_controller.rb", "app/controllers/observer_pairing_codes_api_controller.rb", "ui/features/user_observees/"],
+      "paths": ["/saml_observee", "/observees", "/observers", "/observer_alerts", "/observer_pairing_codes", "/observer_alert_thresholds", "/external_auth_observers/redirect_login"]
+    },
+    "public_signup": {
+      "sources": ["app/controllers/self_enrollments_controller.rb", "ui/features/registration/", "ui/features/new_login/pages/register/", "ui/features/self_enrollment/"],
+      "paths": ["/login/canvas/register", "/enroll/:self_enrollment_code", "/self_registration", "/self_enrollment/:self_enrollment", "/register_from_website"]
+    },
+    "delegated_login": {
+      "sources": ["app/controllers/oauth2_provider_controller.rb", "app/controllers/oauth_proxy_controller.rb", "app/controllers/login/ldap_controller.rb", "app/controllers/login/cas_controller.rb"],
+      "paths": ["/login/oauth2/auth", "/login/oauth2/token", "/login/oauth2/callback", "/login/ldap", "/login/cas", "/login/google", "/login/openid_connect"]
+    },
+    "section_management": {
+      "sources": ["ui/features/section/", "app/views/sections/"],
+      "paths": ["/crosslist"]
+    },
+    "conferencing": {
+      "tables": ["collaborations", "collaborators", "web_conferences", "web_conference_participants"],
+      "sources": ["app/controllers/conferences_controller.rb", "app/controllers/collaborations_controller.rb", "app/models/web_conference.rb", "app/models/collaboration.rb"],
+      "paths": ["/conferences", "/collaborations", "/lti_collaborations", "/potential_collaborators"]
+    },
+    "notification_preferences": {
+      "sources": ["ui/features/account_notification_settings/", "ui/features/course_notification_settings/"],
+      "paths": ["/notification_preferences", "/notification_preference_categories"]
+    },
     "eportfolios": {
       "paths": ["/eportfolios", "/eportfolio_entries", "/eportfolio_categories"],
       "tables": ["eportfolios", "eportfolio_entries", "eportfolio_categories"],

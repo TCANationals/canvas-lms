@@ -19,22 +19,6 @@
 #
 
 module AccountsHelper
-  def show_last_batch
-    @last_batch && !(@current_batch && @current_batch.importing?)
-  end
-
-  def print_messages(batch)
-    return "" unless batch
-
-    render partial: "accounts/sis_batch_messages", object: batch
-  end
-
-  def print_counts(batch)
-    return "" unless batch.data && batch.data[:counts]
-
-    render partial: "accounts/sis_batch_counts", object: batch
-  end
-
   def show_code_and_term_for(course)
     show_term = course.enrollment_term && !course.enrollment_term.default_term?
     show_code = course.course_code != course.name

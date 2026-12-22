@@ -33,7 +33,7 @@ import {showFlashError} from '@instructure/platform-alerts'
 
 const I18n = createI18nScope('profile')
 
-type ServiceName = 'google_drive' | 'diigo'
+type ServiceName = 'diigo'
 
 export const USERNAME_MAX_LENGTH = 255
 
@@ -61,31 +61,10 @@ export const serviceConfigByName: Record<
     title: string
     description: string
     image: {path: string; alt: string}
-    fields?: (control: Control<typeof defaultValues, any>) => ReactNode
+    fields: (control: Control<typeof defaultValues, any>) => ReactNode
     button: ({isSubmitting}: {isSubmitting: boolean}) => ReactNode
   }
 > = {
-  google_drive: {
-    title: I18n.t('Authorize Google Drive'),
-    description: I18n.t(
-      "Once you authorize us to see your Google Drive you'll be able to submit your assignments directly from Google Drive, and create and share documents with members of your classes.",
-    ),
-    image: {path: '/images/google_docs.png', alt: I18n.t('Google drive logo')},
-    button: () => {
-      const buttonText = I18n.t('Authorize Google Drive Access')
-
-      return (
-        <Button
-          as="a"
-          color="primary"
-          href={ENV.google_drive_oauth_url ?? '#'}
-          aria-label={buttonText}
-        >
-          {buttonText}
-        </Button>
-      )
-    },
-  },
   diigo: {
     title: I18n.t('Diigo login'),
     description: I18n.t(
@@ -189,11 +168,9 @@ const RegisterService = ({serviceName, onSubmit, onClose}: RegisterServiceProps)
       <Modal.Body>
         <img src={image.path} alt={image.alt} style={{float: 'left', margin: 10, marginLeft: 0}} />
         <Text>{description}</Text>
-        {fields && (
-          <Flex direction="column" gap="medium" padding="small 0 0 0">
-            {fields(control)}
-          </Flex>
-        )}
+        <Flex direction="column" gap="medium" padding="small 0 0 0">
+          {fields(control)}
+        </Flex>
       </Modal.Body>
       <Modal.Footer>{button({isSubmitting})}</Modal.Footer>
     </Modal>

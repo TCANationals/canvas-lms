@@ -111,7 +111,6 @@ describe('DueDateOverride', () => {
 
       const validateSpy = vi.spyOn(DateValidator.prototype, 'validateDatetimes')
       const view = new DueDateOverrideView()
-      vi.spyOn(view, 'postToSIS').mockReturnValue(false)
 
       view.validateDatetimes(data, {})
 
@@ -146,7 +145,6 @@ describe('DueDateOverride', () => {
         const data = {assignment_overrides: overrides}
 
         const view = new DueDateOverrideView()
-        vi.spyOn(view, 'postToSIS').mockReturnValue(false)
 
         const errors = view.validateDatetimes(data, {})
         expect(Object.keys(errors)).toHaveLength(0)
@@ -158,7 +156,6 @@ describe('DueDateOverride', () => {
         const data = {assignment_overrides: overrides}
 
         const view = new DueDateOverrideView()
-        vi.spyOn(view, 'postToSIS').mockReturnValue(false)
 
         const errors = view.validateDatetimes(data, {})
         expect(errors.due_at.message).toBe('Due date cannot be after course end')

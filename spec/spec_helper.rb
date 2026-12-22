@@ -513,7 +513,6 @@ RSpec.configure do |config|
     RequestStore.clear!
     MultiCache.reset
     TermsOfService.skip_automatic_terms_creation = true
-    LiveEvents.clear_context!
     PageView.reset_cache! if PageView.respond_to?(:reset_cache!)
     $spec_api_tokens = {}
 
@@ -700,39 +699,6 @@ RSpec.configure do |config|
     @temp_dirs ||= []
     @temp_dirs << dir
     dir
-  end
-
-  def generate_csv_file(lines)
-    tmp = Tempfile.new("sis_rspec")
-    path = "#{tmp.path}.csv"
-    tmp.close!
-    File.open(path, "w+") { |f| f.puts lines.flatten.join "\n" }
-    path
-  end
-
-  def process_csv_data(*lines)
-    opts = lines.extract_options!
-    opts.reverse_merge!(allow_printing: false)
-    account = opts[:account] || @account || account_model
-    user = opts[:user] || @user || user_model
-    opts[:batch] ||= account.sis_batches.create!(user_id: user.id)
-
-    path = generate_csv_file(lines)
-    opts[:files] = [path]
-
-    importer = SIS::CSV::ImportRefactored.process(account, opts)
-    run_jobs
-
-    File.unlink path
-
-    importer
-  end
-
-  def process_csv_data_cleanly(*lines_or_opts)
-    importer = process_csv_data(*lines_or_opts)
-    raise "csv errors: #{importer.errors.inspect}" if importer.errors.present?
-
-    importer
   end
 
   def set_cache(new_cache)
@@ -981,34 +947,6 @@ RSpec.configure do |config|
     def content_type
       self["content-type"]
     end
-  end
-
-  # frd class, not a mock, so we can once-ler WebConferences (need to Marshal.dump)
-  class WebConferencePluginMock
-    attr_reader :id, :settings
-
-    def initialize(id, settings)
-      @id = id
-      @settings = settings
-    end
-
-    def valid_settings?
-      true
-    end
-
-    def enabled?
-      true
-    end
-
-    def base; end
-
-    def name
-      id.to_s.humanize
-    end
-  end
-
-  def web_conference_plugin_mock(id, settings)
-    WebConferencePluginMock.new(id, settings)
   end
 
   def dummy_io

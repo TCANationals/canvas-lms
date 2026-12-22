@@ -245,14 +245,7 @@ describe('GradebookGrid StudentColumnHeader', () => {
     })
 
     describe('"SIS ID" option', () => {
-      it('displays the configured SIS name', async () => {
-        props.sisName = 'Powerschool'
-        await mountAndOpenOptionsMenu()
-        expect(getSecondaryInfoOption('Powerschool')).toBeTruthy()
-      })
-
       it('displays "SIS ID" when no SIS is configured', async () => {
-        props.sisName = null
         await mountAndOpenOptionsMenu()
         expect(getSecondaryInfoOption('SIS ID')).toBeTruthy()
       })

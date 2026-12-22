@@ -19,11 +19,9 @@
 
 require_relative "../common"
 require_relative "../helpers/assignments_common"
-require_relative "../helpers/google_drive_common"
 
 describe "assignments" do
   include_context "in-process server selenium tests"
-  include GoogleDriveCommon
   include AssignmentsCommon
 
   def checkpointed_discussion(name, course, student, options = {})

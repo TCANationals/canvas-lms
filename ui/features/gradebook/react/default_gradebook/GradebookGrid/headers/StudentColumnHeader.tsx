@@ -44,7 +44,6 @@ type Props = {
   selectedEnrollmentFilters: any
   selectedPrimaryInfo: any
   selectedSecondaryInfo: any
-  sisName?: string
   studentGroupsEnabled: boolean
   sortBySetting: any
   onSelectSecondaryInfo: any
@@ -60,7 +59,6 @@ export default class StudentColumnHeader extends ColumnHeader<Props, State> {
     selectedPrimaryInfo: oneOf(studentRowHeaderConstants.primaryInfoKeys).isRequired,
     onSelectPrimaryInfo: func.isRequired,
     loginHandleName: string,
-    sisName: string,
     selectedSecondaryInfo: oneOf(studentRowHeaderConstants.secondaryInfoKeys).isRequired,
     sectionsEnabled: bool.isRequired,
     studentGroupsEnabled: bool.isRequired,
@@ -93,7 +91,6 @@ export default class StudentColumnHeader extends ColumnHeader<Props, State> {
 
   static defaultProps = {
     loginHandleName: null,
-    sisName: null,
     addGradebookElement() {},
     removeGradebookElement() {},
     onHeaderKeyDown() {},
@@ -360,8 +357,7 @@ export default class StudentColumnHeader extends ColumnHeader<Props, State> {
                           selected={this.props.selectedSecondaryInfo === 'sis_id'}
                           onSelect={this.onShowSisId}
                         >
-                          {this.props.sisName ||
-                            studentRowHeaderConstants.secondaryInfoLabels.sis_id}
+              {studentRowHeaderConstants.secondaryInfoLabels.sis_id}
                         </MenuItem>
 
                         <MenuItem

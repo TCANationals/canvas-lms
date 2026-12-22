@@ -27,40 +27,18 @@ const server = setupServer()
 describe('RegisterService', () => {
   const onClose = vi.fn()
   const onSubmit = vi.fn()
-  const mockUrl = 'mock-url'
   const USER_SERVICE_URI = '/profile/user_services'
 
   beforeAll(() => {
-    window.ENV.google_drive_oauth_url = mockUrl
     server.listen()
   })
 
   afterAll(() => {
-    ;(window as any).ENV = {}
     server.close()
   })
 
   afterEach(() => {
     server.resetHandlers()
-  })
-
-  describe('when the service is Google Drive', () => {
-    const serviceName = 'google_drive'
-    const config = serviceConfigByName[serviceName]
-
-    it('should render correctly', () => {
-      render(<RegisterService serviceName={serviceName} onSubmit={onSubmit} onClose={onClose} />)
-      const title = screen.getByText(config.title)
-      const description = screen.getByText(config.description)
-      const logo = screen.getByAltText(config.image.alt)
-      const button = screen.getByLabelText('Authorize Google Drive Access')
-
-      expect(title).toBeInTheDocument()
-      expect(description).toBeInTheDocument()
-      expect(logo).toBeInTheDocument()
-      expect(button).toBeInTheDocument()
-      expect(button).toHaveAttribute('href', mockUrl)
-    })
   })
 
   describe('when the service is Diigo', () => {

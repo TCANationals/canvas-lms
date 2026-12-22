@@ -1011,22 +1011,12 @@ describe AccessToken do
       expect(Message.where(context: token, notification_name: "Access Token Expiring Soon")).to be_empty
     end
 
-    it "sends a notification for user-generated tokens expiring in 7 days" do
+    it "does not email optional reminders for tokens expiring in 7 days" do
       token = AccessToken.create!(user:, purpose: "test")
       token.update!(permanent_expires_at: 7.days.from_now.noon)
 
       expect { AccessToken.send_expiration_reminders }
-        .to change { Message.where(context: token, notification_name: "Access Token Expiring Soon").count }.by(1)
-    end
-
-    it "sends one notification per expiring token when a user has multiple" do
-      token1 = AccessToken.create!(user:, purpose: "test1")
-      token1.update!(permanent_expires_at: 7.days.from_now.noon)
-      token2 = AccessToken.create!(user:, purpose: "test2")
-      token2.update!(permanent_expires_at: 7.days.from_now.noon)
-
-      expect { AccessToken.send_expiration_reminders }
-        .to change { Message.where(notification_name: "Access Token Expiring Soon").count }.by(2)
+        .not_to change { Message.where(context: token, notification_name: "Access Token Expiring Soon").count }
     end
 
     it "does not send a notification for tokens expiring in 6 days" do

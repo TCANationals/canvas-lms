@@ -71,7 +71,7 @@ describe ExternalToolsController, type: :request do
     end
 
     it "returns filtered external tools" do
-      index_call_with_placement(@course, "collaboration")
+      index_call_with_placement(@course, "assignment_view")
     end
 
     it "searches for external tools by name" do
@@ -936,7 +936,6 @@ describe ExternalToolsController, type: :request do
     et.account_navigation = { url: "http://www.example.com/ims/lti/account", text: "Account nav", custom_fields: { "key" => "value" } }
     et.ActivityAssetProcessor = { url: "http://www.example.com/ims/lti/resource", text: "assignment document processor", display_type: "full_width" }
     et.ActivityAssetProcessorContribution = { url: "http://www.example.com/ims/lti/resource", text: "discussion document processor", display_type: "full_width" }
-    et.analytics_hub = { url: "http://www.example.com/ims/lti/resource", text: "analytics hub", display_type: "full_width", visibility: "admins" }
     et.user_navigation = { url: "http://www.example.com/ims/lti/user", text: "User nav" }
     et.editor_button = { url: "http://www.example.com/ims/lti/editor", icon_url: "/images/delete.png", selection_width: 50, selection_height: 50, text: "editor button" }
     et.homework_submission = { url: "http://www.example.com/ims/lti/editor", selection_width: 50, selection_height: 50, text: "homework submission" }
@@ -968,7 +967,6 @@ describe ExternalToolsController, type: :request do
     end
     et.context_external_tool_placements.new(placement_type: opts[:placement]) if opts[:placement]
     et.allow_membership_service_access = opts[:allow_membership_service_access] if opts[:allow_membership_service_access]
-    et.conference_selection = { url: "http://www.example.com/ims/lti/conference", icon_url: "/images/delete.png", text: "conference selection" }
     et.unified_tool_id = "utid_12345"
     et.message_settings = [{ type: "LtiEulaRequest", enabled: true, target_link_uri: "http://www.example.com/ims/lti/eula" }]
     et.save!
@@ -1112,16 +1110,6 @@ describe ExternalToolsController, type: :request do
         "text" => "discussion document processor",
         "url" => "http://www.example.com/ims/lti/resource",
         "label" => "discussion document processor",
-        "display_type" => "full_width",
-        "selection_height" => 400,
-        "selection_width" => 800
-      },
-      "analytics_hub" => {
-        "enabled" => true,
-        "text" => "analytics hub",
-        "url" => "http://www.example.com/ims/lti/resource",
-        "visibility" => "admins",
-        "label" => "analytics hub",
         "display_type" => "full_width",
         "selection_height" => 400,
         "selection_width" => 800
@@ -1346,20 +1334,9 @@ describe ExternalToolsController, type: :request do
       },
       "link_selection" => nil,
       "assignment_selection" => nil,
-      "post_grades" => nil,
-      "collaboration" => nil,
       "similarity_detection" => nil,
       "assignment_edit" => nil,
       "assignment_view" => nil,
-      # Add when conference_selection_lti_placement FF removed
-      #  "conference_selection"=>
-      #   {"icon_url"=>"/images/delete.png",
-      #     "enabled"=>true,
-      #     "text"=>"conference selection",
-      #     "url"=>"http://www.example.com/ims/lti/conference",
-      #     "label"=>"conference selection",
-      #     "selection_height"=>400,
-      #     "selection_width"=>800},
       "course_assignments_menu" => if et&.course_assignments_menu
                                      {
                                        "enabled" => true,

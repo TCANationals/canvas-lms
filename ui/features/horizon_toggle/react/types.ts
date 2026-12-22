@@ -21,7 +21,6 @@ export type contentTypes =
   | 'quizzes'
   | 'discussions'
   | 'groups'
-  | 'collaborations'
   | 'outcomes'
 
 export type errorTypes =

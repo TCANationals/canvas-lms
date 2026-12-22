@@ -25,7 +25,6 @@ require_relative "../helpers/legacy_announcements_common"
 require_relative "../helpers/discussions_common"
 require_relative "../helpers/wiki_and_tiny_common"
 require_relative "../helpers/files_common"
-require_relative "../helpers/conferences_common"
 require_relative "../helpers/course_common"
 require_relative "../helpers/groups_shared_examples"
 require_relative "../files_v2/pages/files_page"
@@ -33,7 +32,6 @@ require_relative "../files_v2/pages/files_page"
 describe "groups" do
   include_context "in-process server selenium tests"
   include AnnouncementsCommon
-  include ConferencesCommon
   include CourseCommon
   include DiscussionsCommon
   include FilesCommon

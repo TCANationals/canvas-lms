@@ -22,6 +22,7 @@ import Backbone from '@canvas/backbone'
 import React from 'react'
 import {legacyRender} from '@canvas/react'
 import DueDateOverride from '@canvas/assignments/jst/DueDateOverride.handlebars'
+import AssignmentOverride from '@canvas/assignments/backbone/models/AssignmentOverride'
 import DateValidator from '@canvas/grading/DateValidator'
 import ValidatedMixin from '@canvas/forms/backbone/views/ValidatedMixin'
 import {useScope as createI18nScope} from '@canvas/i18n'
@@ -31,7 +32,7 @@ import AssignToContent from '../../react/AssignToContent'
 import GradingPeriodsAPI from '@canvas/grading/jquery/gradingPeriodsApi'
 import '@canvas/jquery/jquery.instructure_forms'
 import sanitizeData from '../../../forms/sanitizeData'
-import {showPostToSisFlashAlert, combinedDates} from '../../util/differentiatedModulesUtil'
+import {combinedDates} from '../../util/differentiatedModulesUtil'
 import {
   getAssignmentAndPeerReviewOverrides,
   hasPeerReviewOverrideDates,
@@ -45,7 +46,6 @@ const hasProp = {}.hasOwnProperty
 extend(DueDateOverrideView, Backbone.View)
 
 function DueDateOverrideView() {
-  this.shouldForceFocusAfterRender = false
   this.getAllDates = this.getAllDates.bind(this)
   this.getOverrides = this.getOverrides.bind(this)
   this.sectionsWithoutOverrides = this.sectionsWithoutOverrides.bind(this)
@@ -61,7 +61,6 @@ function DueDateOverrideView() {
   this.validateTokenInput = this.validateTokenInput.bind(this)
   this.validateDatetimes = this.validateDatetimes.bind(this)
   this.clearExistingDueDateErrors = this.clearExistingDueDateErrors.bind(this)
-  this.postToSIS = this.postToSIS.bind(this)
   this.validateBeforeSave = this.validateBeforeSave.bind(this)
   return DueDateOverrideView.__super__.constructor.apply(this, arguments)
 }
@@ -87,8 +86,18 @@ DueDateOverrideView.prototype.render = function () {
     )
   }
 
+  const type = this.model.assignment.objectType().toLowerCase()
+  if ((type === 'assignment' || type === 'quiz') && !this.commonDates) {
+    this.commonDates = AssignmentOverride.defaultDueDate(
+      this.model.assignment.pick('due_at', 'unlock_at', 'lock_at'),
+    )
+  }
   const assignToSection = React.createElement(AssignToContent, {
     onSync: this.setNewOverridesCollection,
+    commonDates: this.commonDates?.attributes,
+    onCommonDatesChange: ({due_at, unlock_at, lock_at}) => {
+      this.commonDates.set({due_at, unlock_at, lock_at})
+    },
     defaultSectionId: this.model.defaultDueDateSectionId,
     overrides: this.model.overrides.models.map(model => model.toJSON().assignment_override),
     setOverrides: this.resetOverrides,
@@ -121,9 +130,8 @@ DueDateOverrideView.prototype.render = function () {
     },
     // eslint-disable-next-line no-dupe-keys
     isOnlyVisibleToOverrides: this.model.assignment.isOnlyVisibleToOverrides(),
-    type: this.model.assignment.objectType().toLowerCase(),
+    type,
     importantDates: this.model.assignment.get('important_dates'),
-    postToSIS: this.model.assignment.get('post_to_sis'),
     onTrayOpen: () => {
       const isGroupAssignment = document.getElementById('has_group_category')?.checked
       if (!isGroupAssignment) {
@@ -148,25 +156,7 @@ DueDateOverrideView.prototype.render = function () {
     onTrayClose: () => this.trigger('tray:close'),
   })
 
-  const result = legacyRender(assignToSection, div)
-  // legacyRender is synchronous, so run the post-render callback inline
-  // Run this function until the focus is performed after all re-renders
-  // Needs to be wrapped in a setTimeout since there are some internal
-  // re-renders to apply all card validations
-  const forceFocus = () => {
-    const sectionViewRef = document.getElementById(
-      'manage-assign-to-container',
-    )?.reactComponentInstance
-    if (!sectionViewRef?.focusErrors()) {
-      setTimeout(forceFocus, 500)
-    } else {
-      this.shouldForceFocusAfterRender = false
-    }
-  }
-  if (this.shouldForceFocusAfterRender) {
-    forceFocus()
-  }
-  return result
+  return legacyRender(assignToSection, div)
 }
 
 DueDateOverrideView.prototype.gradingPeriods = GradingPeriodsAPI.deserializePeriods(
@@ -186,53 +176,20 @@ DueDateOverrideView.prototype.validateBeforeSave = function (data, errors) {
   errors = this.validateDatetimes(data, errors)
   errors = this.validateTokenInput(data, errors)
   errors = this.validateGroupOverrides(data, errors)
-  const requiredDueDates = ENV.DUE_DATE_REQUIRED_FOR_ACCOUNT
-
   const sectionViewRef = document.getElementById(
     'manage-assign-to-container',
   )?.reactComponentInstance
-  const postToSisEnabled = data.postToSIS && requiredDueDates
-  // Runs custom validation for all cards with the current post to sis selection without re-renders
-  const formIsValid = sectionViewRef?.allCardsValidCustom({dueDateRequired: postToSisEnabled})
+  const formIsValid = sectionViewRef?.allCardsValidCustom()
 
   if (!formIsValid) {
-    const aDueDateMissing = data.assignment_overrides.some(
-      o => o.due_at === null || o.due_at === '',
-    )
-    const hasAfterRenderIssue = postToSisEnabled && aDueDateMissing
-    // If there are errors visible already don't force the focus
-    if (hasAfterRenderIssue) {
-      showPostToSisFlashAlert('manage-assign-to')()
-      // Forces focus after the re-render process is made
-      this.shouldForceFocusAfterRender = true
-      this.render()
+    const invalidInput = sectionViewRef?.focusErrors()
+    if (invalidInput) {
+      errors.invalid_card = {$input: null, showError: this.showError}
     } else {
-      // Focuses inmmediately the visible errors in the component
-      const invalidInput = sectionViewRef?.focusErrors()
-      if (invalidInput) {
-        errors.invalid_card = {$input: null, showError: this.showError}
-      } else {
-        delete errors.invalid_card
-      }
+      delete errors.invalid_card
     }
   }
   return errors
-}
-
-DueDateOverrideView.prototype.postToSIS = function (data) {
-  let grading_type, post_to_sis, valid_grading_type
-  const object_type = this.model.assignment.objectType()
-  const data_post_to_sis = data.postToSIS
-  post_to_sis = false
-  if (object_type === 'Assignment' || object_type === 'Discussion') {
-    grading_type = $('#assignment_grading_type').find(':selected').val()
-    post_to_sis = grading_type !== 'not_graded' && data_post_to_sis
-  } else if (object_type === 'Quiz') {
-    grading_type = $('#quiz_assignment_id').find(':selected').val()
-    valid_grading_type = grading_type !== 'practice_quiz' && grading_type !== 'survey'
-    post_to_sis = valid_grading_type && data_post_to_sis
-  }
-  return post_to_sis
 }
 
 DueDateOverrideView.prototype.clearExistingDueDateErrors = function () {
@@ -257,7 +214,6 @@ DueDateOverrideView.prototype.validateDatetimes = function (data, errors) {
     hasGradingPeriods: this.hasGradingPeriods,
     gradingPeriods: this.gradingPeriods,
     userIsAdmin: ENV.current_user_is_admin,
-    postToSIS: this.postToSIS(data),
   })
   // Don't validate duplicates
   const ref = data.assignment_overrides
@@ -409,7 +365,7 @@ DueDateOverrideView.prototype.resetOverrides = function (overrides) {
 //    model info
 // =================
 DueDateOverrideView.prototype.getDefaultDueDate = function () {
-  return this.model.getDefaultDueDate()
+  return this.commonDates ?? this.model.getDefaultDueDate()
 }
 
 DueDateOverrideView.prototype.containsSectionsWithoutOverrides = function () {
@@ -435,11 +391,24 @@ DueDateOverrideView.prototype.sectionsWithoutOverrides = function () {
 }
 
 DueDateOverrideView.prototype.getOverrides = function () {
-  return this.model.overrides.toJSON()
+  const overrides = this.model.overrides.toJSON()
+  if (this.commonDates) {
+    for (const override of overrides) {
+      delete override.due_at
+      delete override.unlock_at
+      delete override.lock_at
+      delete override.due_at_overridden
+      delete override.unlock_at_overridden
+      delete override.lock_at_overridden
+      delete override.all_day
+      delete override.all_day_date
+    }
+  }
+  return overrides
 }
 
 DueDateOverrideView.prototype.getAllDates = function () {
-  return this.model.overrides.datesJSON()
+  return this.commonDates ? [this.commonDates.attributes] : this.model.overrides.datesJSON()
 }
 
 export default DueDateOverrideView

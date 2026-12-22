@@ -37,7 +37,6 @@ export const ItemAssignToTrayWrapper = () => {
     // @ts-expect-error TS2339 (typescriptify)
     isCheckpoints,
     // @ts-expect-error TS2339 (typescriptify)
-    postToSis,
     // @ts-expect-error TS2339 (typescriptify)
     groupCategoryId,
   } = useContext(DiscussionDueDatesContext)
@@ -253,7 +252,6 @@ export const ItemAssignToTrayWrapper = () => {
         supportDueDates={isGraded}
         type="discussion"
         isCheckpointed={isCheckpoints}
-        postToSIS={postToSis}
       />
     </View>
   )

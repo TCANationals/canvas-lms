@@ -22,27 +22,6 @@ class AnonymousOrModerationEvent < ApplicationRecord
   EVENT_TYPES = %w[
     assignment_created
     assignment_updated
-    docviewer_area_created
-    docviewer_area_deleted
-    docviewer_area_updated
-    docviewer_comment_created
-    docviewer_comment_deleted
-    docviewer_comment_updated
-    docviewer_free_draw_created
-    docviewer_free_draw_deleted
-    docviewer_free_draw_updated
-    docviewer_free_text_created
-    docviewer_free_text_deleted
-    docviewer_free_text_updated
-    docviewer_highlight_created
-    docviewer_highlight_deleted
-    docviewer_highlight_updated
-    docviewer_point_created
-    docviewer_point_deleted
-    docviewer_point_updated
-    docviewer_strikeout_created
-    docviewer_strikeout_deleted
-    docviewer_strikeout_updated
     grades_posted
     provisional_grade_created
     provisional_grade_selected
@@ -68,7 +47,6 @@ class AnonymousOrModerationEvent < ApplicationRecord
   belongs_to :assignment, class_name: "AbstractAssignment"
   belongs_to :user, optional: true
   belongs_to :submission
-  belongs_to :canvadoc
   belongs_to :quiz, class_name: "Quizzes::Quiz", optional: true
   belongs_to :context_external_tool, optional: true
 
@@ -85,26 +63,7 @@ class AnonymousOrModerationEvent < ApplicationRecord
 
   validate :event_perpetrator
 
-  with_options if: ->(e) { e.event_type == "assignment_created" } do
-    validates :canvadoc_id, absence: true
-  end
-
-  with_options if: ->(e) { e.event_type == "assignment_updated" } do
-    validates :canvadoc_id, absence: true
-  end
-
-  with_options if: ->(e) { e.event_type&.start_with?("docviewer") } do
-    validates :canvadoc_id, presence: true
-    validates :submission_id, presence: true
-    validate :payload_annotation_body_present
-  end
-
-  with_options if: ->(e) { e.event_type == "grades_posted" } do
-    validates :canvadoc_id, absence: true
-  end
-
   with_options if: ->(e) { e.event_type == "provisional_grade_selected" } do
-    validates :canvadoc_id, absence: true
     validates :submission_id, presence: true
     validate :payload_id_present
     validate :payload_student_id_present
@@ -169,7 +128,7 @@ class AnonymousOrModerationEvent < ApplicationRecord
 
   private
 
-  %w[id student_id annotation_body].each do |key|
+  %w[id student_id].each do |key|
     define_method :"payload_#{key}_present" do
       if payload[key].blank?
         errors.add(:payload, "#{key} can't be blank")

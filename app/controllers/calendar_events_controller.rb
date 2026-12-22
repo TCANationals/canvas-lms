@@ -19,7 +19,6 @@
 #
 
 class CalendarEventsController < ApplicationController
-  include CalendarConferencesHelper
 
   before_action :require_context
   before_action :rce_js_env, only: [:new, :edit]
@@ -51,15 +50,14 @@ class CalendarEventsController < ApplicationController
   def new
     @event = @context.calendar_events.temp_record
     add_crumb(t("crumbs.new", "New Calendar Event"), named_context_url(@context, :new_context_calendar_event_url))
-    @event.assign_attributes(permit_params(params, [:title, :start_at, :end_at, :location_name, :location_address, web_conference: strong_anything]))
-    add_conference_types_to_js_env([@context])
-    authorized_action(@event, @current_user, :create) && authorize_user_for_conference(@current_user, @event.web_conference)
+    @event.assign_attributes(params.permit(:title, :start_at, :end_at, :location_name, :location_address))
+    authorized_action(@event, @current_user, :create)
   end
 
   def create
     params[:calendar_event][:time_zone_edited] = Time.zone.name if params[:calendar_event]
     @event = @context.calendar_events.build(calendar_event_params)
-    if authorized_action(@event, @current_user, :create) && authorize_user_for_conference(@current_user, @event.web_conference)
+    if authorized_action(@event, @current_user, :create)
       respond_to do |format|
         @event.updating_user = @current_user
         if @event.save
@@ -76,11 +74,7 @@ class CalendarEventsController < ApplicationController
 
   def edit
     @event = CalendarEvent.find(params[:id])
-    event_params = permit_params(params, [:title, :start_at, :end_at, :location_name, :location_address, web_conference: strong_anything])
-    return unless authorize_user_for_conference(@current_user, event_params[:web_conference])
-
     if authorized_action(@event, @current_user, :update_content)
-      add_conference_types_to_js_env([@context])
       render :new
     end
   end
@@ -91,7 +85,6 @@ class CalendarEventsController < ApplicationController
       respond_to do |format|
         params_for_update = calendar_event_params
         params_for_update[:calendar_event][:time_zone_edited] = Time.zone.name if params_for_update[:calendar_event]
-        return unless authorize_user_for_conference(@current_user, params_for_update[:web_conference])
 
         @event.updating_user = @current_user
         if @event.update(params_for_update)
@@ -133,17 +126,8 @@ class CalendarEventsController < ApplicationController
   end
 
   def calendar_event_params
-    permit_params(
-      params.require(:calendar_event),
-      CalendarEvent.permitted_attributes + [child_event_data: strong_anything, web_conference: strong_anything]
+    params.require(:calendar_event).permit(
+      CalendarEvent.permitted_attributes + [child_event_data: strong_anything]
     )
-  end
-
-  def permit_params(params, attrs)
-    params.permit(attrs).tap do |p|
-      if p.key?(:web_conference)
-        p[:web_conference] = find_or_initialize_conference(@context, p[:web_conference])
-      end
-    end
   end
 end

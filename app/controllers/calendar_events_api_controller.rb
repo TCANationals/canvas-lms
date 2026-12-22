@@ -318,7 +318,6 @@ require "rrule"
 #
 class CalendarEventsApiController < ApplicationController
   include Api::V1::CalendarEvent
-  include CalendarConferencesHelper
   include ::RruleHelper
 
   skip_before_action :require_user, only: %w[public_feed index]
@@ -360,7 +359,7 @@ class CalendarEventsApiController < ApplicationController
   # @argument excludes[] [Array]
   #   Array of attributes to exclude. Possible values are "description", "child_events" and "assignment"
   # @argument includes[] [Array]
-  #   Array of optional attributes to include. Possible values are "web_conference" and "series_natural_language"
+  #   Array of optional attributes to include. Possible value is "series_natural_language"
   # @argument important_dates [Boolean]
   #   Defaults to false.
   #   If true, only events with important dates set to true will be returned.
@@ -409,7 +408,7 @@ class CalendarEventsApiController < ApplicationController
   #   When type is "assignment", specifies the submission types to be excluded from the returned
   #   assignments. Ignored if type is not "assignment".
   # @argument includes[] [Array]
-  #   Array of optional attributes to include. Possible values are "web_conference" and "series_natural_language"
+  #   Array of optional attributes to include. Possible value is "series_natural_language"
   # @argument important_dates [Boolean]
   #   Defaults to false
   #   If true, only events with important dates set to true will be returned.
@@ -562,14 +561,6 @@ class CalendarEventsApiController < ApplicationController
     end
 
     params_for_create = calendar_event_params
-    if params_for_create.key?(:web_conference)
-      web_conference_params = params_for_create[:web_conference]
-      unless web_conference_params.empty?
-        web_conference_params[:start_at] = params_for_create[:start_at]
-        web_conference_params[:end_at] = params_for_create[:end_at]
-      end
-      params_for_create[:web_conference] = find_or_initialize_conference(@context, web_conference_params)
-    end
 
     @event = @context.calendar_events.build(params_for_create)
     @event.updating_user = @current_user
@@ -611,8 +602,6 @@ class CalendarEventsApiController < ApplicationController
         end
       end
 
-      return unless events.all? { |event| authorize_user_for_conference(@current_user, event.web_conference) }
-
       events.each do |ev|
         ev.saving_user = @current_user
       end
@@ -636,7 +625,7 @@ class CalendarEventsApiController < ApplicationController
             original_event,
             @current_user,
             session,
-            { duplicates: events, include: includes(["web_conference", "series_natural_language"]) }
+            { duplicates: events, include: includes(["series_natural_language"]) }
           ),
                  status: :created
         end
@@ -651,7 +640,7 @@ class CalendarEventsApiController < ApplicationController
   def show
     get_event(search_assignments: true)
     if authorized_action(@event, @current_user, :read)
-      render json: event_json(@event, @current_user, session, include: includes + [:web_conference])
+      render json: event_json(@event, @current_user, session, include: includes)
     end
   end
 
@@ -807,17 +796,6 @@ class CalendarEventsApiController < ApplicationController
         end
         return unless authorized_action(@event, @current_user, :create)
       end
-      if params_for_update.key?(:web_conference)
-        web_conference_params = params_for_update[:web_conference]
-        unless web_conference_params.empty?
-          web_conference_params[:start_at] = params_for_update[:start_at]
-          web_conference_params[:end_at] = params_for_update[:end_at]
-        end
-        web_conference = find_or_initialize_conference(@event.context, web_conference_params)
-        return unless authorize_user_for_conference(@current_user, web_conference)
-
-        params_for_update[:web_conference] = web_conference
-      end
 
       if @event[:series_uuid].nil? && params_for_update[:rrule].present?
         series_event = change_to_series_event(@event, params_for_update)
@@ -827,7 +805,7 @@ class CalendarEventsApiController < ApplicationController
       end
 
       if @event.update(params_for_update)
-        render json: event_json(@event, @current_user, session, include: includes("web_conference"))
+        render json: event_json(@event, @current_user, session, include: includes)
       else
         render json: @event.errors, status: :bad_request
       end
@@ -926,7 +904,7 @@ class CalendarEventsApiController < ApplicationController
 
     json = (events + front_half_events).map do |event|
       event.reload
-      event_json(event, @current_user, session, include: includes(["web_conference", "series_natural_language"]))
+      event_json(event, @current_user, session, include: includes(["series_natural_language"]))
     end
     render json:
   end
@@ -1000,7 +978,7 @@ class CalendarEventsApiController < ApplicationController
         render json: { message: t("You may not update a locked event") }, status: :bad_request
         return
       elsif target_event.update(params_for_update)
-        render json: event_json(target_event, @current_user, session, include: includes(["web_conference", "series_natural_language"]))
+        render json: event_json(target_event, @current_user, session, include: includes(["series_natural_language"]))
       else
         render json: { message: t("Update failed") }, status: bad_request
       end
@@ -1179,7 +1157,7 @@ class CalendarEventsApiController < ApplicationController
         event,
         @current_user,
         session,
-        { include: includes(["web_conference", "series_natural_language"]) }
+        { include: includes(["series_natural_language"]) }
       )
     end
     render json:
@@ -1314,7 +1292,7 @@ class CalendarEventsApiController < ApplicationController
     @events = @events.sort_by { |e| [e.start_at || CanvasSort::Last, Canvas::ICU.collation_key(e.title)] }
 
     @contexts.each do |context|
-      log_asset_access(["calendar_feed", context], "calendar", "other", context: @context)
+      log_asset_access(["calendar_feed", context], "calendar", "other")
     end
     ActiveRecord::Associations.preload(@events, :context)
 
@@ -1824,9 +1802,6 @@ class CalendarEventsApiController < ApplicationController
         relation = relation.send(*date_scope_and_args) unless @all_events
         relation = relation.with_important_dates if @important_dates
         relation = relation.with_blackout_date if @blackout_date
-        if includes.include?("web_conference")
-          relation = relation.preload(:web_conference)
-        end
         relation
       end
     else
@@ -1989,11 +1964,6 @@ class CalendarEventsApiController < ApplicationController
       end
     end
 
-    if event_attributes.key?(:web_conference)
-      override_params = { user_settings: { scheduled_date: event_attributes[:start_at] } }
-      event_attributes[:web_conference] = find_or_initialize_conference(@context, event_attributes[:web_conference], override_params)
-    end
-
     event_attributes
   end
 
@@ -2034,11 +2004,6 @@ class CalendarEventsApiController < ApplicationController
     # I don't know how we'd handle child events of a series
     if event_attributes[:child_event_data].present?
       return render json: { error: t("recurring events cannot have child events") }, status: :bad_request
-    end
-
-    if event_attributes.key?(:web_conference)
-      override_params = { user_settings: { scheduled_date: event_attributes[:start_at] } }
-      event_attributes[:web_conference] = find_or_initialize_conference(@context, event_attributes[:web_conference], override_params)
     end
 
     event_attributes
@@ -2133,7 +2098,7 @@ class CalendarEventsApiController < ApplicationController
 
   def calendar_event_params
     cparams = params.require(:calendar_event)
-                    .permit(CalendarEvent.permitted_attributes + [child_event_data: strong_anything, web_conference: strong_anything])
+                    .permit(CalendarEvent.permitted_attributes + [child_event_data: strong_anything])
     cparams[:description] = process_incoming_html_content(cparams[:description]) if cparams[:description].present?
     cparams
   end

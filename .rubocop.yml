@@ -103,7 +103,6 @@ Rails:
   Severity: error
   Exclude:
     - "bin/**/*"
-    - "gems/google_drive/**/*"
 Rails/ActionControllerFlashBeforeRender:
   AutoCorrect: false # auto-correct just changes it to `flash.now`, when that may not be appropriate
 Rails/ApplicationRecord:

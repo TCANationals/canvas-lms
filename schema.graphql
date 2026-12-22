@@ -617,7 +617,6 @@ type Assignment implements AssignedDates & LegacyIDInterface & ModuleItemInterfa
   Allocation rules if peer review is enabled
   """
   allocationRules: AssignmentAllocationRules
-  allowGoogleDocsSubmission: Boolean
 
   """
   Whether the current user can provide a provisional grade for this assignment
@@ -635,7 +634,6 @@ type Assignment implements AssignedDates & LegacyIDInterface & ModuleItemInterfa
   allowedExtensions: [String!]
   anonymizeStudents: Boolean
   anonymousGrading: Boolean
-  anonymousInstructorAnnotations: Boolean
   anonymousStudentIdentities: [AnonymousStudentIdentity!]
   assessmentRequestsForCurrentUser: [AssessmentRequest!]
 
@@ -771,7 +769,6 @@ type Assignment implements AssignedDates & LegacyIDInterface & ModuleItemInterfa
     """
     applyOverrides: Boolean = true
   ): DateTime
-  dueDateRequired: Boolean
   expectsExternalSubmission: Boolean
   expectsSubmission: Boolean
 
@@ -997,11 +994,6 @@ type Assignment implements AssignedDates & LegacyIDInterface & ModuleItemInterfa
   postPolicy: PostPolicy
 
   """
-  present if Sync Grades to SIS feature is enabled
-  """
-  postToSis: Boolean
-
-  """
   Indicates if the user is locked out of provisional grading for this assignment.
   """
   provisionalGradingLocked: Boolean!
@@ -1169,7 +1161,6 @@ input AssignmentCreate {
   onlyVisibleToOverrides: Boolean
   peerReviews: AssignmentPeerReviewsUpdate
   pointsPossible: Float
-  postToSis: Boolean
   secureParams: String
   suppressAssignment: Boolean
   unlockAt: DateTime
@@ -1562,7 +1553,6 @@ input AssignmentUpdate {
   onlyVisibleToOverrides: Boolean
   peerReviews: AssignmentPeerReviewsUpdate
   pointsPossible: Float
-  postToSis: Boolean
   secureParams: String
   setAssignment: Boolean
   suppressAssignment: Boolean
@@ -1679,27 +1669,6 @@ enum AuditEventRole {
 enum AuditEventType {
   assignment_created
   assignment_updated
-  docviewer_area_created
-  docviewer_area_deleted
-  docviewer_area_updated
-  docviewer_comment_created
-  docviewer_comment_deleted
-  docviewer_comment_updated
-  docviewer_free_draw_created
-  docviewer_free_draw_deleted
-  docviewer_free_draw_updated
-  docviewer_free_text_created
-  docviewer_free_text_deleted
-  docviewer_free_text_updated
-  docviewer_highlight_created
-  docviewer_highlight_deleted
-  docviewer_highlight_updated
-  docviewer_point_created
-  docviewer_point_deleted
-  docviewer_point_updated
-  docviewer_strikeout_created
-  docviewer_strikeout_deleted
-  docviewer_strikeout_updated
   grades_posted
   provisional_grade_created
   provisional_grade_selected
@@ -1936,20 +1905,6 @@ type CommentBankItemEdge {
   The item at the end of the edge.
   """
   node: CommentBankItem
-}
-
-type CommunicationChannel implements LegacyIDInterface & Node & Timestamped {
-  """
-  legacy canvas id
-  """
-  _id: ID!
-  createdAt: DateTime
-  id: ID!
-  notificationPolicies(contextType: NotificationPreferencesContextType): [NotificationPolicy!]
-  notificationPolicyOverrides(accountId: ID, contextType: NotificationPreferencesContextType!, courseId: ID): [NotificationPolicy!]
-  path: String
-  pathType: String
-  updatedAt: DateTime
 }
 
 type Conversation implements Node {
@@ -2983,11 +2938,6 @@ type CourseSettings {
   friendlyName: String
 
   """
-  Grade passback setting for the course
-  """
-  gradePassbackSetting: String
-
-  """
   Whether the course has a grading standard enabled
   """
   gradingStandardEnabled: Boolean
@@ -3201,7 +3151,6 @@ input CreateAssignmentInput {
   requires anonymous_marking course feature to be set to true
   """
   anonymousGrading: Boolean
-  anonymousInstructorAnnotations: Boolean
   assignmentGroupId: ID
   assignmentOverrides: [AssignmentOverrideCreateOrUpdate!]
   courseId: ID!
@@ -3226,7 +3175,6 @@ input CreateAssignmentInput {
   peerReviews: AssignmentPeerReviewsUpdate
   pointsPossible: Float
   position: Int
-  postToSis: Boolean
   secureParams: String
   state: AssignmentState
   submissionTypes: [SubmissionType!]
@@ -4483,7 +4431,6 @@ type Enrollment implements AssetString & Node & Timestamped {
   role: EnrollmentRole
   roleLabel: String
   section: Section
-  sisImportId: ID
   sisRole: String
   sisSectionId: ID
   startAt: DateTime
@@ -7198,12 +7145,6 @@ type Mutation {
     """
     input: UpdateMyInboxSettingsInput!
   ): UpdateMyInboxSettingsPayload
-  updateNotificationPreferences(
-    """
-    Parameters for UpdateNotificationPreferences
-    """
-    input: UpdateNotificationPreferencesInput!
-  ): UpdateNotificationPreferencesPayload
   updateRubricArchivedState(
     """
     Parameters for UpdateRubricArchivedState
@@ -7392,94 +7333,6 @@ A descriptive tag that doesn't link the assignment to a set
 """
 type Noop {
   _id: ID!
-}
-
-type Notification implements LegacyIDInterface & Node & Timestamped {
-  """
-  legacy canvas id
-  """
-  _id: ID!
-  category: String!
-  categoryDescription: String!
-  categoryDisplayName: String!
-  createdAt: DateTime
-  id: ID!
-  name: String!
-  updatedAt: DateTime
-  workflowState: String
-}
-
-"""
-The categories that a notification can belong to
-"""
-enum NotificationCategoryType {
-  Account_Notification
-  Added_To_Conversation
-  All_Submissions
-  Announcement
-  Announcement_Created_By_You
-  Appointment_Availability
-  Appointment_Cancelations
-  Appointment_Signups
-  Blueprint
-  Calendar
-  Content_Link_Error
-  Conversation_Created
-  Conversation_Message
-  Course_Content
-  Discussion
-  DiscussionEntry
-  DiscussionMention
-  Due_Date
-  Files
-  Grading
-  Grading_Policies
-  Invitation
-  Late_Grading
-  Membership_Update
-  Other
-  Recording_Ready
-  ReportedReply
-  Student_Appointment_Signups
-  Submission_Comment
-}
-
-"""
-Frequency that notifications can be delivered on
-"""
-enum NotificationFrequencyType {
-  daily
-  immediately
-  never
-  weekly
-}
-
-type NotificationPolicy implements LegacyIDInterface & Node & Timestamped {
-  """
-  legacy canvas id
-  """
-  _id: ID!
-  communicationChannelId: ID!
-  createdAt: DateTime
-  frequency: String
-  id: ID!
-  notification: Notification
-  updatedAt: DateTime
-}
-
-type NotificationPreferences {
-  channels(channelId: ID = null): [CommunicationChannel!]
-  readPrivacyNoticeDate: String
-  sendObservedNamesInNotifications: Boolean
-  sendScoresInEmails(courseId: ID): Boolean
-}
-
-"""
-Context types that can be associated with notification preferences
-"""
-enum NotificationPreferencesContextType {
-  Account
-  Course
 }
 
 """
@@ -7680,7 +7533,6 @@ type PeerReviewSubAssignment implements AssignedDates & LegacyIDInterface & Modu
   Allocation rules if peer review is enabled
   """
   allocationRules: AssignmentAllocationRules
-  allowGoogleDocsSubmission: Boolean
 
   """
   Whether the current user can provide a provisional grade for this assignment
@@ -7698,7 +7550,6 @@ type PeerReviewSubAssignment implements AssignedDates & LegacyIDInterface & Modu
   allowedExtensions: [String!]
   anonymizeStudents: Boolean
   anonymousGrading: Boolean
-  anonymousInstructorAnnotations: Boolean
   anonymousStudentIdentities: [AnonymousStudentIdentity!]
   assessmentRequestsForCurrentUser: [AssessmentRequest!]
 
@@ -7834,7 +7685,6 @@ type PeerReviewSubAssignment implements AssignedDates & LegacyIDInterface & Modu
     """
     applyOverrides: Boolean = true
   ): DateTime
-  dueDateRequired: Boolean
   expectsExternalSubmission: Boolean
   expectsSubmission: Boolean
 
@@ -8050,11 +7900,6 @@ type PeerReviewSubAssignment implements AssignedDates & LegacyIDInterface & Modu
   position: Int
   postManually: Boolean
   postPolicy: PostPolicy
-
-  """
-  present if Sync Grades to SIS feature is enabled
-  """
-  postToSis: Boolean
 
   """
   Indicates if the user is locked out of provisional grading for this assignment.
@@ -11023,7 +10868,6 @@ input UpdateAssignmentInput {
   requires anonymous_marking course feature to be set to true
   """
   anonymousGrading: Boolean
-  anonymousInstructorAnnotations: Boolean
   assignmentGroupId: ID
   assignmentOverrides: [AssignmentOverrideCreateOrUpdate!]
   description: String
@@ -11048,7 +10892,6 @@ input UpdateAssignmentInput {
   peerReviews: AssignmentPeerReviewsUpdate
   pointsPossible: Float
   position: Int
-  postToSis: Boolean
   state: AssignmentState
   submissionTypes: [SubmissionType!]
   suppressAssignment: Boolean
@@ -11383,31 +11226,6 @@ Autogenerated return type of UpdateMyInboxSettings.
 type UpdateMyInboxSettingsPayload {
   errors: [ValidationError!]
   myInboxSettings: InboxSettings
-}
-
-"""
-Autogenerated input type of UpdateNotificationPreferences
-"""
-input UpdateNotificationPreferencesInput {
-  accountId: ID
-  communicationChannelId: ID
-  contextType: NotificationPreferencesContextType!
-  courseId: ID
-  enabled: Boolean
-  frequency: NotificationFrequencyType
-  hasReadPrivacyNotice: Boolean
-  isPolicyOverride: Boolean
-  notificationCategory: NotificationCategoryType
-  sendObservedNamesInNotifications: Boolean
-  sendScoresInEmails: Boolean
-}
-
-"""
-Autogenerated return type of UpdateNotificationPreferences.
-"""
-type UpdateNotificationPreferencesPayload {
-  errors: [ValidationError!]
-  user: User
 }
 
 """
@@ -12042,8 +11860,6 @@ type User implements LegacyIDInterface & Node & Timestamped {
   lastName: String
   loginId: String
   name: String
-  notificationPreferences: NotificationPreferences
-  notificationPreferencesEnabled(accountId: ID, contextType: NotificationPreferencesContextType!, courseId: ID): Boolean!
 
   """
   Peer review status for assignments where peer reviews are enabled

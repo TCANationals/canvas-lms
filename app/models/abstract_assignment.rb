@@ -59,10 +59,8 @@ class AbstractAssignment < ApplicationRecord
     grader_names_visible_to_final_grader
     grader_comments_visible_to_graders
     graders_anonymous_to_graders
-    anonymous_instructor_annotations
   ].freeze
   HORIZON_SUBMISSION_TYPES = %w[online_text_entry online_upload external_tool].freeze
-
   DEFAULT_POINTS_POSSIBLE = 0
 
   DUPLICATED_IN_CONTEXT = "duplicated_in_context"
@@ -219,7 +217,6 @@ class AbstractAssignment < ApplicationRecord
   validate :anonymous_grading_changes_ok?
   validate :no_anonymous_group_assignments
   validate :due_date_ok?, unless: :active_assignment_overrides?
-  validate :assignment_overrides_due_date_ok?
   validate :discussion_group_ok?
   validate :positive_points_possible?
   validate :reasonable_points_possible?
@@ -518,8 +515,6 @@ class AbstractAssignment < ApplicationRecord
       result.workflow_state = "unpublished"
     end
 
-    result.post_to_sis = false
-
     if context.is_a?(Course) && context.horizon_course? && estimated_duration
       result.estimated_duration = EstimatedDuration.new({ duration: estimated_duration.duration.iso8601 })
     end
@@ -676,15 +671,7 @@ class AbstractAssignment < ApplicationRecord
   end
   private :no_anonymous_group_assignments
 
-  def due_date_required?
-    AssignmentUtil.due_date_required?(self)
-  end
-
   def max_name_length
-    if AssignmentUtil.assignment_name_length_required?(self)
-      return AssignmentUtil.assignment_max_name_length(context)
-    end
-
     Assignment.maximum_string_length
   end
 
@@ -796,8 +783,7 @@ class AbstractAssignment < ApplicationRecord
   before_validation :set_root_account_id, on: :create
   before_create :set_muted
 
-  before_save :ensure_post_to_sis_valid,
-              :process_if_quiz,
+    before_save :process_if_quiz,
               :default_values,
               :validate_assignment_overrides,
               :mute_if_changed_to_anonymous,
@@ -824,7 +810,6 @@ class AbstractAssignment < ApplicationRecord
               :ensure_manual_posting_if_moderated,
               :create_default_post_policy
 
-  after_save  :start_canvadocs_render, if: :saved_change_to_annotatable_attachment_id?
   after_save  :update_due_date_smart_alerts, if: :update_cached_due_dates?
   after_save  :mark_module_progressions_outdated, if: :update_cached_due_dates?
   after_save  :workflow_change_refresh_content_partication_counts, if: :saved_change_to_workflow_state?
@@ -997,14 +982,6 @@ class AbstractAssignment < ApplicationRecord
       submissions.graded.exists?
   end
   private :needs_to_update_submissions?
-
-  def start_canvadocs_render
-    return if annotatable_attachment.blank? || annotatable_attachment.canvadoc&.available?
-
-    canvadocs_opts = { preferred_plugins: [Canvadocs::RENDER_PDFJS], wants_annotation: true }
-    annotatable_attachment.submit_to_canvadocs(1, **canvadocs_opts)
-  end
-  private :start_canvadocs_render
 
   # if a teacher changes the settings for an assignment and students have
   # already been graded, then we need to update the "grade" column to
@@ -1181,12 +1158,6 @@ class AbstractAssignment < ApplicationRecord
     end
   end
 
-  def ensure_post_to_sis_valid
-    self.post_to_sis = false unless gradeable?
-    true
-  end
-  private :ensure_post_to_sis_valid
-
   def default_values
     raise "Assignments can only be assigned to Course records" if context_type && context_type != "Course"
 
@@ -1224,7 +1195,6 @@ class AbstractAssignment < ApplicationRecord
       freeze_on_copy
       copied
       only_visible_to_overrides
-      post_to_sis
       peer_reviews_assigned
       peer_reviews
       automatic_peer_reviews
@@ -2712,7 +2682,6 @@ class AbstractAssignment < ApplicationRecord
     raise "Student Required" unless original_student
 
     eula_timestamp = opts[:eula_agreement_timestamp]
-    webhook_info = assignment_configuration_tool_lookups.take&.webhook_info
     should_add_proxy = false
 
     if opts[:proxied_student]
@@ -2775,12 +2744,6 @@ class AbstractAssignment < ApplicationRecord
         homework.resource_link_lookup_uuid = opts[:resource_link_lookup_uuid]
         homework.proxy_submitter = current_user if should_add_proxy
         homework.real_submitter = original_student if group.present?
-
-        if webhook_info
-          homework.turnitin_data[:webhook_info] = webhook_info
-        else
-          homework.turnitin_data.delete(:webhook_info)
-        end
 
         if annotated_document?
           annotation_context = homework.annotation_context(draft: true)
@@ -3439,15 +3402,6 @@ class AbstractAssignment < ApplicationRecord
       .select(arel.projections, "submissions.cached_due_date")
   }
 
-  scope :with_latest_due_date, lambda {
-    from("(SELECT GREATEST(a.due_at, MAX(ao.due_at)) latest_due_date, a.*
-          FROM #{Assignment.quoted_table_name} a
-          LEFT JOIN #{AssignmentOverride.quoted_table_name} ao
-          ON ao.assignment_id = a.id
-          AND ao.due_at_overridden
-          GROUP BY a.id) AS assignments").select(arel.projections, "latest_due_date")
-  }
-
   scope :updated_after, lambda { |*args|
     if args.first
       where("assignments.updated_at IS NULL OR assignments.updated_at>?", args.first)
@@ -3526,13 +3480,7 @@ class AbstractAssignment < ApplicationRecord
     type_quiz_lti.where(submission_types: "external_tool")
   }
 
-  scope :with_important_dates, lambda {
-    joins("LEFT JOIN #{AssignmentOverride.quoted_table_name} ON assignment_overrides.assignment_id=assignments.id")
-      .where(important_dates: true)
-      .where(
-        "assignments.due_at IS NOT NULL OR (assignment_overrides.due_at IS NOT NULL AND assignment_overrides.due_at_overridden)"
-      )
-  }
+  scope :with_important_dates, -> { where(important_dates: true).where.not(due_at: nil) }
 
   def unsupported_in_speedgrader_2?
     unsupported_submissions = Setting.get("submission_types_unsupported_in_sg2", "").strip.split(",")
@@ -3619,10 +3567,6 @@ class AbstractAssignment < ApplicationRecord
 
   def non_digital_submission?
     ["on_paper", "none", "not_graded", ""].include?(submission_types.strip)
-  end
-
-  def allow_google_docs_submission?
-    submission_types&.include?("online_upload")
   end
 
   def <=>(comparable)
@@ -4073,11 +4017,6 @@ class AbstractAssignment < ApplicationRecord
     submission_types == "wiki_page" && wiki_page.present?
   end
 
-  def self.sis_grade_export_enabled?(context)
-    context.feature_enabled?(:post_grades) ||
-      Lti::AppLaunchCollator.any?(context, [:post_grades])
-  end
-
   def run_if_overrides_changed!(student_ids = nil, updating_user = nil)
     relocked_modules = []
     relock_modules!(relocked_modules, student_ids)
@@ -4103,15 +4042,6 @@ class AbstractAssignment < ApplicationRecord
     delay_if_production(**enqueuing_args).run_if_overrides_changed!(student_ids, updating_user)
   end
 
-  def validate_overrides_for_sis(overrides)
-    unless AssignmentUtil.sis_integration_settings_enabled?(context) && AssignmentUtil.due_date_required_for_account?(context)
-      @skip_sis_due_date_validation = true
-      return
-    end
-    raise ActiveRecord::RecordInvalid unless assignment_overrides_due_date_ok?(overrides)
-
-    @skip_sis_due_date_validation = true
-  end
 
   def lti_resource_link_id
     return nil if external_tool_tag.blank?
@@ -4439,28 +4369,6 @@ class AbstractAssignment < ApplicationRecord
     moderated_grading? && !grades_published?
   end
 
-  def self.disable_post_to_sis_if_grading_period_closed
-    eligible_root_accounts = Account.root_accounts.active.select do |account|
-      account.feature_enabled?(:disable_post_to_sis_when_grading_period_closed) &&
-        account.feature_enabled?(:new_sis_integrations) &&
-        account.disable_post_to_sis_when_grading_period_closed?
-    end
-    return unless eligible_root_accounts.any?
-
-    # This method is currently set to be called every 5 minutes, but check for
-    # grading periods that have closed within a somewhat larger interval to
-    # avoid "missing" a given period if the periodic job doesn't run for a while.
-    now = Time.zone.now
-    GradingPeriod.active.joins(:grading_period_group)
-                 .where(close_date: 1.hour.ago(now)..now)
-                 .where(grading_period_groups: { root_account: eligible_root_accounts }).find_each do |gp|
-      gp.delay(
-        singleton: "disable_post_to_sis_on_grading_period_#{gp.global_id}",
-        n_strand: ["Assignment#disable_post_to_sis_if_grading_period_closed", Shard.global_id_for(gp.root_account_id)]
-      ).disable_post_to_sis
-    end
-  end
-
   def self.from_secure_lti_params(secure_params)
     lti_context_id = Lti::Security.decoded_lti_assignment_id(secure_params)
     return nil if lti_context_id.blank?
@@ -4625,48 +4533,8 @@ class AbstractAssignment < ApplicationRecord
       errors.add(:due_at, I18n.t("must be between availability dates"))
       return false
     end
-
-    if checkpoints_parent? && sub_assignments.empty? && new_record?
-      @skip_sis_due_date_validation = true
-    end
-    unless @skip_sis_due_date_validation || AssignmentUtil.due_date_ok?(self)
-      errors.add(:due_at, I18n.t("due_at", "cannot be blank when Post to Sis is checked"))
-    end
   end
 
-  def assignment_overrides_due_date_ok?(overrides = {})
-    return true if @skip_sis_due_date_validation
-
-    if AssignmentUtil.due_date_required?(self)
-      overrides = if checkpoints_parent?
-                    gather_override_data(sub_assignment_overrides)
-                  else
-                    gather_override_data(overrides)
-                  end
-      if overrides.count { |o| !!o[:due_at_overridden] && o[:due_at].blank? && o[:workflow_state] != "deleted" } > 0
-        errors.add(:due_at, I18n.t("cannot be blank for any assignees when Post to Sis is checked"))
-        return false
-      end
-    end
-    true
-  end
-
-  def gather_override_data(overrides)
-    overrides = overrides.values.reject(&:empty?).flatten if overrides.is_a?(Hash)
-    overrides = overrides.map do |o|
-      o = o.to_unsafe_h if o.is_a?(ActionController::Parameters)
-      if o.is_a?(Hash) && o.key?(:due_at) && !o.key?(:due_at_overridden)
-        o = o.merge(due_at_overridden: true) # default to true if provided by api
-      end
-      o
-    end
-    override_ids = overrides.pluck(:id).to_set
-    if checkpoints_parent?
-      sub_assignment_overrides.reject { |o| override_ids.include? o[:id] } + overrides
-    else
-      assignment_overrides.reject { |o| override_ids.include? o[:id] } + overrides
-    end
-  end
 
   def active_assignment_overrides?
     assignment_overrides.exists?

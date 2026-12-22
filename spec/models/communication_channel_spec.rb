@@ -86,32 +86,6 @@ describe CommunicationChannel do
     end
   end
 
-  describe "imported?" do
-    it "defaults to false" do
-      expect(CommunicationChannel.new).not_to be_imported
-    end
-
-    it "is false if the channel has no pseudonym" do
-      communication_channel_model
-      expect(@communication_channel).not_to be_imported
-    end
-
-    it "is false if the channel is associated with a pseudonym" do
-      user_with_pseudonym(active_all: true)
-      channel = @pseudonym.communication_channel
-
-      expect(channel).not_to be_imported
-    end
-
-    it "is true if the channel is the sis_communication_channel of a pseudonym" do
-      user_with_pseudonym(active_all: true)
-      channel = @pseudonym.communication_channel
-      @pseudonym.update_attribute(:sis_communication_channel_id, channel.id)
-
-      expect(channel).to be_imported
-    end
-  end
-
   it "has a decent state machine" do
     communication_channel_model
     expect(@cc.state).to be(:unconfirmed)
@@ -128,16 +102,6 @@ describe CommunicationChannel do
     expect(@cc.state).to be(:retired)
     @cc.re_activate
     expect(@cc.state).to be(:active)
-  end
-
-  it "creates notification policies when confirmed if there are Notifications" do
-    Notification.create!(name: "Confirm Email Communication Channel", category: "Registration")
-    communication_channel_model
-    expect(@cc.state).to be(:unconfirmed)
-    expect(@cc.notification_policies).to be_empty
-
-    @cc.confirm
-    expect(@cc.notification_policies).not_to be_empty
   end
 
   it "resets the bounce count when being reactivated" do
@@ -364,15 +328,6 @@ describe CommunicationChannel do
     communication_channel(@user, { username: "user2@example.com" })
     # should allow a different path_type
     communication_channel(@user, { username: "user1@example.com", path_type: "sms" })
-  end
-
-  context "destroy_permanently!" do
-    it "does not violate foreign key constraints" do
-      communication_channel_model
-      notification_policy_model(frequency: "daily", communication_channel: @communication_channel)
-      delayed_message_model(notification_policy_id: @notification_policy.id)
-      @communication_channel.destroy_permanently!
-    end
   end
 
   context "notifications" do
@@ -652,7 +607,6 @@ describe CommunicationChannel do
           set_confirmation_code
           set_root_account_ids
           after_save_flag_old_microsoft_sync_user_mappings
-          consider_building_notification_policies
           initialize_synced_with_identity
         ]
         expect(CommunicationChannel._save_callbacks.collect(&:filter).grep(Symbol) - accounted_for_callbacks).to eq []
@@ -963,9 +917,10 @@ describe CommunicationChannel do
       end
 
       it "sends actual email if using email channel" do
-        expect(cc).not_to receive(:send_otp_via_sms_gateway!)
-        expect(Mailer).to receive(:deliver).once
-        cc.send_otp!("123456")
+        expect { cc.send_otp!("123456") }.to change { ActionMailer::Base.deliveries.size }.by(1)
+        mail = ActionMailer::Base.deliveries.last
+        expect(mail.to).to eq [cc.path]
+        expect(mail.text_part.body.decoded).to include("123456")
       end
     end
   end

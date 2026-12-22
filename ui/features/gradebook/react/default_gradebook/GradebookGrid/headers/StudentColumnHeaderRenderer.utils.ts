@@ -51,7 +51,6 @@ export function getProps(gradebook: Gradebook, options: {ref: any}, columnHeader
     selectedEnrollmentFilters: gradebook.getSelectedEnrollmentFilters(),
     selectedPrimaryInfo: gradebook.getSelectedPrimaryInfo(),
     selectedSecondaryInfo: gradebook.getSelectedSecondaryInfo(),
-    sisName: gradebook.options.sis_name,
     sortBySetting: {
       direction,
       disabled: !gradebook.contentLoadStates.studentsLoaded,

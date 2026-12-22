@@ -165,26 +165,7 @@ describe Login::LoginBrandConfigFilter do
         end
       end
 
-      context "when self-registration is enabled" do
-        before do
-          account.enable_feature!(:login_registration_ui_identity)
-          allow(Account.site_admin).to receive(:feature_enabled?).and_call_original
-          allow(Account.site_admin).to receive(:feature_enabled?).with(:new_login_ui_custom_labels).and_return(true)
-          allow(account).to receive(:self_registration?).and_return(true)
-        end
-
-        it "keeps the registration group" do
-          filtered_schema = subject
-          group_keys = filtered_schema.pluck("group_key")
-          expect(group_keys).to include("registration")
-        end
-      end
-
       context "when discovery page is not allowed (default)" do
-        before do
-          allow(account).to receive(:discovery_page_allowed?).and_return(false)
-        end
-
         it "removes the discovery group" do
           filtered_schema = subject
           group_keys = filtered_schema.pluck("group_key")
@@ -192,17 +173,6 @@ describe Login::LoginBrandConfigFilter do
         end
       end
 
-      context "when discovery page is allowed" do
-        before do
-          allow(account).to receive(:discovery_page_allowed?).and_return(true)
-        end
-
-        it "keeps the discovery group" do
-          filtered_schema = subject
-          group_keys = filtered_schema.pluck("group_key")
-          expect(group_keys).to include("discovery")
-        end
-      end
     end
   end
 end

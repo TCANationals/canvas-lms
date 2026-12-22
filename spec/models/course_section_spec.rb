@@ -19,18 +19,6 @@
 #
 
 describe CourseSection do
-  describe ".destroy_batch" do
-    it "creates rollback data for deleted sections when those sections have no active enrollments" do
-      account = Account.create!
-      course = account.courses.create!
-      section = course.course_sections.create!
-      sis_batch = account.sis_batches.create!
-      expect {  CourseSection.destroy_batch([section.id], sis_batch:) }.to change {
-        sis_batch.reload.roll_back_data.count
-      }.from(0).to(1)
-    end
-  end
-
   context "moving to a new course" do
     it "generates placeholder submissions for the students being cross-listed" do
       account = Account.create!

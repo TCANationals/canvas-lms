@@ -75,40 +75,6 @@ describe('AssignmentGroup', () => {
     expect(ag.countRules()).toBe(0)
   })
 
-  test('#syncedWithSisCategory returns true if integration_data contains sistemic mapping', () => {
-    const ag = new AssignmentGroup({integration_data: {sistemic: {categoryMapping: {abc: {}}}}})
-    expect(ag.syncedWithSisCategory()).toBe(true)
-  })
-
-  test('#syncedWithSisCategory returns true if integration_data contains syncedWithSisCategory flag', () => {
-    const ag = new AssignmentGroup({integration_data: {syncedWithSisCategory: true}})
-    expect(ag.syncedWithSisCategory()).toBe(true)
-  })
-
-  test('#syncedWithSisCategory returns false if integration_data is empty', () => {
-    const ag = new AssignmentGroup({integration_data: {}})
-    expect(ag.syncedWithSisCategory()).toBe(false)
-  })
-
-  test('#syncedWithSisCategory returns false if integration_data is not set', () => {
-    const ag = new AssignmentGroup()
-    expect(ag.syncedWithSisCategory()).toBe(false)
-  })
-
-  test('#hasSisSourceId returns true if sis_source_id is not empty', () => {
-    const ag = new AssignmentGroup({sis_source_id: '1234'})
-    expect(ag.hasSisSourceId()).toBe(true)
-  })
-
-  test('#hasSisSourceId returns false if sis_source_id is empty', () => {
-    const ag = new AssignmentGroup({sis_source_id: ''})
-    expect(ag.hasSisSourceId()).toBe(false)
-  })
-
-  test('#hasSisSourceId returns false if sis_source_id is not set', () => {
-    const ag = new AssignmentGroup()
-    expect(ag.hasSisSourceId()).toBe(false)
-  })
 })
 
 describe('AssignmentGroup#canDelete as admin', () => {

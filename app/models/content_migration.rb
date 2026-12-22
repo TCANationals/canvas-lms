@@ -78,37 +78,6 @@ class ContentMigration < ApplicationRecord
     can :read
   end
 
-  def trigger_live_events!
-    # Trigger live events for the source course and migration
-    Canvas::LiveEventsCallbacks.after_update(context, context.saved_changes)
-    Canvas::LiveEventsCallbacks.after_update(self, saved_changes)
-
-    # Trigger live event for new quizzes if needed
-    if initiated_source == :new_quizzes
-      Canvas::LiveEvents.quizzes_next_migration_urls_complete(
-        {
-          original_course_uuid: source_course.uuid,
-          new_course_uuid: context.uuid,
-          domain: context.root_account&.domain(ApplicationController.test_cluster_name),
-          resource_map_url: asset_map_url(generate_if_needed: true),
-          migrated_urls_content_migration_id: global_id
-        }
-      )
-    end
-
-    # Trigger live events for all updated/created records
-    imported_migration_items.each do |imported_item|
-      next unless LiveEventsObserver.observed_classes.include? imported_item.class
-      next if started_at.blank? || imported_item.created_at.blank?
-
-      if imported_item.created_at > started_at
-        Canvas::LiveEventsCallbacks.after_create(imported_item)
-      else
-        Canvas::LiveEventsCallbacks.after_update(imported_item, imported_item.saved_changes)
-      end
-    end
-  end
-
   def set_started_at_and_finished_at
     if workflow_state_changed?
       if pre_processing? || exporting? || importing?

@@ -26,8 +26,6 @@ module Factories
   def valid_user_service_attributes
     {
       user_id: User.create!.id,
-      token: "value for token",
-      secret: "value for secret",
       protocol: "value for protocol",
       service: "value for service",
       service_user_url: "value for service_user_url",

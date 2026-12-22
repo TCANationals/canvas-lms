@@ -44,14 +44,7 @@ export default class Quiz extends Backbone.Model {
     this.nonBaseDates = this.nonBaseDates.bind(this)
     this.allDates = this.allDates.bind(this)
     this.singleSectionDueDate = this.singleSectionDueDate.bind(this)
-    this.postToSIS = this.postToSIS.bind(this)
-    this.postToSISName = this.postToSISName.bind(this)
-    this.sisIntegrationSettingsEnabled = this.sisIntegrationSettingsEnabled.bind(this)
-    this.maxNameLength = this.maxNameLength.bind(this)
-    this.maxNameLengthRequiredForAccount = this.maxNameLengthRequiredForAccount.bind(this)
-    this.dueDateRequiredForAccount = this.dueDateRequiredForAccount.bind(this)
     this.toView = this.toView.bind(this)
-    this.postToSISEnabled = this.postToSISEnabled.bind(this)
     this.objectType = this.objectType.bind(this)
     this.isDuplicating = this.isDuplicating.bind(this)
     this.isMigrating = this.isMigrating.bind(this)
@@ -79,7 +72,6 @@ export default class Quiz extends Backbone.Model {
     if (this.attributes.assignment) {
       this.set('assignment', new Assignment(this.attributes.assignment))
     }
-    return this.set('post_to_sis_enabled', this.postToSISEnabled())
   }
 
   initAssignmentOverrides() {
@@ -385,31 +377,6 @@ export default class Quiz extends Backbone.Model {
     return this.set('only_visible_to_overrides', overrideFlag)
   }
 
-  postToSIS(postToSisBoolean) {
-    if (!(arguments.length > 0)) return this.get('post_to_sis')
-    return this.set('post_to_sis', postToSisBoolean)
-  }
-
-  postToSISName() {
-    return ENV.SIS_NAME
-  }
-
-  sisIntegrationSettingsEnabled() {
-    return ENV.SIS_INTEGRATION_SETTINGS_ENABLED
-  }
-
-  maxNameLength() {
-    return ENV.MAX_NAME_LENGTH
-  }
-
-  maxNameLengthRequiredForAccount() {
-    return ENV.MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT
-  }
-
-  dueDateRequiredForAccount() {
-    return ENV.DUE_DATE_REQUIRED_FOR_ACCOUNT
-  }
-
   toView() {
     const fields = [
       'htmlUrl',
@@ -430,10 +397,6 @@ export default class Quiz extends Backbone.Model {
     return hash
   }
 
-  postToSISEnabled() {
-    return ENV.FLAGS && ENV.FLAGS.post_to_sis_enabled
-  }
-
   objectType() {
     return 'Quiz'
   }
@@ -446,7 +409,6 @@ Quiz.prototype.defaults = {
   lock_at: null,
   unpublishable: true,
   points_possible: null,
-  post_to_sis: false,
   require_lockdown_browser: false,
 }
 

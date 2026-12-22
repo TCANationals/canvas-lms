@@ -156,16 +156,6 @@ describe('SettingsPanel', () => {
     expect(getByTestId('requirement-form')).toBeInTheDocument()
   })
 
-  it('does not render publish final grade if not enabled', () => {
-    const {queryByRole} = renderComponent()
-    expect(queryByRole('checkbox', {name: /Publish final grade/})).not.toBeInTheDocument()
-  })
-
-  it('renders publish final grade if enabled', () => {
-    const {getByRole} = renderComponent({enablePublishFinalGrade: true})
-    expect(getByRole('checkbox', {name: /Publish final grade/})).toBeInTheDocument()
-  })
-
   it('calls updateParentData on unmount with changes', async () => {
     const updateParentDataMock = vi.fn()
     const {unmount, findByTestId} = renderComponent({updateParentData: updateParentDataMock})
@@ -179,7 +169,6 @@ describe('SettingsPanel', () => {
         nameInputMessages: [],
         lockUntilInputMessages: [],
         prerequisites: [],
-        publishFinalGrade: false,
         requireSequentialProgress: false,
         requirementCount: 'all',
         requirements: [],
@@ -202,7 +191,6 @@ describe('SettingsPanel', () => {
         nameInputMessages: [],
         lockUntilInputMessages: [],
         prerequisites: [],
-        publishFinalGrade: false,
         requireSequentialProgress: false,
         requirementCount: 'all',
         requirements: [],
@@ -336,7 +324,6 @@ describe('SettingsPanel', () => {
           nameInputMessages: [],
           lockUntilInputMessages: [],
           prerequisites: [],
-          publishFinalGrade: false,
           requireSequentialProgress: false,
           requirementCount: 'all',
           requirements: [],

@@ -66,13 +66,6 @@ describe('Assignment', () => {
         expect(assignment.toView().description).toBe(description)
       })
 
-      it('includes dueDateRequired setting', () => {
-        const dueDateRequired = false
-        const assignment = new Assignment({name: 'foo'})
-        assignment.dueDateRequired(dueDateRequired)
-        expect(assignment.toView().dueDateRequired).toBe(dueDateRequired)
-      })
-
       it('returns points possible', () => {
         const pointsPossible = 12
         const assignment = new Assignment({name: 'foo'})
@@ -269,20 +262,8 @@ describe('Assignment', () => {
         expect(assignment.toView().omitFromFinalGrade).toBe(true)
       })
 
-      it('returns true when anonymousInstructorAnnotations is true', () => {
-        const assignment = new Assignment({name: 'foo'})
-        assignment.anonymousInstructorAnnotations(true)
-        expect(assignment.toView().anonymousInstructorAnnotations).toBe(true)
-      })
-
-      it('returns false when anonymousInstructorAnnotations is false', () => {
-        const assignment = new Assignment({name: 'foo'})
-        assignment.anonymousInstructorAnnotations(false)
-        expect(assignment.toView().anonymousInstructorAnnotations).toBe(false)
-      })
     })
   })
-
   describe('#singleSection', () => {
     beforeEach(() => {
       fakeENV.setup()

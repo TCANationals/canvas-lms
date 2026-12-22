@@ -25,7 +25,6 @@ const GRADEBOOK_ASSIGNMENT_FIELDS_FRAGMENT = gql`
     allowedExtensions
     anonymizeStudents
     anonymousGrading
-    anonymousInstructorAnnotations
     assignmentGroupId
     assignmentVisibility
     checkpoints {
@@ -40,7 +39,6 @@ const GRADEBOOK_ASSIGNMENT_FIELDS_FRAGMENT = gql`
     courseId
     createdAt
     dueAt(applyOverrides: false)
-    dueDateRequired
     gradedSubmissionsExist
     gradeGroupStudentsIndividually
     gradesPublished
@@ -74,7 +72,6 @@ const GRADEBOOK_ASSIGNMENT_FIELDS_FRAGMENT = gql`
     pointsPossible
     position
     postManually
-    postToSis
     published
     state
     submissionTypes
@@ -91,7 +88,6 @@ const GRADEBOOK_PEER_REVIEW_SUB_ASSIGNMENT_FIELDS_FRAGMENT = gql`
     allowedExtensions
     anonymizeStudents
     anonymousGrading
-    anonymousInstructorAnnotations
     assignmentGroupId
     assignmentVisibility
     checkpoints {
@@ -106,7 +102,6 @@ const GRADEBOOK_PEER_REVIEW_SUB_ASSIGNMENT_FIELDS_FRAGMENT = gql`
     courseId
     createdAt
     dueAt(applyOverrides: false)
-    dueDateRequired
     gradedSubmissionsExist
     gradeGroupStudentsIndividually
     gradesPublished
@@ -140,7 +135,6 @@ const GRADEBOOK_PEER_REVIEW_SUB_ASSIGNMENT_FIELDS_FRAGMENT = gql`
     pointsPossible
     position
     postManually
-    postToSis
     published
     state
     submissionTypes

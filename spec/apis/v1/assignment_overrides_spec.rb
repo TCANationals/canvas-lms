@@ -26,27 +26,7 @@ describe AssignmentOverridesController, type: :request do
     expect(json["assignment_id"]).to eq override.assignment_id
     expect(json["title"]).to eq override.title
 
-    if override.due_at_overridden
-      expect(json["due_at"]).to eq override.due_at.iso8601
-      expect(json["all_day"]).to eq override.all_day
-      expect(json["all_day_date"]).to eq override.all_day_date.to_s
-    else
-      expect(json).not_to have_key "due_at"
-      expect(json).not_to have_key "all_day"
-      expect(json).not_to have_key "all_day_date"
-    end
-
-    if override.unlock_at_overridden
-      expect(json["unlock_at"]).to eq override.unlock_at.iso8601
-    else
-      expect(json).not_to have_key "unlock_at"
-    end
-
-    if override.lock_at_overridden
-      expect(json["lock_at"]).to eq override.lock_at.iso8601
-    else
-      expect(json).not_to have_key "lock_at"
-    end
+    expect(json.keys & %w[due_at all_day all_day_date unlock_at lock_at]).to be_empty
 
     case override.set
     when Array
@@ -72,6 +52,12 @@ describe AssignmentOverridesController, type: :request do
 
   def expect_error(error)
     expect_errors([error])
+  end
+
+  def expect_common_date_error(field)
+    assert_status(400)
+    errors = response.parsed_body.fetch("errors").fetch(field.to_s)
+    expect(errors).to include(a_hash_including("message" => /common date/))
   end
 
   context "index" do
@@ -192,29 +178,6 @@ describe AssignmentOverridesController, type: :request do
       assert_status(404)
     end
 
-    it "includes unlock_at when overridden" do
-      @override.override_unlock_at(4.days.ago)
-      @override.save!
-
-      json = api_show_override(@course, @assignment, @override)
-      validate_override_json(@override, json)
-    end
-
-    it "includes lock_at when overridden" do
-      @override.override_lock_at(4.days.ago)
-      @override.save!
-
-      json = api_show_override(@course, @assignment, @override)
-      validate_override_json(@override, json)
-    end
-
-    it "includes due_at/all_day/all_day_date when due_at is overridden" do
-      @override.override_due_at(4.days.ago)
-      @override.save!
-
-      json = api_show_override(@course, @assignment, @override)
-      validate_override_json(@override, json)
-    end
 
     it "includes proper set fields when set is a group" do
       @assignment.group_category = @course.group_categories.create!(name: "foo")
@@ -669,92 +632,23 @@ describe AssignmentOverridesController, type: :request do
                     }])
     end
 
-    context "overridden due_at" do
-      it "sets the override due_at" do
-        @due_at = 2.days.ago
-
-        api_create_override(@course, @assignment, assignment_override: { course_section_id: @course.default_section.id, due_at: @due_at.iso8601 })
-
-        @override = @assignment.assignment_overrides.reload.first
-        expect(@override.due_at_overridden).to be_truthy
-        expect(@override.due_at.to_i).to eq @due_at.to_i
-        expect(@override.unlock_at_overridden).to be_falsey
-        expect(@override.lock_at_overridden).to be_falsey
+    %i[due_at lock_at unlock_at].each do |field|
+      it "rejects a custom #{field} on creation" do
+        raw_api_create_override(@course, @assignment, assignment_override: { course_section_id: @course.default_section.id, field => 2.days.from_now.iso8601 })
+        expect_common_date_error(field)
+        expect(@assignment.assignment_overrides).to be_empty
       end
 
-      it "sets a nil override due_at" do
-        api_create_override(@course, @assignment, assignment_override: { course_section_id: @course.default_section.id, due_at: nil })
-
-        @override = @assignment.assignment_overrides.reload.first
-        expect(@override.due_at_overridden).to be_truthy
-        expect(@override.due_at).to be_nil
-      end
-
-      it "errors on invalid due_at" do
-        raw_api_create_override(@course, @assignment, assignment_override: { course_section_id: @course.default_section.id, due_at: "bad data" })
-        expect_error("invalid due_at \"bad data\"")
+      it "rejects an invalid #{field}" do
+        raw_api_create_override(@course, @assignment, assignment_override: { course_section_id: @course.default_section.id, field => "bad data" })
+        expect_error(%(invalid #{field} "bad data"))
       end
     end
 
-    context "overridden unlock_at" do
-      it "sets the override unlock_at" do
-        @unlock_at = 2.days.ago
-
-        api_create_override(@course, @assignment, assignment_override: { course_section_id: @course.default_section.id, unlock_at: @unlock_at.iso8601 })
-
-        @override = @assignment.assignment_overrides.reload.first
-        expect(@override.due_at_overridden).to be_falsey
-        expect(@override.unlock_at_overridden).to be_truthy
-        expect(@override.unlock_at.to_i).to eq @unlock_at.to_i
-        expect(@override.lock_at_overridden).to be_falsey
-      end
-
-      it "sets a nil override unlock_at" do
-        api_create_override(@course, @assignment, assignment_override: { course_section_id: @course.default_section.id, unlock_at: nil })
-
-        @override = @assignment.assignment_overrides.reload.first
-        expect(@override.unlock_at_overridden).to be_truthy
-        expect(@override.unlock_at).to be_nil
-      end
-
-      it "errors on invalid unlock_at" do
-        raw_api_create_override(@course, @assignment, assignment_override: { course_section_id: @course.default_section.id, unlock_at: "bad data" })
-        expect_error("invalid unlock_at \"bad data\"")
-      end
-    end
-
-    context "overridden lock_at" do
-      it "sets the override lock_at" do
-        @lock_at = 2.days.ago
-
-        api_create_override(@course, @assignment, assignment_override: { course_section_id: @course.default_section.id, lock_at: @lock_at.iso8601 })
-
-        @override = @assignment.assignment_overrides.reload.first
-        expect(@override.due_at_overridden).to be_falsey
-        expect(@override.unlock_at_overridden).to be_falsey
-        expect(@override.lock_at_overridden).to be_truthy
-        expect(@override.lock_at.to_i).to eq @lock_at.to_i
-      end
-
-      it "sets a nil override lock_at" do
-        api_create_override(@course, @assignment, assignment_override: { course_section_id: @course.default_section.id, lock_at: nil })
-
-        @override = @assignment.assignment_overrides.reload.first
-        expect(@override.lock_at_overridden).to be_truthy
-        expect(@override.lock_at).to be_nil
-      end
-
-      it "errors on invalid lock_at" do
-        raw_api_create_override(@course, @assignment, assignment_override: { course_section_id: @course.default_section.id, lock_at: "bad data" })
-        expect_error("invalid lock_at \"bad data\"")
-      end
-    end
-
-    it "returns the override json" do
-      json = api_create_override(@course, @assignment, assignment_override: { course_section_id: @course.default_section.id, due_at: 2.days.ago.iso8601 })
-
-      @override = @assignment.assignment_overrides.reload.first
-      validate_override_json(@override, json)
+    it "does not freeze a repeated common date into the visibility override" do
+      @assignment.update!(due_at: 2.days.from_now.change(usec: 0))
+      json = api_create_override(@course, @assignment, assignment_override: { course_section_id: @course.default_section.id, due_at: @assignment.due_at.iso8601 })
+      validate_override_json(@assignment.assignment_overrides.reload.first, json)
     end
   end
 
@@ -794,7 +688,7 @@ describe AssignmentOverridesController, type: :request do
       @override.set = @course.default_section
       @override.save!
 
-      api_update_override(@course, @assignment, @override, assignment_override: { due_at: 2.days.ago.iso8601 })
+      api_update_override(@course, @assignment, @override, assignment_override: { title: "ignored" })
     end
 
     it "does not change values not specified" do
@@ -840,8 +734,9 @@ describe AssignmentOverridesController, type: :request do
         expect(@override.set).to eq [@other_student]
       end
 
-      it "does not change the title when only changing the due date" do
-        api_update_override(@course, @assignment, @override, assignment_override: { due_at: 1.day.from_now })
+      it "does not change the title when a custom date is rejected" do
+        raw_api_update_override(@course, @assignment, @override, assignment_override: { due_at: 1.day.from_now })
+        assert_status(400)
         @override.reload
         expect(@override.title).to eq @title
       end
@@ -1016,156 +911,19 @@ describe AssignmentOverridesController, type: :request do
         @override.reload
         expect(@override.title).to eq @course.default_section.name
       end
-    end
 
-    context "overridden due_at" do
-      before :once do
-        @override.set = @course.default_section
-        @override.save!
+      %i[due_at unlock_at lock_at].each do |field|
+        it "rejects changing #{field} on an existing visibility override" do
+          raw_api_update_override(@course, @assignment, @override, assignment_override: { field => 2.days.from_now.iso8601 })
+          expect_common_date_error(field)
+          expect(@override.reload[field]).to be_nil
+        end
 
-        @due_at = 2.days.ago
+        it "rejects an invalid #{field}" do
+          raw_api_update_override(@course, @assignment, @override, assignment_override: { field => "bad data" })
+          expect_error(%(invalid #{field} "bad data"))
+        end
       end
-
-      it "sets the override due_at" do
-        @override.clear_due_at_override
-        @override.save!
-
-        api_update_override(@course, @assignment, @override, assignment_override: { due_at: @due_at.iso8601 })
-
-        @override.reload
-        expect(@override.due_at_overridden).to be_truthy
-        expect(@override.due_at.to_i).to eq @due_at.to_i
-      end
-
-      it "sets a nil override due_at" do
-        @override.clear_due_at_override
-        @override.save!
-
-        api_update_override(@course, @assignment, @override, assignment_override: { due_at: nil })
-
-        @override.reload
-        expect(@override.due_at_overridden).to be_truthy
-        expect(@override.due_at).to be_nil
-      end
-
-      it "clears a previous override if unspecified" do
-        @override.override_due_at(@due_at)
-        @override.save!
-
-        api_update_override(@course, @assignment, @override, assignment_override: {})
-
-        @override.reload
-        expect(@override.due_at_overridden).to be_falsey
-      end
-
-      it "errors on invalid due_at" do
-        raw_api_update_override(@course, @assignment, @override, assignment_override: { due_at: "bad data" })
-        expect_error("invalid due_at \"bad data\"")
-      end
-    end
-
-    context "overridden unlock_at" do
-      before :once do
-        @override.set = @course.default_section
-        @override.save!
-
-        @unlock_at = 2.days.ago
-        @unlock_at -= (@unlock_at.to_f % 1) # shave of usecs
-      end
-
-      it "sets the override unlock_at" do
-        @override.clear_unlock_at_override
-        @override.save!
-
-        api_update_override(@course, @assignment, @override, assignment_override: { unlock_at: @unlock_at.iso8601 })
-
-        @override.reload
-        expect(@override.unlock_at_overridden).to be_truthy
-        expect(@override.unlock_at.to_i).to eq @unlock_at.to_i
-      end
-
-      it "sets a nil override unlock_at" do
-        @override.clear_unlock_at_override
-        @override.save!
-
-        api_update_override(@course, @assignment, @override, assignment_override: { unlock_at: nil })
-
-        @override.reload
-        expect(@override.unlock_at_overridden).to be_truthy
-        expect(@override.unlock_at).to be_nil
-      end
-
-      it "clears a previous override if unspecified" do
-        @override.override_unlock_at(@unlock_at)
-        @override.save!
-
-        api_update_override(@course, @assignment, @override, assignment_override: {})
-
-        @override.reload
-        expect(@override.unlock_at_overridden).to be_falsey
-      end
-
-      it "errors on invalid unlock_at" do
-        raw_api_update_override(@course, @assignment, @override, assignment_override: { unlock_at: "bad data" })
-        expect_error("invalid unlock_at \"bad data\"")
-      end
-    end
-
-    context "overridden lock_at" do
-      before :once do
-        @override.set = @course.default_section
-        @override.save!
-
-        @lock_at = 2.days.ago
-        @lock_at -= (@lock_at.to_f % 1) # shave of usecs
-      end
-
-      it "sets the override lock_at" do
-        @override.clear_lock_at_override
-        @override.save!
-
-        api_update_override(@course, @assignment, @override, assignment_override: { lock_at: @lock_at.iso8601 })
-
-        @override.reload
-        expect(@override.lock_at_overridden).to be_truthy
-        expect(@override.lock_at.to_i).to eq @lock_at.to_i
-      end
-
-      it "sets a nil override lock_at" do
-        @override.clear_lock_at_override
-        @override.save!
-
-        api_update_override(@course, @assignment, @override, assignment_override: { lock_at: nil })
-
-        @override.reload
-        expect(@override.lock_at_overridden).to be_truthy
-        expect(@override.lock_at).to be_nil
-      end
-
-      it "clears a previous override if unspecified" do
-        @override.override_lock_at(@lock_at)
-        @override.save!
-
-        api_update_override(@course, @assignment, @override, assignment_override: {})
-
-        @override.reload
-        expect(@override.lock_at_overridden).to be_falsey
-      end
-
-      it "errors on invalid lock_at" do
-        raw_api_update_override(@course, @assignment, @override, assignment_override: { lock_at: "bad data" })
-        expect_error("invalid lock_at \"bad data\"")
-      end
-    end
-
-    it "returns the override json" do
-      @override.set = @course.default_section
-      @override.save!
-
-      json = api_update_override(@course, @assignment, @override, assignment_override: { due_at: 2.days.ago.iso8601 })
-
-      @override.reload
-      validate_override_json(@override, json)
     end
   end
 
@@ -1382,32 +1140,33 @@ describe AssignmentOverridesController, type: :request do
       it "fails and not update if updates are invalid" do
         old_title = @a1.title
         new_title = "a" * (2 * ActiveRecord::Base.maximum_string_length)
-        old_due_at = @b1.due_at
+        old_other_title = @a2.title
 
         json = call_batch_update([
-                                   args_for(@b, @b1, due_at: Time.zone.now.to_s),
+                                   args_for(@a, @a2, title: "Other"),
                                    args_for(@a, @a1, title: new_title)
                                  ],
                                  expected_status: 400)
         expect(json["errors"][0]).to be_nil
         expect(json["errors"][1].to_s).to match(/too_long/)
         expect(@a1.reload.title).to eq old_title
-        expect(@b1.reload.due_at).to eq old_due_at
+        expect(@a2.reload.title).to eq old_other_title
       end
 
-      it "succeeds if formatted correctly" do
-        new_date = Time.zone.now.tomorrow
-        json = call_batch_update([
-                                   args_for(@a, @a1, due_at: new_date.to_s),
-                                   args_for(@b, @b1, unlock_at: new_date.to_s),
-                                   args_for(@a, @a2, lock_at: new_date.to_s)
-                                 ])
-        expect(@a1.reload.due_at.to_date).to eq new_date.to_date
-        expect(@b1.reload.unlock_at.to_date).to eq new_date.to_date
-        expect(@a2.reload.lock_at.to_date).to eq new_date.to_date
+      it "rolls back visibility changes when a batch contains a custom date" do
+        original_title = @a1.title
+        json = call_batch_update([args_for(@a, @a1, title: "Changed"), args_for(@b, @b1, due_at: 2.days.from_now.iso8601)], expected_status: 400)
+        expect(json["errors"].to_s).to include("common date")
+        expect(@a1.reload.title).to eq original_title
+        expect(@b1.reload.due_at).to be_nil
+      end
+
+      it "updates visibility-only overrides in a batch" do
+        json = call_batch_update([args_for(@a, @a1, title: "Students"), args_for(@a, @a2, title: "More students")])
+        expect(@a1.reload.title).to eq "Students"
+        expect(@a2.reload.title).to eq "More students"
         validate_override_json(@a1, json[0])
-        validate_override_json(@b1, json[1])
-        validate_override_json(@a2, json[2])
+        validate_override_json(@a2, json[1])
       end
     end
 

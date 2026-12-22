@@ -71,7 +71,6 @@ function Assignment() {
   this.allowedExtensions = this.allowedExtensions.bind(this)
   this.allowedToSubmit = this.allowedToSubmit.bind(this)
   this.anonymousGrading = this.anonymousGrading.bind(this)
-  this.anonymousInstructorAnnotations = this.anonymousInstructorAnnotations.bind(this)
   this.anonymousPeerReviews = this.anonymousPeerReviews.bind(this)
   this.assignmentGroupId = this.assignmentGroupId.bind(this)
   this.assignmentType = this.assignmentType.bind(this)
@@ -90,8 +89,6 @@ function Assignment() {
   this.defaultToOnPaper = this.defaultToOnPaper.bind(this)
   this.description = this.description.bind(this)
   this.dueAt = this.dueAt.bind(this)
-  this.dueDateRequired = this.dueDateRequired.bind(this)
-  this.dueDateRequiredForAccount = this.dueDateRequiredForAccount.bind(this)
   this.duplicate = this.duplicate.bind(this)
   this.duplicate_failed = this.duplicate_failed.bind(this)
   this.expectsSubmission = this.expectsSubmission.bind(this)
@@ -154,8 +151,6 @@ function Assignment() {
   this.isSimple = this.isSimple.bind(this)
   this.labelId = this.labelId.bind(this)
   this.lockAt = this.lockAt.bind(this)
-  this.maxNameLength = this.maxNameLength.bind(this)
-  this.maxNameLengthRequiredForAccount = this.maxNameLengthRequiredForAccount.bind(this)
   this.moderatedGrading = this.moderatedGrading.bind(this)
   this.multipleDueDates = this.multipleDueDates.bind(this)
   this.name = this.name.bind(this)
@@ -184,9 +179,6 @@ function Assignment() {
   this.pollUntilFinishedImporting = this.pollUntilFinishedImporting.bind(this)
   this.pollUntilFinishedLoading = this.pollUntilFinishedLoading.bind(this)
   this.pollUntilFinishedMigrating = this.pollUntilFinishedMigrating.bind(this)
-  this.postToSIS = this.postToSIS.bind(this)
-  this.postToSISEnabled = this.postToSISEnabled.bind(this)
-  this.postToSISName = this.postToSISName.bind(this)
   this.published = this.published.bind(this)
   this.quizzesRespondusEnabled = this.quizzesRespondusEnabled.bind(this)
   this.resourceLink = this.resourceLink.bind(this)
@@ -200,7 +192,6 @@ function Assignment() {
   this.showGradersAnonymousToGradersCheckbox = this.showGradersAnonymousToGradersCheckbox.bind(this)
   this.singleSection = this.singleSection.bind(this)
   this.singleSectionDueDate = this.singleSectionDueDate.bind(this)
-  this.sisIntegrationSettingsEnabled = this.sisIntegrationSettingsEnabled.bind(this)
   this.submissionType = this.submissionType.bind(this)
   this.submissionTypes = this.submissionTypes.bind(this)
   this.submissionTypeSelectionTools = this.submissionTypeSelectionTools.bind(this)
@@ -249,14 +240,6 @@ Assignment.prototype.initialize = function () {
   }
   if ((all_dates = this.get('all_dates')) != null) {
     this.set('all_dates', new DateGroupCollection(all_dates))
-  }
-  if (this.postToSISEnabled()) {
-    if (!this.get('id') && this.get('post_to_sis') !== false) {
-      return this.set(
-        'post_to_sis',
-        !!(typeof ENV !== 'undefined' && ENV !== null ? ENV.POST_TO_SIS_DEFAULT : void 0),
-      )
-    }
   }
 }
 
@@ -328,13 +311,6 @@ Assignment.prototype.lockAt = function (date) {
     return this.get('lock_at')
   }
   return this.set('lock_at', date)
-}
-
-Assignment.prototype.dueDateRequired = function (newDueDateRequired) {
-  if (!(arguments.length > 0)) {
-    return this.get('dueDateRequired')
-  }
-  return this.set('dueDateRequired', newDueDateRequired)
 }
 
 Assignment.prototype.importantDates = function (important) {
@@ -615,27 +591,11 @@ Assignment.prototype.isOnlineSubmission = function () {
   })
 }
 
-Assignment.prototype.postToSIS = function (postToSisBoolean) {
-  if (!(arguments.length > 0)) {
-    return this.get('post_to_sis')
-  }
-  return this.set('post_to_sis', postToSisBoolean)
-}
-
 Assignment.prototype.moderatedGrading = function (enabled) {
   if (!(arguments.length > 0)) {
     return this.get('moderated_grading') || false
   }
   return this.set('moderated_grading', enabled)
-}
-
-Assignment.prototype.anonymousInstructorAnnotations = function (
-  anonymousInstructorAnnotationsBoolean,
-) {
-  if (!(arguments.length > 0)) {
-    return this.get('anonymous_instructor_annotations')
-  }
-  return this.set('anonymous_instructor_annotations', anonymousInstructorAnnotationsBoolean)
 }
 
 Assignment.prototype.anonymousGrading = function (anonymousGradingBoolean) {
@@ -1066,32 +1026,8 @@ Assignment.prototype.labelId = function () {
   return this.id
 }
 
-Assignment.prototype.postToSISEnabled = function () {
-  return ENV.POST_TO_SIS
-}
-
 Assignment.prototype.suppressAssignmentAllowed = function () {
   return ENV.SETTINGS.suppress_assignments
-}
-
-Assignment.prototype.postToSISName = function () {
-  return ENV.SIS_NAME
-}
-
-Assignment.prototype.sisIntegrationSettingsEnabled = function () {
-  return ENV.SIS_INTEGRATION_SETTINGS_ENABLED
-}
-
-Assignment.prototype.maxNameLength = function () {
-  return ENV.MAX_NAME_LENGTH
-}
-
-Assignment.prototype.maxNameLengthRequiredForAccount = function () {
-  return ENV.MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT
-}
-
-Assignment.prototype.dueDateRequiredForAccount = function () {
-  return ENV.DUE_DATE_REQUIRED_FOR_ACCOUNT
 }
 
 Assignment.prototype.submissionTypeSelectionTools = function () {
@@ -1343,7 +1279,6 @@ Assignment.prototype.toView = function () {
     'allDates',
     'allowedExtensions',
     'anonymousGrading',
-    'anonymousInstructorAnnotations',
     'anonymousPeerReviews',
     'assignmentGroupId',
     'automaticPeerReviews',
@@ -1354,7 +1289,6 @@ Assignment.prototype.toView = function () {
     'defaultToOnPaper',
     'description',
     'dueAt',
-    'dueDateRequired',
     'externalToolCustomParams',
     'externalToolCustomParamsStringified',
     'externalToolData',
@@ -1425,8 +1359,6 @@ Assignment.prototype.toView = function () {
     'peerReviewSubAssignment',
     'pointsPossible',
     'position',
-    'postToSIS',
-    'postToSISEnabled',
     'published',
     'restrictFileExtensions',
     'secureParams',

@@ -76,7 +76,6 @@ class FileUpload extends Component {
 
   componentDidMount() {
     this._isMounted = true
-    window.addEventListener('message', this.handleLTIFiles)
     const fileDrop = document.getElementById('inputFileDrop')
     if (fileDrop && this.props.focusOnInit) {
       fileDrop.focus()
@@ -90,7 +89,6 @@ class FileUpload extends Component {
 
   componentWillUnmount() {
     this._isMounted = false
-    window.removeEventListener('message', this.handleLTIFiles)
     this.props.submitButtonRef.current?.removeEventListener('click', this.handleSubmitClick)
   }
 
@@ -119,25 +117,6 @@ class FileUpload extends Component {
       this.props.submission.submissionDraft.attachments
       ? this.props.submission.submissionDraft.attachments
       : []
-  }
-
-  handleLTIFiles = async e => {
-    if (e.data.subject === 'LtiDeepLinkingResponse') {
-      if (e.data.errormsg) {
-        this.context.setOnFailure(e.data.errormsg)
-        return
-      }
-      await this.handleDropAccepted(e.data.content_items)
-    }
-
-    // Since LTI 1.0 handles its own message alerting we don't have to
-    if (e.data.subject === 'A2ExternalContentReady') {
-      if (!e.data.errormsg) {
-        // Content type will be set on back-end to allow for DocViewer rendering
-        const files = e.data.content_items.map(file => ({...file, mediaType: ''}))
-        await this.handleDropAccepted(files)
-      }
-    }
   }
 
   handleCanvasFiles = async fileID => {
@@ -171,12 +150,9 @@ class FileUpload extends Component {
     })
   }
 
-  handleWebcamPhotoUpload = async ({filename, image}) => {
-    this.clearErrors()
-    const {blob} = image
-    blob.name = filename
-
-    await this.handleDropAccepted([blob])
+  handleWebcamPhotoUpload = ({filename, image}) => {
+    const name = /\.png$/i.test(filename) ? filename : `${filename}.png`
+    return this.handleDropAccepted([new File([image.blob], name, {type: 'image/png'})])
   }
 
   handleDropRejected = () => {
@@ -343,13 +319,12 @@ class FileUpload extends Component {
                 >
                   <MoreOptions
                     allowedExtensions={this.props.assignment.allowedExtensions}
-                    assignmentID={this.props.assignment._id}
+                    onRecordingUpload={this.handleDropAccepted}
                     courseID={this.props.assignment.env.courseId}
                     handleCanvasFiles={this.handleCanvasFiles}
                     handleWebcamPhotoUpload={
                       allowWebcamUploads ? this.handleWebcamPhotoUpload : null
                     }
-                    renderCanvasFiles={true}
                     userID={this.props.assignment.env.currentUser?.id}
                   />
                 </Flex.Item>
@@ -362,9 +337,6 @@ class FileUpload extends Component {
   }
 
   renderFileProgress = file => {
-    // If we're calling this function, we know that "file" represents one of
-    // the entries in the filesToUpload prop, and so it will have values
-    // representing the progress of the upload.
     const {name, loaded, total} = file
 
     return (
@@ -382,10 +354,7 @@ class FileUpload extends Component {
   }
 
   renderTableRow = file => {
-    // "file" is either a previously-uploaded file or one being uploaded right
-    // now.  For the former, we can use the displayName property; files being
-    // uploaded don't have that set yet, so use the local name (which we've set
-    // to the URL for files from an LTI).
+    // Pending uploads have only the local filename.
     const displayName = file.displayName || file.name
     const cellTheme = {background: theme.colors.contrasts.grey1111}
 

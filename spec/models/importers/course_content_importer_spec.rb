@@ -71,8 +71,6 @@ describe Course do
       } }.with_indifferent_access
       migration.migration_ids_to_import = params
 
-      expect(migration).to receive(:trigger_live_events!).once
-
       # tool profile tests
       expect(Importers::ToolProfileImporter).to receive(:process_migration)
 
@@ -603,37 +601,6 @@ describe Course do
       expect(new_unlock_at).to eq Time.zone.local(2014, 6,  1, 0, 0)
       expect(new_due_at).to    eq Time.zone.local(2014, 6,  7, 23, 59)
       expect(new_lock_at).to   eq Time.zone.local(2014, 6, 10, 23, 59)
-    end
-
-    it "returns error when removing dates and new_sis_integrations is enabled" do
-      course_factory
-      @course.root_account.enable_feature!(:new_sis_integrations)
-      @course.root_account.settings[:sis_syncing] = true
-      @course.root_account.settings[:sis_require_assignment_due_date] = true
-      @course.root_account.save!
-      @course.account.enable_feature!(:new_sis_integrations)
-      @course.account.settings[:sis_syncing] = true
-      @course.account.settings[:sis_require_assignment_due_date] = true
-      @course.account.save!
-
-      assignment = @course.assignments.create!(due_at: 1.day.from_now)
-      assignment.post_to_sis = true
-      assignment.due_at = 1.day.from_now
-      assignment.name = "lalala"
-      assignment.save!
-
-      migration = ContentMigration.create!(context: @course)
-      migration.migration_ids_to_import = { copy: { copy_options: { all_assignments: "1" } } }.with_indifferent_access
-      migration.migration_settings[:date_shift_options] = Importers::CourseContentImporter.shift_date_options(@course, { remove_dates: true })
-      migration.add_imported_item(assignment)
-      migration.source_course = @course
-      migration.initiated_source = :manual
-      migration.user = @user
-      migration.save!
-
-      Importers::CourseContentImporter.adjust_dates(@course, migration)
-      expect(migration.warnings.length).to eq 1
-      expect(migration.warnings[0]).to eq "Couldn't adjust dates on assignment lalala (ID #{assignment.id})"
     end
 
     describe "delayed post scheduling for announcements" do

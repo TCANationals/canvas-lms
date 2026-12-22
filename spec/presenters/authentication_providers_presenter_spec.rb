@@ -111,43 +111,7 @@ describe AuthenticationProvidersPresenter do
     end
   end
 
-  describe "#ldap_config?" do
-    it "is true if theres at least one ldap aac" do
-      account = stubbed_account([AuthenticationProvider::LDAP.new])
-      presenter = described_class.new(account)
-      expect(presenter.ldap_config?).to be(true)
-    end
-
-    it "is false for no aacs" do
-      account = stubbed_account
-      presenter = described_class.new(account)
-      expect(presenter.ldap_config?).to be(false)
-    end
-
-    it "is false for aacs which are not ldap" do
-      account = stubbed_account([instance_double(AuthenticationProvider, auth_type: "saml", visible_to?: true),
-                                 instance_double(AuthenticationProvider, auth_type: "cas", visible_to?: true)])
-      presenter = described_class.new(account)
-      expect(presenter.ldap_config?).to be(false)
-    end
-  end
-
   describe "#sso_options" do
-    it "always has cas and ldap" do
-      AuthenticationProvider.valid_auth_types.each do |auth_type|
-        klass = AuthenticationProvider.find_sti_class(auth_type)
-        next if klass == AuthenticationProvider::SAML
-
-        allow(klass).to receive(:enabled?).and_return(true)
-      end
-
-      allow(AuthenticationProvider::SAML).to receive(:enabled?).and_return(false)
-      presenter = described_class.new(stubbed_account)
-      options = presenter.sso_options
-      expect(options).to include({ name: "CAS", value: "cas" })
-      expect(options).to include({ name: "LinkedIn", value: "linkedin" })
-    end
-
     it "includes saml if saml enabled" do
       AuthenticationProvider.valid_auth_types.each do |auth_type|
         klass = AuthenticationProvider.find_sti_class(auth_type)
@@ -179,48 +143,6 @@ describe AuthenticationProvidersPresenter do
     it "defaults to the provided default on AuthenticationProvider" do
       name = described_class.new(account).login_name
       expect(name).to eq(AuthenticationProvider.default_login_handle_name)
-    end
-  end
-
-  describe "#discovery_page_active?" do
-    it "returns true when account.discovery_page_active is true" do
-      account = Account.create!(name: "Test")
-      account.discovery_page_active = true
-      presenter = described_class.new(account)
-      expect(presenter.discovery_page_active?).to be(true)
-    end
-
-    it "returns false when account.discovery_page_active is false" do
-      account = Account.create!(name: "Test")
-      presenter = described_class.new(account)
-      expect(presenter.discovery_page_active?).to be(false)
-    end
-
-    it "returns false when active is nil" do
-      account = Account.create!(name: "Test")
-      account.settings[:discovery_page] = { active: nil }
-      presenter = described_class.new(account)
-      expect(presenter.discovery_page_active?).to be(false)
-    end
-
-    it "returns false when discovery_page is not set" do
-      account = Account.create!(name: "Test")
-      account.settings.delete(:discovery_page)
-      presenter = described_class.new(account)
-      expect(presenter.discovery_page_active?).to be(false)
-    end
-  end
-
-  describe "#ldap_configs" do
-    it "selects out all ldap configs" do
-      config = AuthenticationProvider::LDAP.new
-      config2 = AuthenticationProvider::LDAP.new
-      account = stubbed_account([instance_double(AuthenticationProvider, visible_to?: true),
-                                 config,
-                                 instance_double(AuthenticationProvider, visible_to?: true),
-                                 config2])
-      presenter = described_class.new(account)
-      expect(presenter.ldap_configs).to eq([config, config2])
     end
   end
 
@@ -263,16 +185,6 @@ describe AuthenticationProvidersPresenter do
   end
 
   describe "#login_url" do
-    it "never includes id for LDAP" do
-      config = Account.default.authentication_providers.create!(auth_type: "ldap")
-      config2 = Account.default.authentication_providers.create!(auth_type: "ldap")
-      presenter = described_class.new(Account.default)
-      expect(presenter.login_url_options(config)).to eq(controller: "login/ldap",
-                                                        action: :new)
-      expect(presenter.login_url_options(config2)).to eq(controller: "login/ldap",
-                                                         action: :new)
-    end
-
     it "doesn't include id if there is only one SAML config" do
       config = Account.default.authentication_providers.create!(auth_type: "saml")
       presenter = described_class.new(Account.default)
@@ -295,10 +207,8 @@ describe AuthenticationProvidersPresenter do
 
   describe "#new_auth_types" do
     it "excludes singletons that have a config" do
-      allow(AuthenticationProvider::Facebook).to receive(:enabled?).and_return(true)
-      Account.default.authentication_providers.create!(auth_type: "facebook")
       presenter = described_class.new(Account.default)
-      expect(presenter.new_auth_types).not_to include(AuthenticationProvider::Facebook)
+      expect(presenter.new_auth_types).not_to include(AuthenticationProvider::Canvas)
     end
   end
 end

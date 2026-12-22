@@ -68,7 +68,6 @@ class Account < ApplicationRecord
   has_many :account_users, dependent: :destroy
   has_many :active_account_users, -> { active }, class_name: "AccountUser"
   has_many :course_sections, foreign_key: "root_account_id", inverse_of: :root_account
-  has_many :sis_batches
   has_many :abstract_courses, class_name: "AbstractCourse"
   has_many :root_abstract_courses, class_name: "AbstractCourse", foreign_key: "root_account_id", inverse_of: :root_account
   has_many :user_account_associations
@@ -98,7 +97,6 @@ class Account < ApplicationRecord
            extend: AuthenticationProvider::FindWithType
   has_many :calendar_events, -> { where("calendar_events.workflow_state<>'cancelled'") }, as: :context, inverse_of: :context, dependent: :destroy
 
-  has_many :account_reports, inverse_of: :account
   has_many :institutional_tag_categories
   has_many :grading_standards, -> { where("workflow_state<>'deleted'") }, as: :context, inverse_of: :context
   has_many :assessment_question_banks, -> { preload(:assessment_questions, :assessment_question_bank_users) }, as: :context, inverse_of: :context
@@ -107,8 +105,7 @@ class Account < ApplicationRecord
   has_many :all_roles, class_name: "Role", foreign_key: "root_account_id", inverse_of: :root_account
   has_many :progresses, as: :context, inverse_of: :context
   has_many :content_migrations, as: :context, inverse_of: :context
-  has_many :sis_batch_errors, foreign_key: :root_account_id, inverse_of: :root_account
-  has_many :canvadocs_annotation_contexts
+  has_many :document_annotation_contexts, foreign_key: :root_account_id, inverse_of: :root_account
   has_many :rubric_imports, inverse_of: :root_account, foreign_key: :root_account_id
   has_many :rubric_assessment_imports, inverse_of: :root_account, foreign_key: :root_account_id
 
@@ -171,14 +168,12 @@ class Account < ApplicationRecord
   has_many :error_reports
   has_many :announcements, -> { active }, class_name: "AccountNotification"
   has_many :alerts, -> { preload(:criteria) }, as: :context, inverse_of: :context
-  has_many :report_snapshots
   has_many :external_integration_keys, as: :context, inverse_of: :context, dependent: :destroy
   has_many :shared_brand_configs
   belongs_to :brand_config, foreign_key: "brand_config_md5", primary_key: "md5", inverse_of: :accounts
   has_many :blackout_dates, as: :context, inverse_of: :context
 
   before_validation :verify_unique_sis_source_id
-  before_validation :sanitize_discovery_page, if: -> { setting_changed? :discovery_page }
   before_save :ensure_defaults
   before_save :remove_template_id, if: ->(a) { a.workflow_state_changed? && a.deleted? }
   before_save :denormalize_horizon_account_if_changed
@@ -220,7 +215,6 @@ class Account < ApplicationRecord
   validate :validate_course_template, if: ->(a) { a.has_attribute?(:course_template_id) && a.course_template_id_changed? }
   validates :account_calendar_subscription_type, inclusion: { in: CALENDAR_SUBSCRIPTION_TYPES }
   validate :validate_number_separators, if: ->(a) { a.settings_changed? && (a.settings.dig(:decimal_separator, :value) != a.settings_was.dig(:decimal_separator, :value) || a.settings.dig(:thousand_separator, :value) != a.settings_was.dig(:thousand_separator, :value)) }
-  validates_with Validators::AccountSettingsValidator, if: ->(a) { a.settings_changed? }
   include StickySisFields
 
   are_sis_sticky :name, :parent_account_id
@@ -258,16 +252,7 @@ class Account < ApplicationRecord
 
   # these settings either are or could be easily added to
   # the account settings page
-  add_setting :sis_app_token, root_only: true
-  add_setting :sis_app_url, root_only: true
-  add_setting :sis_name, root_only: true
-  add_setting :sis_syncing, boolean: true, default: false, inheritable: true
-  add_setting :sis_default_grade_export, boolean: true, default: false, inheritable: true
   add_setting :include_integration_ids_in_gradebook_exports, boolean: true, default: false, root_only: true
-  add_setting :sis_require_assignment_due_date, boolean: true, default: false, inheritable: true
-  add_setting :sis_assignment_name_length, boolean: true, default: false, inheritable: true
-  add_setting :sis_assignment_name_length_input, inheritable: true
-
   add_setting :global_includes, root_only: true, boolean: true, default: false
   add_setting :sub_account_includes, boolean: true, default: false
   add_setting :restrict_quantitative_data, boolean: true, default: false, inheritable: true
@@ -294,7 +279,6 @@ class Account < ApplicationRecord
   add_setting :change_password_url, root_only: true
   add_setting :unknown_user_url, root_only: true
   add_setting :login_help_url, root_only: true
-  add_setting :fft_registration_url, root_only: true
 
   add_setting :restrict_student_future_view, boolean: true, default: false, inheritable: true
   add_setting :restrict_student_future_listing, boolean: true, default: false, inheritable: true
@@ -313,7 +297,6 @@ class Account < ApplicationRecord
   add_setting :enable_sis_export_pronouns, boolean: true, root_only: true, default: true
   add_setting :pronouns, root_only: true
 
-  add_setting :self_enrollment
   add_setting :enable_alerts, boolean: true, root_only: true
   add_setting :users_can_edit_name, boolean: true, root_only: true, default: true
   add_setting :users_can_edit_profile, boolean: true, root_only: true, default: true
@@ -330,9 +313,6 @@ class Account < ApplicationRecord
   add_setting :mobile_qr_login_is_enabled, boolean: true, root_only: true, default: true
   add_setting :admins_can_change_passwords, boolean: true, root_only: true, default: false
   add_setting :admins_can_view_notifications, boolean: true, root_only: true, default: false
-  add_setting :canvadocs_prefer_office_online, boolean: true, root_only: true, default: false
-  add_setting :outgoing_email_default_name, root_only: true
-  add_setting :external_notification_warning, boolean: true, root_only: true, default: false
   # Terms of Use and Privacy Policy settings for the root account
   add_setting :terms_changed_at, root_only: true
   add_setting :account_terms_required, root_only: true, boolean: true, default: true
@@ -343,9 +323,7 @@ class Account < ApplicationRecord
   # invitation.
   add_setting :allow_invitation_previews, boolean: true, root_only: true, default: false
   add_setting :large_course_rosters, boolean: true, root_only: true, default: false
-  add_setting :edit_institution_email, boolean: true, root_only: true, default: true
   add_setting :js_kaltura_uploader, boolean: true, root_only: true, default: false
-  add_setting :google_docs_domain, root_only: true
   add_setting :dashboard_url, root_only: true
   add_setting :product_name, root_only: true
   add_setting :author_email_in_notifications, boolean: true, root_only: true, default: false
@@ -366,15 +344,10 @@ class Account < ApplicationRecord
 
   add_setting :require_confirmed_email, boolean: true, root_only: true, default: false
 
-  add_setting :enable_course_catalog, boolean: true, root_only: true, default: false
   add_setting :usage_rights_required, boolean: true, default: false, inheritable: true
   add_setting :limit_parent_app_web_access, boolean: true, default: false, root_only: true
   add_setting :kill_joy, boolean: true, default: false, root_only: true
-  # Value is set directly in AccountsController; does not flow through settings= coercion
-  add_setting :suppress_notifications, root_only: true
   add_setting :smart_alerts_threshold, default: 36, root_only: true
-
-  add_setting :disable_post_to_sis_when_grading_period_closed, boolean: true, root_only: true, default: false
 
   add_setting :rce_favorite_tool_ids, inheritable: true
   add_setting :top_nav_favorite_tool_ids, inheritable: true
@@ -382,9 +355,6 @@ class Account < ApplicationRecord
   add_setting :enable_as_k5_account, boolean: true, default: false, inheritable: true
   add_setting :use_classic_font_in_k5, boolean: true, default: false, inheritable: true
 
-  # Allow accounts with strict data residency requirements to turn off mobile
-  # push notifications which may be routed through US datacenters by Google/Apple
-  add_setting :enable_push_notifications, boolean: true, root_only: true, default: true
   add_setting :allow_last_page_on_course_users, boolean: true, root_only: true, default: false
   add_setting :allow_last_page_on_account_courses, boolean: true, root_only: true, default: false
   add_setting :allow_last_page_on_users, boolean: true, root_only: true, default: false
@@ -433,30 +403,8 @@ class Account < ApplicationRecord
   add_setting :decimal_separator, inheritable: true
   add_setting :thousand_separator, inheritable: true
   add_setting :early_access_program, boolean: true, default: false, root_only: true, inheritable: true
-  add_setting :discovery_page, root_only: true
   add_setting :onetrust_consent_domain_id, root_only: true
   add_setting :has_underage_users, boolean: true, root_only: true, default: false
-
-  # suppress_notifications can be:
-  #   true          - suppress all notifications (backward compatible)
-  #   false/nil     - suppress none (backward compatible)
-  #   Array<String> - suppress only notifications whose category_slug matches an entry
-  def suppress_notifications?
-    settings[:suppress_notifications] == true
-  end
-
-  # Returns true if the given notification should be suppressed for this account.
-  # Supports both the legacy blanket suppression (true) and granular per-category suppression.
-  def suppress_notification?(notification)
-    case settings[:suppress_notifications]
-    when true
-      true
-    when Array
-      settings[:suppress_notifications].include?(notification.category_slug)
-    else
-      false
-    end
-  end
 
   def settings=(hash)
     if hash.is_a?(Hash) || hash.is_a?(ActionController::Parameters)
@@ -619,35 +567,6 @@ class Account < ApplicationRecord
 
   def open_registration?
     !!settings[:open_registration] && canvas_authentication?
-  end
-
-  def self_registration?
-    canvas_authentication_provider.try(:jit_provisioning?)
-  end
-
-  def self_registration_type
-    canvas_authentication_provider.try(:self_registration)
-  end
-
-  def self_registration_captcha?
-    canvas_authentication_provider.try(:enable_captcha)
-  end
-
-  def recaptcha_key
-    return nil unless root_account? && self_registration_captcha?
-
-    Rails.application.credentials.dig(:recaptcha_keys, :client_key)
-  end
-
-  def self_registration_allowed_for?(type)
-    return false unless self_registration?
-    return false if self_registration_type != "all" && type != self_registration_type
-
-    true
-  end
-
-  def enable_self_registration
-    canvas_authentication_provider.update_attribute(:self_registration, true)
   end
 
   def terms_required?
@@ -918,12 +837,6 @@ class Account < ApplicationRecord
                 .select("users.id, users.name")
     scope = scope.select(opts[:order]).order(opts[:order]) if opts[:order]
     scope
-  end
-
-  def self_enrollment_course_for(code)
-    all_courses
-      .where(self_enrollment_code: code)
-      .first
   end
 
   def discussion_checkpoints_enabled?
@@ -1316,11 +1229,6 @@ class Account < ApplicationRecord
     end
   end
 
-  # compat for reports
-  def sub_accounts_recursive(limit, offset)
-    Account.limit(limit).offset(offset).sub_accounts_recursive(id)
-  end
-
   def self.sub_accounts_recursive(parent_account_id, pluck: false)
     original_shard = Shard.current
     result = Shard.shard_for(parent_account_id).activate do
@@ -1380,11 +1288,6 @@ class Account < ApplicationRecord
   # a common helper
   def self.sub_account_ids_recursive(parent_account_id)
     active.select(:id).sub_accounts_recursive(parent_account_id, pluck: true)
-  end
-
-  # compat for reports
-  def self.sub_account_ids_recursive_sql(parent_account_id)
-    active.select(:id).sub_accounts_recursive_sql(parent_account_id)
   end
 
   # the default ordering will have each tier in a group, followed by the next tier, etc.
@@ -1861,57 +1764,6 @@ class Account < ApplicationRecord
     end
   end
 
-  def discovery_page_active=(active)
-    settings[:discovery_page] ||= {}
-    settings[:discovery_page][:active] = Canvas::Plugin.value_to_boolean(active)
-  end
-
-  def discovery_page_active?
-    settings.dig(:discovery_page, :active) == true
-  end
-
-  def discovery_page_allowed?
-    false
-  end
-
-  def discovery_page_url
-    nil
-  end
-
-  def discovery_page_claims_for(user, config)
-    providers = authentication_providers.active.load
-    build_links = lambda do |entries|
-      (entries || []).filter_map do |entry|
-        provider = providers.find { |p| p.id == entry[:authentication_provider_id].to_i }
-        next if provider.nil?
-
-        discovery_page_link_for(provider, entry)
-      end
-    end
-
-    {
-      sub: user.global_id.to_s,
-      org: uuid,
-      primary: build_links.call(config[:primary]),
-      secondary: build_links.call(config[:secondary]),
-      customMessageDiscovery: discovery_page_custom_message
-    }
-  end
-
-  def discovery_page_link_for(provider, entry)
-    { label: Sanitize.clean(entry[:label].to_s), icon: entry[:icon], path: provider.login_authentication_provider_path }.compact
-  end
-
-  def discovery_page_custom_message
-    return nil unless Account.site_admin.feature_enabled?(:new_login_ui_custom_labels)
-    return nil unless discovery_page_allowed?
-
-    value = brand_config&.get_value("ic-brand-Discovery-custom-message").presence
-    return nil if value.nil?
-
-    value.gsub(/[\r\n]+/, " ").strip
-  end
-
   def validate_auth_discovery_url
     validate_url_setting(:auth_discovery_url, :discovery_url) do
       t("errors.invalid_discovery_url", "The discovery URL is not valid")
@@ -2190,12 +2042,6 @@ class Account < ApplicationRecord
     user_account_associations.count
   end
 
-  def current_sis_batch
-    if current_sis_batch_id.present?
-      sis_batches.where(id: current_sis_batch_id).first
-    end
-  end
-
   def turnitin_settings
     return @turnitin_settings if defined?(@turnitin_settings)
 
@@ -2227,21 +2073,7 @@ class Account < ApplicationRecord
     account_with_value&.send(value.to_sym) || default
   end
 
-  def self_enrollment_allowed?(course)
-    if settings[:self_enrollment].blank?
-      !!(parent_account && parent_account.self_enrollment_allowed?(course))
-    else
-      !!(settings[:self_enrollment] == "any" || (!course.sis_source_id && settings[:self_enrollment] == "manually_created"))
-    end
-  end
-
-  def allow_self_enrollment!(setting = "any")
-    settings[:self_enrollment] = setting
-    save!
-  end
-
   TAB_COURSES = 0
-  TAB_STATISTICS = 1
   TAB_PERMISSIONS = 2
   TAB_SUB_ACCOUNTS = 3
   TAB_TERMS = 4
@@ -2249,15 +2081,12 @@ class Account < ApplicationRecord
   TAB_USERS = 6
   TAB_RUBRICS = 8
   TAB_SETTINGS = 9
-  TAB_SIS_IMPORT = 11
   TAB_GRADING_STANDARDS = 12
   TAB_QUESTION_BANKS = 13
-  TAB_ANALYTICS_HUB = 17
   TAB_ADMIN_TOOLS = 18
   TAB_SEARCH = 19
   TAB_BRAND_CONFIGS = 20
   TAB_ACCOUNT_CALENDARS = 22
-  TAB_REPORTS = 23
   TAB_RATE_LIMITING = 24
   TAB_ACCESSIBILITY = 25
 
@@ -2297,8 +2126,6 @@ class Account < ApplicationRecord
     else
       tabs << { id: TAB_COURSES, label: t("#account.tab_courses", "Courses"), css_class: "courses", href: :account_path } if user && grants_right?(user, :read_course_list)
       tabs << { id: TAB_USERS, label: t("People"), css_class: "users", href: :account_users_path } if user && grants_right?(user, :read_roster)
-      tabs << { id: TAB_STATISTICS, label: t("#account.tab_statistics", "Statistics"), css_class: "statistics", href: :statistics_account_path } if user && grants_right?(user, :view_statistics)
-      tabs << { id: TAB_REPORTS, label: t("Reports"), css_class: "account_reports", href: :account_reports_path } if feature_enabled?(:new_account_reports_ui) && user && grants_right?(user, :read_reports)
       tabs << { id: TAB_PERMISSIONS, label: t("#account.tab_permissions", "Permissions"), css_class: "permissions", href: :account_permissions_path } if user && grants_right?(user, :manage_role_overrides)
       if can_see_rubrics_tab?(user)
         tabs << { id: TAB_RUBRICS, label: t("#account.tab_rubrics", "Rubrics"), css_class: "rubrics", href: :account_rubrics_path }
@@ -2317,22 +2144,12 @@ class Account < ApplicationRecord
       tabs << { id: TAB_TERMS, label: t("#account.tab_terms", "Terms"), css_class: "terms", href: :account_terms_path } if root_account? && manage_settings
       tabs << { id: TAB_AUTHENTICATION, label: t("#account.tab_authentication", "Authentication"), css_class: "authentication", href: :account_authentication_providers_path } if root_account? && manage_settings
       tabs << { id: TAB_RATE_LIMITING, label: t("#account.tab_rate_limiting", "Rate Limiting"), css_class: "rate_limiting", href: :account_rate_limiting_path } if user && grants_right?(user, :manage_rate_limiting)
-      if root_account? && allow_sis_import && user && grants_any_right?(user, :manage_sis, :import_sis)
-        tabs << { id: TAB_SIS_IMPORT,
-                  label: t("#account.tab_sis_import", "SIS Import"),
-                  css_class: "sis_import",
-                  href: :account_sis_import_path }
-      end
     end
 
     tabs << { id: TAB_BRAND_CONFIGS, label: t("#account.tab_brand_configs", "Themes"), css_class: "brand_configs", href: :account_brand_configs_path } if manage_settings && branding_allowed?
 
     if root_account? && grants_right?(user, :manage_developer_keys)
       tabs << { id: TAB_DEVELOPER_KEYS, label: t("#account.tab_developer_keys", "Developer Keys"), css_class: "developer_keys", href: :account_developer_keys_path, account_id: root_account.id }
-    end
-
-    if !root_account.site_admin? && user && grants_right?(user, :view_analytics_hub)
-      tabs << { id: TAB_ANALYTICS_HUB, label: t("#account.tab_analytics_hub", "Analytics Hub"), css_class: "analytics_hub", href: :account_analytics_hub_path }
     end
 
     if root_account? && grants_right?(user, :manage_developer_keys)
@@ -2565,7 +2382,6 @@ class Account < ApplicationRecord
 
   scope :root_accounts, -> { where("accounts.root_account_id = 0 AND accounts.id != 0") }
   scope :non_root_accounts, -> { where("accounts.root_account_id != 0") }
-  scope :processing_sis_batch, -> { where.not(accounts: { current_sis_batch_id: nil }).order(:updated_at) }
   scope :name_like, ->(name) { where(wildcard("accounts.name", name)) }
   scope :active, -> { where("accounts.workflow_state<>'deleted'") }
   scope :auto_subscribe_calendar, -> { where(account_calendar_subscription_type: "auto") }
@@ -2607,14 +2423,6 @@ class Account < ApplicationRecord
     if (referer_with_port = format_referer(referer_url))
       settings[:trusted_referers].split(",").include?(referer_with_port)
     end
-  end
-
-  def parent_registration?
-    authentication_providers.where(parent_registration: true).exists?
-  end
-
-  def parent_registration_ap
-    authentication_providers.where(parent_registration: true).first
   end
 
   def require_email_for_registration?
@@ -2735,12 +2543,6 @@ class Account < ApplicationRecord
 
   def user_needs_verification?(user)
     require_confirmed_email? && (user.nil? || user.cached_active_emails.none?)
-  end
-
-  def allow_disable_post_to_sis_when_grading_period_closed?
-    return false unless root_account?
-
-    feature_enabled?(:disable_post_to_sis_when_grading_period_closed) && feature_enabled?(:new_sis_integrations)
   end
 
   def grading_standard_read_permission
@@ -3042,13 +2844,4 @@ class Account < ApplicationRecord
 
   private
 
-  def sanitize_discovery_page
-    return unless settings[:discovery_page]
-
-    %i[primary secondary].each do |position|
-      settings.dig(:discovery_page, position)&.each do |item|
-        item[:label] = Sanitize.clean(item[:label]) if item.key?(:label)
-      end
-    end
-  end
 end

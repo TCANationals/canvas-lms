@@ -22,54 +22,6 @@ import fakeENV from '@canvas/test-utils/fakeENV'
 import Assignment from '../Assignment'
 
 describe('Assignment', () => {
-  describe('POST_TO_SIS behavior', () => {
-    describe('when ENV.POST_TO_SIS is false', () => {
-      beforeEach(() => {
-        fakeENV.setup({POST_TO_SIS: false})
-      })
-
-      afterEach(() => {
-        fakeENV.teardown()
-      })
-
-      it('does not alter the post_to_sis field', () => {
-        const assignment = new Assignment()
-        expect(assignment.get('post_to_sis')).toBeUndefined()
-      })
-    })
-
-    describe('when ENV.POST_TO_SIS is true', () => {
-      beforeEach(() => {
-        fakeENV.setup({
-          POST_TO_SIS: true,
-          POST_TO_SIS_DEFAULT: true,
-        })
-      })
-
-      afterEach(() => {
-        fakeENV.teardown()
-      })
-
-      it('defaults post_to_sis to true for a new assignment', () => {
-        const assignment = new Assignment()
-        expect(assignment.get('post_to_sis')).toBe(true)
-      })
-
-      it('preserves a false value', () => {
-        const assignment = new Assignment({post_to_sis: false})
-        expect(assignment.get('post_to_sis')).toBe(false)
-      })
-
-      it('preserves a null value for an existing assignment', () => {
-        const assignment = new Assignment({
-          id: '1234',
-          post_to_sis: null,
-        })
-        expect(assignment.get('post_to_sis')).toBeNull()
-      })
-    })
-  })
-
   describe('submission type detection', () => {
     it('identifies quiz assignments', () => {
       const assignment = new Assignment({name: 'foo'})

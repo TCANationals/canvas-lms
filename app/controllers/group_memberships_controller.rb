@@ -63,11 +63,6 @@
 #           "description": "optional: whether or not the record was just created on a create call (POST), i.e. was the user just added to the group, or was the user already a member",
 #           "example": true,
 #           "type": "boolean"
-#         },
-#         "sis_import_id": {
-#           "description": "The id of the SIS import if created through SIS. Only included if the user has permission to manage SIS information.",
-#           "example": 4,
-#           "type": "integer"
 #         }
 #       }
 #     }

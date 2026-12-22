@@ -96,7 +96,6 @@ describe('convertModuleSettingsForApi', () => {
     ] as Requirement[],
     requirementCount: 'all' as const,
     requireSequentialProgress: false,
-    publishFinalGrade: true,
   }
 
   it('produces correct API parm when name was not modified', () => {
@@ -114,7 +113,6 @@ describe('convertModuleSettingsForApi', () => {
         },
         requirement_count: '',
         require_sequential_progress: false,
-        publish_final_grade: true,
       },
     })
   })
@@ -136,7 +134,6 @@ describe('convertModuleSettingsForApi', () => {
         },
         requirement_count: '',
         require_sequential_progress: false,
-        publish_final_grade: true,
       },
     })
   })

@@ -33,7 +33,7 @@ cd gems
 Run `./test.sh` inside the gem's folder. This is _basically_ the same as:
 
 ```bash
-cd gems/google_drive
+cd gems/canvas_http
 bundle
 rspec
 ```

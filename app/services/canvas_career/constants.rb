@@ -117,9 +117,6 @@ module CanvasCareer
         },
         proxy_assignment_submission: {
           label: -> { I18n.t("permissions.instructors_submit_for_learners", default: "Instructors can submit on behalf of learners") }
-        },
-        create_collaborations: {
-          label: -> { I18n.t("permissions.create_learner_collaborations", default: "Create learner collaborations") }
         }
       }.freeze
 

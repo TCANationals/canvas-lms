@@ -52,7 +52,7 @@ module Factories
       "https://canvas.instructure.com/lti/privacy_level" => "email_only",
       "https://canvas.instructure.com/lti/vendor" => "Updated Vendor"
     },
-    "scope" => "https://purl.imsglobal.org/spec/lti-ags/scope/score https://canvas.instructure.com/lti/data_services/scope/create"
+    "scope" => "https://purl.imsglobal.org/spec/lti-ags/scope/score"
   }.with_indifferent_access.freeze
 
   def lti_ims_registration_update_request_model(**params)

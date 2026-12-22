@@ -37,9 +37,7 @@ describe LearningObjectDatesController do
         lock_at: "2022-01-03T01:00:00Z",
         only_visible_to_overrides: true
       )
-      @override = @assignment.assignment_overrides.create!(course_section: @course.default_section,
-                                                           due_at: "2022-02-01T01:00:00Z",
-                                                           due_at_overridden: true)
+      @override = @assignment.assignment_overrides.create!(course_section: @course.default_section)
     end
 
     it "returns date details for an assignment" do
@@ -59,9 +57,6 @@ describe LearningObjectDatesController do
                                    "assignment_id" => @assignment.id,
                                    "title" => "Unnamed Course",
                                    "course_section_id" => @course.default_section.id,
-                                   "due_at" => "2022-02-01T01:00:00Z",
-                                   "all_day" => false,
-                                   "all_day_date" => "2022-02-01",
                                    "unassign_item" => false,
                                    "sub_assignment_due_dates" => []
                                  }]
@@ -90,9 +85,6 @@ describe LearningObjectDatesController do
                                    "quiz_id" => @quiz.id,
                                    "title" => "Unnamed Course",
                                    "course_section_id" => @course.default_section.id,
-                                   "due_at" => "2022-02-01T01:00:00Z",
-                                   "all_day" => false,
-                                   "all_day_date" => "2022-02-01",
                                    "unassign_item" => false,
                                    "sub_assignment_due_dates" => []
                                  }]
@@ -133,13 +125,7 @@ describe LearningObjectDatesController do
       assignment.update!(due_at: "2022-05-06T12:00:00Z",
                          unlock_at: "2022-05-05T12:00:00Z",
                          lock_at: "2022-05-07T12:00:00Z")
-      override = assignment.assignment_overrides.create!(set: @course.default_section,
-                                                         due_at: "2022-04-06T12:00:00Z",
-                                                         unlock_at: "2022-04-05T12:00:00Z",
-                                                         lock_at: "2022-04-07T12:00:00Z",
-                                                         due_at_overridden: true,
-                                                         unlock_at_overridden: true,
-                                                         lock_at_overridden: true)
+      override = assignment.assignment_overrides.create!(set: @course.default_section)
       get :show, params: { course_id: @course.id, discussion_topic_id: discussion.id }
       expect(response).to be_successful
       expect(json_parse).to eq({
@@ -156,11 +142,6 @@ describe LearningObjectDatesController do
                                    "assignment_id" => assignment.id,
                                    "title" => "Unnamed Course",
                                    "course_section_id" => @course.default_section.id,
-                                   "due_at" => "2022-04-06T12:00:00Z",
-                                   "unlock_at" => "2022-04-05T12:00:00Z",
-                                   "lock_at" => "2022-04-07T12:00:00Z",
-                                   "all_day" => false,
-                                   "all_day_date" => "2022-04-06",
                                    "unassign_item" => false,
                                    "sub_assignment_due_dates" => []
                                  }]
@@ -369,9 +350,7 @@ describe LearningObjectDatesController do
         only_visible_to_overrides: true
       )
       wiki_page.save!
-      override = wiki_page.assignment.assignment_overrides.create!(set: @course.default_section,
-                                                                   unlock_at: "2022-01-07T00:00:00Z",
-                                                                   unlock_at_overridden: true)
+      override = wiki_page.assignment.assignment_overrides.create!(set: @course.default_section)
       get :show, params: { course_id: @course.id, url_or_id: wiki_page.id }
       expect(response).to be_successful
       expect(json_parse).to eq({
@@ -388,7 +367,6 @@ describe LearningObjectDatesController do
                                    "assignment_id" => wiki_page.assignment.id,
                                    "title" => "Unnamed Course",
                                    "course_section_id" => @course.default_section.id,
-                                   "unlock_at" => "2022-01-07T00:00:00Z",
                                    "unassign_item" => false,
                                    "sub_assignment_due_dates" => []
                                  }]
@@ -573,9 +551,6 @@ describe LearningObjectDatesController do
                                    "assignment_id" => @assignment.id,
                                    "title" => "Unnamed Course",
                                    "course_section_id" => @course.default_section.id,
-                                   "due_at" => "2022-02-01T01:00:00Z",
-                                   "all_day" => false,
-                                   "all_day_date" => "2022-02-01",
                                    "unassign_item" => true,
                                    "sub_assignment_due_dates" => []
                                  }]
@@ -766,9 +741,7 @@ describe LearningObjectDatesController do
       end
 
       def returns_non_collaborative_field_for_group_overrides(hide_group_name: false)
-        due_at = 7.days.from_now
-        # to properly override a due date, due_at_overridden needs to be true
-        override2 = @assignment.assignment_overrides.create!(set: @group, due_at_overridden: true, due_at:)
+        override2 = @assignment.assignment_overrides.create!(set: @group)
 
         get :show, params: { course_id: @course.id, assignment_id: @assignment.id }
         expect(response).to be_successful
@@ -787,9 +760,6 @@ describe LearningObjectDatesController do
               "assignment_id" => @assignment.id,
               "title" => "Unnamed Course",
               "course_section_id" => @course.default_section.id,
-              "due_at" => "2022-02-01T01:00:00Z",
-              "all_day" => false,
-              "all_day_date" => "2022-02-01",
               "unassign_item" => false,
               "sub_assignment_due_dates" => []
             },
@@ -797,9 +767,6 @@ describe LearningObjectDatesController do
               "id" => override2.id,
               "assignment_id" => @assignment.id,
               "title" => "Non-Collaborative Group 1",
-              "due_at" => due_at.iso8601,
-              "all_day" => false,
-              "all_day_date" => due_at.to_date.to_s,
               "unassign_item" => false,
               "group_id" => @group.id,
               "non_collaborative" => true,
@@ -927,7 +894,7 @@ describe LearningObjectDatesController do
       request.content_type = "application/json"
     end
 
-    shared_examples_for "learning object updates" do |support_due_at|
+    shared_examples_for "learning object updates" do |support_due_at, custom_availability = false|
       it "updates base dates" do
         request_params = { **default_params,
           due_at: "2023-01-02T05:00:00Z",
@@ -969,45 +936,51 @@ describe LearningObjectDatesController do
         expect(differentiable.assignment_overrides.active.count).to eq 0
       end
 
-      it "updates overrides" do
-        override1 = differentiable.assignment_overrides.create!(course_section: @course.default_section,
-                                                                unlock_at: nil,
-                                                                unlock_at_overridden: true)
-        override1.update!(due_at: "2022-02-01T01:00:00Z", due_at_overridden: true) if support_due_at
-        override2 = differentiable.assignment_overrides.create!(unlock_at: "2022-02-01T01:00:00Z",
-                                                                unlock_at_overridden: true,
-                                                                lock_at: "2022-02-02T01:00:00Z",
-                                                                lock_at_overridden: true)
-        override2.assignment_override_students.create!(user: student_in_course.user)
-        override_params = [{ id: override1.id, unlock_at: "2020-02-01T01:00:00Z" },
-                           { id: override2.id, unlock_at: "2022-03-01T01:00:00Z" }]
-        override_params[0][:due_at] = "2024-02-01T01:00:00Z" if support_due_at
-        put :update, params: { **default_params, assignment_overrides: override_params }
-        expect(response).to be_no_content
-        expect(differentiable.assignment_overrides.active.count).to eq 2
-        override1.reload
-        expect(override1.due_at.iso8601).to eq "2024-02-01T01:00:00Z" if support_due_at
-        expect(override1.due_at_overridden).to be true if support_due_at
-        expect(override1.unlock_at).to eq "2020-02-01T01:00:00Z"
-        expect(override1.lock_at).to be_nil
-        override2.reload
-        expect(override2.unlock_at.iso8601).to eq "2022-03-01T01:00:00Z"
-        expect(override2.unlock_at_overridden).to be true
-        expect(override2.lock_at).to be_nil
-        expect(override2.lock_at_overridden).to be false
+      if support_due_at
+        it "rejects divergent dates without updating the common schedule" do
+          original = differentiable.due_at
+          put :update, params: { **default_params, due_at: "2022-01-02T02:00:00Z",
+            assignment_overrides: [{ course_section_id: @course.default_section.id, due_at: "2022-01-02T03:00:00Z" }] }
+          expect(response).to be_bad_request
+          expect(response.body).to include("common date")
+          expect(differentiable.reload.due_at).to eq(original)
+          expect(differentiable.assignment_overrides.active).to be_empty
+        end
+      elsif custom_availability
+        it "updates overrides" do
+          override1 = differentiable.assignment_overrides.create!(course_section: @course.default_section,
+                                                                  unlock_at: nil,
+                                                                  unlock_at_overridden: true)
+          override2 = differentiable.assignment_overrides.create!(unlock_at: "2022-02-01T01:00:00Z",
+                                                                  unlock_at_overridden: true,
+                                                                  lock_at: "2022-02-02T01:00:00Z",
+                                                                  lock_at_overridden: true)
+          override2.assignment_override_students.create!(user: student_in_course.user)
+          override_params = [{ id: override1.id, unlock_at: "2020-02-01T01:00:00Z" },
+                             { id: override2.id, unlock_at: "2022-03-01T01:00:00Z" }]
+          put :update, params: { **default_params, assignment_overrides: override_params }
+          expect(response).to be_no_content
+          expect(differentiable.assignment_overrides.active.count).to eq 2
+          override1.reload
+          expect(override1.unlock_at).to eq "2020-02-01T01:00:00Z"
+          expect(override1.lock_at).to be_nil
+          override2.reload
+          expect(override2.unlock_at.iso8601).to eq "2022-03-01T01:00:00Z"
+          expect(override2.unlock_at_overridden).to be true
+          expect(override2.lock_at).to be_nil
+          expect(override2.lock_at_overridden).to be false
+        end
       end
 
       it "updates multiple overrides" do
-        override1 = differentiable.assignment_overrides.create!(course_section: @course.default_section,
-                                                                unlock_at: "2020-04-01T00:00:00Z",
-                                                                unlock_at_overridden: true)
+        override1 = differentiable.assignment_overrides.create!(course_section: @course.default_section)
         student1 = student_in_course(name: "Student 1").user
         student2 = student_in_course(name: "Student 2").user
         section2 = @course.course_sections.create!(name: "Section 2")
-        override2 = differentiable.assignment_overrides.create!(lock_at: "2022-02-02T01:00:00Z", lock_at_overridden: true)
+        override2 = differentiable.assignment_overrides.create!
         override2.assignment_override_students.create!(user: student1)
         put :update, params: { **default_params,
-          assignment_overrides: [{ course_section_id: section2.id, unlock_at: "2024-01-01T01:00:00Z" },
+          assignment_overrides: [{ course_section_id: section2.id },
                                  { id: override2.id, student_ids: [student2.id] }] }
         expect(response).to be_no_content
         expect(differentiable.assignment_overrides.active.count).to eq 2
@@ -1017,7 +990,7 @@ describe LearningObjectDatesController do
         expect(override2.lock_at).to be_nil
         new_override = differentiable.assignment_overrides.active.last
         expect(new_override.course_section.id).to eq section2.id
-        expect(new_override.unlock_at.iso8601).to eq "2024-01-01T01:00:00Z"
+        expect(new_override.unlock_at).to be_nil
       end
 
       it "doesn't duplicate module overrides on a learning object" do
@@ -1025,21 +998,17 @@ describe LearningObjectDatesController do
         module1_override = context_module.assignment_overrides.create!
         context_module.content_tags.create!(content: learning_object, context: @course, tag_type: "context_module")
 
-        override2 = differentiable.assignment_overrides.create!(unlock_at: "2022-02-01T01:00:00Z",
-                                                                unlock_at_overridden: true,
-                                                                lock_at: "2022-02-02T01:00:00Z",
-                                                                lock_at_overridden: true)
+        override2 = differentiable.assignment_overrides.create!
         override2.assignment_override_students.create!(user: student_in_course.user)
         override_params = [{ id: module1_override.id },
-                           { id: override2.id, unlock_at: "2022-03-01T01:00:00Z" }]
-        override_params[1][:due_at] = "2024-02-01T01:00:00Z" if support_due_at
+                           { id: override2.id }]
         put :update, params: { **default_params, assignment_overrides: override_params }
         expect(response).to be_no_content
         expect(differentiable.assignment_overrides.active.count).to eq 1
         expect(differentiable.all_assignment_overrides.active.count).to eq 2
         override2.reload
-        expect(override2.unlock_at.iso8601).to eq "2022-03-01T01:00:00Z"
-        expect(override2.unlock_at_overridden).to be true
+        expect(override2.unlock_at).to be_nil
+        expect(override2.unlock_at_overridden).to be false
         expect(override2.lock_at).to be_nil
         expect(override2.lock_at_overridden).to be false
       end
@@ -1177,7 +1146,7 @@ describe LearningObjectDatesController do
         end
 
         def adds_an_override_for_a_group
-          put :update, params: { **default_params, assignment_overrides: [{ group_id: @group.id, due_at: 7.days.from_now.to_json }] }
+          put :update, params: { **default_params, assignment_overrides: [{ group_id: @group.id }] }
 
           expect(response).to be_no_content
           expect(differentiable.assignment_overrides.active.count).to eq 1
@@ -1196,7 +1165,7 @@ describe LearningObjectDatesController do
           @course.account.settings = { allow_assign_to_differentiation_tags: { value: false } }
           @course.account.save
 
-          put :update, params: { **default_params, assignment_overrides: [{ group_id: @group.id, due_at: 7.days.from_now.to_json }] }
+          put :update, params: { **default_params, assignment_overrides: [{ group_id: @group.id }] }
           expect(response).to be_bad_request
         end
 
@@ -1221,7 +1190,7 @@ describe LearningObjectDatesController do
 
         it "successful when removing differentiation tag overrides and account setting is disabled" do
           # Add diff tag override
-          put :update, params: { **default_params, assignment_overrides: [{ group_id: @group.id, due_at: 7.days.from_now.to_json }] }
+          put :update, params: { **default_params, assignment_overrides: [{ group_id: @group.id }] }
           expect(response).to be_no_content
           expect(differentiable.assignment_overrides.active.count).to eq 1
 
@@ -2108,7 +2077,7 @@ describe LearningObjectDatesController do
         }
       end
 
-      it_behaves_like "learning object updates", false
+      it_behaves_like "learning object updates", false, true
       it_behaves_like "learning objects without due dates"
 
       it "removes section visibilities and changes 'is_section_specific' to false" do
@@ -2152,7 +2121,7 @@ describe LearningObjectDatesController do
         }
       end
 
-      it_behaves_like "learning object updates", false
+      it_behaves_like "learning object updates", false, true
       it_behaves_like "learning objects without due dates"
 
       it "creates an assignment if noop override is included and conditional release is enabled" do
@@ -2400,7 +2369,7 @@ describe LearningObjectDatesController do
         }
       end
 
-      it_behaves_like "learning object updates", false
+      it_behaves_like "learning object updates", false, true
       it_behaves_like "learning objects without due dates"
 
       it "returns unauthorized if user doesn't have manage_files_edit permission" do

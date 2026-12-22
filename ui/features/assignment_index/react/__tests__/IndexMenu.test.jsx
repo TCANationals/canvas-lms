@@ -77,11 +77,7 @@ const generateProps = (overrides, initialState = {}) => {
     contextType: 'course',
     contextId: 1,
     setTrigger: () => {},
-    setDisableTrigger: () => {},
     registerWeightToggle: () => {},
-    disableSyncToSis: () => {},
-    sisName: 'PowerSchool',
-    postToSisDefault: ENV.POST_TO_SIS_DEFAULT,
     hasAssignments: ENV.HAS_ASSIGNMENTS,
     ...overrides,
   }
@@ -183,28 +179,6 @@ describe('AssignmentsIndexMenu', () => {
     expect(store.dispatchedActions).toHaveLength(actionsCount + 2)
     expect(store.dispatchedActions[actionsCount + 1].type).toBe(Actions.SET_WEIGHTED)
     expect(store.dispatchedActions[actionsCount + 1].payload).toBe(false)
-  })
-
-  it('renders a dropdown menu with one option when sync to sis conditions are not met', () => {
-    const {container} = renderComponent()
-    const options = container.querySelectorAll('li')
-    expect(options).toHaveLength(1)
-  })
-
-  it('renders a dropdown menu with two options when sync to sis conditions are met', () => {
-    ENV.POST_TO_SIS_DEFAULT = true
-    ENV.HAS_ASSIGNMENTS = true
-    const {container} = renderComponent()
-    const options = container.querySelectorAll('li')
-    expect(options).toHaveLength(2)
-  })
-
-  it('renders a dropdown menu with one option when sync to sis conditions are not met (2)', () => {
-    ENV.POST_TO_SIS_DEFAULT = true
-    ENV.HAS_ASSIGNMENTS = false
-    const {container} = renderComponent()
-    const options = container.querySelectorAll('li')
-    expect(options).toHaveLength(1)
   })
 
   describe('tool content return', () => {

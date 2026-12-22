@@ -133,7 +133,7 @@ module Lti
     before_action :ensure_tool_proxy_associated
 
     # NOTE
-    # The LTI 2/Live Events plagiarism detection platform lives
+    # The LTI 2 plagiarism detection platform lives
     # alongside two other plagiarism solutions:
     # the Vericite plugin and the Turnitin plugin. When making changes
     # to any of these three services verify no regressions are

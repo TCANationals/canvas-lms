@@ -33,8 +33,6 @@ import deparam from 'deparam'
 import coupleTimeFields from '@canvas/calendar/jquery/coupleTimeFields'
 import {renderDeleteCalendarEventDialog} from '@canvas/calendar/react/RecurringEvents/DeleteCalendarEventDialog'
 import datePickerFormat from '@instructure/moment-utils/datePickerFormat'
-import CalendarConferenceWidget from '@canvas/calendar-conferences/react/CalendarConferenceWidget'
-import filterConferenceTypes from '@canvas/calendar-conferences/filterConferenceTypes'
 import FrequencyPicker, {
   FrequencyPickerErrorBoundary,
 } from '@canvas/calendar/react/RecurringEvents/FrequencyPicker/FrequencyPicker'
@@ -68,7 +66,6 @@ export default class EditCalendarEventView extends Backbone.View {
     this.toggleUseSectionDates = this.toggleUseSectionDates.bind(this)
     this.enableDuplicateFields = this.enableDuplicateFields.bind(this)
     this.duplicateCheckboxChanged = this.duplicateCheckboxChanged.bind(this)
-    this.renderConferenceWidget = this.renderConferenceWidget.bind(this)
 
     super.initialize(...arguments)
     this.model.fetch().done(() => {
@@ -84,7 +81,6 @@ export default class EditCalendarEventView extends Backbone.View {
         'location_name',
         'location_address',
         'duplicate',
-        'web_conference',
         'important_dates',
         'blackout_date',
         'context_type',
@@ -212,45 +208,8 @@ export default class EditCalendarEventView extends Backbone.View {
       })
     })
 
-    this.conferencesKey = 0
-    this.hasConferenceField =
-      this.model.get('web_conference') || this.getActiveConferenceTypes().length > 0
-    this.oldConference = this.model.get('web_conference')
     this.unsavedFields = {}
     return this.model.on('change:use_section_dates', this.toggleUsingSectionClass)
-  }
-
-  setConference = conference => {
-    this.model.set('web_conference', conference)
-    setTimeout(this.renderConferenceWidget, 0)
-  }
-
-  getActiveConferenceTypes() {
-    const conferenceTypes = ENV.conferences?.conference_types || []
-    const context = this.model.get('context_code')
-    return filterConferenceTypes(conferenceTypes, context)
-  }
-
-  renderConferenceWidget() {
-    const conferenceNode = document.getElementById('calendar_event_conference_selection')
-    const activeConferenceTypes = this.getActiveConferenceTypes()
-    if (!this.model.get('web_conference') && activeConferenceTypes.length === 0) {
-      conferenceNode.closest('fieldset').className = 'hide'
-    } else {
-      conferenceNode.closest('fieldset').className = ''
-
-      legacyRender(
-        <CalendarConferenceWidget
-          key={this.conferencesKey}
-          context={this.model.get('context_code')}
-          conference={this.model.get('web_conference')}
-          setConference={this.setConference}
-          conferenceTypes={activeConferenceTypes}
-          disabled={this.conferencesDisabled}
-        />,
-        conferenceNode,
-      )
-    }
   }
 
   toggleRecurringEeventFrequencyPicker(event) {
@@ -393,27 +352,11 @@ export default class EditCalendarEventView extends Backbone.View {
       }
     }
 
-    const enableOrDisableConferenceField = () => {
-      this.conferencesKey++
-      this.conferencesDisabled = !this.conferencesDisabled
-      if (this.conferencesDisabled) {
-        this.oldConference = this.model.get('web_conference')
-        this.model.set('web_conference', null)
-      } else {
-        this.model.set('web_conference', this.oldConference)
-      }
-      this.renderConferenceWidget()
-    }
-
     const onBlackoutDateCheckboxChange = () => {
       enableOrDisable('#more_options_start_time')
       enableOrDisable('#more_options_end_time')
       enableOrDisable('#calendar_event_location_name', '#ln_blackout_date_tooltip')
       enableOrDisable('#calendar_event_location_address')
-      if (this.hasConferenceField) {
-        enableOrDisable('#calendar_event_conference_field')
-        enableOrDisableConferenceField()
-      }
     }
     if (this.model.get('blackout_date') === 'true') onBlackoutDateCheckboxChange()
 
@@ -423,7 +366,6 @@ export default class EditCalendarEventView extends Backbone.View {
     RichContentEditor.loadNewEditor($textarea, {focus: true, manageParent: true})
 
     defer(this.toggleDuplicateOptions)
-    defer(this.renderConferenceWidget)
     defer(this.disableDatePickers)
 
     return this
@@ -538,20 +480,6 @@ export default class EditCalendarEventView extends Backbone.View {
         },
       })
       if (dialog.render()) return
-    }
-
-    const conference = this.model.get('web_conference')
-    if (conference && !eventData.blackout_date) {
-      eventData.web_conference = {
-        ...conference,
-        title: conference.conference_type === 'LtiConference' ? eventData.title : conference.title,
-        user_settings: {
-          ...conference.user_settings,
-          scheduled_date: eventData.start_at ? eventData.start_at.toISOString() : null,
-        },
-      }
-    } else {
-      eventData.web_conference = ''
     }
 
     if (!this.validateFormData(eventData)) {

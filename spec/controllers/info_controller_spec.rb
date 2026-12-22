@@ -165,7 +165,6 @@ describe InfoController do
       allow(MultiCache.cache).to receive(:fetch).with("readiness").and_return(nil)
       allow(Delayed::Job.connection).to receive(:verify!).and_return(true)
       allow(Shard.connection).to receive(:verify!).and_return(true)
-      allow(Canvadocs).to receive_messages(enabled?: true, config: { "base_url" => "https://canvadocs.instructure.com/" })
       allow(PageView).to receive(:pv4?).and_return(true)
       allow(ConfigFile).to receive(:load).and_call_original
       allow(ConfigFile).to receive(:load)
@@ -214,7 +213,7 @@ describe InfoController do
 
     it "catches any secondary dependency check exceptions without failing the deep check" do
       allow(CanvasHttp).to receive(:get)
-        .with("https://canvadocs.instructure.com/readiness")
+        .with("https://pv5.instructure.com/readiness")
         .and_raise(Timeout::Error)
       expect(Canvas::Errors).to receive(:capture_exception)
         .once
@@ -222,8 +221,8 @@ describe InfoController do
       get "deep"
       expect(response).to have_http_status :ok
       secondary = response.parsed_body["secondary"]
-      canvadocs = secondary.find { |c| c["name"] == "canvadocs" }
-      expect(canvadocs["status"]).to eq 503
+      pv4 = secondary.find { |c| c["name"] == "pv4" }
+      expect(pv4["status"]).to eq 503
     end
 
     it "catches any timeouts thrown and logs them as warnings" do
@@ -258,7 +257,6 @@ describe InfoController do
     end
 
     it "returns secondary dependencies in json response only if enabled" do
-      allow(Canvadocs).to receive(:enabled?).and_return(false)
       allow(PageView).to receive(:pv4?).and_return(false)
       get "deep"
       expect(response).to be_successful

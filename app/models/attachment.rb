@@ -93,7 +93,6 @@ class Attachment < ApplicationRecord
        :submission,
        :purgatory,
        { context_folder: "Folder",
-         context_sis_batch: "SisBatch",
          context_user: "User",
          quiz: "Quizzes::Quiz",
          quiz_statistics: "Quizzes::QuizStatistics",
@@ -102,7 +101,6 @@ class Attachment < ApplicationRecord
   belongs_to :cloned_item
   belongs_to :folder
   belongs_to :user
-  has_one :account_report, inverse_of: :attachment
   has_one :course_report, inverse_of: :attachment
   has_one :group_and_membership_importer, inverse_of: :attachment
   has_one :media_object
@@ -116,15 +114,13 @@ class Attachment < ApplicationRecord
   belongs_to :root_attachment, class_name: "Attachment"
   belongs_to :replacement_attachment, class_name: "Attachment", inverse_of: :replaced_attachments
   has_many :replaced_attachments, class_name: "Attachment", foreign_key: "replacement_attachment_id", inverse_of: :replacement_attachment
-  has_one :sis_batch
   has_one :thumbnail, -> { where(thumbnail: "thumb") }, foreign_key: "parent_id", inverse_of: :attachment
   has_many :thumbnails, foreign_key: "parent_id", inverse_of: :attachment
   has_many :children, foreign_key: :root_attachment_id, class_name: "Attachment", inverse_of: :root_attachment
   has_many :attachment_upload_statuses
   has_one :last_attachment_upload_status, -> { order(created_at: :desc) }, class_name: "AttachmentUploadStatus"
-  has_one :canvadoc
   belongs_to :usage_rights
-  has_many :canvadocs_annotation_contexts, inverse_of: :attachment
+  has_many :document_annotation_contexts, inverse_of: :attachment, dependent: :destroy
   has_one :master_content_tag, class_name: "MasterCourses::MasterContentTag", inverse_of: :attachment
   has_one :estimated_duration, dependent: :destroy, inverse_of: :attachment
   has_many :lti_assets, class_name: "Lti::Asset", inverse_of: :attachment, dependent: :destroy
@@ -283,7 +279,7 @@ class Attachment < ApplicationRecord
     end
 
     # try an infer encoding if it would be useful to do so
-    delay.infer_encoding if encoding.nil? && content_type&.include?("text") && context_type != "SisBatch"
+    delay.infer_encoding if encoding.nil? && content_type&.include?("text")
     if respond_to?(:process_attachment, true)
       automatic_thumbnail_sizes.each do |suffix|
         delay_if_production(singleton: "attachment_thumbnail_#{global_id}_#{suffix}")
@@ -1456,13 +1452,8 @@ class Attachment < ApplicationRecord
       end
     end
 
-    # submitter (or observer of submitter)
     assignment.shard.activate do
-      # Search submissions for the user, or any user they are observing
-      search_users = [user].concat(
-        ObserverEnrollment.observed_students(assignment.context, user, grade_summary: true).keys
-      )
-      student_submissions = assignment.submissions.active.where(user_id: search_users)
+      student_submissions = assignment.submissions.active.where(user_id: user)
       student_submissions.where("#{id}=any(regexp_split_to_array(nullif(submissions.attachment_ids,''), ',')::INT8[])")
                          .union(
                            student_submissions.joins(:versions)
@@ -1480,7 +1471,7 @@ class Attachment < ApplicationRecord
     return true if through_assessment && context.is_a?(AssessmentQuestion) && context.user_can_see_through_quiz_question?(user, session)
 
     if supports_visibility?
-      context&.grants_right?(user, session, :read_as_member) || context.try(:unenrolled_user_can_read?, user, computed_visibility_level)
+      context.grants_right?(user, session, :read_as_member)
     elsif context.is_a?(Assignment)
       can_read_through_assignment?(user, session)
     elsif context.is_a?(Quizzes::Quiz)
@@ -1722,14 +1713,7 @@ class Attachment < ApplicationRecord
   scope :visible_to, lambda { |user, context|
     return all unless context_supports_visibility?(context)
 
-    vlevels = []
-    vlevels << "context" if context&.grants_right?(user, nil, :read_as_member)
-    vlevels << "institution" if user&.persisted?
-    vlevels << "public"
-
-    vlevels << "inherit" if context.grants_right?(user, nil, :read_files)
-
-    where(visibility_level: vlevels)
+    context.grants_right?(user, nil, :read_as_member) ? all : none
   }
   scope :is_media_object, -> { where.not(media_entry_id: nil) }
 
@@ -1749,15 +1733,12 @@ class Attachment < ApplicationRecord
   def self.create_data_attachment(context, data, display_name = nil)
     context.shard.activate do
       Attachment.new.tap do |att|
-        Attachment.skip_3rd_party_submits(skip: true)
         att.context = context
         att.display_name = display_name if display_name
         Attachments::Storage.store_for_attachment(att, data)
         att.save!
       end
     end
-  ensure
-    Attachment.skip_3rd_party_submits(skip: false)
   end
 
   alias_method :destroy_permanently!, :destroy
@@ -1789,9 +1770,7 @@ class Attachment < ApplicationRecord
         .where(attachments: { id: attachments, context_type: "User" })
         .where.not(attachments: { uuid: nil })
         .in_batches do |batch|
-      batch_ids = batch.pluck(:id)
       batch.update_all(avatar_image_url: nil)
-      Canvas::LiveEvents.delay_if_production.users_bulk_updated(batch_ids)
     end
     while SubmissionDraftAttachment.where(attachment_id: attachments).limit(1000).destroy_all.count > 0 do end
 
@@ -1811,7 +1790,6 @@ class Attachment < ApplicationRecord
 
       batch.update_all(file_state: "deleted", deleted_at: delete_time, updated_at: delete_time, modified_at: delete_time)
       array_batch.each { |attach| attach.mark_downstream_changes(%w[manually_deleted deleted_at updated_at modified_at]) }
-      Canvas::LiveEvents.delay_if_production.attachments_bulk_deleted(array_batch.map(&:id))
 
       # Delete from Pine for attachments that were available before deletion
       attachments_to_delete_from_pine.each(&:delete_from_pine)
@@ -1841,10 +1819,7 @@ class Attachment < ApplicationRecord
         Attachments::Storage.store_for_attachment(att, File.open(file_removed_path))
       end
       attachment_ids = att.children_and_self.select(:id)
-      canvadoc_scope = Canvadoc.where(attachment_id: attachment_ids)
-      CanvadocsSubmission.where(canvadoc_id: canvadoc_scope.select(:id)).delete_all
-      AnonymousOrModerationEvent.where(canvadoc_id: canvadoc_scope.select(:id)).delete_all
-      canvadoc_scope.delete_all
+      DocumentAnnotationContext.where(attachment_id: attachment_ids).destroy_all
 
       att.filename = placeholder_filename
       att.display_name = placeholder_filename
@@ -2109,22 +2084,14 @@ class Attachment < ApplicationRecord
     self.file_state == "available"
   end
 
-  def canvadocable?
-    for_assignment_or_submissions = folder&.for_submissions? || folder&.for_student_annotation_documents?
-    canvadocable_mime_types = for_assignment_or_submissions ? Canvadoc.submission_mime_types : Canvadoc.mime_types
-    Canvadocs.enabled? && canvadocable_mime_types.include?(content_type_with_text_match)
+  def document_previewable?(submission: false)
+    PrivateDocumentRenderer.supported?(self, submission:)
   end
 
-  def self.submit_to_canvadocs(ids)
-    Attachment.where(id: ids).find_each(&:submit_to_canvadocs)
-  end
+  def document_preview_url(submission_id: nil, attempt: nil)
+    return unless document_previewable?(submission: submission_id.present?)
 
-  def self.skip_3rd_party_submits(skip: true)
-    @skip_3rd_party_submits = skip
-  end
-
-  def self.skip_3rd_party_submits?
-    !!@skip_3rd_party_submits
+    Rails.application.routes.url_helpers.private_document_path(id, submission_id:, attempt:)
   end
 
   def self.skip_media_object_creation
@@ -2136,48 +2103,6 @@ class Attachment < ApplicationRecord
 
   def self.skip_media_object_creation?
     !!@skip_media_object_creation
-  end
-
-  MAX_CANVADOCS_ATTEMPTS = 5
-
-  def submit_to_canvadocs(attempt = 1, **opts)
-    return if Attachment.skip_3rd_party_submits?
-
-    if canvadocable?
-      doc = canvadoc || create_canvadoc
-      upload_opts = {
-        annotatable: opts[:wants_annotation],
-        preferred_plugins: opts[:preferred_plugins]
-      }
-
-      # Add canvas_metadata for submission attachments to enable word count updates
-      if assignment_submissions.present?
-        upload_opts[:canvas_metadata] = {
-          base_url: "#{HostUrl.protocol}://#{root_account.environment_specific_domain}",
-          attachment_jwt: CanvasSecurity.create_jwt({ id: }, 1.hour.from_now)
-        }
-      end
-
-      doc.upload(upload_opts)
-      update_attribute(:workflow_state, "processing")
-    end
-  rescue => e
-    warnable_errors = [
-      Canvadocs::BadGateway,
-      Canvadoc::UploadTimeout,
-      Canvadocs::ServerError,
-      Canvadocs::HeavyLoadError
-    ]
-    error_level = (warnable_errors.any? { |kls| e.is_a?(kls) }) ? :warn : :error
-    update_attribute(:workflow_state, "errored")
-    error_data = { type: :canvadocs, attachment_id: id, annotatable: opts[:wants_annotation] }
-    Canvas::Errors.capture(e, error_data, error_level)
-
-    if attempt <= MAX_CANVADOCS_ATTEMPTS
-      delay(n_strand: "canvadocs_retries",
-            run_at: (5 * attempt).minutes.from_now,
-            priority: Delayed::LOW_PRIORITY).submit_to_canvadocs(attempt + 1, **opts)
-    end
   end
 
   def self.mimetype(filename)
@@ -2458,33 +2383,9 @@ class Attachment < ApplicationRecord
     failed_retryable
   end
 
-  def canvadoc_available?
-    canvadoc.try(:available?)
-  end
-
-  def canvadoc_url(user, opts = {}, access_token: nil)
-    return unless canvadocable?
-
-    "/api/v1/canvadoc_session?#{preview_params(user, "canvadoc", opts, access_token:)}"
-  end
-
   def previewable_media?
     content_type && (content_type.match(/\A(video|audio)/) || content_type == "application/x-flash-video")
   end
-
-  def preview_params(user, type, opts = {}, access_token: nil)
-    h = opts.merge({
-                     user_id: user.try(:global_id),
-                     attachment_id: id,
-                     type:
-                   })
-    blob = h.to_json
-    hmac = Canvas::Security.hmac_sha1(blob)
-    param_string = "blob=#{URI::DEFAULT_PARSER.escape blob}&hmac=#{URI::DEFAULT_PARSER.escape hmac}"
-    param_string += "&access_token=#{URI::DEFAULT_PARSER.escape access_token}" if access_token
-    param_string
-  end
-  private :preview_params
 
   def can_unpublish?
     # Only allow if file is in a simple "published" state with no special restrictions
@@ -2686,12 +2587,7 @@ class Attachment < ApplicationRecord
 
   def computed_visibility_level
     return nil unless supports_visibility?
-    return "context" if context.respond_to?(:available?) && !context.available?
-
-    vl = visibility_level || "inherit"
-    vl = context.files_visibility_option if vl == "inherit"
-    vl = "context" if vl == context.class.name.downcase
-    vl
+    "context"
   end
 
   def should_index_in_pine?

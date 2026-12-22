@@ -41,7 +41,6 @@ describe "Group Categories API", type: :request do
       "is_member" => false
     }
     json["sis_group_category_id"] = category.sis_source_id if category.root_account.grants_any_right?(user, :read_sis, :manage_sis)
-    json["sis_import_id"] = category.sis_batch_id if category.root_account.grants_right?(user, :manage_sis)
     json
   end
 
@@ -785,20 +784,17 @@ describe "Group Categories API", type: :request do
 
         it "shows SIS fields if the user has permission", priority: 3 do
           expect(json[0]).to have_key("sis_group_category_id")
-          expect(json[0]).to have_key("sis_import_id")
         end
 
         it "shows only sis_group_category_id without manage_sis permission", priority: 3 do
           @account.role_overrides.create(role: admin, enabled: false, permission: :manage_sis)
           expect(json[0]).to have_key("sis_group_category_id")
-          expect(json[0]).not_to have_key("sis_import_id")
         end
 
         it "does not show SIS fields if the user doesn't have permission", priority: 3 do
           @account.role_overrides.create(role: admin, enabled: false, permission: :read_sis)
           @account.role_overrides.create(role: admin, enabled: false, permission: :manage_sis)
           expect(json[0]).not_to have_key("sis_group_category_id")
-          expect(json[0]).not_to have_key("sis_import_id")
         end
       end
     end

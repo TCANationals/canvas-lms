@@ -43,7 +43,6 @@ describe "dashboard" do
 
     it "displays assignments to do in to do list for a student", priority: "1" do
       notification_model(name: "Assignment Due Date Changed")
-      notification_policy_model(notification_id: @notification.id)
       assignment = assignment_model({ submission_types: "online_text_entry", course: @course })
       assignment.due_at = 1.minute.from_now
       assignment.created_at = 1.month.ago
@@ -62,7 +61,6 @@ describe "dashboard" do
 
     it "does not display assignments for soft-concluded courses in to do list for a student", priority: "1" do
       notification_model(name: "Assignment Due Date Changed")
-      notification_policy_model(notification_id: @notification.id)
       assignment = assignment_model({ submission_types: "online_text_entry", course: @course })
       assignment.due_at = 1.minute.from_now
       assignment.created_at = 1.month.ago
@@ -80,7 +78,6 @@ describe "dashboard" do
 
     it "allows to do list items to be hidden", priority: "1" do
       notification_model(name: "Assignment Due Date Changed")
-      notification_policy_model(notification_id: @notification.id)
       assignment = assignment_model({ submission_types: "online_text_entry", course: @course })
       assignment.due_at = Time.zone.now + 60
       assignment.created_at = 1.month.ago

@@ -111,7 +111,6 @@ class Types::MutationType < Types::ApplicationObjectType
   field :update_internal_setting, mutation: Mutations::UpdateInternalSetting
   field :update_learner_dashboard_tab_selection, mutation: Mutations::UpdateLearnerDashboardTabSelection
   field :update_my_inbox_settings, mutation: Mutations::UpdateMyInboxSettings
-  field :update_notification_preferences, mutation: Mutations::UpdateNotificationPreferences
   field :update_rubric_assessment_read_state, mutation: Mutations::UpdateRubricAssessmentReadState
   field :update_speed_grader_settings, mutation: Mutations::UpdateSpeedGraderSettings
   field :update_split_screen_view_deeply_nested_alert, mutation: Mutations::UpdateSplitScreenViewDeeplyNestedAlert

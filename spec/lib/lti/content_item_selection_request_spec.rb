@@ -143,7 +143,7 @@ describe Lti::ContentItemSelectionRequest do
       context "return_url" do
         let(:base_uri) { URI.parse(base_url) }
 
-        it "properly sets the return URL when no content item id is provided" do
+        it "properly sets the return URL" do
           create_url = Rails.application.routes.url_helpers.course_external_content_success_url(
             host: base_uri.host,
             protocol: base_uri.scheme,
@@ -154,21 +154,6 @@ describe Lti::ContentItemSelectionRequest do
           lti_launch = lti_request.generate_lti_launch(placement:)
 
           expect(lti_launch.params["content_item_return_url"]).to eq create_url
-        end
-
-        it "properly sets the return URL when a content item id is provided" do
-          item_id = 1
-          update_url = Rails.application.routes.url_helpers.course_external_content_update_url(
-            host: base_uri.host,
-            protocol: base_uri.scheme,
-            course_id: course.id,
-            service: :external_tool_dialog,
-            id: item_id
-          )
-
-          lti_launch = lti_request.generate_lti_launch(placement:, opts: { content_item_id: item_id })
-
-          expect(lti_launch.params["content_item_return_url"]).to eq update_url
         end
 
         it "generates a url a http protocol when the base_uri uses http" do
@@ -209,23 +194,6 @@ describe Lti::ContentItemSelectionRequest do
           decoded_jwt = JSON::JWT.decode(lti_launch.params["data"], :skip_verification)
           expect(decoded_jwt["default_launch_url"]).to eq tool.extension_setting(placement, :url)
         end
-
-        it "includes content_item_id and oauth_consumer_key if content_item_id provided" do
-          item_id = 1
-          opts = { content_item_id: item_id }
-          lti_launch = lti_request.generate_lti_launch(placement:, opts:)
-          decoded_jwt = JSON::JWT.decode(lti_launch.params["data"], :skip_verification)
-          expected_hash = { "default_launch_url" => tool.extension_setting(placement, :url),
-                            "content_item_id" => item_id,
-                            "oauth_consumer_key" => tool.consumer_key }
-          expect(decoded_jwt).to eq expected_hash
-        end
-
-        it "does not include content_item_id or oauth_consumer_key if content_item_id is not provided" do
-          lti_launch = lti_request.generate_lti_launch(placement:)
-          decoded_jwt = JSON::JWT.decode(lti_launch.params["data"], :skip_verification)
-          expect(decoded_jwt.keys).not_to include ["content_item_id", "oauth_consumer_key"]
-        end
       end
 
       context "placement params" do
@@ -255,17 +223,6 @@ describe Lti::ContentItemSelectionRequest do
             "frame",
             "window"
           )
-        end
-
-        it "adds params for the collaboration placement" do
-          lti_launch = lti_request.generate_lti_launch(placement: "collaboration", opts: { launch_url: })
-
-          expect(lti_launch.params).to include({
-                                                 "accept_media_types" => "application/vnd.ims.lti.v1.ltilink",
-                                                 "accept_presentation_document_targets" => "window",
-                                                 "accept_unsigned" => "false",
-                                                 "auto_create" => "true",
-                                               })
         end
 
         context "homework_submission" do

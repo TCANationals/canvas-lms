@@ -30,19 +30,6 @@ describe "assignments" do
       site_admin_logged_in
     end
 
-    it "does not show google docs tab for masquerading admin" do
-      PluginSetting.create!(name: "google_drive", settings: {})
-      masquerade_url = "/users/#{@student.id}/masquerade"
-      get masquerade_url
-      expect_new_page_load { f('a[href="' + masquerade_url + '"]').click }
-
-      get "/courses/#{@course.id}/assignments/#{@assignment.id}"
-      wait_for_ajaximations
-
-      f(".submit_assignment_link").click
-      expect(f("#content")).not_to contain_css("#submit_google_doc_form")
-    end
-
     it "shows the submit button if admin is enrolled as student" do
       get "/courses/#{@course.id}/assignments/#{@assignment.id}"
       wait_for_ajaximations

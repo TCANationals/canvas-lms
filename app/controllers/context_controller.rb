@@ -101,11 +101,9 @@ class ContextController < ApplicationController
         can_add_groups: can_do(@context.groups.temp_record, @current_user, :create),
         can_allow_course_admin_actions: @context.grants_right?(@current_user, session, :allow_course_admin_actions),
         can_manage_differentiation_tags: @context.grants_any_right?(@current_user, *RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS),
-        can_generate_observer_pairing_code: @context.grants_right?(@current_user, :generate_observer_pairing_code),
         can_read_prior_roster: @context.grants_right?(@current_user, session, :read_prior_roster),
         can_read_roster: @context.grants_right?(@current_user, session, :read_roster),
         can_view_all_grades: @context.grants_right?(@current_user, session, :view_all_grades),
-        self_registration: @context.root_account.self_registration?,
         user_is_instructor: @context.user_is_instructor?(@current_user),
         allow_assign_to_differentiation_tags:,
       }
@@ -131,7 +129,6 @@ class ContextController < ApplicationController
                  prior_enrollments_url: course_prior_users_path(@context),
                  interactions_report_url: user_course_teacher_activity_url(@current_user, @context),
                  user_services_url: context_url(@context, :context_user_services_url),
-                 observer_pairing_codes_url: course_observer_pairing_codes_url(@context),
                  course_student_count: allow_assign_to_differentiation_tags ? @context.student_enrollments.count : nil,
                  max_differentiation_tag_per_course: allow_assign_to_differentiation_tags ? GroupCategory.MAX_DIFFERENTIATION_TAG_PER_COURSE : nil,
                  max_variants_per_tag_category: allow_assign_to_differentiation_tags ? Group.MAX_VARIANTS_PER_TAG_CATEGORY : nil,
@@ -358,7 +355,6 @@ class ContextController < ApplicationController
   WORKFLOW_TYPES = %i[all_discussion_topics
                       assignment_groups
                       assignments
-                      collaborations
                       context_modules
                       enrollments
                       groups

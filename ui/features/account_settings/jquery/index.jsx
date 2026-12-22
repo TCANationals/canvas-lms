@@ -33,8 +33,6 @@ import 'jquery-scroll-to-visible/jquery.scrollTo'
 import {renderDatetimeField} from '@canvas/datetime/jquery/DatetimeField'
 import doFetchApi from '@canvas/do-fetch-api-effect'
 import {render, rerender} from '@canvas/react'
-import ReportDescription from '@canvas/account_reports/react/ReportDescription'
-import RunReportForm from '@canvas/account_reports/react/RunReportForm'
 import RQDModal from '../react/components/RQDModal'
 import OpenRegistrationWarning from '../react/components/OpenRegistrationWarning'
 import ServiceDescriptionModal from '../react/components/ServiceDescriptionModal'
@@ -44,34 +42,6 @@ import ready from '@instructure/ready'
 const I18n = createI18nScope('account_settings')
 const _settings_smallTablet = window.matchMedia('(min-width: 550px)').matches
 const _settings_desktop = window.matchMedia('(min-width: 992px)').matches
-
-// for report description modals
-let descMount
-let descRoot
-
-export function openReportDescriptionLink(event) {
-  event.preventDefault()
-
-  const closeModal = () => {
-    rerender(descRoot, null)
-  }
-  const title = $(this).parents('.title').find('span.title').text()
-  const desc = $(this).parent('.reports').find('.report_description').html()
-
-  if (descMount) {
-    if (!descRoot) {
-      descRoot = render(
-        <ReportDescription title={title} descHTML={desc} closeModal={closeModal} />,
-        descMount,
-      )
-    } else {
-      rerender(
-        descRoot,
-        <ReportDescription title={title} descHTML={desc} closeModal={closeModal} />,
-      )
-    }
-  }
-}
 
 export function addUsersLink(event) {
   event.preventDefault()
@@ -83,9 +53,6 @@ export function addUsersLink(event) {
 }
 
 ready(function () {
-  // for report configure modals
-  let reportMount
-  let reportRoot
   // for RQD popup (behind FF)
   const rqdMount = document.getElementById('rqd_mount')
   let rqdRoot
@@ -143,10 +110,6 @@ ready(function () {
     const quizIPFilters = document.getElementById('account_settings_quiz_ip_filters')
     if (quizIPFilters) result = result && quizIPFilters.__performValidation()
 
-    // Check for suppress notifications confirmation
-    const suppressMount = document.getElementById('suppress-notifications-mount')
-    if (suppressMount?.__performValidation) result = result && suppressMount.__performValidation()
-
     if (!result) event.preventDefault()
   })
 
@@ -155,111 +118,6 @@ ready(function () {
   })
 
   globalAnnouncements.bindDomEvents()
-
-  function loadReportsTab(targetId) {
-    if (targetId !== 'tab-reports-selected') return
-
-    const splitContext = window.ENV.context_asset_string.split('_')
-    const path = `/${splitContext[0]}s/${splitContext[1]}/reports_tab`
-
-    fetch(path, {
-      headers: {accept: 'text/html'},
-    })
-      .then(req => req.text())
-      .then(html => {
-        try {
-          $('#tab-reports-mount').html(html)
-          descMount = document.getElementById('report_desc_mount')
-          descRoot = null
-          reportMount = document.getElementById('run_report_mount')
-          reportRoot = null
-
-          $('.open_report_description_link').click(openReportDescriptionLink)
-          $('.run_report_link').click(function (clickEvent) {
-            clickEvent.preventDefault()
-            $(this).parent('form').submit()
-          })
-          $('.run_report_form').formSubmit({
-            resetForm: true,
-            beforeSubmit(_data) {
-              $(this).loadingImage()
-              return true
-            },
-            success(_data) {
-              $(this).loadingImage('remove')
-              const report = $(this).attr('id').replace('_form', '')
-              $('#' + report)
-                .find('.run_report_link')
-                .hide()
-                .end()
-                .find('.configure_report_link')
-                .hide()
-                .end()
-                .find('.running_report_message')
-                .show()
-            },
-            error(_data) {
-              $(this).loadingImage('remove')
-            },
-          })
-          $('.configure_report_link').click(function (event) {
-            event.preventDefault()
-
-            const reportCell = $(this).closest('td')
-            const reportRow = reportCell.closest('tr')
-            const reportName = reportRow[0].id
-            const path = reportCell.find('.report_dialog form').attr('action')
-            const html = reportCell.find('.report_dialog').html()
-
-            const closeModal = () => rerender(reportRoot, null)
-            const onSuccess = ({report}) => {
-              rerender(reportRoot, null)
-              $(`#${report}`)
-                .find('.run_report_link')
-                .hide()
-                .end()
-                .find('.configure_report_link')
-                .hide()
-                .end()
-                .find('.running_report_message')
-                .show()
-
-              const nextRow = $(`#${report}`).next('tr')
-              nextRow.find('button.open_report_description_link').focus()
-            }
-
-            if (!reportRoot) {
-              reportRoot = render(
-                <RunReportForm
-                  formHTML={html}
-                  closeModal={closeModal}
-                  onSuccess={onSuccess}
-                  path={path}
-                  reportName={reportName}
-                />,
-                reportMount,
-              )
-            } else {
-              rerender(
-                reportRoot,
-                <RunReportForm
-                  formHTML={html}
-                  closeModal={closeModal}
-                  onSuccess={onSuccess}
-                  path={path}
-                  reportName={reportName}
-                />,
-              )
-            }
-          })
-        } catch {
-          $('#tab-reports-mount').text(I18n.t('There are no reports for you to view.'))
-        }
-      })
-      .catch(() => {
-        $('#tab-reports-mount').text(I18n.t('There are no reports for you to view.'))
-      })
-  }
 
   function loadSecurityTab(targetId) {
     if (targetId !== 'tab-security-selected') return
@@ -280,7 +138,6 @@ ready(function () {
       })
   }
 
-  LoadTab(loadReportsTab)
   LoadTab(loadSecurityTab)
 
   $('#account_settings_restrict_quantitative_data_value').click(event => {
@@ -362,31 +219,6 @@ ready(function () {
       },
     })
   })
-
-  $('#account_settings_sis_syncing_value, ' + '#account_settings_sis_default_grade_export_value')
-    .change(function () {
-      const $myFieldset = $('#' + $(this).attr('id') + '_settings')
-      const iAmChecked = $(this).prop('checked')
-      $myFieldset.showIf(iAmChecked)
-      if (!iAmChecked) {
-        $myFieldset.find(':text').val('')
-        $myFieldset.find(':checkbox').prop('checked', false)
-      }
-    })
-    .change()
-
-  $(
-    '#account_settings_sis_syncing_value,' +
-      '#account_settings_sis_default_grade_export_value,' +
-      '#account_settings_sis_assignment_name_length_value',
-  )
-    .change(function () {
-      const attr_id = $(this).attr('id')
-      const $myFieldset = $('#' + attr_id + '_settings')
-      const iAmChecked = $(this).prop('checked')
-      $myFieldset.showIf(iAmChecked)
-    })
-    .change()
 
   $('.turnitin_account_settings').change(() => {
     $('.confirm_turnitin_settings_link').text(

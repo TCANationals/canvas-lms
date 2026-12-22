@@ -560,10 +560,7 @@ class CommunicationChannelsController < ApplicationController
       @cc = @user.communication_channels.unretired.find(params[:id])
     end
 
-    return render_unauthorized_action unless can_manage_user_details? ||
-                                             (can_edit_own_comm_channels? &&
-                                             (!@cc.imported? || @domain_root_account.edit_institution_email?))
-
+    return render_unauthorized_action unless can_manage_user_details? || can_edit_own_comm_channels?
     if @cc.destroy
       @user.touch
       if api_request?

@@ -41,7 +41,7 @@ export const ZSubmissionType = z.union([
 export type SubmissionType = z.infer<typeof ZSubmissionType>
 
 export const ZAttachment = z.object({
-  canvadoc_url: z.string().nullable(),
+  document_preview_url: z.string().nullable(),
   comment_id: z.string().nullable(),
   content_type: z.string(),
   created_at: z.string(),
@@ -49,8 +49,6 @@ export const ZAttachment = z.object({
   filename: z.string(),
   id: z.string(),
   mime_class: z.string(),
-  provisional_canvadoc_url: z.string().nullable(),
-  provisional_crocodoc_url: z.string().nullable(),
   submitter_id: z.string(),
   updated_at: z.string(),
   upload_status: z.union([z.literal('pending'), z.literal('failed'), z.literal('success')]),
@@ -229,7 +227,6 @@ export const ZStudent = z.object({
   section_ids: z.array(z.string()),
   short_name: z.string(),
   sortable_name: z.string(),
-  sis_import_id: z.string().nullish(), // not used in SpeedGrader
   sis_user_id: z.string().nullish(), // not used in SpeedGrader
   uuid: z.string(),
 })
@@ -261,14 +258,12 @@ export const ZAssignment = z.object({
   allowed_extensions: z.array(z.string()), // not used in SpeedGrader
   annotatable_attachment_id: z.string().nullable(),
   anonymous_grading: z.boolean(),
-  anonymous_instructor_annotations: z.boolean(),
   anonymous_peer_reviews: z.boolean(),
   assessment_requests: z.array(z.unknown()),
   assignment_group_id: z.string(),
   automatic_peer_reviews: z.boolean(), // not used in SpeedGrader
   can_duplicate: z.boolean(),
   course_id: z.string(),
-  due_date_required: z.boolean(),
   final_grader_id: z.string().nullable(),
   grade_group_students_individually: z.boolean(), // not used in SpeedGrader
   graded_submissions_exist: z.boolean(),
@@ -307,7 +302,6 @@ export const ZAssignment = z.object({
   peer_reviews: z.boolean(),
   points_possible: z.number(),
   position: z.number(),
-  post_to_sis: z.boolean(),
   published: z.boolean(),
   require_lockdown_browser: z.boolean(),
   secure_params: z.string(),
@@ -340,7 +334,6 @@ export const ZEnrollment = z.object({
   section_integration_id: z.string().nullable(), // not used in SpeedGrader
   sis_account_id: z.string().nullable(),
   sis_course_id: z.string().nullable(),
-  sis_import_id: z.string().nullish(), // not used in SpeedGrader
   sis_section_id: z.string().nullable(),
   sis_user_id: z.string().nullish(), // not used in SpeedGrader
   start_at: z.string().nullable(),
@@ -440,13 +433,6 @@ interface Window {
   jsonData: SpeedGraderStore
 }
 
-export const ZProvisionalCrocodocUrl = z.object({
-  attachment_id: z.string(),
-  canvadoc_url: z.string().nullable(),
-})
-
-export type ProvisionalCrocodocUrl = z.infer<typeof ZProvisionalCrocodocUrl>
-
 export const ZStudentSubmissionData = z.object({
   anonymous_id: z.string(),
   anonymous_name_position: z.number(),
@@ -460,7 +446,6 @@ export const ZStudentSubmissionData = z.object({
   id: z.string(),
   index: z.number(),
   needs_provisional_grade: z.boolean(),
-  provisional_crocodoc_urls: z.array(ZProvisionalCrocodocUrl),
   redo_request: z.boolean(),
   rubric_assessments: z.array(ZRubricAssessment),
   submission_state: ZSubmissionState,
@@ -733,7 +718,6 @@ export const ZSpeedGraderResponse = z
     anonymize_students: z.boolean(),
     anonymous_grading: z.boolean(),
     anonymous_participants: z.boolean(),
-    anonymous_instructor_annotations: z.boolean(),
     anonymous_peer_reviews: z.boolean(),
     assignment_group_id: z.string(),
     automatic_peer_reviews: z.boolean(), // not used in SpeedGrader
@@ -795,7 +779,6 @@ export const ZSpeedGraderResponse = z
     points_possible: z.number(),
     position: z.number(),
     post_manually: z.boolean(), // not used in SpeedGrader
-    post_to_sis: z.boolean(), // not used in SpeedGrader
     quiz_lti: z.boolean(),
     root_account_id: z.string(),
     settings: z.null(),

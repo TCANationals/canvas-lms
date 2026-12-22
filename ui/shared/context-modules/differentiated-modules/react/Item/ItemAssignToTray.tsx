@@ -52,7 +52,6 @@ import type {
   ItemAssignToCardSpec,
 } from './types'
 import {
-  type ItemAssignToCardCustomValidationArgs,
   type ItemAssignToCardRef,
 } from './ItemAssignToCard'
 import TrayFooter from '../Footer'
@@ -183,7 +182,6 @@ export interface ItemAssignToTrayProps {
   onDatesChange?: (cardId: string, dateType: string, newDate: string) => void
   onCardRemove?: (cardId: string) => void
   onInitialStateSet?: (cards: ItemAssignToCardSpec[]) => void
-  postToSIS?: boolean
   isTray?: boolean
   setOverrides?: (overrides: exportedOverride[] | null) => void
 }
@@ -216,7 +214,6 @@ export default function ItemAssignToTray({
   removeDueDateInput = false,
   isCheckpointed = false,
   onInitialStateSet,
-  postToSIS = false,
   isTray = true,
   setOverrides,
 }: ItemAssignToTrayProps) {
@@ -311,7 +308,7 @@ export default function ItemAssignToTray({
       (disabledOptionIdsRef.current.length === 1 &&
         !disabledOptionIdsRef.current.includes('everyone')) ||
       disabledOptionIdsRef.current.length > 1 ||
-      assignToCardsRef.current.length > 1
+      assignToCardsRef.current.length > (assignToCardsRef.current[0]?.key === 'common-dates' ? 2 : 1)
     return getEveryoneOption(hasOverrides)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [disabledOptionIdsRef, assignToCardsRef.current])
@@ -450,9 +447,9 @@ export default function ItemAssignToTray({
         allCardsValid,
         mustConvertTags,
         // Runs custom card validations with current data and returns true if all cards are valid
-        allCardsValidCustom: (params: ItemAssignToCardCustomValidationArgs) =>
+        allCardsValidCustom: () =>
           !Object.values(cardsRefs.current).some(
-            c => c.current && Object.keys(c.current.runCustomValidations(params)).length !== 0,
+            c => c.current && Object.keys(c.current.runCustomValidations()).length !== 0,
           ),
       }
     }
@@ -612,7 +609,6 @@ export default function ItemAssignToTray({
               everyoneOption={everyoneOption}
               setGroupCategoryId={setGroupCategoryId}
               setOverridesFetched={setOverridesFetched}
-              postToSIS={postToSIS}
               assignToCardsRef={assignToCardsRef}
               disabledOptionIdsRef={disabledOptionIdsRef}
               isTray={isTray}
@@ -681,7 +677,6 @@ export default function ItemAssignToTray({
           everyoneOption={everyoneOption}
           setGroupCategoryId={setGroupCategoryId}
           setOverridesFetched={setOverridesFetched}
-          postToSIS={postToSIS}
           assignToCardsRef={assignToCardsRef}
           disabledOptionIdsRef={disabledOptionIdsRef}
           isTray={isTray}

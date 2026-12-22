@@ -146,23 +146,11 @@ describe('Gradebook Menu Options', () => {
         enhanced_gradebook_filters: true,
         navigate: () => {},
         currentUserId: '1',
-        postGradesFeature: {
-          enabled: true,
-          returnFocusTo: document.body,
-          label: 'Post Grades',
-          store: {},
-        },
       })
 
       const props = {
         ...gradebook.getActionMenuProps(),
         currentUserId: '1',
-        postGradesFeature: {
-          enabled: true,
-          returnFocusTo: document.body,
-          label: 'Post Grades',
-          store: {},
-        },
       }
 
       render(<EnhancedActionMenu {...props} />)

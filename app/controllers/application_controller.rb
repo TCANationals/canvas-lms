@@ -77,7 +77,6 @@ class ApplicationController < ActionController::Base
   before_action :set_page_view
   before_action :require_reacceptance_of_terms
   before_action :clear_policy_cache
-  around_action :manage_live_events_context
   before_action :initiate_session_from_token
   before_action :fix_xhr_requests
   before_action :init_body_classes
@@ -112,10 +111,6 @@ class ApplicationController < ActionController::Base
 
     def test_cluster?
       false
-    end
-
-    def google_drive_timeout
-      Setting.get("google_drive_timeout", 30).to_i
     end
 
     private
@@ -478,7 +473,6 @@ class ApplicationController < ActionController::Base
             @js_env[:USAGE_METRICS_METADATA][:course_is_k5] = @context.elementary_subject_course?
             @js_env[:USAGE_METRICS_METADATA][:course_has_no_students] = !@context.student_enrollments.exists?
             @js_env[:USAGE_METRICS_METADATA][:course_sis_source_id] = @context.sis_source_id
-            @js_env[:USAGE_METRICS_METADATA][:course_sis_batch_id] = @context.sis_batch_id
             @js_env[:USAGE_METRICS_METADATA][:course_enrollment_term_id] = @context.enrollment_term_id
             @js_env[:USAGE_METRICS_METADATA][:course_enrollment_term_name] = @context.enrollment_term&.name
             @js_env[:USAGE_METRICS_METADATA][:course_enrollment_term_sis_id] = @context.enrollment_term&.sis_source_id
@@ -629,7 +623,6 @@ class ApplicationController < ActionController::Base
     send_usage_metrics
     send_usage_metrics_after_consent
     top_navigation_placement
-    youtube_migration
     educator_dashboard
     widget_dashboard
     default_discussion_options
@@ -1006,11 +999,6 @@ class ApplicationController < ActionController::Base
   end
 
   # returns the user actually logged into canvas, even if they're currently masquerading
-  #
-  # This is used by the google docs integration, among other things --
-  # having @real_current_user first ensures that a masquerading user never sees the
-  # masqueradee's files, but in general you may want to block access to google
-  # docs for masqueraders earlier in the request
   def logged_in_user
     @real_current_user || @current_user
   end
@@ -1566,10 +1554,6 @@ class ApplicationController < ActionController::Base
           @set_badge_counts = true
         end
       end
-
-      # There is lots of interesting information set up in here, that we want
-      # to place into the live events context.
-      setup_live_events_context
     end
   end
 
@@ -1895,7 +1879,7 @@ class ApplicationController < ActionController::Base
           end
           if pseudonym && pseudonym != @current_pseudonym
             return_to = session.delete(:return_to)
-            reset_session_saving_keys(:oauth2)
+            reset_session
             pseudonym_session = PseudonymSession.new(pseudonym)
             # this doesn't count as a real login
             pseudonym_session.non_explicit_session = true
@@ -1913,11 +1897,6 @@ class ApplicationController < ActionController::Base
           end
         end
         return redirect_to return_to if return_to
-
-        if (oauth = session[:oauth2])
-          provider = Canvas::OAuth::Provider.new(oauth[:client_id], oauth[:redirect_uri], oauth[:scopes], oauth[:purpose])
-          return redirect_to Canvas::OAuth::Provider.confirmation_redirect(self, provider, pseudonym.user)
-        end
 
         # do one final redirect to get the token out of the URL
         redirect_to remove_query_params(request.original_url, "session_token")
@@ -1996,7 +1975,7 @@ class ApplicationController < ActionController::Base
   #
   # If asset is an AR model, then its asset_string will be used. If it's an array,
   # it should look like [ "subtype", context ], like [ "pages", course ].
-  def log_asset_access(asset, asset_category, asset_group = nil, level = nil, membership_type = nil, overwrite: true, context: nil)
+  def log_asset_access(asset, asset_category, asset_group = nil, level = nil, membership_type = nil, overwrite: true)
     user = file_access_user
     return unless user && @context && asset
     return if asset.respond_to?(:new_record?) && asset.new_record?
@@ -2031,13 +2010,6 @@ class ApplicationController < ActionController::Base
           shard:
         }
       end
-
-      Canvas::LiveEvents.asset_access(asset,
-                                      asset_category,
-                                      membership_type,
-                                      level,
-                                      context:,
-                                      context_membership: @context_membership)
 
       @accessed_asset
     end
@@ -2763,14 +2735,8 @@ class ApplicationController < ActionController::Base
                                      true
                                    elsif feature == :diigo
                                      !!Diigo::Connection.config
-                                   elsif feature == :google_drive
-                                     Canvas::Plugin.find(:google_drive).try(:enabled?)
-                                   elsif feature == :etherpad
-                                     !!EtherpadCollaboration.config
                                    elsif feature == :kaltura
                                      !!CanvasKaltura::ClientV3.config
-                                   elsif feature == :web_conferences
-                                     !!WebConference.config
                                    elsif feature == :vericite
                                      Canvas::Plugin.find(:vericite).try(:enabled?)
                                    elsif feature == :lockdown_browser
@@ -3406,7 +3372,6 @@ class ApplicationController < ActionController::Base
                context_modules_url: api_v1_course_context_modules_path(@context),
                course_student_submissions_url: api_v1_course_student_submissions_url(@context)
              },
-             POST_TO_SIS: Assignment.sis_grade_export_enabled?(@context),
              PERMISSIONS: permissions,
              HAS_GRADING_PERIODS: @context.grading_periods?,
              VALID_DATE_RANGE: CourseDateRange.new(@context),
@@ -3432,7 +3397,6 @@ class ApplicationController < ActionController::Base
     js_env({
              HAS_GRADING_PERIODS: @context.grading_periods?,
              VALID_DATE_RANGE: CourseDateRange.new(@context),
-             POST_TO_SIS: Assignment.sis_grade_export_enabled?(@context),
              SECTION_LIST: @context.course_sections.active.map do |section|
                              {
                                id: section.id,
@@ -3441,92 +3405,9 @@ class ApplicationController < ActionController::Base
                                override_course_and_term_dates: section.restrict_enrollments_to_section_dates
                              }
                            end,
-             DUE_DATE_REQUIRED_FOR_ACCOUNT: AssignmentUtil.due_date_required_for_account?(@context),
              DISCUSSION_CHECKPOINTS_ENABLED: @context.discussion_checkpoints_enabled?,
            })
     js_env({ active_grading_periods: GradingPeriod.json_for(@context, @current_user) }) if @context.grading_periods?
-  end
-
-  def google_drive_connection
-    return @google_drive_connection if @google_drive_connection
-
-    ## @real_current_user first ensures that a masquerading user never sees the
-    ## masqueradee's files, but in general you may want to block access to google
-    ## docs for masqueraders earlier in the request
-    if logged_in_user
-      refresh_token, access_token = Rails.cache.fetch(["google_drive_tokens", logged_in_user].cache_key) do
-        service = logged_in_user.user_services.where(service: "google_drive").first
-        service && [service.token, service.secret]
-      end
-    else
-      refresh_token = session[:oauth_gdrive_refresh_token]
-      access_token = session[:oauth_gdrive_access_token]
-    end
-
-    @google_drive_connection = GoogleDrive::Connection.new(refresh_token, access_token, ApplicationController.google_drive_timeout)
-  end
-
-  def user_has_google_drive
-    @user_has_google_drive ||= if logged_in_user
-                                 Rails.cache.fetch_with_batched_keys("user_has_google_drive", batch_object: logged_in_user, batched_keys: :user_services) do
-                                   google_drive_connection.authorized?
-                                 end
-                               else
-                                 google_drive_connection.authorized?
-                               end
-  end
-
-  def setup_live_events_context
-    proc = lambda do
-      benchmark("setup_live_events_context") do
-        ctx = Canvas::LiveEvents.base_context_attributes(@context, @domain_root_account)
-
-        if @current_pseudonym
-          ctx[:user_login] = AuthenticationMethods::FederatedPseudonymAttributes.unique_id ||
-                             @current_pseudonym.unique_id
-
-          ctx[:user_account_id] = @current_pseudonym.global_account_id
-
-          ctx[:user_sis_id] = AuthenticationMethods::FederatedPseudonymAttributes.sis_user_id ||
-                              @current_pseudonym.sis_user_id
-        end
-
-        ctx[:user_id] = @current_user.global_id if @current_user
-        ctx[:time_zone] = @current_user.time_zone if @current_user
-        ctx[:developer_key_id] = @access_token.developer_key.global_id if @access_token
-        ctx[:real_user_id] = @real_current_user.global_id if @real_current_user
-
-        if @context_membership
-          ctx[:context_role] =
-            if @context_membership.respond_to?(:role)
-              @context_membership.role.name
-            elsif @context_membership.respond_to?(:type)
-              @context_membership.type
-            else
-              @context_membership.class.to_s
-            end
-        end
-
-        if (tctx = Thread.current[:context])
-          ctx[:request_id] = tctx[:request_id]
-          ctx[:session_id] = tctx[:session_id]
-        end
-
-        ctx[:hostname] = request.host
-        ctx[:http_method] = request.method
-        ctx[:user_agent] = request.headers["User-Agent"]
-        ctx[:client_ip] = request.remote_ip
-        ctx[:url] = request.url
-        # The Caliper spec uses the spelling "referrer", so use it in the Canvas output JSON too.
-        ctx[:referrer] = request.referer
-        ctx[:producer] = "canvas"
-
-        StringifyIds.recursively_stringify_ids(ctx)
-
-        ctx
-      end
-    end
-    LiveEvents.set_context(proc)
   end
 
   # makes it so you can use the prefetch_xhr erb helper from controllers. They'll be rendered in _head.html.erb
@@ -3549,13 +3430,6 @@ class ApplicationController < ActionController::Base
   end
   helper_method :preload_translation_file
 
-  def manage_live_events_context
-    setup_live_events_context
-    yield
-  ensure
-    LiveEvents.clear_context!
-  end
-
   def can_stream_template?
     if ::Rails.env.test?
       # don't actually stream because it kills selenium
@@ -3568,10 +3442,6 @@ class ApplicationController < ActionController::Base
       ::DynamicSettings.find(tree: :private)["enable_template_streaming", failsafe: false] &&
         Setting.get("disable_template_streaming_for_#{controller_name}/#{action_name}", "false") != "true"
     end
-  end
-
-  def recaptcha_enabled?(**)
-    Rails.application.credentials.recaptcha_keys.present? && @domain_root_account.self_registration_captcha?
   end
 
   def peer_reviews_for_a2_enabled?
@@ -3696,7 +3566,6 @@ class ApplicationController < ActionController::Base
   end
   helper_method :react_discussions_post_enabled_for_preferences_use?
 
-  # Similar to Account#recaptcha_key, but does not check the `self_registration_captcha?` setting.
   def captcha_site_key
     Rails.application.credentials.dig(:recaptcha_keys, :client_key)
   end

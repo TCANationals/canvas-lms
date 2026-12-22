@@ -143,12 +143,10 @@ class FilesController < ApplicationController
                                              image_thumbnail
                                              images
                                              index
-                                             public_url
                                              react_files
                                              show
                                              show_relative
-                                             show_thumbnail
-                                             update_word_count]
+                                             show_thumbnail]
   before_action :require_context, except: %i[
     image_thumbnail
     show_thumbnail
@@ -161,11 +159,9 @@ class FilesController < ApplicationController
     api_index
     destroy
     api_update
-    public_url
     api_capture
     icon_metadata
     reset_verifier
-    update_word_count
     rce_linked_file_instfs_ids
     show_relative
   ]
@@ -491,39 +487,6 @@ class FilesController < ApplicationController
       render html: "".html_safe, layout: true
     end
   end
-
-  # @API Get public inline preview url
-  # Determine the URL that should be used for inline preview of the file.
-  #
-  # @argument submission_id [Optional, Integer]
-  #   The id of the submission the file is associated with.  Provide this argument to gain access to a file
-  #   that has been submitted to an assignment (Canvas will verify that the file belongs to the submission
-  #   and the calling user has rights to view the submission).
-  #
-  # @example_request
-  #
-  #   curl 'https://<canvas>/api/v1/files/1/public_url' \
-  #         -H 'Authorization: Bearer <token>'
-  #
-  # @example_response
-  #
-  #  { "public_url": "https://example-bucket.s3.amazonaws.com/example-namespace/attachments/1/example-filename?AWSAccessKeyId=example-key&Expires=1400000000&Signature=example-signature" }
-  #
-  def public_url
-    @attachment = Attachment.find(params[:id])
-
-    # if the attachment is part of a submisison, its 'context' will be the student that submmited the assignment.  so if  @current_user is a
-    # teacher authorized_action(@attachment, @current_user, :download) will be false, we need to actually check if they have perms to see the
-    # submission.
-    @submission = Submission.active.find(params[:submission_id]) if params[:submission_id]
-    # verify that the requested attachment belongs to the submission
-    return render_unauthorized_action if @submission && !@submission.includes_attachment?(@attachment)
-
-    if (@submission && authorized_action(@submission, @current_user, :read)) || access_allowed(attachment: @attachment, user: @current_user, access_type: :download)
-      render json: { public_url: @attachment.public_url(secure: request.ssl?, user: @current_user) }
-    end
-  end
-
   # @API Get file
   # Returns the standard attachment json object
   #
@@ -593,9 +556,9 @@ class FilesController < ApplicationController
       end
       json = attachment_json(@attachment, @current_user, { verifier: params[:verifier], location: params[:location] }, options)
 
-      # Add canvadoc session URL if the file is unlocked
+      # Add document preview URL if the file is unlocked
       json.merge!(
-        doc_preview_json(@attachment, locked_for_user: json[:locked_for_user], access_token: params[:access_token])
+        doc_preview_json(@attachment, locked_for_user: json[:locked_for_user])
       )
       render json:
     end
@@ -772,8 +735,7 @@ class FilesController < ApplicationController
           @headers = false
           @show_left_side = false
         end
-        if attachment.content_type&.match(%r{\Avideo/|audio/}) || (attachment.canvadocable? ||
-          GoogleDocsPreview.previewable?(@domain_root_account, attachment))
+        if attachment.content_type&.match(%r{\Avideo/|audio/}) || attachment.document_previewable?
           attachment.context_module_action(@current_user, :read)
         end
         format.html do
@@ -789,7 +751,7 @@ class FilesController < ApplicationController
           end
           if attachment.locked_for?(@current_user, check_policies: true)
             render :show, status: :forbidden
-          elsif attachment.inline_content? && !attachment.canvadocable? && safer_domain_available? && !params[:fd_cookie_set]
+          elsif attachment.inline_content? && !attachment.document_previewable? && safer_domain_available? && !params[:fd_cookie_set]
             # redirect to the files domain and have the files domain redirect back with the param set
             # so we know the user session has been set there and relative files from the html will work
             query = URI.parse(request.url).query
@@ -816,13 +778,8 @@ class FilesController < ApplicationController
           # Right now we assume if they ask for json data on the attachment
           # then that means they have viewed or are about to view the file in
           # some form.
-          if @current_user &&
-             (attachment.canvadocable? ||
-              GoogleDocsPreview.previewable?(@domain_root_account, attachment))
+          if @current_user && attachment.document_previewable?
             attachment.context_module_action(@current_user, :read)
-          end
-          if GoogleDocsPreview.previewable?(@domain_root_account, attachment)
-            json[:attachment][:public_url] = GoogleDocsPreview.url_for(attachment)
           end
 
           json_include = if @attachment.context.is_a?(User) || @attachment.context.is_a?(Course)
@@ -835,12 +792,11 @@ class FilesController < ApplicationController
             attachment_json(attachment, @current_user, { verifier: params[:verifier] }, json_include)
           )
 
-          # Add canvadoc session URL if the file is unlocked
+          # Add document preview URL if the file is unlocked
           json[:attachment].merge!(
             doc_preview_json(
               attachment,
-              locked_for_user: json.dig(:attachment, :locked_for_user),
-              access_token: params[:access_token]
+              locked_for_user: json.dig(:attachment, :locked_for_user)
             )
           )
 
@@ -919,7 +875,6 @@ class FilesController < ApplicationController
 
     if params[:preview].blank?
       log_asset_access(@attachment, "files", "files")
-      Canvas::LiveEvents.asset_access(@attachment, "files", nil, nil) if @current_user.blank?
     end
 
     options = {}
@@ -940,13 +895,11 @@ class FilesController < ApplicationController
     if asset.is_a?(Assignment) && intent == "comment"
       authorized_action(asset, @current_user, :attach_submission_comment_files)
     elsif asset.is_a?(Assignment) && intent == "submit"
-      # despite name, this is really just asking if the assignment expects an
-      # upload
       # The discussion_topic check is to allow attachments to graded discussions to not count against the user's quota.
       if asset.submission_types == "discussion_topic"
         any_entry = asset.discussion_topic.discussion_entries.temp_record
         authorized_action(any_entry, @current_user, :attach)
-      elsif asset.allow_google_docs_submission?
+      elsif asset.submission_types&.include?("online_upload")
         authorized_action(asset, @current_user, :submit)
       else
         authorized_action(asset, @current_user, :nothing)
@@ -1090,7 +1043,6 @@ class FilesController < ApplicationController
     "User",
     "ContentMigration",
     "Quizzes::QuizSubmission",
-    "SisBatch"
   ].freeze
 
   def api_capture
@@ -1603,50 +1555,6 @@ class FilesController < ApplicationController
     end
   end
 
-  # Internal: update_word_count
-  #
-  # Update the word count for a submission's attachment. This is an internal endpoint
-  # designed to be called by external document viewers (like DocViewer) to report word
-  # counts back to Canvas.
-  #
-  # @argument attachment_jwt [Required, String]
-  #   JWT token containing the id of the attachment
-  #
-  # @argument word_count [Required, Integer]
-  #   The word count to set on the attachment.
-  #
-  # @example_request
-  #   curl 'https://<canvas>/api/v1/files/update_word_count' \
-  #     -X POST \
-  #     -F 'attachment_jwt=<jwt_token>' \
-  #     -F 'word_count=1234' \
-  #     -H "Authorization: Bearer <access_token>"
-  def update_word_count
-    unless params[:attachment_jwt].present?
-      return render json: { message: "Missing attachment_jwt param" }, status: :bad_request
-    end
-
-    unless params[:word_count].present?
-      return render json: { message: "Missing word_count param" }, status: :bad_request
-    end
-
-    begin
-      id = CanvasSecurity.decode_jwt(params[:attachment_jwt])[:id]
-    rescue CanvasSecurity::InvalidToken, CanvasSecurity::TokenExpired
-      return render json: { message: "Invalid attachment_jwt param" }, status: :bad_request
-    end
-
-    begin
-      word_count = Integer(params[:word_count])
-    rescue
-      return render json: { message: "Invalid word_count param" }, status: :bad_request
-    end
-
-    # We use an explicit find-update here, so it will return a 404 if the attachment cannot be found
-    Attachment.find(id).update!(word_count:)
-    head :no_content
-  end
-
   def rce_linked_file_instfs_ids
     user = InstAccessToken.find_user_by_uuid_prefer_local(params[:user_uuid])
     return render_unauthorized_action unless user&.grants_right?(@current_user, session, :read_full_profile)
@@ -1688,7 +1596,7 @@ class FilesController < ApplicationController
 
       file_list.each do |file|
         att = file[:attachment]
-        list = (att.media_entry_id.present? || att.canvadocable?) ? :canvas_instfs_ids : :instfs_ids
+        list = (att.media_entry_id.present? || att.document_previewable?) ? :canvas_instfs_ids : :instfs_ids
         file_metadata[list] ||= {}
         # Check can be removed once NQ is using the display_name field
         file_metadata[list][file[:url]] = if params[:include_display_name]

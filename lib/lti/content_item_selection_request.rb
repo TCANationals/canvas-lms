@@ -41,7 +41,6 @@ module Lti
         lti_launch.resource_url,
         placement,
         expanded_variables,
-        opts[:content_item_id],
         opts[:assignment],
         opts[:parent_frame_context]
       )
@@ -68,12 +67,12 @@ module Lti
 
     private
 
-    def launch_params(resource_url, placement, expanded_variables, content_item_id = nil, assignment = nil, parent_frame_context = nil)
-      content_item_return_url = return_url(content_item_id, parent_frame_context)
+    def launch_params(resource_url, placement, expanded_variables, assignment = nil, parent_frame_context = nil)
+      content_item_return_url = return_url(parent_frame_context)
 
       params = ContentItemSelectionRequest.default_lti_params(@context, @domain_root_account, @user)
                                           .merge(message_params(content_item_return_url))
-                                          .merge(data: data_hash_jwt(resource_url, content_item_id))
+                                          .merge(data: Canvas::Security.create_jwt({ default_launch_url: resource_url }))
                                           .merge(placement_params(placement, assignment:))
                                           .merge(expanded_variables)
 
@@ -104,17 +103,7 @@ module Lti
       }
     end
 
-    def data_hash_jwt(resource_url, content_item_id = nil)
-      data_hash = { default_launch_url: resource_url }
-      if content_item_id
-        data_hash[:content_item_id] = content_item_id
-        data_hash[:oauth_consumer_key] = @tool.consumer_key
-      end
-
-      Canvas::Security.create_jwt(data_hash)
-    end
-
-    def return_url(content_item_id, parent_frame_context)
+    def return_url(parent_frame_context)
       return_url_opts = {
         service: "external_tool_dialog",
         host: @base_url.host,
@@ -126,12 +115,7 @@ module Lti
         return_url_opts[:parent_frame_context] = parent_frame_context
       end
 
-      if content_item_id
-        return_url_opts[:id] = content_item_id
-        polymorphic_url([@context, :external_content_update], return_url_opts)
-      else
-        polymorphic_url([@context, :external_content_success], return_url_opts)
-      end
+      polymorphic_url([@context, :external_content_success], return_url_opts)
     end
 
     INDEX_MENU_TOOL_TYPES = %w[
@@ -152,8 +136,6 @@ module Lti
         editor_button_params
       when "resource_selection", "link_selection", "assignment_selection", "submission_type_selection"
         lti_launch_selection_params
-      when "collaboration"
-        collaboration_params
       when "homework_submission"
         homework_submission_params(assignment)
       when *INDEX_MENU_TOOL_TYPES
@@ -179,15 +161,6 @@ module Lti
         accept_presentation_document_targets: %w[frame window].join(","),
         accept_unsigned: true,
         auto_create: false
-      }
-    end
-
-    def collaboration_params
-      {
-        accept_media_types: "application/vnd.ims.lti.v1.ltilink",
-        accept_presentation_document_targets: "window",
-        accept_unsigned: false,
-        auto_create: true,
       }
     end
 

@@ -31,7 +31,6 @@ import {Spinner} from '@instructure/ui-spinner'
 const I18n = createI18nScope('external_tools')
 
 export const ALL_PLACEMENTS = {
-  analytics_hub: I18n.t('Analytics Hub'),
   account_navigation: I18n.t('Account Navigation'),
   assignment_edit: I18n.t('Assignment Edit'),
   assignment_selection: I18n.t('Assignment Selection'),
@@ -40,8 +39,6 @@ export const ALL_PLACEMENTS = {
   assignment_menu: I18n.t('Assignment Menu'),
   assignment_index_menu: I18n.t('Assignments Index Menu'),
   assignment_group_menu: I18n.t('Assignments Group Menu'),
-  collaboration: I18n.t('Collaboration'),
-  conference_selection: I18n.t('Conference Selection'),
   course_assignments_menu: I18n.t('Course Assignments Menu'),
   course_home_sub_navigation: I18n.t('Course Home Sub Navigation'),
   course_navigation: I18n.t('Course Navigation'),
@@ -60,7 +57,6 @@ export const ALL_PLACEMENTS = {
   module_index_menu_modal: I18n.t('Modules Index Menu (Modal)'),
   module_menu: I18n.t('Module Menu'),
   module_menu_modal: I18n.t('Module Menu (Modal)'),
-  post_grades: I18n.t('Sync Grades'),
   quiz_menu: I18n.t('Quiz Menu'),
   quiz_index_menu: I18n.t('Quizzes Index Menu'),
   resource_selection: I18n.t('Resource Selection'),

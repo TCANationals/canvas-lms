@@ -173,24 +173,6 @@ class GradingPeriod < ApplicationRecord
     ).fetch(:grading_period)
   end
 
-  def disable_post_to_sis
-    raise(RangeError, "The grading period is not yet closed.") if Time.zone.now < close_date
-
-    # This method is called from a job, to know if it is already processed we
-    # cache that the job has processed.
-    # If the look_back in the job is changed, the amount of time we cache needs
-    # to also follow, so using the same setting.
-    look_back = Setting.get("disable_post_to_sis_on_grading_period", "60").to_i + 10
-    Rails.cache.fetch(["disable_post_to_sis_in_completed", self].cache_key, expires_in: look_back.minutes) do
-      submissions.in_batches do |submissions_batch|
-        assignment_ids = submissions_batch.pluck(:assignment_id).uniq
-        Assignment.active.where(id: assignment_ids, post_to_sis: true).update_all(post_to_sis: false, updated_at: Time.zone.now)
-      end
-      # caching that it has completed, so if this gets called again, it can skip.
-      true
-    end
-  end
-
   private
 
   def set_root_account_id

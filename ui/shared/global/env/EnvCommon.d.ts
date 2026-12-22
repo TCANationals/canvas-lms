@@ -326,7 +326,6 @@ export type SiteAdminFeatureId =
   | 'scheduled_feedback_releases'
   | 'speedgrader_studio_media_capture'
   | 'validate_call_to_action'
-  | 'youtube_migration'
   | 'youtube_overlay'
   | 'ux_list_concluded_courses_in_bp'
 /**

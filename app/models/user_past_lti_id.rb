@@ -51,7 +51,6 @@ class UserPastLtiId < ApplicationRecord
   # most of these should be nil, because they only exists as the result of a
   # user_merge, but we still want to avoid the N+1
   def self.manual_preload_past_lti_ids(objects, object_context)
-    # collaborators are allowed to not have a user, so we compact them here.
     users = objects.first.is_a?(User) ? objects : objects.filter_map(&:user)
     past_lti_ids = UserPastLtiId.where(user_id: users, context: object_context).group_by(&:user_id)
     users.each do |user|

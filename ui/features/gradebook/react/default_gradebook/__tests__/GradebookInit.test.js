@@ -79,10 +79,3 @@ describe('Gradebook#initialize', () => {
     })
   })
 })
-
-describe('Gradebook#initPostGradesLtis', () => {
-  test('sets postGradesLtis as an array', () => {
-    const gradebook = createGradebook({post_grades_ltis: []})
-    expect(gradebook.postGradesLtis).toEqual([])
-  })
-})

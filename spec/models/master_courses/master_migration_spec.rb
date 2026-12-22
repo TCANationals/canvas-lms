@@ -3443,19 +3443,6 @@ describe MasterCourses::MasterMigration do
       end
     end
 
-    it "sends notifications", priority: "2" do
-      n0 = Notification.create(name: "Blueprint Sync Complete")
-      n1 = Notification.create(name: "Blueprint Content Added")
-      @admin = @user
-      course_with_teacher active_all: true
-      @template.add_child_course!(@course)
-      cc0 = communication_channel(@admin, { username: "test_#{@admin.id}@example.com", active_cc: true })
-      cc1 = communication_channel(@user, { username: "test_#{@user.id}@example.com", active_cc: true })
-      run_master_migration comment: "ohai eh", send_notification: true
-      expect(DelayedMessage.where(notification_id: n0, communication_channel_id: cc0).last.summary).to include "ohai eh"
-      expect(DelayedMessage.where(notification_id: n1, communication_channel_id: cc1).last.summary).to include "ohai eh"
-    end
-
     context "master courses + external migrations" do
       let(:klass) do
         Class.new do

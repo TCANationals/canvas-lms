@@ -152,7 +152,6 @@ describe Lti::AssetProcessorTiiMigrationWorker do
 
       it "successfully migrates tool proxy and creates asset processor" do
         product_family
-        tool_proxy.update_columns(subscription_id: "test-subscription-123")
         actl
         success_response = instance_double(Net::HTTPResponse, is_a?: true, code: "200", body: "success")
         allow(CanvasHttp).to receive(:post).and_return(success_response)
@@ -191,8 +190,6 @@ describe Lti::AssetProcessorTiiMigrationWorker do
         expect(test_progress.results).to be_present
         expect(test_progress.results[:proxies]).to be_present
         expect(test_progress).to be_completed
-
-        expect(tool_proxy.reload.subscription_id).to be_nil
       end
     end
 
@@ -445,7 +442,6 @@ describe Lti::AssetProcessorTiiMigrationWorker do
 
       it "marks progress as failed when tool proxy migration has errors" do
         product_family
-        tool_proxy.update_columns(subscription_id: "test-subscription-789")
         actl
         allow(worker).to receive(:find_tii_asset_processor_deployments).and_raise(StandardError, "Deployment error")
 
@@ -453,7 +449,6 @@ describe Lti::AssetProcessorTiiMigrationWorker do
 
         expect(test_progress).to be_failed
         expect(test_progress).not_to be_completed
-        expect(tool_proxy.reload.subscription_id).to eq("test-subscription-789")
       end
 
       it "marks progress as failed when unexpected exception occurs during migration" do
@@ -2414,7 +2409,6 @@ describe Lti::AssetProcessorTiiMigrationWorker do
 
     it "destroys asset processors and clears migrated_to_context_external_tool for all ACTLs and orphan proxies" do
       migrated_tool_proxy.update!(migrated_to_context_external_tool: ap_tool)
-      allow_any_instance_of(Lti::ToolProxy).to receive(:manage_subscription)
 
       orphan_proxy = create_tool_proxy(
         context: sub_account,
@@ -2462,7 +2456,6 @@ describe Lti::AssetProcessorTiiMigrationWorker do
       other_tool_proxy.update!(migrated_to_context_external_tool: ap_tool)
 
       migrated_tool_proxy.update!(migrated_to_context_external_tool: ap_tool)
-      allow_any_instance_of(Lti::ToolProxy).to receive(:manage_subscription)
 
       actl1
       actl2
@@ -2499,7 +2492,6 @@ describe Lti::AssetProcessorTiiMigrationWorker do
 
     it "rollback_recursive rolls back orphan proxies in sub-accounts" do
       child_account = account_model(parent_account: sub_account, root_account:)
-      allow_any_instance_of(Lti::ToolProxy).to receive(:manage_subscription)
 
       orphan_proxy_in_child = create_tool_proxy(
         context: child_account,
@@ -2517,7 +2509,6 @@ describe Lti::AssetProcessorTiiMigrationWorker do
 
     it "non-recursive rollback does not roll back orphan proxies in sub-accounts" do
       child_account = account_model(parent_account: sub_account, root_account:)
-      allow_any_instance_of(Lti::ToolProxy).to receive(:manage_subscription)
 
       orphan_proxy_in_child = create_tool_proxy(
         context: child_account,
@@ -2716,9 +2707,8 @@ describe Lti::AssetProcessorTiiMigrationWorker do
       expect(csv_rows).to be_empty
     end
 
-    it "adds migrated proxy to @migrated_tool_proxies for subscription cleanup" do
+    it "adds migrated proxy to @migrated_tool_proxies" do
       product_family
-      tool_proxy.update_columns(subscription_id: "test-sub-orphan")
       allow(worker).to receive(:migrate_tool_proxy) do |tp|
         tp.update_column(:migrated_to_context_external_tool_id, external_tool_1_3_model(context: sub_account).id)
       end
@@ -2775,16 +2765,14 @@ describe Lti::AssetProcessorTiiMigrationWorker do
       allow(Lti::KeyStorage).to receive(:present_key).and_return(rsa_key)
     end
 
-    it "migrates orphan proxy and deletes its subscription" do
+    it "migrates orphan proxy" do
       product_family
-      tool_proxy.update_columns(subscription_id: "orphan-sub-123")
       success_response = instance_double(Net::HTTPSuccess, is_a?: true, code: "200", body: "success")
       allow(CanvasHttp).to receive(:post).and_return(success_response)
 
       worker.perform(test_progress)
 
       expect(tool_proxy.reload.migrated_to_context_external_tool).to be_present
-      expect(tool_proxy.reload.subscription_id).to be_nil
     end
 
     it "includes orphan proxy rows in CSV report" do

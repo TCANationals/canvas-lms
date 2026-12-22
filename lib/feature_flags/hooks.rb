@@ -82,17 +82,6 @@ module FeatureFlags
       root_account.settings&.dig(:provision, "lti").present?
     end
 
-    def self.docviewer_enable_iwork_visible_on_hook(context)
-      @docviewer_enable_iwork_visible_on_hook_cache ||= {}
-
-      allowed = @docviewer_enable_iwork_visible_on_hook_cache[context.global_asset_string]
-      if allowed.nil?
-        allowed = DocviewerIworkPredicate.new(context, Shard.current.database_server.config[:region]).call
-        @docviewer_enable_iwork_visible_on_hook_cache[context.global_asset_string] = allowed
-      end
-      allowed
-    end
-
     def self.usage_metrics_allowed_hook(context)
       UsageMetricsPredicate.new(context, Shard.current.database_server.config[:region]).call
     end

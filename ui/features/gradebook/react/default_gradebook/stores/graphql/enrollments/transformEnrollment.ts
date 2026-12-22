@@ -64,7 +64,6 @@ export const transformEnrollment = (
   section_integration_id: null,
   sis_account_id: null,
   sis_course_id: null,
-  sis_import_id: null,
   total_activity_time: 0,
   root_account_id: '',
 })

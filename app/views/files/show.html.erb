@@ -54,7 +54,7 @@
       </object>
       <!--<![endif]-->
     </object>
-  <% elsif @attachment.inline_content? && !@attachment.canvadocable? %>
+  <% elsif @attachment.inline_content? && !@attachment.document_previewable? %>
     <% js_bundle :file %>
     <iframe
       id="file_content"

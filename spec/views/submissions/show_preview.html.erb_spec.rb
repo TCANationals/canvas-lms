@@ -66,48 +66,36 @@ describe "submissions/show_preview" do
     expect(response.body).to match(/No Preview Available/)
   end
 
-  context "when assignment involves DocViewer" do
+  context "when assignment involves private document preview" do
     before(:once) do
       course_with_student
     end
 
     before do
-      @attachment = Attachment.create!(context: @student, uploaded_data: stub_png_data, filename: "homework.png")
-      allow(Canvadocs).to receive_messages(enabled?: true, config: { a: 1 })
-      allow(Canvadoc).to receive(:mime_types).and_return(@attachment.content_type)
+      @attachment = pdf_attachment_model(context: @student)
       view_context
     end
 
-    it "renders a DocViewer url that includes the submission id when assignment takes file uploads" do
+    it "renders a private document preview url that includes the submission id when assignment takes file uploads" do
       assignment = @course.assignments.create!(title: "some assignment", submission_types: "online_upload")
       submission = assignment.submit_homework(@user, attachments: [@attachment])
       assign(:assignment, assignment)
       assign(:submission, submission)
       render template: "submissions/show_preview", locals: { anonymize_students: assignment.anonymize_students? }
-      expect(response.body.include?("%22submission_id%22:#{submission.id}")).to be true
+      expect(response.body.include?("submission_id=#{submission.id}")).to be true
     end
 
-    it "renders multiple DocViewer urls that do not have null attributes because of hash attribute deletions in code" do
+    it "renders multiple private document preview urls that do not have null attributes because of hash attribute deletions in code" do
       assignment = @course.assignments.create!(title: "some assignment", submission_types: "online_upload")
-      another_attachment = Attachment.create!(context: @student, uploaded_data: stub_png_data, filename: "homework2.png")
+      another_attachment = pdf_attachment_model(context: @student, filename: "second.pdf")
       submission = assignment.submit_homework(@user, attachments: [@attachment, another_attachment])
       assign(:assignment, assignment)
       assign(:submission, submission)
       render template: "submissions/show_preview", locals: { anonymize_students: assignment.anonymize_students? }
-      expect(response.body.include?("%22enable_annotations%22:null")).to be false
+      expect(Nokogiri::HTML5.fragment(response.body).css("[data-document_preview_url]").size).to eq(2)
     end
 
-    it "includes an indicator if unread annotations exist" do
-      assignment = @course.assignments.create!(title: "some assignment", submission_types: "online_upload")
-      submission = assignment.submit_homework(@user, attachments: [@attachment])
-      assign(:assignment, assignment)
-      assign(:submission, submission)
-      @student.mark_submission_annotations_unread!(submission)
-      render template: "submissions/show_preview", locals: { anonymize_students: assignment.anonymize_students? }
-      expect(response.body).to include %(<span class="submission_annotation unread_indicator")
-    end
-
-    it "renders an iframe with a src to canvadoc sessions controller when assignment is a student annotation" do
+    it "renders an iframe with a src to the private preview when assignment is a student annotation" do
       assignment = @course.assignments.create!(
         annotatable_attachment: @attachment,
         submission_types: "student_annotation",
@@ -125,7 +113,7 @@ describe "submissions/show_preview" do
 
       aggregate_failures do
         expect(element).not_to be_nil
-        expect(element["src"]).to match(%r{/api/v1/canvadoc_session?})
+        expect(element["src"]).to match(%r{/private_documents/})
       end
     end
   end

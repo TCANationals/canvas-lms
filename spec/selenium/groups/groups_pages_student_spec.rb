@@ -23,11 +23,9 @@ require_relative "../announcements/pages/announcement_new_edit_page"
 require_relative "../discussions/pages/discussions_index_page"
 require_relative "../helpers/announcements_common"
 require_relative "../helpers/legacy_announcements_common"
-require_relative "../helpers/conferences_common"
 require_relative "../helpers/course_common"
 require_relative "../helpers/discussions_common"
 require_relative "../helpers/files_common"
-require_relative "../helpers/google_drive_common"
 require_relative "../helpers/groups_common"
 require_relative "../helpers/groups_shared_examples"
 require_relative "../helpers/wiki_and_tiny_common"
@@ -35,11 +33,9 @@ require_relative "../helpers/wiki_and_tiny_common"
 describe "groups" do
   include_context "in-process server selenium tests"
   include AnnouncementsCommon
-  include ConferencesCommon
   include CourseCommon
   include DiscussionsCommon
   include FilesCommon
-  include GoogleDriveCommon
   include GroupsCommon
   include WikiAndTinyCommon
 
@@ -431,93 +427,6 @@ describe "groups" do
       it "only allows group members to access files on new files UI", priority: "1" do
         get files_page
         verify_no_course_user_access(files_page)
-      end
-    end
-
-    #-------------------------------------------------------------------------------------------------------------------
-    describe "conferences page" do
-      before :once do
-        PluginSetting.create!(name: "wimba", settings: { "domain" => "wimba.instructure.com" })
-      end
-
-      it "allows access to conferences only within the scope of a group", priority: "1" do
-        get conferences_page
-        expect(f(".new-conference-btn")).to be_displayed
-        verify_no_course_user_access(conferences_page)
-      end
-
-      it "does not allow inviting users with inactive enrollments" do
-        inactive_student = @students.first
-        inactive_student.update_attribute(:name, "inactivee")
-        inactive_student.enrollments.first.deactivate
-        active_student = @students.last
-        active_student.update_attribute(:name, "imsoactive")
-
-        get conferences_page
-
-        # create a new conference
-        f(".new-conference-btn").click
-        wait_for_new_page_load { f("button[data-testid='submit-button']").click }
-
-        new_conference = WebConference.last
-        expect(new_conference.users).not_to include(inactive_student)
-      end
-    end
-    #-------------------------------------------------------------------------------------------------------------------
-
-    describe "collaborations page" do
-      before do
-        setup_google_drive
-        unless PluginSetting.where(name: "google_drive").exists?
-          PluginSetting.create!(name: "google_drive", settings: {})
-        end
-      end
-
-      it "lets student in group create a collaboration", priority: "1" do
-        get collaborations_page
-        replace_content(find("#collaboration_title"), "c1")
-        replace_content(find("#collaboration_description"), "c1 description")
-        fj('.available-users li:contains("1, Test Student") .icon-user').click
-        fj('.btn:contains("Start Collaborating")').click
-        # verifies collaboration will be displayed on main window
-        tab1 = driver.window_handles.first
-        driver.switch_to.window(tab1)
-        expect(fj('.collaboration .title:contains("c1")')).to be_present
-        expect(fj('.collaboration .description:contains("c1 description")')).to be_present
-      end
-
-      it "can invite people within your group", priority: "1" do
-        students_in_group = @students
-        seed_students(2, "non-group student")
-        get collaborations_page
-        students_in_group.each do |student|
-          expect(fj(".available-users li:contains(#{student.sortable_name}) .icon-user")).to be_present
-        end
-      end
-
-      it "cannot invite people not in your group", priority: "1" do
-        # overriding '@students' array with new students not included in the group
-        seed_students(2, "non-group Student")
-        get collaborations_page
-        users = f(".available-users")
-        @students.each do |student|
-          expect(users).not_to contain_jqcss("li:contains(#{student.sortable_name}) .icon-user")
-        end
-      end
-
-      it "cannot invite students with inactive enrollments" do
-        inactive_student = @students.first
-        inactive_student.update_attribute(:name, "inactivee")
-        inactive_student.enrollments.first.deactivate
-
-        get collaborations_page
-        expect(f(".available-users")).not_to contain_jqcss("li:contains(#{inactive_student.sortable_name}) .icon-user")
-      end
-
-      it "only allows group members to access the group collaborations page", priority: "1" do
-        get collaborations_page
-        expect(find("#breadcrumbs").text).to include("Collaborations")
-        verify_no_course_user_access(collaborations_page)
       end
     end
   end

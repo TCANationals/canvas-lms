@@ -28,14 +28,9 @@ describe Api::V1::Attachment do
 
   describe "#attachment_json" do
     let(:course) { Course.create! }
-    let(:attachment) { attachment_model(content_type: "application/pdf", context: student) }
+    let(:attachment) { pdf_attachment_model(context: student) }
     let(:student) { course_with_user("StudentEnrollment", course:, active_all: true).user }
     let(:teacher) { course_with_user("TeacherEnrollment", course:, active_all: true).user }
-
-    before do
-      allow(Canvadocs).to receive(:enabled?).and_return(true)
-      Canvadoc.create!(document_id: "abc123#{attachment.id}", attachment_id: attachment.id)
-    end
 
     it "hides the verifier parameter from url in the returned hash when 'disable_adding_uuid_verifier_in_api' ff is enabled" do
       attachment.root_account.enable_feature!(:disable_adding_uuid_verifier_in_api)
@@ -62,7 +57,7 @@ describe Api::V1::Attachment do
         submission_id: 2345
       }
       json = attachment_json(attachment, teacher, {}, params)
-      expect(json.fetch("preview_url")).to include("%22submission_id%22:2345")
+      expect(json.fetch("preview_url")).to include("submission_id=2345")
     end
 
     it "links an svg's thumbnail to itself" do

@@ -21,10 +21,9 @@ import $ from 'jquery'
 import {tabIdFromElement} from './course_settings_helper'
 import {isMidnight} from '@instructure/moment-utils'
 import '@canvas/jquery/jquery.ajaxJSON'
-import '@canvas/jquery/jquery.instructure_forms' /* formSubmit, fillFormData, getFormData, formErrors */
+import '@canvas/jquery/jquery.instructure_forms' /* formSubmit, getFormData */
 import 'jqueryui/dialog'
-import '@canvas/jquery/jquery.instructure_misc_plugins' /* confirmDelete, fragmentChange, showIf */
-import '@canvas/jquery-keycodes'
+import '@canvas/jquery/jquery.instructure_misc_plugins' /* fragmentChange, showIf */
 import '@canvas/loading-image'
 import '@canvas/rails-flash-notifications'
 import '@canvas/util/templateData' /* fillTemplateData, getTemplateData */
@@ -38,106 +37,6 @@ import 'jqueryui/tabs'
 import {GradingSchemesSelector} from '@canvas/grading-scheme'
 
 const I18n = createI18nScope('course_settings')
-
-const GradePublishing = {
-  status: null,
-  checkup() {
-    $.ajaxJSON($('#publish_to_sis_form').attr('action'), 'GET', {}, data => {
-      if (!data.hasOwnProperty('sis_publish_overall_status')) return
-      GradePublishing.status = data.sis_publish_overall_status
-      GradePublishing.update(
-        data.hasOwnProperty('sis_publish_statuses') ? data.sis_publish_statuses : {},
-      )
-    })
-  },
-  update(messages, requestInProgress) {
-    const $publish_grades_link = $('#publish_grades_link'),
-      $publish_grades_error = $('#publish_grades_error')
-    if (GradePublishing.status === 'published') {
-      $publish_grades_error.hide()
-      $publish_grades_link.text(I18n.t('Resync grades to SIS'))
-      $publish_grades_link.removeClass('disabled')
-    } else if (GradePublishing.status === 'publishing' || GradePublishing.status === 'pending') {
-      $publish_grades_error.hide()
-      $publish_grades_link.text(I18n.t('Syncing grades to SIS...'))
-      if (!requestInProgress) {
-        setTimeout(GradePublishing.checkup, 5000)
-      }
-      $publish_grades_link.addClass('disabled')
-    } else if (GradePublishing.status === 'unpublished') {
-      $publish_grades_error.hide()
-      $publish_grades_link.text(I18n.t('Sync grades to SIS'))
-      $publish_grades_link.removeClass('disabled')
-    } else {
-      $publish_grades_error.show()
-      $publish_grades_link.text(I18n.t('Resync grades to SIS'))
-      $publish_grades_link.removeClass('disabled')
-    }
-    const $messages = $('#publish_grades_messages')
-    $messages.empty()
-    $.each(messages, (message, users) => {
-      const $message = $('<span/>')
-      $message.text(message)
-      const $item = $('<li/>')
-      $item.append($message)
-      $item.append(' - <b>' + users.length + '</b>')
-      $messages.append($item)
-    })
-  },
-  publish() {
-    if (
-      GradePublishing.status === 'publishing' ||
-      GradePublishing.status === 'pending' ||
-      GradePublishing.status == null
-    ) {
-      return
-    }
-
-    const confirmMessage =
-      GradePublishing.status === 'published'
-        ? I18n.t('Are you sure you want to resync these grades to the student information system?')
-        : I18n.t(
-            'Are you sure you want to sync these grades to the student information system? You should only do this if all your grades have been finalized.',
-          )
-
-    if (!window.confirm(confirmMessage)) {
-      return
-    }
-
-    const $publish_to_sis_form = $('#publish_to_sis_form')
-    GradePublishing.status = 'publishing'
-    GradePublishing.update({}, true)
-    const successful_statuses = {published: 1, publishing: 1, pending: 1}
-    const error = function (_data, _xhr, _status, _error) {
-      GradePublishing.status = 'unknown'
-      $.flashError(
-        I18n.t(
-          'Something went wrong when trying to sync grades to the student information system. Please try again later.',
-        ),
-      )
-      GradePublishing.update({})
-    }
-    $.ajaxJSON(
-      $publish_to_sis_form.attr('action'),
-      'POST',
-      $publish_to_sis_form.getFormData(),
-      data => {
-        if (
-          !data.hasOwnProperty('sis_publish_overall_status') ||
-          !successful_statuses.hasOwnProperty(data.sis_publish_overall_status)
-        ) {
-          error(null, null, I18n.t('Invalid SIS sync status'), null)
-          return
-        }
-        GradePublishing.status = data.sis_publish_overall_status
-        GradePublishing.update(
-          data.hasOwnProperty('sis_publish_statuses') ? data.sis_publish_statuses : {},
-        )
-      },
-      error,
-    )
-  },
-}
 
 function checkHomeroomSyncProgress(progress) {
   setTimeout(function () {
@@ -160,120 +59,9 @@ function checkHomeroomSyncProgress(progress) {
 }
 
 $(document).ready(function () {
-  const $add_section_form = $('#add_section_form'),
-    $edit_section_form = $('#edit_section_form'),
-    $course_form = $('#course_form'),
-    $enrollment_dialog = $('#enrollment_dialog')
+  const $course_form = $('#course_form')
+  const $enrollment_dialog = $('#enrollment_dialog')
 
-  $add_section_form.formSubmit({
-    required: ['course_section[name]'],
-    beforeSubmit(_data) {
-      $add_section_form
-        .find('button')
-        .prop('disabled', true)
-        .text(I18n.t('buttons.adding_section', 'Adding Section...'))
-    },
-    success(data) {
-      const section = data.course_section,
-        $section = $('.section_blank:first').clone(true).attr('class', 'section'),
-        $option = $('<option/>')
-
-      $add_section_form
-        .find('button')
-        .prop('disabled', false)
-        .text(I18n.t('buttons.add_section', 'Add Section'))
-      $section.fillTemplateData({
-        data: section,
-        hrefValues: ['id'],
-      })
-      $section.find('.screenreader-only').each((_index, el) => {
-        const $el = $(el)
-        $el.text($el.text().replace('%%name%%', section.name))
-      })
-      $('#course_section_id_holder').show()
-      $option
-        .val(section.id)
-        .text(section.name)
-        .addClass('option_for_section_' + section.id)
-      $('#sections .section_blank').before($section)
-      $section.slideDown()
-      $('#course_section_name').val('')
-      $('#add_section_form button[type="submit"]').focus()
-    },
-    error(data) {
-      $add_section_form
-        .formErrors(data)
-        .find('button')
-        .prop('disabled', false)
-        .text(I18n.t('errors.section', 'Add Section Failed, Please Try Again'))
-    },
-  })
-  $('.cant_delete_section_link').click(function (_event) {
-    window.alert($(this).attr('title'))
-    return false
-  })
-  $edit_section_form
-    .formSubmit({
-      beforeSubmit(data) {
-        $edit_section_form.hide()
-        const $section = $edit_section_form.parents('.section')
-        $section.find('.name').text(data['course_section[name]']).show()
-        $section.loadingImage({image_size: 'small'})
-        return $section
-      },
-      success(data, $section) {
-        const section = data.course_section
-        $section.loadingImage('remove')
-        $('.option_for_section_' + section.id).text(section.name)
-        this.parent().find('.edit_section_link').focus()
-      },
-      error(data, $section) {
-        $section.loadingImage('remove').find('.edit_section_link').click()
-        $edit_section_form.formErrors(data)
-        this.find('#course_section_name_edit').focus()
-      },
-    })
-    .find(':text')
-    .bind('blur', () => {
-      $edit_section_form.submit()
-    })
-    .keycodes('return esc', function (event) {
-      if (event.keyString === 'return') {
-        $edit_section_form.submit()
-      } else {
-        $(this).parents('.section').find('.name').show()
-        $('body').append($edit_section_form.hide())
-      }
-    })
-  $('.edit_section_link').click(function () {
-    const $this = $(this),
-      $section = $this.parents('.section'),
-      data = $section.getTemplateData({textValues: ['name']})
-    $edit_section_form.fillFormData(data, {object_name: 'course_section'})
-    $section.find('.name').hide().after($edit_section_form.show())
-    $edit_section_form.attr('action', $this.attr('href'))
-    $edit_section_form.find(':text:first').focus().select()
-    return false
-  })
-  $('.delete_section_link').click(function () {
-    $(this)
-      .parents('.section')
-      .confirmDelete({
-        url: $(this).attr('href'),
-        message: I18n.t('confirm.delete_section', 'Are you sure you want to delete this section?'),
-        success(_data) {
-          const $prevItem = $(this).prev()
-          const $toFocus = $prevItem.length
-            ? $prevItem.find('.delete_section_link,.cant_delete_section_link')
-            : $('#tab-sections')
-          $(this).slideUp(function () {
-            $(this).remove()
-            $toFocus.focus()
-          })
-        },
-      })
-    return false
-  })
   $('#nav_form').submit(function () {
     const tabs = []
     $('#nav_enabled_list li').each(function () {
@@ -553,20 +341,6 @@ $(document).ready(function () {
     )
   })
 
-  $('.self_enrollment_checkbox')
-    .change(function () {
-      $('.open_enrollment_holder').showIf($(this).prop('checked'))
-    })
-    .change()
-
-  $('#publish_grades_link').click(event => {
-    event.preventDefault()
-    GradePublishing.publish()
-  })
-  if (ENV.PUBLISHING_ENABLED) {
-    GradePublishing.checkup()
-  }
-
   $('.reset_course_content_button')
     .click(event => {
       event.preventDefault()
@@ -582,54 +356,6 @@ $(document).ready(function () {
     .fixDialogButtons()
   $('#reset_course_content_dialog .cancel_button').click(() => {
     $('#reset_course_content_dialog').dialog('close')
-  })
-
-  $('#course_custom_course_visibility').click(function (_event) {
-    $('#customize_course_visibility').toggle(this.checked)
-  })
-
-  $('#course_custom_course_visibility').ready(_event => {
-    if ($('#course_custom_course_visibility').prop('checked')) {
-      $('#customize_course_visibility').toggle(true)
-    } else {
-      $('#customize_course_visibility').toggle(false)
-    }
-  })
-
-  const refresh_visibility_options = () => {
-    const visibility_options = $('#course_course_visibility').children()
-    const course_visibility = $('#course_course_visibility').find(':selected')
-
-    $.each($('#customize_course_visibility select'), (i, sel) => {
-      const current = $(sel).find(':selected')
-
-      $(sel).children('option').remove()
-
-      const allow_tighter = ['tighter', 'any'].includes($(sel).data('flexibility'))
-      const allow_looser = ['looser', 'any', null, undefined, ''].includes(
-        $(sel).data('flexibility'),
-      )
-
-      let found_current = false
-      visibility_options.each((_index, item) => {
-        const isCourseSel = item == course_visibility[0]
-        if (isCourseSel) found_current = true
-        if (isCourseSel || (allow_tighter && !found_current) || (allow_looser && found_current)) {
-          $(item).clone().appendTo($(sel))
-        }
-      })
-
-      $(sel).val($(current).val())
-    })
-  }
-
-  $('#course_course_visibility').change(function (_event) {
-    refresh_visibility_options()
-    $('#customize_course_visibility select').val($('#course_course_visibility').val())
-  })
-
-  $('#course_custom_course_visibility').ready(_event => {
-    refresh_visibility_options()
   })
 
   $('#course_show_announcements_on_home_page').change(function (_event) {

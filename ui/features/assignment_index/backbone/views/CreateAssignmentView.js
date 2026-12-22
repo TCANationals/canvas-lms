@@ -31,7 +31,6 @@ import {useScope as createI18nScope} from '@canvas/i18n'
 import round from '@canvas/round'
 import $ from 'jquery'
 import GradingPeriodsAPI from '@canvas/grading/jquery/gradingPeriodsApi'
-import SisValidationHelper from '@canvas/sis/SisValidationHelper'
 import {
   dateString,
   timeString,
@@ -196,7 +195,6 @@ CreateAssignmentView.prototype.toJSON = function () {
     canChooseType: this.assignmentGroup != null,
     uniqLabel,
     disableDueAt: this.disableDueAt(),
-    postToSISName: ENV.SIS_NAME,
     isInClosedPeriod: this.model.inClosedGradingPeriod(),
     defaultToolName: ENV.DEFAULT_ASSIGNMENT_TOOL_NAME,
     small_tablet: isSmallTablet,
@@ -283,32 +281,17 @@ CreateAssignmentView.prototype.validateBeforeSave = function (data, errors) {
 }
 
 CreateAssignmentView.prototype._validateTitle = function (data, errors) {
-  let max_name_length
   if (includes(this.model.frozenAttributes(), 'title')) {
     return errors
   }
-  const post_to_sis = data.post_to_sis === '1'
-  max_name_length = 256
-  if (
-    post_to_sis &&
-    ENV.MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT &&
-    data.grading_type !== 'not_graded'
-  ) {
-    max_name_length = ENV.MAX_NAME_LENGTH
-  }
-  const validationHelper = new SisValidationHelper({
-    postToSIS: post_to_sis,
-    maxNameLength: max_name_length,
-    name: data.name,
-    maxNameLengthRequired: ENV.MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT,
-  })
+  const max_name_length = 256
   if (!data.name || $.trim(data.name.toString()).length === 0) {
     errors.name = [
       {
         message: I18n.t('name_is_required', 'Name is required!'),
       },
     ]
-  } else if (validationHelper.nameTooLong()) {
+  } else if (data.name.length > max_name_length) {
     errors.name = [
       {
         message: I18n.t('Name is too long, must be under %{length} characters', {

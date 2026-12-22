@@ -81,7 +81,6 @@ class Mutations::AssignmentBase::AssignmentInputBase < GraphQL::Schema::InputObj
   argument :only_visible_to_overrides, Boolean, required: false
   argument :peer_reviews, Mutations::AssignmentBase::AssignmentPeerReviewsUpdate, required: false
   argument :points_possible, Float, required: false
-  argument :post_to_sis, Boolean, required: false
   argument :secure_params, String, required: false
   argument :suppress_assignment, Boolean, required: false
   argument :unlock_at, Types::DateTimeType, required: false
@@ -151,7 +150,6 @@ class Mutations::AssignmentBase::Mutation < Mutations::BaseMutation
            Boolean,
            "requires anonymous_marking course feature to be set to true",
            required: false
-  argument :anonymous_instructor_annotations, Boolean, required: false
   argument :assignment_group_id, ID, required: false
   argument :assignment_overrides, [Mutations::AssignmentBase::AssignmentOverrideCreateOrUpdate], required: false
   argument :description, String, required: false
@@ -173,7 +171,6 @@ class Mutations::AssignmentBase::Mutation < Mutations::BaseMutation
   argument :peer_reviews, Mutations::AssignmentBase::AssignmentPeerReviewsUpdate, required: false
   argument :points_possible, Float, required: false
   argument :position, Int, required: false
-  argument :post_to_sis, Boolean, required: false
   argument :state, Types::AssignmentType::AssignmentStateType, required: false
   argument :submission_types, [Types::AssignmentSubmissionType], required: false
   argument :suppress_assignment, Boolean, required: false

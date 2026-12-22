@@ -48,7 +48,6 @@ module Api::V1::ContextModule
     if opts.fetch(:can_have_requirement_count, false)
       hash["requirement_count"] = context_module.requirement_count
     end
-    hash["publish_final_grade"] = context_module.publish_final_grade?
     hash["prerequisite_module_ids"] = context_module.prerequisites.select { |p| p[:type] == "context_module" }.pluck(:id)
     if progression
       hash["state"] = progression.workflow_state

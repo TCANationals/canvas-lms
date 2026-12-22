@@ -477,15 +477,6 @@ returns the canvas domain for the current context.
 ```
 "canvas.instructure.com"
 ```
-## Canvas.api.collaborationMembers.url
-returns the api url for the members of the collaboration.
-
-**Availability**: *always*  
-
-
-```
-"https://canvas.instructure.com/api/v1/collaborations/1/members"
-```
 ## Canvas.api.baseUrl
 returns the base URL for the current context.
 

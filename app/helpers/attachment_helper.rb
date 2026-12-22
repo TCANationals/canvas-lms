@@ -21,32 +21,14 @@
 module AttachmentHelper
   # returns a string of html attributes suitable for use with $.loadDocPreview
   def doc_preview_attributes(attachment, attrs = {})
-    url_opts = {
-      anonymous_instructor_annotations: attrs.delete(:anonymous_instructor_annotations),
-      enable_annotations: attrs.delete(:enable_annotations),
-      submission_id: attrs.delete(:submission_id)
-    }
-    url_opts[:enrollment_type] = attrs.delete(:enrollment_type) if url_opts[:enable_annotations]
-
-    if attachment.canvadocable?
-      attrs[:canvadoc_session_url] = attachment.canvadoc_url(@current_user, url_opts, access_token: params[:access_token])
-    end
+    attrs[:document_preview_url] = attachment.document_preview_url(**attrs.slice(:submission_id, :attempt))
     attrs[:attachment_name] = attachment.display_name
     attrs[:attachment_id] = attachment.id
     attrs[:mimetype] = attachment.mimetype
     context_name = url_helper_context_from_object(attachment.context)
-    url_helper = "#{context_name}_file_inline_view_url"
+    url_helper = "#{context_name}_file_inline_view_path"
     if respond_to?(url_helper)
-      attrs[:attachment_view_inline_ping_url] = send(
-        url_helper,
-        attachment.context,
-        attachment.id,
-        {
-          access_token: params[:access_token],
-          verifier: params[:verifier],
-          location: params[:location]
-        }
-      )
+      attrs[:attachment_view_inline_ping_url] = send(url_helper, attachment.context, attachment.id)
     end
     if attachment.pending_upload? || attachment.processing?
       attrs[:attachment_preview_processing] = true
@@ -93,9 +75,6 @@ module AttachmentHelper
 
     attachment.instfs_uuid = params[:instfs_id] if params[:instfs_id]
     attachment.instfs_tenant_auth = tenant_auth
-    # TODO: One day it would be good if InstFS owned the Canvadoc/Studio file previews and we could use the
-    # preview URL without having to ask InstFS if the file is linked to the tenant_auth location, but for now,
-    # we need to ask InstFS before we show a file preview.
     metadata = InstFS.get_file_metadata(attachment)
     @attachment_authorization = { attachment:, permission: :download } if metadata.present?
     metadata.present?
@@ -113,13 +92,10 @@ module AttachmentHelper
     !!mct.restrictions[:content] || !!mct.restrictions[:all]
   end
 
-  def doc_preview_json(attachment, locked_for_user: false, access_token: nil)
-    # Don't add canvadoc session URL if the file is locked to the user
+  def doc_preview_json(attachment, locked_for_user: false)
     return {} if locked_for_user
 
-    {
-      canvadoc_session_url: attachment.canvadoc_url(@current_user, access_token:),
-    }
+    { document_preview_url: attachment.document_preview_url }
   end
 
   def load_media_object

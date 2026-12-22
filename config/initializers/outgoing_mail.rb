@@ -19,8 +19,6 @@
 
 # Initialize outgoing email configuration. See config/outgoing_mail.yml.example.
 
-# This doesn't get required if we're not using smtp, and there's some
-# references to SMTP exception classes in the code.
 
 config = {
   domain: "unknowndomain.example.com",
@@ -54,14 +52,21 @@ Rails.configuration.to_prepare do
   IncomingMailProcessor::MailboxAccount.reply_to_enabled = config[:reply_to_disabled].blank?
 end
 
-# delivery_method can be :smtp, :sendmail, :letter_opener, or :test
-ActionMailer::Base.delivery_method = config[:delivery_method]
+# Never fall back to localhost, sendmail or a notification service. Unconfigured
+# installations (including database setup) can start with delivery disabled.
+if Rails.env.test? || config[:delivery_method] == :test
+  ActionMailer::Base.delivery_method = :test
+elsif config[:delivery_method] == :smtp && config[:address].to_s.match?(/\Aemail-smtp\.[a-z0-9-]+\.amazonaws\.com(?:\.cn)?\z/)
+  ActionMailer::Base.delivery_method = :smtp
+  settings = config.slice(:address, :domain, :user_name, :password, :authentication)
+  port = Integer(config.fetch(:port, 587))
+  implicit_tls = [465, 2465].include?(port)
+  ActionMailer::Base.smtp_settings = settings.merge(port:, ssl: implicit_tls, enable_starttls: !implicit_tls,
+                                                   enable_starttls_auto: false, openssl_verify_mode: "peer")
+else
+  Rails.logger.warn("Email disabled: outgoing_mail requires an Amazon SES SMTP endpoint")
+  ActionMailer::Base.delivery_method = :test
+  config[:perform_deliveries] = false
+end
 
 ActionMailer::Base.perform_deliveries = config[:perform_deliveries] if config.key?(:perform_deliveries)
-
-case config[:delivery_method]
-when :smtp
-  ActionMailer::Base.smtp_settings.merge!(config)
-when :sendmail
-  ActionMailer::Base.sendmail_settings.merge!(config)
-end

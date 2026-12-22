@@ -169,7 +169,6 @@ function init(): Promise<any> | null {
         canvasCourseIsK5: ENV.USAGE_METRICS_METADATA.course_is_k5,
         canvasCourseHasNoStudents: ENV.USAGE_METRICS_METADATA.course_has_no_students,
         canvasCourseSisSourceId: ENV.USAGE_METRICS_METADATA.course_sis_source_id,
-        canvasCourseSisBatchId: ENV.USAGE_METRICS_METADATA.course_sis_batch_id,
         canvasCourseEnrollmentTermId: ENV.USAGE_METRICS_METADATA.course_enrollment_term_id,
         canvasCourseEnrollmentTermName: ENV.USAGE_METRICS_METADATA.course_enrollment_term_name,
         canvasCourseEnrollmentTermSisId: ENV.USAGE_METRICS_METADATA.course_enrollment_term_sis_id,

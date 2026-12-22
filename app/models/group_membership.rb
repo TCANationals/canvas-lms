@@ -81,8 +81,7 @@ class GroupMembership < ApplicationRecord
       record.previously_new_record? &&
         record.accepted? &&
         record.group&.context_available? &&
-        record.group.can_participate?(user) &&
-        record.sis_batch_id.blank?
+        record.group.can_participate?(user)
     end
     p.data { course_broadcast_data }
 
@@ -92,8 +91,7 @@ class GroupMembership < ApplicationRecord
       record.previously_new_record? &&
         record.invited? &&
         record.group&.context_available? &&
-        record.group.can_participate?(user) &&
-        record.sis_batch_id.blank?
+        record.group.can_participate?(user)
     end
     p.data { course_broadcast_data }
 

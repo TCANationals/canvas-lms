@@ -78,7 +78,6 @@ describe('ImportRubric Tests', () => {
             shortName: 'User Test',
             sisUserId: null,
             integrationId: null,
-            sisImportId: null,
             loginId: 'login_id',
           },
           attachment: {
@@ -123,7 +122,6 @@ describe('ImportRubric Tests', () => {
             shortName: 'User Test',
             sisUserId: null,
             integrationId: null,
-            sisImportId: null,
             loginId: 'login_id',
           },
           attachment: {
@@ -169,7 +167,6 @@ describe('ImportRubric Tests', () => {
             shortName: 'User Test',
             sisUserId: null,
             integrationId: null,
-            sisImportId: null,
             loginId: 'login_id',
           },
           attachment: {
@@ -183,7 +180,6 @@ describe('ImportRubric Tests', () => {
       const {getByTestId} = renderComponent()
       const fileDropZone = getByTestId('rubric-import-file-drop')
       dropFile(fileDropZone)
-
       await new Promise(resolve => setTimeout(resolve, 2000))
       const importFilename = getByTestId('rubric-import-job-filename-1')
       expect(importFilename).toHaveTextContent('file.csv')

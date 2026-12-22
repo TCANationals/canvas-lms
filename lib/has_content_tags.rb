@@ -30,8 +30,7 @@ module HasContentTags
   def check_if_associated_content_tags_need_updating
     @associated_content_tags_need_updating = false
     return if new_record?
-    return if respond_to?(:context_type) && %w[SisBatch Folder].include?(context_type)
-
+    return if respond_to?(:context_type) && context_type == "Folder"
     @associated_content_tags_need_updating = true if respond_to?(:title_changed?) && title_changed?
     @associated_content_tags_need_updating = true if respond_to?(:name_changed?) && name_changed?
     @associated_content_tags_need_updating = true if respond_to?(:display_name_changed?) && display_name_changed?

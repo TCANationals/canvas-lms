@@ -498,7 +498,6 @@ module Interfaces::SubmissionInterface
             .except(
               :provider,
               :last_processed_attempt,
-              :webhook_info,
               :eula_agreement_timestamp,
               :assignment_error,
               :student_error,

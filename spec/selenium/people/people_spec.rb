@@ -775,29 +775,6 @@ describe "people" do
       expect(@observer.enrollments.not_deleted.map(&:associated_user_id)).to include @student2.id
     end
 
-    it "grays out sections the user doesn't have permission to remove" do
-      @student = user_with_managed_pseudonym
-      e = @course.enroll_student(@student, allow_multiple_enrollments: true)
-      sis = @course.root_account.sis_batches.create
-      e.sis_batch_id = sis.id
-      e.save!
-      get "/courses/#{@course.id}/users"
-      ff(".icon-more")[1].click
-      fln("Edit Sections").click
-      expect(f("#user_sections li.cannot_remove").text).to include @course.default_section.name
-
-      # add another section (not via SIS) and ensure it remains editable
-      CoursePeople.select_from_section_autocomplete("section2")
-      find_button("Remove user from section2")
-      expect(find_button("Remove user from section2")).not_to be_nil
-      f("[data-testid='save-button']").click
-      wait_for_ajaximations
-
-      ff(".icon-more")[1].click
-      fln("Edit Sections").click
-      expect(f("#user_sections li.cannot_remove").text).to include @course.default_section.name
-      expect(find_button("Remove user from section2")).not_to be_nil
-    end
   end
 
   it "gets the max total activity time" do
@@ -980,20 +957,6 @@ describe "people" do
       get "/courses/#{@course.id}/users"
       open_dropdown_menu("#user_#{@teacher.id}")
       expect_no_dropdown_item("editRoles", "#user_#{@teacher.id}")
-    end
-
-    it "does not show the option to edit roles for a SIS imported enrollment" do
-      sis = @course.root_account.sis_batches.create
-      student = user_with_pseudonym(active_all: true)
-      enrollment = @course.enroll_teacher(student)
-      enrollment.sis_batch_id = sis.id
-      enrollment.save!
-
-      user_session(@teacher)
-
-      get "/courses/#{@course.id}/users"
-      open_dropdown_menu("#user_#{student.id}")
-      expect_no_dropdown_item("editRoles", "#user_#{student.id}")
     end
 
     it "redirects to groups page" do

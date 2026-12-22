@@ -22,8 +22,6 @@ require "anonymity"
 class SubmissionLifecycleManager
   include Moderation
 
-  MAX_RUNNING_JOBS = 10
-
   thread_mattr_accessor :executing_users, instance_accessor: false
 
   # These methods allow the caller to specify a user to whom due date
@@ -140,7 +138,7 @@ class SubmissionLifecycleManager
   end
 
   def self.recompute_users_for_course(user_ids, course, assignments = nil, inst_jobs_opts = {})
-    opts = inst_jobs_opts.extract!(:update_grades, :executing_user, :sis_import, :require_singleton).reverse_merge(require_singleton: assignments.nil?)
+    opts = inst_jobs_opts.extract!(:update_grades, :executing_user, :require_singleton).reverse_merge(require_singleton: assignments.nil?)
     user_ids = Array(user_ids)
     course = Course.find(course) unless course.is_a?(Course)
     update_grades = opts[:update_grades] || false
@@ -154,21 +152,6 @@ class SubmissionLifecycleManager
 
     current_caller = caller(1..1).first
     executing_user = opts[:executing_user] || current_executing_user
-
-    if opts[:sis_import]
-      running_jobs_count = Delayed::Job.running.where(shard_id: course.shard.id, tag: "SubmissionLifecycleManager#recompute_for_sis_import").count
-
-      if running_jobs_count >= MAX_RUNNING_JOBS
-        # there are too many sis recompute jobs running concurrently now. let's check again in a bit to see if we can run.
-        return delay_if_production(
-          **inst_jobs_opts,
-          run_at: 10.seconds.from_now
-        ).recompute_users_for_course(user_ids, course, assignments, opts)
-      else
-        submission_lifecycle_manager = new(course, assignments, user_ids, update_grades:, original_caller: current_caller, executing_user:)
-        return submission_lifecycle_manager.delay_if_production(**inst_jobs_opts).recompute_for_sis_import
-      end
-    end
 
     submission_lifecycle_manager = new(course, assignments, user_ids, update_grades:, original_caller: current_caller, executing_user:)
     submission_lifecycle_manager.delay_if_production(**inst_jobs_opts).recompute
@@ -201,12 +184,6 @@ class SubmissionLifecycleManager
     if executing_user.present?
       @executing_user_id = executing_user.is_a?(User) ? executing_user.id : executing_user
     end
-  end
-
-  # exists so that we can identify (and limit) jobs running specifically for sis imports
-  # Delayed::Job.where(tag: "SubmissionLifecycleManager#recompute_for_sis_import")
-  def recompute_for_sis_import
-    recompute
   end
 
   def recompute
@@ -350,7 +327,7 @@ class SubmissionLifecycleManager
       counts = EnrollmentCounts.new([], [], [])
 
       # Targeted runs (user_ids present) are triggered by a recent write event
-      # (e.g. enrollment change, section move, group membership, SIS import,
+      # (e.g. enrollment change, section move, group membership,
       # assignment override) and must read from primary to avoid replication lag
       # race conditions where the write exists on primary but hasn't propagated
       # to secondary yet. Bulk course-wide recomputes (no user_ids) use secondary

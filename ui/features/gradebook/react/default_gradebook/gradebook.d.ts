@@ -107,7 +107,6 @@ export type GradebookOptions = {
   context_allows_gradebook_uploads: boolean
   context_code: string
   context_id: string
-  context_sis_id: null | string
   context_url: string
   course_is_concluded: boolean
   course_name: string
@@ -153,13 +152,8 @@ export type GradebookOptions = {
   message_attachment_upload_folder_id: string
   multiselect_gradebook_filters_enabled: boolean
   performance_controls: PerformanceControlValues
-  post_grades_enhanced_modal: boolean
-  post_grades_feature: boolean
-  post_grades_ltis: Lti[]
   post_manually: boolean
   proxy_submissions_allowed: boolean
-  publish_to_sis_enabled: boolean
-  publish_to_sis_url: string
   re_upload_submissions_url: string
   reorder_custom_columns_url: string
   rubric_assessment_imports_exports_enabled: boolean
@@ -172,9 +166,6 @@ export type GradebookOptions = {
   show_message_students_with_observers_dialog: boolean
   show_similarity_score: boolean
   show_total_grade_as_points: boolean
-  sis_app_token: null | string
-  sis_app_url: null | string
-  sis_name: string
   speed_grader_enabled: boolean
   stickers_enabled: boolean
   student_groups: StudentGroupCategoryMap
@@ -380,12 +371,6 @@ export type GradebookFilterApiResponseFilter = {
 
 export type ColumnSizeSettings = {
   [key: string]: string
-}
-
-export type Lti = {
-  id: string
-  name: string
-  data_url: string
 }
 
 export type ColumnOrderSettings = {

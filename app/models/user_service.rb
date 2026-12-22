@@ -80,60 +80,24 @@ class UserService < ApplicationRecord
     Canvas::Security.decrypt_password(crypted_password, password_salt, "instructure_user_service")
   end
 
-  def self.register(opts = {})
-    raise "User required" unless opts[:user]
-
-    token = opts[:access_token] ? opts[:access_token].token : opts[:token]
-    secret = opts[:access_token] ? opts[:access_token].secret : opts[:secret]
-    domain = opts[:service_domain] || "google.com"
-    service = opts[:service] || "google_docs"
-    protocol = opts[:protocol] || "oauth"
-    user_service = opts[:user].user_services.where(service:, protocol:).first_or_initialize
-    user_service.service_domain = domain
-    user_service.token = token
-    user_service.secret = secret
-    user_service.service_user_id = opts[:service_user_id] if opts[:service_user_id]
-    user_service.service_user_name = opts[:service_user_name] if opts[:service_user_name]
-    user_service.service_user_url = opts[:service_user_url] if opts[:service_user_url]
-    user_service.password = opts[:password] if opts[:password]
-    user_service.type = service_type(service)
-    user_service.save!
-    user_service
-  end
-
   def self.register_from_params(user, params = {})
-    opts = {}
-    opts[:user] = user
-    opts[:access_token] = nil
-    opts[:token] = nil
-    opts[:secret] = nil
-    opts[:service] = params[:service]
+    raise "Unknown Service Type" unless params[:service] == "diigo"
 
-    if opts[:service] == "diigo"
-      opts[:service_domain] = "diigo.com"
-      opts[:protocol] = "http-auth"
-      opts[:service_user_id] = params[:user_name]
-      opts[:service_user_name] = params[:user_name]
-      opts[:password] = params[:password]
-    else
-      raise "Unknown Service Type"
-    end
-
-    register(opts)
+    service = user.user_services.where(service: "diigo", protocol: "http-auth").first_or_initialize
+    service.service_domain = "diigo.com"
+    service.service_user_id = service.service_user_name = params[:user_name]
+    service.password = params[:password] if params[:password]
+    service.type = service_type(service.service)
+    service.save!
+    service
   end
 
   def has_profile_link?
     true
   end
 
-  def has_readable_user_name?
-    service == "google_drive"
-  end
-
   def self.sort_position(type)
     case type
-    when "google_drive"
-      2
     when "diigo"
       8
     else
@@ -143,8 +107,6 @@ class UserService < ApplicationRecord
 
   def self.short_description(type)
     case type
-    when "google_drive"
-      t "#user_service.descriptions.google_drive", "Students can use Google Drive to collaborate on group projects.  Google Drive allows for real-time collaborative editing of documents, spreadsheets and presentations."
     when "diigo"
       t "#user_service.descriptions.diigo", "Diigo is a collaborative link-sharing tool.  You can tag any page on the Internet for later reference.  You can also link to other users' Diigo accounts to share links of similar interest."
     else # 'google_calendar'
@@ -154,8 +116,6 @@ class UserService < ApplicationRecord
 
   def self.registration_url(type)
     case type
-    when "google_drive"
-      "https://www.google.com/drive/"
     when "google_calendar"
       "http://calendar.google.com"
     when "diigo"
@@ -167,8 +127,6 @@ class UserService < ApplicationRecord
 
   def service_user_link
     case service
-    when "google_drive"
-      "https://myaccount.google.com/?pli=1"
     when "google_calendar"
       "http://calendar.google.com"
     when "diigo"
@@ -180,8 +138,6 @@ class UserService < ApplicationRecord
 
   def self.service_type(type)
     case type
-    when "google_docs", "google_drive"
-      "DocumentService"
     when "diigo"
       "BookmarkService"
     else
@@ -190,7 +146,7 @@ class UserService < ApplicationRecord
   end
 
   def self.serialization_excludes
-    %i[crypted_password password_salt token secret]
+    %i[crypted_password password_salt]
   end
 
   def self.associated_shards(_service, _service_user_id)

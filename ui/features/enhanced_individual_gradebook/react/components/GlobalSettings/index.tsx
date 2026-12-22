@@ -243,14 +243,6 @@ export default function GlobalSettings({
 
           <View as="div" className="pad-box bottom-only">
             <View as="div">
-              {gradebookOptions.publishToSisEnabled && gradebookOptions.publishToSisUrl && (
-                <Link href={gradebookOptions.publishToSisUrl} isWithinText={false}>
-                  {I18n.t('Sync grades to SIS')}
-                </Link>
-              )}
-            </View>
-
-            <View as="div">
               <Link
                 href={`${gradebookOptions.contextUrl}/gradebook/history`}
                 isWithinText={false}

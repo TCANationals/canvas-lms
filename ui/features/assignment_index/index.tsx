@@ -24,7 +24,6 @@ import AssignmentGroupListView from './backbone/views/AssignmentGroupListView'
 import CreateGroupView from './backbone/views/CreateGroupView'
 import IndexView from './backbone/views/IndexView'
 import AssignmentSettingsView from './backbone/views/AssignmentSettingsView'
-import AssignmentSyncSettingsView from './backbone/views/AssignmentSyncSettingsView'
 import AssignmentGroupWeightsView from './backbone/views/AssignmentGroupWeightsView'
 import ToggleShowByView from './backbone/views/ToggleShowByView'
 import splitAssetString from '@canvas/util/splitAssetString'
@@ -62,7 +61,6 @@ ready(() => {
   })
 
   let assignmentSettingsView = false
-  let assignmentSyncSettingsView = false
   let createGroupView = false
   let showByView = false
 
@@ -85,14 +83,6 @@ ready(() => {
       assignmentGroups,
       weightsView: AssignmentGroupWeightsView,
       userIsAdmin,
-    })
-
-    // @ts-expect-error
-    assignmentSyncSettingsView = new AssignmentSyncSettingsView({
-      collection: assignmentGroups,
-      model: course,
-      // @ts-expect-error
-      sisName: ENV.SIS_NAME,
     })
   }
 
@@ -123,7 +113,6 @@ ready(() => {
     el: indexEl,
     assignmentGroupsView,
     assignmentSettingsView,
-    assignmentSyncSettingsView,
     createGroupView,
     showByView,
     collection: assignmentGroups,

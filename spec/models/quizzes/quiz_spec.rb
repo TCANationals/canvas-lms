@@ -2549,23 +2549,14 @@ describe Quizzes::Quiz do
   context "due_between_with_overrides" do
     before :once do
       @quiz = @course.quizzes.create!(title: "some quiz", quiz_type: "survey", due_at: 1.day.ago)
-
-      override = @quiz.assignment_overrides.build
-      override.due_at = 1.day.from_now
-      override.due_at_overridden = true
-      override.title = "override"
-      override.save!
+      @quiz.assignment_overrides.create!(set: @course.default_section)
     end
 
     it "returns quizzes due between the given dates" do
       expect(@course.quizzes.due_between_with_overrides(2.days.ago, Time.zone.now)).to include(@quiz)
     end
 
-    it "returns quizzes with overrides between the given dates" do
-      expect(@course.quizzes.due_between_with_overrides(Time.zone.now, 2.days.from_now)).to include(@quiz)
-    end
-
-    it "excludes quizzes that don't meet either criterion" do
+    it "excludes quizzes due outside the range" do
       expect(@course.quizzes.due_between_with_overrides(1.hour.ago, 1.hour.from_now)).not_to include(@quiz)
     end
   end
@@ -2582,100 +2573,12 @@ describe Quizzes::Quiz do
       expect(@course.quizzes.ungraded_with_user_due_date(@student).find(@quiz)[:user_due_date]).to eq @quiz.due_at
     end
 
-    it "returns correct due date when user does not have an override" do
-      @quiz.due_at = 1.day.from_now
-      @quiz.save!
-      section = @course.course_sections.create!
-      override = @quiz.assignment_overrides.build
-      override.due_at = 2.days.from_now
-      override.due_at_overridden = true
-      override.title = "section override"
-      override.set = section
-      override.save!
+    it "restricts visibility while retaining the common due date" do
+      @quiz.update!(due_at: 1.day.from_now, only_visible_to_overrides: true)
+      expect(@course.quizzes.ungraded_with_user_due_date(@student)).not_to include(@quiz)
+
+      create_adhoc_override_for_assignment(@quiz, @student)
       expect(@course.quizzes.ungraded_with_user_due_date(@student).find(@quiz)[:user_due_date]).to eq @quiz.due_at
-    end
-
-    it "returns correct due date when user has an override and there is an everyone else date" do
-      @quiz.due_at = 1.day.from_now
-      @quiz.save!
-      section = @course.course_sections.create!
-      student_in_section(section, user: @student)
-      override = @quiz.assignment_overrides.build
-      override.due_at = 2.days.from_now
-      override.due_at_overridden = true
-      override.title = "section override"
-      override.set = section
-      override.save!
-      expect(@course.quizzes.ungraded_with_user_due_date(@student).find(@quiz)[:user_due_date]).to eq override.due_at
-    end
-
-    it "returns correct due date when user has an override and there is not an everyone else date" do
-      @quiz.due_at = 1.day.from_now
-      @quiz.only_visible_to_overrides = true
-      @quiz.save!
-      section = @course.course_sections.create!
-      student_in_section(section, user: @student)
-      override = @quiz.assignment_overrides.build
-      override.due_at = 2.days.from_now
-      override.due_at_overridden = true
-      override.title = "section override"
-      override.set = section
-      override.save!
-      expect(@course.quizzes.ungraded_with_user_due_date(@student).find(@quiz)[:user_due_date]).to eq override.due_at
-    end
-
-    it "returns nil due date when an override has a nil due date that overrides the everyone else date" do
-      @quiz.due_at = 1.day.from_now
-      @quiz.save!
-      section = @course.course_sections.create!
-      student_in_section(section, user: @student)
-      override = @quiz.assignment_overrides.build
-      override.due_at = nil
-      override.due_at_overridden = true
-      override.title = "section override"
-      override.set = section
-      override.save!
-      expect(@course.quizzes.ungraded_with_user_due_date(@student).find(@quiz)[:user_due_date]).to be_nil
-    end
-
-    it "returns nil due date when an override has a nil due date and another override has a due date" do
-      @quiz.due_at = 1.day.from_now
-      @quiz.save!
-      section = @course.course_sections.create!
-      student_in_section(section, user: @student)
-      override1 = @quiz.assignment_overrides.build
-      override1.due_at = 2.days.from_now
-      override1.due_at_overridden = true
-      override1.title = "section override"
-      override1.set = section
-      override1.save!
-      override2 = @quiz.assignment_overrides.build
-      override2.due_at = nil
-      override2.due_at_overridden = true
-      override2.title = "adhoc override"
-      override2.set_type = "ADHOC"
-      AssignmentOverrideStudent.create!(user: @student, assignment_override: override2)
-      expect(@course.quizzes.ungraded_with_user_due_date(@student).find(@quiz)[:user_due_date]).to be_nil
-    end
-
-    it "returns latest due date when user has two (or more) overridden due dates" do
-      @quiz.due_at = 1.day.from_now
-      @quiz.save!
-      section = @course.course_sections.create!
-      student_in_section(section, user: @student)
-      override1 = @quiz.assignment_overrides.build
-      override1.due_at = 2.days.from_now
-      override1.due_at_overridden = true
-      override1.title = "section override"
-      override1.set = section
-      override1.save!
-      override2 = @quiz.assignment_overrides.build
-      override2.due_at = 3.days.from_now
-      override2.due_at_overridden = true
-      override2.title = "adhoc override"
-      override2.set_type = "ADHOC"
-      AssignmentOverrideStudent.create!(user: @student, assignment_override: override2)
-      expect(@course.quizzes.ungraded_with_user_due_date(@student).find(@quiz)[:user_due_date]).to eq override2.due_at
     end
   end
 

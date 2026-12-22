@@ -240,7 +240,6 @@ export const handleOpeningModuleUpdateTray = (
     requirementCount,
     requirements,
     requireSequentialProgress: currentModule?.requireSequentialProgress || false,
-    publishFinalGrade: false,
     unlockAt: currentModule?.unlockAt,
     published: currentModule?.published || false,
   }

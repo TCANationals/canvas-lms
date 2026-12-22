@@ -19,68 +19,16 @@
 #
 
 describe CalendarEventsController do
-  def stub_conference_plugins
-    allow(WebConference).to receive(:plugins).and_return(
-      [
-        web_conference_plugin_mock(
-          "big_blue_button",
-          { domain: "bbb.instructure.com", secret_dec: "secret" }
-        )
-      ]
-    )
-  end
-
   let_once(:teacher_enrollment) { course_with_teacher(active_all: true) }
   let_once(:course) { teacher_enrollment.course }
   let_once(:student_enrollment) { student_in_course(course:) }
   let_once(:course_event) { course.calendar_events.create(title: "some assignment") }
-  let_once(:other_teacher_enrollment) { course_with_teacher(active_all: true) }
 
   before do
     @course = course
     @teacher = teacher_enrollment.user
     @student = student_enrollment.user
     @event = course_event
-    stub_conference_plugins
-  end
-
-  let(:conference_params) do
-    { conference_type: "BigBlueButton", title: "a conference", user: teacher_enrollment.user }
-  end
-  let(:other_teacher_conference) do
-    other_teacher_enrollment.course.web_conferences.create!(
-      **conference_params,
-      user: other_teacher_enrollment.user
-    )
-  end
-
-  shared_examples "accepts web_conference" do
-    it "accepts a new conference" do
-      user_session(@teacher)
-      make_request.call(conference_params)
-      expect(response.status).to be < 400
-      expect(get_event.call.web_conference).not_to be_nil
-    end
-
-    it "does not error on bad conference params" do
-      user_session(@teacher)
-      make_request.call(" s")
-      expect(response.status).to be < 400
-    end
-
-    it "accepts an existing conference" do
-      user_session(@teacher)
-      conference = @course.web_conferences.create!(conference_params)
-      make_request.call(id: conference.id, **conference_params)
-      expect(response.status).to be < 400
-      expect(get_event.call.web_conference_id).to eq conference.id
-    end
-
-    it "does not accept an existing conference the user doesn't have permission for" do
-      user_session(@teacher)
-      make_request.call(id: other_teacher_conference.id)
-      assert_unauthorized
-    end
   end
 
   describe "GET 'show'" do
@@ -143,21 +91,6 @@ describe CalendarEventsController do
       get "new", params: { course_id: @course.id }
       expect(@course.reload.calendar_events.count).to eq initial_count
     end
-
-    context "with web conferences" do
-      it "includes conference environment" do
-        user_session(@teacher)
-        get "new", params: { course_id: @course.id }
-        expect(@controller.js_env.dig(:conferences, :conference_types).length).to eq 1
-      end
-
-      it_behaves_like "accepts web_conference" do
-        let(:make_request) do
-          ->(params) { get "new", params: { course_id: @course.id, web_conference: params } }
-        end
-        let(:get_event) { -> { @controller.instance_variable_get(:@event) } }
-      end
-    end
   end
 
   describe "POST 'create'" do
@@ -178,22 +111,6 @@ describe CalendarEventsController do
       expect(response).to be_redirect
       expect(assigns[:event]).not_to be_nil
       expect(assigns[:event].title).to eql("some event")
-    end
-
-    it_behaves_like "accepts web_conference" do
-      let(:make_request) do
-        lambda do |params|
-          post "create",
-               params: {
-                 course_id: @course.id,
-                 calendar_event: {
-                   title: "some event",
-                   web_conference: params
-                 }
-               }
-        end
-      end
-      let(:get_event) { -> { assigns[:event] } }
     end
   end
 
@@ -261,22 +178,6 @@ describe CalendarEventsController do
             }
           }
       assert_status(302)
-    end
-
-    it_behaves_like "accepts web_conference" do
-      let(:make_request) do
-        lambda do |params|
-          put "update",
-              params: {
-                course_id: @course.id,
-                id: @event.id,
-                calendar_event: {
-                  web_conference: params
-                }
-              }
-        end
-      end
-      let(:get_event) { -> { assigns[:event] } }
     end
   end
 

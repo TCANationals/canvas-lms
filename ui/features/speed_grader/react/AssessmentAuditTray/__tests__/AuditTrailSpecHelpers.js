@@ -19,7 +19,6 @@
 export function buildEvent(attr = {}, payload = {}) {
   return {
     assignmentId: '2301',
-    canvadocId: null,
     eventType: 'unknown',
     externalToolId: null,
     id: '4901',
@@ -35,7 +34,6 @@ export function buildEvent(attr = {}, payload = {}) {
 export function buildAssignmentCreatedEvent(attr = {}, payload = {}) {
   const fullPayload = {
     anonymous_grading: true,
-    anonymous_instructor_annotations: true,
     final_grader_id: '1102',
     grader_comments_visible_to_graders: true,
     grader_count: 2,

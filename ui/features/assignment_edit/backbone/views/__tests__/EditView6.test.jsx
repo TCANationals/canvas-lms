@@ -105,21 +105,6 @@ const currentOrigin = window.location.origin
 
 // Mock RCE initialization
 EditView.prototype._attachEditorToDescription = () => {}
-
-const nameLengthHelper = (
-  view,
-  length,
-  maxNameLengthRequiredForAccount,
-  maxNameLength,
-  postToSis,
-  gradingType,
-) => {
-  const name = 'a'.repeat(length)
-  window.ENV.MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT = maxNameLengthRequiredForAccount
-  window.ENV.MAX_NAME_LENGTH = maxNameLength
-  return view.validateBeforeSave({name, post_to_sis: postToSis, grading_type: gradingType}, {})
-}
-
 const createEditView = (assignmentOpts = {}) => {
   const defaultAssignmentOpts = {
     name: 'Test Assignment',

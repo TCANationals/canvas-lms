@@ -79,31 +79,6 @@
   description: Can update external tools
   undocumented: true
 
-### Undocumented Canvas extensions: Data Services (Live Events) ###
-- scope: https://canvas.instructure.com/lti/data_services/scope/create
-  description: Can create subscription to data service data
-  undocumented: true
-
-- scope: https://canvas.instructure.com/lti/data_services/scope/destroy
-  description: Can destroy subscription to data service data
-  undocumented: true
-
-- scope: https://canvas.instructure.com/lti/data_services/scope/list_event_types
-  description: Can list categorized event types
-  undocumented: true
-
-- scope: https://canvas.instructure.com/lti/data_services/scope/list
-  description: Can list subscriptions to data service data
-  undocumented: true
-
-- scope: https://canvas.instructure.com/lti/data_services/scope/show
-  description: Can show subscription to data service data
-  undocumented: true
-
-- scope: https://canvas.instructure.com/lti/data_services/scope/update
-  description: Can update subscription to data service data
-  undocumented: true
-
 ### Other undocumented Canvas extensions ###
 - scope: https://canvas.instructure.com/lti/feature_flags/scope/show
   description: Can view feature flags

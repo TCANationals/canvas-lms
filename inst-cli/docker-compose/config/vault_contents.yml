@@ -46,8 +46,6 @@ development:
             issuer: "quiz-api.instructure.com"
             secret: 6e4e7300bc30589203e95559e85bb823bfe71958edd7dc7dc28f0b78c0ce4eb4
             key_type: oct
-#      google_docs_creds:
-#        secret_key: so-secret
 #      raven_dsn: garbage-dsn-here
 #      twilio_creds:
 #        account_sid: <sid>

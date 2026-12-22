@@ -103,41 +103,6 @@ describe "new login Sign In page" do
     end
   end
 
-  describe "/login/ldap" do
-    context "when no LDAP authentication provider is configured" do
-      it "returns 404" do
-        get "/login/ldap"
-        expect(ff("h1").map(&:text)).to include(
-          "Whoops... Looks like nothing is here!",
-          "Page Not Found"
-        )
-      end
-    end
-
-    context "when an LDAP authentication provider is configured" do
-      before do
-        Account.default.authentication_providers.create!(
-          auth_type: "ldap",
-          auth_host: "127.0.0.1",
-          auth_filter: "filter1",
-          auth_username: "username1",
-          auth_password: "password1",
-          position: 1,
-          jit_provisioning: false
-        )
-        get "/login/ldap"
-      end
-
-      it "renders the LDAP sign-in page and posts to /login/ldap" do
-        expect(f("h1").text).to include("Welcome to Canvas")
-        expect(f('[data-testid="username-input"]')).to be_displayed
-        expect(f('[data-testid="password-input"]')).to be_displayed
-        form = f("form")
-        expect(form.attribute("action")).to include("/login/ldap")
-      end
-    end
-  end
-
   describe "front-end mount gating" do
     it "renders the React login app when #new_login_safe_to_mount is present" do
       get "/login/canvas"

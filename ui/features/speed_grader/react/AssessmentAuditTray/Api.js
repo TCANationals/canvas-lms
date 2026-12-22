@@ -25,7 +25,6 @@ export default class Api {
     return axios.get(url).then(response => {
       const auditEvents = response.data.audit_events.map(auditEvent => ({
         assignmentId: auditEvent.assignment_id,
-        canvadocId: auditEvent.canvadoc_id,
         createdAt: timezone.parse(auditEvent.created_at),
         eventType: auditEvent.event_type,
         externalToolId: auditEvent.context_external_tool_id,

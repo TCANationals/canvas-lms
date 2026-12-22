@@ -46,8 +46,6 @@ class GradebooksController < ApplicationController
   add_crumb(proc { t "#crumbs.grades", "Grades" }) { |c| c.send :named_context_url, c.instance_variable_get(:@context), :context_grades_url }
   before_action { |c| c.active_tab = "grades" }
 
-  MAX_POST_GRADES_TOOLS = 10
-
   def grade_summary
     set_current_grading_period if grading_periods?
     @presenter = grade_summary_presenter
@@ -394,55 +392,6 @@ class GradebooksController < ApplicationController
   end
   private :show_enhanced_individual_gradebook
 
-  def post_grades_ltis
-    @post_grades_ltis ||= external_tools.map { |tool| external_tool_detail(tool) }
-  end
-
-  def external_tool_detail(tool)
-    post_grades_placement = tool[:placements][:post_grades]
-    {
-      id: tool[:definition_id],
-      data_url: post_grades_placement[:canvas_launch_url],
-      name: tool[:name],
-      type: :lti,
-      data_width: post_grades_placement[:launch_width],
-      data_height: post_grades_placement[:launch_height]
-    }
-  end
-
-  def external_tools
-    bookmarked_collection = Lti::AppLaunchCollator.bookmarked_collection(@context, [:post_grades])
-    tools = bookmarked_collection.paginate(per_page: MAX_POST_GRADES_TOOLS + 1).to_a
-    launch_definitions = Lti::AppLaunchCollator.launch_definitions(tools, [:post_grades])
-    launch_definitions.each do |launch_definition|
-      case launch_definition[:definition_type]
-      when "ContextExternalTool"
-        url = external_tool_url_for_lti1(launch_definition)
-      when "Lti::MessageHandler"
-        url = external_tool_url_for_lti2(launch_definition)
-      end
-      launch_definition[:placements][:post_grades][:canvas_launch_url] = url
-    end
-    launch_definitions
-  end
-
-  def external_tool_url_for_lti1(launch_definition)
-    polymorphic_url(
-      [@context, :external_tool],
-      id: launch_definition[:definition_id],
-      display: "borderless",
-      launch_type: "post_grades"
-    )
-  end
-
-  def external_tool_url_for_lti2(launch_definition)
-    polymorphic_url(
-      [@context, :basic_lti_launch_request],
-      message_handler_id: launch_definition[:definition_id],
-      display: "borderless"
-    )
-  end
-
   def set_current_grading_period
     if params[:grading_period_id].present?
       @current_grading_period_id = params[:grading_period_id].to_i
@@ -522,7 +471,6 @@ class GradebooksController < ApplicationController
       context_allows_gradebook_uploads: @context.allows_gradebook_uploads?,
       context_code: @context.asset_string,
       context_id: @context.id.to_s,
-      context_sis_id: @context.sis_source_id,
       context_url: named_context_url(@context, :context_url),
       course_is_concluded: @context.completed?,
       course_name: @context.name,
@@ -569,15 +517,8 @@ class GradebooksController < ApplicationController
       message_attachment_upload_folder_id: @current_user.conversation_attachments_folder.id.to_s,
       multiselect_gradebook_filters_enabled: multiselect_filters_enabled?,
       performance_controls: gradebook_performance_controls,
-      post_grades_feature: post_grades_feature?,
-      post_grades_enhanced_modal: post_grades_enhanced_modal?,
-      post_grades_ltis:,
       post_manually: @context.post_manually?,
       proxy_submissions_allowed: Account.site_admin.feature_enabled?(:proxy_file_uploads) && @context.grants_right?(@current_user, session, :proxy_assignment_submission),
-      publish_to_sis_enabled:
-        !!@context.sis_source_id && @context.allows_grade_publishing_by(@current_user) && gradebook_is_editable,
-
-      publish_to_sis_url: context_url(@context, :context_details_url, anchor: "tab-grade-publishing"),
       re_upload_submissions_url: named_context_url(@context, :submissions_upload_context_gradebook_url, "{{ assignment_id }}"),
       restrict_quantitative_data: @context.restrict_quantitative_data?(@current_user),
       reorder_custom_columns_url: api_v1_custom_gradebook_columns_reorder_url(@context),
@@ -589,9 +530,6 @@ class GradebooksController < ApplicationController
       show_message_students_with_observers_dialog: show_message_students_with_observers_dialog?,
       show_similarity_score: root_account.feature_enabled?(:new_gradebook_plagiarism_indicator),
       show_total_grade_as_points: @context.show_total_grade_as_points?,
-      sis_app_token: Setting.get("sis_app_token", nil),
-      sis_app_url: Setting.get("sis_app_url", nil),
-      sis_name: root_account.settings[:sis_name],
       speed_grader_enabled: @context.allows_speed_grader?,
       student_groups: gradebook_group_categories_json,
       stickers_enabled: @context.feature_enabled?(:submission_stickers),
@@ -648,9 +586,6 @@ class GradebooksController < ApplicationController
       grading_standard_scaling_factor: active_grading_standard_scaling_factor(grading_standard),
       group_weighting_scheme: @context.group_weighting_scheme,
       proxy_submissions_allowed: Account.site_admin.feature_enabled?(:proxy_file_uploads) && @context.grants_right?(@current_user, session, :proxy_assignment_submission),
-      publish_to_sis_enabled:
-        !!@context.sis_source_id && @context.allows_grade_publishing_by(@current_user) && gradebook_is_editable,
-      publish_to_sis_url: context_url(@context, :context_details_url, anchor: "tab-grade-publishing"),
       reorder_custom_columns_url: api_v1_custom_gradebook_columns_reorder_url(@context),
       save_view_ungraded_as_zero_to_server: allow_view_ungraded_as_zero?,
       setting_update_url: api_v1_course_settings_url(@context),
@@ -665,16 +600,6 @@ class GradebooksController < ApplicationController
     js_env({
              GRADEBOOK_OPTIONS: gradebook_options,
            })
-  end
-
-  def post_grades_feature?
-    @context.feature_enabled?(:post_grades) &&
-      @context.allows_grade_publishing_by(@current_user) &&
-      can_do(@context, @current_user, :manage_grades)
-  end
-
-  def post_grades_enhanced_modal?
-    @context.feature_enabled?(:post_grades_enhanced_modal)
   end
 
   def history

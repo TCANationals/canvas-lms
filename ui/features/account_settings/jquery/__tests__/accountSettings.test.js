@@ -18,7 +18,7 @@
 
 import $ from 'jquery'
 import 'jquery-migrate' // required
-import {addUsersLink, openReportDescriptionLink} from '../index'
+import {addUsersLink} from '../index'
 
 vi.mock('../../../shared/tabs/react/LoadTab', () => ({
   LoadTab: vi.fn(),
@@ -28,50 +28,26 @@ const container = document.createElement('div')
 container.setAttribute('id', 'fixtures')
 document.body.appendChild(container)
 
-const ok = value => expect(value).toBeTruthy()
 const equal = (value, expected) => expect(value).toEqual(expected)
 
-describe('AccountSettings.openReportDescriptionLink', () => {
+describe('AccountSettings.addUsersLink', () => {
   beforeEach(() => {
-    const $html = $('<div>')
-      .addClass('title')
-      .addClass('reports')
-      .append($('<span>').addClass('title').text('Title'))
-      .append($('<div>').addClass('report_description').text('Description'))
-      .append($('<a>').addClass('trigger'))
-    $html.find('a').click(openReportDescriptionLink)
-    $('#fixtures').append($html)
+    const $select = $('<select>')
+      .attr('id', 'admin_role_id')
+      .append($('<option>').attr('val', '1'))
+    const $form = $('<div>').attr('id', 'enroll_users_form').append($select)
+    const $trigger = $('<a>').addClass('trigger').click(addUsersLink)
+    $('#fixtures').append($form)
+    $('#fixtures').append($trigger)
+    $form.hide()
   })
 
   afterEach(() => {
     $('#fixtures').empty()
-    $('.ui-dialog').remove()
   })
 
-  it('keeps the description in the DOM', () => {
+  it('focuses the role selector', () => {
     $('#fixtures .trigger').click()
-    ok($('#fixtures .report_description').length)
-  })
-
-  describe('AccountSettings.addUsersLink', () => {
-    beforeEach(() => {
-      const $select = $('<select>')
-        .attr('id', 'admin_role_id')
-        .append($('<option>').attr('val', '1'))
-      const $form = $('<div>').attr('id', 'enroll_users_form').append($select)
-      const $trigger = $('<a>').addClass('trigger').click(addUsersLink)
-      $('#fixtures').append($form)
-      $('#fixtures').append($trigger)
-      $form.hide()
-    })
-
-    afterEach(() => {
-      $('#fixtures').empty()
-    })
-
-    it('keeps the description in the DOM', () => {
-      $('#fixtures .trigger').click()
-      equal(document.activeElement, $('#admin_role_id')[0])
-    })
+    equal(document.activeElement, $('#admin_role_id')[0])
   })
 })

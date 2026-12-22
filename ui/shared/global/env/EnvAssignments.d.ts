@@ -66,7 +66,6 @@ export interface EnvAssignmentsA2StudentView {
   ORIGINALITY_REPORTS_FOR_A2: boolean
   PREREQS: any
   SUBMISSION_ID: string | number
-  DUE_DATE_REQUIRED_FOR_ACCOUNT?: boolean
   SECTION_LIST?: EnvSection[]
   HAS_GRADING_PERIODS?: boolean
   active_grading_periods?: any[]

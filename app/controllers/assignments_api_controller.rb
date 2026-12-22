@@ -346,11 +346,6 @@
 #           "example": 2,
 #           "type": "integer"
 #         },
-#         "due_date_required": {
-#           "description": "Boolean flag indicating whether the assignment requires a due date based on the account level setting",
-#           "example": true,
-#           "type": "boolean"
-#         },
 #         "allowed_extensions": {
 #           "description": "Allowed file extensions, which take effect if submission_types includes 'online_upload'.",
 #           "example": ["docx", "ppt"],
@@ -433,11 +428,6 @@
 #           "description": "the sorting order of the assignment in the group",
 #           "example": 1,
 #           "type": "integer"
-#         },
-#         "post_to_sis": {
-#           "example": true,
-#           "type" : "boolean",
-#           "description" : "(optional, present if Sync Grades to SIS feature is enabled)"
 #         },
 #         "integration_id": {
 #           "example": "12341234",
@@ -686,11 +676,6 @@
 #           "example": false,
 #           "type": "boolean"
 #         },
-#         "anonymous_instructor_annotations": {
-#           "description": "Boolean indicating whether instructor anotations are anonymous.",
-#           "example": false,
-#           "type": "boolean"
-#         },
 #         "graded_submissions_exist": {
 #           "description": "Boolean indicating whether this assignment has graded submissions.",
 #           "example": false,
@@ -797,8 +782,6 @@ class AssignmentsApiController < ApplicationController
   # @argument assignment_ids[] if set, return only assignments specified
   # @argument order_by [String, "position"|"name"|"due_at"]
   #   Determines the order of the assignments. Defaults to "position".
-  # @argument post_to_sis [Boolean]
-  #   Return only assignments that have post_to_sis set or not set.
   # @argument new_quizzes [Boolean]
   #   Return only New Quizzes assignments
   # @returns [Assignment]
@@ -973,8 +956,6 @@ class AssignmentsApiController < ApplicationController
         end
       end
 
-      scope = scope.where(post_to_sis: value_to_boolean(params[:post_to_sis])) if params[:post_to_sis]
-
       if params[:new_quizzes]
         scope = scope.type_quiz_lti
       end
@@ -996,7 +977,7 @@ class AssignmentsApiController < ApplicationController
       when "due_at"
         context.shard.activate do
           scope = if @context.grants_right?(user, :read_as_admin)
-                    scope.with_latest_due_date.reorder(Arel.sql("latest_due_date, #{Assignment.best_unicode_collation_key("assignments.title")}, assignment_groups.position, assignments.position, assignments.id"))
+                    scope.reorder(Arel.sql("assignments.due_at, #{Assignment.best_unicode_collation_key("assignments.title")}, assignment_groups.position, assignments.position, assignments.id"))
                   else
                     scope.with_user_due_date(user).reorder(Arel.sql("submissions.cached_due_date, #{Assignment.best_unicode_collation_key("assignments.title")}, assignment_groups.position, assignments.position, assignments.id"))
                   end
@@ -1173,7 +1154,6 @@ class AssignmentsApiController < ApplicationController
         include_can_edit: included_params.include?("can_edit"),
         include_score_statistics: included_params.include?("score_statistics"),
         include_can_submit: included_params.include?("can_submit"),
-        include_webhook_info: included_params.include?("webhook_info"),
         include_ab_guid: included_params.include?("ab_guid"),
         include_checkpoints: included_params.include?("checkpoints"),
         include_peer_review: included_params.include?("peer_review"),
@@ -1673,13 +1653,8 @@ class AssignmentsApiController < ApplicationController
   # Update due dates and availability dates for multiple assignments in a course.
   #
   # Accepts a JSON array of objects containing two keys each: +id+, the assignment id,
-  # and +all_dates+, an array of +AssignmentDate+ structures containing the base and/or override
-  # dates for the assignment, as returned from the {api:AssignmentsApiController#index List assignments}
-  # endpoint with +include[]=all_dates+.
-  #
-  # This endpoint cannot create or destroy assignment overrides; any existing assignment overrides
-  # that are not referenced in the arguments will be left alone. If an override is given, any dates
-  # that are not supplied with it will be defaulted. To clear a date, specify null explicitly.
+  # and +all_dates+, an array containing one common +AssignmentDate+ with +base+ set to true.
+  # To clear a date, specify null explicitly.
   #
   # All referenced assignments will be validated before any are saved. A list of errors will
   # be returned if any provided dates are invalid, and no changes will be saved.
@@ -1696,9 +1671,6 @@ class AssignmentsApiController < ApplicationController
   #              "all_dates": [{
   #                "base": true,
   #                "due_at": "2020-08-29T23:59:00-06:00"
-  #              }, {
-  #                "id": 2,
-  #                "due_at": "2020-08-30T23:59:00-06:00"
   #              }]
   #            }]' \
   #        -H "Content-Type: application/json" \

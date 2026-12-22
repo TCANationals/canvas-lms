@@ -30,7 +30,6 @@ const students: Student[] = [
     short_name: 'John',
     integration_id: null,
     login_id: 'john',
-    sis_import_id: null,
     sis_user_id: null,
     enrollments: [
       {
@@ -61,7 +60,6 @@ const students: Student[] = [
         section_integration_id: null,
         sis_account_id: null,
         sis_course_id: null,
-        sis_import_id: null,
         sis_section_id: null,
         sis_user_id: null,
         start_at: null,
@@ -101,7 +99,6 @@ const students: Student[] = [
         section_integration_id: null,
         sis_account_id: null,
         sis_course_id: null,
-        sis_import_id: null,
         sis_section_id: null,
         sis_user_id: null,
         start_at: null,
@@ -138,7 +135,6 @@ const students: Student[] = [
     short_name: 'John',
     integration_id: null,
     login_id: 'bob',
-    sis_import_id: null,
     sis_user_id: null,
     enrollments: [
       {
@@ -180,7 +176,6 @@ const students: Student[] = [
     short_name: 'John',
     integration_id: null,
     login_id: 'bob2',
-    sis_import_id: null,
     sis_user_id: null,
     enrollments: [
       {
@@ -212,7 +207,6 @@ const students: Student[] = [
         section_integration_id: null,
         sis_account_id: null,
         sis_course_id: null,
-        sis_import_id: null,
         sis_section_id: null,
         sis_user_id: null,
         start_at: null,
@@ -251,7 +245,6 @@ const students: Student[] = [
         section_integration_id: null,
         sis_account_id: null,
         sis_course_id: null,
-        sis_import_id: null,
         sis_section_id: null,
         sis_user_id: null,
         start_at: null,

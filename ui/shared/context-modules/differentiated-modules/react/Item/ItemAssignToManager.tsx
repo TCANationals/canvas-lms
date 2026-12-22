@@ -49,7 +49,6 @@ export default function ItemAssignToManager({
   removeDueDateInput,
   isCheckpointed,
   onInitialStateSet,
-  postToSIS,
   isTray,
   setOverrides,
 }: ItemAssignToTrayProps) {
@@ -83,7 +82,6 @@ export default function ItemAssignToManager({
         removeDueDateInput={removeDueDateInput}
         isCheckpointed={isCheckpointed}
         onInitialStateSet={onInitialStateSet}
-        postToSIS={postToSIS}
         isTray={isTray}
         setOverrides={setOverrides}
       />

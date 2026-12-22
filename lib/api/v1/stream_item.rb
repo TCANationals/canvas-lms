@@ -101,17 +101,6 @@ module Api::V1::StreamItem
         hash["assignment"]["title"] = hash["assignment"]["name"]
         hash["title"] = hash["assignment"]["name"]
         hash["submission_comments"].each { |c| c["body"] = c["comment"] }
-      when /Conference/
-        hash["web_conference_id"] = stream_item.asset_id
-        hash["type"] = "WebConference"
-        hash["message"] = data.description
-        hash["html_url"] = send(:"#{context_type}_conference_url", context_id, stream_item.asset_id) if context_type
-      when /Collaboration/
-        hash["collaboration_id"] = stream_item.asset_id
-        # TODO: this type isn't even shown on the web activity stream yet
-        hash["message"] = data.description
-        hash["type"] = "Collaboration"
-        hash["html_url"] = send(:"#{context_type}_collaboration_url", context_id, stream_item.asset_id) if context_type
       when /AssessmentRequest/
         assessment_request = stream_item.data
         assignment = assessment_request.asset.assignment

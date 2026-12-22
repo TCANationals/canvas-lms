@@ -112,7 +112,6 @@ const defaultProps: FilterTrayPresetProps = {
       role: null,
       self_signup: 'restricted',
       sis_group_category_id: null,
-      sis_import_id: null,
     },
   },
 }

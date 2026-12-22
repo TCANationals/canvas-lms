@@ -269,7 +269,7 @@ module DatesOverridable
   end
 
   def multiple_due_dates_apply_to?(user)
-    return false if context.user_has_been_student?(user)
+    return false if AssignmentOverride.common_dates_only?(self) || context.user_has_been_student?(user)
 
     if context.user_has_been_observer?(user)
       observed_student_due_dates(user).length > 1
@@ -282,6 +282,8 @@ module DatesOverridable
   end
 
   def all_due_dates
+    return [base_due_date_hash] if AssignmentOverride.common_dates_only?(self)
+
     due_at_overrides = preloaded_all_overrides ? preloaded_all_overrides.select(&:active?) : all_assignment_overrides.active
     dates = due_at_overrides.map(&:as_hash)
     dates << base_due_date_hash unless differentiated_assignments_applies?
@@ -327,7 +329,7 @@ module DatesOverridable
   end
 
   def all_dates_visible_to(user, include_module_overrides: true, courses_user_has_been_enrolled_in: nil)
-    return all_due_dates if user.nil?
+    return all_due_dates if user.nil? || AssignmentOverride.common_dates_only?(self)
 
     if courses_user_has_been_enrolled_in
       if courses_user_has_been_enrolled_in[:observer][context_id].try(:any?)
@@ -396,7 +398,7 @@ module DatesOverridable
       hash[:all_day_date] = assignment.all_day_date
     end
 
-    if @applied_overrides && (override = @applied_overrides.find { |o| o.due_at == due_at })
+    if @applied_overrides && !AssignmentOverride.common_dates_only?(self) && (override = @applied_overrides.find { |o| o.due_at == due_at })
       hash[:override] = override
       hash[:title] = override.title
       hash[:set_type] = override.set_type
@@ -555,7 +557,7 @@ module DatesOverridable
 
   def override_aware_due_date_hash(user, user_is_admin: false, assignment_object: self)
     hash = {}
-    if user_is_admin && assignment_object.has_too_many_overrides && !(assignment_object.is_a?(AbstractAssignment) && assignment_object.has_sub_assignments)
+    if user_is_admin && !AssignmentOverride.common_dates_only?(assignment_object) && assignment_object.has_too_many_overrides && !(assignment_object.is_a?(AbstractAssignment) && assignment_object.has_sub_assignments)
       hash[:has_many_overrides] = true
     elsif assignment_object.multiple_due_dates_apply_to?(user)
       hash[:vdd_tooltip] = OverrideTooltipPresenter.new(assignment_object, user).as_json

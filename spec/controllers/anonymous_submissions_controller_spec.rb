@@ -338,25 +338,6 @@ RSpec.describe AnonymousSubmissionsController do
         }
         expect(response).to have_http_status(:bad_request)
       end
-
-      it "emits a 'plagiarism_resubmit' live event if originality report exists" do
-        expect(Canvas::LiveEvents).to receive(:plagiarism_resubmit)
-        post "resubmit_to_turnitin", params: {
-          course_id: assignment.context_id,
-          assignment_id: assignment.id,
-          anonymous_id: submission.anonymous_id
-        }
-      end
-
-      it "emits a 'plagiarism_resubmit' live event if originality report does not exist" do
-        originality_report.destroy!
-        expect(Canvas::LiveEvents).to receive(:plagiarism_resubmit)
-        post "resubmit_to_turnitin", params: {
-          course_id: assignment.context_id,
-          assignment_id: assignment.id,
-          anonymous_id: submission.anonymous_id
-        }
-      end
     end
   end
 

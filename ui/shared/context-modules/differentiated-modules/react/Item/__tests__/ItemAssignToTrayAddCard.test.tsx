@@ -48,8 +48,6 @@ describe('ItemAssignToTray - Add Card', () => {
       },
       HAS_GRADING_PERIODS: false,
       SECTION_LIST: [{id: '4'}, {id: '5'}],
-      POST_TO_SIS: false,
-      DUE_DATE_REQUIRED_FOR_ACCOUNT: false,
       MASTER_COURSE_DATA: undefined,
     })
     // Setup base mocks

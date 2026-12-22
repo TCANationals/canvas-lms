@@ -38,20 +38,6 @@ describe('ContentUnsupported', () => {
           },
         },
       ],
-      collaborations: [
-        {
-          id: 1,
-          name: 'Collab 1',
-          link: '/collab1',
-          errors: {
-            peer_reviews: {
-              attribute: 'peer_reviews',
-              type: 'unsupported',
-              message: 'Peer reviews not supported',
-            },
-          },
-        },
-      ],
       outcomes: [
         {
           id: 1,
@@ -90,7 +76,6 @@ describe('ContentUnsupported', () => {
       </HorizonToggleContext.Provider>,
     )
     expect(screen.getByText('Discussions (1 item)')).toBeInTheDocument()
-    expect(screen.getByText('Collaborations (1 item)')).toBeInTheDocument()
     expect(screen.getByText('Outcomes (1 item)')).toBeInTheDocument()
     expect(screen.getByText('Groups (1 item)')).toBeInTheDocument()
   })
@@ -122,7 +107,6 @@ describe('ContentUnsupported', () => {
     )
 
     expect(screen.getByText('Discussions (1 item)')).toBeInTheDocument()
-    expect(screen.queryByText('Collaborations')).not.toBeInTheDocument()
     expect(screen.queryByText('Outcomes')).not.toBeInTheDocument()
     expect(screen.queryByText('Groups')).not.toBeInTheDocument()
   })

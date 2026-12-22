@@ -969,7 +969,6 @@ describe Mutations::CreateDiscussionTopic do
           lockAt: "#{lock_at}",
           pointsPossible: 15,
           gradingType: percent,
-          postToSis: true,
           importantDates: true,
           peerReviews: {
             anonymousReviews: true,
@@ -1001,7 +1000,6 @@ describe Mutations::CreateDiscussionTopic do
         expect(discussion_topic["assignment"]["_id"]).to eq assignment.id.to_s
         expect(discussion_topic["_id"]).to eq assignment.discussion_topic.id.to_s
         expect(DiscussionTopic.count).to eq 1
-        expect(DiscussionTopic.last.assignment.post_to_sis).to be true
         expect(DiscussionTopic.last.lock_at).to eq(lock_at)
       end
     end
@@ -1026,7 +1024,6 @@ describe Mutations::CreateDiscussionTopic do
           courseId: "#{@course.id}",
           name: "#{title}",
           pointsPossible: 15,
-          postToSis: true,
           assignmentOverrides: {
             groupId: "#{group.id}"
           }
@@ -1045,7 +1042,6 @@ describe Mutations::CreateDiscussionTopic do
         expect(discussion_topic["assignment"]["_id"]).to eq assignment.id.to_s
         expect(discussion_topic["_id"]).to eq assignment.discussion_topic.id.to_s
         expect(DiscussionTopic.count).to eq 2
-        expect(DiscussionTopic.last.assignment.post_to_sis).to be true
         expect(override.assignment_id).to eq assignment.id
         expect(override.workflow_state).to eq "active"
       end
@@ -1638,182 +1634,6 @@ describe Mutations::CreateDiscussionTopic do
       end
     end
 
-    context "SIS due date validation" do
-      before(:once) do
-        @course.root_account.enable_feature!(:new_sis_integrations)
-        @course.root_account.settings[:sis_require_assignment_due_date] = { value: true }
-        @course.root_account.settings[:sis_syncing] = { value: true }
-        @course.root_account.save!
-      end
-
-      it "returns validation error when checkpoint has nil due_at and Post to Sis is enabled" do
-        context_type = "Course"
-        title = "Graded Discussion w/Checkpoints and SIS"
-        message = "Lorem ipsum..."
-        published = true
-
-        query = <<~GQL
-          contextId: "#{@course.id}"
-          contextType: #{context_type}
-          title: "#{title}"
-          message: "#{message}"
-          published: #{published}
-          assignment: {
-            courseId: "#{@course.id}",
-            name: "#{title}",
-            forCheckpoints: true,
-            postToSis: true
-          }
-          checkpoints: [
-            {
-              checkpointLabel: reply_to_topic,
-              pointsPossible: 10,
-              dates: [{ type: everyone, dueAt: null }]
-            },
-            {
-              checkpointLabel: reply_to_entry,
-              pointsPossible: 15,
-              dates: [{ type: everyone, dueAt: "#{10.days.from_now.iso8601}" }],
-              repliesRequired: 3
-            }
-          ]
-        GQL
-
-        result = execute_with_input_with_assignment(query)
-
-        expect(result.dig("data", "createDiscussionTopic", "discussionTopic")).to be_nil
-        expect(result.dig("data", "createDiscussionTopic", "errors")).to include(
-          hash_including("message" => "Due dates cannot be blank when Post to Sis is checked")
-        )
-      end
-
-      it "returns validation error when multiple checkpoints have nil due_at and Post to Sis is enabled" do
-        context_type = "Course"
-        title = "Graded Discussion w/Multiple Nil Due Dates"
-        message = "Lorem ipsum..."
-        published = true
-
-        query = <<~GQL
-          contextId: "#{@course.id}"
-          contextType: #{context_type}
-          title: "#{title}"
-          message: "#{message}"
-          published: #{published}
-          assignment: {
-            courseId: "#{@course.id}",
-            name: "#{title}",
-            forCheckpoints: true,
-            postToSis: true
-          }
-          checkpoints: [
-            {
-              checkpointLabel: reply_to_topic,
-              pointsPossible: 10,
-              dates: [{ type: everyone, dueAt: null }]
-            },
-            {
-              checkpointLabel: reply_to_entry,
-              pointsPossible: 15,
-              dates: [{ type: everyone, dueAt: null }],
-              repliesRequired: 3
-            }
-          ]
-        GQL
-
-        result = execute_with_input_with_assignment(query)
-
-        expect(result.dig("data", "createDiscussionTopic", "discussionTopic")).to be_nil
-        expect(result.dig("data", "createDiscussionTopic", "errors")).to include(
-          hash_including("message" => "Due dates cannot be blank when Post to Sis is checked")
-        )
-      end
-
-      it "succeeds when all checkpoints have due_at and Post to Sis is enabled" do
-        context_type = "Course"
-        title = "Graded Discussion w/Valid Due Dates"
-        message = "Lorem ipsum..."
-        published = true
-
-        query = <<~GQL
-          contextId: "#{@course.id}"
-          contextType: #{context_type}
-          title: "#{title}"
-          message: "#{message}"
-          published: #{published}
-          assignment: {
-            courseId: "#{@course.id}",
-            name: "#{title}",
-            forCheckpoints: true,
-            postToSis: true
-          }
-          checkpoints: [
-            {
-              checkpointLabel: reply_to_topic,
-              pointsPossible: 10,
-              dates: [{ type: everyone, dueAt: "#{5.days.from_now.iso8601}" }]
-            },
-            {
-              checkpointLabel: reply_to_entry,
-              pointsPossible: 15,
-              dates: [{ type: everyone, dueAt: "#{10.days.from_now.iso8601}" }],
-              repliesRequired: 3
-            }
-          ]
-        GQL
-
-        result = execute_with_input_with_assignment(query)
-        discussion_topic = result.dig("data", "createDiscussionTopic", "discussionTopic")
-
-        expect(result["errors"]).to be_nil
-        expect(result.dig("data", "createDiscussionTopic", "errors")).to be_nil
-        expect(discussion_topic).to be_present
-        expect(DiscussionTopic.last.assignment.post_to_sis).to be true
-        expect(discussion_topic["assignment"]["checkpoints"].length).to eq 2
-      end
-
-      it "succeeds when checkpoints have nil due_at but Post to Sis is disabled" do
-        context_type = "Course"
-        title = "Graded Discussion w/No SIS Posting"
-        message = "Lorem ipsum..."
-        published = true
-
-        query = <<~GQL
-          contextId: "#{@course.id}"
-          contextType: #{context_type}
-          title: "#{title}"
-          message: "#{message}"
-          published: #{published}
-          assignment: {
-            courseId: "#{@course.id}",
-            name: "#{title}",
-            forCheckpoints: true,
-            postToSis: false
-          }
-          checkpoints: [
-            {
-              checkpointLabel: reply_to_topic,
-              pointsPossible: 10,
-              dates: [{ type: everyone, dueAt: null }]
-            },
-            {
-              checkpointLabel: reply_to_entry,
-              pointsPossible: 15,
-              dates: [{ type: everyone, dueAt: null }],
-              repliesRequired: 3
-            }
-          ]
-        GQL
-
-        result = execute_with_input_with_assignment(query)
-        discussion_topic = result.dig("data", "createDiscussionTopic", "discussionTopic")
-
-        expect(result["errors"]).to be_nil
-        expect(result.dig("data", "createDiscussionTopic", "errors")).to be_nil
-        expect(discussion_topic).to be_present
-        expect(DiscussionTopic.last.assignment.post_to_sis).to be false
-        expect(discussion_topic["assignment"]["checkpoints"].length).to eq 2
-      end
-    end
   end
 
   context "group category id" do

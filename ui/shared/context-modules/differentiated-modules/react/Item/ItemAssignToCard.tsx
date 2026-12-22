@@ -103,22 +103,20 @@ export type ItemAssignToCardProps = {
   customSetSearchTerm?: (term: string) => void
   highlightCard?: boolean
   removeDueDateInput?: boolean
+  visibilityOnly?: boolean
   isCheckpointed?: boolean
   blueprintDateLocks?: DateLockTypes[]
-  postToSIS?: boolean
   disabledOptionIdsRef?: React.MutableRefObject<string[]>
   isOpenRef?: React.MutableRefObject<boolean>
   persistEveryoneOption?: boolean
 }
-
-export type ItemAssignToCardCustomValidationArgs = {dueDateRequired?: boolean}
 
 export type ItemAssignToCardRef = {
   showValidations: () => void
   focusDeleteButton: () => void
   focusInputs: () => void
   scrollIntoView: (options?: ScrollIntoViewOptions) => void
-  runCustomValidations: (params?: ItemAssignToCardCustomValidationArgs) => {
+  runCustomValidations: () => {
     [key: string]: string | boolean
   }
 }
@@ -144,9 +142,9 @@ export default forwardRef(function ItemAssignToCard(
     highlightCard,
     blueprintDateLocks,
     removeDueDateInput,
+    visibilityOnly,
     isCheckpointed,
     original_due_at,
-    postToSIS,
     disabledOptionIdsRef,
     isOpenRef,
     itemType,
@@ -196,9 +194,8 @@ export default forwardRef(function ItemAssignToCard(
         hasGradingPeriods: ENV.HAS_GRADING_PERIODS,
         gradingPeriods: GradingPeriodsAPI.deserializePeriods(ENV.active_grading_periods),
         userIsAdmin: ENV.current_user_is_admin,
-        postToSIS,
       }),
-    [postToSIS],
+    [],
   )
 
   const cardActionLabels = useMemo(
@@ -289,6 +286,7 @@ export default forwardRef(function ItemAssignToCard(
   }, [error.length, Object.keys(validationErrors).length, unparsedFieldKeys.size])
 
   useEffect(() => {
+    if (visibilityOnly) return
     const newErrors = dateValidator.validateDatetimes(dateValidatorInputArgs)
     const newBadDates = Object.keys(newErrors)
     const oldBadDates = Object.keys(validationErrors)
@@ -300,6 +298,7 @@ export default forwardRef(function ItemAssignToCard(
       setValidationErrors(newErrors)
     }
   }, [
+    visibilityOnly,
     dateValidator,
     dateValidatorInputArgs,
     validateTermForDueDate,
@@ -318,7 +317,7 @@ export default forwardRef(function ItemAssignToCard(
       type: 'error',
     }
 
-    if (selectedAssigneeIds.length === 0) newError.push(blankErrorMessage)
+    if (cardId !== 'common-dates' && selectedAssigneeIds.length === 0) newError.push(blankErrorMessage)
     if (
       selectedAssigneeIds.some(
         id => id.includes('tag-') && !ENV.ALLOW_ASSIGN_TO_DIFFERENTIATION_TAGS,
@@ -397,25 +396,13 @@ export default forwardRef(function ItemAssignToCard(
         return dateInputRefs.current[key]
       }
     },
-    runCustomValidations(params = {}) {
-      const {dueDateRequired} = params
-
-      // Stores original and sets custom date validator attributes
-      let originalDueDateRequired = false
-      if (dueDateRequired !== undefined) {
-        originalDueDateRequired = dateValidator.dueDateRequired
-        dateValidator.dueDateRequired = dueDateRequired
-      }
+    runCustomValidations() {
       const assigneesErrors = error.length > 0 ? {assignees: true} : {}
-      const dateTimeErrors = dateValidator.validateDatetimes(dateValidatorInputArgs)
+      const dateTimeErrors = visibilityOnly ? {} : dateValidator.validateDatetimes(dateValidatorInputArgs)
       const parserErrors = Array.from(unparsedFieldKeys).reduce(
         (result, key) => ({...result, [key]: true}),
         {},
       )
-      // Restores custom date validator attributes
-      if (dueDateRequired !== undefined) {
-        dateValidator.dueDateRequired = originalDueDateRequired
-      }
       return {...assigneesErrors, ...dateTimeErrors, ...parserErrors}
     },
   }))
@@ -514,143 +501,151 @@ export default forwardRef(function ItemAssignToCard(
               </IconButton>
             </div>
           )}
-          <AssigneeSelector
-            onSelect={handleSelect}
-            selectedOptionIds={selectedAssigneeIds}
-            everyoneOption={everyoneOption}
-            courseId={courseId}
-            defaultValues={initialAssigneeOptions || []}
-            clearAllDisabled={true}
-            size="medium"
-            messages={showValidations ? error : []}
-            disabledOptionIds={disabledOptionIdsRef?.current}
-            disableFetch={!(isOpenRef?.current ?? true)}
-            customAllOptions={customAllOptions}
-            customIsLoading={customIsLoading}
-            customSetSearchTerm={customSetSearchTerm}
-            inputRef={el => (assigneeSelectorRef.current = el)}
-            onBlur={() => setShowValidations(true)}
-            disabledWithGradingPeriod={isInClosedGradingPeriod}
-            disabledOptionIdsRef={disabledOptionIdsRef}
-            itemType={itemType}
-            disabled={blueprintDateLocks?.some(
-              lock => lock === 'due_dates' || lock === 'availability_dates',
-            )}
-          />
-          {!removeDueDateInput && (!isCheckpointed || !ENV.DISCUSSION_CHECKPOINTS_ENABLED) && (
-            <DueDateTimeInput
-              {...{
-                dueDate,
-                setDueDate,
-                validationErrors,
-                unparsedFieldKeys,
-                blueprintDateLocks,
-                dateInputRefs: dateInputRefs.current,
-                timeInputRefs: timeInputRefs.current,
-                handleBlur,
-                clearButtonAltLabel: cardActionLabels.clearDueAt,
-              }}
-              {...commonDateTimeInputProps}
-              handleDueDateChange={handleDueDateChange(timeInputRefs.current.due_at?.value || '')}
+          {cardId === 'common-dates' ? (
+            <Text weight="bold">{I18n.t('Dates for all assignees')}</Text>
+          ) : (
+            <AssigneeSelector
+              onSelect={handleSelect}
+              selectedOptionIds={selectedAssigneeIds}
+              everyoneOption={everyoneOption}
+              courseId={courseId}
+              defaultValues={initialAssigneeOptions || []}
+              clearAllDisabled={true}
+              size="medium"
+              messages={showValidations ? error : []}
+              disabledOptionIds={disabledOptionIdsRef?.current}
+              disableFetch={!(isOpenRef?.current ?? true)}
+              customAllOptions={customAllOptions}
+              customIsLoading={customIsLoading}
+              customSetSearchTerm={customSetSearchTerm}
+              inputRef={el => (assigneeSelectorRef.current = el)}
+              onBlur={() => setShowValidations(true)}
               disabledWithGradingPeriod={isInClosedGradingPeriod}
-            />
-          )}
-          <PeerReviewSelector
-            peerReviewsEnabled={peerReviewsEnabled}
-            assignmentDueDate={dueDate}
-            assignmentUntilDate={availableToDate}
-            setPeerReviewAvailableToDate={setPeerReviewAvailableToDate}
-            setPeerReviewAvailableFromDate={setPeerReviewAvailableFromDate}
-            peerReviewDueDate={peerReviewDueDate}
-            setPeerReviewDueDate={setPeerReviewDueDate}
-            handlePeerReviewDueDateChange={handlePeerReviewDueDateChange(
-              timeInputRefs.current.peer_review_due_at?.value || '',
-            )}
-            validationErrors={validationErrors}
-            unparsedFieldKeys={unparsedFieldKeys}
-            blueprintDateLocks={blueprintDateLocks}
-            dateInputRefs={dateInputRefs.current}
-            timeInputRefs={timeInputRefs.current}
-            handleBlur={handleBlur}
-            clearButtonAltLabel={cardActionLabels.clearPeerReviewDueAt}
-            {...commonDateTimeInputProps}
-          />
-          {isCheckpointed && ENV.DISCUSSION_CHECKPOINTS_ENABLED && (
-            <ReplyToTopicDueDateTimeInput
-              {...{
-                replyToTopicDueDate,
-                setReplyToTopicDueDate,
-                validationErrors,
-                unparsedFieldKeys,
-                blueprintDateLocks,
-                dateInputRefs: dateInputRefs.current,
-                timeInputRefs: timeInputRefs.current,
-                handleBlur,
-                clearButtonAltLabel: cardActionLabels.clearReplyToTopicDueAt,
-              }}
-              {...commonDateTimeInputProps}
-              handleReplyToTopicDueDateChange={handleReplyToTopicDueDateChange(
-                timeInputRefs.current.reply_to_topic_due_at?.value || '',
+              disabledOptionIdsRef={disabledOptionIdsRef}
+              itemType={itemType}
+              disabled={blueprintDateLocks?.some(
+                lock => lock === 'due_dates' || lock === 'availability_dates',
               )}
-              disabledWithGradingPeriod={isInClosedGradingPeriod}
             />
           )}
-          {isCheckpointed && ENV.DISCUSSION_CHECKPOINTS_ENABLED && (
-            <RequiredRepliesDueDateTimeInput
-              {...{
-                requiredRepliesDueDate,
-                setRequiredRepliesDueDate,
-                validationErrors,
-                unparsedFieldKeys,
-                blueprintDateLocks,
-                dateInputRefs: dateInputRefs.current,
-                timeInputRefs: timeInputRefs.current,
-                handleBlur,
-                clearButtonAltLabel: cardActionLabels.clearRequiredRepliesDueAt,
-              }}
-              {...commonDateTimeInputProps}
-              handleRequiredRepliesDueDateChange={handleRequiredRepliesDueDateChange(
-                timeInputRefs.current.required_replies_due_at?.value || '',
+          {!visibilityOnly && (
+            <>
+              {!removeDueDateInput && (!isCheckpointed || !ENV.DISCUSSION_CHECKPOINTS_ENABLED) && (
+                <DueDateTimeInput
+                  {...{
+                    dueDate,
+                    setDueDate,
+                    validationErrors,
+                    unparsedFieldKeys,
+                    blueprintDateLocks,
+                    dateInputRefs: dateInputRefs.current,
+                    timeInputRefs: timeInputRefs.current,
+                    handleBlur,
+                    clearButtonAltLabel: cardActionLabels.clearDueAt,
+                  }}
+                  {...commonDateTimeInputProps}
+                  handleDueDateChange={handleDueDateChange(timeInputRefs.current.due_at?.value || '')}
+                  disabledWithGradingPeriod={isInClosedGradingPeriod}
+                />
               )}
-              disabledWithGradingPeriod={isInClosedGradingPeriod}
-            />
+              <PeerReviewSelector
+                peerReviewsEnabled={peerReviewsEnabled}
+                assignmentDueDate={dueDate}
+                assignmentUntilDate={availableToDate}
+                setPeerReviewAvailableToDate={setPeerReviewAvailableToDate}
+                setPeerReviewAvailableFromDate={setPeerReviewAvailableFromDate}
+                peerReviewDueDate={peerReviewDueDate}
+                setPeerReviewDueDate={setPeerReviewDueDate}
+                handlePeerReviewDueDateChange={handlePeerReviewDueDateChange(
+                  timeInputRefs.current.peer_review_due_at?.value || '',
+                )}
+                validationErrors={validationErrors}
+                unparsedFieldKeys={unparsedFieldKeys}
+                blueprintDateLocks={blueprintDateLocks}
+                dateInputRefs={dateInputRefs.current}
+                timeInputRefs={timeInputRefs.current}
+                handleBlur={handleBlur}
+                clearButtonAltLabel={cardActionLabels.clearPeerReviewDueAt}
+                {...commonDateTimeInputProps}
+              />
+              {isCheckpointed && ENV.DISCUSSION_CHECKPOINTS_ENABLED && (
+                <ReplyToTopicDueDateTimeInput
+                  {...{
+                    replyToTopicDueDate,
+                    setReplyToTopicDueDate,
+                    validationErrors,
+                    unparsedFieldKeys,
+                    blueprintDateLocks,
+                    dateInputRefs: dateInputRefs.current,
+                    timeInputRefs: timeInputRefs.current,
+                    handleBlur,
+                    clearButtonAltLabel: cardActionLabels.clearReplyToTopicDueAt,
+                  }}
+                  {...commonDateTimeInputProps}
+                  handleReplyToTopicDueDateChange={handleReplyToTopicDueDateChange(
+                    timeInputRefs.current.reply_to_topic_due_at?.value || '',
+                  )}
+                  disabledWithGradingPeriod={isInClosedGradingPeriod}
+                />
+              )}
+              {isCheckpointed && ENV.DISCUSSION_CHECKPOINTS_ENABLED && (
+                <RequiredRepliesDueDateTimeInput
+                  {...{
+                    requiredRepliesDueDate,
+                    setRequiredRepliesDueDate,
+                    validationErrors,
+                    unparsedFieldKeys,
+                    blueprintDateLocks,
+                    dateInputRefs: dateInputRefs.current,
+                    timeInputRefs: timeInputRefs.current,
+                    handleBlur,
+                    clearButtonAltLabel: cardActionLabels.clearRequiredRepliesDueAt,
+                  }}
+                  {...commonDateTimeInputProps}
+                  handleRequiredRepliesDueDateChange={handleRequiredRepliesDueDateChange(
+                    timeInputRefs.current.required_replies_due_at?.value || '',
+                  )}
+                  disabledWithGradingPeriod={isInClosedGradingPeriod}
+                />
+              )}
+              <AvailableFromDateTimeInput
+                {...{
+                  availableFromDate,
+                  setAvailableFromDate,
+                  validationErrors,
+                  unparsedFieldKeys,
+                  blueprintDateLocks,
+                  dateInputRefs: dateInputRefs.current,
+                  timeInputRefs: timeInputRefs.current,
+                  handleBlur,
+                  clearButtonAltLabel: cardActionLabels.clearAvailableFrom,
+                }}
+                {...commonDateTimeInputProps}
+                handleAvailableFromDateChange={handleAvailableFromDateChange(
+                  timeInputRefs.current.unlock_at?.value || '',
+                )}
+                disabledWithGradingPeriod={isInClosedGradingPeriod}
+              />
+              <AvailableToDateTimeInput
+                {...{
+                  availableToDate,
+                  setAvailableToDate,
+                  validationErrors,
+                  unparsedFieldKeys,
+                  blueprintDateLocks,
+                  dateInputRefs: dateInputRefs.current,
+                  timeInputRefs: timeInputRefs.current,
+                  handleBlur,
+                  clearButtonAltLabel: cardActionLabels.clearAvailableTo,
+                }}
+                {...commonDateTimeInputProps}
+                handleAvailableToDateChange={handleAvailableToDateChange(
+                  timeInputRefs.current.lock_at?.value || '',
+                )}
+                disabledWithGradingPeriod={isInClosedGradingPeriod}
+              />
+            </>
           )}
-          <AvailableFromDateTimeInput
-            {...{
-              availableFromDate,
-              setAvailableFromDate,
-              validationErrors,
-              unparsedFieldKeys,
-              blueprintDateLocks,
-              dateInputRefs: dateInputRefs.current,
-              timeInputRefs: timeInputRefs.current,
-              handleBlur,
-              clearButtonAltLabel: cardActionLabels.clearAvailableFrom,
-            }}
-            {...commonDateTimeInputProps}
-            handleAvailableFromDateChange={handleAvailableFromDateChange(
-              timeInputRefs.current.unlock_at?.value || '',
-            )}
-            disabledWithGradingPeriod={isInClosedGradingPeriod}
-          />
-          <AvailableToDateTimeInput
-            {...{
-              availableToDate,
-              setAvailableToDate,
-              validationErrors,
-              unparsedFieldKeys,
-              blueprintDateLocks,
-              dateInputRefs: dateInputRefs.current,
-              timeInputRefs: timeInputRefs.current,
-              handleBlur,
-              clearButtonAltLabel: cardActionLabels.clearAvailableTo,
-            }}
-            {...commonDateTimeInputProps}
-            handleAvailableToDateChange={handleAvailableToDateChange(
-              timeInputRefs.current.lock_at?.value || '',
-            )}
-            disabledWithGradingPeriod={isInClosedGradingPeriod}
-          />
           <ContextModuleLink
             courseId={courseId}
             contextModuleId={contextModuleId}

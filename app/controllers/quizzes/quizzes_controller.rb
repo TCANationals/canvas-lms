@@ -129,11 +129,6 @@ class Quizzes::QuizzesController < ApplicationController
                               skip_description: true,
                               skip_permissions: @context.user_is_student?(@current_user)
                             }]
-      max_name_length = AssignmentUtil.assignment_max_name_length(@context)
-      sis_name = AssignmentUtil.post_to_sis_friendly_name(@context)
-      due_date_required_for_account = AssignmentUtil.due_date_required_for_account?(@context)
-      max_name_length_required_for_account = AssignmentUtil.name_length_required_for_account?(@context)
-      sis_integration_settings_enabled = AssignmentUtil.sis_integration_settings_enabled?(@context)
       assign_to_tags = @context.account.allow_assign_to_differentiation_tags?
 
       hash = {
@@ -159,7 +154,6 @@ class Quizzes::QuizzesController < ApplicationController
         },
         FLAGS: {
           question_banks: feature_enabled?(:question_banks),
-          post_to_sis_enabled: Assignment.sis_grade_export_enabled?(@context),
           quiz_lti_enabled: quiz_lti_on_quizzes_page?,
           migrate_quiz_enabled: quiz_lti_enabled?,
           show_additional_speed_grader_link: Account.site_admin.feature_enabled?(:additional_speedgrader_links),
@@ -172,11 +166,6 @@ class Quizzes::QuizzesController < ApplicationController
         quiz_index_menu_tools: external_tools_display_hashes(:quiz_index_menu),
         ALLOW_ASSIGN_TO_DIFFERENTIATION_TAGS: assign_to_tags,
         CAN_MANAGE_DIFFERENTIATION_TAGS: @context.grants_any_right?(@current_user, session, *RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS),
-        SIS_NAME: sis_name,
-        MAX_NAME_LENGTH: max_name_length,
-        DUE_DATE_REQUIRED_FOR_ACCOUNT: due_date_required_for_account,
-        MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT: max_name_length_required_for_account,
-        SIS_INTEGRATION_SETTINGS_ENABLED: sis_integration_settings_enabled,
         NEW_QUIZZES_SELECTED: quiz_engine_selection,
         SHOW_SPEED_GRADER_LINK: @current_user.present? && context.allows_speed_grader? && context.grants_any_right?(@current_user, :manage_grades, :view_all_grades),
         VALID_DATE_RANGE: CourseDateRange.new(@context),
@@ -301,7 +290,6 @@ class Quizzes::QuizzesController < ApplicationController
         MAX_GROUP_CONVERSATION_SIZE: Conversation.max_group_conversation_size,
         VALID_DATE_RANGE: CourseDateRange.new(@context),
         HAS_GRADING_PERIODS: @context.grading_periods?,
-        DUE_DATE_REQUIRED_FOR_ACCOUNT: AssignmentUtil.due_date_required_for_account?(@context),
         PERMISSIONS: { manage_rubrics: @quiz.assignment&.can_manage_rubrics?(@current_user, session) || false },
       }
       set_section_list_js_env
@@ -380,9 +368,6 @@ class Quizzes::QuizzesController < ApplicationController
         [qqr.quiz_question_id, qqr.regrade_option]
       end
 
-      max_name_length_required_for_account = AssignmentUtil.name_length_required_for_account?(@context)
-      max_name_length = AssignmentUtil.assignment_max_name_length(@context)
-
       assign_to_tags = @context.account.allow_assign_to_differentiation_tags?
 
       hash = {
@@ -393,7 +378,6 @@ class Quizzes::QuizzesController < ApplicationController
                                                         include_names: true),
         ALLOW_ASSIGN_TO_DIFFERENTIATION_TAGS: assign_to_tags,
         CAN_MANAGE_DIFFERENTIATION_TAGS: @context.grants_any_right?(@current_user, session, *RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS),
-        DUE_DATE_REQUIRED_FOR_ACCOUNT: AssignmentUtil.due_date_required_for_account?(@context),
         QUIZ: quiz_json(@quiz, @context, @current_user, session),
         QUIZZES_URL: course_quizzes_url(@context),
         QUIZ_IP_FILTERS_URL: api_v1_course_quiz_ip_filters_url(@context, @quiz),
@@ -403,8 +387,6 @@ class Quizzes::QuizzesController < ApplicationController
         SHOW_QUIZ_ALT_TEXT_WARNING: true,
         VALID_DATE_RANGE: CourseDateRange.new(@context),
         HAS_GRADING_PERIODS: @context.grading_periods?,
-        MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT: max_name_length_required_for_account,
-        MAX_NAME_LENGTH: max_name_length,
         IS_MODULE_ITEM: @quiz.is_module_item?,
         context_rubric_associations_url: context_url(@context, :context_rubric_associations_url)
       }
@@ -449,33 +431,29 @@ class Quizzes::QuizzesController < ApplicationController
       quiz_params.delete(:points_possible) unless quiz_params[:quiz_type] == "graded_survey"
       quiz_params[:disable_timer_autosubmission] = false if quiz_params[:time_limit].blank?
       quiz_params[:access_code] = nil if quiz_params[:access_code] == ""
-      if quiz_params[:quiz_type] == "assignment" || quiz_params[:quiz_type] == "graded_survey"
-        quiz_params[:assignment_group_id] ||= @context.assignment_groups.first.id
-        if (assignment_group_id = quiz_params.delete(:assignment_group_id)) && assignment_group_id.present?
-          @assignment_group = @context.assignment_groups.active.where(id: assignment_group_id).first
-        end
-        if @assignment_group
-          @assignment = @context.assignments.build(title: quiz_params[:title], due_at: quiz_params[:lock_at], submission_types: "online_quiz")
-          @assignment.assignment_group = @assignment_group
-          @assignment.saved_by = :quiz
-          @assignment.workflow_state = "unpublished"
-          @assignment.saving_user = @current_user
-          @assignment.save
-          quiz_params[:assignment_id] = @assignment.id
-        end
-        quiz_params[:assignment_id] = nil unless @assignment
-        quiz_params[:title] = @assignment.title if @assignment
-      end
-      @quiz.content_being_saved_by(@current_user)
-      @quiz.infer_times
-      @quiz.saving_user = @current_user
       @quiz.transaction do
+        if quiz_params[:quiz_type] == "assignment" || quiz_params[:quiz_type] == "graded_survey"
+          quiz_params[:assignment_group_id] ||= @context.assignment_groups.first.id
+          if (assignment_group_id = quiz_params.delete(:assignment_group_id)) && assignment_group_id.present?
+            @assignment_group = @context.assignment_groups.active.where(id: assignment_group_id).first
+          end
+          if @assignment_group
+            @assignment = @context.assignments.build(title: quiz_params[:title], due_at: quiz_params[:lock_at], submission_types: "online_quiz")
+            @assignment.assignment_group = @assignment_group
+            @assignment.saved_by = :quiz
+            @assignment.workflow_state = "unpublished"
+            @assignment.saving_user = @current_user
+            @assignment.save
+            quiz_params[:assignment_id] = @assignment.id
+          end
+          quiz_params[:assignment_id] = nil unless @assignment
+          quiz_params[:title] = @assignment.title if @assignment
+        end
+        @quiz.content_being_saved_by(@current_user)
+        @quiz.infer_times
+        @quiz.saving_user = @current_user
         @quiz.update!(quiz_params)
         batch_update_assignment_overrides(@quiz, overrides, @current_user) unless overrides.nil?
-      end
-
-      if params[:post_to_sis]
-        @quiz.assignment.post_to_sis = params[:post_to_sis] == "1"
       end
 
       if params.include?(:important_dates)
@@ -555,9 +533,7 @@ class Quizzes::QuizzesController < ApplicationController
               old_assignment.instance_variable_set(:@new_record, false)
               old_assignment.id = @quiz.assignment.id
 
-              @quiz.assignment.post_to_sis = params[:post_to_sis] == "1"
               @quiz.assignment.suppress_assignment = params[:suppress_assignment] == "1" if @context.root_account.suppress_assignments?
-              @quiz.assignment.validate_overrides_for_sis(prepared_batch) if overrides
 
               @quiz.assignment.important_dates = value_to_boolean(params[:important_dates])
             end

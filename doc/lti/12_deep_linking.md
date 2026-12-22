@@ -28,8 +28,6 @@ Canvas exposes this return url, and can parse the content item request message a
 
 When this process is complete, Canvas now knows about and is displaying the selected content from the tool without the need for a page reload, and without the tool needing to know Canvas specifics. The return url is almost always the same, and knows how to handle all content defined by the LTI spec.
 
-If the return url has an id appended to it, Canvas interprets this as an "edit" request and will try to edit the content item with that id. This is only supported and used by the `collaborations` placement, and only by the 1.1 content item process.
-
 ### Adding Deep Linking to a New Placement
 
 1. Add message type support for the placement. This should define what content types this placement accepts, if it accepts multiple content items, and other configuration. This is done in the `content_item_selection_request` module, and a good example method is `editor_button_params`.
@@ -57,9 +55,7 @@ The definitive list of LTI placements that support 1.3 Deep Linking is found in 
 - Module Items that launch LTI tools
 - Assignments that launch LTI tools, whether created in Canvas or by an LTI tool
 - Content in any RCE (Rich Content Editor) that can be an LTI launch link, a normal link, a file, arbitrary HTML, or an image
-- Collaborations that launch LTI tools
 - Homework Submissions that are either files or an LTI launch link
-- Video Conference links in Calendar Events that can be a link or arbitrary HTML
 - Content Migration files that can be used to import Course content
 
 ### Implementation Details
@@ -83,7 +79,6 @@ When this process is complete, Canvas now knows about and is displaying the sele
 
 3. In the UI for this placement, listen for the deep linking return message, and update the UI based on the content items returned.
    [example: adding support to homework_submission](https://gerrit.instructure.com/c/canvas-lms/+/190167)
-   [example: adding support to collaborations](https://gerrit.instructure.com/c/canvas-lms/+/256594)
 
 4. Add this placement to the Developer Key UI's [list of placements](/ui/features/developer_keys_v2/react/ManualConfigurationForm/Placement.jsx) that can handle deep linking, so that users manually configuring a tool can choose to configure this placement with deep linking. Some placements _only_ accept deep linking messages, and there is a relevant list for that as well.
 

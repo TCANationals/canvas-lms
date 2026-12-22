@@ -89,7 +89,6 @@ describe QuizzesNext::QuizSerializer do
     assignment_group_id
     migration_id
     only_visible_to_overrides
-    post_to_sis
     allowed_attempts
     workflow_state
   ].each do |attribute|

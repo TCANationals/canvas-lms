@@ -39,7 +39,6 @@ export interface EnvUsageMetrics {
     course_is_k5?: boolean
     course_has_no_students?: boolean
     course_sis_source_id?: string
-    course_sis_batch_id?: string
     course_enrollment_term_id?: string
     course_enrollment_term_name?: string
     course_enrollment_term_sis_id?: string

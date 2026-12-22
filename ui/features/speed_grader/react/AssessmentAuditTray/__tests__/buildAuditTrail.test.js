@@ -63,7 +63,6 @@ describe('AssessmentAuditTray buildAuditTrail()', () => {
   function buildCreateEvent(payloadValues) {
     const payload = {
       anonymous_grading: false,
-      anonymous_instructor_annotations: false,
       final_grader_id: '1102',
       grader_comments_visible_to_graders: true,
       grader_count: 0,

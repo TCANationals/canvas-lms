@@ -200,34 +200,6 @@ describe SectionTabHelper do
           end
         end
 
-        context "and YouTube Migration is available" do
-          before do
-            allow(course).to receive(:tabs_available).and_call_original
-            allow(course).to receive(:has_studio_integration?).and_return(true)
-            course.set_feature_flag!(:youtube_migration, "off")
-          end
-
-          let(:available_section_tabs) do
-            SectionTabHelperSpec::AvailableSectionTabs.new(
-              course, current_user, domain_root_account, session
-            )
-          end
-
-          it "uncaches tabs when youtube migration FF is updated" do
-            enable_cache do
-              expect(course).to receive(:tabs_available).twice.and_call_original
-              tabs_without_ym = available_section_tabs.to_a
-              youtube_migration_tab = tabs_without_ym.find { |tab| tab[:id] == Course::TAB_YOUTUBE_MIGRATION }
-              expect(youtube_migration_tab).to be_nil
-              course.remove_instance_variable(:@tabs_available) if course.instance_variable_defined?(:@tabs_available)
-
-              course.set_feature_flag!(:youtube_migration, "on")
-              tabs_with_ym = available_section_tabs.to_a
-              youtube_migration_tab = tabs_with_ym.find { |tab| tab[:id] == Course::TAB_YOUTUBE_MIGRATION }
-              expect(youtube_migration_tab).not_to be_nil
-            end
-          end
-        end
 
         context "and Accessibility Checker is available" do
           before do
@@ -278,17 +250,6 @@ describe SectionTabHelper do
           end
         end
 
-        context "and tabs include TAB_CONFERENCES" do
-          it "includes TAB_CONFERENCES if WebConference.config" do
-            allow(WebConference).to receive(:config).and_return({})
-            expect(available_section_tabs.to_a.pluck(:id)).to include(Course::TAB_CONFERENCES)
-          end
-
-          it "does not include TAB_CONFERENCES if !WebConference.config" do
-            expect(available_section_tabs.to_a.pluck(:id)).not_to include(Course::TAB_CONFERENCES)
-          end
-        end
-
         context "template course" do
           let_once(:template_current_user) { account_admin_user }
           let_once(:template_course) { Course.create!(account: domain_root_account, template: true) }
@@ -301,36 +262,6 @@ describe SectionTabHelper do
           it "does not include TAB_PEOPLE if template?" do
             template_course.update!(template: true)
             expect(tabs_available.to_a.pluck(:id)).not_to include(Course::TAB_PEOPLE)
-          end
-        end
-
-        context "and tabs include TAB_COLLABORATIONS" do
-          it "includes TAB_COLLABORATIONS if Collaboration.any_collaborations_configured?" do
-            allow(Collaboration).to receive(:any_collaborations_configured?).and_return(true)
-            expect(available_section_tabs.to_a.pluck(:id)).to include(Course::TAB_COLLABORATIONS)
-          end
-
-          it "does not include TAB_COLLABORATIONS if !Collaboration.any_collaborations_configured?" do
-            expect(available_section_tabs.to_a.pluck(:id)).not_to include(Course::TAB_COLLABORATIONS)
-          end
-
-          it "does not include TAB_COLLABORATIONS when new_collaborations feature flag has been enabled" do
-            domain_root_account.set_feature_flag!(:new_collaborations, "on")
-            allow(Collaboration).to receive(:any_collaborations_configured?).and_return(true)
-            expect(available_section_tabs.to_a.pluck(:id)).not_to include(Course::TAB_COLLABORATIONS)
-          end
-        end
-
-        context "and tabs include TAB_COLLABORATIONS_NEW" do
-          it "includes TAB_COLLABORATIONS_NEW if new_collaborations feature flag has been enabled" do
-            domain_root_account.set_feature_flag!(:new_collaborations, "on")
-            expect(available_section_tabs.to_a.pluck(:id)).to include(Course::TAB_COLLABORATIONS_NEW)
-            domain_root_account.set_feature_flag!(:new_collaborations, "off")
-          end
-
-          it "does not include TAB_COLLABORATIONS if new_collaborations feature flas has been disabled" do
-            domain_root_account.set_feature_flag!(:new_collaborations, "off")
-            expect(available_section_tabs.to_a.pluck(:id)).not_to include(Course::TAB_COLLABORATIONS_NEW)
           end
         end
 

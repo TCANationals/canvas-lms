@@ -75,33 +75,57 @@ export default function WebcamCapture({onSelectImage}) {
   const [filename, setFilename] = useState('webcam-picture.png')
   const [countdownTimeMS, setCountdownTimeMS] = useState(null)
 
+  const reviewing = Boolean(takenImage.dataURL)
   useEffect(() => {
-    let stream = null
+    if (reviewing) return
 
-    const askingTimeout = setTimeout(() => {
-      setPermission('requesting')
-    }, 500)
+    const video = videoRef.current
+    let disposed = false
+    let stream
+    const askingTimeout = setTimeout(() => setPermission('requesting'), 500)
 
-    navigator.mediaDevices
-      .getUserMedia({video: true})
-      .then(strm => {
-        stream = strm
-        videoRef.current.srcObject = strm
-        setPermission('granted')
+    function release() {
+      disposed = true
+      clearTimeout(askingTimeout)
+      video.srcObject = null
+      stream?.getTracks().forEach(track => {
+        track.onended = null
+        track.stop()
       })
-      .finally(() => {
+      stream = null
+    }
+
+    function unavailable() {
+      release()
+      setCountdownTimeMS(null)
+      setPermission('not_granted')
+    }
+
+    async function start() {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({video: true})
+        if (disposed) {
+          release()
+          return
+        }
         clearTimeout(askingTimeout)
-      })
-      .catch(() => {
-        setPermission('not_granted')
-      })
-
-    return () => {
-      if (stream) {
-        stream.getTracks().forEach(track => track.stop())
+        stream.getTracks().forEach(track => {
+          track.onended = unavailable
+        })
+        video.srcObject = stream
+        setPermission('granted')
+      } catch {
+        if (!disposed) unavailable()
       }
     }
-  }, [videoRef])
+
+    window.addEventListener('pagehide', unavailable)
+    start()
+    return () => {
+      window.removeEventListener('pagehide', unavailable)
+      release()
+    }
+  }, [reviewing])
 
   useEffect(() => {
     if (permission === 'granted' && takenImage.dataURL) {
@@ -118,9 +142,10 @@ export default function WebcamCapture({onSelectImage}) {
       if (countdownTimeMS > 0) {
         const interval = 1000
 
-        setTimeout(() => {
+        const timeout = setTimeout(() => {
           setCountdownTimeMS(countdownTimeMS - interval)
         }, interval)
+        return () => clearTimeout(timeout)
       } else {
         onTakePicture()
         setCountdownTimeMS(null)
@@ -149,7 +174,6 @@ export default function WebcamCapture({onSelectImage}) {
 
   const handleSaveImage = () => {
     onSelectImage({image: takenImage, filename})
-    setTakenImage({})
   }
 
   const showVideoFeed = permission === 'granted' && takenImage.dataURL == null
@@ -194,7 +218,13 @@ export default function WebcamCapture({onSelectImage}) {
       </Flex.Item>
 
       <Flex.Item>
-        <Button onClick={() => setTakenImage({})} margin="none small">
+        <Button
+          onClick={() => {
+            setPermission(null)
+            setTakenImage({})
+          }}
+          margin="none small"
+        >
           {I18n.t('Start Over')}
         </Button>
       </Flex.Item>
@@ -208,6 +238,9 @@ export default function WebcamCapture({onSelectImage}) {
           {/* eslint-disable jsx-a11y/media-has-caption */}
           <video
             autoPlay={true}
+            muted
+            playsInline
+            aria-label={I18n.t('Live camera preview')}
             data-testid="webcam-capture-video"
             height={videoHeight}
             ref={videoRef}

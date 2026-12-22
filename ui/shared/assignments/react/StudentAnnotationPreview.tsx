@@ -30,8 +30,8 @@ interface StudentAnnotationPreviewProps {
   submission: Submission
 }
 
-interface CanvadocSessionResponse {
-  canvadocs_session_url: string
+interface DocumentPreviewResponse {
+  document_preview_url: string
 }
 
 const StudentAnnotationPreview: React.FC<StudentAnnotationPreviewProps> = ({submission}) => {
@@ -40,17 +40,17 @@ const StudentAnnotationPreview: React.FC<StudentAnnotationPreviewProps> = ({subm
     isLoading,
     isError,
   } = useQuery({
-    queryKey: ['canvadocSession', submission._id, submission.attempt],
+    queryKey: ['documentPreview', submission._id, submission.attempt],
     queryFn: async () => {
-      const {json} = await doFetchApi<CanvadocSessionResponse>({
-        path: '/api/v1/canvadoc_session',
+      const {json} = await doFetchApi<DocumentPreviewResponse>({
+        path: '/submission_documents',
         method: 'POST',
         body: {
           submission_attempt: submission.attempt,
           submission_id: submission._id,
         },
       })
-      return json?.canvadocs_session_url ?? null
+      return json?.document_preview_url ?? null
     },
   })
 
@@ -59,12 +59,12 @@ const StudentAnnotationPreview: React.FC<StudentAnnotationPreviewProps> = ({subm
       as="div"
       height="100%"
       background="secondary"
-      data-testid="canvadocs-pane"
+      data-testid="document-preview-pane"
       overflowY="hidden"
     >
       {isLoading && <LoadingIndicator />}
       {isError ? (
-        <View as="div" padding="medium" data-testid="canvadoc-error">
+        <View as="div" padding="medium" data-testid="document-preview-error">
           {I18n.t('There was an error loading the document.')}
         </View>
       ) : (
@@ -72,7 +72,7 @@ const StudentAnnotationPreview: React.FC<StudentAnnotationPreviewProps> = ({subm
           <div className="ef-file-preview-stretch" style={{height: '100%'}}>
             <iframe
               src={iframeURL}
-              data-testid="canvadocs-iframe"
+              data-testid="document-preview-iframe"
               allowFullScreen={true}
               title={I18n.t('Document to annotate')}
               className="ef-file-preview-frame annotated-document-submission"

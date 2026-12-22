@@ -54,7 +54,6 @@ class StudentEnrollment < Enrollment
 
     return score unless score.saved_change_to_override_score?
 
-    Canvas::LiveEvents.grade_override(score, old_score, self, course)
     if record_grade_change && updating_user.present?
       override_grade_change = Auditors::GradeChange::OverrideGradeChange.new(
         grader: updating_user,
@@ -72,11 +71,7 @@ class StudentEnrollment < Enrollment
     score_params = { grading_period_id: } if grading_period_id.present?
     score = find_score(score_params)
 
-    old_status = CustomGradeStatus.find(score[:custom_grade_status_id]) if score.custom_grade_status_id.present?
-
     score.update!(custom_grade_status:)
-
-    Canvas::LiveEvents.final_grade_custom_status(score, old_status, self, course)
 
     score
   end

@@ -80,7 +80,6 @@ Object.assign(CalendarEvent.prototype, {
       }
       this.editable = false
     }
-    this.webConference = data.web_conference
     this.important_dates = data.important_dates
     this.series_head = data.series_head
     this.series_natural_language = data.series_natural_language

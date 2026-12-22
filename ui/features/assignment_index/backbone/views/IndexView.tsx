@@ -83,7 +83,6 @@ IndexView.child('createGroupView', '[data-view=createGroup]')
 IndexView.child('assignmentSettingsView', '[data-view=assignmentSettings]')
 
 // @ts-expect-error
-IndexView.child('assignmentSyncSettingsView', '[data-view=assignmentSyncSettings]')
 
 // @ts-expect-error
 IndexView.child('showByView', '[data-view=showBy]')
@@ -129,7 +128,6 @@ IndexView.prototype.afterRender = function () {
   }
   if (this.assignmentSettingsView) {
     this.assignmentSettingsView.hide()
-    this.assignmentSyncSettingsView.hide()
     this.indexMenuStore = configureIndexMenuStore({
       // @ts-expect-error
       weighted: ENV.WEIGHT_FINAL_GRADES,
@@ -151,19 +149,7 @@ IndexView.prototype.afterRender = function () {
           contextId,
           requestBulkEdit: !ENV.IN_PACED_COURSE ? requestBulkEditFn : void 0,
           setTrigger: this.assignmentSettingsView.setTrigger.bind(this.assignmentSettingsView),
-          setDisableTrigger: this.assignmentSyncSettingsView.setTrigger.bind(
-            this.assignmentSyncSettingsView,
-          ),
           registerWeightToggle: this.assignmentSettingsView.on.bind(this.assignmentSettingsView),
-          disableSyncToSis: this.assignmentSyncSettingsView.openDisableSync.bind(
-            this.assignmentSyncSettingsView,
-          ),
-          // @ts-expect-error
-          sisName: ENV.SIS_NAME,
-          // @ts-expect-error
-          postToSisDefault: ENV.POST_TO_SIS_DEFAULT,
-          // @ts-expect-error
-          hasAssignments: ENV.HAS_ASSIGNMENTS,
           assignmentGroupsCollection: this.collection,
         }),
         this.$settingsMountPoint[0],

@@ -30,7 +30,6 @@ class CreateInstitutionalTagAssociations < ActiveRecord::Migration[8.0]
                    check_constraint: { name: "chk_require_context" }
       t.references :root_account, null: false, foreign_key: { to_table: :accounts }, index: false
       t.string :sis_source_id, limit: 255
-      t.references :sis_batch, foreign_key: true, index: { where: "sis_batch_id IS NOT NULL" }
       t.string :stuck_sis_fields, limit: 255
       t.string :workflow_state, null: false, default: "active", limit: 255
 

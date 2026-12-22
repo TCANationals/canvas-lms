@@ -56,7 +56,6 @@ describe('1.1 content item messages', () => {
       subject: EXTERNAL_CONTENT_READY,
       contentItems: [{url: 'test'}],
       service: 'external_tool_dialog',
-      service_id: '1',
       ...props,
     })
 
@@ -64,7 +63,6 @@ describe('1.1 content item messages', () => {
       subject: 'LtiDeepLinkingResponse',
       contentItems: [{url: 'test'}],
       service: 'external_tool_dialog',
-      service_id: '1',
       ...props,
     })
 
@@ -185,7 +183,6 @@ describe('1.1 content item messages', () => {
         const eventData: ExternalContentReadyInnerData = {
           contentItems: [contentItem],
           service,
-          service_id: '1',
         }
         postMessageExternalContentReady(mockWindow, eventData)
         expect(postMessageFn).toHaveBeenCalledWith(

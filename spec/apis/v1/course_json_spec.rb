@@ -650,14 +650,13 @@ module Api
       end
 
       describe "#set_sis_course_id" do
-        let(:sis_course) { instance_double(::Course, grants_right?: @has_right, sis_source_id: @sis_id, sis_batch_id: @batch, root_account:) }
+        let(:sis_course) { instance_double(::Course, grants_right?: @has_right, sis_source_id: @sis_id, root_account:) }
         let(:sis_course_json) { CourseJson.new(sis_course, user, includes, []) }
         let(:root_account) { instance_double(::Account, grants_right?: @has_right) }
         let(:hash) { {} }
 
         before do
           @sis_id = 1357
-          @batch = 991_357
           @has_right = false
         end
 
@@ -672,7 +671,6 @@ module Api
           describe "with a nil sis_id" do
             before do
               @sis_id = nil
-              @batch = nil
               sis_course_json.set_sis_course_id(hash)
             end
 
@@ -681,7 +679,7 @@ module Api
             end
 
             it "does not get cleared out before translation to json" do
-              expect(sis_course_json.clear_unneeded_fields(hash)).to eq({ "sis_course_id" => nil, "sis_import_id" => nil })
+              expect(sis_course_json.clear_unneeded_fields(hash)).to eq({ "sis_course_id" => nil })
             end
           end
         end

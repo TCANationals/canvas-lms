@@ -1262,17 +1262,17 @@ describe CoursesController, type: :request do
               "template" => false
             }
           }
-          course_response = post_params["course"].merge({
+          course_response = post_params["course"].except("self_enrollment", "open_enrollment").merge({
+                                                          "is_public" => nil,
+                                                          "public_syllabus" => false,
                                                           "account_id" => @account.id,
                                                           "root_account_id" => @account.id,
                                                           "enrollment_term_id" => term.id,
                                                           "public_syllabus_to_auth" => false,
                                                           "grading_standard_id" => nil,
-                                                          "grade_passback_setting" => nil,
                                                           "integration_id" => nil,
                                                           "start_at" => "2011-01-01T07:00:00Z",
                                                           "end_at" => "2011-05-01T07:00:00Z",
-                                                          "sis_import_id" => nil,
                                                           "workflow_state" => "available",
                                                           "default_view" => "modules",
                                                           "storage_quota_mb" => @account.default_storage_quota_mb,
@@ -1287,11 +1287,7 @@ describe CoursesController, type: :request do
              course_code
              start_at
              end_at
-             is_public
-             public_syllabus
              allow_wiki_comments
-             open_enrollment
-             self_enrollment
              license
              sis_course_id
              allow_student_forum_attachments
@@ -1340,20 +1336,20 @@ describe CoursesController, type: :request do
               "hide_final_grades" => true,
               "apply_assignment_group_weights" => true,
               "sis_course_id" => "12345",
-              "sis_import_id" => nil,
               "public_description" => "Nature is lethal but it doesn't hold a candle to man.",
               "time_zone" => "America/Chicago",
               "license" => "cc_by_sa",
               "template" => false
             }
           }
-          course_response = post_params["course"].merge({
+          course_response = post_params["course"].except("self_enrollment", "open_enrollment").merge({
+                                                          "is_public" => nil,
+                                                          "public_syllabus" => false,
                                                           "account_id" => @account.id,
                                                           "root_account_id" => @account.id,
                                                           "enrollment_term_id" => term.id,
                                                           "public_syllabus_to_auth" => false,
                                                           "grading_standard_id" => nil,
-                                                          "grade_passback_setting" => nil,
                                                           "integration_id" => nil,
                                                           "start_at" => "2011-01-01T07:00:00Z",
                                                           "end_at" => "2011-05-01T07:00:00Z",
@@ -1686,7 +1682,6 @@ describe CoursesController, type: :request do
 
       context "an account admin" do
         it "is able to update a course" do
-          @course.root_account.allow_self_enrollment!
           expect(Auditors::Course).to receive(:record_updated).once
 
           json = api_call(:put, @path, @params, @new_values)
@@ -1707,14 +1702,12 @@ describe CoursesController, type: :request do
           expect(@course.sis_course_id).to eql @new_values["course"]["sis_course_id"]
           expect(@course.enrollment_term_id).to eq @term.id
           expect(@course.license).to eq "public_domain"
-          expect(@course.is_public).to be_truthy
-          expect(@course.public_syllabus).to be_truthy
+          expect(@course.is_public).to be_falsey
+          expect(@course.public_syllabus).to be_falsey
           expect(@course.public_syllabus_to_auth).to be_falsey
           expect(@course.public_description).to eq "new description"
           expect(@course.allow_wiki_comments).to be_truthy
           expect(@course.allow_student_forum_attachments).to be_truthy
-          expect(@course.open_enrollment).to be_truthy
-          expect(@course.self_enrollment).to be_truthy
           expect(@course.restrict_enrollments_to_course_dates).to be_truthy
           expect(@course.workflow_state).to eq "available"
           expect(@course.apply_group_weights?).to be true
@@ -1819,28 +1812,6 @@ describe CoursesController, type: :request do
           api_call(:put, @path, @params, course: { apply_assignment_group_weights: false })
           @course.reload
           expect(@course.apply_group_weights?).to be_falsey
-        end
-
-        it "updates the grade_passback_setting" do
-          api_call(:put, @path, @params, course: { grade_passback_setting: "nightly_sync" })
-          expect(@course.reload.grade_passback_setting).to eq "nightly_sync"
-        end
-
-        it "updates the grade_passback_setting to disabled" do
-          api_call(:put, @path, @params, course: { grade_passback_setting: "disabled" })
-          expect(@course.reload.grade_passback_setting).to eq "disabled"
-        end
-
-        it "removes the grade_passback_setting" do
-          @course.update_attribute(:grade_passback_setting, "nightly_sync")
-          api_call(:put, @path, @params, course: { grade_passback_setting: "" })
-          expect(@course.reload.grade_passback_setting).to be_nil
-        end
-
-        it "only allows valid grade_passback_setting" do
-          json = api_call(:put, @path, @params, course: { grade_passback_setting: "invalid" })
-          expect(json["errors"]["grade_passback_setting"].first["message"]).to eq "Invalid grade_passback_setting"
-          expect(@course.reload.grade_passback_setting).to be_nil
         end
 
         describe "career_learning_library_only updates" do
@@ -4940,7 +4911,6 @@ describe CoursesController, type: :request do
                                                  "enrollment_state" => "active",
                                                  "limit_privileges_to_course_section" => false }],
                              "grading_standard_id" => nil,
-                             "grade_passback_setting" => nil,
                              "sis_course_id" => @course1.sis_course_id,
                              "integration_id" => nil,
                              "calendar" => { "ics" => "http://www.example.com/feeds/calendars/course_#{@course1.uuid}.ics" },
@@ -5327,7 +5297,6 @@ describe CoursesController, type: :request do
                                "filter_speed_grader_by_student_group" => false,
                                "grading_standard_enabled" => false,
                                "grading_standard_id" => nil,
-                               "grade_passback_setting" => nil,
                                "allow_student_organized_groups" => true,
                                "hide_distribution_graphs" => false,
                                "hide_sections_on_course_users_page" => false,
@@ -5409,7 +5378,6 @@ describe CoursesController, type: :request do
                                "filter_speed_grader_by_student_group" => true,
                                "grading_standard_enabled" => false,
                                "grading_standard_id" => nil,
-                               "grade_passback_setting" => nil,
                                "allow_student_organized_groups" => false,
                                "hide_distribution_graphs" => true,
                                "hide_sections_on_course_users_page" => true,
@@ -5513,7 +5481,6 @@ describe CoursesController, type: :request do
                                "filter_speed_grader_by_student_group" => false,
                                "grading_standard_enabled" => false,
                                "grading_standard_id" => nil,
-                               "grade_passback_setting" => nil,
                                "allow_student_organized_groups" => true,
                                "hide_distribution_graphs" => false,
                                "hide_sections_on_course_users_page" => false,

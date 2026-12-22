@@ -161,6 +161,7 @@ module Importers
     # It assumes that all the referenced questions are already in the database
     def self.import_from_migration(hash, context, migration, question_data = nil, item = nil)
       hash = hash.with_indifferent_access
+      Canvas::Migration::MigratorHelper.validate_common_dates!(hash)
       # there might not be an import id if it's just a text-only type...
       item ||= Quizzes::Quiz.where(context_type: context.class.to_s, context_id: context, id: hash[:id]).first if hash[:id]
       item ||= Quizzes::Quiz.where(context_type: context.class.to_s, context_id: context, migration_id: hash[:migration_id]).first if hash[:migration_id]
@@ -274,11 +275,6 @@ module Importers
           override.set_type = o[:set_type]
           override.title = o[:title]
           override.set_id = o[:set_id]
-          AssignmentOverride.overridden_dates.each do |field|
-            next unless o.key?(field)
-
-            override.send :"override_#{field}", Canvas::Migration::MigratorHelper.get_utc_time_from_timestamp(o[field])
-          end
           override.save!
           added_overrides = true
           migration.add_imported_item(override,

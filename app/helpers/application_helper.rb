@@ -463,7 +463,6 @@ module ApplicationHelper
       end
     end
     {
-      disableGooglePreviews: !service_enabled?(:google_docs_previews),
       logPageViews: !@body_class_no_headers,
       editorButtons: editor_buttons,
       pandaPubSettings: CanvasPandaPub::Client.config.try(:slice, "push_url", "application_id")
@@ -1384,12 +1383,6 @@ module ApplicationHelper
         }
       }.deep_merge(options)
     javascript_tag "(window.prefetched_xhrs = (window.prefetched_xhrs || {}))[#{id.to_json}] = fetch(#{url.to_json}, #{opts.to_json})"
-  end
-
-  def show_cc_prefs?
-    k5_student = k5_user? && (@current_user.roles(@domain_root_account) - %w[user student]).empty?
-    @current_pseudonym && @current_pseudonym.login_count < 10 && @current_user &&
-      !@current_user.fake_student? && !@current_user.used_feature?(:cc_prefs) && !k5_student
   end
 
   def append_default_due_time_js_env(context, hash)

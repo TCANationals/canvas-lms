@@ -40,11 +40,6 @@ module Canvas::Security
           salt_column: :turnitin_salt,
           key: "instructure_turnitin_secret_shared"
         },
-        AuthenticationProvider => {
-          encrypted_column: :auth_crypted_password,
-          salt_column: :auth_password_salt,
-          key: "instructure_auth"
-        },
         UserService => {
           encrypted_column: :crypted_password,
           salt_column: :password_salt,

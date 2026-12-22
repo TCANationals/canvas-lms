@@ -39,10 +39,6 @@ module QuizzesEditPage
     ".save_quiz_button"
   end
 
-  def post_to_sis_checkbox_selector
-    "#quiz_post_to_sis"
-  end
-
   # ---------------------------------Elements-----------------------------------
 
   def assign_to_card
@@ -77,10 +73,6 @@ module QuizzesEditPage
     f(quiz_save_button_selector)
   end
 
-  def post_to_sis_checkbox
-    f(post_to_sis_checkbox_selector)
-  end
-
   # ---------------------------------Methods------------------------------------
 
   def click_manage_assign_to_button
@@ -105,7 +97,4 @@ module QuizzesEditPage
     expect(driver.current_url).not_to include("edit")
   end
 
-  def click_post_to_sis_checkbox
-    post_to_sis_checkbox.click
-  end
 end

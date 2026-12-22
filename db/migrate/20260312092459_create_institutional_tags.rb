@@ -26,7 +26,6 @@ class CreateInstitutionalTags < ActiveRecord::Migration[8.0]
       t.text :description, null: false
       t.string :sis_source_id, limit: 255
       t.references :category, null: false, foreign_key: { to_table: :institutional_tag_categories }
-      t.references :sis_batch, foreign_key: true, index: { where: "sis_batch_id IS NOT NULL" }
       t.string :stuck_sis_fields, limit: 255
       t.string :workflow_state, default: "active", null: false, limit: 255
       t.references :root_account, null: false, foreign_key: { to_table: :accounts }, index: false

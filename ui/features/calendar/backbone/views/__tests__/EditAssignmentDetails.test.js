@@ -107,18 +107,12 @@ describe('EditAssignmentDetails', () => {
   const nameLengthHelper = (
     view,
     length,
-    maxNameLengthRequiredForAccount,
-    maxNameLength,
-    postToSis,
   ) => {
     const name = 'a'.repeat(length)
-    ENV.MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT = maxNameLengthRequiredForAccount
-    ENV.MAX_NAME_LENGTH = maxNameLength
     return view.validateBeforeSave(
       {
         assignment: {
           name,
-          post_to_sis: postToSis,
         },
       },
       [],
@@ -168,7 +162,6 @@ describe('EditAssignmentDetails', () => {
     const data = {
       assignment: {
         name: '',
-        post_to_sis: '',
       },
     }
     const errors = view.validateBeforeSave(data, [])
@@ -179,7 +172,7 @@ describe('EditAssignmentDetails', () => {
 
   test('has an error when a name has 257 chars', () => {
     const view = createView(commonEvent(), event)
-    const errors = nameLengthHelper(view, 257, false, 30, '1')
+    const errors = nameLengthHelper(view, 257)
     expect(errors['assignment[name]']).toBeTruthy()
     expect(errors['assignment[name]']).toHaveLength(1)
     expect(errors['assignment[name]'][0].message).toBe(
@@ -187,67 +180,9 @@ describe('EditAssignmentDetails', () => {
     )
   })
 
-  test('allows assignment event to save when a name has 256 chars, MAX_NAME_LENGTH is not required and post_to_sis is true', () => {
+  test('allows an assignment event name with 256 characters', () => {
     const view = createView(commonEvent(), event)
-    const errors = nameLengthHelper(view, 256, false, 30, '1')
-    expect(errors).toHaveLength(0)
-  })
-
-  test('allows assignment event to save when a name has 15 chars, MAX_NAME_LENGTH is 10 and is required, post_to_sis is true and grading_type is not_graded', () => {
-    const modifiedEvent = {...event, grading_type: 'not_graded'}
-    const view = createView(commonEvent(), modifiedEvent)
-    const errors = nameLengthHelper(view, 15, true, 10, '1')
-    expect(errors).toHaveLength(0)
-  })
-
-  test('has an error when a name has 11 chars, MAX_NAME_LENGTH is 10 and is required, and post_to_sis is true', () => {
-    const view = createView(commonEvent(), event)
-    const errors = nameLengthHelper(view, 11, true, 10, '1')
-    expect(errors['assignment[name]']).toBeTruthy()
-    expect(errors['assignment[name]']).toHaveLength(1)
-    expect(errors['assignment[name]'][0].message).toBe(
-      `Name is too long, must be under ${ENV.MAX_NAME_LENGTH + 1} characters`,
-    )
-  })
-
-  test('allows assignment event to save when name has 11 chars, MAX_NAME_LENGTH is 10 and required, but post_to_sis is false', () => {
-    const view = createView(commonEvent(), event)
-    const errors = nameLengthHelper(view, 11, true, 10, '0')
-    expect(errors).toHaveLength(0)
-  })
-
-  test('allows assignment event to save when name has 10 chars, MAX_NAME_LENGTH is 10 and required, and post_to_sis is true', () => {
-    const view = createView(commonEvent(), event)
-    const errors = nameLengthHelper(view, 10, true, 10, '1')
-    expect(errors).toHaveLength(0)
-  })
-
-  test('requires due_at to save assignment event if there is no date and post_to_sis is true', () => {
-    ENV.DUE_DATE_REQUIRED_FOR_ACCOUNT = true
-    const view = createView(commonEvent(), event)
-    const data = {
-      assignment: {
-        name: 'Too much tuna',
-        post_to_sis: '1',
-        due_at: '',
-      },
-    }
-    const errors = view.validateBeforeSave(data, [])
-    expect(errors['assignment[due_at]']).toBeTruthy()
-    expect(errors['assignment[due_at]']).toHaveLength(1)
-    expect(errors['assignment[due_at]'][0].message).toBe('Due Date is required!')
-  })
-
-  test('allows assignment event to save if there is no date and post_to_sis is false', () => {
-    const view = createView(commonEvent(), event)
-    const data = {
-      assignment: {
-        name: 'Too much tuna',
-        post_to_sis: '0',
-        due_at: '',
-      },
-    }
-    const errors = view.validateBeforeSave(data, [])
+    const errors = nameLengthHelper(view, 256)
     expect(errors).toHaveLength(0)
   })
 

@@ -90,11 +90,7 @@ class UsersController < ApplicationController
   include HorizonMode
 
   skip_before_action :require_user, only: %i[avatar_image
-                                             create
-                                             create_self_registered_user
                                              media_download
-                                             new
-                                             oauth_success
                                              public_feed
                                              report_avatar_image]
   before_action :require_registered_user, only: [:delete_user_service,
@@ -103,8 +99,7 @@ class UsersController < ApplicationController
                                                        create_user_service
                                                        user_dashboard
                                                        masquerade]
-  skip_before_action :load_user, only: [:create_self_registered_user]
-  before_action :require_self_registration, only: %i[new create create_self_registered_user]
+  before_action :require_login_management, only: :create
   before_action :check_limited_access_for_students, only: %i[create_file set_custom_color]
   before_action :load_canvas_career, only: %i[user_dashboard]
 
@@ -171,77 +166,6 @@ class UsersController < ApplicationController
     grade_data[:scaling_factor] = grading_standard.scaling_factor
 
     render json: grade_data
-  end
-
-  def oauth
-    unless feature_and_service_enabled?(params[:service])
-      flash[:error] = t("service_not_enabled", "That service has not been enabled")
-      return redirect_to(user_profile_url(@current_user))
-    end
-    return_to_url = params[:return_to] || user_profile_url(@current_user)
-    case params[:service]
-    when "google_drive"
-      redirect_uri = oauth_success_url(service: "google_drive")
-      session[:oauth_gdrive_nonce] = SecureRandom.hex
-      state = Canvas::Security.create_jwt(redirect_uri:, return_to_url:, nonce: session[:oauth_gdrive_nonce])
-      redirect_to GoogleDrive::Client.auth_uri(google_drive_client, state)
-    end
-  end
-
-  def oauth_success
-    oauth_request = nil
-    if params[:oauth_token]
-      oauth_request = OAuthRequest.where(token: params[:oauth_token], service: params[:service]).first
-    elsif params[:code] && params[:state] && params[:service] == "google_drive"
-
-      begin
-        drive = google_drive_client
-        drive.authorization.code = params[:code]
-        drive.authorization.fetch_access_token!
-
-        result = drive.get_about(fields: "user")
-
-        json = Canvas::Security.decode_jwt(params[:state])
-        render_unauthorized_action and return unless json["nonce"] && json["nonce"] == session[:oauth_gdrive_nonce]
-
-        session.delete(:oauth_gdrive_nonce)
-
-        if logged_in_user
-          UserService.register(
-            service: "google_drive",
-            service_domain: "drive.google.com",
-            token: drive.authorization.refresh_token,
-            secret: drive.authorization.access_token,
-            user: logged_in_user,
-            service_user_id: result.user.permission_id,
-            service_user_name: result.user.email_address
-          )
-        else
-          session[:oauth_gdrive_access_token] = drive.authorization.access_token
-          session[:oauth_gdrive_refresh_token] = drive.authorization.refresh_token
-        end
-
-        flash[:notice] = t("google_drive_added", "Google Drive account successfully added!")
-        return redirect_to(json["return_to_url"])
-      rescue Signet::AuthorizationError => e
-        Canvas::Errors.capture_exception(:oauth, e, :info)
-        flash[:error] = t("google_drive_authorization_failure", "Google Drive failed authorization for current user!")
-      rescue Google::Apis::Error => e
-        Canvas::Errors.capture_exception(:oauth, e, :warn)
-        flash[:error] = e.to_s
-      end
-      return redirect_to(@current_user ? user_profile_url(@current_user) : root_url)
-    end
-
-    if !oauth_request || (request.host_with_port == oauth_request.original_host_with_port && oauth_request.user != @current_user)
-      flash[:error] = t("oauth_fail", "OAuth Request failed. Couldn't find valid request")
-      redirect_to(@current_user ? user_profile_url(@current_user) : root_url)
-    elsif request.host_with_port != oauth_request.original_host_with_port
-      url = url_for request.parameters.merge(host: oauth_request.original_host_with_port, only_path: false)
-      redirect_to url
-    else
-      return_to(oauth_request.return_url, user_profile_url(@current_user))
-    end
   end
 
   # @API List users in account
@@ -478,7 +402,6 @@ class UsersController < ApplicationController
     if planner_enabled? && !@current_user.non_student_enrollment?
       css_bundle :react_todo_sidebar
     end
-    session.delete(:parent_registration) if session[:parent_registration]
     check_incomplete_registration
     get_context
 
@@ -703,7 +626,7 @@ class UsersController < ApplicationController
   #     'id': 1234,
   #     'title': 'Stream Item Subject',
   #     'message': 'This is the body text of the activity stream item. It is plain-text, and can be multiple paragraphs.',
-  #     'type': 'DiscussionTopic|Conversation|Message|Submission|Conference|Collaboration|AssessmentRequest...',
+  #     'type': 'DiscussionTopic|Conversation|Message|Submission|AssessmentRequest...',
   #     'read_state': false,
   #     'context_type': 'course', // course|group
   #     'course_id': 1,
@@ -767,22 +690,6 @@ class UsersController < ApplicationController
   # Submission:
   #
   # Returns an {api:Submissions:Submission Submission} with its Course and Assignment data.
-  #
-  # Conference:
-  #
-  #   !!!javascript
-  #   {
-  #     'type': 'Conference',
-  #     'web_conference_id': 1234
-  #   }
-  #
-  # Collaboration:
-  #
-  #   !!!javascript
-  #   {
-  #     'type': 'Collaboration',
-  #     'collaboration_id': 1234
-  #   }
   #
   # AssessmentRequest:
   #
@@ -1317,10 +1224,7 @@ class UsersController < ApplicationController
   end
 
   def delete_user_service
-    deleted = @current_user.user_services.find(params[:id]).destroy
-    if deleted.service == "google_drive"
-      Rails.cache.delete(["google_drive_tokens", @current_user].cache_key)
-    end
+    @current_user.user_services.find(params[:id]).destroy
     render json: { deleted: true }
   end
 
@@ -1539,7 +1443,6 @@ class UsersController < ApplicationController
                                                     tool: @tool,
                                                     placement:
                                                   })
-    Canvas::LiveEvents.asset_access(@tool, "external_tools", @current_user.class.name, nil)
     adapter = if @tool.use_1_3?
                 Lti::LtiAdvantageAdapter.new(
                   tool: @tool,
@@ -1572,23 +1475,6 @@ class UsersController < ApplicationController
     InstStatsd::Statsd.timing("lti.user_external_tool.request_time", timing_end - timing_start, tags: { lti_version: @tool.lti_version })
   end
 
-  def new
-    return redirect_to(root_url) if @current_user
-
-    if @domain_root_account.feature_enabled?(:login_registration_ui_identity)
-      Rails.logger.debug "Redirecting to register_landing_path"
-      return redirect_to(register_landing_path)
-    end
-
-    run_login_hooks
-    @include_recaptcha = recaptcha_enabled?
-    js_env({
-             ACCOUNT: account_json(@domain_root_account, nil, session, ["registration_settings"]),
-             PASSWORD_POLICY: @domain_root_account.password_policy
-           })
-    render layout: "bare"
-  end
-
   include Api::V1::User
   include Api::V1::Avatar
   include Api::V1::Account
@@ -1596,14 +1482,8 @@ class UsersController < ApplicationController
   # @API Create a user
   # Create and return a new user and pseudonym for an account.
   #
-  # [DEPRECATED (for self-registration only)] If you don't have the "Modify
-  # login details for users" permission, but self-registration is enabled
-  # on the account, you can still use this endpoint to register new users.
-  # Certain fields will be required, and others will be ignored (see below).
-  #
   # @argument user[name] [String]
   #   The full name of the user. This name will be used by teacher for grading.
-  #   Required if this is a self-registration.
   #
   # @argument user[short_name] [String]
   #   User's name as it will be displayed in discussions, messages, and comments.
@@ -1621,27 +1501,21 @@ class UsersController < ApplicationController
   #   This is in RFC-5646 format.
   #
   # @argument user[terms_of_use] [Boolean]
-  #   Whether the user accepts the terms of use. Required if this is a
-  #   self-registration and this canvas instance requires users to accept
-  #   the terms (on by default).
-  #
+  #   Whether the user accepts the terms of use.
   #   If this is true, it will mark the user as having accepted the terms of use.
   #
   # @argument user[skip_registration] [Boolean]
   #   Automatically mark the user as registered.
   #
-  #   If this is true, it is recommended to set <tt>"pseudonym[send_confirmation]"</tt> to true as well.
-  #   Otherwise, the user will not receive any messages about their account creation.
   #
   #   The users communication channel confirmation can be skipped by setting
   #   <tt>"communication_channel[skip_confirmation]"</tt> to true as well.
   #
   # @argument pseudonym[unique_id] [Required, String]
-  #   User's login ID. If this is a self-registration, it must be a valid
-  #   email address.
+  #   User's login ID.
   #
   # @argument pseudonym[password] [String]
-  #   User's password. Cannot be set during self-registration.
+  #   User's password.
   #
   # @argument pseudonym[sis_user_id] [String]
   #   SIS ID for the user's account. To set this parameter, the caller must be
@@ -1652,24 +1526,10 @@ class UsersController < ApplicationController
   #   manage SIS permissions. The Integration ID is a secondary
   #   identifier useful for more complex SIS integrations.
   #
-  # @argument pseudonym[send_confirmation] [Boolean]
-  #   Send user notification of account creation if true.
-  #   Automatically set to true during self-registration.
-  #
-  # @argument pseudonym[force_self_registration] [Boolean]
-  #   Send user a self-registration style email if true.
-  #   Setting it means the users will get a notification asking them
-  #   to "complete the registration process" by clicking it, setting
-  #   a password, and letting them in.  Will only be executed on
-  #   if the user does not need admin approval.
-  #   Defaults to false unless explicitly provided.
-  #
   # @argument pseudonym[authentication_provider_id] [String]
   #   The authentication provider this login is associated with. Logins
   #   associated with a specific provider can only be used with that provider.
-  #   Legacy providers (LDAP, CAS, SAML) will search for logins associated with
-  #   them, or unassociated logins. New providers will only search for logins
-  #   explicitly associated with them. This can be the integer ID of the
+  #   SAML can also match unassociated logins. Specify the integer ID of the
   #   provider, or the type of the provider (in which case, it will find the
   #   first matching provider).
   #
@@ -1689,8 +1549,6 @@ class UsersController < ApplicationController
   #   Otherwise, the user must respond to a confirmation message to confirm the
   #   channel.
   #
-  #   If this is true, it is recommended to set <tt>"pseudonym[send_confirmation]"</tt> to true as well.
-  #   Otherwise, the user will not receive any messages about their account creation.
   #
   # @argument force_validations [Boolean]
   #   If true, validations are performed on the newly created user (and their associated pseudonym)
@@ -1706,67 +1564,8 @@ class UsersController < ApplicationController
   #   This is commonly done with +user[skip_registration]+ and +communication_channel[skip_confirmation]+
   #   so that the default communication_channel is also restored.
   #
-  # @argument destination [URL]
-  #
-  #   If you're setting the password for the newly created user, you can provide this param
-  #   with a valid URL pointing into this Canvas installation, and the response will include
-  #   a destination field that's a URL that you can redirect a browser to and have the newly
-  #   created user automatically logged in. The URL is only valid for a short time, and must
-  #   match the domain this request is directed to, and be for a well-formed path that Canvas
-  #   can recognize.
-  #
-  # @argument initial_enrollment_type [String]
-  #   `observer` if doing a self-registration with a pairing code. This allows setting the
-  #   password during user creation.
-  #
-  # @argument pairing_code[code] [String]
-  #   If provided and valid, will link the new user as an observer to the student's whose
-  #   pairing code is given.
-  #
   # @returns User
   def create
-    create_user
-  end
-
-  # @API [DEPRECATED] Self register a user
-  # Self register and return a new user and pseudonym for an account.
-  #
-  # If self-registration is enabled on the account, you can use this
-  # endpoint to self register new users.
-  #
-  # @argument user[name] [Required, String]
-  #   The full name of the user. This name will be used by teacher for grading.
-  #
-  #
-  # @argument user[short_name] [String]
-  #   User's name as it will be displayed in discussions, messages, and comments.
-  #
-  # @argument user[sortable_name] [String]
-  #   User's name as used to sort alphabetically in lists.
-  #
-  # @argument user[time_zone] [String]
-  #   The time zone for the user. Allowed time zones are
-  #   {http://www.iana.org/time-zones IANA time zones} or friendlier
-  #   {http://api.rubyonrails.org/classes/ActiveSupport/TimeZone.html Ruby on Rails time zones}.
-  #
-  # @argument user[locale] [String]
-  #   The user's preferred language, from the list of languages Canvas supports.
-  #   This is in RFC-5646 format.
-  #
-  # @argument user[terms_of_use] [Required, Boolean]
-  #   Whether the user accepts the terms of use.
-  #
-  # @argument pseudonym[unique_id] [Required, String]
-  #   User's login ID. Must be a valid email address.
-  #
-  # @argument communication_channel[type] [String]
-  #   The communication channel type, e.g. 'email' or 'sms'.
-  #
-  # @argument communication_channel[address] [String]
-  #   The communication channel address, e.g. the user's email address.
-  #
-  # @returns User
-  def create_self_registered_user
     create_user
   end
 
@@ -1889,9 +1688,7 @@ class UsersController < ApplicationController
                      grades
                      discussions
                      syllabus
-                     collaborations
-                     import
-                     conferences]
+                     import]
 
     # Check if the page_name is valid
     unless valid_names.include?(params[:page_name])
@@ -2246,7 +2043,6 @@ class UsersController < ApplicationController
   #
   # @argument override_sis_stickiness [boolean]
   #   Default is true. If false, any fields containing “sticky” changes will not be updated.
-  #   See SIS CSV Format documentation for information on which fields can have SIS stickiness
   #
   # @example_request
   #
@@ -2802,7 +2598,7 @@ class UsersController < ApplicationController
   # Enrollments:
   # All enrollments from the time of the merge will be moved back to where they
   # were. Enrollments created since the time of the merge that were created by
-  # sis_import will go to the user that owns that sis_id used for the import.
+  # SIS ID will go to the user that owns that sis_id used for the import.
   # Other new enrollments will remain on the destination_user.
   # Everything that is tied to the destination_user at the course level relating
   # to an enrollment is moved to the from_user. When both users are in the same
@@ -3087,32 +2883,15 @@ class UsersController < ApplicationController
     Canvas::ICU.collate_by(data.values) { |e| e[:enrollment].user.sortable_name }
   end
 
-  def require_self_registration
+  def require_login_management
     get_context
-    @context = @domain_root_account || Account.default unless @context.is_a?(Account)
+    return head :forbidden unless @context.is_a?(Account)
+
     @context = @context.root_account
-    unless @context.grants_right?(@current_user, session, :manage_user_logins) ||
-           @context.self_registration_allowed_for?(params[:user] && params[:user][:initial_enrollment_type])
-      flash[:error] = t("no_self_registration", "Self registration has not been enabled for this account")
-      respond_to do |format|
-        format.html { redirect_to root_url }
-        format.json { render json: {}, status: :forbidden }
-      end
-      false
-    end
+    authorized_action(@context, @current_user, :manage_user_logins)
   end
 
   private
-
-  def google_drive_client
-    settings = Canvas::Plugin.find(:google_drive).try(:settings) || {}
-    client_secrets = {
-      client_id: settings[:client_id],
-      client_secret: settings[:client_secret_dec],
-      redirect_uri: settings[:redirect_uri]
-    }.with_indifferent_access
-    GoogleDrive::Client.create(client_secrets)
-  end
 
   def generate_grading_period_id(period_id)
     # nil and '' will get converted to 0 in the .to_i call
@@ -3122,11 +2901,6 @@ class UsersController < ApplicationController
 
   def render_new_user_tutorial_statuses(user)
     render(json: { new_user_tutorial_statuses: { collapsed: user.new_user_tutorial_statuses } })
-  end
-
-  def authenticate_observee
-    Pseudonym.authenticate(params[:observee] || {},
-                           [@domain_root_account.id] + @domain_root_account.trusted_account_ids)
   end
 
   def grades_for_presenter(presenter, grading_periods)
@@ -3240,15 +3014,10 @@ class UsersController < ApplicationController
     @user ||= @pseudonym&.user
     @user ||= @context.shard.activate { User.new }
 
-    use_pairing_code = params[:user] && params[:user][:initial_enrollment_type] == "observer" && @domain_root_account.self_registration?
     force_validations = value_to_boolean(params[:force_validations])
     manage_user_logins = @context.grants_right?(@current_user, session, :manage_user_logins)
-    self_enrollment = params[:self_enrollment].present?
-    allow_non_email_pseudonyms = (!force_validations && manage_user_logins) || (self_enrollment && params[:pseudonym_type] == "username")
-    require_password = self_enrollment && allow_non_email_pseudonyms
-    allow_password = require_password || manage_user_logins || use_pairing_code
+    allow_non_email_pseudonyms = !force_validations && manage_user_logins
 
-    notify_policy = Users::CreationNotifyPolicy.new(manage_user_logins, params[:pseudonym])
 
     includes = %w[locale uuid]
 
@@ -3264,7 +3033,7 @@ class UsersController < ApplicationController
         role.grants_right?(@current_user, :manage_students)
       end
 
-      if can_manage_students || use_pairing_code
+      if can_manage_students
         skip_confirmation = value_to_boolean(cc_params[:skip_confirmation])
       end
 
@@ -3292,14 +3061,7 @@ class UsersController < ApplicationController
                             :subscribe_to_emails,
                             :locale,
                             :bio,
-                            :terms_of_use,
-                            :self_enrollment_code,
-                            :initial_enrollment_type)
-      if self_enrollment && user_params[:self_enrollment_code]
-        user_params[:self_enrollment_code].strip!
-      else
-        user_params.delete(:self_enrollment_code)
-      end
+                            :terms_of_use)
 
       @user.attributes = user_params
       accepted_terms = params[:user].delete(:terms_of_use)
@@ -3309,44 +3071,17 @@ class UsersController < ApplicationController
     @user.name ||= params[:pseudonym][:unique_id]
     skip_registration = manage_user_logins && value_to_boolean(params[:user].try(:[], :skip_registration))
     unless @user.registered?
-      @user.workflow_state = if require_password || skip_registration
-                               # no email confirmation required (self_enrollment_code and password
-                               # validations will ensure everything is legit)
-                               "registered"
-                             elsif notify_policy.is_self_registration? && @user.registration_approval_required?
-                               "pending_approval"
-                             else
-                               "pre_registered"
-                             end
+      @user.workflow_state = skip_registration ? "registered" : "pre_registered"
       @user.root_account_ids = [@domain_root_account.id]
     end
-    @recaptcha_errors = nil
     if force_validations || !manage_user_logins
       @user.require_acceptance_of_terms = @domain_root_account.terms_required?
       @user.require_presence_of_name = true
-      @user.require_self_enrollment_code = self_enrollment
       @user.validation_root_account = @domain_root_account
-      @recaptcha_errors = validate_recaptcha(params["g-recaptcha-response"])
-    end
-
-    @invalid_observee_creds = nil
-    @invalid_observee_code = nil
-    if @user.initial_enrollment_type == "observer"
-      @pairing_code = find_observer_pairing_code(params[:pairing_code]&.[](:code))
-      if @pairing_code.nil?
-        @invalid_observee_code = ObserverPairingCode.new
-        @invalid_observee_code.errors.add("code", "invalid")
-      else
-        @observee = @pairing_code.user
-        # If the user is using a valid pairing code, we don't need recaptcha
-        # Just clear out any errors it may have generated
-        @recaptcha_errors = nil
-      end
     end
 
     @pseudonym ||= @user.pseudonyms.build(account: @context)
     @pseudonym.account.email_pseudonyms = !allow_non_email_pseudonyms
-    @pseudonym.require_password = require_password
     # pre-populate the reverse association
     @pseudonym.user = @user
 
@@ -3357,12 +3092,6 @@ class UsersController < ApplicationController
                        end
     # don't require password_confirmation on api calls
     pseudonym_params[:password_confirmation] = pseudonym_params[:password] if api_request?
-    # don't allow password setting for new users that are not self-enrolling
-    # in a course (they need to go the email route)
-    unless allow_password
-      pseudonym_params.delete(:password)
-      pseudonym_params.delete(:password_confirmation)
-    end
     password_provided = @pseudonym.new_record? && pseudonym_params.key?(:password)
     if password_provided && @user.workflow_state == "pre_registered"
       @user.workflow_state = "registered"
@@ -3387,36 +3116,16 @@ class UsersController < ApplicationController
       @cc.confirmation_redirect = cc_confirmation_redirect
     end
 
-    save_user = @recaptcha_errors.nil? && @user.valid? && @pseudonym.valid? && (@invalid_observee_creds.nil? & @invalid_observee_code.nil?)
+    save_user = @user.valid? && @pseudonym.valid?
 
-    message_sent = User.transaction do
+    User.transaction do
       if save_user
-        # saving the user takes care of the @pseudonym and @cc, so we can't call
-        # save_without_session_maintenance directly. we don't want to auto-log-in
-        # unless the user is registered/pre_registered (if the latter, he still
-        # needs to confirm his email and set a password, otherwise he can't get
-        # back in once his session expires)
-        if @current_user
-          @pseudonym.send(:skip_session_maintenance=, true)
-        else # automagically logged in
-          PseudonymSession.new(@pseudonym).save unless @pseudonym.new_record?
-        end
-
+        @pseudonym.send(:skip_session_maintenance=, true)
         @user.save!
         # Explicitly save communication channel if it exists (especially when reactivating a retired CC)
         # @user.save! only auto-saves new associated records, not existing ones that were found and modified
         @cc.save! if @cc&.changed?
 
-        if @observee && !@user.as_observer_observation_links.where(user_id: @observee, root_account: @context).exists?
-          UserObservationLink.create_or_restore(student: @observee, observer: @user, root_account: @context)
-          @pairing_code&.destroy
-        end
-
-        if notify_policy.is_self_registration?
-          registration_params = params.fetch(:user, {}).merge(remote_ip: request.remote_ip, cookies:)
-          @user.new_registration(registration_params)
-        end
-        notify_policy.dispatch!(@user, @pseudonym, @cc) if @cc && !skip_confirmation
       end
     end
 
@@ -3424,44 +3133,15 @@ class UsersController < ApplicationController
       data = if api_request?
                user_json(@user, @current_user, session, includes)
              else
-               { user: @user, pseudonym: @pseudonym, channel: @cc, message_sent:, course: @user.self_enrollment_course }
+               { user: @user, pseudonym: @pseudonym, channel: @cc, message_sent: false }
              end
-
-      # if they passed a destination, and it matches the current canvas installation,
-      # add a session_token to it for the newly created user and return it
-      begin
-        if params[:destination] && password_provided &&
-           _routes.recognize_path(params[:destination]) &&
-           (uri = URI.parse(params[:destination])) &&
-           uri.host == request.host &&
-           uri.port == request.port
-
-          # add session_token to the query
-          qs = URI.decode_www_form(uri.query || "")
-          qs.delete_if { |(k, _v)| k == "session_token" }
-          qs << ["session_token", SessionToken.new(@pseudonym.id)]
-          uri.query = URI.encode_www_form(qs)
-
-          data["destination"] = uri.to_s
-        end
-      rescue ActionController::RoutingError, URI::InvalidURIError
-        # ignore
-      end
-
-      if !data.key?("destination") && (oauth = session[:oauth2])
-        provider = Canvas::OAuth::Provider.new(oauth[:client_id], oauth[:redirect_uri], oauth[:scopes], oauth[:purpose])
-        data["destination"] = Canvas::OAuth::Provider.confirmation_redirect(self, provider, @user).to_s
-      end
 
       render(json: data)
     else
       errors = {
         errors: {
           user: ::Api::Errors::Reporter.to_json(@user.errors)[:errors],
-          pseudonym: @pseudonym ? ::Api::Errors::Reporter.to_json(@pseudonym.errors)[:errors] : {},
-          observee: @invalid_observee_creds ? ::Api::Errors::Reporter.to_json(@invalid_observee_creds.errors)[:errors] : {},
-          pairing_code: @invalid_observee_code ? ::Api::Errors::Reporter.to_json(@invalid_observee_code.errors)[:errors] : {},
-          recaptcha: @recaptcha_valid ? nil : @recaptcha_errors
+          pseudonym: @pseudonym ? ::Api::Errors::Reporter.to_json(@pseudonym.errors)[:errors] : {}
         }
       }
       render json: errors, status: :bad_request
@@ -3484,32 +3164,6 @@ class UsersController < ApplicationController
           cc.save!
         end
       end
-    end
-  end
-
-  def find_observer_pairing_code(pairing_code)
-    ObserverPairingCode.active.where(code: pairing_code).first
-  end
-
-  def validate_recaptcha(recaptcha_response)
-    # if there is no recaptcha key or recaptcha is disabled, don't do anything
-    return nil unless recaptcha_enabled?
-    # Authenticated API requests do not require a captcha
-    return nil unless @access_token.nil?
-
-    response = CanvasHttp.post("https://www.google.com/recaptcha/api/siteverify", form_data: {
-                                 secret: Rails.application.credentials.dig(:recaptcha_keys, :server_key),
-                                 response: recaptcha_response
-                               })
-
-    if response && response.code == "200"
-      parsed = JSON.parse(response.body)
-      return { errors: parsed["error-codes"] } unless parsed["success"]
-      return { errors: ["invalid-hostname"] } unless parsed["hostname"] == request.host
-
-      nil
-    else
-      raise "Error connecting to recaptcha #{response}"
     end
   end
 

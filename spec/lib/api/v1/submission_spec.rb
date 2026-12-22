@@ -92,7 +92,7 @@ describe Api::V1::Submission do
 
       it "should add asset location tag to all other fields of the json for online_upload" do
         student = course_with_user("StudentEnrollment", course:, active_all: true, name: "Student").user
-        attachment = attachment_model(content_type: "application/pdf", context: student)
+        attachment = pdf_attachment_model(context: student)
         submission = assignment.submit_homework(student, submission_type: "online_upload", attachments: [attachment])
         submission.versioned_attachments = [attachment]
         submission.save!
@@ -601,25 +601,19 @@ describe Api::V1::Submission do
       end
     end
 
-    describe "canvadoc url" do
+    describe "private preview url" do
       let(:course) { Course.create! }
       let(:assignment) { course.assignments.create! }
       let(:teacher) { course_with_user("TeacherEnrollment", course:, active_all: true, name: "Teacher").user }
       let(:student) { course_with_user("StudentEnrollment", course:, active_all: true, name: "Student").user }
-      let(:attachment) { attachment_model(content_type: "application/pdf", context: student) }
+      let(:attachment) { pdf_attachment_model(context: student) }
       let(:submission) { assignment.submit_homework(student, submission_type: "online_upload", attachments: [attachment]) }
       let(:json) { fake_controller.submission_json(submission, assignment, teacher, session) }
 
-      before do
-        allow(Canvadocs).to receive_messages(annotations_supported?: true, enabled?: true)
-        Canvadoc.create!(document_id: "abc123#{attachment.id}", attachment_id: attachment.id)
-      end
-
       it "includes the submission id in the attachment's preview url" do
-        expect(json.fetch(:attachments).first.fetch(:preview_url)).to include("submission_id%22:#{submission.id}")
+        expect(json.fetch(:attachments).first.fetch(:preview_url)).to include("submission_id=#{submission.id}")
       end
     end
-
     describe "Quizzes.Next" do
       before do
         allow(assignment).to receive(:quiz_lti?).and_return(true)

@@ -270,26 +270,6 @@ describe TabsController, type: :request do
       )
     end
 
-    it "includes collaboration tab if configured" do
-      course_with_teacher active_all: true
-      @course.enable_feature! "new_collaborations"
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course.id}/tabs",
-                      { controller: "tabs", action: "index", course_id: @course.to_param, format: "json" },
-                      { include: ["external"] })
-      expect(json.pluck("id")).to include "collaborations"
-    end
-
-    it "includes webconferences tab if configured" do
-      course_with_teacher active_all: true
-      allow_any_instance_of(ApplicationController).to receive(:feature_enabled?).with(:web_conferences).and_return(true)
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course.id}/tabs",
-                      { controller: "tabs", action: "index", course_id: @course.to_param, format: "json" },
-                      { include: ["external"] })
-      expect(json.pluck("id")).to include "conferences"
-    end
-
     it "lists navigation tabs for a group" do
       group_with_user(active_all: true)
       json = api_call(:get,
@@ -359,14 +339,13 @@ describe TabsController, type: :request do
       json = api_call(:get,
                       "/api/v1/accounts/#{@account.id}/tabs",
                       { controller: "tabs", action: "index", account_id: @account.to_param, format: "json" })
-      expect(json).to eq [
+      expected_tabs = [
         {
           "id" => "courses",
           "html_url" => "/accounts/#{@account.id}",
           "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@account)}/accounts/#{@account.id}",
           "type" => "internal",
           "label" => "Courses",
-          "position" => 1,
           "visibility" => "public"
         },
         {
@@ -374,25 +353,6 @@ describe TabsController, type: :request do
           "label" => "People",
           "html_url" => "/accounts/#{@account.id}/users",
           "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@account)}/accounts/#{@account.id}/users",
-          "position" => 2,
-          "visibility" => "public",
-          "type" => "internal"
-        },
-        {
-          "id" => "statistics",
-          "html_url" => "/accounts/#{@account.id}/statistics",
-          "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@account)}/accounts/#{@account.id}/statistics",
-          "label" => "Statistics",
-          "position" => 3,
-          "visibility" => "public",
-          "type" => "internal"
-        },
-        {
-          "id" => "account_reports",
-          "html_url" => "/accounts/#{@account.id}/reports",
-          "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@account)}/accounts/#{@account.id}/reports",
-          "label" => "Reports",
-          "position" => 4,
           "visibility" => "public",
           "type" => "internal"
         },
@@ -401,7 +361,6 @@ describe TabsController, type: :request do
           "html_url" => "/accounts/#{@account.id}/permissions",
           "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@account)}/accounts/#{@account.id}/permissions",
           "label" => "Permissions",
-          "position" => 5,
           "visibility" => "public",
           "type" => "internal"
         },
@@ -410,7 +369,6 @@ describe TabsController, type: :request do
           "html_url" => "/accounts/#{@account.id}/rubrics",
           "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@account)}/accounts/#{@account.id}/rubrics",
           "label" => "Rubrics",
-          "position" => 6,
           "visibility" => "public",
           "type" => "internal"
         },
@@ -419,7 +377,6 @@ describe TabsController, type: :request do
           "html_url" => "/accounts/#{@account.id}/grading_standards",
           "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@account)}/accounts/#{@account.id}/grading_standards",
           "label" => "Grading",
-          "position" => 7,
           "visibility" => "public",
           "type" => "internal"
         },
@@ -428,7 +385,6 @@ describe TabsController, type: :request do
           "html_url" => "/accounts/#{@account.id}/question_banks",
           "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@account)}/accounts/#{@account.id}/question_banks",
           "label" => "Question Banks",
-          "position" => 8,
           "visibility" => "public",
           "type" => "internal"
         },
@@ -437,7 +393,6 @@ describe TabsController, type: :request do
           "html_url" => "/accounts/#{@account.id}/sub_accounts",
           "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@account)}/accounts/#{@account.id}/sub_accounts",
           "label" => "Sub-Accounts",
-          "position" => 9,
           "visibility" => "public",
           "type" => "internal"
         },
@@ -446,7 +401,6 @@ describe TabsController, type: :request do
           "html_url" => "/accounts/#{@account.id}/calendar_settings",
           "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@account)}/accounts/#{@account.id}/calendar_settings",
           "label" => "Account Calendars",
-          "position" => 10,
           "visibility" => "public",
           "type" => "internal"
         },
@@ -455,7 +409,6 @@ describe TabsController, type: :request do
           "html_url" => "/accounts/#{@account.id}/terms",
           "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@account)}/accounts/#{@account.id}/terms",
           "label" => "Terms",
-          "position" => 11,
           "visibility" => "public",
           "type" => "internal"
         },
@@ -464,16 +417,6 @@ describe TabsController, type: :request do
           "html_url" => "/accounts/#{@account.id}/authentication_providers",
           "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@account)}/accounts/#{@account.id}/authentication_providers",
           "label" => "Authentication",
-          "position" => 12,
-          "visibility" => "public",
-          "type" => "internal"
-        },
-        {
-          "id" => "sis_import",
-          "html_url" => "/accounts/#{@account.id}/sis_import",
-          "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@account)}/accounts/#{@account.id}/sis_import",
-          "label" => "SIS Import",
-          "position" => 13,
           "visibility" => "public",
           "type" => "internal"
         },
@@ -482,7 +425,6 @@ describe TabsController, type: :request do
           "html_url" => "/accounts/#{@account.id}/brand_configs",
           "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@account)}/accounts/#{@account.id}/brand_configs",
           "label" => "Themes",
-          "position" => 14,
           "visibility" => "public",
           "type" => "internal"
         },
@@ -491,16 +433,6 @@ describe TabsController, type: :request do
           "html_url" => "/accounts/#{@account.id}/developer_keys",
           "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@account)}/accounts/#{@account.id}/developer_keys",
           "label" => "Developer Keys",
-          "position" => 15,
-          "visibility" => "public",
-          "type" => "internal"
-        },
-        {
-          "id" => "analytics_hub",
-          "html_url" => "/accounts/#{@account.id}/analytics_hub",
-          "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@account)}/accounts/#{@account.id}/analytics_hub",
-          "label" => "Analytics Hub",
-          "position" => 16,
           "visibility" => "public",
           "type" => "internal"
         },
@@ -509,7 +441,6 @@ describe TabsController, type: :request do
           "html_url" => "/accounts/#{@account.id}/apps",
           "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@account)}/accounts/#{@account.id}/apps",
           "label" => "Apps",
-          "position" => 17,
           "visibility" => "public",
           "type" => "internal"
         },
@@ -518,7 +449,6 @@ describe TabsController, type: :request do
           "html_url" => "/accounts/#{@account.id}/admin_tools",
           "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@account)}/accounts/#{@account.id}/admin_tools",
           "label" => "Admin Tools",
-          "position" => 18,
           "visibility" => "public",
           "type" => "internal"
         },
@@ -527,11 +457,12 @@ describe TabsController, type: :request do
           "html_url" => "/accounts/#{@account.id}/settings",
           "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@account)}/accounts/#{@account.id}/settings",
           "label" => "Settings",
-          "position" => 19,
           "visibility" => "admins",
           "type" => "internal"
         }
       ]
+      expected_tabs.each_with_index { |tab, index| tab["position"] = index + 1 }
+      expect(json).to eq expected_tabs
     end
 
     it "doesn't include hidden tabs for student" do

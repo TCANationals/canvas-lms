@@ -89,9 +89,6 @@ describe('Gradebook#handleViewOptionsUpdated', () => {
       FEATURES: {instui_nav: false},
       current_user_id: '12345',
       allow_gradebook_uploads: true,
-      post_grades_feature: {
-        enabled: true,
-      },
       GRADEBOOK_OPTIONS: {
         gradebook_is_editable: true,
       },
@@ -122,25 +119,12 @@ describe('Gradebook#handleViewOptionsUpdated', () => {
       currentUserId: '12345',
       gradebookExportUrl: '/api/v1/courses/1/gradebook_csv',
       gradebookImportUrl: '/api/v1/courses/1/gradebook_upload',
-      postGradesFeature: {
-        enabled: true,
-        returnFocusTo: document.body,
-        label: 'Post Grades',
-        store: {
-          getState: () => ({}),
-          dispatch: () => {},
-        },
-      },
       gradebookIsEditable: true,
       contextAllowsGradebookUploads: true,
       getAssignmentOrder: () => [],
       getStudentOrder: () => [],
       setExportManager: () => {},
       updateExportState: () => {},
-      publishGradesToSis: {
-        isEnabled: true,
-        publishToSisUrl: '/api/v1/courses/1/post_grades',
-      },
       showStudentFirstLastName: true,
       enhanced_gradebook_filters: true,
       ref: el => {

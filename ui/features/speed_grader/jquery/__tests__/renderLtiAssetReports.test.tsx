@@ -63,7 +63,7 @@ describe('renderLtiAssetReports', () => {
   const jsonData = {}
 
   const attachment: Attachment = {
-    canvadoc_url: null,
+    document_preview_url: null,
     comment_id: null,
     content_type: '',
     created_at: '',
@@ -71,8 +71,6 @@ describe('renderLtiAssetReports', () => {
     filename: '',
     id: '456',
     mime_class: '',
-    provisional_canvadoc_url: null,
-    provisional_crocodoc_url: null,
     submitter_id: '',
     updated_at: '',
     upload_status: 'pending',

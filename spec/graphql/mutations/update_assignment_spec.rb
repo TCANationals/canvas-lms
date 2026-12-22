@@ -54,9 +54,7 @@ describe Mutations::UpdateAssignment do
             onlyVisibleToOverrides
             submissionTypes
             gradeGroupStudentsIndividually
-            anonymousInstructorAnnotations
             omitFromFinalGrade
-            postToSis
             anonymousGrading
             assignmentOverrides {
               nodes {
@@ -136,8 +134,6 @@ describe Mutations::UpdateAssignment do
     ["submissionTypes", :submission_types, "none", "[ discussion_topic, not_graded ]", ["discussion_topic", "not_graded"], "discussion_topic,not_graded"],
     ["gradeGroupStudentsIndividually", :grade_group_students_individually, false, true, true],
     ["omitFromFinalGrade", :omit_from_final_grade, false, true, true],
-    ["anonymousInstructorAnnotations", :anonymous_instructor_annotations, false, true, true],
-    ["postToSis", :post_to_sis, false, true, true],
     ["anonymousGrading", :anonymous_grading, false, true, true],
   ].each do |inputs|
     it "can update #{inputs[0]}" do

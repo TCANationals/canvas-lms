@@ -156,7 +156,6 @@ export interface EnvCourseSettings {
   CONTEXT_BASE_URL: string
 
   COURSE_COLOR: false | string
-  PUBLISHING_ENABLED: boolean
   COURSE_COLORS_ENABLED: boolean
   COURSE_VISIBILITY_OPTION_DESCRIPTIONS: {
     course: string

@@ -237,30 +237,6 @@ describe Message do
         expect(@message.from_name).to eq(@discussion_entry.author_name)
       end
 
-      it "returns root account outgoing_email_default_name if message is inside a summary notification" do
-        account = Account.default
-        account.settings[:outgoing_email_default_name] = "The Root Account Default Name"
-        account.save!
-        expect(account.reload.settings[:outgoing_email_default_name]).to eq "The Root Account Default Name"
-        discussion_topic_model
-        @topic.update(anonymous_state: "full_anonymity")
-        @discussion_entry = @topic.discussion_entries.create!(user: user_model)
-        notification_model(name: "Summaries", category: "Summaries")
-        message_model(context: @discussion_entry, notification_id: @notification.id, notification_name: "Summaries")
-        expect(@topic).to be_anonymous
-        expect(@message.from_name).to eq "The Root Account Default Name"
-      end
-
-      it "returns HostUrl outgoing_email_default_name if message is inside a summary notification" do
-        HostUrl.outgoing_email_default_name = "The Host Url Default Name"
-        discussion_topic_model
-        @topic.update(anonymous_state: "full_anonymity")
-        @discussion_entry = @topic.discussion_entries.create!(user: user_model)
-        notification_model(name: "Summaries", category: "Summaries")
-        message_model(context: @discussion_entry, notification_id: @notification.id, notification_name: "Summaries")
-        expect(@topic).to be_anonymous
-        expect(@message.from_name).to eq "The Host Url Default Name"
-      end
     end
   end
 
@@ -352,7 +328,7 @@ describe Message do
 
   describe "#deliver" do
     it "does not deliver if canceled" do
-      message_model(dispatch_at: Time.zone.now, workflow_state: "staged", to: "somebody", updated_at: Time.now.utc - 11.minutes, user: user_factory, path_type: "email")
+      message_model(dispatch_at: Time.zone.now, workflow_state: "staged", to: "somebody", updated_at: Time.now.utc - 11.minutes, user: user_factory, path_type: "email", notification_name: "Forgot Password")
       @message.cancel
       expect(@message).not_to receive(:deliver_via_email)
       expect(Mailer).not_to receive(:create_message)
@@ -361,46 +337,33 @@ describe Message do
     end
 
     it "logs errors and raise based on error type" do
-      message_model(dispatch_at: Time.zone.now, workflow_state: "staged", to: "somebody", updated_at: Time.now.utc - 11.minutes, user: user_factory, path_type: "email")
+      message_model(dispatch_at: Time.zone.now, workflow_state: "staged", to: "somebody", updated_at: Time.now.utc - 11.minutes, user: user_factory, path_type: "email", notification_name: "Forgot Password")
       expect(Mailer).to receive(:create_message).and_raise("something went wrong")
       expect(ErrorReport).to receive(:log_exception)
       expect { @message.deliver }.to raise_exception("something went wrong")
 
-      message_model(dispatch_at: Time.zone.now, workflow_state: "staged", to: "somebody", updated_at: Time.now.utc - 11.minutes, user: user_factory, path_type: "email")
+      message_model(dispatch_at: Time.zone.now, workflow_state: "staged", to: "somebody", updated_at: Time.now.utc - 11.minutes, user: user_factory, path_type: "email", notification_name: "Forgot Password")
       expect(Mailer).to receive(:create_message).and_raise(Timeout::Error.new)
       expect(ErrorReport).not_to receive(:log_exception)
       expect { @message.deliver }.to raise_exception(Timeout::Error)
 
-      message_model(dispatch_at: Time.zone.now, workflow_state: "staged", to: "somebody", updated_at: Time.now.utc - 11.minutes, user: user_factory, path_type: "email")
+      message_model(dispatch_at: Time.zone.now, workflow_state: "staged", to: "somebody", updated_at: Time.now.utc - 11.minutes, user: user_factory, path_type: "email", notification_name: "Forgot Password")
       expect(Mailer).to receive(:create_message).and_raise("450 recipient address rejected")
       expect(ErrorReport).not_to receive(:log_exception)
       expect(@message.deliver).to be false
     end
 
-    describe "with notification service" do
-      before do
-        message_model(dispatch_at: Time.zone.now, workflow_state: "staged", to: "somebody", updated_at: Time.now.utc - 11.minutes, user: user_factory, path_type: "email")
-        @user.account.enable_feature!(:notification_service)
-      end
-
-      it "enqueues to sqs when notification service is enabled" do
-        expect(@message).to receive(:enqueue_to_sqs).and_return(true)
-        @message.deliver
-      end
-
-      it "sends each target through the notification service" do
-        expect(Services::NotificationService).to receive(:process).once
-        @message.deliver
-        expect(@message.workflow_state).to eq "sent"
-      end
-
-      it "sets transmission error on error" do
-        error_string = "flagrant error"
-        expect(Services::NotificationService).to receive(:process).and_raise(error_string)
-
-        expect { @message.deliver }.to raise_error(error_string)
-        expect(@message.workflow_state).to eq "staged"
-        expect(@message.transmission_errors).to include(error_string)
+    it "cancels stale queued notifications without sending to any transport" do
+      Account.site_admin.enable_feature!(:notification_service)
+      expect(Services::NotificationService).not_to receive(:process)
+      expect(Mailer).not_to receive(:create_message)
+      recipient = user_factory(active_all: true)
+      %w[email push slack sms].each do |path|
+        message = message_model(user: recipient, notification_name: "Submission Graded", path_type: path,
+                                workflow_state: "staged", dispatch_at: 1.second.ago, to: "recipient@example.com")
+        expect(message.state).to eq :staged
+        message.deliver
+        expect(message.reload.state).to eq :cancelled
       end
     end
 
@@ -410,6 +373,7 @@ describe Message do
                                 to: "somebody",
                                 updated_at: Time.now.utc - 11.minutes,
                                 user: nil,
+                                notification_name: "Forgot Password",
                                 path_type: "email"
                               })
       message.workflow_state = "staged"
@@ -423,7 +387,7 @@ describe Message do
       allow(InstStatsd::Statsd).to receive(:increment)
       account = account_model
       @message = message_model(dispatch_at: 1.second.ago,
-                               notification_name: "my_name",
+                               notification_name: "Forgot Password",
                                workflow_state: "staged",
                                to: "somebody",
                                updated_at: Time.now.utc - 11.minutes,
@@ -433,10 +397,10 @@ describe Message do
       expect(@message).to receive(:dispatch).and_return(true)
       @message.deliver
       expect(InstStatsd::Statsd).to have_received(:distributed_increment).with(
-        "message.deliver.email.my_name",
+        "message.deliver.email.Forgot Password",
         {
           short_stat: "message.deliver",
-          tags: { path_type: "email", notification_name: "my_name" }
+          tags: { path_type: "email", notification_name: "Forgot Password" }
         }
       )
 
@@ -449,126 +413,6 @@ describe Message do
       )
     end
 
-    describe "#enqueue_to_sqs" do
-      it "sets transmission error with no targets" do
-        message_model(dispatch_at: Time.zone.now, to: "somebody", workflow_state: "staged", updated_at: Time.now.utc - 11.minutes, user: user_factory, path_type: "email")
-        expect(@message).to receive(:notification_targets).and_return([])
-
-        @message.enqueue_to_sqs
-        expect(@message.workflow_state).to eq "transmission_error"
-      end
-    end
-
-    context "push" do
-      before :once do
-        user_model
-      end
-
-      it "deletes unreachable push endpoints" do
-        ne = instance_double(NotificationEndpoint)
-        expect(ne).to receive(:push_json).and_return(false)
-        expect(ne).to receive(:destroy)
-        expect(@user).to receive(:notification_endpoints).and_return([ne])
-
-        message_model(notification_name: "Assignment Created",
-                      dispatch_at: Time.zone.now,
-                      workflow_state: "staged",
-                      to: "somebody",
-                      updated_at: Time.now.utc - 11.minutes,
-                      path_type: "push",
-                      user: @user)
-        @message.deliver
-      end
-
-      it "delivers to each of a user's push endpoints" do
-        ne = instance_double(NotificationEndpoint)
-        expect(ne).to receive(:push_json).twice.and_return(true)
-        expect(ne).not_to receive(:destroy)
-        expect(@user).to receive(:notification_endpoints).and_return([ne, ne])
-
-        message_model(notification_name: "Assignment Created",
-                      dispatch_at: Time.zone.now,
-                      workflow_state: "staged",
-                      to: "somebody",
-                      updated_at: Time.now.utc - 11.minutes,
-                      path_type: "push",
-                      user: @user)
-        @message.deliver
-      end
-
-      context "with the reduce_push_notifications settings" do
-        it "allows whitelisted notification types" do
-          message_model(
-            dispatch_at: Time.zone.now,
-            workflow_state: "staged",
-            updated_at: Time.now.utc - 11.minutes,
-            path_type: "push",
-            notification_name: "Assignment Created",
-            user: @user
-          )
-          expect(@message).to receive(:deliver_via_push)
-          @message.deliver
-        end
-
-        it "does not deliver notification types not on the whitelist" do
-          message_model(
-            dispatch_at: Time.zone.now,
-            workflow_state: "staged",
-            updated_at: Time.now.utc - 11.minutes,
-            path_type: "push",
-            notification_name: "New Wiki Page",
-            user: @user
-          )
-          expect(@message).not_to receive(:deliver_via_push)
-          @message.deliver
-        end
-      end
-
-      context "with the enable_push_notifications account setting disabled" do
-        before do
-          account = Account.default
-          account.settings[:enable_push_notifications] = false
-        end
-
-        after do
-          account = Account.default
-          account.settings[:enable_push_notifications] = true
-        end
-
-        it "does not deliver notifications" do
-          message_model(
-            dispatch_at: Time.zone.now,
-            workflow_state: "staged",
-            updated_at: Time.now.utc - 11.minutes,
-            path_type: "push",
-            notification_name: "New Wiki Page",
-            user: @user
-          )
-          expect(@message).not_to receive(:deliver_via_push)
-          @message.deliver
-        end
-      end
-    end
-
-    context "SMS" do
-      before :once do
-        user_model
-      end
-
-      it "doesn't allow sms notification" do
-        message_model(
-          dispatch_at: Time.zone.now,
-          workflow_state: "staged",
-          to: "+18015550100",
-          updated_at: Time.now.utc - 11.minutes,
-          path_type: "sms",
-          notification_name: "Assignment Graded",
-          user: @user
-        )
-        expect(@message).not_to receive(:deliver_via_sms)
-        @message.deliver
-      end
-    end
   end
 
   describe "contextual messages" do
@@ -643,15 +487,6 @@ describe Message do
           notification = Notification.create(name: "Assignment Changed")
           message = message_model(context: assign, notification:)
           expect(message.from_name).to eq assign.context.name
-        end
-
-        it "uses the root_account override if there is one" do
-          account = Account.default
-          account.settings[:outgoing_email_default_name] = "OutgoingName"
-          account.save!
-          expect(account.reload.settings[:outgoing_email_default_name]).to eq "OutgoingName"
-          message = message_model(context: course_model)
-          expect(message.from_name).to eq "OutgoingName"
         end
 
         it "uses the default host url if the asset context wont override it" do
@@ -886,25 +721,4 @@ describe Message do
     end
   end
 
-  describe ".infer_feature_account" do
-    it "is the root account for the message when available" do
-      ra = account_model
-      message = Message.new(root_account: ra)
-      expect(message.send(:infer_feature_account)).to eq(ra)
-    end
-
-    it "is the user's account if the RA is a dummy account" do
-      Account.ensure_dummy_root_account
-      root_account = Account.find(0)
-      user_account = Account.default
-      user = user_model
-      message = Message.new(root_account_id: root_account.id, user:)
-      expect(message.send(:infer_feature_account)).to eq(user_account)
-    end
-
-    it "falls back to siteadmin" do
-      message = Message.new(root_account_id: nil, user_id: nil)
-      expect(message.send(:infer_feature_account)).to eq(Account.site_admin)
-    end
-  end
 end

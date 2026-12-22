@@ -155,7 +155,6 @@ export function enhanceUserContent(container = document, opts = {}) {
     customEnhance,
     canvasOrigin,
     kalturaSettings,
-    disableGooglePreviews,
     canvasLinksTarget,
 
     /**
@@ -192,7 +191,7 @@ export function enhanceUserContent(container = document, opts = {}) {
     document.getElementById('content') ||
     document
 
-  const showFilePreviewEx = event => showFilePreview(event, {canvasOrigin, disableGooglePreviews})
+  const showFilePreviewEx = event => showFilePreview(event, {canvasOrigin})
 
   if (showYoutubeAdOverlay) {
     const youtubeIframes = content.querySelectorAll(

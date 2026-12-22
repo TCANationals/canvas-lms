@@ -23,6 +23,15 @@ require "rotp"
 describe Login::CanvasController do
   before :once do
     user_with_pseudonym(username: "jtfrd@instructure.com", active_all: 1, password: "qwertyuiop")
+    Account.site_admin.account_users.create!(user: @user)
+  end
+
+  it "rejects local passwords for non-operators even when credentials match" do
+    user_with_pseudonym(username: "participant@example.invalid", active_all: 1, password: "qwertyuiop")
+    post :create, params: { pseudonym_session: { unique_id: @pseudonym.unique_id, password: "qwertyuiop" } }, format: :json
+    expect(response).to have_http_status(:bad_request)
+    expect(session[:user_id]).to be_nil
+    expect(session[:pseudonym_id]).to be_nil
   end
 
   describe "mobile layout decision" do
@@ -146,20 +155,6 @@ describe Login::CanvasController do
     end
   end
 
-  it "shows sso buttons on load" do
-    aac = Account.default.authentication_providers.create!(auth_type: "facebook")
-    allow(Canvas::Plugin.find(:facebook)).to receive(:settings).and_return({})
-    get "new"
-    expect(assigns[:aacs_with_buttons]).to eq [aac]
-  end
-
-  it "still shows sso buttons on login error" do
-    aac = Account.default.authentication_providers.create!(auth_type: "facebook")
-    allow(Canvas::Plugin.find(:facebook)).to receive(:settings).and_return({})
-    post "create"
-    expect(assigns[:aacs_with_buttons]).to eq [aac]
-  end
-
   it "re-renders if no user" do
     post "create"
     assert_status(400)
@@ -266,249 +261,19 @@ describe Login::CanvasController do
   end
 
   it "rejects canvas auth if Canvas auth is disabled" do
-    Account.default.authentication_providers.create!(auth_type: "ldap")
+    Account.default.authentication_providers.create!(auth_type: "saml")
     Account.default.canvas_authentication_provider.destroy
     get "new"
     assert_status(404)
   end
 
-  context "ldap" do
-    it "logs in a user with a identifier_format" do
-      user_with_pseudonym(username: "12345", active_all: 1)
-      @pseudonym.update_attribute(:sis_user_id, "12345")
-      aac = Account.default.authentication_providers.create!(auth_type: "ldap", identifier_format: "uid")
-      expect_any_instantiation_of(aac).to receive(:ldap_bind_result).once
-                                                                    .with("username", "password")
-                                                                    .and_return([{ "uid" => ["12345"] }])
-      Account.default.authentication_providers.create!(auth_type: "ldap", identifier_format: "uid")
-      expect_any_instantiation_of(aac).not_to receive(:ldap_bind_result)
-      post "create", params: { pseudonym_session: { unique_id: "username", password: "password" } }
-      expect(response).to be_redirect
-      expect(response).to redirect_to(dashboard_url(login_success: 1))
-      expect(assigns[:pseudonym_session].record).to eq @pseudonym
-      # the auth provider got set on the pseudonym
-      expect(assigns[:pseudonym_session].record.authentication_provider).to eq aac
-      expect(@pseudonym.reload.authentication_provider).to be_nil
-    end
-
-    it "works for a pseudonym explicitly linked to LDAP" do
-      user_with_pseudonym(username: "12345", active_all: 1)
-      aac = Account.default.authentication_providers.create!(auth_type: "ldap")
-      expect_any_instantiation_of(@pseudonym).to receive(:valid_arbitrary_credentials?).and_return(true)
-      @pseudonym.update_attribute(:authentication_provider, aac)
-      post "create", params: { pseudonym_session: { unique_id: "12345", password: "password" } }
-      expect(response).to be_redirect
-      expect(response).to redirect_to(dashboard_url(login_success: 1))
-      expect(assigns[:pseudonym_session].record).to eq @pseudonym
-    end
-
-    it "ignores a pseudonym explicitly linked to a different LDAP" do
-      user_with_pseudonym(username: "12345", active_all: 1)
-      aac = Account.default.authentication_providers.create!(auth_type: "ldap", identifier_format: "uid")
-      aac2 = Account.default.authentication_providers.create!(auth_type: "ldap", identifier_format: "uid")
-      expect_any_instantiation_of(aac).to receive(:ldap_bind_result).once
-                                                                    .with("username", "password")
-                                                                    .and_return([{ "uid" => ["12345"] }])
-      expect_any_instantiation_of(aac2).to receive(:ldap_bind_result).once
-                                                                     .with("username", "password")
-                                                                     .and_return(nil)
-      @pseudonym.update_attribute(:authentication_provider, aac2)
-      post "create", params: { pseudonym_session: { unique_id: "username", password: "password" } }
-      assert_status(400)
-    end
-
-    it "only queries the LDAP server once, even with a differing identifier_format but a matching pseudonym" do
-      user_with_pseudonym(username: "username", active_all: 1)
-      aac = Account.default.authentication_providers.create!(auth_type: "ldap", identifier_format: "uid")
-      expect_any_instantiation_of(aac).to receive(:ldap_bind_result).once.with("username", "password").and_return(nil)
-      post "create", params: { pseudonym_session: { unique_id: "username", password: "password" } }
-      assert_status(400)
-      expect(response).to render_template(:new)
-    end
-
-    it "doesn't query the server at all if the enabled features don't require it, and there is no matching login" do
-      ap = Account.default.authentication_providers.create!(auth_type: "ldap")
-      expect_any_instantiation_of(ap).not_to receive(:ldap_bind_result)
-      post "create", params: { pseudonym_session: { unique_id: "username", password: "password" } }
-      assert_status(400)
-      expect(response).to render_template(:new)
-    end
-
-    it "provisions automatically when enabled" do
-      ap = Account.default.authentication_providers.create!(auth_type: "ldap", jit_provisioning: true)
-      expect_any_instantiation_of(ap).to receive(:ldap_bind_result).once
-                                                                   .with("username", "password")
-                                                                   .and_return([{ "uid" => ["12345"] }])
-      unique_id = "username"
-      expect(Account.default.pseudonyms.active.by_unique_id(unique_id)).not_to be_exists
-
-      post "create", params: { pseudonym_session: { unique_id: "username", password: "password" } }
-      expect(response).to be_redirect
-      expect(response).to redirect_to(dashboard_url(login_success: 1))
-
-      p = Account.default.pseudonyms.active.by_unique_id(unique_id).first!
-      expect(p.authentication_provider).to eq ap
-    end
-
-    context "should properly set the session[:login_aac]" do
-      it "when an ldap authentication provider was used with identifier_format" do
-        user_with_pseudonym(username: "12345", active_all: 1)
-        @pseudonym.update_attribute(:sis_user_id, "12345")
-        aac1 = Account.default.authentication_providers.create!(auth_type: "ldap", identifier_format: "uid")
-        expect_any_instantiation_of(aac1).to receive(:ldap_bind_result).once
-                                                                       .with("username", "password")
-                                                                       .and_return(nil)
-        aac2 = Account.default.authentication_providers.create!(auth_type: "ldap", identifier_format: "uid")
-        expect_any_instantiation_of(aac2).to receive(:ldap_bind_result).once
-                                                                       .with("username", "password")
-                                                                       .and_return([{ "uid" => ["12345"] }])
-
-        post "create", params: { pseudonym_session: { unique_id: "username", password: "password" } }
-        expect(session[:login_aac]).to eq aac2.id
-        expect(assigns[:pseudonym_session].record.authentication_provider).to eq aac2
-      end
-
-      it "when an ldap authentication provider was used without an identifier_format" do
-        user_with_pseudonym(username: "username", active_all: 1)
-        aac1 = Account.default.authentication_providers.create!(auth_type: "ldap", identifier_format: nil)
-        expect_any_instantiation_of(aac1).to receive(:ldap_bind_result).once
-                                                                       .with("username", "password")
-                                                                       .and_return(nil)
-        aac2 = Account.default.authentication_providers.create!(auth_type: "ldap", identifier_format: nil)
-        expect_any_instantiation_of(aac2).to receive(:ldap_bind_result).once
-                                                                       .with("username", "password")
-                                                                       .and_return([{}])
-
-        post "create", params: { pseudonym_session: { unique_id: "username", password: "password" } }
-        expect(session[:login_aac]).to eq aac2.id
-        expect(assigns[:pseudonym_session].record.authentication_provider).to eq aac2
-      end
-
-      it "when canvas authentication was used" do
-        password = "correct-horse-battery-staple"
-        user_with_pseudonym(username: "12345", active_all: 1, password:)
-        aac1 = Account.default.authentication_providers.create!(auth_type: "ldap", identifier_format: "uid")
-        expect_any_instantiation_of(aac1).to receive(:ldap_bind_result).once.and_return(nil)
-        aac2 = Account.default.authentication_providers.find_by(auth_type: "canvas")
-
-        post "create", params: { pseudonym_session: { unique_id: "12345", password: } }
-        expect(session[:login_aac]).to eq aac2.id
-      end
-    end
-  end
-
-  context "trusted logins" do
-    it "logins for a pseudonym from a different account" do
-      account = Account.create!
-      allow_any_instantiation_of(Account.default).to receive(:trusted_account_ids).and_return([account.id])
-      user_with_pseudonym(username: "jt@instructure.com",
-                          active_all: 1,
-                          password: "qwertyuiop",
-                          account:)
-      Account.default.pseudonyms.create!(user: @user, unique_id: "someone")
-      post "create", params: { pseudonym_session: { unique_id: "jt@instructure.com", password: "qwertyuiop" } }
-      expect(response).to redirect_to(dashboard_url(login_success: 1))
-      expect(flash[:notice]).to be_present
-    end
-
-    it "sends users to their home domain if they have no associations with the current account" do
-      account = Account.create!
-      allow_any_instantiation_of(Account.default).to receive(:trusted_account_ids).and_return([account.id])
-      user_with_pseudonym(username: "jt@instructure.com",
-                          active_all: 1,
-                          password: "qwertyuiop",
-                          account:)
-      allow(HostUrl).to receive(:context_host).with(Account.default, "test.host").and_return("account")
-      allow(HostUrl).to receive(:context_host).with(account, "test.host").and_return("account2")
-      post "create", params: { pseudonym_session: { unique_id: "jt@instructure.com", password: "qwertyuiop" } }
-      expect(response).to redirect_to(dashboard_url(host: "account2", cross_domain_login: "test.host"))
-    end
-
-    it "doesn't send admins elsewhere" do
-      account = Account.create!
-      allow_any_instantiation_of(Account.default).to receive(:trusted_account_ids).and_return([account.id])
-      user_with_pseudonym(username: "jt@instructure.com",
-                          active_all: 1,
-                          password: "qwertyuiop",
-                          account:)
-      Account.default.account_users.create!(user: @user)
-      allow(HostUrl).to receive(:context_host).with(Account.default, "test.host").and_return("account")
-      allow(HostUrl).to receive(:context_host).with(account, "test.host").and_return("account2")
-      post "create", params: { pseudonym_session: { unique_id: "jt@instructure.com", password: "qwertyuiop" } }
-      expect(response).to redirect_to(dashboard_url(login_success: 1))
-      expect(flash[:notice]).to be_present
-    end
-
-    it "logins for a user with multiple identical pseudonyms" do
-      account1 = Account.create!
-      user_with_pseudonym(username: "jt@instructure.com",
-                          active_all: 1,
-                          password: "qwertyuiop",
-                          account: account1)
-      Account.default.pseudonyms.create!(user: @user, unique_id: "someone")
-      @pseudonym = @user.pseudonyms.create!(account: Account.site_admin,
-                                            unique_id: "jt@instructure.com",
-                                            password: "qwertyuiop",
-                                            password_confirmation: "qwertyuiop")
-      post "create", params: { pseudonym_session: { unique_id: "jt@instructure.com", password: "qwertyuiop" } }
-      expect(response).to redirect_to(dashboard_url(login_success: 1))
-      # it should have preferred the site admin pseudonym
-      expect(assigns[:pseudonym_session].record).to eq @pseudonym
-    end
-
-    it "does not login for multiple users with identical pseudonyms" do
-      account1 = Account.create!
-      account2 = Account.create!
-      allow_any_instantiation_of(Account.default).to receive(:trusted_account_ids).and_return([account1.id, account2.id])
-      user_with_pseudonym(username: "jt@instructure.com",
-                          active_all: 1,
-                          password: "qwertyuiop",
-                          account: account1)
-      user_with_pseudonym(username: "jt@instructure.com",
-                          active_all: 1,
-                          password: "qwertyuiop",
-                          account: account2)
-      post "create", params: { pseudonym_session: { unique_id: "jt@instructure.com", password: "qwertyuiop" } }
-      expect(response).not_to be_successful
-      expect(response).to render_template(:new)
-    end
-
-    it "logins a site admin user with other identical pseudonyms" do
-      account1 = Account.create!
-      allow_any_instantiation_of(Account.default).to receive(:trusted_account_ids).and_return([account1.id, Account.site_admin.id])
-      user_with_pseudonym(username: "jt@instructure.com",
-                          active_all: 1,
-                          password: "qwertyuiop",
-                          account: account1)
-      user_with_pseudonym(username: "jt@instructure.com",
-                          active_all: 1,
-                          password: "qwertyuiop",
-                          account: Account.site_admin)
-      Account.default.pseudonyms.create!(user: @user, unique_id: "someone")
-      post "create", params: { pseudonym_session: { unique_id: "jt@instructure.com", password: "qwertyuiop" } }
-      expect(response).to redirect_to(dashboard_url(login_success: 1))
-      # it should have preferred the site admin pseudonym
-      expect(assigns[:pseudonym_session].record).to eq @pseudonym
-    end
-
-    context "sharding" do
-      specs_require_sharding
-
-      it "logins for a user from a different shard" do
-        user_with_pseudonym(username: "jt@instructure.com",
-                            active_all: 1,
-                            password: "qwertyuiop",
-                            account: Account.site_admin)
-        Account.default.pseudonyms.create!(user: @user, unique_id: "someone")
-        @shard1.activate do
-          account = Account.create!
-          allow(HostUrl).to receive(:default_domain_root_account).and_return(account)
-          post "create", params: { pseudonym_session: { unique_id: "jt@instructure.com", password: "qwertyuiop" } }
-          expect(response).to redirect_to(dashboard_url(login_success: 1))
-          expect(assigns[:pseudonym_session].record).to eq @pseudonym
-        end
-      end
-    end
+  it "accepts the recovery administrator created in the site account" do
+    user_with_pseudonym(username: "recovery@example.invalid", active_all: true, password: "qwertyuiop", account: Account.site_admin)
+    Account.site_admin.account_users.create!(user: @user)
+    Account.default.account_users.create!(user: @user)
+    post :create, params: { pseudonym_session: { unique_id: @pseudonym.unique_id, password: "qwertyuiop" } }
+    expect(response).to redirect_to(dashboard_url(login_success: 1))
+    expect(assigns[:pseudonym_session].record).to eq @pseudonym
   end
 
   context "merging" do
@@ -530,6 +295,7 @@ describe Login::CanvasController do
         Account.default.settings[:mfa_settings] = :optional
         Account.default.save!
         user_with_pseudonym(active_all: 1, password: "qwertyuiop")
+        Account.site_admin.account_users.create!(user: @user)
       end
 
       context "and canvas mfa is set to enforce" do
@@ -586,6 +352,7 @@ describe Login::CanvasController do
         Account.default.settings[:mfa_settings] = :required
         Account.default.save!
         user_with_pseudonym(active_all: 1, password: "qwertyuiop")
+        Account.site_admin.account_users.create!(user: @user)
         @user.otp_secret_key = ROTP::Base32.random
         @user.save!
         auth_provider = Account.default.canvas_authentication_provider
@@ -605,6 +372,7 @@ describe Login::CanvasController do
       Account.default.save!
 
       user_with_pseudonym(active_all: 1, password: "qwertyuiop")
+      Account.site_admin.account_users.create!(user: @user)
       @user.otp_secret_key = ROTP::Base32.random
       @user.save!
     end
@@ -645,65 +413,6 @@ describe Login::CanvasController do
       cookies["canvas_otp_remember_me"] = @user.otp_secret_key_remember_me_cookie(Time.now.utc, nil, "127.0.0.2")
       post "create", params: { pseudonym_session: { unique_id: @pseudonym.unique_id, password: "qwertyuiop" } }
       expect(response).to redirect_to(otp_login_url)
-    end
-  end
-
-  context "oauth" do
-    before :once do
-      user_with_pseudonym(active_all: 1, password: "qwertyuiop")
-    end
-
-    before do
-      redis = instance_double(Redis)
-      allow(redis).to receive_messages(setex: nil, hget: nil, hmget: nil, del: nil, pipelined: nil)
-      allow(Canvas::Security::LoginRegistry).to receive_messages(redis:)
-    end
-
-    let_once(:key) { DeveloperKey.create!(name: "Test Developer Key", redirect_uri: "https://example.com") }
-    let(:params) { { pseudonym_session: { unique_id: @pseudonym.unique_id, password: "qwertyuiop" } } }
-
-    it "redirects to the confirm url if the user has no token" do
-      provider = Canvas::OAuth::Provider.new(key.id, key.redirect_uri, [], nil)
-
-      post :create, params:, session: { oauth2: provider.session_hash }
-      expect(response).to redirect_to(oauth2_auth_confirm_url)
-    end
-
-    it "redirects to the redirect uri if the user already has remember-me token" do
-      @user.access_tokens.create!(developer_key: key, remember_access: true, scopes: ["/auth/userinfo"])
-      provider = Canvas::OAuth::Provider.new(key.id, key.redirect_uri, ["/auth/userinfo"], key.name)
-
-      post :create, params:, session: { oauth2: provider.session_hash }
-      expect(response).to be_redirect
-      expect(response.location).to match(%r{https://example.com})
-    end
-
-    it "redirects to the redirect uri with the provided state" do
-      @user.access_tokens.create!(developer_key: key, remember_access: true, scopes: ["/auth/userinfo"])
-      provider = Canvas::OAuth::Provider.new(key.id, key.redirect_uri, ["/auth/userinfo"], key.name)
-
-      post :create, params:, session: { oauth2: provider.session_hash.merge(state: "supersekrit") }
-      expect(response).to be_redirect
-      expect(response.location).to match(%r{https://example.com})
-      expect(response.location).to match(/state=supersekrit/)
-    end
-
-    it "does not reuse userinfo tokens for other scopes" do
-      @user.access_tokens.create!(developer_key: key, remember_access: true, scopes: ["/auth/userinfo"], purpose: nil)
-      provider = Canvas::OAuth::Provider.new(key.id, key.redirect_uri, [], nil)
-
-      post :create, params:, session: { oauth2: provider.session_hash }
-      expect(response).to redirect_to(oauth2_auth_confirm_url)
-    end
-
-    it "redirects to the redirect uri if the developer key is trusted" do
-      key.trusted = true
-      key.save!
-      provider = Canvas::OAuth::Provider.new(key.id, key.redirect_uri, [], nil)
-
-      post :create, params:, session: { oauth2: provider.session_hash }
-      expect(response).to be_redirect
-      expect(response.location).to match(%r{https://example.com})
     end
   end
 
@@ -774,23 +483,6 @@ describe Login::CanvasController do
       end
     end
 
-    context "when session[:oauth2] is present" do
-      before do
-        session[:oauth2] = { client_id: "test_client_id", redirect_uri: "http://example.com", scopes: [], purpose: nil }
-        provider = instance_double(Canvas::OAuth::Provider)
-        allow(Canvas::OAuth::Provider).to receive(:new).and_return(provider)
-        allow(provider).to receive(:authorized_token?).and_return(false)
-        allow(controller).to receive(:oauth2_auth_confirm_url).and_return("http://example.com/confirmation")
-      end
-
-      it "returns a JSON response with a redirect to the OAuth confirmation URL" do
-        post :create, params: valid_params, as: :json
-        expect(response).to have_http_status(:ok)
-        json_response = response.parsed_body
-        expect(json_response["location"]).to eq("http://example.com/confirmation")
-      end
-    end
-
     context "when session[:confirm] is present" do
       before do
         session[:confirm] = "test_confirm_token"
@@ -844,22 +536,16 @@ describe Login::CanvasController do
           password: "qwertyuiop",
           account: @other_account
         )
-        allow(HostUrl).to receive(:context_host).with(@other_account, "test.host").and_return("correct.host")
       end
 
-      it "redirects to user's home account and sets session pseudonym" do
+      it "refuses password login through a different trusted account" do
         post :create,
              params: {
                pseudonym_session: { unique_id: "cross@inst.edu", password: "qwertyuiop" }
              },
              as: :json
-        expect(response).to have_http_status(:ok)
-        json = response.parsed_body
-        expect(json["location"]).to eq(
-          dashboard_url(host: "correct.host", cross_domain_login: "test.host")
-        )
-        # the session is partially set, even though redirect was triggered
-        expect(session[:pseudonym_credentials_id]).to eq(@user.pseudonyms.first.global_id)
+        expect(response).to have_http_status(:bad_request)
+        expect(session[:pseudonym_credentials_id]).to be_nil
       end
     end
   end

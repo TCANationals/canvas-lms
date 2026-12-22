@@ -94,9 +94,6 @@ export default class CourseEvent extends Backbone.Model {
       case 'api':
         json.event_source_present = I18n.t('event_source.api', 'Api')
         break
-      case 'sis':
-        json.event_source_present = I18n.t('event_source.sis', 'SIS')
-        break
       case 'blueprint_sync':
         json.event_source_present = I18n.t('Blueprint Sync')
         break
@@ -181,8 +178,6 @@ export default class CourseEvent extends Backbone.Model {
         return I18n.t('field_label.enrollment_term_id', 'Enrollment Term Id')
       case 'sis_source_id':
         return I18n.t('field_label.sis_source_id', 'SIS Source Id')
-      case 'sis_batch_id':
-        return I18n.t('field_label.sis_batch_id', 'SIS Batch Id')
       case 'open_enrollment':
         return I18n.t('field_label.open_enrollment', 'Open Enrollment')
       case 'storage_quota':

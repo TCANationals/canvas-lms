@@ -22,7 +22,6 @@ require_relative "page_objects/quizzes_edit_page"
 require_relative "page_objects/quizzes_landing_page"
 require_relative "../helpers/items_assign_to_tray"
 require_relative "../helpers/context_modules_common"
-require_relative "../helpers/admin_settings_common"
 
 describe "quiz edit page assign to" do
   include_context "in-process server selenium tests"
@@ -217,82 +216,4 @@ describe "quiz edit page assign to" do
     end
   end
 
-  context "sync to sis" do
-    include AdminSettingsCommon
-    include ItemsAssignToTray
-
-    let(:due_date) { 3.years.from_now }
-
-    before do
-      account_model
-      @account.set_feature_flag! "post_grades", "on"
-      course_with_teacher_logged_in(active_all: true, account: @account)
-      turn_on_sis_settings(@account)
-      @account.settings[:sis_require_assignment_due_date] = { value: true }
-      @account.save!
-      @quiz = course_quiz
-      @quiz.post_to_sis = "1"
-    end
-
-    it "blocks saving empty due dates when enabled", :ignore_js_errors do
-      get "/courses/#{@course.id}/quizzes/#{@quiz.id}/edit"
-
-      click_post_to_sis_checkbox
-
-      click_quiz_save_button
-
-      expect_instui_flash_message("Please set a due date or change your selection for the “Sync to SIS” option.")
-
-      expect(assign_to_date_and_time[0].text).to include("Please add a due date")
-      update_due_date(0, "12/31/2022")
-      update_due_time(0, "5:00 PM")
-
-      expect(assign_to_date_and_time[0].text).not_to include("Please add a due date")
-      expect(is_checked(post_to_sis_checkbox_selector)).to be_truthy
-
-      submit_page
-
-      due_at_row = retrieve_quiz_due_date_table_row("Everyone")
-      expect(due_at_row.text.split("\n").first).to include("Dec 31, 2022")
-    end
-
-    it "does not block empty due dates when disabled" do
-      get "/courses/#{@course.id}/quizzes/#{@quiz.id}/edit"
-
-      expect(is_checked(post_to_sis_checkbox_selector)).to be_falsey
-      click_quiz_save_button
-      expect(driver.current_url).not_to include("edit")
-
-      get "/courses/#{@course.id}/quizzes/#{@quiz.id}/edit"
-      expect(is_checked(post_to_sis_checkbox_selector)).to be_falsey
-    end
-
-    it "validates due date only after user tries to save" do
-      get "/courses/#{@course.id}/quizzes/#{@quiz.id}/edit"
-
-      expect(assign_to_date_and_time[0].text).not_to include("Please add a due date")
-
-      click_post_to_sis_checkbox
-
-      # No Sync to SIS validations ran, message didn't change
-      expect(assign_to_date_and_time[0].text).not_to include("Please add a due date")
-
-      expect(is_checked(post_to_sis_checkbox_selector)).to be_truthy
-      # Perform Sync to SIS validations
-      click_quiz_save_button
-
-      # Show validation messages
-      expect(assign_to_date_and_time[0].text).to include("Please add a due date")
-
-      click_post_to_sis_checkbox
-
-      # No Sync to SIS validations ran, message didn't change
-      expect(assign_to_date_and_time[0].text).to include("Please add a due date")
-
-      expect(is_checked(post_to_sis_checkbox_selector)).to be_falsey
-      # Perform Sync to SIS validations
-      click_quiz_save_button
-      expect(driver.current_url).not_to include("edit")
-    end
-  end
 end

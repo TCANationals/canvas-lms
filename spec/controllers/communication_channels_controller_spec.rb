@@ -637,7 +637,7 @@ describe CommunicationChannelsController do
 
       it "does not show users that can't have a pseudonym created for the correct account" do
         @account1.authentication_providers.scope.delete_all
-        @account1.authentication_providers.create!(auth_type: "cas")
+        @account1.authentication_providers.create!(auth_type: "saml")
         user_with_pseudonym(active_all: 1, account: @account1, username: "jt@instructure.com")
 
         course_factory(active_all: true, account: @account2)
@@ -1408,17 +1408,6 @@ describe CommunicationChannelsController do
     user_session(@user, @pseudonym)
     @pseudonym.account.settings[:users_can_edit_comm_channels] = false
     @pseudonym.account.save!
-
-    delete "destroy", params: { id: @pseudonym.communication_channel.id }
-
-    expect(response).to have_http_status :unauthorized
-  end
-
-  it "does not delete a required institutional channel" do
-    user_session(@user, @pseudonym)
-    Account.default.settings[:edit_institution_email] = false
-    Account.default.save!
-    @pseudonym.update_attribute(:sis_communication_channel_id, @pseudonym.communication_channel.id)
 
     delete "destroy", params: { id: @pseudonym.communication_channel.id }
 

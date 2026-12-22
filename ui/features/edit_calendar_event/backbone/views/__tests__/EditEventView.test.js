@@ -19,7 +19,7 @@
 import $ from 'jquery'
 import '@canvas/backbone'
 import moment from 'moment-timezone'
-import {fireEvent, within, getByText, waitFor, screen} from '@testing-library/dom'
+import {fireEvent, within, waitFor, screen} from '@testing-library/dom'
 import userEvent from '@testing-library/user-event'
 import CalendarEvent from '../../models/CalendarEvent'
 import EditEventView from '../EditEventView'
@@ -122,96 +122,6 @@ describe('EditEventView', () => {
     expect(within(document.body).getByDisplayValue(today)).toBeInTheDocument()
   })
 
-  describe('conferences', () => {
-    const CONFERENCE_TYPES = [
-      {name: 'Type1', type: 'type1', contexts: ['course_1']},
-      {name: 'Type2', type: 'type2', contexts: ['course_2', 'course_3']},
-    ]
-
-    function enableConferences(conference_types = CONFERENCE_TYPES) {
-      window.ENV.conferences = {conference_types}
-    }
-
-    it('does not show conferencing options when no conference types are enabled', async () => {
-      render()
-      await waitForRender()
-      const conferencingNode = within(document.body).getByText('Conferencing:')
-      expect(conferencingNode.closest('fieldset').className).toEqual('hide')
-    })
-
-    it('shows conferencing options when some conference types are enabled', async () => {
-      enableConferences()
-      render()
-      await waitForRender()
-      const conferencingNode = within(document.body).getByText('Conferencing:')
-      expect(conferencingNode.closest('fieldset').className).not.toEqual('hide')
-    })
-
-    describe('when context does not support conferences', () => {
-      it('does not show conferencing options when there is no current conference', async () => {
-        enableConferences(CONFERENCE_TYPES.slice(1))
-        render()
-        await waitForRender()
-        const conferencingRow = within(document.body).getByText('Conferencing:').closest('fieldset')
-        expect(conferencingRow.className).toEqual('hide')
-      })
-
-      it('does show current conference when there is a current conference', async () => {
-        enableConferences(CONFERENCE_TYPES.slice(1))
-        render({web_conference: {id: 1, conference_type: 'LtiConference', title: 'FooConf'}})
-        await waitForRender()
-        const conferencingRow = within(document.body).getByText('Conferencing:').closest('fieldset')
-        await waitForRender()
-        expect(conferencingRow.className).not.toEqual('hide')
-        expect(getByText(conferencingRow, 'FooConf')).not.toBeNull()
-      })
-    })
-
-    it('submits web_conference params for current conference', async () => {
-      enableConferences()
-      const web_conference = {
-        id: '1',
-        name: 'Foo',
-        conference_type: 'type1',
-        lti_settings: {a: 1, b: 2, c: 3},
-        title: 'My Event',
-        user_settings: {
-          scheduled_date: '2020-05-11T00:00:00.000Z',
-        },
-      }
-      const view = render({
-        web_conference,
-      })
-      await waitForRender()
-      view.model.save = vi.fn(params => {
-        // The scheduled_date gets updated based on the event's start_at time
-        // which is processed through timezone conversion
-        expect(params.web_conference).toMatchObject({
-          id: '1',
-          name: 'Foo',
-          conference_type: 'type1',
-          lti_settings: {a: 1, b: 2, c: 3},
-          title: 'My Event',
-        })
-        // Verify scheduled_date is set (it will be recalculated from start_at)
-        expect(params.web_conference.user_settings.scheduled_date).toBeDefined()
-      })
-      view.submit(null)
-      expect(view.model.save).toHaveBeenCalled()
-    })
-
-    it('submits empty web_conference params when no current conference', async () => {
-      enableConferences()
-      const view = render()
-      await waitForRender()
-      view.model.save = vi.fn(params => {
-        expect(params.web_conference).toEqual('')
-      })
-      view.submit(null)
-      expect(view.model.save).toHaveBeenCalled()
-    })
-  })
-
   describe('important dates section', () => {
     it('is not shown in non-k5 contexts', () => {
       render()
@@ -290,7 +200,6 @@ describe('EditEventView', () => {
       render({
         context_type: 'course',
         course_pacing_enabled: 'true',
-        web_conference: {id: 1, conference_type: 'LtiConference', title: 'FooConf'},
       })
       await waitForRender()
       const ids = [
@@ -298,7 +207,6 @@ describe('EditEventView', () => {
         'more_options_end_time',
         'calendar_event_location_name',
         'calendar_event_location_address',
-        'calendar_event_conference_field',
       ]
       ids.forEach(id => expectEnabled(id))
       $('#calendar_event_blackout_date').prop('checked', true)

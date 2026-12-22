@@ -25,7 +25,6 @@ class InstitutionalTag < ApplicationRecord
   are_sis_sticky :name, :description
 
   belongs_to :category, class_name: "InstitutionalTagCategory", optional: false, inverse_of: :institutional_tags
-  belongs_to :sis_batch, optional: true
   has_many :institutional_tag_associations, inverse_of: :institutional_tag
 
   resolves_root_account through: :category

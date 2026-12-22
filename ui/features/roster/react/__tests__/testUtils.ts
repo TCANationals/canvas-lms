@@ -67,7 +67,6 @@ export const GENERIC_ENROLLMENT = {
   start_at: '2024-01-01T00:00:00Z',
   sis_account_id: null,
   sis_course_id: null,
-  sis_import_id: null,
   sis_section_id: null,
   sis_user_id: null,
   type: 'StudentEnrollment' as StudentEnrollmentType,

@@ -38,12 +38,7 @@ type Props = {
   contextId: string
   requestBulkEdit?: () => void
   setTrigger: (node: HTMLElement | null) => void
-  setDisableTrigger: (node: HTMLElement | null) => void
   registerWeightToggle: (name: string, callback: (value: boolean) => void, context: any) => void
-  disableSyncToSis: () => void
-  sisName: string
-  postToSisDefault: boolean
-  hasAssignments: boolean
 }
 
 type State = {
@@ -59,8 +54,6 @@ export default class IndexMenu extends React.Component<Props, State> {
   unsubscribe: () => void = () => {}
 
   node: HTMLDivElement | null = null
-
-  disableTrigger: HTMLButtonElement | null = null
 
   constructor(props: Props) {
     super(props)
@@ -87,7 +80,6 @@ export default class IndexMenu extends React.Component<Props, State> {
 
     this.props.store.dispatch(Actions.apiGetLaunches(null, toolsUrl))
     this.props.setTrigger(this.triggerRef)
-    this.props.setDisableTrigger(this.disableTrigger)
     this.props.registerWeightToggle('weightedToggle', this.onWeightedToggle, this)
   }
 
@@ -114,31 +106,6 @@ export default class IndexMenu extends React.Component<Props, State> {
       return <i className="icon-check" />
     }
     return <i className="icon-blank" />
-  }
-
-  renderDisablePostToSis = () => {
-    if (this.props.hasAssignments && this.props.postToSisDefault) {
-      return (
-        <li role="menuitem">
-          <button
-            type="button"
-            ref={node => {
-              this.disableTrigger = node
-            }}
-            id="assignmentDisableSyncCog"
-            title={I18n.t('Disable Sync to %{name}', {name: this.props.sisName})}
-            aria-label={I18n.t('Disable Sync to %{name}', {name: this.props.sisName})}
-            data-focus-returns-to="course_assignment_settings_link"
-            onClick={() => {
-              this.props.setDisableTrigger(this.disableTrigger)
-              this.props.disableSyncToSis()
-            }}
-          >
-            {I18n.t('Disable Sync to %{name}', {name: this.props.sisName})}
-          </button>
-        </li>
-      )
-    }
   }
 
   renderTools = () =>
@@ -279,7 +246,6 @@ export default class IndexMenu extends React.Component<Props, State> {
                 {I18n.t('Assignment Groups Weight')}
               </a>
             </li>
-            {this.renderDisablePostToSis()}
             {this.renderTools()}
             {this.renderTrayTools()}
           </ul>

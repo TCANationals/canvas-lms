@@ -58,24 +58,6 @@ BASE_PERMISSIONS = {
         description: -> { I18n.t("Not available at the subaccount level.") } }
     ]
   },
-  import_sis: {
-    label: -> { I18n.t("SIS Data - import") },
-    account_only: :root,
-    true_for: %w[AccountAdmin],
-    available_to: %w[AccountAdmin AccountMembership],
-    account_details: [
-      { title: -> { I18n.t("Account Navigation") },
-        description: -> { I18n.t("Determines visibility and management of SIS Import link in Account Navigation.") } },
-      { title: -> { I18n.t("SIS Import") },
-        description: -> { I18n.t("Allows user to import SIS data.") } }
-    ],
-    account_considerations: [
-      { title: -> { I18n.t("SIS Import") },
-        description: -> { I18n.t("To manage SIS data, SIS Data - manage must also be enabled.") } },
-      { title: -> { I18n.t("Subaccounts") },
-        description: -> { I18n.t("Not available at the subaccount level") } }
-    ]
-  },
   create_access_tokens: {
     label: -> { I18n.t("Access Tokens - create / update") },
     account_only: :root,
@@ -163,8 +145,6 @@ BASE_PERMISSIONS = {
         description: -> { I18n.t("The Announcements tab is always visible to admins; however, to manage announcements, Global Announcements - add / edit / delete must also be enabled.") } },
       { title: -> { I18n.t("Feature Options (Account Settings)") },
         description: -> { I18n.t("To manage the Feature Options tab, Feature Options - enable disable - must also be enabled.") } },
-      { title: -> { I18n.t("Reports (Account Settings)") },
-        description: -> { I18n.t("To view the Reports tab, Reports - manage must also be enabled.") } },
       { title: -> { I18n.t("Subaccount Navigation (Account Settings)") },
         description: -> { I18n.t("Not all settings options are available at the subaccount level, including the Notifications tab.") } }
     ]
@@ -246,16 +226,6 @@ BASE_PERMISSIONS = {
     available_to: %w[AccountAdmin AccountMembership TeacherEnrollment DesignerEnrollment],
     true_for: %w[AccountAdmin],
     account_allows: ->(a) { a.root_account.feature_enabled?(:course_archival) }
-  },
-  manage_data_services: {
-    label: -> { I18n.t("Data Services - manage ") },
-    account_only: true,
-    true_for: %w[AccountAdmin],
-    available_to: %w[AccountAdmin AccountMembership],
-    account_details: [
-      { title: -> { I18n.t("Data Services") },
-        description: -> { I18n.t("Allows user to access and manage Canvas Data Services.") } }
-    ]
   },
   manage_course_visibility: {
     label: -> { I18n.t("Courses - change visibility") },
@@ -442,9 +412,6 @@ BASE_PERMISSIONS = {
     true_for: %w[AccountAdmin],
     available_to: %w[AccountAdmin AccountMembership],
     account_details: [
-      { title: -> { I18n.t("Account Navigation") },
-        description: -> { I18n.t("Determines visibility of SIS Import link in Account Navigation.") } },
-      { description: -> { I18n.t("Allows user to view the previous SIS import dates, errors, and imported items.") } },
       { title: -> { I18n.t("Course Settings") },
         description: -> { I18n.t("Allows user to edit the course SIS ID.") } },
       { title: -> { I18n.t("People (Account)") },
@@ -463,8 +430,6 @@ BASE_PERMISSIONS = {
         description: -> { I18n.t("If this permission is enabled, users do not need the SIS Data - read permission enabled. The account permission overrides the course permission.") } },
       { description: -> { I18n.t("To disallow users from managing SIS IDs at the course level, SIS Data - manage and SIS Data - read must both be disabled.") } },
       { description: -> { I18n.t("To add or remove users to a course, the appropriate Users permission must be enabled (e.g. Users - Teachers).") } },
-      { title: -> { I18n.t("SIS Import") },
-        description: -> { I18n.t("To import SIS data, SIS Data - import must also be enabled.") } },
       { title: -> { I18n.t("Subaccounts") },
         description: -> { I18n.t("Not available at the subaccount level.") } }
     ]
@@ -576,9 +541,7 @@ BASE_PERMISSIONS = {
       { title: -> { I18n.t("Account Settings") },
         description: -> { I18n.t("If this permission is disabled and Courses - add is enabled, users can add a new course with the Add a New Course button in Account Settings.") } },
       { title: -> { I18n.t("Blueprint Courses") },
-        description: -> { I18n.t("To add associated courses, Blueprint Courses - add / edit / associate / delete and Courses - add must also be enabled.") } },
-      { title: -> { I18n.t("Statistics") },
-        description: -> { I18n.t("Allows user to see the list of recently started and ended courses in account statistics.") } }
+        description: -> { I18n.t("To add associated courses, Blueprint Courses - add / edit / associate / delete and Courses - add must also be enabled.") } }
     ]
   },
   read_messages: {
@@ -659,8 +622,6 @@ BASE_PERMISSIONS = {
     true_for: %w[AccountAdmin],
     available_to: %w[AccountAdmin AccountMembership],
     account_details: [
-      { title: -> { I18n.t("Account Statistics") },
-        description: -> { I18n.t("Allows admin user to view account statistics.") } },
       { title: -> { I18n.t("Admin Tools (Logging tab)") },
         description: -> { I18n.t("Allows user to generate login/logout activity report in Admin Tools.") } }
     ],
@@ -671,51 +632,6 @@ BASE_PERMISSIONS = {
         description: -> { I18n.t("To view user page views, Users - view list must also be enabled.") } },
       { title: -> { I18n.t("Subaccounts") },
         description: -> { I18n.t("Not available at the subaccount level.") } }
-    ]
-  },
-  create_collaborations: {
-    label: -> { I18n.t("Student Collaborations - create") },
-    available_to: %w[StudentEnrollment
-                     TaEnrollment
-                     DesignerEnrollment
-                     TeacherEnrollment
-                     ObserverEnrollment
-                     AccountAdmin
-                     AccountMembership],
-    true_for: %w[StudentEnrollment TaEnrollment DesignerEnrollment TeacherEnrollment AccountAdmin],
-    details: [
-      { title: -> { I18n.t("Collaborations") },
-        description: -> { I18n.t("Allows user to create collaborations.") } },
-      { description: -> { I18n.t("Allows user to view, edit, and delete collaborations they created.") } }
-    ],
-    considerations: [
-      { title: -> { I18n.t("Collaborations") },
-        description: -> { I18n.t("To allow view edit delete functionality of collaborations created by other users, Course Content - add / edit / delete must also be enabled.") } },
-      { description: -> { I18n.t("If Course Content - add / edit / delete is enabled and Student Collaborations - create is disabled, the user will not be able to create new collaborations but will be able to view edit delete all collaborations.") } },
-      { description: -> { I18n.t("To add students to a collaboration, Users - view list must also be enabled.") } },
-      { description: -> { I18n.t("To add a course group to a collaboration, Groups - add must also be enabled.") } }
-    ],
-  },
-  create_conferences: {
-    label: -> { I18n.t("Web Conferences - create") },
-    available_to: %w[StudentEnrollment
-                     TaEnrollment
-                     DesignerEnrollment
-                     TeacherEnrollment
-                     ObserverEnrollment
-                     AccountAdmin
-                     AccountMembership],
-    true_for: %w[StudentEnrollment TaEnrollment DesignerEnrollment TeacherEnrollment AccountAdmin],
-    details: [
-      { title: -> { I18n.t("Conferences") },
-        description: -> { I18n.t("Allows user to create new conferences in courses and groups.") } },
-      { description: -> { I18n.t("Allows user to start conferences they created.") } }
-    ],
-    considerations: [
-      { title: -> { I18n.t("Conferences") },
-        description: -> { I18n.t("To allow full management of conferences created by the user or others, the Course Content permission must also be enabled.") } },
-      { description: -> { I18n.t("To end a long-running conference, the Course Content permission must be enabled.") } },
-      { description: -> { I18n.t("If the Course Content permission enabled and Web Conferences - create is disabled, the user can still manage conferences.") } }
     ]
   },
   create_forum: {
@@ -1619,8 +1535,6 @@ BASE_PERMISSIONS = {
     available_to: %w[TaEnrollment DesignerEnrollment TeacherEnrollment AccountAdmin AccountMembership],
     true_for: %w[TaEnrollment DesignerEnrollment TeacherEnrollment AccountAdmin],
     account_details: [
-      { title: -> { I18n.t("Reports") },
-        description: -> { I18n.t("Allows user to view and configure reports in Account Settings.") } },
       { description: -> { I18n.t("Allows user to view Access Reports.") } },
       { description: -> { I18n.t("Allows user to view last activity and total activity information on the People page.") } }
     ],
@@ -1665,8 +1579,6 @@ BASE_PERMISSIONS = {
       { description: -> { I18n.t("Allows user to search grade change logs by grader or student in Admin Tools.") } },
       { title: -> { I18n.t("Assignments") },
         description: -> { I18n.t("Allows user to differentiate assignments to individual students.") } },
-      { title: -> { I18n.t("Collaborations") },
-        description: -> { I18n.t("Allows user to view and add users in a collaboration.") } },
       { title: -> { I18n.t("Conversations") },
         description: -> { I18n.t("Allows user to send a message in Conversations without selecting a course.") } },
       { title: -> { I18n.t("Course Navigation") },
@@ -1701,8 +1613,6 @@ BASE_PERMISSIONS = {
     course_details: [
       { title: -> { I18n.t("Assignments") },
         description: -> { I18n.t("Allows user to differentiate assignments to individual students.") } },
-      { title: -> { I18n.t("Collaborations") },
-        description: -> { I18n.t("Allows user to view and add users in a collaboration.") } },
       { title: -> { I18n.t("Course") },
         description: -> { I18n.t("Navigation Allows user to view the People link in Course Navigation.") } },
       { title: -> { I18n.t("Groups") },
@@ -1752,8 +1662,6 @@ BASE_PERMISSIONS = {
         description: -> { I18n.t("To view a user’s login details, Users - view list and Modify login details for users must also both be enabled.") } },
       { title: -> { I18n.t("People (Course)") },
         description: -> { I18n.t("To add or remove users to a course, the appropriate Users permission must be enabled (e.g. Users - Teachers).") } },
-      { title: -> { I18n.t("SIS Import") },
-        description: -> { I18n.t("To manage SIS data, SIS Data - manage must be enabled.") } },
       { description: -> { I18n.t("If SIS Data - manage is enabled and SIS Data - read is disabled, the account permission overrides the course permission.") } },
       { description: -> { I18n.t("If SIS Data - manage is disabled and SIS Data - read is enabled, users can only view course, user, and subaccount SIS IDs.") } },
       { description: -> { I18n.t("To disallow users from viewing any SIS IDs at the course level, SIS Data - manage and SIS Data - read must both be disabled.") } }
@@ -1986,17 +1894,6 @@ BASE_PERMISSIONS = {
     account_considerations: [
       { title: -> { I18n.t("Account Settings") },
         description: -> { I18n.t("The Admin Analytics feature must be enabled in Account Settings to view Admin Analytics dashboards.") } }
-    ]
-  },
-  view_analytics_hub: {
-    label: -> { I18n.t("Analytics Hub") },
-    available_to: %w[AccountAdmin AccountMembership],
-    true_for: %w[AccountAdmin],
-    account_only: true,
-    account_allows: ->(a) { a.feature_enabled?(:analytics_hub) },
-    account_details: [
-      { title: -> { I18n.t("Analytics Hub") },
-        description: -> { I18n.t("Allows user to open Analytics Hub, the central library of all things Data, Analytics and Insights.") } }
     ]
   },
   view_ask_questions_pinboards: {

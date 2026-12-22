@@ -188,7 +188,6 @@ describe('GradebookSettingsModal', () => {
         filter_speed_grader_by_student_group: false,
         grading_standard_enabled: true,
         grading_standard_id: '17',
-        grade_passback_setting: null,
         allow_student_organized_groups: true,
         hide_final_grades: true,
         hide_distribution_graphs: false,

@@ -105,10 +105,6 @@ class AssetUserAccess < ApplicationRecord
           t("Course Assignments")
         when "calendar_feed"
           t("Course Calendar")
-        when "collaborations"
-          t("Course Collaborations")
-        when "conferences"
-          t("Course Conferences")
         when "files"
           t("Course Files")
         when "grades"
@@ -140,10 +136,6 @@ class AssetUserAccess < ApplicationRecord
           include_group_name ? t("%{group_name} - Group Announcements", group_name: group.name) : t("Group Announcements")
         when "calendar_feed"
           include_group_name ? t("%{group_name} - Group Calendar", group_name: group.name) : t("Group Calendar")
-        when "collaborations"
-          include_group_name ? t("%{group_name} - Group Collaborations", group_name: group.name) : t("Group Collaborations")
-        when "conferences"
-          include_group_name ? t("%{group_name} - Group Conferences", group_name: group.name) : t("Group Conferences")
         when "files"
           include_group_name ? t("%{group_name} - Group Files", group_name: group.name) : t("Group Files")
         when "home"
@@ -305,8 +297,6 @@ class AssetUserAccess < ApplicationRecord
     announcements: ["icon-announcement", t("Announcement")].freeze,
     assignments: ["icon-assignment", t("Assignment")].freeze,
     calendar: ["icon-calendar-month", t("Calendar")].freeze,
-    collaborations: ["icon-document", t("Collaboration")].freeze,
-    conferences: ["icon-group", t("Conference")].freeze,
     external_tools: ["icon-link", t("App")].freeze,
     files: ["icon-download", t("File")].freeze,
     grades: ["icon-gradebook", t("Grades")].freeze,

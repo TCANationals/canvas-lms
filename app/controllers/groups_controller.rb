@@ -118,11 +118,6 @@
 #           "example": "group4a",
 #           "type": "string"
 #         },
-#         "sis_import_id": {
-#           "description": "The id of the SIS import if created through SIS. Only included if the user has permission to manage SIS information.",
-#           "example": 14,
-#           "type": "integer"
-#         },
 #         "storage_quota_mb": {
 #           "description": "the storage quota for the group, in megabytes",
 #           "example": 50,
@@ -547,8 +542,6 @@ class GroupsController < ApplicationController
           redirect_to dashboard_url
           return
         end
-        @current_conferences = @group.web_conferences.active.select { |c| c.active? && c.users.include?(@current_user) }
-        @scheduled_conferences = @context.web_conferences.active.select { |c| c.scheduled? && c.users.include?(@current_user) }
         @stream_items = @current_user.try(:cached_recent_stream_items, { contexts: @context }) || []
         if params[:join] && @group.grants_right?(@current_user, :join)
           if @group.full?
@@ -752,7 +745,6 @@ class GroupsController < ApplicationController
   #
   # @argument override_sis_stickiness [boolean]
   #   Default is true. If false, any fields containing “sticky” changes will not be updated.
-  #   See SIS CSV Format documentation for information on which fields can have SIS stickiness
   #
   # @example_request
   #     curl https://<canvas>/api/v1/groups/<group_id> \

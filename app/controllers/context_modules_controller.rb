@@ -126,8 +126,6 @@ class ContextModulesController < ApplicationController
         CAN_MANAGE_DIFFERENTIATION_TAGS: @context.grants_any_right?(@current_user, *RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS) && assign_to_tags,
         PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED: @context.feature_enabled?(:peer_review_allocation_and_grading),
         MODULE_TOOLS: module_tool_definitions,
-        DEFAULT_POST_TO_SIS: @context.account.sis_default_grade_export[:value] && !AssignmentUtil.due_date_required_for_account?(@context.account),
-        PUBLISH_FINAL_GRADE: Canvas::Plugin.find!("grade_export").enabled?,
         restrict_quantitative_data: @context.is_a?(Course) ? @context.restrict_quantitative_data?(@current_user) : false,
         NEW_QUIZZES_ENABLED: new_quizzes_enabled,
         NEW_QUIZZES_BY_DEFAULT: new_quizzes_enabled && @context.feature_enabled?(:new_quizzes_by_default)
@@ -645,9 +643,6 @@ class ContextModulesController < ApplicationController
     if authorized_action(@context.context_modules.temp_record, @current_user, :update)
       first_module = @context.context_modules.not_deleted.first
 
-      # A hash where the key is the module id and the value is the module position
-      order_before = @context.context_modules.not_deleted.pluck(:id, :position).to_h
-
       first_module.update_order(params[:order].split(","))
       # Need to invalidate the ordering cache used by context_module.rb
       @context.touch
@@ -659,7 +654,6 @@ class ContextModulesController < ApplicationController
       @modules.each do |m|
         m.updated_at = Time.zone.now
         m.save_without_touching_context
-        Canvas::LiveEvents.module_updated(m) if m.position != order_before[m.id]
       end
       # Update course paces if enabled
       if @context.enable_course_paces
@@ -1319,7 +1313,6 @@ class ContextModulesController < ApplicationController
     params.require(:context_module).permit(:name,
                                            :unlock_at,
                                            :require_sequential_progress,
-                                           :publish_final_grade,
                                            :requirement_count,
                                            completion_requirements: strong_anything,
                                            prerequisites: strong_anything)

@@ -461,8 +461,6 @@ describe('Gradebook', () => {
         currentUserId: '123',
         export_gradebook_csv_url: 'http://example.com/export',
         gradebook_import_url: 'http://example.com/import',
-        post_grades_feature: false,
-        publish_to_sis_enabled: false,
         grading_period_set: {
           id: '1501',
           grading_periods: [{id: '701'}, {id: '702'}],
@@ -474,20 +472,6 @@ describe('Gradebook', () => {
     afterEach(() => {
       fakeENV.teardown()
       document.body.innerHTML = ''
-    })
-
-    it('sets publishGradesToSis.isEnabled to true when "publish to SIS" is enabled', () => {
-      options.publish_to_sis_enabled = true
-      gradebook = createGradebook(options)
-      const props = gradebook.getActionMenuProps()
-      expect(props.publishGradesToSis.isEnabled).toBe(true)
-    })
-
-    it('sets publishGradesToSis.isEnabled to false when "publish to SIS" is not enabled', () => {
-      options.publish_to_sis_enabled = false
-      gradebook = createGradebook(options)
-      const props = gradebook.getActionMenuProps()
-      expect(props.publishGradesToSis.isEnabled).toBe(false)
     })
 
     it('sets gradingPeriodId', () => {

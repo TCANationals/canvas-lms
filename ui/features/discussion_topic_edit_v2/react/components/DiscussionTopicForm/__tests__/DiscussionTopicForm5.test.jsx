@@ -240,7 +240,6 @@ describe('DiscussionTopicForm', () => {
             id: 'QXNzaWdubWVudC0yMg==',
             _id: '22',
             name: 'Non checkpointed',
-            postToSis: false,
             pointsPossible: 0,
             gradingType: 'points',
             importantDates: false,

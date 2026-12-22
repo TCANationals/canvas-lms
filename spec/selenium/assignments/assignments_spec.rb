@@ -21,7 +21,6 @@ require_relative "../common"
 require_relative "../helpers/assignments_common"
 require_relative "../helpers/public_courses_context"
 require_relative "../helpers/files_common"
-require_relative "../helpers/admin_settings_common"
 require_relative "../../helpers/k5_common"
 require_relative "../helpers/context_modules_common"
 require_relative "../helpers/items_assign_to_tray"
@@ -31,7 +30,6 @@ describe "assignments" do
   include_context "in-process server selenium tests"
   include FilesCommon
   include AssignmentsCommon
-  include AdminSettingsCommon
   include ContextModulesCommon
   include CustomScreenActions
   include CustomSeleniumActions
@@ -773,21 +771,6 @@ describe "assignments" do
       edit_assignment(@assignment.id, submit: true)
 
       expect(@assignment.reload.submission_types).to eq "online_text_entry"
-    end
-
-    it "creates a simple assignment and defaults post_to_sis" do
-      a = @course.account
-      a.settings[:sis_default_grade_export] = { locked: false, value: true }
-      a.save!
-      assignment_name = "test_assignment_thing_#{rand(10_000)}"
-      get "/courses/#{@course.id}/assignments"
-      group = @course.assignment_groups.first
-      build_assignment_with_type("Assignment", assignment_group_id: group.id, name: assignment_name, points: "10", submit: true)
-      wait_for_ajaximations
-      assignment = @course.assignments.where(title: assignment_name).last
-      expect(f("#assignment_#{@course.assignments.last.id}_settings_delete_item").attribute(:class)).not_to include("disabled")
-      expect(assignment).not_to be_nil
-      expect(assignment).to be_post_to_sis
     end
 
     it "creates an assignment with more options", priority: "2" do
@@ -1594,40 +1577,6 @@ describe "assignments" do
       end
     end
 
-    context "save to sis" do
-      it "does not show when no passback configured", priority: "1" do
-        get "/courses/#{@course.id}/assignments/new"
-        wait_for_ajaximations
-        expect(f("#content")).not_to contain_css("#assignment_post_to_sis")
-      end
-
-      it "shows when powerschool is enabled", priority: "1" do
-        Account.default.set_feature_flag!("post_grades", "on")
-        @course.sis_source_id = "xyz"
-        @course.save
-
-        get "/courses/#{@course.id}/assignments/new"
-        wait_for_ajaximations
-        expect(f("#assignment_post_to_sis")).not_to be_nil
-      end
-
-      it "shows when post_grades lti tool installed", priority: "1" do
-        create_post_grades_tool
-
-        get "/courses/#{@course.id}/assignments/new"
-        wait_for_ajaximations
-        expect(f("#assignment_post_to_sis")).not_to be_nil
-      end
-
-      it "does not show when post_grades lti tool not installed", priority: "1" do
-        Account.default.set_feature_flag!("post_grades", "off")
-
-        get "/courses/#{@course.id}/assignments/new"
-        wait_for_ajaximations
-        expect(f("#content")).not_to contain_css("#assignment_post_to_sis")
-      end
-    end
-
     # EVAL-3711 Remove this test when instui_nav feature flag is removed
     it "goes to the assignment index page from left nav", priority: "1" do
       get "/courses/#{@course.id}"
@@ -1711,27 +1660,6 @@ describe "assignments" do
 
       grader_count_error_msg = f("#grader_count_errors")
       expect(grader_count_error_msg).to include_text("Only a maximum of #{Course::MODERATED_GRADING_GRADER_LIMIT} graders can be assigned")
-    end
-  end
-
-  context "post to sis default setting" do
-    before do
-      account_model
-      @account.set_feature_flag! "post_grades", "on"
-      course_with_teacher_logged_in(active_all: true, account: @account)
-    end
-
-    it "defaults to post grades if account setting is enabled", priority: "2" do
-      @account.settings[:sis_default_grade_export] = { locked: false, value: true }
-      @account.save!
-
-      get "/courses/#{@course.id}/assignments/new"
-      expect(is_checked("#assignment_post_to_sis")).to be_truthy
-    end
-
-    it "does not default to post grades if account setting is not enabled", priority: "2" do
-      get "/courses/#{@course.id}/assignments/new"
-      expect(is_checked("#assignment_post_to_sis")).to be_falsey
     end
   end
 

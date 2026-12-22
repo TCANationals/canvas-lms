@@ -21,7 +21,6 @@ const fixtures = {
   unlockAt: `<div class="unlock_at">Aug 2, 2023 at 12am</div>`,
   requirementCount: `<div class="requirements_message" data-requirement-type="one"></div>`,
   requiresSequentialProgress: `<div class="require_sequential_progress">true</div>`,
-  publishFinalGrade: `<div class="publish_final_grade">true</div>`,
   prerequisites: `
     <div class="prerequisite_criterion">
       <span class="id" style="display: none;">14</span>

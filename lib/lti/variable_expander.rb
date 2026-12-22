@@ -37,7 +37,6 @@ module Lti
                   :tool_setting_proxy_id,
                   :tool,
                   :attachment,
-                  :collaboration,
                   :variable_whitelist,
                   :variable_blacklist
 
@@ -96,7 +95,6 @@ module Lti
     CONTENT_TAG_GUARD = -> { @content_tag }
     ASSIGNMENT_GUARD = -> { @assignment }
     FILE_UPLOAD_GUARD = -> { !!@assignment && @assignment.submission_types.split(",").include?("online_upload") }
-    COLLABORATION_GUARD = -> { @collaboration }
     MEDIA_OBJECT_GUARD = -> { @attachment&.media_object }
     USAGE_RIGHTS_GUARD = -> { @attachment&.usage_rights }
     MEDIA_OBJECT_ID_GUARD = -> { @attachment && (@attachment.media_object || @attachment.media_entry_id) }
@@ -676,17 +674,6 @@ module Lti
                        -> { HostUrl.context_host(@root_account, @request.nil? ? @root_account.environment_specific_domain : @request.host) },
                        CONTROLLER_FREE_FF_OR_CONTROLLER_GUARD
 
-    # returns the api url for the members of the collaboration
-    # @example
-    #  ```
-    #  "https://canvas.instructure.com/api/v1/collaborations/1/members"
-    #  ```
-    register_expansion "Canvas.api.collaborationMembers.url",
-                       [],
-                       -> { url_helpers.api_v1_collaboration_members_url(@collaboration, **url_helper_extra_params) },
-                       CONTROLLER_FREE_FF_OR_CONTROLLER_GUARD,
-                       COLLABORATION_GUARD
-
     # returns the base URL for the current context.
     # @example
     #   ```
@@ -1001,13 +988,6 @@ module Lti
     register_expansion "Canvas.course.hideDistributionGraphs",
                        [],
                        -> { lti_helper.course.hide_distribution_graphs? },
-                       COURSE_GUARD
-
-    # returns grade passback setting for the course.
-    # @internal
-    register_expansion "Canvas.course.gradePassbackSetting",
-                       [],
-                       -> { lti_helper.course.grade_passback_setting },
                        COURSE_GUARD
 
     # returns true if the current course is a Horizon course

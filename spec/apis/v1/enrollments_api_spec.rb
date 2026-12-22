@@ -57,7 +57,6 @@ describe EnrollmentsApiController, type: :request do
                              "limit_privileges_to_course_section" => true,
                              "enrollment_state" => "active",
                              "course_id" => @course.id,
-                             "sis_import_id" => nil,
                              "type" => "StudentEnrollment",
                              "role" => "StudentEnrollment",
                              "role_id" => student_role.id,
@@ -343,78 +342,13 @@ describe EnrollmentsApiController, type: :request do
         expect(Enrollment.find(json["id"])).to be_an_instance_of TaEnrollment
       end
 
-      it "creates a new observer enrollment" do
-        json = api_call :post,
-                        @path,
-                        @path_options,
-                        {
-                          enrollment: {
-                            user_id: @unenrolled_user.id,
-                            type: "ObserverEnrollment",
-                            enrollment_state: "invited",
-                            course_section_id: @section.id,
-                            limit_privileges_to_course_section: true
-                          }
-                        }
-        enrollment = Enrollment.find(json["id"])
-        expect(enrollment).to be_an_instance_of ObserverEnrollment
-        expect(enrollment.workflow_state).to eq "invited"
-      end
-
-      it "does not default observer enrollments to 'active' state if the user is not registered" do
-        json = api_call :post,
-                        @path,
-                        @path_options,
-                        {
-                          enrollment: {
-                            user_id: @unenrolled_user.id,
-                            type: "ObserverEnrollment",
-                            course_section_id: @section.id,
-                            limit_privileges_to_course_section: true
-                          }
-                        }
-        enrollment = Enrollment.find(json["id"])
-        expect(enrollment).to be_an_instance_of ObserverEnrollment
-        expect(enrollment.workflow_state).to eq "invited"
-      end
-
-      it "defaults observer enrollments to 'active' state if the user is registered" do
-        @unenrolled_user.register!
-        json = api_call :post,
-                        @path,
-                        @path_options,
-                        {
-                          enrollment: {
-                            user_id: @unenrolled_user.id,
-                            type: "ObserverEnrollment",
-                            course_section_id: @section.id,
-                            limit_privileges_to_course_section: true
-                          }
-                        }
-        enrollment = Enrollment.find(json["id"])
-        expect(enrollment).to be_an_instance_of ObserverEnrollment
-        expect(enrollment.workflow_state).to eq "active"
-      end
-
-      it "does not create a new observer enrollment for self" do
-        raw_api_call :post,
-                     @path,
-                     @path_options,
-                     {
-                       enrollment: {
-                         user_id: @unenrolled_user.id,
-                         type: "ObserverEnrollment",
-                         enrollment_state: "active",
-                         associated_user_id: @unenrolled_user.id,
-                         course_section_id: @section.id,
-                         limit_privileges_to_course_section: true
-                       }
-                     }
-
-        expect(response).to have_http_status :bad_request
-        expect(JSON.parse(response.body)).to eq(
-          { "errors" => { "associated_user_id" => [{ "attribute" => "associated_user_id", "type" => "Cannot observe yourself", "message" => "Cannot observe yourself" }] } }
-        )
+      %i[type role].each do |parameter|
+        it "rejects observer enrollment by #{parameter}" do
+          expect do
+            raw_api_call :post, @path, @path_options, { enrollment: { user_id: @unenrolled_user.id, parameter => "ObserverEnrollment" } }
+          end.not_to change(Enrollment, :count)
+          expect(response.parsed_body.fetch("message")).to include("Invalid type")
+        end
       end
 
       it "defaults new enrollments to the 'invited' state in the default section" do
@@ -461,11 +395,6 @@ describe EnrollmentsApiController, type: :request do
       it "assumes a StudentEnrollment if no type is given" do
         api_call :post, @path, @path_options, { enrollment: { user_id: @unenrolled_user.id } }
         expect(JSON.parse(response.body)["type"]).to eql "StudentEnrollment"
-      end
-
-      it "allows creating self-enrollments" do
-        json = api_call :post, @path, @path_options, { enrollment: { user_id: @unenrolled_user.id, self_enrolled: true } }
-        expect(@unenrolled_user.enrollments.find(json["id"]).self_enrolled).to be(true)
       end
 
       it "returns an error if an invalid type is given" do
@@ -726,13 +655,13 @@ describe EnrollmentsApiController, type: :request do
                           {
                             enrollment: {
                               user_id: @unenrolled_user.id,
-                              role: "ObserverEnrollment",
+                              role: "StudentEnrollment",
                               enrollment_state: "active",
                               course_section_id: @section.id,
                               limit_privileges_to_course_section: true
                             }
                           }
-          expect(Enrollment.find(json["id"])).to be_an_instance_of ObserverEnrollment
+          expect(Enrollment.find(json["id"])).to be_an_instance_of StudentEnrollment
         end
 
         it "derives roles from parent accounts" do
@@ -878,309 +807,6 @@ describe EnrollmentsApiController, type: :request do
       end
     end
 
-    context "self enrollment" do
-      before :once do
-        Account.default.allow_self_enrollment!
-        course_factory(active_all: true)
-        @course.update_attribute(:self_enrollment, true)
-
-        # Remove sections, so default section creation can be tested
-        @course.course_sections.each(&:destroy)
-        @unenrolled_user = user_with_pseudonym
-        @path = "/api/v1/courses/#{@course.id}/enrollments"
-        @path_options = { controller: "enrollments_api", action: "create", format: "json", course_id: @course.id.to_s }
-      end
-
-      it "requires a logged-in user" do
-        @user = nil
-        raw_api_call :post,
-                     @path,
-                     @path_options,
-                     {
-                       enrollment: {
-                         user_id: "self",
-                         self_enrollment_code: @course.self_enrollment_code
-                       }
-                     }
-        expect(response).to have_http_status :unauthorized
-      end
-
-      it "requires a valid code and user" do
-        raw_api_call :post,
-                     @path,
-                     @path_options,
-                     {
-                       enrollment: {
-                         user_id: "invalid",
-                         self_enrollment_code: "invalid"
-                       }
-                     }
-        expect(response).to have_http_status :bad_request
-        json = JSON.parse(response.body)
-        expect(json["message"]).to include "enrollment[self_enrollment_code] is invalid"
-        expect(json["message"]).to include "enrollment[user_id] must be 'self' when self-enrolling"
-      end
-
-      it "requires the course to be in a valid state" do
-        MasterCourses::MasterTemplate.set_as_master_course(@course)
-        raw_api_call :post,
-                     @path,
-                     @path_options,
-                     { enrollment: { user_id: "self", self_enrollment_code: @course.self_enrollment_code } }
-        expect(response).to have_http_status :bad_request
-        json = JSON.parse(response.body)
-        expect(json["message"]).to include "course is not open for self-enrollment"
-      end
-
-      it "lets anyone self-enroll" do
-        json = api_call :post,
-                        @path,
-                        @path_options,
-                        {
-                          enrollment: {
-                            user_id: "self",
-                            self_enrollment_code: @course.self_enrollment_code
-                          }
-                        }
-        new_enrollment = Enrollment.find(json["id"])
-        expect(new_enrollment.user_id).to eq @unenrolled_user.id
-        expect(new_enrollment.type).to eq "StudentEnrollment"
-        expect(new_enrollment).to be_active
-        expect(new_enrollment).to be_self_enrolled
-      end
-
-      it "does not let anyone self-enroll if account disables it" do
-        account = @course.root_account
-        account.settings.delete(:self_enrollment)
-        account.save!
-
-        raw_api_call :post,
-                     @path,
-                     @path_options,
-                     {
-                       enrollment: {
-                         user_id: "self",
-                         self_enrollment_code: @course.self_enrollment_code
-                       }
-                     }
-        expect(response).to have_http_status :bad_request
-      end
-
-      it "does not allow self-enrollment in a concluded course" do
-        @course.update(start_at: 2.days.ago,
-                       conclude_at: 1.day.ago,
-                       restrict_enrollments_to_course_dates: true)
-        raw_api_call :post,
-                     @path,
-                     @path_options,
-                     { enrollment: { user_id: "self", self_enrollment_code: @course.self_enrollment_code } }
-        expect(response).to have_http_status :bad_request
-        expect(response.body).to include("concluded")
-      end
-
-      context "sharding" do
-        specs_require_sharding
-
-        it "groups_id retrieve correct groups with cross-shard users" do
-          @shard2.activate do
-            @s2_user = user_with_pseudonym(active_all: true)
-          end
-
-          @shard1.activate do
-            @s1_user = user_with_pseudonym(active_all: true)
-          end
-
-          @course.enroll_student(@s1_user)
-          @course.enroll_student(@s2_user)
-
-          group = @course.groups.create(name: "A Group")
-
-          GroupMembership.create!(
-            group:,
-            user: @s1_user,
-            workflow_state: "accepted"
-          )
-
-          GroupMembership.create!(
-            group:,
-            user: @s2_user,
-            workflow_state: "accepted"
-          )
-
-          json = api_call(:get, "/api/v1/courses/#{@course.id}/enrollments", { controller: "enrollments_api",
-                                                                               action: "index",
-                                                                               course_id: @course.id.to_param,
-                                                                               format: "json",
-                                                                               include: ["group_ids"] })
-
-          expect(json[0]["user"]["group_ids"]).to eq([group.id])
-          expect(json[1]["user"]["group_ids"]).to eq([group.id])
-        end
-
-        it "properly restores an existing enrollment when self-enrolling a cross-shard user" do
-          @shard1.activate { @cs_user = user_with_pseudonym(active_all: true) }
-          enrollment = @course.enroll_student(@cs_user)
-          enrollment.destroy
-
-          @me = @cs_user
-          json = api_call :post,
-                          @path,
-                          @path_options,
-                          {
-                            enrollment: {
-                              user_id: "self",
-                              self_enrollment_code: @course.self_enrollment_code
-                            }
-                          },
-                          {},
-                          { expected_status: 200 }
-          expect(json["id"]).to eq enrollment.id
-          expect(enrollment.reload).to be_active
-        end
-      end
-
-      it "enrolls in default section when course has no sections and default section is created" do
-        # @course already has all sections deleted, so default section will be created
-        json = api_call :post,
-                        @path,
-                        @path_options,
-                        {
-                          enrollment: {
-                            user_id: "self",
-                            self_enrollment_code: @course.self_enrollment_code
-                          }
-                        }
-        new_enrollment = Enrollment.find(json["id"])
-        expect(new_enrollment.course_section).to eq @course.default_section
-        expect(new_enrollment.course_section.default_section).to be true
-        expect(new_enrollment).to be_active
-        expect(new_enrollment).to be_self_enrolled
-      end
-
-      it "enrolls in open regular section when default section is concluded" do
-        # Create default section that is concluded
-        @course.course_sections.create!(
-          name: "Default Section",
-          default_section: true,
-          end_at: 1.week.ago,
-          restrict_enrollments_to_section_dates: true
-        )
-
-        # Create regular section that is open
-        open_section = @course.course_sections.create!(
-          name: "Open Section",
-          end_at: nil,
-          restrict_enrollments_to_section_dates: true
-        )
-
-        json = api_call :post,
-                        @path,
-                        @path_options,
-                        {
-                          enrollment: {
-                            user_id: "self",
-                            self_enrollment_code: @course.self_enrollment_code
-                          }
-                        }
-        new_enrollment = Enrollment.find(json["id"])
-        expect(new_enrollment.course_section).to eq open_section
-        expect(new_enrollment).to be_active
-        expect(new_enrollment).to be_self_enrolled
-      end
-
-      it "returns error when all sections are concluded" do
-        # Create default section that is concluded
-        @course.course_sections.create!(
-          name: "Default Section",
-          default_section: true,
-          end_at: 1.day.ago,
-          restrict_enrollments_to_section_dates: true
-        )
-
-        # Create regular section that is also concluded
-        @course.course_sections.create!(
-          name: "Regular Section",
-          end_at: 1.day.ago,
-          restrict_enrollments_to_section_dates: true
-        )
-
-        raw_api_call :post,
-                     @path,
-                     @path_options,
-                     {
-                       enrollment: {
-                         user_id: "self",
-                         self_enrollment_code: @course.self_enrollment_code
-                       }
-                     }
-        expect(response).to have_http_status :bad_request
-        json = JSON.parse(response.body)
-        expect(json["message"]).to include "Course has no open sections"
-      end
-
-      it "enrolls in default section when both sections are open" do
-        # Create default section that is open
-        default_section = @course.course_sections.create!(
-          name: "Default Section",
-          default_section: true,
-          end_at: 1.day.from_now,
-          restrict_enrollments_to_section_dates: true
-        )
-
-        # Create regular section that is also open
-        @course.course_sections.create!(
-          name: "Regular Section",
-          end_at: 1.day.from_now,
-          restrict_enrollments_to_section_dates: true
-        )
-
-        json = api_call :post,
-                        @path,
-                        @path_options,
-                        {
-                          enrollment: {
-                            user_id: "self",
-                            self_enrollment_code: @course.self_enrollment_code
-                          }
-                        }
-        new_enrollment = Enrollment.find(json["id"])
-        expect(new_enrollment.course_section).to eq default_section
-        expect(new_enrollment).to be_active
-        expect(new_enrollment).to be_self_enrolled
-      end
-
-      it "enrolls in specified section when section_id is provided" do
-        # Create default section that is open
-        @course.course_sections.create!(
-          name: "Default Section",
-          default_section: true,
-          end_at: 1.day.from_now,
-          restrict_enrollments_to_section_dates: true
-        )
-
-        # Create regular section that is also open
-        target_section = @course.course_sections.create!(
-          name: "Target Section",
-          end_at: 1.day.from_now,
-          restrict_enrollments_to_section_dates: true
-        )
-
-        json = api_call :post,
-                        @path,
-                        @path_options,
-                        {
-                          enrollment: {
-                            user_id: "self",
-                            self_enrollment_code: @course.self_enrollment_code,
-                            course_section_id: target_section.id
-                          }
-                        }
-        new_enrollment = Enrollment.find(json["id"])
-        expect(new_enrollment.course_section).to eq target_section
-        expect(new_enrollment).to be_active
-        expect(new_enrollment).to be_self_enrolled
-      end
-    end
   end
 
   describe "enrollment listing" do
@@ -1625,7 +1251,6 @@ describe EnrollmentsApiController, type: :request do
             "id" => enrollment.id,
             "user_id" => @student.id,
             "course_section_id" => enrollment.course_section_id,
-            "sis_import_id" => enrollment.sis_batch_id,
             "sis_account_id" => nil,
             "sis_course_id" => nil,
             "sis_section_id" => nil,
@@ -1709,11 +1334,6 @@ describe EnrollmentsApiController, type: :request do
       end
 
       it "lists all of a user's enrollments in an account" do
-        enrollment = @student.enrollments.current.first
-        sis_batch = enrollment.root_account.sis_batches.create
-        SisBatch.where(id: sis_batch).update_all(workflow_state: "imported")
-        enrollment.sis_batch_id = sis_batch.id
-        enrollment.save!
         json = api_call(:get, @user_path, @user_params)
         enrollments = @student.enrollments.current.eager_load(:user).order("users.sortable_name ASC")
         expect(json).to eq(enrollments.map do |e|
@@ -1728,7 +1348,6 @@ describe EnrollmentsApiController, type: :request do
             "role_id" => e.role.id,
             "course_section_id" => e.course_section_id,
             "course_id" => e.course_id,
-            "sis_import_id" => sis_batch.id,
             "sis_account_id" => @course.account.sis_source_id,
             "sis_course_id" => @course.sis_source_id,
             "course_integration_id" => @course.integration_id,
@@ -1741,7 +1360,6 @@ describe EnrollmentsApiController, type: :request do
               "short_name" => e.user.short_name,
               "sis_user_id" => nil,
               "integration_id" => nil,
-              "sis_import_id" => nil,
               "id" => e.user.id,
               "created_at" => e.user.created_at.iso8601,
               "login_id" => e.user.pseudonym&.unique_id
@@ -1992,7 +1610,6 @@ describe EnrollmentsApiController, type: :request do
             "role_id" => e.role.id,
             "course_section_id" => e.course_section_id,
             "course_id" => e.course_id,
-            "sis_import_id" => nil,
             "sis_account_id" => @course.account.sis_source_id,
             "sis_course_id" => @course.sis_source_id,
             "course_integration_id" => @course.integration_id,
@@ -2005,7 +1622,6 @@ describe EnrollmentsApiController, type: :request do
               "short_name" => e.user.short_name,
               "sis_user_id" => e.user.pseudonym&.sis_user_id,
               "integration_id" => e.user.pseudonym&.integration_id,
-              "sis_import_id" => e.user.pseudonym&.sis_batch_id,
               "id" => e.user.id,
               "created_at" => e.user.created_at.iso8601,
               "login_id" => e.user.pseudonym&.unique_id

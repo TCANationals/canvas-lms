@@ -168,18 +168,7 @@ module Api::V1::Attachment
       hash["user"] = user_display_json(attachment.user, context)
     end
     if includes.include? "preview_url"
-      url_opts = {
-        enable_annotations: options[:enable_annotations],
-        enrollment_type: options[:enrollment_type],
-        anonymous_instructor_annotations: options[:anonymous_instructor_annotations],
-        submission_id: options[:submission_id],
-        access_token: options[:access_token],
-        instfs_id: options[:instfs_id]
-      }
-      hash["preview_url"] = attachment.canvadoc_url(user, url_opts)
-    end
-    if includes.include?("canvadoc_document_id")
-      hash["canvadoc_document_id"] = attachment&.canvadoc&.document_id
+      hash["preview_url"] = attachment.document_preview_url(submission_id: options[:submission_id], attempt: options[:attempt])
     end
     if includes.include? "enhanced_preview_url"
       url_opts = {

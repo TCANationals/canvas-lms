@@ -622,10 +622,6 @@ describe "security" do
         get "/accounts/#{Account.default.id}/settings"
         expect(response).to be_successful
 
-        get "/accounts/#{Account.default.id}/statistics"
-        expect(response).to be_successful
-        expect(response.body).not_to match(/Recently Logged-In Users/)
-
         add_permission :read_roster
 
         get "/accounts/#{Account.default.id}/users"
@@ -633,10 +629,6 @@ describe "security" do
 
         get "/accounts/#{Account.default.id}/settings"
         expect(response).to be_successful
-
-        get "/accounts/#{Account.default.id}/statistics"
-        expect(response).to be_successful
-        expect(response.body).to match(/Recently Logged-In Users/)
       end
 
       it "read_course_list" do
@@ -647,39 +639,11 @@ describe "security" do
         get "/accounts/#{Account.default.id}/settings"
         expect(response).to be_successful
 
-        get "/accounts/#{Account.default.id}/statistics"
-        expect(response).to be_successful
-        expect(response.body).not_to match(/Recently Started Courses/)
-        expect(response.body).not_to match(/Recently Ended Courses/)
-
         add_permission :read_course_list
 
         get "/accounts/#{Account.default.id}"
         expect(response).to be_successful
         expect(response.body).to match(/Courses/)
-
-        get "/accounts/#{Account.default.id}/statistics"
-        expect(response).to be_successful
-        expect(response.body).to match(/Recently Started Courses/)
-        expect(response.body).to match(/Recently Ended Courses/)
-      end
-
-      it "view_statistics" do
-        get "/accounts/#{Account.default.id}/statistics"
-        assert_status(401)
-
-        get "/accounts/#{Account.default.id}/settings"
-        expect(response).to be_successful
-        expect(response.body).not_to match(/Statistics/)
-
-        add_permission :view_statistics
-
-        get "/accounts/#{Account.default.id}/statistics"
-        expect(response).to be_successful
-
-        get "/accounts/#{Account.default.id}/settings"
-        expect(response).to be_successful
-        expect(response.body).to match(/Statistics/)
       end
 
       it "view_jobs" do

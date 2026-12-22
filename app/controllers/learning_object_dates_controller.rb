@@ -208,8 +208,8 @@ class LearningObjectDatesController < ApplicationController
   #   an ID and will be updated if needed. New overrides will be created for overrides in the list
   #   without an ID. Overrides not included in the list will be deleted. Providing an empty list
   #   will delete all of the object's overrides. Keys for each override object can include: 'id',
-  #   'title', 'due_at', 'unlock_at', 'lock_at', 'student_ids', and 'course_section_id', 'course_id',
-  #   'noop_id', and 'unassign_item'.
+  #   'title', 'student_ids', 'course_section_id', 'course_id', 'noop_id', and 'unassign_item'.
+  #   Set assignment and quiz dates on the item itself. Visibility overrides inherit them.
   #
   # @argument peer_review [Hash]
   #   Optional peer review configuration for assignments with peer reviews enabled.
@@ -475,8 +475,6 @@ class LearningObjectDatesController < ApplicationController
     if overrides
       batch = prepare_assignment_overrides_for_batch_update(quiz, overrides, @current_user)
       return render json: quiz.errors, status: :forbidden unless grading_periods_allow_assignment_overrides_batch_update?(quiz, batch)
-
-      quiz.assignment&.validate_overrides_for_sis(overrides)
     end
 
     Assignment.suspend_due_date_caching do
@@ -499,6 +497,8 @@ class LearningObjectDatesController < ApplicationController
     end
 
     head :no_content
+  rescue ActiveRecord::RecordInvalid => e
+    render json: e.record.errors, status: :bad_request
   end
 
   def update_ungraded_object(object, params)

@@ -24,7 +24,6 @@ const I18n = createI18nScope('external_tools')
 
 export const LtiPlacementTranslations: Record<LtiPlacement, string> = {
   account_navigation: I18n.t('Account Navigation'),
-  analytics_hub: I18n.t('Analytics Hub'),
   assignment_edit: I18n.t('Assignment Edit'),
   assignment_selection: I18n.t('Assignment Selection'),
   assignment_view: I18n.t('Assignment View'),
@@ -32,8 +31,6 @@ export const LtiPlacementTranslations: Record<LtiPlacement, string> = {
   assignment_menu: I18n.t('Assignment Menu'),
   assignment_index_menu: I18n.t('Assignments Index Menu'),
   assignment_group_menu: I18n.t('Assignments Group Menu'),
-  collaboration: I18n.t('Collaboration'),
-  conference_selection: I18n.t('Conference Selection'),
   course_assignments_menu: I18n.t('Course Assignments Menu'),
   course_home_sub_navigation: I18n.t('Course Home Sub Navigation'),
   course_navigation: I18n.t('Course Navigation'),
@@ -51,7 +48,6 @@ export const LtiPlacementTranslations: Record<LtiPlacement, string> = {
   module_index_menu_modal: I18n.t('Modules Index Menu (Modal)'),
   module_menu: I18n.t('Module Menu'),
   module_menu_modal: I18n.t('Module Menu (Modal)'),
-  post_grades: I18n.t('Sync Grades'),
   quiz_menu: I18n.t('Quiz Menu'),
   quiz_index_menu: I18n.t('Quizzes Index Menu'),
   submission_type_selection: I18n.t('Submission Type Selection'),

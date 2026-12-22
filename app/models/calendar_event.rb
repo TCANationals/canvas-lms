@@ -79,7 +79,6 @@ class CalendarEvent < ApplicationRecord
   belongs_to :user
   belongs_to :parent_event, class_name: "CalendarEvent", foreign_key: :parent_calendar_event_id, inverse_of: :child_events
   has_many :child_events, -> { where.not(workflow_state: "deleted") }, class_name: "CalendarEvent", foreign_key: :parent_calendar_event_id, inverse_of: :parent_event
-  belongs_to :web_conference, autosave: true
   belongs_to :root_account, class_name: "Account"
   has_many :attachment_associations, as: :context, inverse_of: :context
 
@@ -88,13 +87,11 @@ class CalendarEvent < ApplicationRecord
   validates :description, length: { maximum: maximum_long_text_length, allow_blank: true }
   validates :title, length: { maximum: maximum_string_length, allow_blank: true }
   validates :comments, length: { maximum: 255, allow_blank: true }
-  validate :validate_conference_visibility
   before_create :set_root_account
   before_save :default_values
   after_save :touch_context
   after_save :replace_child_events
   after_save :sync_parent_event
-  after_save :sync_conference
   after_update :sync_child_events
 
   # when creating/updating a calendar_event, you can give it a list of child
@@ -376,7 +373,6 @@ class CalendarEvent < ApplicationRecord
     description
     location_name
     location_address
-    web_conference
     important_dates
   ].freeze
   LOCKED_ATTRIBUTES = CASCADED_ATTRIBUTES + [
@@ -389,22 +385,6 @@ class CalendarEvent < ApplicationRecord
     cascaded_changes = CASCADED_ATTRIBUTES.select { |attr| saved_change_to_attribute?(attr) }
     child_events.are_locked.update_all(locked_changes.index_with { |attr| send(attr) }) if locked_changes.present?
     child_events.are_unlocked.update_all(cascaded_changes.index_with { |attr| send(attr) }) if cascaded_changes.present?
-  end
-
-  def sync_conference
-    return if web_conference_id.blank?
-
-    if saved_change_to_title?
-      web_conference.title = title
-    end
-    if saved_change_to_start_at? && web_conference.user_settings.key?(:scheduled_date)
-      web_conference.user_settings[:scheduled_date] = start_at
-    end
-    unless web_conference.lti?
-      web_conference.invite_users_from_context
-    end
-
-    web_conference.save!
   end
 
   attr_writer :skip_sync_parent_event
@@ -442,7 +422,6 @@ class CalendarEvent < ApplicationRecord
     transaction do
       self.workflow_state = "deleted"
       self.deleted_at = Time.now.utc
-      self.web_conference = nil
       save!
       child_events.find_each do |e|
         e.cancel_reason = cancel_reason
@@ -881,25 +860,6 @@ class CalendarEvent < ApplicationRecord
       cal.add_event(event) if event
 
       cal.to_ical
-    end
-  end
-
-  def validate_conference_visibility
-    return unless web_conference_id_changed?
-    return if web_conference_id.nil?
-
-    unless user.blank? || web_conference.grants_right?(user, :read)
-      errors.add(:web_conference_id, "cannot add web conference without read access for user")
-      return
-    end
-    conference_context = case context
-                         when Course, Group
-                           context
-                         when CourseSection
-                           context.course
-                         end
-    if conference_context != web_conference.context
-      errors.add(:web_conference_id, "cannot add web conference from different context")
     end
   end
 end

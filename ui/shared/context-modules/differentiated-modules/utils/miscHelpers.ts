@@ -54,7 +54,6 @@ export function convertModuleSettingsForApi(moduleSettings: SettingsPanelState) 
     completion_requirements: Record<string, Record<string, string>>
     requirement_count: string
     require_sequential_progress: boolean
-    publish_final_grade: boolean
   }
 
   const context_module: ContextModule = {
@@ -76,7 +75,6 @@ export function convertModuleSettingsForApi(moduleSettings: SettingsPanelState) 
     requirement_count: moduleSettings.requirementCount === 'one' ? '1' : '',
     require_sequential_progress:
       moduleSettings.requirementCount === 'all' && moduleSettings.requireSequentialProgress,
-    publish_final_grade: moduleSettings.publishFinalGrade,
   }
 
   // do not include module name if it was not modified on the panel

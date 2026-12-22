@@ -24,12 +24,11 @@ Fetch the recaptcha_server_key config value from the root of the Private Local C
 
 `DynamicSettings.find(tree: :private)['recaptcha_server_key']`
 
-Create an object to query the live-events configuration keyspace with a long cache TTL and use it to fetch some keys:
+Create an object to query a configuration keyspace with a long cache TTL:
 
 ```ruby
-le_settings = DynamicSettings.find('live-events', default_ttl: 2.hours)
-le_settings['stream_name']
-le_settings['acl_token']
+settings = DynamicSettings.find('example', default_ttl: 2.hours)
+settings['timeout']
 ```
 
 Fetch the disable_needs_grading_queries config value, looking first in a keyspace for the activated shard's cluster and, failing that, falling back to local and global keyspaces:

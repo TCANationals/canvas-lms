@@ -53,6 +53,7 @@ import ItemAssignToCard, {
   type ItemAssignToCardRef,
 } from './ItemAssignToCard'
 import {
+  commonDatesCard,
   flattenPeerReviewDates,
   getOverriddenAssignees,
   itemTypeToApiURL,
@@ -88,7 +89,6 @@ export interface ItemAssignToTrayContentProps
   cardsRefs: MutableRefObject<{
     [cardId: string]: RefObject<ItemAssignToCardRef>
   }>
-  postToSIS?: boolean
   assignToCardsRef: React.MutableRefObject<ItemAssignToCardSpec[]>
   disabledOptionIdsRef: React.MutableRefObject<string[]>
   isTray: boolean
@@ -110,11 +110,6 @@ type OptimizedItemAssignToCardProps = ItemAssignToCardProps & RefAttributes<Item
 const ItemAssignToCardMemo = memo(
   ItemAssignToCard,
   (prevProps: OptimizedItemAssignToCardProps, nextProps: OptimizedItemAssignToCardProps) => {
-    // For improving performance, we should only validate Post to SIS if due_at is abscent
-    const shouldValidatePostToSIS =
-      prevProps.postToSIS !== nextProps.postToSIS &&
-      (nextProps.due_at === null || nextProps.due_at === '')
-
     return !!(
       nextProps.persistEveryoneOption &&
       JSON.stringify(prevProps.customAllOptions) === JSON.stringify(nextProps.customAllOptions) &&
@@ -135,8 +130,7 @@ const ItemAssignToCardMemo = memo(
       prevProps.isCheckpointed === nextProps.isCheckpointed &&
       prevProps.courseId === nextProps.courseId &&
       prevProps.contextModuleId === nextProps.contextModuleId &&
-      prevProps.contextModuleName === nextProps.contextModuleName &&
-      !shouldValidatePostToSIS
+      prevProps.contextModuleName === nextProps.contextModuleName
     )
   },
 )
@@ -180,7 +174,6 @@ const ItemAssignToTrayContent = ({
   everyoneOption,
   setGroupCategoryId,
   setOverridesFetched,
-  postToSIS = false,
   assignToCardsRef,
   disabledOptionIdsRef,
   isTray,
@@ -269,7 +262,9 @@ const ItemAssignToTrayContent = ({
     const action = lastPerformedAction.current?.action
     const index = lastPerformedAction.current?.index || 0
     // If only a card remains, we should focus the add button
-    const shouldFocusAddButton = action === 'delete' && assignToCardsRef.current.length <= 1
+    const firstAssignee = assignToCardsRef.current[0]?.key === 'common-dates' ? 1 : 0
+    const shouldFocusAddButton =
+      action === 'delete' && assignToCardsRef.current.length <= firstAssignee + 1
     let focusIndex
     if (shouldFocusAddButton && addCardButtonRef?.current instanceof HTMLButtonElement) {
       addCardButtonRef.current.disabled = false // so it can be focused
@@ -279,7 +274,7 @@ const ItemAssignToTrayContent = ({
       focusIndex = assignToCardsRef.current.length - 1
     } else if (action === 'delete') {
       // Focus the previous card
-      focusIndex = index <= 0 ? 0 : index - 1
+      focusIndex = Math.max(firstAssignee, index - 1)
     }
     if (focusIndex !== undefined) {
       const card = assignToCardsRef.current.at(focusIndex)
@@ -558,6 +553,9 @@ const ItemAssignToTrayContent = ({
             })
             selectedOptionIds.push(...defaultOptions)
           })
+        }
+        if (itemType === 'assignment' || itemType === 'quiz' || itemType === 'lti-quiz') {
+          cards.unshift(commonDatesCard(baseDates))
         }
         setModuleAssignees(allModuleAssignees)
         setUnassignedOverrides(unassignedOverrides)
@@ -866,7 +864,8 @@ const ItemAssignToTrayContent = ({
 
   const renderCards = useCallback(
     () => {
-      const cardCount = assignToCardsRef.current.length
+      const commonDates = assignToCardsRef.current[0]?.key === 'common-dates'
+      const cardCount = assignToCardsRef.current.length - (commonDates ? 1 : 0)
       return assignToCardsRef.current.map(card => (
         <View key={`${card.key}`} as="div" margin="small 0 0 0">
           <ItemAssignToCardMemo
@@ -892,7 +891,8 @@ const ItemAssignToTrayContent = ({
             peer_review_available_from={card.peer_review_available_from}
             peer_review_due_at={card.peer_review_due_at}
             peerReviewsEnabled={peerReviewsEnabled}
-            onDelete={cardCount === 1 ? undefined : handleDeleteCard}
+            visibilityOnly={commonDates && card.key !== 'common-dates'}
+            onDelete={cardCount <= 1 || card.key === 'common-dates' ? undefined : handleDeleteCard}
             onCardAssignmentChange={handleCardAssignment}
             onCardDatesChange={handleDatesChange}
             onValidityChange={handleCardValidityChange}
@@ -907,7 +907,6 @@ const ItemAssignToTrayContent = ({
             customSetSearchTerm={setSearchTerm}
             highlightCard={card.highlightCard}
             blueprintDateLocks={blueprintDateLocks}
-            postToSIS={postToSIS}
             disabledOptionIdsRef={disabledOptionIdsRef}
             loadedAssignees={loadedAssignees}
             itemType={itemType}
@@ -932,7 +931,6 @@ const ItemAssignToTrayContent = ({
       isLoadingAssignees,
       setSearchTerm,
       blueprintDateLocks,
-      postToSIS,
       disabledOptionIdsRef,
       defaultGroupCategoryId,
     ],

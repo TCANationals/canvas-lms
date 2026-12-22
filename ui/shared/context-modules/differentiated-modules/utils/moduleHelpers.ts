@@ -94,7 +94,6 @@ export async function parseModule(element: HTMLDivElement) {
     element.querySelector('.requirements_message')?.getAttribute('data-requirement-type') ?? 'all'
   const requireSequentialProgress =
     element.querySelector('.require_sequential_progress')?.textContent === 'true'
-  const publishFinalGrade = element.querySelector('.publish_final_grade')?.textContent === 'true'
   const prerequisites = parsePrerequisites(element)
   const moduleList = parseModuleList()
   const requirements = parseRequirements(element)
@@ -108,7 +107,6 @@ export async function parseModule(element: HTMLDivElement) {
     unlockAt,
     requirementCount,
     requireSequentialProgress,
-    publishFinalGrade,
     prerequisites,
     moduleList,
     requirements,
@@ -173,7 +171,6 @@ export function updateModuleUI(moduleElement: HTMLDivElement, moduleSettings: Se
     updateUnlockTime,
     updatePrerequisites,
     updateRequirements,
-    updatePublishFinalGrade,
   ].forEach(fn => fn(moduleElement, moduleSettings))
 }
 
@@ -438,14 +435,4 @@ function parseModuleItemData(element: Element, isRequirement: boolean) {
     }
   }
   return data
-}
-
-function updatePublishFinalGrade(
-  moduleElement: HTMLDivElement,
-  moduleSettings: SettingsPanelState,
-) {
-  const publishFinalGradeElement = moduleElement.querySelector('.publish_final_grade')
-  if (publishFinalGradeElement) {
-    publishFinalGradeElement.textContent = moduleSettings.publishFinalGrade.toString()
-  }
 }

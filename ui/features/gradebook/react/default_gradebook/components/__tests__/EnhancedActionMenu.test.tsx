@@ -22,7 +22,6 @@ import {assignLocation} from '@canvas/util/globalUtils'
 import {act, cleanup, fireEvent, render, waitFor} from '@testing-library/react'
 import {assign} from 'es-toolkit/compat'
 import React from 'react'
-import PostGradesApp from '../../../SISGradePassback/PostGradesApp'
 import GradebookExportManager from '../../../shared/GradebookExportManager'
 import EnhancedActionMenu from '../EnhancedActionMenu'
 import fakeENV from '@canvas/test-utils/fakeENV'
@@ -52,25 +51,6 @@ const workingMenuProps = () => ({
 
   currentUserId: '42',
   gradebookExportUrl: 'http://gradebookExportUrl',
-
-  postGradesLtis: [
-    {
-      id: '1',
-      name: 'Pinnacle',
-      onSelect() {},
-    },
-  ],
-
-  postGradesFeature: {
-    enabled: false,
-    label: '',
-    store: {},
-    returnFocusTo: {focus() {}},
-  },
-
-  publishGradesToSis: {
-    isEnabled: false,
-  },
 
   gradingPeriodId: '1234',
 
@@ -223,40 +203,6 @@ describe('EnhancedActionMenu', () => {
       expect(specificMenuItem).toBeInTheDocument()
     })
 
-    it('renders the Sync Grades LTI menu items', async () => {
-      component = renderComponent(props)
-      clickOnDropdown('Sync')
-      const specificMenuItem = component.getByRole('menuitem', {
-        name: 'Sync to Pinnacle',
-      })
-      expect(specificMenuItem).toBeInTheDocument()
-    })
-
-    it('renders no Post Grades feature menu item when disabled', async () => {
-      component = renderComponent(props)
-      clickOnDropdown('Sync')
-      const specificMenuItem = document.querySelector('[data-menu-id="post_grades_feature_tool"]')
-      expect(specificMenuItem).not.toBeInTheDocument()
-    })
-
-    it('renders the Post Grades feature menu item when enabled', async () => {
-      props = {...workingMenuProps()}
-      props.postGradesFeature.enabled = true
-      component = renderComponent(props)
-      clickOnDropdown('Sync')
-      const specificMenuItem = document.querySelector('[data-menu-id="post_grades_feature_tool"]')
-      expect(specificMenuItem).toHaveTextContent('Sync to SIS')
-    })
-
-    it('renders the Post Grades feature menu item with label when sis handle is set', async () => {
-      props = {...workingMenuProps()}
-      props.postGradesFeature.enabled = true
-      props.postGradesFeature.label = 'Powerschool'
-      component = renderComponent(props)
-      clickOnDropdown('Sync')
-      const specificMenuItem = document.querySelector('[data-menu-id="post_grades_feature_tool"]')
-      expect(specificMenuItem).toHaveTextContent('Sync to Powerschool')
-    })
   })
 
   describe('handleExport', () => {
@@ -482,98 +428,4 @@ describe('EnhancedActionMenu', () => {
     })
   })
 
-  describe('post grade Ltis', () => {
-    beforeEach(() => {
-      props.postGradesLtis[0].onSelect = vi.fn()
-      component = renderComponent(props)
-      clickOnDropdown('Sync')
-    })
-
-    it('draws with "Sync to" label', async () => {
-      const specificMenuItem = component.getByRole('menuitem', {
-        name: 'Sync to Pinnacle',
-      })
-      expect(specificMenuItem).toBeInTheDocument()
-    })
-
-    it('invokes the onSelect prop when selected', async () => {
-      selectDropdownOption('Sync to Pinnacle')
-      expect(props.postGradesLtis[0].onSelect).toHaveBeenCalled()
-    })
-  })
-
-  describe('post grade feature', () => {
-    beforeEach(() => {
-      props.postGradesFeature.enabled = true
-      props.postGradesLtis[0].onSelect = vi.fn()
-
-      component = renderComponent(props)
-      clickOnDropdown('Sync')
-    })
-
-    it('launches the PostGrades App when selected', async () => {
-      vi.useFakeTimers()
-      const appLaunch = vi.spyOn(PostGradesApp, 'AppLaunch').mockReturnValue(true)
-      selectDropdownOption('Sync to SIS')
-      await waitFor(() => {
-        expect(appLaunch).toHaveBeenCalled()
-      })
-      vi.runAllTimers()
-      vi.useRealTimers()
-    })
-  })
-
-  describe('publish grades to SIS', () => {
-    beforeEach(() => {
-      props.postGradesLtis[0].onSelect = vi.fn()
-    })
-
-    it('does not render menu item when isEnabled is false and publishToSisUrl is undefined', async () => {
-      component = renderComponent(props)
-      clickOnDropdown('Sync')
-      const specificMenuItem = document.querySelector('[data-menu-id="publish-grades-to-sis"]')
-      expect(specificMenuItem).not.toBeInTheDocument()
-    })
-
-    it('does not render menu item when isEnabled is true and publishToSisUrl is undefined', async () => {
-      props = {
-        ...props,
-        publishGradesToSis: {
-          isEnabled: true,
-        },
-      }
-      component = renderComponent(props)
-      clickOnDropdown('Sync')
-      const specificMenuItem = document.querySelector('[data-menu-id="publish-grades-to-sis"]')
-      expect(specificMenuItem).not.toBeInTheDocument()
-    })
-
-    it('renders menu item when isEnabled is true and publishToSisUrl is defined', async () => {
-      props = {
-        ...props,
-        publishGradesToSis: {
-          isEnabled: true,
-          publishToSisUrl: 'http://example.com',
-        },
-      }
-      component = renderComponent(props)
-      clickOnDropdown('Sync')
-      const specificMenuItem = document.querySelector('[data-menu-id="publish-grades-to-sis"]')
-      expect(specificMenuItem).toBeInTheDocument()
-    })
-
-    it('calls gotoUrl with publishToSisUrl when clicked', async () => {
-      props = {
-        ...workingMenuProps(),
-        publishGradesToSis: {
-          isEnabled: true,
-          publishToSisUrl: 'http://example.com',
-        },
-      }
-      component = renderComponent(props)
-      clickOnDropdown('Sync')
-      selectDropdownOption('Sync grades to SIS')
-      expect(assignLocation).toHaveBeenCalledWith(props.publishGradesToSis.publishToSisUrl)
-    })
-  })
 })

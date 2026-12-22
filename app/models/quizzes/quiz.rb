@@ -1074,16 +1074,6 @@ class Quizzes::Quiz < ApplicationRecord
     end
   end
 
-  def post_to_sis=(post_to_sis)
-    return unless assignment
-
-    assignment.post_to_sis = post_to_sis
-  end
-
-  def post_to_sis?
-    assignment&.post_to_sis
-  end
-
   def unpublished_changes?
     last_edited_at && published_at && last_edited_at > published_at
   end
@@ -1175,53 +1165,36 @@ class Quizzes::Quiz < ApplicationRecord
     end
   }
 
-  # Return all quizzes and their active overrides where either the
-  # quiz or one of its overrides is due between start and ending.
-  scope :due_between_with_overrides, lambda { |start, ending|
-    joins("LEFT OUTER JOIN #{AssignmentOverride.quoted_table_name} assignment_overrides
-          ON assignment_overrides.quiz_id = quizzes.id")
-      .group("quizzes.id")
-      .where('quizzes.due_at BETWEEN ? AND ?
-          OR assignment_overrides.due_at_overridden AND
-          assignment_overrides.due_at BETWEEN ? AND ?',
-             start,
-             ending,
-             start,
-             ending)
-  }
+  scope :due_between_with_overrides, ->(start, ending) { where(due_at: start..ending) }
 
   scope :ungraded_with_user_due_date, lambda { |user|
-    from("(WITH overrides AS (
-          SELECT DISTINCT ON (o.quiz_id, o.user_id) *
-          FROM (
-            SELECT ao.quiz_id, aos.user_id, ao.due_at, ao.due_at_overridden, 1 AS priority
-            FROM #{AssignmentOverride.quoted_table_name} ao
-            INNER JOIN #{AssignmentOverrideStudent.quoted_table_name} aos ON ao.id = aos.assignment_override_id AND ao.set_type = 'ADHOC'
-            WHERE aos.user_id = #{User.connection.quote(user.id_for_database)}
-              AND ao.workflow_state = 'active'
-              AND aos.workflow_state <> 'deleted'
-            UNION
-            SELECT ao.quiz_id, e.user_id, ao.due_at, ao.due_at_overridden, 1 AS priority
-            FROM #{AssignmentOverride.quoted_table_name} ao
-            INNER JOIN #{Enrollment.quoted_table_name} e ON e.course_section_id = ao.set_id AND ao.set_type = 'CourseSection'
-            WHERE e.user_id = #{User.connection.quote(user.id_for_database)}
-              AND e.workflow_state NOT IN ('rejected', 'deleted', 'inactive')
-              AND ao.workflow_state = 'active'
-            UNION
-            SELECT q.id, e.user_id, q.due_at, FALSE as due_at_overridden, 2 AS priority
-            FROM #{Quizzes::Quiz.quoted_table_name} q
-            INNER JOIN #{Enrollment.quoted_table_name} e ON e.course_id = q.context_id
-            WHERE e.workflow_state NOT IN ('rejected', 'deleted', 'inactive')
-              AND e.type in ('StudentEnrollment', 'StudentViewEnrollment')
-              AND e.user_id = #{User.connection.quote(user.id_for_database)}
-              AND q.assignment_id IS NULL
-              AND NOT q.only_visible_to_overrides
-          ) o
-          ORDER BY o.user_id ASC, o.quiz_id ASC, priority ASC, o.due_at_overridden DESC, o.due_at DESC NULLS FIRST
+    from("(WITH visible AS (
+          SELECT ao.quiz_id
+          FROM #{AssignmentOverride.quoted_table_name} ao
+          INNER JOIN #{AssignmentOverrideStudent.quoted_table_name} aos ON ao.id = aos.assignment_override_id AND ao.set_type = 'ADHOC'
+          WHERE aos.user_id = #{User.connection.quote(user.id_for_database)}
+            AND ao.workflow_state = 'active'
+            AND aos.workflow_state <> 'deleted'
+          UNION
+          SELECT ao.quiz_id
+          FROM #{AssignmentOverride.quoted_table_name} ao
+          INNER JOIN #{Enrollment.quoted_table_name} e ON e.course_section_id = ao.set_id AND ao.set_type = 'CourseSection'
+          WHERE e.user_id = #{User.connection.quote(user.id_for_database)}
+            AND e.workflow_state NOT IN ('rejected', 'deleted', 'inactive')
+            AND ao.workflow_state = 'active'
+          UNION
+          SELECT q.id
+          FROM #{Quizzes::Quiz.quoted_table_name} q
+          INNER JOIN #{Enrollment.quoted_table_name} e ON e.course_id = q.context_id
+          WHERE e.workflow_state NOT IN ('rejected', 'deleted', 'inactive')
+            AND e.type in ('StudentEnrollment', 'StudentViewEnrollment')
+            AND e.user_id = #{User.connection.quote(user.id_for_database)}
+            AND q.assignment_id IS NULL
+            AND NOT q.only_visible_to_overrides
         )
-        SELECT CASE WHEN overrides.due_at_overridden THEN overrides.due_at ELSE q.due_at END as user_due_date, q.*
+        SELECT q.due_at AS user_due_date, q.*
         FROM #{Quizzes::Quiz.quoted_table_name} q
-        INNER JOIN overrides ON overrides.quiz_id = q.id) as quizzes")
+        INNER JOIN visible ON visible.quiz_id = q.id) as quizzes")
       .select(arel.projections, "user_due_date").not_for_assignment
   }
 
@@ -1465,17 +1438,9 @@ class Quizzes::Quiz < ApplicationRecord
   end
 
   def due_for_any_student_in_closed_grading_period?(periods = nil)
-    return false unless due_at || has_overrides?
+    return false unless due_at
 
-    periods ||= GradingPeriod.for(course)
-    due_in_closed_period =
-      !only_visible_to_overrides &&
-      GradingPeriodHelper.date_in_closed_grading_period?(due_at, periods)
-    due_in_closed_period ||= active_assignment_overrides.any? do |override|
-      GradingPeriodHelper.date_in_closed_grading_period?(override.due_at, periods)
-    end
-
-    due_in_closed_period
+    GradingPeriodHelper.date_in_closed_grading_period?(due_at, periods || GradingPeriod.for(course))
   end
 
   delegate :feature_enabled?, to: :context

@@ -241,43 +241,6 @@ describe.skip('EditView: anonymous grading', () => {
     expect($anonymousGradingBox.prop('disabled')).toBe(false)
   })
 })
-
-describe.skip('EditView: Anonymous Instructor Annotations', () => {
-  beforeEach(() => {
-    fixtures = document.createElement('div')
-    fixtures.id = 'fixtures'
-    document.body.appendChild(fixtures)
-    fixtures.innerHTML = '<span data-component="ModeratedGradingFormFieldGroup"></span>'
-    setupFakeEnv()
-  })
-
-  afterEach(() => {
-    fakeENV.teardown()
-    fixtures.remove()
-    vi.clearAllMocks()
-  })
-
-  it('when environment is not set, does not enable editing the property', () => {
-    const view = createEditView()
-    const $aiaBox = view.$el.find('input#assignment_anonymous_instructor_annotations')
-    expect($aiaBox).toHaveLength(0)
-  })
-
-  it('when environment is set to false, does not enable editing the property', () => {
-    setupFakeEnv({ANONYMOUS_INSTRUCTOR_ANNOTATIONS_ENABLED: false})
-    const view = createEditView()
-    const $aiaBox = view.$el.find('input#assignment_anonymous_instructor_annotations')
-    expect($aiaBox).toHaveLength(0)
-  })
-
-  it('when environment is set to true, enables editing the property', () => {
-    setupFakeEnv({ANONYMOUS_INSTRUCTOR_ANNOTATIONS_ENABLED: true})
-    const view = createEditView()
-    const $aiaBox = view.$el.find('input#assignment_anonymous_instructor_annotations')
-    expect($aiaBox).toHaveLength(1)
-  })
-})
-
 describe.skip('EditView: Anonymous Moderated Marking', () => {
   beforeEach(() => {
     fixtures = document.createElement('div')

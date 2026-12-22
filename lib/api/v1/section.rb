@@ -20,7 +20,6 @@
 
 module Api::V1::Section
   include Api::V1::Json
-  include Api::V1::PostGradesStatus
 
   STUDENTS_LIMIT = 1000
 
@@ -32,7 +31,6 @@ module Api::V1::Section
       res["sis_course_id"] = section.course.sis_source_id
       res["integration_id"] = section.integration_id
     end
-    res["sis_import_id"] = section.sis_batch_id if section.course.grants_right?(user, session, :manage_sis)
     if includes.include?("students")
       proxy = section.enrollments.preload(:root_account, :sis_pseudonym, user: :pseudonyms)
       include_enrollments = includes.include?("enrollments")
@@ -44,11 +42,6 @@ module Api::V1::Section
       res["students"] = nil if res["students"].empty?
     end
     res["total_students"] = section.students.not_fake_student.count if includes.include?("total_students")
-
-    if includes.include?("passback_status")
-      res["passback_status"] = post_grades_status_json(section)
-    end
-
     if includes.include?("user_count")
       res["user_count"] = if options[:section_user_counts]
                             options[:section_user_counts][section.id] || 0

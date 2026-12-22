@@ -798,7 +798,6 @@ $(document).ready(function () {
             'quiz[assignment_group_id]'?: string
             'assignment[title]'?: string
             'assignment[assignment_group_id]'?: string
-            'assignment[post_to_sis]'?: boolean
             'assignment[new_quizzes_quiz_type]'?: string
             'assignment[new_quizzes_anonymous_submission]'?: boolean
             quiz_lti?: number
@@ -857,7 +856,6 @@ $(document).ready(function () {
           }
 
           if (item_data['item[type]'] === 'assignment') {
-            data['assignment[post_to_sis]'] = ENV.DEFAULT_POST_TO_SIS
           }
 
           if (item_data['item[type]'] === 'attachment') {

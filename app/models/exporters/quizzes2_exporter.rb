@@ -82,10 +82,8 @@ module Exporters
     end
 
     def create_assignment(failed_assignment)
-      post_to_sis = Assignment.sis_grade_export_enabled?(course)
       params = assignment_params(failed_assignment)
 
-      params[:post_to_sis] = quiz.assignment.post_to_sis if quiz.assignment && post_to_sis
       assignment = course.assignments.create(params)
       assignment.quiz_lti! && assignment.save!
       @assignment = assignment

@@ -26,28 +26,8 @@ describe "login/canvas/new_login" do
 
   let(:account) { Account.default }
 
-  let!(:apple_provider) do
-    account.authentication_providers.create!(auth_type: "apple")
-  end
-
-  let!(:google_provider) do
-    account.authentication_providers.create!(auth_type: "google")
-  end
-
   let(:attributes) do
     {
-      "data-auth-providers" => [
-        {
-          id: apple_provider.id,
-          auth_type: apple_provider.auth_type,
-          display_name: apple_provider.class.display_name
-        },
-        {
-          id: google_provider.id,
-          auth_type: google_provider.auth_type,
-          display_name: google_provider.class.display_name
-        }
-      ].to_json,
       "data-body-bg-color" => "#ffffff",
       "data-body-bg-image" => "bg.png",
       "data-enable-course-catalog" => "true",
@@ -85,9 +65,6 @@ describe "login/canvas/new_login" do
   before do
     # assign view variables
     assign(:domain_root_account, account)
-    # stub provider class display names
-    allow(apple_provider.class).to receive(:display_name).and_return("Apple")
-    allow(google_provider.class).to receive(:display_name).and_return("Google")
     # stub account feature flags and settings
     allow(account).to receive_messages(
       enable_course_catalog?: true,

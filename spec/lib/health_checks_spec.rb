@@ -77,24 +77,6 @@ describe HealthChecks do
       expect(described_class.process_deep_checks[:critical][:mathman][:status]).to be true
     end
 
-    it "passes the live events check" do
-      allow(LiveEvents::Client).to receive(:config).and_return({})
-      allow(LiveEvents).to receive(:send).and_return(Class.new do
-        def stream_client
-          Class.new do
-            def put_records(...)
-              ["RECORDS"]
-            end
-          end.new
-        end
-
-        def stream_name
-          "STREAM_NAME"
-        end
-      end.new)
-
-      expect(described_class.process_deep_checks[:critical][:live_events][:status]).to be true
-    end
 
     it "passes the page view checks" do
       allow(CanvasHttp).to receive(:get).with(any_args).and_return(success_response)
@@ -104,13 +86,6 @@ describe HealthChecks do
       allow(PageView).to receive(:pv4?).and_return({})
 
       expect(described_class.process_deep_checks[:secondary][:pv4][:status]).to be true
-    end
-
-    it "passes the canvadocs checks" do
-      allow(CanvasHttp).to receive(:get).with(any_args).and_return(success_response)
-      allow(Canvadocs).to receive_messages(enabled?: true, config: { "base_url" => "https://canvadocs.instructure.com/" })
-
-      expect(described_class.process_deep_checks[:secondary][:canvadocs][:status]).to be true
     end
 
     it "passes the screencap check" do

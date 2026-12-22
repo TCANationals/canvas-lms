@@ -37,7 +37,6 @@ export const LtiPlacements = {
    * Similar to account_navigation, but allows for better analytics
    * of what tools use this type of placement.
    */
-  AnalyticsHub: 'analytics_hub',
   /**
    * Renders a frame on the assignment edit page, under
    * the native assignment options
@@ -66,8 +65,6 @@ export const LtiPlacements = {
    * Appears as an option in the Assignment Group ellipsis menu when viewing the list of course assigments
    */
   AssignmentGroupMenu: 'assignment_group_menu',
-  Collaboration: 'collaboration',
-  ConferenceSelection: 'conference_selection',
   /**
    * Appears as an option in the Assignment ellipsis menu when viewing an assignment
    */
@@ -115,7 +112,6 @@ export const LtiPlacements = {
   ModuleIndexMenuModal: 'module_index_menu_modal',
   ModuleMenu: 'module_menu',
   ModuleMenuModal: 'module_menu_modal',
-  PostGrades: 'post_grades',
   QuizMenu: 'quiz_menu',
   QuizIndexMenu: 'quiz_index_menu',
   SubmissionTypeSelection: 'submission_type_selection',
@@ -133,7 +129,6 @@ export const LtiPlacements = {
 export const i18nLtiPlacement = (placement: LtiPlacement): string =>
   ({
     account_navigation: I18n.t('Account Navigation'),
-    analytics_hub: I18n.t('Analytics Hub'),
     assignment_edit: I18n.t('Assignment Edit'),
     assignment_selection: I18n.t('Assignment Selection'),
     assignment_view: I18n.t('Assignment View'),
@@ -143,8 +138,6 @@ export const i18nLtiPlacement = (placement: LtiPlacement): string =>
     assignment_menu: I18n.t('Assignment Menu'),
     assignment_index_menu: I18n.t('Assignments Index Menu'),
     assignment_group_menu: I18n.t('Assignments Group Menu'),
-    collaboration: I18n.t('Collaboration'),
-    conference_selection: I18n.t('Conference Selection'),
     course_assignments_menu: I18n.t('Course Assignments Menu'),
     course_home_sub_navigation: I18n.t('Course Home Sub Navigation'),
     course_navigation: I18n.t('Course Navigation'),
@@ -162,7 +155,6 @@ export const i18nLtiPlacement = (placement: LtiPlacement): string =>
     module_index_menu_modal: I18n.t('Modules Index Menu (Modal)'),
     module_menu: I18n.t('Module Menu'),
     module_menu_modal: I18n.t('Module Menu (Modal)'),
-    post_grades: I18n.t('Sync Grades'),
     quiz_menu: I18n.t('Quiz Menu'),
     quiz_index_menu: I18n.t('Quizzes Index Menu'),
     submission_type_selection: I18n.t('Submission Type Selection'),

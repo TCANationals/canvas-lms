@@ -202,7 +202,6 @@ class ContextModule < ApplicationRecord
                         completion_requirements:,
                         workflow_state: "unpublished",
                         require_sequential_progress:,
-                        completion_events:,
                         requirement_count:
                       })
   end
@@ -1064,45 +1063,6 @@ class ContextModule < ApplicationRecord
     @migration_position_counter += 1
   end
   attr_accessor :item_migration_position
-
-  VALID_COMPLETION_EVENTS = [:publish_final_grade].freeze
-
-  def completion_events
-    (super || "").split(",").map(&:to_sym)
-  end
-
-  def completion_events=(value)
-    unless value.present?
-      super(nil)
-      return
-    end
-
-    super((value.map(&:to_sym) & VALID_COMPLETION_EVENTS).join(","))
-  end
-
-  VALID_COMPLETION_EVENTS.each do |event|
-    class_eval <<~RUBY, __FILE__, __LINE__ + 1
-      def #{event}=(value)
-        if Canvas::Plugin.value_to_boolean(value)
-          self.completion_events |= [:#{event}]
-        else
-          self.completion_events -= [:#{event}]
-        end
-      end
-
-      def #{event}?
-        completion_events.include?(:#{event})
-      end
-    RUBY
-  end
-
-  def completion_event_callbacks
-    callbacks = []
-    if publish_final_grade? && (plugin = Canvas::Plugin.find("grade_export")) && plugin.enabled?
-      callbacks << ->(user) { context.publish_final_grades(user, user.id) }
-    end
-    callbacks
-  end
 
   def requirement_type
     (completion_requirements.present? && requirement_count == 1) ? "one" : "all"

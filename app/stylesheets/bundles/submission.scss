@@ -144,9 +144,6 @@ body.is-inside-submission-frame {
     font-family: 'Lato Extended';
     content: "\2022";
   }
-  &.submission_annotation {
-    margin-#{direction(left)}: -4px;
-  }
   &.rubric_comment {
     margin-#{direction(left)}: -13px;
   }

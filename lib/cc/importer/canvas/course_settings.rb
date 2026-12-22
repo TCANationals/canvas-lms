@@ -72,7 +72,6 @@ module CC::Importer::Canvas
          group_weighting_scheme
          storage_quota
          grading_standard_identifier_ref
-         overridden_course_visibility
          root_account_uuid
          image_url
          image_identifier_ref
@@ -85,21 +84,14 @@ module CC::Importer::Canvas
         val = get_node_val(doc, string_type)
         course[string_type] = val unless val.nil?
       end
-      %w[is_public
-         is_public_to_auth_users
-         public_syllabus
-         public_syllabus_to_auth
-         syllabus_course_summary
-         indexed
+      %w[syllabus_course_summary
          allow_student_wiki_edits
          allow_student_assignment_edits
          show_public_context_messages
          allow_student_forum_attachments
          allow_student_organized_groups
          lock_all_announcements
-         open_enrollment
          allow_wiki_comments
-         self_enrollment
          hide_final_grade
          filter_speed_grader_by_student_group
          grading_standard_enabled

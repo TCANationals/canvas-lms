@@ -357,7 +357,6 @@ export const prepareAssignmentPayload = (
   assignedInfoList,
   defaultEveryoneOption,
   defaultEveryoneElseOption,
-  postToSis,
   peerReviewAssignment,
   peerReviewsPerStudent,
   peerReviewDueDate,
@@ -384,7 +383,6 @@ export const prepareAssignmentPayload = (
   )
   // Common payload properties for graded assignments
   let payload = {
-    postToSis,
     gradingType: displayGradeAs,
     importantDates,
     assignmentGroupId: assignmentGroup || null,

@@ -736,16 +736,6 @@ describe GroupCategory do
     expect(gc.errors.full_messages).to include("Context type Must belong to an account or course")
   end
 
-  it "makes sure sis_batch_id is valid" do
-    expect do
-      GroupCategory.create!(name: "Test", account:, sis_batch_id: 1)
-    end.to raise_error(ActiveRecord::InvalidForeignKey)
-
-    sis_batch = SisBatch.create!(account:)
-    gc = GroupCategory.create!(name: "Test2", account:, sis_batch:)
-    expect(gc.sis_batch_id).to eq(sis_batch.id)
-  end
-
   it "makes sure sis_source_id is unique per root_account" do
     GroupCategory.create!(name: "Test", account:, sis_source_id: "1")
 

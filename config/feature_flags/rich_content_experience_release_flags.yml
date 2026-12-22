@@ -111,20 +111,6 @@ disable_iframe_sandbox_file_show:
   description: |-
     Disable iframe sandboxing at file show.
 
-docviewer_enable_iwork_files:
-  state: hidden
-  applies_to: RootAccount
-  display_name: "Docviewer Apple iWork file support"
-  description: "Allows Canvas to send iWork files to docviewer."
-  visible_on: docviewer_enable_iwork_visible_on_hook
-
-enhanced_docviewer_url_security:
-  state: hidden
-  applies_to: SiteAdmin
-  display_name: Enhanced DocViewer URL Security
-  description: |-
-    DocViewer will be launched more securely (using a JWT with a JTI claim to prevent token reuse)
-
 explicit_latex_typesetting:
   state: hidden
   display_name: Explicit LaTeX Typesetting
@@ -313,25 +299,6 @@ n_plus_one_index_wiki_page_api:
   description: |-
     Eliminates N+1 queries in the wiki pages API index endpoint by preloading associations.
   applies_to: SiteAdmin
-  environments:
-    ci:
-      state: allowed_on
-    development:
-      state: allowed_on
-
-youtube_migration:
-  applies_to: Course
-  state: hidden
-  display_name: YouTube to Studio content migration
-  description: |-
-    Turn on YouTube to Studio content migration feature. Adding the scanning ability and the convert option on YouTube embeddings.
-
-youtube_migration_high_priority:
-  applies_to: SiteAdmin
-  state: hidden
-  display_name: YouTube content migration high priority
-  description: |-
-    Set the priority of YouTube content migration conversion jobs to high for faster processing. When disabled, jobs run at low priority.
   environments:
     ci:
       state: allowed_on

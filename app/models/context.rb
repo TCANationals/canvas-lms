@@ -32,7 +32,6 @@ module Context
     AssignmentGroup: :AssignmentGroup,
     Attachment: :Attachment,
     CalendarEvent: :CalendarEvent,
-    Collaboration: :Collaboration,
     ContentTag: :ContentTag,
     ContextExternalTool: :ContextExternalTool,
     ContextModule: :ContextModule,
@@ -48,7 +47,6 @@ module Context
     Rubric: :Rubric,
     RubricAssociation: :RubricAssociation,
     Submission: :Submission,
-    WebConference: :WebConference,
     Wiki: :Wiki,
     WikiPage: :WikiPage
   }.freeze
@@ -239,7 +237,6 @@ module Context
                end,
       assignments: -> { respond_to?(:assignments) && assignments.active.exists? },
       pages: -> { respond_to?(:wiki_pages) && wiki_pages.active.exists? },
-      conferences: -> { respond_to?(:web_conferences) && web_conferences.active.exists? },
       announcements: -> { respond_to?(:announcements) && announcements.active.exists? },
       discussions: -> { respond_to?(:discussion_topics) && discussion_topics.only_discussion_topics.except(:preload).exists? }
     }

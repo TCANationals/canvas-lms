@@ -170,17 +170,6 @@ describe StreamItem do
     expect(StreamItem.find(si.id).data(user2.id).latest_messages_from_stream_item).to be_empty
   end
 
-  it "returns a description for a Collaboration" do
-    user_factory
-    context = Course.create!
-    collab = Collaboration.create!(context:, description: "meow", title: "kitty")
-    collab.generate_stream_items([@user])
-    si = @user.stream_item_instances.first.stream_item
-    data = si.data(@user.id)
-    expect(data).to be_a Collaboration
-    expect(data.description).to eql("meow")
-  end
-
   describe ".generate_all" do
     context "when there is no item generated" do
       it "does not cause error when item is not generated" do

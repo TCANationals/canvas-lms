@@ -48,7 +48,7 @@ import {Pill} from '@instructure/ui-pill'
 import {Tooltip} from '@instructure/ui-tooltip'
 import type JQuery from 'jquery'
 import $ from 'jquery'
-import {isEqual, keyBy, filter, find, includes, map, reject, some, values} from 'es-toolkit/compat'
+import {isEqual, keyBy, filter, includes, map, reject, some, values} from 'es-toolkit/compat'
 import qs from 'qs'
 import React, {useRef} from 'react'
 import {legacyUnmountComponentAtNode, legacyRender, render} from '@canvas/react'
@@ -86,7 +86,6 @@ import type {
   GradingError,
   GradingPeriod,
   HistoricalSubmission,
-  ProvisionalCrocodocUrl,
   ProvisionalGrade,
   RubricAssessment,
   ScoringSnapshot,
@@ -155,7 +154,6 @@ import type {
 import {containsHtmlTags, formatMessage} from '@canvas/util/TextHelper'
 import {windowAlert} from '@canvas/util/globalUtils'
 import replaceTags from '@canvas/util/replaceTags'
-import {isPreviewable} from '@instructure/canvas-rce/es/rce/plugins/shared/Previewable'
 import type {Root} from 'react-dom/client'
 import {AmsLoader} from '@canvas/ams/react/AmsLoader'
 import sanitizeHtml from 'sanitize-html-with-tinymce'
@@ -267,7 +265,6 @@ let $assignment_submission_vericite_report_url: JQuery
 let $assignment_submission_resubmit_to_vericite_url: JQuery
 let $rubric_holder: JQuery
 let $new_screen_capture_indicator_wrapper: JQuery
-let $no_annotation_warning: JQuery
 let $comment_submitted: JQuery
 let $comment_submitted_message: JQuery
 let $comment_saved: JQuery
@@ -284,7 +281,6 @@ let header: Header
 let studentLabel: string
 let groupLabel: string
 let gradeeLabel: string
-let sessionTimer: number
 let isAdmin: boolean
 let showSubmissionOverride: (submission: Submission) => void
 let externalToolLaunchOptions = {singleLtiLaunch: false}
@@ -2781,7 +2777,6 @@ EG = {
   },
 
   handleSubmissionSelectionChange() {
-    clearInterval(sessionTimer)
 
     function currentIndex(
       context: SpeedGrader,
@@ -2897,20 +2892,7 @@ EG = {
     $vericiteInfoContainer = $('#submission_files_container .turnitin_info_container').empty()
     $.each(submission.versioned_attachments || [], (_i, a) => {
       const attachment: Attachment = a.attachment
-      if (attachment.canvadoc_url && EG.currentStudent.provisional_crocodoc_urls) {
-        const urlInfo = find(
-          EG.currentStudent.provisional_crocodoc_urls,
-          (url: ProvisionalCrocodocUrl) => url.attachment_id === attachment.id,
-        )
-        // @ts-expect-error
-        attachment.provisional_crocodoc_url = urlInfo.crocodoc_url
-        // @ts-expect-error
-        attachment.provisional_canvadoc_url = urlInfo.canvadoc_url
-      } else {
-        attachment.provisional_crocodoc_url = null
-        attachment.provisional_canvadoc_url = null
-      }
-      if (attachment.canvadoc_url || isPreviewable(attachment.content_type)) {
+      if (attachment.document_preview_url) {
         inlineableAttachments.push(attachment)
       }
 
@@ -3287,7 +3269,6 @@ EG = {
   },
 
   loadSubmissionPreview(attachment: Attachment | null, submission: HistoricalSubmission | null) {
-    clearInterval(sessionTimer)
     $submissions_container.children().hide()
     $('.speedgrader_alert').hide()
 
@@ -3485,36 +3466,9 @@ EG = {
     $ams_grading_container.hide()
   },
 
-  generateWarningTimings(numHours: number): number[] {
-    const sessionLimit = numHours * 60 * 60 * 1000
-    return [
-      sessionLimit - 10 * 60 * 1000,
-      sessionLimit - 5 * 60 * 1000,
-      sessionLimit - 2 * 60 * 1000,
-      sessionLimit - 1 * 60 * 1000,
-    ]
-  },
-
-  displayExpirationWarnings(aggressiveWarnings, numHours, message) {
-    const start = new Date()
-    const sessionLimit = numHours * 60 * 60 * 1000
-    sessionTimer = window.setInterval(() => {
-      const elapsed = new Date().getTime() - start.getTime()
-      if (elapsed > sessionLimit) {
-        SpeedgraderHelpers.reloadPage()
-      } else if (elapsed > aggressiveWarnings[0]) {
-        $.flashWarning(message)
-        aggressiveWarnings.shift()
-      }
-    }, 1000)
-  },
-
   renderAttachment(attachment: Attachment) {
-    // show the canvadoc doc if there is one
-    // then show the google attachment if there is one
-    // then show the first browser viewable attachment if there is one
     this.emptyIframeHolder()
-    let previewOptions: DocumentPreviewOptions = {
+    const previewOptions: DocumentPreviewOptions = {
       height: '100%',
       id: 'speedgrader_iframe',
       mimeType: attachment.content_type,
@@ -3528,33 +3482,13 @@ EG = {
         attachment.workflow_state === 'processing',
     }
 
-    const canvadocMessage = I18n.t(
-      'canvadoc_expiring',
-      'Your Canvas DocViewer session is expiring soon.  Please ' +
-        'reload the window to avoid losing any work.',
-    )
-
-    if (attachment.canvadoc_url) {
-      const aggressiveWarnings = this.generateWarningTimings(10)
-      this.displayExpirationWarnings(aggressiveWarnings, 10, canvadocMessage)
-
+    if (attachment.document_preview_url) {
       $iframe_holder.show()
-      loadDocPreview(
-        $iframe_holder[0],
-        $.extend(previewOptions, {
-          canvadoc_session_url: attachment.provisional_canvadoc_url || attachment.canvadoc_url,
-          iframe_min_height: 0,
-        }),
-      )
-    } else if (!INST?.disableGooglePreviews && isPreviewable(attachment.content_type)) {
-      $no_annotation_warning.show()
-
-      const currentStudentIDAsOfAjaxCall = this.currentStudent[anonymizableId]
-      previewOptions = $.extend(previewOptions, {
-        ajax_valid: () => currentStudentIDAsOfAjaxCall === this.currentStudent[anonymizableId],
+      loadDocPreview($iframe_holder[0], {
+        ...previewOptions,
+        document_preview_url: attachment.document_preview_url,
+        iframe_min_height: 0,
       })
-      $iframe_holder.show()
-      loadDocPreview($iframe_holder[0], previewOptions)
     } else if (browserableCssClasses.test(attachment.mime_class)) {
       // xsslint safeString.identifier iframeHolderContents
       const iframeHolderContents = this.attachmentIframeContents(attachment)
@@ -5035,7 +4969,6 @@ function setupSelectors() {
   $left_side = $('#left_side')
   $multiple_submissions = $('#multiple_submissions')
   $new_screen_capture_indicator_wrapper = $('#new-studio-media-indicator-wrapper')
-  $no_annotation_warning = $('#no_annotation_warning')
   $not_gradeable_message = $('#not_gradeable_message')
   $points_deducted = $('#points-deducted')
   $resize_overlay = $('#resize_overlay')

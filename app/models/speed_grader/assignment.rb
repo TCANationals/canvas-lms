@@ -23,7 +23,6 @@ module SpeedGrader
     include GradebookSettingsHelpers
     include CoursesHelper
     include Api::V1::SubmissionComment
-    include CanvadocsHelper
     include Rails.application.routes.url_helpers
 
     def initialize(assignment, current_user, avatars: false, grading_role: :grader)
@@ -177,11 +176,6 @@ module SpeedGrader
           %i[name id sortable_name uuid]
         end
 
-      # yes, this will arbitrarily pick the first enrollment in the course for the user,
-      # but it mirrors what CoursesHelper#user_type does, which we're now passing this value to
-      # in order to avoid an N+1 query problem
-      current_user_enrollments = { current_user.id => course.enrollments.find_by(user: current_user) }
-
       res[:context][:students] =
         students.map do |student|
           json =
@@ -240,7 +234,7 @@ module SpeedGrader
       res[:context][:quiz] =
         assignment.quiz.as_json(include_root: false, only: [:anonymous_submissions])
 
-      attachment_includes = %i[canvadoc root_attachment last_attachment_upload_status folder]
+      attachment_includes = %i[root_attachment last_attachment_upload_status folder]
 
       # Preload attachments for later looping
       attachments_for_submission =
@@ -332,20 +326,6 @@ module SpeedGrader
               att.as_json(only: %i[mime_class comment_id id submitter_id])
             end
 
-          sub_attachments = []
-          url_opts = {
-            anonymous_instructor_annotations: assignment.anonymous_instructor_annotations,
-            enable_annotations:
-              !provisional_grader_or_moderator? ||
-              assignment.can_be_moderated_grader?(current_user),
-            submission_id: sub.id
-          }
-
-          if url_opts[:enable_annotations]
-            url_opts[:disable_annotation_notifications] = assignment.post_manually? && !sub.posted?
-            url_opts[:enrollment_type] = canvadocs_user_role(course, current_user, current_user_enrollments)
-          end
-
           if quizzes_next_submission?
             quiz_lti_submission = BasicLTI::QuizzesNextVersionedSubmission.new(assignment, sub.user, submission: sub)
             json["submission_history"] =
@@ -386,19 +366,9 @@ module SpeedGrader
                       version_json["submission"]["anonymous_id"] = sub.anonymous_id
                     end
 
-                    if version_json["submission"][:submission_type] == "discussion_topic"
-                      url_opts[:enable_annotations] = false
-                    end
                     if version_json["submission"] &&
                        version_json["submission"]["versioned_attachments"]
                       version_json["submission"]["versioned_attachments"].map! do |a|
-                        if version_json["submission"][:submission_type] == "discussion_topic"
-                          url_opts[:enable_annotations] = false
-                        end
-                        if grading_role == :moderator
-                          # we'll use to create custom crocodoc urls for each prov grade
-                          sub_attachments << a
-                        end
                         a
                           .as_json(only: attachment_json_fields)
                           .tap do |attachment_json|
@@ -406,7 +376,7 @@ module SpeedGrader
                               {
                                 view_inline_ping_url:
                                   assignment_file_inline_view_path(assignment.id, a.id),
-                                canvadoc_url: a.canvadoc_url(current_user, url_opts),
+                                document_preview_url: a.document_preview_url(submission_id: sub.id, attempt: version.attempt),
                                 upload_status: AttachmentUploadStatus.upload_status(a)
                               }
                             )
@@ -459,12 +429,8 @@ module SpeedGrader
                     pg_json[:selected] =
                       !!(selection && selection.selected_provisional_grade_id == pg.id)
 
-                    # this should really be provisional_doc_view_urls :: https://instructure.atlassian.net/browse/CNVS-38202
-                    pg_json[:crocodoc_urls] =
-                      sub_attachments.map { |a| pg.attachment_info(current_user, a) }
                     pg_json[:readonly] = !pg.final && (pg.scorer_id != current_user.id)
                   end
-
                 if pg.final
                   json["final_provisional_grade"] = current_pg_json
                 else

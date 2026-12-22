@@ -47,20 +47,6 @@ module Lti::Messages
         document_targets: %w[iframe window].freeze,
         media_types: %w[application/vnd.ims.lti.v1.ltilink].freeze
       }.freeze,
-      "collaboration" => {
-        accept_multiple: false,
-        accept_types: %w[ltiResourceLink].freeze,
-        auto_create: true,
-        document_targets: %w[iframe].freeze,
-        media_types: %w[application/vnd.ims.lti.v1.ltilink].freeze
-      }.freeze,
-      "conference_selection" => {
-        accept_multiple: false,
-        accept_types: %w[link html].freeze,
-        auto_create: true,
-        document_targets: %w[iframe window].freeze,
-        media_types: %w[text/html */*].freeze
-      }.freeze,
       "course_assignments_menu" => {
         accept_multiple: true,
         accept_types: %w[ltiResourceLink].freeze,
@@ -148,8 +134,7 @@ module Lti::Messages
 
     def add_deep_linking_request_claims!
       assignment = Assignment.find_by(lti_context_id: lti_assignment_id) if lti_assignment_id
-      content_item_id = @expander.collaboration&.id
-      @message.deep_linking_settings.deep_link_return_url = return_url(assignment&.id, content_item_id)
+      @message.deep_linking_settings.deep_link_return_url = return_url(assignment&.id)
       @message.deep_linking_settings.accept_types = DEEP_LINKING_DETAILS.dig(placement, :accept_types)
       @message.deep_linking_settings.accept_presentation_document_targets = DEEP_LINKING_DETAILS.dig(placement, :document_targets)
       @message.deep_linking_settings.accept_media_types = DEEP_LINKING_DETAILS.dig(placement, :media_types).join(",")
@@ -165,21 +150,20 @@ module Lti::Messages
       @expander.lti_assignment_id_from_secure_params
     end
 
-    def return_url(assignment_id = nil, content_item_id = nil)
+    def return_url(assignment_id = nil)
       @expander.controller.polymorphic_url(
         [@context, :deep_linking_response],
-        deep_link_params(assignment_id, content_item_id)
+        deep_link_params(assignment_id)
       )
     end
 
-    def deep_link_params(assignment_id, content_item_id)
+    def deep_link_params(assignment_id)
       {
         data: Lti::DeepLinkingData.jwt_from({
           modal: MODAL_PLACEMENTS.include?(placement),
           placement:,
           context_module_id: @opts[:context_module_id],
           assignment_id:,
-          content_item_id:,
           parent_frame_context: @opts[:parent_frame_context]
         }.compact),
       }

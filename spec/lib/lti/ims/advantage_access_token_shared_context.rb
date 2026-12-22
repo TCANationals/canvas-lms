@@ -34,12 +34,6 @@ shared_context "advantage access token context" do
       https://purl.imsglobal.org/spec/lti-nrps/scope/contextmembership.readonly
       https://purl.imsglobal.org/spec/lti/scope/noticehandlers
       https://canvas.instructure.com/lti/public_jwk/scope/update
-      https://canvas.instructure.com/lti/data_services/scope/create
-      https://canvas.instructure.com/lti/data_services/scope/show
-      https://canvas.instructure.com/lti/data_services/scope/update
-      https://canvas.instructure.com/lti/data_services/scope/list
-      https://canvas.instructure.com/lti/data_services/scope/destroy
-      https://canvas.instructure.com/lti/data_services/scope/list_event_types
       https://canvas.instructure.com/lti/account_lookup/scope/show
       https://canvas.instructure.com/lti/feature_flags/scope/show
       https://canvas.instructure.com/lti/account_external_tools/scope/create

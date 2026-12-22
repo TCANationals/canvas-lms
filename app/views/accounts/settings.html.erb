@@ -16,7 +16,7 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
   set_active_tab "settings"
   js_bundle :account_settings
-  css_bundle :account_settings, :reports, :tinymce
+  css_bundle :account_settings, :tinymce
   provide :page_title, t(:page_title, "Account Settings")
 
   js_env({
@@ -69,16 +69,9 @@
   <% tabs << { id: "integrations", title: t(:tab_integrations, "Integrations"), contentMount: "tab-integrations-mount" } %>
 <% end %>
 
-<% if can_do(@context, @current_user, :manage_account_settings) && @account.primary_settings_root_account? && !@account.site_admin? %>
-  <% tabs << { id: "notifications", title: t(:tab_notifications, "Notifications"), contentMount: "tab-notifications-mount" } %>
-<% end %>
 
 <% tabs << { id: "users", title: t(:tab_admins, "Admins"), contentMount: "tab-users-mount" } %>
 <% tabs << { id: "announcements", title: t(:tab_announcements, "Announcements"), contentMount: "tab-announcements-mount" } %>
-
-<% if can_do(@context, @current_user, :read_reports) %>
-  <% tabs << { id: "reports", title: t(:tab_reports, "Reports"), contentMount: "tab-reports-mount" } %>
-<% end %>
 
 <% if can_do(@context, @current_user, :read_as_admin) %>
   <% tabs << { id: "tools", title: t(:tab_external_tools, "Apps"), contentMount: "tab-tools-mount" } %>
@@ -196,17 +189,6 @@
                 <% end %>
                 <% unless @account.site_admin? %>
                   <tr>
-                    <td><%= settings.blabel :self_enrollment, :en => "Allow Self-Enrollment" %></td>
-                    <td>
-                      <%= settings.select :self_enrollment, [
-                              [t(:never_allow_self_enrollment_option, 'Never'), ''],
-                              [t(:self_enroll_for_manually_created_courses_option, 'For Manually-Created Courses'), 'manually_created'],
-                              [t(:self_enroll_for_any_courses_option, 'For Any Courses'), 'any']
-                        ], :selected => @account.settings[:self_enrollment] %>
-                    </td>
-                  </tr>
-
-                  <tr>
                     <td><%= settings.blabel :trusted_referers, :en => "Trusted HTTP Referers" %></td>
                     <td>
                       <%= settings.text_field :trusted_referers,
@@ -240,11 +222,6 @@
                   <tr>
                     <td colspan="2"><%= settings.check_box :restrict_grading_scheme_editing_to_admins, :checked => @account.settings[:restrict_grading_scheme_editing_to_admins] %>
                     <%= settings.label :restrict_grading_scheme_editing_to_admins, :en => "Don't let teachers modify grading schemes" %>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td colspan="2"><%= settings.check_box :allow_sending_scores_in_emails, :checked => @account.settings[:allow_sending_scores_in_emails] != false %>
-                    <%= settings.label :allow_sending_scores_in_emails, :en => "Students can opt-in to receiving scores in email notifications" %>
                     </td>
                   </tr>
                   <% if @account.grants_right?(@current_user, :manage_site_settings) %>
@@ -649,20 +626,6 @@
             <% end %>
           </fieldset>
         <% end %>
-        <% if !@account.site_admin? &&
-               @account.primary_settings_root_account? &&
-               @account.feature_enabled?(:google_docs_domain_restriction) &&
-               @account.grants_right?(@current_user, :manage_site_settings) %>
-          <fieldset id="google-docs-domain">
-            <legend><%= t(:google_docs_domain, 'Allowed Google Docs Domain') %></legend>
-
-            <%= f.fields_for :settings do |settings| %>
-              <%= settings.label      :google_docs_domain, t('labels.domain', 'Domain:') %>
-              <%= settings.text_field :google_docs_domain, placeholder: 'gmail.com', value: @account.settings[:google_docs_domain] %>
-            <% end %>
-          </fieldset>
-        <% end %>
-
         <% unless @account.site_admin? %>
           <fieldset>
             <legend><%= t "Quiz IP Address Filters" %><span style="padding-left: 0.5rem" id="ip_filter_explainer_portal"></span></legend>
@@ -758,24 +721,13 @@
                   <%= settings.check_box :admins_can_view_notifications, :checked => @account.settings[:admins_can_view_notifications] %>
                   <%= settings.label :admins_can_view_notifications, :en => "Admins can view notifications" %>
                 </div>
-                <!-- The 'Prefer Office 365 file viewer' setting is disabled until we can get it working. See Content team. -->
-                <!-- <div>
-                  <%= settings.check_box :canvadocs_prefer_office_online, :checked => @account.settings[:canvadocs_prefer_office_online] %>
-                  <%= settings.label :canvadocs_prefer_office_online, :en => "Prefer Office 365 file viewer" %>
-                </div> -->
                 <% unless @account.site_admin? %>
-                  <% if !@account.feature_enabled?(:new_sis_integrations) %>
-                    <div id="old_sis_integrations">
-                      <%= f.check_box :allow_sis_import, :checked => @account.allow_sis_import %>
-                      <%= f.label :allow_sis_import, t("SIS imports") %>
-                    </div>
-                    <div>
-                      <%= f.fields_for :settings do |settings| %>
-                        <%= settings.check_box :include_integration_ids_in_gradebook_exports, :checked => @account.settings[:include_integration_ids_in_gradebook_exports] == true %>
-                        <%= settings.label :include_integration_ids_in_gradebook_exports, t("Include Integration IDs in the gradebook exports") %>
-                      <% end %>
-                    </div>
-                  <% end %>
+                  <div>
+                    <%= f.fields_for :settings do |settings| %>
+                      <%= settings.check_box :include_integration_ids_in_gradebook_exports, :checked => @account.settings[:include_integration_ids_in_gradebook_exports] == true %>
+                      <%= settings.label :include_integration_ids_in_gradebook_exports, t("Include Integration IDs in the gradebook exports") %>
+                    <% end %>
+                  </div>
 
                   <div>
                     <%= settings.check_box :allow_invitation_previews, :checked => @account.settings[:allow_invitation_previews] %>
@@ -869,24 +821,7 @@
                 <%= settings.check_box :users_can_edit_comm_channels, :checked => @account.users_can_edit_comm_channels? %>
                 <%= settings.label :users_can_edit_comm_channels, :en => "Users can edit their communication channels" %>
               </div>
-              <div>
-                <%= settings.check_box :edit_institution_email, :checked => @account.edit_institution_email? %>
-                <%= settings.label     :edit_institution_email, :en => "Users can delete their institution-assigned email address" %>
-              </div>
 
-              <div>
-                <%= settings.check_box :author_email_in_notifications, :checked => @account.author_email_in_notifications? %>
-                <%= settings.label     :author_email_in_notifications, :en => "Show the email address of sender for user interaction Notifications" %>
-              </div>
-
-              <div>
-                <%= settings.check_box :enable_course_catalog, :checked => @account.settings[:enable_course_catalog] %>
-                <%= settings.label     :enable_course_catalog, :en => "Show a searchable list of courses in this root account with the \"Include this course in the public course index\" flag enabled." %>
-              </div>
-              <div>
-                <%= settings.check_box :enable_push_notifications, :checked => @account.enable_push_notifications? %>
-                <%= settings.label     :enable_push_notifications, :en => "Enable push notifications to mobile devices" %>
-              </div>
               <% unless @account.site_admin? %>
                 <div>
                   <%= settings.check_box :kill_joy, :checked => @account.kill_joy? %>
@@ -918,31 +853,6 @@
             <% end %>
           <% end %>
         </fieldset>
-
-        <% if !@account.site_admin? && @account.primary_settings_root_account? %>
-          <fieldset id="suppress_notifications_settings">
-            <h2 class="screenreader-only"><%= t('Suppress Notifications') %></h2>
-            <legend><%= t('Suppress Notifications') %></legend>
-            <div id="suppress-notifications-mount" data-values="<%=
-              {
-                suppressNotifications: @account.settings[:suppress_notifications].presence || false,
-                notificationCategories: Notification.all_cached
-                  .map { |n| { slug: n.category_slug, displayName: n.category_display_name } }
-                  .uniq { |c| c[:slug] }
-                  .sort_by { |c| c[:displayName] }
-              }.to_json
-            %>"></div>
-          </fieldset>
-        <% end %>
-
-        <% unless @account.site_admin? %>
-            <% if @account.feature_enabled?(:new_sis_integrations) %>
-                <%= render partial: 'sis_integration_settings', locals: { f: f } %>
-            <% else %>
-                <%= render partial: 'sis_integration_settings_old', locals: { f: f } %>
-            <% end %>
-        <% end %>
-
         <% if @account.primary_settings_root_account? && !@account.site_admin? %>
           <div id="custom_help_link_settings"></div>
         <% end %>
@@ -1079,21 +989,6 @@
             <div style="display:none;">
               <!-- put all of the helpful dialogs describing what each service does in here
                    the magic is in giving it an id of "<name_of_service>_help_dialog" and class="service_help_dialog" -->
-              <div class="service_help_dialog" title="<%= t(:about_google_docs_tooltip, "About Google Docs Previews") %>" id="google_docs_previews_help_dialog">
-                <%= mt(:about_google_docs, <<~TEXT, :terms_url => "https://www.google.com/drive/terms-of-service")
-Google Docs Previews allow users to view documents from
-within Canvas, rather than having to download them and
-open the corresponding program (e.g. Word or Excel).
-
-Google Docs Previews can also render file types
-not supported by the Canvas document previewer.
-
-By using this service you
-acknowledge that you have read and agreed to the
-[Google Docs Viewer Terms of Service](%{terms_url}).
-                  TEXT
-                %>
-              </div>
             </div>
           </fieldset>
           <div id="service_mount"></div>
@@ -1209,17 +1104,6 @@ acknowledge that you have read and agreed to the
   <% if can_do(@context, @current_user, :manage_account_settings) && @account.root_account? && @account.feature_enabled?(:microsoft_group_enrollments_syncing) %>
     <div  tabindex="0" id="tab-integrations-mount">
     </div>
-  <% end %>
-  <% if can_do(@context, @current_user, :manage_account_settings) && @account.primary_settings_root_account? && !@account.site_admin? %>
-    <div  tabindex="0" id="tab-notifications-mount" data-values="<%=
-      default_name = @account.settings[:outgoing_email_default_name]
-      {
-        externalWarning: @account.settings[:external_notification_warning],
-        customName: default_name,
-        customNameOption: default_name.blank? ? "default" : "custom",
-        defaultName: HostUrl.outgoing_email_default_name
-      }.to_json
-    %>"></div>
   <% end %>
 
   <div tabindex="0" id="tab-users-mount">
@@ -1554,12 +1438,6 @@ acknowledge that you have read and agreed to the
       <% end %>
     </ul>
   </div>
-  <% if can_do(@context, @current_user, :read_reports) %>
-    <div tabindex="0" id="tab-reports-mount" data-state="loading">
-      <p><%= t("Loading...") %></p>
-      <!-- this will be populated by an xhr request to AccountsController::reports_tab -->
-    </div>
-  <% end %>
   <% if can_do(@context, @current_user, :read_as_admin) %>
       <div tabindex="0" id="tab-tools-mount">
         <%= render :partial => 'external_tools/external_tools' %>

@@ -19,65 +19,6 @@
 
 module Canvas::Plugins::DefaultPlugins
   def self.apply_all
-    Canvas::Plugin.register("apple",
-                            nil,
-                            name: "Sign in with Apple",
-                            description: -> { t :description, "Sign in With Apple" },
-                            website: "https://developer.apple.com",
-                            author: "Instructure",
-                            author_website: "https://www.instructure.com",
-                            version: "1.0.0",
-                            settings_partial: "plugins/apple_settings")
-    Canvas::Plugin.register("clever",
-                            nil,
-                            name: "Clever",
-                            description: -> { t :description, "Clever Login" },
-                            website: "https://clever.com",
-                            author: "Instructure",
-                            author_website: "http://www.instructure.com",
-                            version: "1.0.0",
-                            settings_partial: "plugins/clever_settings",
-                            encrypted_settings: [:client_secret])
-    Canvas::Plugin.register("facebook",
-                            nil,
-                            name: "Facebook",
-                            description: -> { t :description, "Facebook Login" },
-                            website: "http://www.facebook.com",
-                            author: "Instructure",
-                            author_website: "http://www.instructure.com",
-                            version: "2.0.0",
-                            settings_partial: "plugins/facebook_settings",
-                            encrypted_settings: [:app_secret])
-    Canvas::Plugin.register("github",
-                            nil,
-                            name: "GitHub",
-                            description: -> { t :description, "Github Login" },
-                            website: "https://github.com",
-                            author: "Instructure",
-                            author_website: "http://www.instructure.com",
-                            version: "1.0.0",
-                            settings_partial: "plugins/github_settings",
-                            encrypted_settings: [:client_secret])
-    Canvas::Plugin.register("linked_in",
-                            nil,
-                            name: "LinkedIn",
-                            description: -> { t :description, "LinkedIn integration" },
-                            website: "http://www.linkedin.com",
-                            author: "Instructure",
-                            author_website: "http://www.instructure.com",
-                            version: "1.0.0",
-                            settings_partial: "plugins/linked_in_settings",
-                            encrypted_settings: [:client_secret])
-    Canvas::Plugin.register("microsoft",
-                            nil,
-                            name: "Microsoft",
-                            description: -> { t :description, "Microsoft Login" },
-                            website: "https://apps.dev.microsoft.com",
-                            author: "Siimpl",
-                            author_website: "https://siimpl.io",
-                            version: "1.0.0",
-                            settings_partial: "plugins/microsoft_settings",
-                            encrypted_settings: [:application_secret])
     Canvas::Plugin.register("diigo", nil, {
                               name: -> { t :name, "Diigo" },
                               description: -> { t :description, "Diigo integration" },
@@ -87,29 +28,6 @@ module Canvas::Plugins::DefaultPlugins
                               version: "1.0.0",
                               settings_partial: "plugins/diigo_settings",
                               validator: "DiigoValidator"
-                            })
-    Canvas::Plugin.register("etherpad", :collaborations, {
-                              name: -> { t :name, "EtherPad" },
-                              description: -> { t :description, "EtherPad document sharing" },
-                              website: "http://www.etherpad.org",
-                              author: "Instructure",
-                              author_website: "http://www.instructure.com",
-                              version: "1.0.0",
-                              settings_partial: "plugins/etherpad_settings",
-                              validator: "EtherpadValidator"
-                            })
-    Canvas::Plugin.register("google_drive",
-                            :collaborations,
-                            {
-                              name: -> { t :name, "Google Drive" },
-                              description: -> { t :description, "Google Drive file sharing" },
-                              website: "http://drive.google.com",
-                              author: "Instructure",
-                              author_website: "http://www.instructure.com",
-                              version: "1.0.0",
-                              settings_partial: "plugins/google_drive_settings",
-                              validator: "GoogleDriveValidator",
-                              encrypted_settings: [:client_secret]
                             })
     Canvas::Plugin.register("kaltura", nil, {
                               name: -> { t :name, "Kaltura" },
@@ -132,40 +50,6 @@ module Canvas::Plugins::DefaultPlugins
                                 use_for_svg: false,
                                 use_for_mml: false
                               }
-                            })
-    Canvas::Plugin.register("wimba", :web_conferencing, {
-                              name: -> { t :name, "Wimba" },
-                              description: -> { t :description, "Wimba web conferencing support" },
-                              website: "http://www.wimba.com",
-                              author: "Instructure",
-                              author_website: "http://www.instructure.com",
-                              version: "1.0.0",
-                              settings_partial: "plugins/wimba_settings",
-                              settings: { timezone: "Eastern Time (US & Canada)" },
-                              validator: "WimbaValidator",
-                              encrypted_settings: [:password]
-                            })
-    Canvas::Plugin.register("big_blue_button", :web_conferencing, {
-                              name: -> { t :name, "BigBlueButton" },
-                              description: -> { t :description, "BigBlueButton web conferencing support" },
-                              website: "http://bigbluebutton.org",
-                              author: "Instructure",
-                              author_website: "http://www.instructure.com",
-                              version: "1.0.0",
-                              settings_partial: "plugins/big_blue_button_settings",
-                              validator: "BigBlueButtonValidator",
-                              encrypted_settings: [:secret]
-                            })
-    Canvas::Plugin.register("big_blue_button_fallback", nil, {
-                              name: -> { t :name, "BigBlueButton Fallback For Migration" },
-                              description: -> { t :description, "BigBlueButton previous settings to preserve recordings during migration" },
-                              website: "http://bigbluebutton.org",
-                              author: "Instructure",
-                              author_website: "http://www.instructure.com",
-                              version: "1.0.0",
-                              settings_partial: "plugins/big_blue_button_fallback_settings",
-                              validator: "BigBlueButtonFallbackValidator",
-                              encrypted_settings: [:secret]
                             })
 
     Canvas::Plugin.register "canvas_cartridge_importer", :export_system, {
@@ -241,21 +125,6 @@ module Canvas::Plugins::DefaultPlugins
         valid_contexts: %w[Account Course]
       },
     }
-    Canvas::Plugin.register("grade_export", :sis, {
-                              name: -> { t :name, "Grade Export" },
-                              description: -> { t :description, "Grade Export for SIS" },
-                              website: "http://www.instructure.com",
-                              author: "Instructure",
-                              author_website: "http://www.instructure.com",
-                              version: "1.0.0",
-                              settings_partial: "plugins/grade_export_settings",
-                              settings: { include_final_grade_overrides: "no",
-                                          publish_endpoint: "",
-                                          wait_for_success: "no",
-                                          success_timeout: "600",
-                                          format_type: "instructure_csv" },
-                              test_cluster_inherit: false
-                            })
     Canvas::Plugin.register("i18n", nil, {
                               name: -> { t :name, "I18n" },
                               description: -> { t :description, "Custom Locales" },
@@ -266,17 +135,6 @@ module Canvas::Plugins::DefaultPlugins
                               settings_partial: "plugins/i18n_settings",
                               validator: "I18nValidator"
                             })
-    Canvas::Plugin.register("sis_import", :sis, {
-                              name: -> { t :name, "SIS Import" },
-                              description: -> { t :description, "Import SIS Data" },
-                              website: "http://www.instructure.com",
-                              author: "Instructure",
-                              author_website: "http://www.instructure.com",
-                              version: "1.0.0",
-                              settings_partial: "plugins/sis_import_settings",
-                              settings: { parallelism: 1 }
-                            })
-
     Canvas::Plugin.register("sessions", nil, {
                               name: -> { t :name, "Sessions" },
                               description: -> { t :description, "Manage session timeouts" },
@@ -300,27 +158,6 @@ module Canvas::Plugins::DefaultPlugins
                               settings: nil
                             })
 
-    Canvas::Plugin.register("canvadocs", :previews, {
-                              name: -> { t :name, "Canvadocs" },
-                              description: -> { t :description, "Enable Canvadocs (compatible with Box View) as a document preview option" },
-                              author: "Instructure",
-                              author_website: "http://www.instructure.com",
-                              version: "1.0.0",
-                              settings_partial: "plugins/canvadocs_settings",
-                              settings: nil
-                            })
-
-    Canvas::Plugin.register("account_reports", nil, {
-                              name: -> { t :name, "Account Reports" },
-                              description: -> { t :description, "Select account reports" },
-                              website: "http://www.instructure.com",
-                              author: "Instructure",
-                              author_website: "http://www.instructure.com",
-                              version: "1.0.0",
-                              settings_partial: "plugins/account_report_settings",
-                              settings: nil,
-                              validator: "AccountReportsValidator"
-                            })
     Canvas::Plugin.register("app_center", nil, {
                               name: -> { t :name, "App Center" },
                               description: -> { t :description, "App Center for tracking/installing external tools in Canvas" },

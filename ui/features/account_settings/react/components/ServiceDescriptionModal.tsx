@@ -21,7 +21,7 @@ import {useScope as createI18nScope} from '@canvas/i18n'
 import {Heading} from '@instructure/ui-heading'
 import {CloseButton} from '@instructure/ui-buttons'
 
-const I18n = createI18nScope('account_reports')
+const I18n = createI18nScope('account_settings')
 
 interface Props {
   descHTML: string

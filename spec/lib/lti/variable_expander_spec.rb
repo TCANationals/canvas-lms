@@ -30,13 +30,6 @@ module Lti
     let(:group) { course.groups.new(name: "Group", group_category:) }
     let(:user) { User.new }
     let(:assignment) { Assignment.new(context: course) }
-    let(:collaboration) do
-      ExternalToolCollaboration.new(
-        title: "my collab",
-        user:,
-        url: "http://www.example.com"
-      )
-    end
     let(:substitution_helper) { instance_double(Lti::SubstitutionsHelper).as_null_object }
     let(:right_now) { Time.current }
     let(:tool) do
@@ -75,7 +68,7 @@ module Lti
       view_context_mock = instance_double(ActionView::Base)
       # Trigger lazy definition of route helper methods on ApplicationController
       # so that instance_double can verify against them
-      ApplicationController.new.respond_to?(:api_v1_collaboration_members_url)
+      ApplicationController.new.respond_to?(:api_v1_course_url)
       m = instance_double(ApplicationController)
       allow(m).to receive(:css_url_for).with(:common).and_return("/path/to/common.scss")
       allow(view_context_mock).to receive(:stylesheet_path)
@@ -1406,11 +1399,6 @@ module Lti
             expect(expand!("$Canvas.course.hideDistributionGraphs")).to be true
           end
 
-          it "has substitution for $Canvas.course.gradePassbackSetting" do
-            course.grade_passback_setting = "nightly sync"
-            expect(expand!("$Canvas.course.gradePassbackSetting")).to eq "nightly sync"
-          end
-
           it "has substitution for $com.instructure.Course.integrationId" do
             course.integration_id = "integration1"
             expect(expand!("$com.instructure.Course.integrationId")).to eq "integration1"
@@ -2088,17 +2076,6 @@ module Lti
         end
       end
 
-      context "context is a course with an assignment" do
-        let(:variable_expander) { VariableExpander.new(root_account, course, controller, tool:, collaboration:) }
-
-        it "has substitution for $Canvas.api.collaborationMembers.url" do
-          allow(collaboration).to receive(:id).and_return(1)
-          allow(controller).to receive(:api_v1_collaboration_members_url).and_return("https://www.example.com/api/v1/collaborations/1/members")
-          expect(expand!("$Canvas.api.collaborationMembers.url")).to \
-            eq "https://www.example.com/api/v1/collaborations/1/members"
-        end
-      end
-
       context "context is a course with an assignment and a user" do
         let(:variable_expander) { VariableExpander.new(root_account, course, controller, current_user: user, tool:, assignment:) }
 
@@ -2513,7 +2490,6 @@ module Lti
           user.email = "someone@somewhere"
           cc1 = user.communication_channels.first
           pseudonym1 = cc1.user.pseudonyms.build(unique_id: cc1.path, account: root_account)
-          pseudonym1.sis_communication_channel_id = cc1.id
           pseudonym1.communication_channel_id = cc1.id
           pseudonym1.sis_user_id = "some_sis_id"
           pseudonym1.save
@@ -2765,17 +2741,7 @@ module Lti
         end
 
         context "context is a course with an assignment" do
-          let(:variable_expander) { VariableExpander.new(root_account, course, nil, tool:, collaboration:) }
-
-          it "has substitution for $Canvas.api.collaborationMembers.url" do
-            allow(collaboration).to receive(:id).and_return(1)
-            allow(tool.context).to receive(:environment_specific_domain).and_return("localhost")
-            allow(Rails.application.routes.url_helpers).to receive(:api_v1_collaboration_members_url)
-              .and_return("https://www.example.com/api/v1/collaborations/1/members")
-            expect(expand!("$Canvas.api.collaborationMembers.url")).to \
-              eq "https://www.example.com/api/v1/collaborations/1/members"
-          end
-
+          let(:variable_expander) { VariableExpander.new(root_account, course, nil, tool:) }
           it "has substitution for $ToolProxyBinding.memberships.url even if the controller is unset" do
             course.save!
             allow(root_account).to receive(:environment_specific_domain).and_return("localhost")

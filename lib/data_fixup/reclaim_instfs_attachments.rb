@@ -92,7 +92,6 @@ module DataFixup::ReclaimInstfsAttachments
       Attachment.joins(assessment_question: { assessment_question_bank: :account }),
       Attachment.joins(content_migration: :account),
       Attachment.joins(context_folder: :account),
-      Attachment.joins(context_sis_batch: :account),
     ].map { |scope| scope.where("#{Account.resolved_root_account_id_sql} IN (?)", root_account_ids) }
 
     (course_queries + group_queries + account_queries)

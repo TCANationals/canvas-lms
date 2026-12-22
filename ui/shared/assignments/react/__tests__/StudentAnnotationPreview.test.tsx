@@ -61,19 +61,19 @@ describe('StudentAnnotationPreview', () => {
   afterEach(() => server.resetHandlers())
   afterAll(() => server.close())
 
-  describe('successful canvadoc session', () => {
-    it('renders iframe with canvadoc session URL', async () => {
-      const mockSessionUrl = 'https://canvadocs.example.com/session/abc123'
+  describe('successful document preview', () => {
+    it('renders iframe with document preview URL', async () => {
+      const mockSessionUrl = '/private_documents/123'
       server.use(
-        http.post('/api/v1/canvadoc_session', () =>
-          HttpResponse.json({canvadocs_session_url: mockSessionUrl}),
+        http.post('/submission_documents', () =>
+          HttpResponse.json({document_preview_url: mockSessionUrl}),
         ),
       )
 
       renderWithQueryClient(<StudentAnnotationPreview submission={createSubmission()} />)
 
       await waitFor(() => {
-        const iframe = screen.getByTestId('canvadocs-iframe')
+        const iframe = screen.getByTestId('document-preview-iframe')
         expect(iframe).toBeInTheDocument()
         expect(iframe).toHaveAttribute('src', mockSessionUrl)
       })
@@ -82,10 +82,10 @@ describe('StudentAnnotationPreview', () => {
     it('makes API call with correct submission attempt', async () => {
       let requestBody: any
       server.use(
-        http.post('/api/v1/canvadoc_session', async ({request}) => {
+        http.post('/submission_documents', async ({request}) => {
           requestBody = await request.json()
           return HttpResponse.json({
-            canvadocs_session_url: 'https://canvadocs.example.com/session/abc123',
+            document_preview_url: '/private_documents/123',
           })
         }),
       )
@@ -105,10 +105,10 @@ describe('StudentAnnotationPreview', () => {
     it('makes API call with submission_id from submission._id', async () => {
       let requestBody: any
       server.use(
-        http.post('/api/v1/canvadoc_session', async ({request}) => {
+        http.post('/submission_documents', async ({request}) => {
           requestBody = await request.json()
           return HttpResponse.json({
-            canvadocs_session_url: 'https://canvadocs.example.com/session/abc123',
+            document_preview_url: '/private_documents/123',
           })
         }),
       )
@@ -127,9 +127,9 @@ describe('StudentAnnotationPreview', () => {
 
     it('iframe has correct title for accessibility', async () => {
       server.use(
-        http.post('/api/v1/canvadoc_session', () =>
+        http.post('/submission_documents', () =>
           HttpResponse.json({
-            canvadocs_session_url: 'https://canvadocs.example.com/session/abc123',
+            document_preview_url: '/private_documents/123',
           }),
         ),
       )
@@ -137,16 +137,16 @@ describe('StudentAnnotationPreview', () => {
       renderWithQueryClient(<StudentAnnotationPreview submission={createSubmission()} />)
 
       await waitFor(() => {
-        const iframe = screen.getByTestId('canvadocs-iframe')
+        const iframe = screen.getByTestId('document-preview-iframe')
         expect(iframe).toHaveAttribute('title', 'Document to annotate')
       })
     })
 
     it('iframe has allowFullScreen attribute', async () => {
       server.use(
-        http.post('/api/v1/canvadoc_session', () =>
+        http.post('/submission_documents', () =>
           HttpResponse.json({
-            canvadocs_session_url: 'https://canvadocs.example.com/session/abc123',
+            document_preview_url: '/private_documents/123',
           }),
         ),
       )
@@ -154,16 +154,16 @@ describe('StudentAnnotationPreview', () => {
       renderWithQueryClient(<StudentAnnotationPreview submission={createSubmission()} />)
 
       await waitFor(() => {
-        const iframe = screen.getByTestId('canvadocs-iframe')
+        const iframe = screen.getByTestId('document-preview-iframe')
         expect(iframe).toHaveAttribute('allowFullScreen')
       })
     })
 
     it('iframe has correct CSS classes', async () => {
       server.use(
-        http.post('/api/v1/canvadoc_session', () =>
+        http.post('/submission_documents', () =>
           HttpResponse.json({
-            canvadocs_session_url: 'https://canvadocs.example.com/session/abc123',
+            document_preview_url: '/private_documents/123',
           }),
         ),
       )
@@ -171,48 +171,48 @@ describe('StudentAnnotationPreview', () => {
       renderWithQueryClient(<StudentAnnotationPreview submission={createSubmission()} />)
 
       await waitFor(() => {
-        const iframe = screen.getByTestId('canvadocs-iframe')
+        const iframe = screen.getByTestId('document-preview-iframe')
         expect(iframe).toHaveClass('ef-file-preview-frame', 'annotated-document-submission')
       })
     })
   })
 
   describe('error state', () => {
-    it('shows error message when canvadoc session fetch fails', async () => {
-      server.use(http.post('/api/v1/canvadoc_session', () => new HttpResponse(null, {status: 500})))
+    it('shows error message when document preview fetch fails', async () => {
+      server.use(http.post('/submission_documents', () => new HttpResponse(null, {status: 500})))
 
       renderWithQueryClient(<StudentAnnotationPreview submission={createSubmission()} />)
 
       await waitFor(() => {
-        expect(screen.getByTestId('canvadoc-error')).toBeInTheDocument()
+        expect(screen.getByTestId('document-preview-error')).toBeInTheDocument()
         expect(screen.getByText('There was an error loading the document.')).toBeInTheDocument()
       })
     })
 
     it('does not render iframe when there is an error', async () => {
-      server.use(http.post('/api/v1/canvadoc_session', () => new HttpResponse(null, {status: 500})))
+      server.use(http.post('/submission_documents', () => new HttpResponse(null, {status: 500})))
 
       renderWithQueryClient(<StudentAnnotationPreview submission={createSubmission()} />)
 
       await waitFor(() => {
-        expect(screen.queryByTestId('canvadocs-iframe')).not.toBeInTheDocument()
+        expect(screen.queryByTestId('document-preview-iframe')).not.toBeInTheDocument()
       })
     })
   })
 
   describe('submission changes', () => {
-    it('fetches new canvadoc session when submission._id changes', async () => {
+    it('fetches new document preview when submission._id changes', async () => {
       let callCount = 0
       let lastRequestBody: any
       server.use(
-        http.post('/api/v1/canvadoc_session', async ({request}) => {
+        http.post('/submission_documents', async ({request}) => {
           callCount++
           lastRequestBody = await request.json()
           const url =
             callCount === 1
-              ? 'https://canvadocs.example.com/session/abc123'
-              : 'https://canvadocs.example.com/session/xyz789'
-          return HttpResponse.json({canvadocs_session_url: url})
+              ? '/private_documents/123'
+              : '/private_documents/789'
+          return HttpResponse.json({document_preview_url: url})
         }),
       )
 
@@ -235,15 +235,15 @@ describe('StudentAnnotationPreview', () => {
       })
     })
 
-    it('fetches new canvadoc session when submission.attempt changes', async () => {
+    it('fetches new document preview when submission.attempt changes', async () => {
       let callCount = 0
       let lastRequestBody: any
       server.use(
-        http.post('/api/v1/canvadoc_session', async ({request}) => {
+        http.post('/submission_documents', async ({request}) => {
           callCount++
           lastRequestBody = await request.json()
           return HttpResponse.json({
-            canvadocs_session_url: 'https://canvadocs.example.com/session/abc123',
+            document_preview_url: '/private_documents/123',
           })
         }),
       )
@@ -270,10 +270,10 @@ describe('StudentAnnotationPreview', () => {
     it('does not fetch new session when unrelated props change', async () => {
       let callCount = 0
       server.use(
-        http.post('/api/v1/canvadoc_session', () => {
+        http.post('/submission_documents', () => {
           callCount++
           return HttpResponse.json({
-            canvadocs_session_url: 'https://canvadocs.example.com/session/abc123',
+            document_preview_url: '/private_documents/123',
           })
         }),
       )
@@ -300,9 +300,9 @@ describe('StudentAnnotationPreview', () => {
   describe('component structure', () => {
     it('renders container with correct test id', async () => {
       server.use(
-        http.post('/api/v1/canvadoc_session', () =>
+        http.post('/submission_documents', () =>
           HttpResponse.json({
-            canvadocs_session_url: 'https://canvadocs.example.com/session/abc123',
+            document_preview_url: '/private_documents/123',
           }),
         ),
       )
@@ -310,15 +310,15 @@ describe('StudentAnnotationPreview', () => {
       renderWithQueryClient(<StudentAnnotationPreview submission={createSubmission()} />)
 
       await waitFor(() => {
-        expect(screen.getByTestId('canvadocs-pane')).toBeInTheDocument()
+        expect(screen.getByTestId('document-preview-pane')).toBeInTheDocument()
       })
     })
 
     it('applies secondary background to container', async () => {
       server.use(
-        http.post('/api/v1/canvadoc_session', () =>
+        http.post('/submission_documents', () =>
           HttpResponse.json({
-            canvadocs_session_url: 'https://canvadocs.example.com/session/abc123',
+            document_preview_url: '/private_documents/123',
           }),
         ),
       )
@@ -326,7 +326,7 @@ describe('StudentAnnotationPreview', () => {
       renderWithQueryClient(<StudentAnnotationPreview submission={createSubmission()} />)
 
       await waitFor(() => {
-        const container = screen.getByTestId('canvadocs-pane')
+        const container = screen.getByTestId('document-preview-pane')
         expect(container).toBeInTheDocument()
       })
     })
@@ -336,10 +336,10 @@ describe('StudentAnnotationPreview', () => {
     it('uses attempt 0 when provided', async () => {
       let requestBody: any
       server.use(
-        http.post('/api/v1/canvadoc_session', async ({request}) => {
+        http.post('/submission_documents', async ({request}) => {
           requestBody = await request.json()
           return HttpResponse.json({
-            canvadocs_session_url: 'https://canvadocs.example.com/session/abc123',
+            document_preview_url: '/private_documents/123',
           })
         }),
       )
@@ -359,10 +359,10 @@ describe('StudentAnnotationPreview', () => {
     it('uses positive attempt numbers', async () => {
       let requestBody: any
       server.use(
-        http.post('/api/v1/canvadoc_session', async ({request}) => {
+        http.post('/submission_documents', async ({request}) => {
           requestBody = await request.json()
           return HttpResponse.json({
-            canvadocs_session_url: 'https://canvadocs.example.com/session/abc123',
+            document_preview_url: '/private_documents/123',
           })
         }),
       )

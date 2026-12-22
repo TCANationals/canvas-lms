@@ -56,49 +56,6 @@ describe CalendarsController do
       expect(assigns[:contexts_json][1][:user_is_student]).to be(true)
     end
 
-    it "js_env DUE_DATE_REQUIRED_FOR_ACCOUNT is true when AssignmentUtil.due_date_required_for_account? == true" do
-      allow(AssignmentUtil).to receive(:due_date_required_for_account?).and_return(true)
-      get "show", params: { user_id: @user.id }
-      expect(assigns[:js_env][:DUE_DATE_REQUIRED_FOR_ACCOUNT]).to be(true)
-    end
-
-    it "js_env DUE_DATE_REQUIRED_FOR_ACCOUNT is false when AssignmentUtil.due_date_required_for_account? == false" do
-      allow(AssignmentUtil).to receive(:due_date_required_for_account?).and_return(false)
-      get "show", params: { user_id: @user.id }
-      expect(assigns[:js_env][:DUE_DATE_REQUIRED_FOR_ACCOUNT]).to be(false)
-    end
-
-    it "js_env SIS_NAME is SIS when @context does not respond_to assignments" do
-      allow(@course).to receive(:respond_to?).and_return(false)
-      allow(controller).to receive(:set_js_assignment_data).and_return({ js_env: {} })
-      get "show", params: { user_id: @user.id }
-      expect(assigns[:js_env][:SIS_NAME]).to eq("SIS")
-    end
-
-    it "js_env SIS_NAME is Foo Bar when AssignmentUtil.post_to_sis_friendly_name is Foo Bar" do
-      allow(AssignmentUtil).to receive(:post_to_sis_friendly_name).and_return("Foo Bar")
-      get "show", params: { user_id: @user.id }
-      expect(assigns[:js_env][:SIS_NAME]).to eq("Foo Bar")
-    end
-
-    it "js_env MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT is true when AssignmentUtil.name_length_required_for_account? == true" do
-      allow(AssignmentUtil).to receive(:name_length_required_for_account?).and_return(true)
-      get "show", params: { user_id: @user.id }
-      expect(assigns[:js_env][:MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT]).to be(true)
-    end
-
-    it "js_env MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT is false when AssignmentUtil.name_length_required_for_account? == false" do
-      allow(AssignmentUtil).to receive(:name_length_required_for_account?).and_return(false)
-      get "show", params: { user_id: @user.id }
-      expect(assigns[:js_env][:MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT]).to be(false)
-    end
-
-    it "js_env MAX_NAME_LENGTH is a 15 when AssignmentUtil.assignment_max_name_length returns 15" do
-      allow(AssignmentUtil).to receive(:assignment_max_name_length).and_return(15)
-      get "show", params: { user_id: @user.id }
-      expect(assigns[:js_env][:MAX_NAME_LENGTH]).to eq(15)
-    end
-
     it "ignores trying to include a course section context" do
       section = @course.course_sections.first
 

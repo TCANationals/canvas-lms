@@ -24,7 +24,6 @@ import {AssignmentGroupSelect} from './AssignmentGroupSelect'
 import {DisplayGradeAs} from './DisplayGradeAs'
 import {PointsPossible} from './PointsPossible'
 import {PeerReviewOptions} from './PeerReviewOptions'
-import {SyncToSisCheckbox} from './SyncToSisCheckbox'
 import {GradingSchemesSelector} from '@canvas/grading-scheme'
 import {CheckpointsSettings} from './CheckpointsSettings'
 import {Text} from '@instructure/ui-text'
@@ -48,8 +47,6 @@ type Props = {
   setPeerReviewsPerStudent: (peerReviewsPerStudent: number) => void
   peerReviewDueDate: string
   setPeerReviewDueDate: (peerReviewDueDate: string) => void
-  postToSis: boolean
-  setPostToSis: (postToSis: boolean) => void
   gradingSchemeId?: string
   setGradingSchemeId: (gradingSchemeId: string) => void
   intraGroupPeerReviews: boolean
@@ -74,8 +71,6 @@ export const GradedDiscussionOptions = ({
   setPeerReviewsPerStudent,
   peerReviewDueDate,
   setPeerReviewDueDate,
-  postToSis,
-  setPostToSis,
   gradingSchemeId,
   setGradingSchemeId,
   intraGroupPeerReviews,
@@ -147,11 +142,6 @@ export const GradedDiscussionOptions = ({
           assignmentId={ENV.ASSIGNMENT_ID ? String(ENV.ASSIGNMENT_ID) : undefined}
           courseDefaultSchemeId={ENV.COURSE_DEFAULT_GRADING_SCHEME_ID || ''}
         />
-      )}
-      {ENV.POST_TO_SIS && (
-        <View as="div" margin="medium 0">
-          <SyncToSisCheckbox postToSis={postToSis} setPostToSis={setPostToSis} />
-        </View>
       )}
       <View as="div" margin="medium 0">
         <AssignmentGroupSelect

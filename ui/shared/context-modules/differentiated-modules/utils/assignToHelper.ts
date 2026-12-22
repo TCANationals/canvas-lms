@@ -225,6 +225,28 @@ export const getAssignmentAndPeerReviewOverrides = (
   return {assignmentOverrides, peerReview}
 }
 
+// The schedule is independent of visibility, even when there is no Everyone
+// assignee or all assignees are inherited from modules.
+export function commonDatesCard(
+  dates: Pick<ItemAssignToCardSpec, 'due_at' | 'unlock_at' | 'lock_at'>,
+): ItemAssignToCardSpec {
+  return {
+    key: 'common-dates',
+    isValid: true,
+    hasAssignees: true,
+    selectedAssigneeIds: [],
+    due_at: dates.due_at,
+    original_due_at: dates.due_at,
+    lock_at: dates.lock_at,
+    unlock_at: dates.unlock_at,
+    required_replies_due_at: null,
+    reply_to_topic_due_at: null,
+    peer_review_due_at: null,
+    peer_review_available_from: null,
+    peer_review_available_to: null,
+  }
+}
+
 export const generateDateDetailsPayload = (
   cards: ItemAssignToCardSpec[],
   hasModuleOverrides: boolean,
@@ -242,6 +264,20 @@ export const generateDateDetailsPayload = (
     deletedModuleAssignees,
     existingUnassignedOverrides,
   )
+
+  const schedule = cards.find(card => card.key === 'common-dates')
+  if (schedule) {
+    payload.due_at = schedule.due_at
+    payload.unlock_at = schedule.unlock_at
+    payload.lock_at = schedule.lock_at
+    for (const override of allOverrides) {
+      // An explicit null would clear the deadline rather than inherit it.
+      const visibility: Partial<DateDetailsOverride> = override
+      delete visibility.due_at
+      delete visibility.unlock_at
+      delete visibility.lock_at
+    }
+  }
 
   if (options?.keepFlattenedFormat || !ENV?.PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED) {
     payload.assignment_overrides = allOverrides
@@ -639,7 +675,7 @@ const getEveryoneCard = (cards: ItemAssignToCardSpec[]) => {
 }
 
 const getOverrideCards = (cards: ItemAssignToCardSpec[]) => {
-  return cards.filter(card => card.key !== 'everyone') || []
+  return cards.filter(card => card.key !== 'everyone' && card.key !== 'common-dates')
 }
 
 const getAssigneesByType = (assignees: string[], type: string) => {

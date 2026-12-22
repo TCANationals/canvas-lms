@@ -27,12 +27,6 @@ describe GradebooksController do
     @teacher_enrollment = @enrollment
     student_in_course active_all: true
     @student_enrollment = @enrollment
-
-    user_factory(active_all: true)
-    @observer = @user
-    @oe = @course.enroll_user(@user, "ObserverEnrollment")
-    @oe.accept
-    @oe.update_attribute(:associated_user_id, @student.id)
   end
 
   it "uses GradebooksController" do
@@ -311,13 +305,6 @@ describe GradebooksController do
       assert_unauthorized
     end
 
-    it "allows access for a linked observer" do
-      user_session(@observer)
-      get "grade_summary", params: { course_id: @course.id, id: @student.id }
-      expect(response).to render_template("grade_summary")
-      expect(assigns[:courses_with_grades]).to be_nil
-    end
-
     it "does not allow access for a linked student" do
       user_factory(active_all: true)
       user_session(@user)
@@ -326,17 +313,6 @@ describe GradebooksController do
       @se.update_attribute(:associated_user_id, @student.id)
       @user.reload
       get "grade_summary", params: { course_id: @course.id, id: @student.id }
-      assert_unauthorized
-    end
-
-    it "does not allow access for an observer linked in a different course" do
-      @course1 = @course
-      course_factory(active_all: true)
-      @course2 = @course
-
-      user_session(@observer)
-
-      get "grade_summary", params: { course_id: @course2.id, id: @student.id }
       assert_unauthorized
     end
 
@@ -375,25 +351,6 @@ describe GradebooksController do
       student_in_course user: @student, active_all: 1
       user_session(@teacher)
       get "grade_summary", params: { course_id: @course.id, id: @student.id }
-      expect(response).to be_successful
-      expect(assigns[:courses_with_grades]).to be_nil
-    end
-
-    it "does not give a linked observer the option to switch between courses when viewing a student's grades" do
-      pseudonym(@teacher, username: "teacher@example.com")
-      pseudonym(@student, username: "student@example.com")
-      user_with_pseudonym(username: "parent@example.com", active_all: 1)
-
-      course1 = @course
-      course2 = course_with_teacher(user: @teacher, active_all: 1).course
-      student_in_course user: @student, active_all: 1
-      oe = course2.enroll_user(@observer, "ObserverEnrollment")
-      oe.associated_user = @student
-      oe.save!
-      oe.accept
-
-      user_session(@observer)
-      get "grade_summary", params: { course_id: course1.id, id: @student.id }
       expect(response).to be_successful
       expect(assigns[:courses_with_grades]).to be_nil
     end
@@ -843,103 +800,14 @@ describe GradebooksController do
       end
     end
 
-    context "with assignment due date overrides" do
-      before :once do
-        @assignment = @course.assignments.create(title: "Assignment 1")
-        @due_at = 4.days.from_now
-      end
-
-      def check_grades_page(due_at)
-        [@student, @teacher, @observer].each do |u|
-          controller.js_env.clear
-          user_session(u)
-          get "grade_summary", params: { course_id: @course.id, id: @student.id }
-          assignment_due_at = assigns[:presenter].assignments.find { |a| a.instance_of?(Assignment) }.due_at
-          expect(assignment_due_at.to_i).to eq due_at.to_i
-        end
-      end
-
-      it "reflects section overrides" do
-        section = @course.default_section
-        override = assignment_override_model(assignment: @assignment)
-        override.set = section
-        override.override_due_at(@due_at)
-        override.save!
-        check_grades_page(@due_at)
-      end
-
-      it "shows the latest section override in student view" do
-        section = @course.default_section
-        override = assignment_override_model(assignment: @assignment)
-        override.set = section
-        override.override_due_at(@due_at)
-        override.save!
-
-        section2 = @course.course_sections.create!
-        override2 = assignment_override_model(assignment: @assignment)
-        override2.set = section2
-        override2.override_due_at(@due_at - 1.day)
-        override2.save!
-
-        user_session(@teacher)
-        @fake_student = @course.student_view_student
-        session[:become_user_id] = @fake_student.id
-
-        get "grade_summary", params: { course_id: @course.id, id: @fake_student.id }
-        assignment_due_at = assigns[:presenter].assignments.find { |a| a.instance_of?(Assignment) }.due_at
-        expect(assignment_due_at.to_i).to eq @due_at.to_i
-      end
-
-      it "reflects group overrides when student is a member" do
-        @assignment.group_category = group_category
-        @assignment.save!
-        group = @assignment.group_category.groups.create!(context: @course)
-        group.add_user(@student)
-
-        override = assignment_override_model(assignment: @assignment)
-        override.set = group
-        override.override_due_at(@due_at)
-        override.save!
-        check_grades_page(@due_at)
-      end
-
-      it "does not reflect group overrides when student is not a member" do
-        @assignment.group_category = group_category
-        @assignment.save!
-        group = @assignment.group_category.groups.create!(context: @course)
-
-        override = assignment_override_model(assignment: @assignment)
-        override.set = group
-        override.override_due_at(@due_at)
-        override.save!
-        check_grades_page(nil)
-      end
-
-      it "reflects ad-hoc overrides" do
-        override = assignment_override_model(assignment: @assignment)
-        override.override_due_at(@due_at)
-        override.save!
-        override_student = override.assignment_override_students.build
-        override_student.user = @student
-        override_student.save!
-        check_grades_page(@due_at)
-      end
-
-      it "uses the latest override" do
-        section = @course.default_section
-        override = assignment_override_model(assignment: @assignment)
-        override.set = section
-        override.override_due_at(@due_at)
-        override.save!
-
-        override = assignment_override_model(assignment: @assignment)
-        override.override_due_at(@due_at + 1.day)
-        override.save!
-        override_student = override.assignment_override_students.build
-        override_student.user = @student
-        override_student.save!
-
-        check_grades_page(@due_at + 1.day)
+    it "shows the same assignment deadline to the student and the judge" do
+      deadline = 4.days.from_now.round
+      assignment = @course.assignments.create!(title: "Final", due_at: deadline)
+      [@student, @teacher].each do |viewer|
+        controller.js_env.clear
+        user_session(viewer)
+        get "grade_summary", params: { course_id: @course.id, id: @student.id }
+        expect(assigns[:presenter].assignments.find { |item| item.id == assignment.id }.due_at).to eq(deadline)
       end
     end
 
@@ -1504,44 +1372,6 @@ describe GradebooksController do
             get :show, params: { course_id: @course.id }
             expect(group_categories_json.pluck("id")).to contain_exactly(category.id, category2.id, @groupless_category.id)
           end
-        end
-      end
-
-      context "publish_to_sis_enabled" do
-        before(:once) do
-          @course.sis_source_id = "xyz"
-          @course.save
-        end
-
-        it "is true when the user is able to sync grades to the course SIS" do
-          expect_any_instantiation_of(@course).to receive(:allows_grade_publishing_by).with(@teacher).and_return(true)
-          get :show, params: { course_id: @course.id }
-          expect(gradebook_options[:publish_to_sis_enabled]).to be true
-        end
-
-        it "is false when the user is not allowed to publish grades" do
-          expect_any_instantiation_of(@course).to receive(:allows_grade_publishing_by).with(@teacher).and_return(false)
-          get :show, params: { course_id: @course.id }
-          expect(gradebook_options[:publish_to_sis_enabled]).to be false
-        end
-
-        it "is false when the user is not allowed to manage grades" do
-          allow_any_instantiation_of(@course).to receive(:allows_grade_publishing_by).with(@teacher).and_return(true)
-          @course.root_account.role_overrides.create!(
-            permission: :manage_grades,
-            role: Role.find_by(name: "TeacherEnrollment"),
-            enabled: false
-          )
-          get :show, params: { course_id: @course.id }
-          expect(gradebook_options[:publish_to_sis_enabled]).to be false
-        end
-
-        it "is false when the course is not using a SIS" do
-          allow_any_instantiation_of(@course).to receive(:allows_grade_publishing_by).with(@teacher).and_return(true)
-          @course.sis_source_id = nil
-          @course.save
-          get :show, params: { course_id: @course.id }
-          expect(gradebook_options[:publish_to_sis_enabled]).to be false
         end
       end
 
@@ -4101,96 +3931,6 @@ describe GradebooksController do
     end
   end
 
-  describe "#external_tool_detail" do
-    let(:tool) do
-      {
-        definition_id: 123,
-        name: "test lti",
-        placements: {
-          post_grades: {
-            canvas_launch_url: "http://example.com/lti/post_grades",
-            launch_width: 100,
-            launch_height: 100
-          }
-        }
-      }
-    end
-
-    it "maps a tool to launch details" do
-      expect(@controller.external_tool_detail(tool)).to eql(
-        id: 123,
-        data_url: "http://example.com/lti/post_grades",
-        name: "test lti",
-        type: :lti,
-        data_width: 100,
-        data_height: 100
-      )
-    end
-  end
-
-  describe "#post_grades_ltis" do
-    it "maps #external_tools with #external_tool_detail" do
-      expect(@controller).to receive(:external_tools).and_return([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
-      expect(@controller).to receive(:external_tool_detail).exactly(10).times
-
-      @controller.post_grades_ltis
-    end
-
-    it "memoizes" do
-      expect(@controller).to receive(:external_tools).and_return([]).once
-
-      expect(@controller.post_grades_ltis).to eq(@controller.post_grades_ltis)
-    end
-  end
-
-  describe "#post_grades_feature?" do
-    it "returns false when :post_grades feature disabled for context" do
-      context = object_double(@course, feature_enabled?: false)
-      @controller.instance_variable_set(:@context, context)
-
-      expect(@controller.post_grades_feature?).to be(false)
-    end
-
-    it "returns false when context does not allow grade publishing by user" do
-      context = object_double(@course, feature_enabled?: true, allows_grade_publishing_by: false)
-      @controller.instance_variable_set(:@context, context)
-
-      expect(@controller.post_grades_feature?).to be(false)
-    end
-
-    it "returns false when #can_do is false" do
-      context = object_double(@course, feature_enabled?: true, allows_grade_publishing_by: true)
-      @controller.instance_variable_set(:@context, context)
-      allow(@controller).to receive(:can_do).and_return(false)
-
-      expect(@controller.post_grades_feature?).to be(false)
-    end
-
-    it "returns true when all conditions are met" do
-      context = object_double(@course, feature_enabled?: true, allows_grade_publishing_by: true)
-      @controller.instance_variable_set(:@context, context)
-      allow(@controller).to receive(:can_do).and_return(true)
-
-      expect(@controller.post_grades_feature?).to be(true)
-    end
-  end
-
-  describe "#post_grades_enhanced_modal?" do
-    it "returns false when :post_grades_enhanced modal feature disabled for context" do
-      context = object_double(@course, feature_enabled?: false)
-      @controller.instance_variable_set(:@context, context)
-
-      expect(@controller.post_grades_enhanced_modal?).to be(false)
-    end
-
-    it "returns true when :post_grades_enhanced modal feature enabled for context" do
-      context = object_double(@course, feature_enabled?: true)
-      @controller.instance_variable_set(:@context, context)
-
-      expect(@controller.post_grades_enhanced_modal?).to be(true)
-    end
-  end
-
   describe "#grading_rubrics" do
     def create_rubric_with_association(title: "Test Rubric", context: nil)
       ctx = context || @course
@@ -4285,8 +4025,8 @@ describe GradebooksController do
           expect(response).to be_unauthorized
         end
 
-        it "forbids observers from viewing rubrics" do
-          user_session(@observer)
+        it "forbids nonmembers from viewing rubrics" do
+          user_session(user_factory(active_all: true))
 
           get "grading_rubrics", params: { course_id: @course }
           expect(response).to be_unauthorized

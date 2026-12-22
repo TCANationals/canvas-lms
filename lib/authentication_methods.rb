@@ -144,7 +144,6 @@ module AuthenticationMethods
   def load_pseudonym_from_access_token
     tokens_allowed = token_auth_allowed? if Account.site_admin.feature_enabled?(:enable_file_access_with_api_tokens)
     return unless api_request? || tokens_allowed ||
-                  (params[:controller] == "oauth2_provider" && params[:action] == "destroy") ||
                   (params[:controller] == "login" && params[:action] == "session_token")
 
     token_string = AuthenticationMethods.access_token(request)
@@ -217,24 +216,7 @@ module AuthenticationMethods
             logger.info "[AUTH] Invalidating session: Session created before user logged out."
             invalidate_session
             return
-          end
 
-          if @current_pseudonym &&
-             session[:cas_session] &&
-             @current_pseudonym.cas_ticket_expired?(session[:cas_session])
-
-            logger.info "[AUTH] Invalidating session: CAS ticket expired - #{session[:cas_session]}."
-            invalidate_session
-            return
-          end
-
-          if @current_pseudonym &&
-             session[:oidc_id_token_iss] &&
-             Pseudonym.oidc_session_expired?(session)
-
-            logger.info "[AUTH] Invalidating session: OIDC token expired."
-            invalidate_session
-            return
           end
 
           if @current_pseudonym.suspended?

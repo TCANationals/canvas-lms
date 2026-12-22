@@ -1,11 +1,4 @@
 ---
-missing_policy_applicator_emits_live_events:
-  state: hidden
-  applies_to: RootAccount
-  display_name: Missing Policy Applicator Emits Live Events
-  description:
-    Allows the missing policy applicator to emit submission_updated live events for each submission
-    marked as missing.
 disable_post_to_sis_when_grading_period_closed:
   state: hidden
   applies_to: RootAccount
@@ -421,12 +414,6 @@ submission_comment_media_auto_captioning:
       state: allowed
     development:
       state: allowed
-post_grades_enhanced_modal:
-  state: hidden
-  display_name: Post Grades Enhanced Modal
-  description: Accessible refactor of Sync Grades dialog
-  applies_to: Course
-  root_opt_in: true
 project_lhotse:
   state: hidden
   applies_to: Course

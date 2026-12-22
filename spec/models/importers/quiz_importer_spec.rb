@@ -26,6 +26,14 @@ describe "Importers::QuizImporter" do
     @migration = @course.content_migrations.create!
   end
 
+  it "rejects divergent availability before importing the quiz" do
+    data = { title: "Contest", migration_id: "contest-quiz", assignment_overrides: [{ lock_at: "2027-02-01T12:00:00Z" }] }
+    expect do
+      Importers::QuizImporter.import_from_migration(data, @course, @migration)
+    end.to raise_error(ArgumentError, /custom lock_at/)
+    expect(@course.quizzes.where(migration_id: "contest-quiz")).not_to exist
+  end
+
   it "gets the quiz properties" do
     context = course_model
     question_data = import_example_questions

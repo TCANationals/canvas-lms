@@ -53,8 +53,6 @@ class CourseSection < ApplicationRecord
   validates :name, length: { maximum: maximum_string_length, allow_blank: false }
   validate :validate_section_dates
 
-  has_many :sis_post_grades_statuses
-
   before_save :maybe_touch_all_enrollments
   after_save :update_account_associations_if_changed
   after_save :delete_enrollments_later_if_deleted
@@ -244,12 +242,6 @@ class CourseSection < ApplicationRecord
     raise "Course required" unless course
 
     self.root_account_id = course.root_account_id || Account.default.id
-    # This is messy, and I hate it.
-    # The SIS import actually gives us three names for a section
-    #   and I don't know which one is best, or which one to show.
-    # Here's the current plan:
-    # - otherwise, just use name
-    # - use the method display_name to consolidate this logic
     self.name ||= course.name if default_section
     self.name ||= "#{course.name} #{Time.zone.today}"
   end
@@ -400,30 +392,6 @@ class CourseSection < ApplicationRecord
       strand: "RemoveSectionFromGradebookFilters:#{global_course_id}"
     ).remove_from_gradebook_filters
     result
-  end
-
-  def self.destroy_batch(batch, sis_batch: nil, batch_mode: false)
-    raise ArgumentError, "Cannot call with more than 1000 sections" if batch.count > 1000
-
-    cs = CourseSection.where(id: batch).select(:id, :workflow_state).to_a
-    data = SisBatchRollBackData.build_dependent_data(sis_batch:, contexts: cs, updated_state: "deleted", batch_mode_delete: batch_mode)
-    CourseSection.where(id: cs.map(&:id)).update_all(workflow_state: "deleted", updated_at: Time.zone.now)
-    Enrollment.where(course_section_id: cs.map(&:id)).active.find_in_batches do |e_batch|
-      GuardRail.activate(:primary) do
-        new_data = Enrollment::BatchStateUpdater.destroy_batch(e_batch, sis_batch:, batch_mode:)
-        data.push(*new_data)
-        SisBatchRollBackData.bulk_insert_roll_back_data(data)
-        data = []
-      end
-    end
-
-    SisBatchRollBackData.bulk_insert_roll_back_data(data) if data.any?
-
-    AssignmentOverride.where(set_type: "CourseSection", set_id: cs.map(&:id)).find_each(&:destroy)
-    DiscussionTopicSectionVisibility.where(course_section_id: cs.map(&:id)).find_in_batches do |d_batch|
-      DiscussionTopicSectionVisibility.where(id: d_batch).update_all(workflow_state: "deleted")
-    end
-    cs.count
   end
 
   scope :active, -> { where("course_sections.workflow_state<>'deleted'") }

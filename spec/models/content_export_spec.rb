@@ -350,9 +350,6 @@ describe ContentExport do
         @course.root_account.enable_feature!(:newquizzes_on_quiz_page)
       end
 
-      # CC export is the first step of Quiz migration
-      # Canvas then sends live events to N.Q
-      # N.Q finally imports the CC package
       it "completes CC export for new quizzes migration" do
         cc_exporter = CC::CCExporter.new(@ce)
         expect(CC::CCExporter).to receive(:new).and_return(cc_exporter)
@@ -438,23 +435,23 @@ describe ContentExport do
       Notification.create!(name: "Content Export Failed", category: "Migration")
     end
 
-    it "sends notifications immediately" do
+    it "does not email export status" do
       communication_channel_model.confirm!
 
       %w[created exporting exported_for_course_copy deleted].each do |workflow|
         @ce.workflow_state = workflow
-        expect { @ce.save! }.not_to change(DelayedMessage, :count)
+        expect { @ce.save! }.not_to change(Message, :count)
         expect(@ce.messages_sent["Content Export Finished"]).to be_blank
         expect(@ce.messages_sent["Content Export Failed"]).to be_blank
       end
 
       @ce.workflow_state = "exported"
-      expect { @ce.save! }.not_to change(DelayedMessage, :count)
-      expect(@ce.messages_sent["Content Export Finished"]).not_to be_blank
+      expect { @ce.save! }.not_to change(Message, :count)
+      expect(@ce.messages_sent["Content Export Finished"]).to be_blank
 
       @ce.workflow_state = "failed"
-      expect { @ce.save! }.not_to change(DelayedMessage, :count)
-      expect(@ce.messages_sent["Content Export Failed"]).not_to be_blank
+      expect { @ce.save! }.not_to change(Message, :count)
+      expect(@ce.messages_sent["Content Export Failed"]).to be_blank
     end
 
     it "does not send emails as part of a content migration (course copy)" do
@@ -463,11 +460,11 @@ describe ContentExport do
       @ce.save!
 
       @ce.workflow_state = "exported"
-      expect { @ce.save! }.not_to change(DelayedMessage, :count)
+      expect { @ce.save! }.not_to change(Message, :count)
       expect(@ce.messages_sent["Content Export Finished"]).to be_blank
 
       @ce.workflow_state = "failed"
-      expect { @ce.save! }.not_to change(DelayedMessage, :count)
+      expect { @ce.save! }.not_to change(Message, :count)
       expect(@ce.messages_sent["Content Export Failed"]).to be_blank
     end
   end

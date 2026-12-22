@@ -19,13 +19,6 @@ allow_opt_out_of_inbox:
       on the Inbox, and hide the Conversation's notification preferences.
   applies_to: RootAccount
   root_opt_in: true
-anonymous_instructor_annotations:
-  type: setting
-  state: allowed
-  display_name: Anonymous Instructor Annotations
-  description: Anonymize all instructor comments and annotations within DocViewer
-  applies_to: Course
-  root_opt_in: false
 autodetect_field_separators_for_gradebook_exports:
   type: setting
   state: allowed
@@ -123,18 +116,6 @@ full_width_everywhere:
     Allows use of full screen width without the New User Tutorial feature enabled.
     Enabling the New User Tutorial feature will also use the full screen width.
   applies_to: RootAccount
-google_docs_domain_restriction:
-  state: hidden
-  display_name:
-    features.google_docs_domain_restriction: Google Docs Domain Restriction
-  description:
-    google_docs_domain_restriction_description: |-
-      Google Docs Domain Restriction allows Google Docs submissions and collaborations
-      to be restricted to a single domain. Students attempting to submit assignments or
-      join collaborations on an unapproved domain will receive an error message notifying them
-      that they will need to update their Google Docs integration.
-  applies_to: RootAccount
-  root_opt_in: true
 high_contrast:
   type: setting
   state: allowed
@@ -185,35 +166,12 @@ membership_service_for_lti_tools:
     Membership Service API
   applies_to: RootAccount
   root_opt_in: true
-new_collaborations:
-  state: hidden
-  display_name: External Collaborations Tool
-  description: Use the new Collaborations external tool enabling more options for
-    tools to use to collaborate
-  applies_to: Course
-  root_opt_in: true
-  touch_context: true
 new_gradebook_plagiarism_indicator:
   state: hidden
   applies_to: RootAccount
   display_name: New Gradebook Plagiarism Indicator
   description: Enables display of plagiarism reports and similarity scores in the
     New Gradebook submission tray.
-new_sis_integrations:
-  type: setting
-  state: hidden
-  display_name: Enable new SIS integration settings
-  description:
-    new_sis_integrations: |-
-      This feature applies to institutions with an existing SIS Canvas integration.
-      Any customers that are currently using grade passback solutions in Canvas or
-      partner products should enable this feature for enhanced assignment data
-      validation workflows. When enabled, this feature displays the new SIS
-      Integration settings for SIS Sync (Assignment Level Grade Passback) in Account
-      Settings. The Post to SIS feature option has been incorporated into this new
-      setting and will be enabled by default.
-  applies_to: Account
-  root_opt_in: true
 new_user_tutorial:
   type: setting
   state: allowed
@@ -246,17 +204,6 @@ notification_service:
   display_name: Use remote service for notifications
   description: Allow the ability to send notifications through our dispatch queue
   applies_to: RootAccount
-  root_opt_in: true
-post_grades:
-  state: hidden
-  display_name:
-    features.post_grades: Post Grades to SIS
-  description:
-    post_grades_description: |-
-      Post Grades allows teachers to post grades back to enabled SIS systems: Powerschool,
-      Aspire (SIS2000), JMC, and any other SIF-enabled SIS that accepts the SIF elements GradingCategory,
-      GradingAssignment, GradingAssignmentScore.
-  applies_to: Course
   root_opt_in: true
 quizzes_next:
   state: allowed
@@ -378,8 +325,3 @@ classic_quizzes_client_ip:
     We need to use the quiz_client_ip method to get the real IP of the user.
   applies_to: RootAccount
   shadow: true
-enable_kafka_events:
-  state: hidden
-  display_name: Emit Events to Kafka
-  description: Allow emitting events to Kafka
-  applies_to: SiteAdmin

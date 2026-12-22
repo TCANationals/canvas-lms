@@ -39,7 +39,6 @@
   can_rename_course = can_manage_courses || (can_manage && !@context.root_account.settings[:prevent_course_renaming_by_teachers])
   can_change_course_availability = can_manage_courses || (can_manage && !@context.root_account.settings[:prevent_course_availability_editing_by_teachers])
   can_manage_master_courses = can_manage_courses && can_do(@context.account, @current_user, :manage_master_courses)
-  has_multiple_sections = @context.course_sections.active.count > 1
   show_publish_controls = can_do(@context, @current_user, :manage_courses_publish) && (@context.unpublished? || @context.unpublishable?)
 
   is_master_course = MasterCourses::MasterTemplate.is_master_course?(@context)
@@ -55,7 +54,6 @@
 
 <% tabs = [] %>
 <% tabs << { id: "details",   title: t('tabs.details',    default: "Course Details"),       contentMount: "tab-details-mount" } %>
-<% tabs << { id: "sections",  title: t('tabs.sections',   default: "Sections"),              contentMount: "tab-sections-mount" } %>
 <% if can_do(@context, @current_user, :update) && !@context.elementary_homeroom_course? %>
   <% tabs << { id: "navigation", title: t('tabs.navigation', default: "Navigation"),       contentMount: "tab-navigation-mount" } %>
 <% end %>
@@ -73,9 +71,6 @@
       title:        t('tabs.apps_new', default: "Apps (New)"),
       contentMount: "tab-apps-mount"
     } %>
-<% end %>
-<% if @publishing_enabled %>
-  <% tabs << { id: "grade-publishing", title: t('tabs.grade_syncing', default: "Grade Syncing"), contentMount: "tab-grade-publishing-mount" } %>
 <% end %>
 <% if @context.root_account.settings[:enable_alerts] && can_do(@context, @current_user, :manage_interaction_alerts) %>
   <% tabs << { id: "alerts",  title: t('tabs.alerts',     default: "Alerts"),                contentMount: "tab-alerts-mount" } %>
@@ -292,12 +287,12 @@
           <% end %>
         </div>
       </div>
-      <% if (@context.elementary_subject_course? && @context.sis_batch_id.blank?) || (@context.elementary_homeroom_course? && @synced_subjects.length > 0) %>
+      <% if (@context.elementary_subject_course?) || (@context.elementary_homeroom_course? && @synced_subjects.length > 0) %>
 
         <div class="form-row">
           <div class="form-label nobr"><%= f.blabel :enrollments_from_homeroom, :en => "Enrollments" %></div>
           <div class="tall-row">
-            <% if @context.elementary_subject_course? && @context.sis_batch_id.blank? %>
+            <% if @context.elementary_subject_course? %>
               <div class="nobr">
                 <%= f.check_box :sync_enrollments_from_homeroom, class: 'sync_enrollments_from_homeroom_checkbox', :disabled => !can_manage || @context.homeroom_course %>
                 <%= f.label :sync_enrollments_from_homeroom, :en => "Sync enrollments and subject start/end dates from homeroom" %><br/>
@@ -473,55 +468,6 @@
           <%= f.check_box :usage_rights_required, :disabled => !can_manage || @context.account.usage_rights_required[:locked] %>
           <%= f.label :usage_rights_required, t('Copyright and license information must be provided for files before they are published.') %>
         </div>
-      </div><div class="form-row course-visibility-row">
-        <div class="form-label"><label for="course_visibility"><%= before_label('course_visibility', %{Visibility}) %></label></div>
-        <div colspan="3" id="course_visibility">
-          <% if can_manage && can_do(@context, @current_user, :manage_course_visibility) %>
-            <span>
-              <%= f.select :course_visibility, @context.course_visibility_options.map{ |id, attrs| [attrs[:setting], id] }, {}, {"aria-label" => t("Course Visibility Options")} %>
-              <span id="visibility_mount"></span>
-            </span>
-            <div class="panel-border">
-              <%= f.check_box :custom_course_visibility %>
-              <%= f.label :custom_course_visibility, :en => "Customize" %>
-              <div id="customize_course_visibility">
-                <% Course::CUSTOMIZABLE_PERMISSIONS.map do |setting, options| %>
-                  <%= f.label :"#{setting}_visibility_option", options[:get_setting_name].call, :class => "#{setting}-visibility" %>
-                  <%= f.select(
-                    :"#{setting}_visibility_option",
-                    @context.course_visibility_options.map{ |id, attrs| [attrs[:setting], "#{id}"] },
-                    {},
-                    {
-                      :id => options[:setting],
-                      "aria-label" => t(:visibility_option, "%{type} Visibility Options", type: options[:setting]),
-                      "data-flexibility" => options[:flex]
-                    }
-                  ) %>
-                <% end %>
-              </div>
-            </div>
-            <br/>
-            <div class="public_options checkbox-flex-container">
-              <%= f.check_box :indexed %>
-              <%= f.label :indexed, :en => "Include this course in the public course index" %>
-            </div>
-          <% else %>
-            <div>
-              <%= @context.course_visibility == 'course' ?
-                  t('If you need to make your course public please contact your administrator/support.') :
-                  t('Contact your administrator if you need to change course visibility.') %>
-            </div>
-            <span>
-              <% vis_value = @context.course_visibility_options[@context.course_visibility][:setting] %>
-              <%= f.select :course_visibility, [[vis_value, @context.course_visibility]], {}, {"disabled" => true, "aria-label" => t("Course Visibility Options")} %>
-              <span id="visibility_mount"></span>
-            </span>
-            <div class="public_options checkbox-flex-container">
-              <%= f.check_box :indexed, disabled: true %>
-              <%= f.label :indexed, en: "Include this course in the public course index" %>
-            </div>
-          <% end %>
-        </div>
       </div><div class="form-row">
         <div class="form-label"><label for="course_course_format"><%= before_label('course_format', %{Format}) %></label></div>
         <% format_options = [[t('#course.course_format.not_set', 'Not Set'), ''],
@@ -618,43 +564,8 @@
       </div><div class="form-row">
         <div></div>
         <div colspan="3">
-          <span class="self_enrollment_message" style="<%= hidden unless @context.self_enrollment_enabled? && !is_master_course %>">
-            <% if @context.root_account.self_registration? %>
-              <%= t 'course_open_enrollment', <<~TEXT, :url => enroll_url(@context.self_enrollment_code || '{{ self_enrollment_code }}'), :url2 => register_url, :code => @context.self_enrollment_code || '{{ self_enrollment_code }}', :wrapper => '<b>\1</b>'
-                    This course has enabled open enrollment. Students can
-                    self-enroll in the course once you share with them this URL:
-                    *%{url}*. Alternatively, they can sign up at *%{url2}* and
-                    use the following join code: *%{code}*
-                  TEXT
-              %>
-            <% else %>
-              <%= t 'course_open_enrollment_without_code', <<~TEXT, :url => enroll_url(@context.self_enrollment_code || '{{ self_enrollment_code }}'), :wrapper => '<b>\1</b>'
-                    This course has enabled open enrollment. Students can
-                    self-enroll in the course once you share with them this URL:
-                    *%{url}*
-                  TEXT
-              %>
-            <% end %>
-          </span>
           <% if !@context.elementary_homeroom_course? %>
             <div class="course_form_more_options" style="padding-<%= direction('left') %>: 20px;">
-              <% if @context.self_enrollment_allowed? %>
-                <div class="checkbox-flex-container">
-                  <%= f.check_box :self_enrollment, :class => 'self_enrollment_checkbox', :disabled => !can_manage %>
-                  <label for="course_self_enrollment">
-                    <% if @context.root_account.self_registration? %>
-                      <%= t :self_enrollment, "Let students self-enroll by sharing with them a secret URL or code" %>
-                    <% else %>
-                      <%= t :self_enrollment_without_code, "Let students self-enroll by sharing with them a secret URL" %>
-                    <% end %>
-                  </label>
-                </div>
-                <br/>
-                <div class="open_enrollment_holder checkbox-flex-container" style="display: none;">
-                <%= f.check_box :open_enrollment, :disabled => !can_manage %>
-                <%= f.label :open_enrollment, :en => "Add a \"Join this Course\" link to the course home page" %><br/>
-                </div>
-              <% end %>
               <% unless @context.elementary_subject_course? %>
                 <div class="checkbox-flex-container">
                 <%= f.check_box :show_announcements_on_home_page, :disabled => !can_manage %>
@@ -689,12 +600,6 @@
                 <div class="checkbox-flex-container">
                 <%= f.check_box :hide_distribution_graphs, :disabled => !can_manage %>
                 <%= f.label :hide_distribution_graphs, :en => "Hide grade distribution graphs from students" %><br/>
-                </div>
-              <% end %>
-              <% if has_multiple_sections %>
-                <div class="checkbox-flex-container">
-                  <%= f.check_box :hide_sections_on_course_users_page, :disabled => !can_manage %>
-                  <%= f.label :hide_sections_on_course_users_page, :en => "Hide sections on the People page from students" %><br/>
                 </div>
               <% end %>
               <% unless @context.elementary_subject_course? %>
@@ -750,130 +655,6 @@
     </div>
     <% end %>
   </div>
-  <div id="tab-sections-mount">
-    <h2 style="margin-top: 10px;"><%= t('headings.sections', %{Course Sections}) %></h2>
-    <div class="course_section_dates">
-      <%= t('Course Start Date: %{start_date} | Course End Date: %{end_date}', {
-        :start_date => format_course_section_date(@context.start_at),
-        :end_date => format_course_section_date(@context.end_at) }) %>
-    </div>
-    <div class="course_section_dates">
-      <%= t('Term Start Date: %{start_date} | Term End Date: %{end_date}', {
-        :start_date => format_course_section_date(@context.enrollment_term.start_at),
-        :end_date => format_course_section_date(@context.enrollment_term.end_at) }) %>
-    </div>
-    <ul id="sections">
-      <% if can_do(@context.course_sections.temp_record, @current_user, :create) %>
-        <li>
-          <%= form_for :course_section, :url => context_url(@context, :context_sections_url), :html => {:id => "add_section_form", :class => "form-inline", :style => "margin-top: 20px;"} do |f| %>
-            <h3><%= f.blabel :name, :course_section_name, :en => "Add a New Section" %></h3>
-            <%= f.text_field :name %>
-            <button class="btn btn-primary" type="submit" title="<%= t('Add Section') %>" aria-label="<%= t('Add Section') %>"><i class="icon-plus" role="presentation"></i> <%= t('buttons.add_section', %{Section}) %></button>
-          <% end %>
-        </li>
-      <% end %>
-      <li class="section_blank" style="display: none;">
-        <a href="<%= context_url(@context, :context_section_url, "{{ id }}") %>" class="name"></a>
-        <span class="section_links">
-          <a class="Button Button--icon-action no-hover edit_section_link"
-             role="button"
-             href="<%= context_url(@context, :context_section_url, "{{ id }}") %>"
-             title="<%= t('links.title.edit_section', %{Edit Section}) %>">
-              <i class="icon-edit" aria-hidden="true"></i>
-              <span class="screenreader-only">
-                <%= t('Edit Section "%{name}"', :name => "%%name%%") %>
-              </span>
-          </a>
-          <a class="Button Button--icon-action delete_section_link"
-             role="button"
-             href="<%= context_url(@context, :context_section_url, "{{ id }}") %>"
-             title="<%= t('links.title.delete_section', %{Delete Section}) %>"
-             class="no-hover">
-              <i class="icon-end" aria-hidden="true"></i>
-              <span class="screenreader-only"><%= t('Delete Section "%{name}"', :name => "%%name%%") %></span>
-          </a>
-        </span>
-        <div class="course_section_dates">
-          <%= t('Start Date: %{start_date} | End Date: %{end_date}', {
-            :start_date => format_course_section_date,
-            :end_date => format_course_section_date }) %>
-        </div>
-        <div class="clear"></div>
-      </li>
-      <% @context.course_sections.active.union(@context.moved_sections.active).order(CourseSection.best_unicode_collation_key('name')).each do |section| %>
-        <li class="section">
-          <% if can_do(section, @current_user, :read) && section.course_id == @context.id %>
-            <a href="<%= context_url(@context, :context_section_url, section) %>" class="name">
-              <%= section.display_name %>
-            </a>
-          <% else %>
-            <span class="name">
-              <%= section.display_name %>
-            </span>
-          <% end %>
-          <span class="users_count">
-            (
-              <%= t 'enrollment_count', 'User', :count => section.enrollments.not_fake.where.not(:workflow_state => "rejected").count %><% if section && section.sis_source_id %>,
-                <%= t 'section_sis_id', 'SIS ID: %{section_sis}', :section_sis => section.sis_source_id %>
-              <% end %>
-            )
-          </span>
-          <% if section.course_id == @context.id %>
-            <span class="section_links">
-              <% if can_do(section, @current_user, :update) && !section.defined_by_sis? %>
-                <a class="Button Button--icon-action edit_section_link"
-                  role="button"
-                  title="<%= t('links.title.edit_section', %{Edit Section}) %>"
-                  href="<%= context_url(@context, :context_section_url, section) %>">
-                  <i class="icon-edit" aria-hidden="true"></i>
-                  <span class="screenreader-only"><%= t('Edit Section "%{name}"', :name => section.name) %></span>
-                </a>
-              <% end %>
-              <% if can_do(section, @current_user, :delete) %>
-                <% if section.deletable? %>
-                  <a class="Button Button--icon-action delete_section_link"
-                    role="button"
-                    title="<%= t('links.title.delete_section', %{Delete Section}) %>"
-                    href="<%= context_url(@context, :context_section_url, section) %>">
-                    <i class="icon-end" aria-hidden="true"></i>
-                    <span class="screenreader-only">
-                      <%= t('Delete Section "%{name}"', :name => section.name) %>
-                    </span>
-                  </a>
-                <% else %>
-                  <a class="Button Button--icon-action cant_delete_section_link"
-                    role="button"
-                    href="#"
-                    title="<%= t('links.title.cant_delete', %{You can't delete sections that have users enrolled}) %>">
-                    <i class="icon-end" aria-hidden="true"></i>
-                    <span class="screenreader-only"><%= t('Delete Section "%{name}"', :name => section.name) %></span>
-                  </a>
-                <% end %>
-              <% end %>
-            </span>
-          <% end %>
-          <div class="course_section_dates">
-            <%= t('Start Date: %{start_date} | End Date: %{end_date}', {
-              :start_date => format_course_section_date(section.start_at),
-              :end_date => format_course_section_date(section.end_at) }) %>
-          </div>
-          <% if section.nonxlist_course %>
-            <div class="course_section_crosslist">
-              <% if section.course_id == @context.id %>
-                <span><%= t('Section Crosslisted From: ') %> <a href="<%= course_url(section.nonxlist_course_id) %>"> <%= section.nonxlist_course.name %> </a></span>
-              <% else %>
-                <span><%= t('Section Crosslisted To: ') %> <a href="<%= course_url(section.course_id) %>"> <%= section.course.name %> </a></span>
-              <% end %>
-            </div>
-          <% end %>
-          <div class="clear"></div>
-        </li>
-      <% end %>
-    </ul>
-    <%= form_for :course_section, :url => "", :html => {:id => "edit_section_form", :method => :put, :style => "display: none;"} do |f| %>
-      <%= f.text_field :name, :id => "course_section_name_edit", :'aria-label' => t('buttons.edit_section_name', "Edit section name") %>
-    <% end %>
-  </div>
   <% if @context.account.feature_enabled?(:intelligent_insights_modernisation) %>
     <div id="tab-criteria-mount"></div>
   <% end %>
@@ -913,15 +694,6 @@
 
   <% if @context.root_account.feature_enabled?(:lti_apps_page_instructors) && can_do(@context, @current_user, :read_as_admin) && !@context.elementary_homeroom_course? %>
     <div id="tab-apps-mount"></div>
-  <% end %>
-
-  <% if @publishing_enabled && !@context.elementary_homeroom_course? %>
-    <div id="tab-grade-publishing-mount">
-      <h2><%= t('Grade Syncing') %></h2>
-      <%= form_tag context_url(@context, :context_publish_to_sis_url), { :id => "publish_to_sis_form", :style => "display: none;" } do %><% end %>
-      <a href="#" id="publish_grades_link" class="btn disabled">...</a>
-      <ul id="publish_grades_messages"></ul>
-    </div>
   <% end %>
 
   <% if @context.root_account.settings[:enable_alerts] && can_do(@context, @current_user, :manage_interaction_alerts) && !@context.elementary_homeroom_course? %>

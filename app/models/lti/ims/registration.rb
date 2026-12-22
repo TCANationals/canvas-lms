@@ -359,7 +359,7 @@ class Lti::IMS::Registration < ApplicationRecord
     keys = ["selection_width", "selection_height"]
     # placements that use launch_width and launch_height
     # instead of selection_width and selection_height
-    uses_launch_width = ["assignment_edit", "post_grades"]
+    uses_launch_width = ["assignment_edit"]
     keys = ["launch_width", "launch_height"] if uses_launch_width.include?(placement)
 
     values = [
@@ -455,7 +455,7 @@ class Lti::IMS::Registration < ApplicationRecord
     keys = ["selection_width", "selection_height"]
     # placements that use launch_width and launch_height
     # instead of selection_width and selection_height
-    uses_launch_width = ["assignment_edit", "post_grades"]
+    uses_launch_width = ["assignment_edit"]
     keys = ["launch_width", "launch_height"] if uses_launch_width.include?(placement)
 
     values = [

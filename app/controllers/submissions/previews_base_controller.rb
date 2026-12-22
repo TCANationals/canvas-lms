@@ -32,7 +32,6 @@ module Submissions
       @assignment = @submission_for_show.assignment
       @user = @submission_for_show.user
       @submission = @submission_for_show.submission
-      @enrollment_type = user_type(@context, @current_user)
 
       prepare_js_env
 
@@ -46,7 +45,6 @@ module Submissions
         @body_classes.push("full-width", "student-annotation-container")
       end
 
-      @anonymous_instructor_annotations = !@assignment.user_can_read_grades?(@current_user, session)
 
       unless @assignment.visible_to_user?(@current_user)
         flash_message = t("This assignment will no longer count towards your grade.")

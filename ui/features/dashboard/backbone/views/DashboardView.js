@@ -33,7 +33,6 @@ export default class DashboardView extends View {
       'click .stream_header': 'toggleDetails',
       'click .stream_header .links a': 'stopPropagation',
       'click .stream-details': 'handleDetailsClick',
-      'click .close_conference_link': 'closeConference',
       'focus .todo-tooltip': 'handleTooltipFocus',
       'beforeremove .stream-category': 'updateCategoryCounts', // ujsLinks event
     }
@@ -183,23 +182,6 @@ export default class DashboardView extends View {
       () =>
         $.screenReaderFlashMessage($(event.target).find('.screenreader_points_possible').text()),
       6000,
-    )
-  }
-
-  closeConference(e) {
-    e.preventDefault()
-    if (
-      !window.confirm(
-        I18n.t(
-          'confirm.close',
-          'Are you sure you want to end this conference?\n\nYou will not be able to reopen it.',
-        ),
-      )
-    )
-      return
-    const link = $(e.currentTarget)
-    return $.ajaxJSON(link.attr('href'), 'POST', {}, _data =>
-      link.parents('.ic-notification.conference').hide(),
     )
   }
 }

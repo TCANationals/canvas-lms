@@ -44,7 +44,6 @@ describe('AssessmentAuditTray Api', () => {
       auditEvents = [
         {
           assignment_id: '2301',
-          canvadoc_id: null,
           created_at: '2018-08-28T16:46:44Z',
           event_type: 'grades_posted',
           context_external_tool_id: null,
@@ -114,10 +113,6 @@ describe('AssessmentAuditTray Api', () => {
       describe('returned event data', () => {
         test('normalizes the assignment id', () => {
           expect(event.assignmentId).toBe('2301')
-        })
-
-        test('normalizes the canvadoc id', () => {
-          expect(event.canvadocId).toBe(null)
         })
 
         test('normalizes the creation date', () => {

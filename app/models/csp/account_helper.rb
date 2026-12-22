@@ -189,12 +189,12 @@ module Csp::AccountHelper
                      "*.#{files_host[(files_host.index(".") + 1)..]}"
                    end
     end
-    canvadocs_host = Canvadocs.enabled?.presence && URI.parse(Canvadocs.config["base_url"]).host
+
     inst_fs_host = InstFS.enabled?.presence && URI.parse(InstFS.app_host).host
     # allow for custom CDN domain for inst-fs, sub-domain naming scheme not enforced
     inst_fs_cdn_host = "*.#{inst_fs_host}" if inst_fs_host
 
-    csp_files_domains = [files_host, canvadocs_host, inst_fs_host]
+    csp_files_domains = [files_host, inst_fs_host]
     csp_files_domains << inst_fs_cdn_host if inst_fs_cdn_host
 
     csp_files_domains.compact
