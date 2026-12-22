@@ -20,7 +20,7 @@
 module Factories
   def lti_notice_handler_model(overrides = {})
     context_external_tool = overrides.delete(:context_external_tool)
-    notice_type = overrides.delete(:notice_type) || "LtiAssetProcessorSubmissionNotice"
+    notice_type = overrides.delete(:notice_type) || "LtiHelloWorldNotice"
     url = if context_external_tool.url
             "#{context_external_tool.url}/handler"
           else

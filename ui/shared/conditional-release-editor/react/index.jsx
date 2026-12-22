@@ -86,12 +86,6 @@ class Editor extends React.Component {
     })
   }
 
-  saveFromEvent = () => {
-    this.save().then(() => {
-      window.dispatchEvent(new CustomEvent('navigateToDiscussionTopic'))
-    })
-  }
-
   save = (timeoutMs = SAVE_TIMEOUT) => {
     if (!this.state.editor) {
       return $.Deferred().reject('mastery paths editor uninitialized')
@@ -144,9 +138,7 @@ class Editor extends React.Component {
     this.createNativeEditor()
 
     window.addEventListener('triggerMasteryPathsUpdateAssignment', this.updateAssignmentFromEvent)
-    window.addEventListener('triggerMasteryPathsSave', this.saveFromEvent)
   }
-
   render() {
     return <div id="canvas-conditional-release-editor" />
   }

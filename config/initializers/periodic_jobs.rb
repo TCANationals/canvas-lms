@@ -111,9 +111,6 @@ Rails.configuration.after_initialize do
     with_each_shard_by_database(SessionPersistenceToken, :delete_expired, persistence_token_expire_after, local_offset: true)
   end
 
-  Delayed::Periodic.cron "ExternalFeedAggregator.process", "*/30 * * * *" do
-    with_each_shard_by_database(ExternalFeedAggregator, :process)
-  end
 
   Delayed::Periodic.cron "Account.update_all_update_account_associations", "0 10 * * 0" do
     with_each_shard_by_database(Account, :update_all_update_account_associations)
@@ -151,10 +148,6 @@ Rails.configuration.after_initialize do
   end
 
   # Process at 5:30 am local time
-  Delayed::Periodic.cron "Alerts::DelayedAlertSender.process", "30 5 * * *", priority: Delayed::LOW_PRIORITY do
-    with_each_shard_by_database(Alerts::DelayedAlertSender, :process, local_offset: true)
-  end
-
   Delayed::Periodic.cron "Attachment.do_notifications", "*/10 * * * *", priority: Delayed::LOW_PRIORITY do
     with_each_shard_by_database(Attachment, :do_notifications)
   end
@@ -177,10 +170,6 @@ Rails.configuration.after_initialize do
     with_each_shard_by_database(Ignore, :cleanup, local_offset: true)
   end
 
-
-  Delayed::Periodic.cron "ConversationBatchScrubber.scrub_all", "0 2 * * *" do
-    with_each_shard_by_database(ConversationBatchScrubber, :scrub, local_offset: true)
-  end
 
   Delayed::Periodic.cron "BounceNotificationProcessor.process", "*/5 * * * *" do
     DatabaseServer.send_in_each_region(
@@ -291,18 +280,9 @@ Rails.configuration.after_initialize do
     with_each_shard_by_database(Assignment, :clean_up_migrating_assignments)
   end
 
-  Delayed::Periodic.cron "ObserverAlert.clean_up_old_alerts", "0 * * * *", priority: Delayed::LOW_PRIORITY do
-    with_each_shard_by_database(ObserverAlert, :clean_up_old_alerts)
-  end
-
-  Delayed::Periodic.cron "ObserverAlert.create_assignment_missing_alerts", "*/15 * * * *", priority: Delayed::LOW_PRIORITY do
-    with_each_shard_by_database(ObserverAlert, :create_assignment_missing_alerts)
-  end
-
   Delayed::Periodic.cron "Lti::KeyStorage.rotate_keys", "0 0 1 * *", priority: Delayed::LOW_PRIORITY do
     Lti::KeyStorage.rotate_keys
   end
-
   Delayed::Periodic.cron "Canvas::OAuth::KeyStorage.rotate_keys", "0 0 1 * *", priority: Delayed::LOW_PRIORITY do
     Canvas::OAuth::KeyStorage.rotate_keys
   end
@@ -321,10 +301,6 @@ Rails.configuration.after_initialize do
 
   Delayed::Periodic.cron "BrandConfigReconciler.process", "0 3 * * 6", priority: Delayed::LOWER_PRIORITY do
     with_each_shard_by_database(BrandConfigReconciler, :process, local_offset: true)
-  end
-
-  Delayed::Periodic.cron "ScheduledSmartAlert.queue_current_jobs", "5 * * * *" do
-    with_each_shard_by_database(ScheduledSmartAlert, :queue_current_jobs)
   end
 
   Delayed::Periodic.cron "Course.sync_with_homeroom", "5 0 * * *" do

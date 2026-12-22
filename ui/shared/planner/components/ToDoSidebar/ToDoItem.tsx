@@ -26,10 +26,7 @@ import {TruncateText} from '@instructure/ui-truncate-text'
 import {
   IconAssignmentLine,
   IconQuizLine,
-  IconAnnouncementLine,
-  IconDiscussionLine,
   IconNoteLine,
-  IconCalendarMonthLine,
   IconDocumentLine,
   IconPeerReviewLine,
 } from '@instructure/ui-icons'
@@ -47,20 +44,12 @@ const getAriaLabel = (itemType, itemTitle) => {
       return I18n.t('Assignment, %{itemTitle}', {itemTitle})
     case 'Quiz':
       return I18n.t('Quiz, %{itemTitle}', {itemTitle})
-    case 'Discussion':
-      return I18n.t('Discussion, %{itemTitle}', {itemTitle})
-    case 'Announcement':
-      return I18n.t('Announcment, %{itemTitle}', {itemTitle})
-    case 'Calendar Event':
-      return I18n.t('Calendar Event, %{itemTitle}', {itemTitle})
     case 'Page':
       return I18n.t('Page, %{itemTitle}', {itemTitle})
     case 'Peer Review':
       return I18n.t('Peer Review, %{itemTitle}', {itemTitle})
     case 'Peer Review Sub Assignment':
       return I18n.t('Peer Review, %{itemTitle}', {itemTitle})
-    case 'Discussion Checkpoint':
-      return I18n.t('Discussion Checkpoint, %{itemTitle}', {itemTitle})
     default:
       return I18n.t('To Do, %{itemTitle}', {itemTitle})
   }
@@ -75,27 +64,6 @@ const getIconComponent = itemType => {
     case 'Quiz':
       // @ts-expect-error TS2769 (typescriptify)
       return <IconQuizLine label={I18n.t('Quiz')} className="ToDoSidebarItem__Icon" />
-    case 'Discussion':
-      // @ts-expect-error TS2769 (typescriptify)
-      return <IconDiscussionLine label={I18n.t('Discussion')} className="ToDoSidebarItem__Icon" />
-    case 'Discussion Checkpoint':
-      return (
-        <IconDiscussionLine
-          // @ts-expect-error TS2769 (typescriptify)
-          label={I18n.t('Discussion Checkpoint')}
-          className="ToDoSidebarItem__Icon"
-        />
-      )
-    case 'Announcement':
-      return (
-        // @ts-expect-error TS2769 (typescriptify)
-        <IconAnnouncementLine label={I18n.t('Announcement')} className="ToDoSidebarItem__Icon" />
-      )
-    case 'Calendar Event':
-      return (
-        // @ts-expect-error TS2769 (typescriptify)
-        <IconCalendarMonthLine label={I18n.t('Calendar Event')} className="ToDoSidebarItem__Icon" />
-      )
     case 'Page':
       // @ts-expect-error TS2769 (typescriptify)
       return <IconDocumentLine label={I18n.t('Page')} className="ToDoSidebarItem__Icon" />
@@ -217,24 +185,21 @@ export default class ToDoItem extends React.Component {
             )}
           </InlineList>
         </div>
-        {/* @ts-expect-error TS2339 (typescriptify) */}
-        {!this.props.isObserving && (
-          <div className="ToDoSidebarItem__Close" data-testid="todo-sidebar-item-close">
-            <CloseButton
-              data-testid="todo-sidebar-item-close-button"
-              size="small"
-              onClick={this.handleClick}
-              screenReaderLabel={I18n.t('Dismiss %{itemTitle}', {
-                // @ts-expect-error TS2339 (typescriptify)
-                itemTitle: this.props.item.title,
-              })}
-              elementRef={elt => {
-                // @ts-expect-error TS2339 (typescriptify)
-                this.buttonRef = elt
-              }}
-            />
-          </div>
-        )}
+        <div className="ToDoSidebarItem__Close" data-testid="todo-sidebar-item-close">
+          <CloseButton
+            data-testid="todo-sidebar-item-close-button"
+            size="small"
+            onClick={this.handleClick}
+            screenReaderLabel={I18n.t('Dismiss %{itemTitle}', {
+              // @ts-expect-error TS2339 (typescriptify)
+              itemTitle: this.props.item.title,
+            })}
+            elementRef={elt => {
+              // @ts-expect-error TS2339 (typescriptify)
+              this.buttonRef = elt
+            }}
+          />
+        </div>
       </div>
     )
   }
@@ -254,5 +219,4 @@ ToDoItem.propTypes = {
   courses: arrayOf(object).isRequired,
   handleDismissClick: func.isRequired,
   timeZone: string,
-  isObserving: bool,
 }

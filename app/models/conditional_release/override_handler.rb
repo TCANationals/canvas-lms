@@ -161,8 +161,6 @@ module ConditionalRelease
           wiki_page_ids = WikiPage.where(assignment_id: affected_assignment_ids).pluck(:id)
           conditions = conditions.or(ct[:content_type].eq("WikiPage").and(ct[:content_id].in(wiki_page_ids))) if wiki_page_ids.any?
 
-          discussion_ids = DiscussionTopic.where(assignment_id: affected_assignment_ids).pluck(:id)
-          conditions = conditions.or(ct[:content_type].eq("DiscussionTopic").and(ct[:content_id].in(discussion_ids))) if discussion_ids.any?
 
           quiz_ids = Quizzes::Quiz.where(assignment_id: affected_assignment_ids).pluck(:id)
           conditions = conditions.or(ct[:content_type].in(Quizzes::Quiz.class_names).and(ct[:content_id].in(quiz_ids))) if quiz_ids.any?

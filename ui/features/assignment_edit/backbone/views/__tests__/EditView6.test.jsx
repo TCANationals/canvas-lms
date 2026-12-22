@@ -100,7 +100,6 @@ $.widget = vi.fn((name, base, prototype = {}) => {
   $.fn[widgetName] = vi.fn()
 })
 
-const s_params = 'some super secure params'
 const currentOrigin = window.location.origin
 
 // Mock RCE initialization
@@ -108,7 +107,6 @@ EditView.prototype._attachEditorToDescription = () => {}
 const createEditView = (assignmentOpts = {}) => {
   const defaultAssignmentOpts = {
     name: 'Test Assignment',
-    secure_params: s_params,
     assignment_overrides: [],
   }
   assignmentOpts = {

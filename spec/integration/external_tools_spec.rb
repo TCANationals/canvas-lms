@@ -179,7 +179,7 @@ describe "External Tools" do
       @member_tool.global_navigation = { url: "http://www.example.com", text: "Example URL 2" }
       @member_tool.save!
       @permissiony_tool = Account.default.context_external_tools.new(name: "b", domain: "google.com", consumer_key: "12345", shared_secret: "secret")
-      @permissiony_tool.global_navigation = { required_permissions: "manage_assignments_add,manage_calendar",
+      @permissiony_tool.global_navigation = { required_permissions: "manage_assignments_add,manage_assignments_edit",
                                               url: "http://www.example.com",
                                               text: "Example URL 3" }
       @permissiony_tool.save!
@@ -301,7 +301,7 @@ describe "External Tools" do
         expect(doc.at_css("##{@permissiony_tool.asset_string}_menu_item a")).to be_present
 
         Timecop.freeze(1.minute.from_now) do
-          Account.default.role_overrides.create!(enabled: false, permission: "manage_calendar", role: teacher_role)
+          Account.default.role_overrides.create!(enabled: false, permission: "manage_assignments_edit", role: teacher_role)
           @teacher.touch # clear permission cache
         end
 

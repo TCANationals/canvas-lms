@@ -17,24 +17,18 @@
  */
 
 import {getFirstPageUrl, hideHomeroomCourseIfK5Student} from '../coursesQuery'
-import {OBSERVER_COOKIE_PREFIX} from '@canvas/observer-picker/ObserverGetObservee'
 import fakeENV from '@canvas/test-utils/fakeENV'
 
 describe('getFirstPageUrl', () => {
   beforeEach(() => {
     fakeENV.setup()
-    // Clear all cookies
-    document.cookie.split(';').forEach(cookie => {
-      const [name] = cookie.split('=')
-      document.cookie = `${name.trim()}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`
-    })
   })
 
   afterEach(() => {
     fakeENV.teardown()
   })
 
-  it('returns the default url when the user is not an observer', () => {
+  it('returns the favorites URL', () => {
     fakeENV.setup({
       current_user_roles: ['student'],
       current_user_id: '1',
@@ -44,60 +38,6 @@ describe('getFirstPageUrl', () => {
     )
   })
 
-  it('returns the default url with the observed_user_id query param', () => {
-    fakeENV.setup({
-      current_user_roles: ['user', 'observer'],
-      current_user_id: '1',
-    })
-    document.cookie = `${OBSERVER_COOKIE_PREFIX}${ENV.current_user_id}=17`
-    expect(getFirstPageUrl()).toEqual(
-      '/api/v1/users/self/favorites/courses?include[]=term&include[]=sections&sort=nickname&observed_user_id=17',
-    )
-  })
-
-  it('observed_user_id changes when observee changes', () => {
-    fakeENV.setup({
-      current_user_roles: ['user', 'observer'],
-      current_user_id: '1',
-    })
-    document.cookie = `${OBSERVER_COOKIE_PREFIX}${ENV.current_user_id}=17`
-    expect(getFirstPageUrl()).toEqual(
-      '/api/v1/users/self/favorites/courses?include[]=term&include[]=sections&sort=nickname&observed_user_id=17',
-    )
-
-    document.cookie = `${OBSERVER_COOKIE_PREFIX}${ENV.current_user_id}=27`
-    expect(getFirstPageUrl()).toEqual(
-      '/api/v1/users/self/favorites/courses?include[]=term&include[]=sections&sort=nickname&observed_user_id=27',
-    )
-  })
-
-  it('defaults to first observee when no cookie is set and observer has no enrollments', () => {
-    fakeENV.setup({
-      current_user_roles: ['user', 'observer'],
-      current_user_id: '1',
-      OBSERVED_USERS_LIST: [
-        {id: '17', name: 'Student 1'},
-        {id: '27', name: 'Student 2'},
-      ],
-    })
-    expect(getFirstPageUrl()).toEqual(
-      '/api/v1/users/self/favorites/courses?include[]=term&include[]=sections&sort=nickname&observed_user_id=17',
-    )
-  })
-
-  it('returns default url when no cookie is set and observer is first in list', () => {
-    fakeENV.setup({
-      current_user_roles: ['user', 'observer'],
-      current_user_id: '1',
-      OBSERVED_USERS_LIST: [
-        {id: '1', name: 'Observer'},
-        {id: '17', name: 'Student 1'},
-      ],
-    })
-    expect(getFirstPageUrl()).toEqual(
-      '/api/v1/users/self/favorites/courses?include[]=term&include[]=sections&sort=nickname',
-    )
-  })
 })
 
 describe('hideHomeroomCourseIfK5Student', () => {

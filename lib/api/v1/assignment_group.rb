@@ -76,10 +76,6 @@ module Api::V1::AssignmentGroup
         ActiveRecord::Associations.preload(assignments, :score_statistic)
       end
 
-      if includes.include?("checkpoints")
-        ActiveRecord::Associations.preload(assignments, :sub_assignments)
-      end
-
       if includes.include?("peer_review")
         ActiveRecord::Associations.preload(assignments, :peer_review_sub_assignment)
       end
@@ -94,7 +90,6 @@ module Api::V1::AssignmentGroup
         json = assignment_json(assignment,
                                user,
                                session,
-                               include_discussion_topic: includes.include?("discussion_topic"),
                                include_all_dates: includes.include?("all_dates"),
                                include_can_edit: includes.include?("can_edit"),
                                include_module_ids: includes.include?("module_ids"),
@@ -110,7 +105,6 @@ module Api::V1::AssignmentGroup
                                submission: includes.include?("submission") ? opts[:submissions][assignment.id] : nil,
                                master_course_status: opts[:master_course_status],
                                include_assessment_requests: includes.include?("assessment_requests"),
-                               include_checkpoints: includes.include?("checkpoints"),
                                include_has_rubric: includes.include?("has_rubric"),
                                preloaded_enrollments_by_user_id:,
                                include_peer_review: includes.include?("peer_review"))

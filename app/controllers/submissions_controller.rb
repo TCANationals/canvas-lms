@@ -123,16 +123,6 @@ class SubmissionsController < SubmissionsBaseController
     begin
       @assignment = @submission_for_show.assignment
       @submission = @submission_for_show.submission
-
-      # If the assignment has checkpoints
-      # We need to find reply_to_topic sub assignment and reply_to_entry sub assignment and their submissions
-      if @assignment.checkpoints_parent?
-        @reply_to_topic_assignment = @assignment.find_checkpoint(CheckpointLabels::REPLY_TO_TOPIC)
-        @reply_to_entry_assignment = @assignment.find_checkpoint(CheckpointLabels::REPLY_TO_ENTRY)
-
-        @reply_to_topic_submission = @reply_to_topic_assignment.submissions.find_by(user_id: @submission.user)
-        @reply_to_entry_submission = @reply_to_entry_assignment.submissions.find_by(user_id: @submission.user)
-      end
     rescue ActiveRecord::RecordNotFound
       return render_user_not_found
     end
@@ -310,7 +300,6 @@ class SubmissionsController < SubmissionsBaseController
       :group_comment,
       :media_comment_type,
       :media_comment_id,
-      :eula_agreement_timestamp,
       :resource_link_lookup_uuid,
       :annotatable_attachment_id,
       attachment_ids: []
@@ -530,7 +519,7 @@ class SubmissionsController < SubmissionsBaseController
   private :valid_text_entry?
 
   def always_permitted_create_params
-    always_permitted_params = %i[comment group_comment eula_agreement_timestamp submitted_at resource_link_lookup_uuid should_redirect_to_assignment].freeze
+    always_permitted_params = %i[comment group_comment submitted_at resource_link_lookup_uuid should_redirect_to_assignment].freeze
     params.require(:submission).permit(always_permitted_params)
   end
   private :always_permitted_create_params
@@ -603,23 +592,5 @@ class SubmissionsController < SubmissionsBaseController
         format.json { render json: attachment }
       end
     end
-  end
-
-  def plagiarism_report(type)
-    return head(:bad_request) unless params_are_integers?(:assignment_id, :submission_id)
-
-    @assignment = @context.assignments.active.find(params.require(:assignment_id))
-    @submission = @assignment.submissions.find_by(user_id: params.require(:submission_id))
-
-    super
-  end
-
-  def resubmit_to_plagiarism(type)
-    return head(:bad_request) unless params_are_integers?(:assignment_id)
-
-    @assignment = @context.assignments.active.find(params.require(:assignment_id))
-    @submission = @assignment.submissions.find_by(user_id: params.require(:submission_id))
-
-    super
   end
 end

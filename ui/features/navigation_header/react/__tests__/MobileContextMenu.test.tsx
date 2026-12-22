@@ -35,10 +35,10 @@ const tabsFromApi = [
     type: 'external',
   },
   {
-    id: 'discussions',
-    html_url: '/courses/1/discussion_topics',
+    id: 'pages',
+    html_url: '/courses/1/wiki_pages',
     hidden: true,
-    label: 'Discussions',
+    label: 'Pages',
     type: 'internal',
   },
   {
@@ -106,7 +106,7 @@ describe('MobileContextMenu', () => {
     const {container, getAllByRole, getByText} = render(<MobileContextMenu {...props} />)
     await waitFor(() => getAllByRole('link'))
     const iconOff = container.querySelectorAll("svg[name='IconOff']")
-    expect(getByText('Discussions')).toBeVisible()
+    expect(getByText('Pages')).toBeVisible()
     expect(getByText('- Disabled. Not visible to students.')).toBeVisible()
     expect(iconOff).toHaveLength(3)
     expect(iconOff[0]).toBeVisible()

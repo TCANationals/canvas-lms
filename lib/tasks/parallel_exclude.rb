@@ -19,7 +19,6 @@
 
 module Tasks::ParallelExclude
   FILES = [
-    "spec/apis/v1/calendar_events_api_spec.rb",
     "spec/integration/files_spec.rb",
     "spec/models/media_object_spec.rb",
     "spec/lib/content_zipper_spec.rb",

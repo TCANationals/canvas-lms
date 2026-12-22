@@ -34,7 +34,6 @@ module NewQuizzes
                       params: ActionController::Parameters.new({}),
                       lti_grade_passback_api_url: "https://canvas.instructure.com/api/lti/v1/tools/grade_passback",
                       blti_legacy_grade_passback_api_url: "https://canvas.instructure.com/api/lti/v1/tools/legacy_grade_passback",
-                      lti_turnitin_outcomes_placement_url: "https://canvas.instructure.com/api/lti/v1/turnitin/outcomes_placement",
                       named_context_url: "https://canvas.instructure.com/courses/#{course.id}/external_content/success/external_tool_redirect",
                       set_return_url: "https://canvas.instructure.com/courses/#{course.id}/external_content/success/external_tool_redirect")
     end
@@ -468,7 +467,6 @@ module NewQuizzes
                           params: ActionController::Parameters.new({}),
                           lti_grade_passback_api_url: "https://canvas.instructure.com/api/lti/v1/tools/grade_passback",
                           blti_legacy_grade_passback_api_url: "https://canvas.instructure.com/api/lti/v1/tools/legacy_grade_passback",
-                          lti_turnitin_outcomes_placement_url: "https://canvas.instructure.com/api/lti/v1/turnitin/outcomes_placement",
                           set_return_url: "https://canvas.instructure.com/courses/#{course.id}/quizzes")
         end
 
@@ -489,7 +487,6 @@ module NewQuizzes
                           params: ActionController::Parameters.new({ module_item_id: "464" }),
                           lti_grade_passback_api_url: "https://canvas.instructure.com/api/lti/v1/tools/grade_passback",
                           blti_legacy_grade_passback_api_url: "https://canvas.instructure.com/api/lti/v1/tools/legacy_grade_passback",
-                          lti_turnitin_outcomes_placement_url: "https://canvas.instructure.com/api/lti/v1/turnitin/outcomes_placement",
                           course_assignment_url: "https://canvas.instructure.com/courses/#{course.id}/assignments/#{assignment.id}?module_item_id=464",
                           set_return_url: "https://canvas.instructure.com/courses/#{course.id}/modules")
         end
@@ -545,7 +542,6 @@ module NewQuizzes
                         params: ActionController::Parameters.new({ participant_session_id: "85", quiz_session_id: "53" }),
                         lti_grade_passback_api_url: "https://canvas.instructure.com/api/lti/v1/tools/grade_passback",
                         blti_legacy_grade_passback_api_url: "https://canvas.instructure.com/api/lti/v1/tools/legacy_grade_passback",
-                        lti_turnitin_outcomes_placement_url: "https://canvas.instructure.com/api/lti/v1/turnitin/outcomes_placement",
                         set_return_url: "https://canvas.instructure.com/courses/#{course.id}/assignments",
                         polymorphic_url: "https://canvas.instructure.com/courses/#{course.id}")
       end

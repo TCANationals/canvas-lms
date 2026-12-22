@@ -21,18 +21,6 @@ import {ZNextPageInfo} from '../PaginatedResult'
 import {GET_ASSIGNMENTS_QUERY} from './getAssignmentsQuery'
 import {executeQuery} from '@canvas/graphql'
 
-const ZCheckpoint = z
-  .object({
-    dueAt: z.string().nullable(),
-    lockAt: z.string().nullable(),
-    name: z.string().nullable(),
-    onlyVisibleToOverrides: z.boolean(),
-    pointsPossible: z.number(),
-    tag: z.string(),
-    unlockAt: z.string().nullable(),
-  })
-  .strict()
-
 const ZGradingType = z.enum([
   'gpa_scale',
   'letter_grade',
@@ -44,9 +32,7 @@ const ZGradingType = z.enum([
 
 export const ZSubmissionType = z.enum([
   'ams',
-  'attendance',
   'basic_lti_launch',
-  'discussion_topic',
   'external_tool',
   'media_recording',
   'none',
@@ -81,7 +67,6 @@ const assignmentBaseShape = {
   anonymousGrading: z.boolean().nullable(),
   assignmentGroupId: z.string().nullable(),
   assignmentVisibility: z.array(z.string()).nullable(),
-  checkpoints: z.array(ZCheckpoint).nullable(),
   courseId: z.string().nullable(),
   createdAt: z.string().nullable(),
   dueAt: z.string().nullable(),
@@ -92,7 +77,6 @@ const assignmentBaseShape = {
   gradingType: ZGradingType.nullable(),
   groupCategoryId: z.number().nullable(),
   hasRubric: z.boolean(),
-  hasSubAssignments: z.boolean(),
   hasSubmittedSubmissions: z.boolean().nullable(),
   htmlUrl: z.string().nullable(),
   importantDates: z.boolean().nullable(),

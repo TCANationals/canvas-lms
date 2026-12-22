@@ -106,7 +106,7 @@ module Schemas
           privacy_level: { type: "string", enum: ::Lti::PrivacyLevelExpander::SUPPORTED_LEVELS },
           launch_settings: {
             type: "object",
-            properties: launch_settings_properties,
+            properties: base_settings_properties,
           },
           placements: placements_schema,
           # vendor_extensions: extensions with platform != "canvas.instructure.com", only currently copied during content migration. not present on 1.3 tools.
@@ -121,7 +121,7 @@ module Schemas
     def self.base_properties
       {
         title: { type: "string", description: "Overridable by 'text' in settings and placements" },
-        description: { type: "string", description: "Displayed only in assignment_selection, link_selection, and ActivityAssetProcessor" },
+        description: { type: "string", description: "Displayed only in assignment_selection and link_selection" },
         custom_fields: { oneOf: [{ type: "object" }, { type: "string" }], description: "Overridable in settings and placements. String for legacy purposes." },
         target_link_uri: { type: "string", description: "Overridable in settings and placements" },
         oidc_initiation_url: { type: "string" },
@@ -154,13 +154,6 @@ module Schemas
         oauth_compliant: { type: "boolean", description: "1.1 only" },
         **placement_specific_settings_properties,
       }.freeze
-    end
-
-    def self.launch_settings_properties
-      {
-        message_settings: message_settings_schema,
-        **base_settings_properties
-      }
     end
 
     def self.make_placement_specific_properties(**placement_properties_hash)
@@ -201,25 +194,6 @@ module Schemas
           )
         }
       }.freeze
-    end
-
-    def self.message_settings_schema
-      {
-        type: "array",
-        items: {
-          type: "object",
-          required: %w[type enabled],
-          properties: {
-            type: {
-              type: "string",
-              enum: ::Lti::ResourcePlacement::PLACEMENTLESS_MESSAGE_TYPES
-            },
-            enabled: { type: "boolean" },
-            target_link_uri: { type: "string" },
-            custom_fields: { type: "object", additionalProperties: { type: "string" } },
-          }
-        }
-      }
     end
 
     # These can be set in the base-level settings, but only apply to specific placements

@@ -23,8 +23,7 @@ class Enrollment < ApplicationRecord
     "TeacherEnrollment" => "teacher",
     "TaEnrollment" => "ta",
     "DesignerEnrollment" => "designer",
-    "StudentEnrollment" => "student",
-    "ObserverEnrollment" => "observer"
+    "StudentEnrollment" => "student"
   }.freeze
   WORKFLOW_STATES = %w[active completed deleted invited pending creation_pending rejected inactive"].freeze
 
@@ -35,7 +34,6 @@ class Enrollment < ApplicationRecord
   belongs_to :root_account, class_name: "Account", inverse_of: :enrollments
   belongs_to :user, inverse_of: :enrollments
   belongs_to :sis_pseudonym, class_name: "Pseudonym", inverse_of: :sis_enrollments
-  belongs_to :associated_user, class_name: "User"
   belongs_to :temporary_enrollment_pairing, inverse_of: :enrollments
 
   belongs_to :role
@@ -50,8 +48,6 @@ class Enrollment < ApplicationRecord
 
   validates :user_id, :course_id, :type, :root_account_id, :course_section_id, :workflow_state, :role_id, presence: true
   validates :limit_privileges_to_course_section, inclusion: { in: [true, false] }
-  validates :associated_user_id, absence: true
-  validates :type, exclusion: { in: ["ObserverEnrollment"] }
 
   validate :valid_role?
   validate :valid_course?
@@ -66,12 +62,9 @@ class Enrollment < ApplicationRecord
   after_save :update_user_account_associations_if_necessary
   before_save :audit_groups_for_deleted_enrollments
   before_validation :ensure_role_id
-  after_create :create_linked_enrollments
   after_create :create_enrollment_state
   after_save :copy_scores_from_existing_enrollment, if: :need_to_copy_scores?
   after_save :clear_email_caches
-  after_save :cancel_future_appointments
-  after_save :update_linked_enrollments
   after_save :set_update_cached_due_dates
   after_save :touch_graders_if_needed
   after_save :reset_notifications_cache
@@ -215,7 +208,6 @@ class Enrollment < ApplicationRecord
       !record.self_enrolled &&
         record.course &&
         record.user.registered? &&
-        !record.observer? &&
         ((record.invited? && (record.previously_new_record? || record.saved_change_to_workflow_state?)) || @re_send_confirmation)
     end
 
@@ -234,7 +226,6 @@ class Enrollment < ApplicationRecord
       !record.self_enrolled &&
         record.course &&
         !record.course.created? &&
-        !record.observer? &&
         record.previously_new_record? && record.active?
     end
 
@@ -253,7 +244,6 @@ class Enrollment < ApplicationRecord
     end
     p.whenever do |record|
       record.course &&
-        !record.observer? &&
         !record.previously_new_record? && (record.changed_state(:active, :invited) || record.changed_state(:active, :creation_pending))
     end
   end
@@ -261,7 +251,7 @@ class Enrollment < ApplicationRecord
   def dispatch_invitations_later
     # if in an invited state but not frd "invited?" because of future date restrictions, send it later
     if (previously_new_record? || saved_change_to_workflow_state? || @re_send_confirmation) && workflow_state == "invited" && inactive? && available_at &&
-       !self_enrolled && !(observer? && user.registered?)
+       !self_enrolled
       # this won't work if they invite them and then change the course/term/section dates _afterwards_ so hopefully people don't do that
       delay(run_at: available_at, singleton: "send_enrollment_invitations_#{global_id}").re_send_confirmation_if_invited!
     end
@@ -289,10 +279,6 @@ class Enrollment < ApplicationRecord
   scope :of_instructor_type, -> { where(type: ["TeacherEnrollment", "TaEnrollment"]) }
 
   scope :of_content_admins, -> { where(type: ["TeacherEnrollment", "DesignerEnrollment"]) }
-
-  scope :of_observer_type, -> { where(type: "ObserverEnrollment") }
-
-  scope :not_of_observer_type, -> { where.not(type: "ObserverEnrollment") }
 
   scope :student, lambda {
                     select(:course_id)
@@ -331,7 +317,7 @@ class Enrollment < ApplicationRecord
 
   # SQL condition that excludes temporary enrollments that are not currently
   # active by date. Course admin temp enrollments get 'inactive' state when
-  # future (not view_restrictable?), while student/observer ones get
+  # future (not view_restrictable?), while student ones get
   # 'pending_active', so we check for state = 'active' to cover all types.
   def self.pending_temporary_enrollment_exclusion_sql
     "enrollments.temporary_enrollment_source_user_id IS NULL OR EXISTS (" \
@@ -362,8 +348,7 @@ class Enrollment < ApplicationRecord
         "TaEnrollment" => t("#enrollment.roles.ta", "TA"),
         "DesignerEnrollment" => t("#enrollment.roles.designer", "Designer"),
         "StudentEnrollment" => t("#enrollment.roles.student", "Student"),
-        "StudentViewEnrollment" => t("#enrollment.roles.student", "Student"),
-        "ObserverEnrollment" => t("#enrollment.roles.observer", "Observer")
+        "StudentViewEnrollment" => t("#enrollment.roles.student", "Student")
       }
     end
   end
@@ -386,6 +371,14 @@ class Enrollment < ApplicationRecord
 
   def self.valid_types
     SIS_TYPES.keys
+  end
+
+  # Check legacy parameters before allowing an omitted type to default to student.
+  def self.retired_role_requested?(attributes)
+    attributes[:associated_user_id].present? ||
+      %i[type enrollment_type role enrollment_role role_id enrollment_role_id].any? do |key|
+        Role::RETIRED_ENROLLMENT_NAME.match?(attributes[key].to_s)
+      end
   end
 
   def self.valid_type?(type)
@@ -478,59 +471,6 @@ class Enrollment < ApplicationRecord
   end
   protected :audit_groups_for_deleted_enrollments
 
-  def observers
-    student? ? user.linked_observers.active.linked_through_root_account(root_account) : []
-  end
-
-  def create_linked_enrollments
-    observers.each do |observer|
-      create_linked_enrollment_for(observer)
-    end
-  end
-
-  def update_linked_enrollments(restore: false)
-    restorable_states = %w[inactive deleted completed]
-    observers.each do |observer|
-      enrollment = restore ? linked_enrollment_for(observer) : active_linked_enrollment_for(observer)
-      if enrollment
-        enrollment.update_from(self)
-      elsif restore || (saved_change_to_workflow_state? && restorable_states.include?(workflow_state_before_last_save))
-        create_linked_enrollment_for(observer)
-      end
-    end
-  end
-
-  def create_linked_enrollment_for(observer)
-    # we don't want to create a new observer enrollment if one exists
-    self.class.unique_constraint_retry do
-      enrollment = linked_enrollment_for(observer)
-      return true if enrollment && !enrollment.deleted? && !enrollment.inactive?
-      return false unless observer.can_be_enrolled_in_course?(course)
-
-      enrollment ||= observer.observer_enrollments.build
-      enrollment.associated_user_id = user_id
-      enrollment.shard = shard if enrollment.new_record?
-      enrollment.update_from(self, skip_broadcasts: !!@skip_broadcasts)
-    end
-  end
-
-  def linked_enrollment_for(observer)
-    observer.observer_enrollments.where(
-      associated_user_id: user_id,
-      course_section_id: course_section_id_before_last_save || course_section_id
-    )
-            .shard(Shard.shard_for(course_id)).first
-  end
-
-  def active_linked_enrollment_for(observer)
-    enrollment = linked_enrollment_for(observer)
-    # we don't want to "undelete" observer enrollments that have been
-    # explicitly deleted
-    return nil if enrollment&.deleted? && workflow_state_before_last_save != "deleted"
-
-    enrollment
-  end
-
   # This is Part 1 of the update_cached_due_dates callback.  It sets @update_cached_due_dates which determines
   # whether or not the update_cached_due_dates after_commit callback runs after this record has been committed.
   # This split allows us to suspend this callback and affect the update_cached_due_dates callback since after_commit
@@ -548,25 +488,6 @@ class Enrollment < ApplicationRecord
     end
   end
 
-  def update_from(other, skip_broadcasts: false)
-    self.course_id = other.course_id
-    self.workflow_state = if type == "ObserverEnrollment" && other.workflow_state == "invited"
-                            "active"
-                          else
-                            other.workflow_state
-                          end
-    self.start_at = other.start_at
-    self.end_at = other.end_at
-    self.course_section_id = other.course_section_id
-    self.root_account_id = other.root_account_id
-    self.skip_touch_user = other.skip_touch_user
-    if skip_broadcasts
-      save_without_broadcasting!
-    else
-      save!
-    end
-  end
-
   def clear_email_caches
     if saved_change_to_workflow_state? && (workflow_state_before_last_save == "invited" || workflow_state == "invited")
       if Enrollment.cross_shard_invitations?
@@ -578,13 +499,6 @@ class Enrollment < ApplicationRecord
       end
 
       Rails.cache.delete([user, "invited_enrollments", ApplicationController.region].cache_key)
-    end
-  end
-
-  def cancel_future_appointments
-    if saved_change_to_workflow_state? && %w[completed deleted].include?(workflow_state) &&
-       !course.current_enrollments.where(user_id:).exists? # ignore if they have another still valid enrollment
-      course.appointment_participants.active.current.for_context_codes(user.asset_string).update_all(workflow_state: "deleted")
     end
   end
 
@@ -610,20 +524,12 @@ class Enrollment < ApplicationRecord
     save
   end
 
-  def assigned_observer?
-    observer? && associated_user_id
-  end
-
   def participating?
     state_based_on_date == :active
   end
 
   def participating_student?
     student? && participating?
-  end
-
-  def participating_observer?
-    observer? && participating?
   end
 
   def participating_teacher?
@@ -648,10 +554,6 @@ class Enrollment < ApplicationRecord
 
   def participating_content_admin?
     content_admin? && participating?
-  end
-
-  def associated_user_name
-    associated_user&.short_name
   end
 
   def assert_section
@@ -681,8 +583,8 @@ class Enrollment < ApplicationRecord
   end
 
   TYPE_RANKS = {
-    default: %w[TeacherEnrollment TaEnrollment DesignerEnrollment StudentEnrollment StudentViewEnrollment ObserverEnrollment],
-    student: %w[StudentEnrollment TeacherEnrollment TaEnrollment DesignerEnrollment StudentViewEnrollment ObserverEnrollment]
+    default: %w[TeacherEnrollment TaEnrollment DesignerEnrollment StudentEnrollment StudentViewEnrollment],
+    student: %w[StudentEnrollment TeacherEnrollment TaEnrollment DesignerEnrollment StudentViewEnrollment]
   }.freeze
   TYPE_RANK_HASHES = TYPE_RANKS.transform_values { |v| rank_hash(v) }
   def self.type_rank_sql(order = :default)
@@ -856,7 +758,7 @@ class Enrollment < ApplicationRecord
   end
 
   def view_restrictable?
-    (student? && !fake_student?) || observer?
+    student? && !fake_student?
   end
 
   def restrict_past_view?
@@ -1009,8 +911,7 @@ class Enrollment < ApplicationRecord
 
   def can_switch_to?(type)
     case type
-    when "ObserverEnrollment",
-         "StudentEnrollment"
+    when "StudentEnrollment"
       %w[TeacherEnrollment TaEnrollment DesignerEnrollment].include?(self.type)
     when "TaEnrollment"
       ["TeacherEnrollment"].include?(self.type)
@@ -1257,7 +1158,6 @@ class Enrollment < ApplicationRecord
                          StudentViewEnrollment
                          TeacherEnrollment
                          TaEnrollment
-                         ObserverEnrollment
                          DesignerEnrollment].include?(type)
 
     type.constantize
@@ -1312,10 +1212,6 @@ class Enrollment < ApplicationRecord
     User.find(temporary_enrollment_source_user_id)
   end
 
-  def observer?
-    false
-  end
-
   def teacher?
     false
   end
@@ -1340,15 +1236,6 @@ class Enrollment < ApplicationRecord
     teacher? || designer?
   end
 
-  def to_atom
-    {
-      title: t("#enrollment.title", "%{user_name} in %{course_name}", user_name:, course_name:),
-      updated: updated_at,
-      published: created_at,
-      link: "/courses/#{course.id}/enrollments/#{id}"
-    }
-  end
-
   set_policy do
     given { |user, session| course.grants_any_right?(user, session, :manage_students, :allow_course_admin_actions, :read_roster) }
     can :read
@@ -1361,16 +1248,6 @@ class Enrollment < ApplicationRecord
         course.grants_any_right?(user, session, :manage_grades, :view_all_grades)
     end
     can :read and can :read_grades
-
-    given { |user| course.observer_enrollments.where(user_id: user, associated_user_id: user_id).exists? }
-    can :read and can :read_grades
-
-    given { |user, session| course.grants_right?(user, session, :participate_as_student) && self.user.show_user_services }
-    can :read_services
-
-    # read_services says this person has permission to see what web services this enrollment has linked to their account
-    given { |user, session| grants_right?(user, session, :read) && self.user.show_user_services }
-    can :read_services
   end
 
   scope :before, lambda { |date|
@@ -1649,7 +1526,6 @@ class Enrollment < ApplicationRecord
     (teacher? && context.grants_right?(user, session, :remove_teacher_from_course)) ||
       (ta? && context.grants_right?(user, session, :remove_ta_from_course)) ||
       (designer? && context.grants_right?(user, session, :remove_designer_from_course)) ||
-      (observer? && context.grants_right?(user, session, :remove_observer_from_course)) ||
       (student? && context.grants_right?(user, session, :remove_student_from_course))
   end
 

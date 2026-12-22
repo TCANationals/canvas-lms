@@ -42,7 +42,7 @@ module Lti::Messages
       super
     end
 
-    def generate_post_payload_for_assignment(assignment, _outcome_service_url, _legacy_outcome_service_url, _lti_turnitin_outcomes_placement_url)
+    def generate_post_payload_for_assignment(assignment, _outcome_service_url, _legacy_outcome_service_url)
       @assignment = assignment
       to_cached_hash
     end

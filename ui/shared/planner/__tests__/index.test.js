@@ -20,10 +20,8 @@ import {http, HttpResponse} from 'msw'
 import {setupServer} from 'msw/node'
 import {
   initializePlanner,
-  reloadPlannerForObserver,
   renderWeeklyPlannerHeader,
   resetPlanner,
-  store,
 } from '../index'
 import {initialize as alertInitialize} from '../utilities/alertUtils'
 
@@ -48,43 +46,6 @@ function defaultPlannerOptions() {
     srFlashMessage: vi.fn(),
     convertApiUserContent: vi.fn(),
   }
-}
-
-const defaultState = {
-  courses: [],
-  currentUser: {id: 13},
-  loading: {
-    isLoading: false,
-    hasSomeItems: true,
-    allPastItemsLoaded: false,
-    allFutureItemsLoaded: false,
-    loadingPast: false,
-    loadingFuture: false,
-  },
-  days: [],
-  opportunities: {
-    items: [],
-    nextUrl: null,
-  },
-  sidebar: {
-    items: [],
-    loaded: true,
-    loading: false,
-    loadingError: null,
-  },
-  todo: {
-    updateTodoItem: null,
-    showTodoDetails: false,
-    todos: [],
-  },
-  weeklyDashboard: {
-    weekStart: null,
-    weekEnd: null,
-    wayPastItemDate: null,
-    wayFutureItemDate: null,
-  },
-  locale: 'en',
-  today: new Date(),
 }
 
 const server = setupServer(
@@ -178,55 +139,4 @@ describe('with mock api', () => {
     })
   })
 
-  describe('reloadPlannerForObserver', () => {
-    beforeEach(() => {
-      window.ENV ||= {}
-      store.dispatch = vi.fn()
-      store.getState = () => defaultState
-    })
-
-    afterEach(() => {
-      vi.resetAllMocks()
-    })
-
-    it('throws an exception unless the planner is initialized', () => {
-      expect(() => reloadPlannerForObserver('1')).toThrow()
-    })
-
-    it('dispatches reloadWithObservee if not passed an observee id', () => {
-      // if no observee_id is passed means the observer is observing himself
-      return initializePlanner(defaultPlannerOptions()).then(() => {
-        store.dispatch.mockClear()
-        reloadPlannerForObserver(null)
-        expect(store.dispatch).toHaveBeenCalled()
-      })
-    })
-
-    it('does nothing if given the existing selectedObservee id', () => {
-      store.getState = () => ({
-        ...defaultState,
-        selectedObservee: '17',
-      })
-
-      return initializePlanner(defaultPlannerOptions()).then(() => {
-        store.dispatch.mockClear()
-        reloadPlannerForObserver('17')
-        expect(store.dispatch).not.toHaveBeenCalled()
-      })
-    })
-
-    it('dispatches reloadWithObservee when all conditions are met', () => {
-      store.getState = () => ({
-        ...defaultState,
-        selectedObservee: '1',
-        weeklyDashboard: {},
-      })
-
-      return initializePlanner(defaultPlannerOptions()).then(() => {
-        store.dispatch.mockClear()
-        reloadPlannerForObserver('17')
-        expect(store.dispatch).toHaveBeenCalled()
-      })
-    })
-  })
 })

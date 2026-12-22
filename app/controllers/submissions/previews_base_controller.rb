@@ -20,7 +20,6 @@
 
 module Submissions
   class PreviewsBaseController < ApplicationController
-    include KalturaHelper
     include Submissions::ShowHelper
     include CoursesHelper
 
@@ -70,8 +69,6 @@ module Submissions
     def anonymize_students?
       if current_user_is_student?
         @submission_for_show.assignment.anonymous_peer_reviews? && @submission_for_show.submission.peer_reviewer?(@current_user)
-      elsif current_user_is_observing_submission_owner?
-        false
       else
         @submission_for_show.assignment.anonymize_students?
       end
@@ -81,10 +78,6 @@ module Submissions
 
     def current_user_is_student?
       @context.user_is_student?(@current_user) && !@context.user_is_instructor?(@current_user)
-    end
-
-    def current_user_is_observing_submission_owner?
-      @context_enrollment.present? && @current_user.present? && @context_enrollment.observer? && @submission_for_show.submission.observer?(@current_user)
     end
 
     def redirect?
@@ -97,7 +90,6 @@ module Submissions
         EMOJIS_ENABLED: @context.feature_enabled?(:submission_comment_emojis),
         EMOJI_DENY_LIST: @context.root_account.settings[:emoji_deny_list]
       }
-      append_sis_data(hash)
       js_env(hash)
     end
 

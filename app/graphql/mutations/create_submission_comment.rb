@@ -50,8 +50,8 @@ class Mutations::CreateSubmissionComment < Mutations::BaseMutation
     }
 
     if input[:media_object_id].present?
-      media_objects = MediaObject.by_media_id(input[:media_object_id])
-      raise GraphQL::ExecutionError, "not found" if media_objects.empty?
+      media = MediaObject.active.by_media_id(input[:media_object_id]).first
+      raise GraphQL::ExecutionError, "not found" unless media&.attachment&.context == current_user && media.attachment.media_accessible_to?(current_user, session)
 
       opts[:media_comment_id] = input[:media_object_id]
 

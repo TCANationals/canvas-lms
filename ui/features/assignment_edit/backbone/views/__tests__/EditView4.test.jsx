@@ -29,10 +29,8 @@ import RCELoader from '@canvas/rce/serviceRCELoader'
 import SectionCollection from '@canvas/sections/backbone/collections/SectionCollection'
 import Section from '@canvas/sections/backbone/models/Section'
 import userSettings from '@canvas/user-settings'
-import React from 'react'
 import EditView from '../EditView'
 import '@canvas/jquery/jquery.simulate'
-import {createRoot} from 'react-dom/client'
 import {setupServer} from 'msw/node'
 import {http, HttpResponse} from 'msw'
 import {getUrlWithHorizonParams} from '@canvas/horizon/utils'
@@ -55,30 +53,6 @@ vi.mock('jquery-ui', () => {
     sortable: vi.fn(),
   }
   return $
-})
-
-vi.mock('../../../react/AssetProcessorsForAssignment', () => {
-  const rootMap = new WeakMap()
-  return {
-    attach: ({container, initialAttachedProcessors, courseId, secureParams}) => {
-      const initialJson = JSON.stringify(initialAttachedProcessors)
-      const el = (
-        <div>
-          AssetProcessorsForAssignment initialAttachedProcessors={initialJson} courseId={courseId}{' '}
-          secureParams=
-          {secureParams}
-        </div>
-      )
-
-      // Reuse existing root or create new one
-      let root = rootMap.get(container)
-      if (!root) {
-        root = createRoot(container)
-        rootMap.set(container, root)
-      }
-      root.render(el)
-    },
-  }
 })
 
 // MSW server setup
@@ -132,7 +106,6 @@ afterAll(() => {
   server.close()
 })
 
-const s_params = 'some super secure params'
 
 // Mock RCE initialization
 EditView.prototype._attachEditorToDescription = () => {}
@@ -140,7 +113,6 @@ EditView.prototype._attachEditorToDescription = () => {}
 const createEditView = (assignmentOpts = {}) => {
   const defaultAssignmentOpts = {
     name: 'Test Assignment',
-    secure_params: s_params,
     assignment_overrides: [],
   }
   const mergedOpts = {...defaultAssignmentOpts, ...assignmentOpts}
@@ -368,94 +340,5 @@ describe('EditView - Peer Reviews and Configuration Tools', () => {
       expect(view.showGradedPeerReviewSettings()).toBe(true)
     })
 
-    it('returns false for a legacy peer review assignment (peer_reviews with no sub_assignment)', () => {
-      window.ENV.PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED = true
-      const view = createEditView({id: '1', peer_reviews: true})
-      view.$el.appendTo($('#fixtures'))
-      expect(view.showGradedPeerReviewSettings()).toBe(false)
-    })
-
-    it('returns true for a graded peer review assignment (peer_reviews with sub_assignment)', () => {
-      window.ENV.PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED = true
-      const view = createEditView({
-        id: '1',
-        peer_reviews: true,
-        peer_review_sub_assignment: {id: '1'},
-      })
-      view.$el.appendTo($('#fixtures'))
-      expect(view.showGradedPeerReviewSettings()).toBe(true)
-    })
-  })
-
-  describe('Assignment Configuration Tools', () => {
-    beforeEach(() => {
-      fixtures.innerHTML = '<span data-component="ModeratedGradingFormFieldGroup"></span>'
-      window.ENV = {
-        AVAILABLE_MODERATORS: [],
-        current_user_roles: ['teacher'],
-        HAS_GRADED_SUBMISSIONS: false,
-        LOCALE: 'en',
-        MODERATED_GRADING_ENABLED: true,
-        MODERATED_GRADING_MAX_GRADER_COUNT: 2,
-        PLAGIARISM_DETECTION_PLATFORM: true,
-        VALID_DATE_RANGE: {},
-        COURSE_ID: 1,
-        PERMISSIONS: {
-          can_edit_grades: true,
-        },
-        context_asset_string: 'course_1',
-        SETTINGS: {},
-      }
-    })
-
-    it('attaches assignment configuration component', () => {
-      const view = createEditView()
-
-      expect(view.$similarityDetectionTools.children()).toHaveLength(1)
-    })
-
-    it('is hidden if submission type is not online with a file upload', () => {
-      const view = createEditView()
-      view.$el.appendTo($('#fixtures'))
-      expect(view.$('#similarity_detection_tools').css('display')).toBe('none')
-
-      view.$('#assignment_submission_type').val('on_paper')
-      view.handleSubmissionTypeChange()
-      expect(view.$('#similarity_detection_tools').css('display')).toBe('none')
-
-      view.$('#assignment_submission_type').val('external_tool')
-      view.handleSubmissionTypeChange()
-      expect(view.$('#similarity_detection_tools').css('display')).toBe('none')
-
-      view.$('#assignment_submission_type').val('online')
-      view.$('#assignment_online_upload').prop('checked', false)
-      view.handleSubmissionTypeChange()
-      expect(view.$('#similarity_detection_tools').css('display')).toBe('none')
-
-      view.$('#assignment_submission_type').val('online')
-      view.$('#assignment_online_upload').prop('checked', true)
-      view.handleSubmissionTypeChange()
-      expect(view.$('#similarity_detection_tools').css('display')).toBe('block')
-
-      view.$('#assignment_submission_type').val('online')
-      view.$('#assignment_text_entry').prop('checked', false)
-      view.$('#assignment_online_upload').prop('checked', false)
-      view.handleSubmissionTypeChange()
-      expect(view.$('#similarity_detection_tools').css('display')).toBe('none')
-
-      view.$('#assignment_submission_type').val('online')
-      view.$('#assignment_text_entry').prop('checked', true)
-      view.handleSubmissionTypeChange()
-      expect(view.$('#similarity_detection_tools').css('display')).toBe('block')
-    })
-
-    it('is hidden if the plagiarism_detection_platform flag is disabled', () => {
-      window.ENV.PLAGIARISM_DETECTION_PLATFORM = false
-      const view = createEditView()
-      view.$('#assignment_submission_type').val('online')
-      view.$('#assignment_online_upload').prop('checked', true)
-      view.handleSubmissionTypeChange()
-      expect(view.$('#similarity_detection_tools').css('display')).toBe('none')
-    })
   })
 })

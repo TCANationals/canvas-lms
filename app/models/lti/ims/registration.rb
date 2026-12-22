@@ -101,7 +101,6 @@ class Lti::IMS::Registration < ApplicationRecord
           icon_url: logo_uri,
           platform: "canvas.instructure.com",
           placements:,
-          message_settings:
         }.compact
       }]
     }.with_indifferent_access
@@ -125,7 +124,6 @@ class Lti::IMS::Registration < ApplicationRecord
         tool_id: config[TOOL_ID_EXTENSION],
         privacy_level: source[PRIVACY_LEVEL_EXTENSION],
         placements: ims_lti_config_to_internal_placement_config(config),
-        message_settings: ims_lti_config_to_internal_message_settings(config)
       }.compact.with_indifferent_access
     else
       config = source.lti_tool_configuration
@@ -140,7 +138,6 @@ class Lti::IMS::Registration < ApplicationRecord
         tool_id: source.tool_id,
         privacy_level: source.privacy_level,
         placements: source.placements,
-        message_settings: source.message_settings
       }.compact.with_indifferent_access
     end
   end
@@ -168,7 +165,6 @@ class Lti::IMS::Registration < ApplicationRecord
       launch_settings: {
         icon_url: normalized[:logo_uri],
         text: normalized[:client_name],
-        message_settings: normalized[:message_settings],
       }.compact
     }.compact.with_indifferent_access
   end
@@ -177,9 +173,7 @@ class Lti::IMS::Registration < ApplicationRecord
     messages = lti_tool_configuration["messages"] || []
 
     messages.map do |message|
-      if Lti::ResourcePlacement::PLACEMENTLESS_MESSAGE_TYPES.include?(message["type"])
-        [] # Skip placementless messages like EULA - they're handled in message_settings
-      elsif message["placements"].blank?
+      if message["placements"].blank?
         # default to link_selection if no placements are specified
         [build_placement_for("link_selection", message)]
       else
@@ -188,23 +182,6 @@ class Lti::IMS::Registration < ApplicationRecord
         end
       end
     end.flatten.uniq { |p| p[:placement] }
-  end
-
-  def self.ims_lti_config_to_internal_message_settings(lti_tool_configuration)
-    messages = lti_tool_configuration["messages"] || []
-
-    messages.filter_map do |message|
-      if Lti::ResourcePlacement::PLACEMENTLESS_MESSAGE_TYPES.include?(message["type"])
-        {
-          type: message["type"],
-          enabled: true,
-          target_link_uri: message["target_link_uri"],
-          custom_fields: message["custom_parameters"]
-        }.compact
-      else
-        nil
-      end
-    end.presence
   end
 
   # This method converts an IMS Registration into an "InternalLtiConfiguration",
@@ -343,18 +320,6 @@ class Lti::IMS::Registration < ApplicationRecord
     end
   end
 
-  def self.placement_eula(placement_name:, eula_message:)
-    if eula_message && placement_name == "ActivityAssetProcessor"
-      {
-        enabled: true,
-        target_link_uri: eula_message["target_link_uri"],
-        custom_fields: eula_message["custom_parameters"]
-      }.compact
-    else
-      nil
-    end
-  end
-
   def self.placement_width_and_height_settings(message, placement)
     keys = ["selection_width", "selection_height"]
     # placements that use launch_width and launch_height
@@ -371,10 +336,6 @@ class Lti::IMS::Registration < ApplicationRecord
       keys[0].to_sym => values[0],
       keys[1].to_sym => values[1],
     }
-  end
-
-  def message_settings
-    self.class.ims_lti_config_to_internal_message_settings(lti_tool_configuration)
   end
 
   private

@@ -98,12 +98,6 @@ describe Api::V1::AssignmentOverride do
           returns_correct_hash(quiz, override)
         end
 
-        it "returns the correct hash for discussion topic override" do
-          discussion_topic = @course.discussion_topics.create!(title: "Discussion Topic 1")
-          override = { group_id: @differentiation_tag_group_1.id, discussion_topic_id: discussion_topic.id }
-          returns_correct_hash(discussion_topic, override)
-        end
-
         it "returns the correct hash for assignment override" do
           assignment = @course.assignments.create!(title: "Assignment 1")
           override = { group_id: @differentiation_tag_group_1.id, assignment_id: assignment.id }
@@ -136,12 +130,6 @@ describe Api::V1::AssignmentOverride do
           allow(subject).to receive(:api_find_all).and_return [@collaborative_group_1]
           result = subject.interpret_assignment_override_data(assignment, override, nil)
           expect(result.first[:group][:id]).to eq @collaborative_group_1.id
-        end
-
-        it "returns the correct hash for group discussion topic" do
-          discussion_topic = @course.discussion_topics.create!(title: "Discussion Topic 1", group_category_id: @group_category.id)
-          override = { group_id: @collaborative_group_1.id, discussion_topic_id: discussion_topic.id }
-          returns_correct_hash(discussion_topic, override)
         end
 
         it "returns the correct hash for group assignment" do
@@ -575,7 +563,6 @@ describe Api::V1::AssignmentOverride do
           nil,
           student_names: nil,
           module_names: nil,
-          include_child_override_due_dates: nil,
           include_child_peer_review_override_dates: true,
           peer_review_override:
         )
@@ -607,7 +594,6 @@ describe Api::V1::AssignmentOverride do
           nil,
           student_names: nil,
           module_names: nil,
-          include_child_override_due_dates: nil,
           include_child_peer_review_override_dates: false,
           peer_review_override:
         )
@@ -628,7 +614,6 @@ describe Api::V1::AssignmentOverride do
           nil,
           student_names: nil,
           module_names: nil,
-          include_child_override_due_dates: nil,
           include_child_peer_review_override_dates: true,
           peer_review_override: nil
         )
@@ -656,7 +641,6 @@ describe Api::V1::AssignmentOverride do
           nil,
           student_names: nil,
           module_names: nil,
-          include_child_override_due_dates: nil,
           include_child_peer_review_override_dates: true,
           peer_review_override:
         )
@@ -722,7 +706,6 @@ describe Api::V1::AssignmentOverride do
         parent_overrides,
         @teacher,
         include_names: false,
-        include_child_override_due_dates: false,
         include_child_peer_review_override_dates: true
       )
 
@@ -771,7 +754,6 @@ describe Api::V1::AssignmentOverride do
         parent_overrides_with_pr,
         @teacher,
         include_names: false,
-        include_child_override_due_dates: false,
         include_child_peer_review_override_dates: true
       )
 
@@ -810,7 +792,6 @@ describe Api::V1::AssignmentOverride do
         parent_overrides,
         @teacher,
         include_names: false,
-        include_child_override_due_dates: false,
         include_child_peer_review_override_dates: false
       )
 
@@ -851,7 +832,6 @@ describe Api::V1::AssignmentOverride do
         [parent_override1, parent_override2],
         @teacher,
         include_names: false,
-        include_child_override_due_dates: false,
         include_child_peer_review_override_dates: true
       )
 
@@ -888,7 +868,6 @@ describe Api::V1::AssignmentOverride do
         [parent_override1, parent_override2],
         @teacher,
         include_names: false,
-        include_child_override_due_dates: false,
         include_child_peer_review_override_dates: true
       )
 

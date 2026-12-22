@@ -35,7 +35,6 @@ import {
   IconQuizLine,
   IconQuizSolid,
   IconQuestionLine,
-  IconDiscussionLine,
   IconDocumentLine,
 } from '@instructure/ui-icons'
 import {showFlashAlert} from '@instructure/platform-alerts'
@@ -44,7 +43,6 @@ import {lockLabels} from '@canvas/blueprint-courses/react/labels'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import doFetchApi from '@canvas/do-fetch-api-effect'
 import type {
-  DateDetails,
   DateDetailsOverride,
   DateDetailsPayload,
   DateLockTypes,
@@ -80,9 +78,6 @@ function itemTypeToIcon(iconType: IconType) {
       return <IconQuizLine data-testid="icon-quiz" />
     case 'lti-quiz':
       return <IconQuizSolid data-testid="icon-lti-quiz" />
-    case 'discussion':
-    case 'discussion_topic':
-      return <IconDiscussionLine data-testid="icon-discussion" />
     case 'page':
     case 'wiki_page':
       return <IconDocumentLine data-testid="icon-page" />
@@ -172,7 +167,6 @@ export interface ItemAssignToTrayProps {
   defaultSectionId?: string
   useApplyButton?: boolean
   removeDueDateInput?: boolean
-  isCheckpointed?: boolean
   onAddCard?: () => void
   onAssigneesChange?: (
     cardId: string,
@@ -212,7 +206,6 @@ export default function ItemAssignToTray({
   defaultSectionId,
   useApplyButton = false,
   removeDueDateInput = false,
-  isCheckpointed = false,
   onInitialStateSet,
   isTray = true,
   setOverrides,
@@ -320,10 +313,6 @@ export default function ItemAssignToTray({
     onDismiss?.()
   }, [defaultCards, onDismiss])
 
-  const masteryPathsAllowed = !(
-    ['discussion', 'discussion_topic'].includes(itemType) && removeDueDateInput
-  )
-
   const {
     allOptions,
     isLoading: isLoadingAssignees,
@@ -334,7 +323,7 @@ export default function ItemAssignToTray({
     groupCategoryId,
     disableFetch: !overridesFetched || isPacedCourse,
     everyoneOption,
-    checkMasteryPaths: masteryPathsAllowed,
+    checkMasteryPaths: true,
     defaultValues: [],
     onError: handleDismiss,
     onGroupCategoryNotFound: () => {
@@ -504,9 +493,6 @@ export default function ItemAssignToTray({
         return I18n.t('Quiz')
       case 'lti-quiz':
         return I18n.t('Quiz')
-      case 'discussion':
-      case 'discussion_topic':
-        return I18n.t('Discussion')
       case 'page':
       case 'wiki_page':
         return I18n.t('Page')
@@ -577,7 +563,6 @@ export default function ItemAssignToTray({
               timezone={timezone}
               initHasModuleOverrides={initHasModuleOverrides}
               removeDueDateInput={removeDueDateInput}
-              isCheckpointed={isCheckpointed}
               onInitialStateSet={handleInitialState}
               defaultCards={defaultCards}
               defaultSectionId={defaultSectionId}
@@ -647,7 +632,6 @@ export default function ItemAssignToTray({
           timezone={timezone}
           initHasModuleOverrides={initHasModuleOverrides}
           removeDueDateInput={removeDueDateInput}
-          isCheckpointed={isCheckpointed}
           onInitialStateSet={handleInitialState}
           defaultCards={defaultCards}
           defaultSectionId={defaultSectionId}

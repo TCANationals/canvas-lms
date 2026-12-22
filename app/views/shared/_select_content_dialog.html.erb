@@ -48,9 +48,6 @@
         <% if !only || only.include?(:wiki_pages) %>
         <option value="wiki_page"><%= t :content_page_item, "Page" %></option>
         <% end %>
-        <% if (!only || only.include?(:discussion_topics)) && !@context.horizon_course? %>
-        <option value="discussion_topic"><%= t :discussion_item, "Discussion" %></option>
-        <% end %>
         <% if !only || only.include?(:sub_headers) %>
         <option value="context_module_sub_header" class="context_module_content"><%= t :text_header_item, "Text Header" %></option>
         <% end %>
@@ -87,9 +84,6 @@
             <td><label for="content_tag_create_url"><%= before_label :url, "URL" %></label></td>
             <td>
               <input type="text" name="url" id="content_tag_create_url" style="width: 200px;"/>
-              <div id="content_tag_services">
-
-              </div>
             </td>
           </tr>
           <tr class='select_item_name'>
@@ -328,29 +322,6 @@
           <%= before_label :wiki_page_namem, "Assignment Name" %>
           <input type="text" name="assignment[title]" class="item_title" style="margin-bottom: 5px;" aria-label="<%= before_label :assignment_name, "Assignment Name" %>"/>
           <a href="<%= context_url(@context, :context_assignments_url) %>" style="display: none;" class="add_item_url">&nbsp;</a>
-        </div>
-      </div>
-      <% end %>
-      <% if !only || only.include?(:discussion_topics) %>
-      <div id="discussion_topics_select" class="module_item_option">
-        <div style="font-size: 0.8em;">
-          <i class="icon-discussion"></i>
-          <%= t :create_topic_notice, 'Select the topic you want to associate with this *module*, or add a topic by selecting "Create Topic".', :wrapper => '<span class="holder_type">\1</span>' %>
-          <% topic_label = t 'discussion_topic_select_label_create', 'Select the topic you want to associate, or add a topic by selecting "Create Topic".' %>
-        </div>
-        <div style="margin-top: 5px;">
-        <select class="module_item_select mathjax_ignore" aria-label="<%= topic_label %>" multiple>
-          <option value="new"><%= t :create_topic_option, "[ Create Topic ]" %></option>
-          <% @context.discussion_topics.active.only_discussion_topics.reorder(DiscussionTopic.best_unicode_collation_key('title')).limit(200).pluck(:id, :title).each do |id, title| %>
-            <option value="<%= id %>"><%= title %></option>
-          <% end %>
-        </select>
-        </div>
-        <div class="new" style="margin-top: 5px;">
-          <%= before_label :topic_name, "Topic Name" %>
-          <input type="text" name="title" class="item_title" aria-label="<%= before_label :topic_name, "Topic Name" %>" />
-          <input type="hidden" name="published" value="false"/>
-          <a href="<%= context_url(@context, :api_v1_context_discussion_topics_url) %>" style="display: none;" class="add_item_url">&nbsp;</a>
         </div>
       </div>
       <% end %>

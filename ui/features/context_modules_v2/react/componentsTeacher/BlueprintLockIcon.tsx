@@ -39,8 +39,6 @@ export const LOCK_ICON_CLASS = {locked: 'lock-icon-locked', unlocked: 'lock-icon
 const mapContentType = (contentType: string) => {
   const content_type = contentType.toLowerCase()
   switch (content_type) {
-    case 'discussion':
-      return 'discussion_topic'
     case 'page':
       return 'wiki_page'
     case 'file':

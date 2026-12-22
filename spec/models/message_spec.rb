@@ -141,22 +141,6 @@ describe Message do
       Time.zone = original_time_zone
     end
 
-    it "does not html escape the user_name" do
-      course_with_teacher
-      @teacher.name = "For some reason my parent's gave me a name with an apostrophe"
-      @teacher.save!
-
-      student1 = student_in_course.user
-      student2 = student_in_course.user
-      conversation = @teacher.initiate_conversation([student1], false)
-
-      conversation.add_message("some message")
-      event = conversation.add_participants([student2])
-      msg = generate_message(:added_to_conversation, :email, event)
-
-      expect(msg.subject).to include(@teacher.name)
-    end
-
     it "displays a custom logo when configured" do
       account = account_model
       account.settings[:email_logo] = "awesomelogo.jpg"
@@ -193,63 +177,6 @@ describe Message do
 
       it "applies nickname to asset.context" do
         check_message(:assignment_changed, @course.assignments.create!)
-      end
-    end
-  end
-
-  describe "#author_avatar_url" do
-    context "discussion entry and discussion_topic is anonymous" do
-      it "returns correct url" do
-        discussion_topic_model
-        @topic.update(anonymous_state: "full_anonymity")
-        @discussion_entry = @topic.discussion_entries.create!(user: user_model)
-        message_model(context: @discussion_entry)
-
-        expect(@topic).to be_anonymous
-        expect(@message.author_avatar_url).to eq("https://canvas.instructure.com/images/messages/avatar-50.png")
-      end
-    end
-  end
-
-  describe "#author_short_name" do
-    context "discussion entry and discussion_topic is anonymous" do
-      it "returns discussion entry author_name" do
-        discussion_topic_model
-        @topic.update(anonymous_state: "full_anonymity")
-        @discussion_entry = @topic.discussion_entries.create!(user: user_model)
-        message_model(context: @discussion_entry)
-
-        expect(@topic).to be_anonymous
-        expect(@message.author_short_name).to eq(@discussion_entry.author_name)
-      end
-    end
-  end
-
-  describe "#infer_from_name" do
-    context "discussion entry and discussion_topic is anonymous" do
-      it "returns discussion entry author_name" do
-        discussion_topic_model
-        @topic.update(anonymous_state: "full_anonymity")
-        @discussion_entry = @topic.discussion_entries.create!(user: user_model)
-        message_model(context: @discussion_entry)
-
-        expect(@topic).to be_anonymous
-        expect(@message.from_name).to eq(@discussion_entry.author_name)
-      end
-
-    end
-  end
-
-  describe "#author_email_address" do
-    context "discussion entry and discussion_topic is anonymous" do
-      it "returns nil" do
-        discussion_topic_model
-        @topic.update(anonymous_state: "full_anonymity")
-        @discussion_entry = @topic.discussion_entries.create!(user: user_model)
-        message_model(context: @discussion_entry)
-
-        expect(@topic).to be_anonymous
-        expect(@message.author_email_address).to be_nil
       end
     end
   end
@@ -417,13 +344,7 @@ describe Message do
 
   describe "contextual messages" do
     let(:user1) { user_model(short_name: "David Brin") }
-    let(:user2) { user_model(short_name: "Gareth Cutestory") }
     let(:course) { course_model }
-
-    def build_conversation_message
-      conversation = user1.initiate_conversation([user2])
-      conversation.add_message("Some Long Message")
-    end
 
     def build_submission
       assignment = course.assignments.new(title: "some assignment")
@@ -465,23 +386,8 @@ describe Message do
         expect(message.root_account).to eq Account.default
       end
 
-      it "pulls the reply_to_name from the asset if there is one" do
-        with_reply_to_name = build_conversation_message
-        without_reply_to_name = course_model
-        expect(message_model(context: without_reply_to_name)
-          .reply_to_name).to be_nil
-        reply_to_message = message_model(context: with_reply_to_name,
-                                         notification_name: "Conversation Message")
-        expect(reply_to_message.reply_to_name).to eq "#{user1.short_name} via Canvas Notifications"
-      end
-
       describe ":from_name" do
-        it "pulls from the assets directly, if possible" do
-          convo_message = build_conversation_message
-          message = message_model(context: convo_message, notification_name: "Conversation Message")
-          expect(message.from_name).to eq user1.short_name
-        end
-
+          message = message_model(context: comment, notification_name: "Conversation Message")
         it "pulls from the asset's context, if possible" do
           assign = assignment_model
           notification = Notification.create(name: "Assignment Changed")
@@ -502,37 +408,20 @@ describe Message do
           expect(message.from_name).to eq "nickname"
         end
 
-        it "uses a course appointment group if exists" do
-          @account = Account.create!
-          @account.settings[:allow_invitation_previews] = false
-          @account.save!
-          course_with_student(account: @account, active_all: true, name: "Unnamed Course")
-          cat = @course.group_categories.create(name: "teh category")
-          ag = appointment_group_model(contexts: [@course], sub_context: cat)
-          assign = assignment_model
-          @course.offer!
-          user = user_model(preferences: { course_nicknames: { assign.context.id => "test_course" } })
-          user.register!
-          enroll = @course.enroll_user(user)
-          enroll.accept!
-          notification = Notification.create(name: "Assignment Group Published")
-          message = message_model(context: ag, notification:, user:)
-          expect(message.from_name).to eq "Unnamed Course"
-        end
       end
     end
 
     describe "#translate" do
       it "works with an explicit key" do
         message = message_model
-        message.get_template("new_discussion_entry.email.erb") # populate @i18n_scope
+        message.get_template("assignment_created.email.erb") # populate @i18n_scope
         message = message.translate(:key, "value %{link}", link: "hi")
         expect(message).to eq "value hi"
       end
 
       it "works with an implicit key" do
         message = message_model
-        message.get_template("new_discussion_entry.email.erb") # populate @i18n_scope
+        message.get_template("assignment_created.email.erb") # populate @i18n_scope
         message = message.translate("value %{link}", link: "hi")
         expect(message).to eq "value hi"
       end
@@ -545,12 +434,11 @@ describe Message do
         @shard2.activate do
           @c = Course.create!(account: Account.create!)
           @a = @c.assignments.create!
-          @announcement = @c.announcements.create!(message: "<p>added assignment</p>\r\n<p><a title=\"assa\" href=\"/courses/#{@c.id}/assignments/#{@a.id}\"title</a></p>", title: "title")
         end
         @shard1.activate do
           @shard1_account = Account.create!(name: "new acct")
           expect_any_instance_of(Message).to receive(:link_root_account).at_least(:once).and_return(@shard1_account)
-          message = generate_message("New Announcement", "email", @announcement)
+          message = generate_message("Assignment Created", "email", @a)
           parts = message.body.split("/courses/").second.split("/assignments/")
           expect(parts.first.split("~")).to eq [@shard2.id.to_s, @c.local_id.to_s]
           expect(parts.last.split(")").first.split("~")).to eq [@shard2.id.to_s, @a.local_id.to_s]
@@ -562,8 +450,7 @@ describe Message do
   describe "author interface" do
     let(:user) { user_model(short_name: "Jon Stewart", email: "jon@example.com") }
     let(:authorless_message) { message_model(context: course_model(account: Account.default), context_type: "Account", context_id: Account.default.id) }
-    let(:conversation_participant) { user.initiate_conversation([user_model], nil, context_type: "Account", context_id: Account.default.id) }
-    let(:convo_message) { conversation_participant.add_message("Message!!!", root_account_id: Account.default.id) }
+    let(:comment) { submission_model(course:).submission_comments.create!(author: user, comment: "Feedback") }
     let(:course) { course_model(account: Account.default) }
 
     it "loads attributes from a user owned asset" do
@@ -581,7 +468,7 @@ describe Message do
       account = Account.default
       account.settings[:author_email_in_notifications] = true
       account.save!
-      message = Message.create!(context: convo_message)
+      message = Message.create!(context: comment)
       expect(message.author_short_name).to eq user.short_name
       expect(message.author_email_address).to eq user.email
       expect(message.author_avatar_url).to match "http://localhost/images/messages/avatar-50.png"
@@ -591,7 +478,7 @@ describe Message do
       account = Account.default
       account.settings[:author_email_in_notifications] = false
       account.save!
-      message = Message.create!(context: convo_message)
+      message = Message.create!(context: comment)
       expect(message.author_short_name).to eq user.short_name
       expect(message.author_email_address).to be_nil
       expect(message.author_avatar_url).to match "http://localhost/images/messages/avatar-50.png"
@@ -609,21 +496,21 @@ describe Message do
     it "uses an absolute url for avatar src" do
       user.avatar_image_url = user.avatar_path
       user.save!
-      message = Message.new(context: convo_message)
+      message = Message.new(context: comment)
       expect(message.author_avatar_url).to eq "#{HostUrl.protocol}://#{HostUrl.context_host(user.account)}#{user.avatar_path}"
     end
 
     it "encodes a user's avatar_url when just a path" do
       user.avatar_image_url = "path with spaces"
       user.save!
-      message = Message.new(context: convo_message)
+      message = Message.new(context: comment)
       expect(message.author_avatar_url).to eq "#{HostUrl.protocol}://#{HostUrl.context_host(user.account)}/path%20with%20spaces"
     end
 
     it "encodes a user's avatar_url when a url" do
       user.avatar_image_url = "http://localhost/path with spaces"
       user.save!
-      message = Message.new(context: convo_message)
+      message = Message.new(context: comment)
       expect(message.author_avatar_url).to eq "http://localhost/path%20with%20spaces"
     end
 
@@ -633,7 +520,7 @@ describe Message do
       end
 
       it "uses the root account if there is one" do
-        message = Message.new(context: convo_message)
+        message = Message.new(context: comment)
         message.root_account_id = Account.default.id
         expect(message.author_account).to eq Account.default
       end
@@ -642,9 +529,7 @@ describe Message do
         acct = Account.new
         allow(User).to receive(:find).and_return(user)
         allow(user).to receive(:account).and_return(acct)
-        conversation_message = ConversationMessage.new
-        conversation_message.author_id = user.id
-        message = Message.new(context: conversation_message)
+        message = Message.new(context: SubmissionComment.new(author_id: user.id))
         expect(message.author_account).to eq acct
       end
     end
@@ -655,7 +540,7 @@ describe Message do
       end
 
       it "is true when the avatars service is enabled" do
-        message = Message.new(context: convo_message)
+        message = Message.new(context: comment)
         message.root_account_id = Account.default.id
         acct = Account.default
         allow(Account).to receive(:find).and_return(acct)
@@ -685,14 +570,7 @@ describe Message do
       message = Message.new(context: sub)
       expect(message.context_context).to eq sub.assignment.context
     end
-
-    it "finds context for a discussion" do
-      dt = discussion_topic_model
-      message = Message.new(context: dt)
-      expect(message.context_context).to eq dt.context
-    end
   end
-
   describe "Message.in_partition" do
     let(:partition) { { "created_at" => Time.zone.local(2020, 8, 25) } }
 

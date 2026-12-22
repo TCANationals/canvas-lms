@@ -137,7 +137,6 @@ module Lti
           let!(:tcp) do
             dev_key.create_tool_consumer_profile!(
               services: Lti::ToolConsumerProfile::RESTRICTED_SERVICES,
-              capabilities: Lti::ToolConsumerProfile::RESTRICTED_CAPABILITIES,
               uuid: SecureRandom.uuid,
               developer_key: dev_key
             )
@@ -155,9 +154,7 @@ module Lti
             tool_proxy_fixture = Rails.root.join("spec/fixtures/lti/tool_proxy.json").read
             tp = ::IMS::LTI::Models::ToolProxy.new.from_json(tool_proxy_fixture)
             tp.tool_profile.product_instance.product_info.product_family.vendor.code = vendor_code
-            message = tp.tool_profile.resource_handlers.first.messages.first
             tp.tool_consumer_profile = tcp_url
-            message.enabled_capability = *Lti::ToolConsumerProfile::RESTRICTED_CAPABILITIES
             headers = { "CONTENT_TYPE" => "application/json", "ACCEPT" => "application/json" }
             headers.merge!(request_headers)
             response = post("/api/lti/accounts/#{@course.account.id}/tool_proxy.json", params: tp.to_json, headers:)

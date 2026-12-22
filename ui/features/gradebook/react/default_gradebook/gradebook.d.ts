@@ -33,7 +33,7 @@ import type {
   StudentGrade,
   StudentGroupCategoryMap,
   StudentMap,
-} from '../api.d'
+} from '../../../../api.d'
 
 export type SortDirection = 'ascending' | 'descending'
 
@@ -149,7 +149,6 @@ export type GradebookOptions = {
   has_modules: boolean
   late_policy: LatePolicy | null
   login_handle_name: null | string
-  message_attachment_upload_folder_id: string
   multiselect_gradebook_filters_enabled: boolean
   performance_controls: PerformanceControlValues
   post_manually: boolean
@@ -162,9 +161,6 @@ export type GradebookOptions = {
   setting_update_url: string
   settings_update_url: string
   settings: GradebookSettings
-  show_message_students_with_observers_dialog: boolean
-  show_message_students_with_observers_dialog: boolean
-  show_similarity_score: boolean
   show_total_grade_as_points: boolean
   speed_grader_enabled: boolean
   stickers_enabled: boolean
@@ -270,9 +266,7 @@ export type PendingGradeInfo = {
   score: number | null
   userId?: string
   valid: boolean
-  subAssignmentTag?: string
 }
-
 export type InitialActionStates = {
   pendingGradeInfo: PendingGradeInfo[]
 }

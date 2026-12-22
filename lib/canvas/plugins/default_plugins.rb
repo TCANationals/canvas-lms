@@ -19,26 +19,6 @@
 
 module Canvas::Plugins::DefaultPlugins
   def self.apply_all
-    Canvas::Plugin.register("diigo", nil, {
-                              name: -> { t :name, "Diigo" },
-                              description: -> { t :description, "Diigo integration" },
-                              website: "https://www.diigo.com",
-                              author: "Instructure",
-                              author_website: "http://www.instructure.com",
-                              version: "1.0.0",
-                              settings_partial: "plugins/diigo_settings",
-                              validator: "DiigoValidator"
-                            })
-    Canvas::Plugin.register("kaltura", nil, {
-                              name: -> { t :name, "Kaltura" },
-                              description: -> { t :description, "Kaltura video/audio recording and playback" },
-                              website: "http://corp.kaltura.com",
-                              author: "Instructure",
-                              author_website: "http://www.instructure.com",
-                              version: "1.0.0",
-                              settings_partial: "plugins/kaltura_settings",
-                              validator: "KalturaValidator"
-                            })
     Canvas::Plugin.register("mathman", nil, {
                               name: -> { t :name, "MathMan" },
                               description: -> { t :description, "A simple microservice that converts LaTeX formulae to MathML and SVG" },
@@ -195,26 +175,6 @@ module Canvas::Plugins::DefaultPlugins
                               settings_partial: "plugins/panda_pub_settings",
                               validator: "PandaPubValidator"
                             })
-    Canvas::Plugin.register("vericite", nil, {
-                              name: -> { t :name, "VeriCite" },
-                              description: -> { t :description, "Plagiarism detection service." },
-                              author: "VeriCite",
-                              author_website: "http://www.vericite.com",
-                              version: "1.0.0",
-                              settings: {
-                                account_id: nil,
-                                shared_secret: nil,
-                                host: "api.vericite.com",
-                                comments: nil,
-                                pledge: nil,
-                                release_to_students: "immediate",
-                                exclude_quotes: true,
-                                exclude_self_plag: true,
-                                store_in_index: true,
-                                show_preliminary_score: false,
-                              },
-                              settings_partial: "plugins/vericite_settings"
-                            })
     Canvas::Plugins::TicketingSystem.register!
     Canvas::Plugin.register("inst_fs", nil, {
                               name: -> { t :name, "Inst-FS" },
@@ -257,9 +217,6 @@ module Canvas::Plugins::DefaultPlugins
                                 max_query_string_tokens: 5_000,
                                 max_query_aliases: 20,
                                 max_query_directives: 5,
-                                create_conversation_rate_limit: {
-                                  **GraphQLTuning.create_conversation_rate_limit_defaults
-                                },
                               }
                             })
 

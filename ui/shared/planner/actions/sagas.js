@@ -23,7 +23,6 @@ import {getFirstLoadedMoment, getLastLoadedMoment} from '../utilities/dateUtils'
 import {
   getContextCodesFromState,
   transformApiToInternalGrade,
-  observedUserId,
   getResponseHeader,
 } from '../utilities/apiUtils'
 import {alert} from '../utilities/alertUtils'
@@ -126,18 +125,13 @@ export function* peekIntoPastSaga() {
   yield* loadingLoop(fromMomentPast, consumePeekIntoPast, {mode: 'past', perPage: 3})
 }
 
-export function* loadGradesSaga(action) {
-  const userid = action.payload
+export function* loadGradesSaga() {
   const loadingOptions = {
     params: {
       include: ['total_scores', 'current_grading_period_scores', 'restrict_quantitative_data'],
       enrollment_type: 'student',
       enrollment_state: 'active',
     },
-  }
-  if (userid !== null) {
-    loadingOptions.params.include.push('observed_users')
-    loadingOptions.params.observed_user_id = userid
   }
   try {
     // exhaust pagination because we really do need all the grades.
@@ -164,21 +158,14 @@ export function* loadAllOpportunitiesSaga() {
   try {
     let loadingUrl = '/api/v1/users/self/missing_submissions'
     const items = []
-    const {courses, singleCourse, selectedObservee, currentUser, weeklyDashboard} = yield select()
-    const observed_user_id = observedUserId({selectedObservee, currentUser})
-    let course_ids
-    if (observed_user_id) {
-      course_ids = courses.map(c => c.id)
-    } else {
-      course_ids = singleCourse ? courses.map(c => c.id) : undefined
-    }
+    const {courses, singleCourse, weeklyDashboard} = yield select()
+    const course_ids = singleCourse ? courses.map(c => c.id) : undefined
     while (loadingUrl != null) {
       const filter = ['submittable']
       if (weeklyDashboard) {
         filter.push('current_grading_period')
       }
       const response = yield call(sendBasicFetchRequest, loadingUrl, {
-        observed_user_id,
         course_ids,
         include: ['planner_overrides'],
         filter,

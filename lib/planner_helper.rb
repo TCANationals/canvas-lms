@@ -20,15 +20,11 @@
 
 module PlannerHelper
   PLANNABLE_TYPES = {
-    "discussion_topic" => "DiscussionTopic",
-    "announcement" => "Announcement",
     "quiz" => "Quizzes::Quiz",
     "assignment" => "Assignment",
     "wiki_page" => "WikiPage",
     "planner_note" => "PlannerNote",
-    "calendar_event" => "CalendarEvent",
     "assessment_request" => "AssessmentRequest",
-    "sub_assignment" => "SubAssignment",
     "peer_review_sub_assignment" => "PeerReviewSubAssignment"
   }.freeze
 
@@ -81,13 +77,6 @@ module PlannerHelper
       return unless submission.respond_to?(:submission_type) && submission.respond_to?(:assignment_id)
 
       planner_override = case submission.submission_type
-                         when "discussion_topic"
-                           discussion_topic_id = DiscussionTopic.find_by(assignment_id: submission.assignment_id)&.id
-                           PlannerOverride.find_by(
-                             plannable_id: discussion_topic_id,
-                             plannable_type: PLANNABLE_TYPES["discussion_topic"],
-                             user_id: submission.user_id
-                           )
                          when "online_quiz"
                            quiz_id = Quizzes::Quiz.find_by(assignment_id: submission.assignment_id)&.id
                            PlannerOverride.find_by(

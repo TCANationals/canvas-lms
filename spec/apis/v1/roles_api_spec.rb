@@ -233,21 +233,21 @@ describe "Roles API", type: :request do
                       { controller: "role_overrides", action: "add_role", format: "json", account_id: @account.id.to_s },
                       { "role" => "WeirdStudent",
                         "base_role_type" => "StudentEnrollment",
-                        "permissions" => { "read_forum" => { "enabled" => "true", "explicit" => "true" },
-                                           "moderate_forum" => { "explicit" => true, "enabled" => false },
-                                           "post_to_forum" => { "explicit" => "false" },
-                                           "send_messages" => { "explicit" => "on", "locked" => "yes", "enabled" => "off" } } })
+                        "permissions" => { "read_grades" => { "enabled" => "true", "explicit" => "true" },
+                                           "manage_grades" => { "explicit" => true, "enabled" => false },
+                                           "manage_files" => { "explicit" => "false" },
+                                           "read_roster" => { "explicit" => "on", "locked" => "yes", "enabled" => "off" } } })
       @account.reload
 
       role = Role.find_by(id: json["id"])
       overrides = @account.role_overrides.where(role_id: role.id).index_by(&:permission)
-      expect(overrides["read_forum"].enabled).to be_truthy
-      expect(overrides["read_forum"].locked).to be_falsey
-      expect(overrides["moderate_forum"].enabled).to be_falsey
-      expect(overrides["moderate_forum"].locked).to be_falsey
-      expect(overrides["send_messages"].enabled).to be_falsey
-      expect(overrides["send_messages"].locked).to be_truthy
-      expect(overrides["post_to_forum"]).to be_nil
+      expect(overrides["read_grades"].enabled).to be_truthy
+      expect(overrides["read_grades"].locked).to be_falsey
+      expect(overrides["manage_grades"].enabled).to be_falsey
+      expect(overrides["manage_grades"].locked).to be_falsey
+      expect(overrides["read_roster"].enabled).to be_falsey
+      expect(overrides["read_roster"].locked).to be_truthy
+      expect(overrides["manage_files"]).to be_nil
     end
 
     context "when there are enrollments using a course-level role" do
@@ -513,12 +513,10 @@ describe "Roles API", type: :request do
           add_ta_to_course
           add_designer_to_course
           add_student_to_course
-          add_observer_to_course
           remove_teacher_from_course
           remove_ta_from_course
           remove_designer_from_course
           remove_student_from_course
-          remove_observer_from_course
         ]
 
         json = api_call_with_settings
@@ -717,16 +715,16 @@ describe "Roles API", type: :request do
         sub = @account.sub_accounts.create!
         @path = "/api/v1/accounts/#{sub.id}/roles/#{teacher_role.id}"
         @path_options[:account_id] = sub.id.to_param
-        o = @account.role_overrides.create(permission: "read_forum", role: teacher_role, enabled: true)
+        o = @account.role_overrides.create(permission: "read_grades", role: teacher_role, enabled: true)
         o.locked = true
         o.save!
 
         json = api_call(:put, @path, @path_options, { permission: {
-                          read_forum: { explicit: 1, enabled: 0 }
+                          read_grades: { explicit: 1, enabled: 0 }
                         } })
 
         # permissions should remain unchanged
-        expect(json["permissions"]["read_forum"]).to eq({
+        expect(json["permissions"]["read_grades"]).to eq({
                                                           "explicit" => false,
                                                           "enabled" => true,
                                                           "readonly" => true,
@@ -740,7 +738,7 @@ describe "Roles API", type: :request do
         api_call(:put,
                  "/api/v1/accounts/#{@account.id}/roles/nonexistent",
                  @path_options.merge(id: "nonexistent"),
-                 { permissions: { read_forum: { explicit: 1, enabled: 0 } } },
+                 { permissions: { read_grades: { explicit: 1, enabled: 0 } } },
                  {},
                  { expected_status: 404 })
       end

@@ -17,16 +17,15 @@
 
 import $ from 'jquery'
 import '@canvas/media-comments'
-import CanvasStudioPlayer from '@canvas/canvas-studio-player'
+import LocalMediaPlayer from '@canvas/media-comments/LocalMediaPlayer'
 import React from 'react'
 import {render} from '@canvas/react'
 
 $(document).ready(() => {
-  function renderStudioMediaPlayer(domId, media_id, type) {
+  function renderLocalMediaPlayer(domId, media_id) {
     render(
-      React.createElement(CanvasStudioPlayer, {
+      React.createElement(LocalMediaPlayer, {
         media_id: media_id,
-        type: type === 'audio' ? 'audio' : 'video',
         explicitSize: {width: 480, height: 300},
       }),
       document.getElementById(domId),
@@ -37,60 +36,11 @@ $(document).ready(() => {
     event.preventDefault()
     const id = $('.media_comment_id:first').text()
 
-    const type = $('.play_media_recording_link').data('media_comment_type')
     const domId = 'box_content'
-    renderStudioMediaPlayer(domId, id, type)
+    renderLocalMediaPlayer(domId, id)
 
     $(this).remove()
   })
 
   $('.play_media_recording_link').mediaCommentThumbnail()
-
-  if (ENV.FEATURES?.discussion_checkpoints) {
-    $('#discussion_temporary_toggle').click(function (event) {
-      event.preventDefault()
-      window.parent.postMessage(
-        {
-          subject: 'SG.switchToFullContext',
-        },
-        '*',
-      )
-    })
-  }
-
-  function getEntryId(str) {
-    const match = str.match(/entryId=([^&]+)$/)
-    return match ? match[1] : null
-  }
-
-  if (ENV.FEATURES?.discussion_checkpoints) {
-    $("a[id^='discussion_link_entryId']").click(function (event) {
-      const entryId = getEntryId(event.target.id)
-      if (entryId) {
-        window.parent.postMessage(
-          {
-            subject: `SG.switchToFullContext&entryId=${entryId}`,
-          },
-          '*',
-        )
-      }
-    })
-  }
-
-  const discussionPreviewIframe = $('#discussion_preview_iframe')
-  discussionPreviewIframe.on('load', function () {
-    const iframeWindow = discussionPreviewIframe[0].contentWindow
-    if (iframeWindow) {
-      iframeWindow.addEventListener('message', function (event) {
-        if (event.data && event.data.subject === 'SG.switchToIndividualPosts') {
-          window.parent.postMessage(
-            {
-              subject: 'SG.switchToIndividualPosts',
-            },
-            '*',
-          )
-        }
-      })
-    }
-  })
 })

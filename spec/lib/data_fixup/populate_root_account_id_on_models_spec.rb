@@ -147,7 +147,7 @@ describe DataFixup::PopulateRootAccountIdOnModels do
       expect(os2.reload.root_account_id).to eq @course.root_account_id
     end
 
-    context "with AttachmentAssociation with a non-ConversationMessage context" do
+    context "with AttachmentAssociation with a course, group or submission context" do
       let(:other_root_account) { account_model(root_account_id: nil) }
       let(:attachment_association) do
         AttachmentAssociation.create!(
@@ -174,129 +174,6 @@ describe DataFixup::PopulateRootAccountIdOnModels do
         it_behaves_like "a datafixup that populates root_account_id" do
           let(:record) { attachment_association }
           let(:reference_record) { submission_model }
-        end
-      end
-    end
-
-    context "with AssignmentAssocation with a ConverationMessage context" do
-      it_behaves_like "a datafixup that populates root_account_id" do
-        let(:attachment) { attachment_model(context: account_model(root_account_id: nil)) }
-        let(:conversation_message) do
-          conversation(@user).messages.first.tap do |msg|
-            msg.update!(root_account_ids: [@course.root_account_id])
-          end
-        end
-        let(:record) do
-          AttachmentAssociation.create!(attachment:, context: conversation_message)
-        end
-        let(:reference_record) { attachment }
-      end
-    end
-
-    context "with CalendarEvent" do
-      context "when context is Course" do
-        it_behaves_like "a datafixup that populates root_account_id" do
-          let(:record) { CalendarEvent.create!(context: @course) }
-          let(:reference_record) { @course }
-        end
-      end
-
-      context "when context is Group" do
-        it_behaves_like "a datafixup that populates root_account_id" do
-          let(:record) { CalendarEvent.create!(context: group_model(context: @course)) }
-          let(:reference_record) { @course }
-        end
-      end
-
-      context "when context is CourseSection" do
-        it_behaves_like "a datafixup that populates root_account_id" do
-          let(:record) { CalendarEvent.create!(context: CourseSection.create!(course: @course)) }
-          let(:reference_record) { @course }
-        end
-      end
-
-      context "when context is User" do
-        context "when effective_context_code is null" do
-          it_behaves_like "a datafixup that populates root_account_id to 0" do
-            let(:record) { CalendarEvent.create!(context: @user, effective_context_code: nil) }
-          end
-        end
-
-        context "when effective_context_code is a something else" do
-          it_behaves_like "a datafixup that does not populate root_account_id" do
-            let(:record) { CalendarEvent.create!(context: @user, effective_context_code: "foobar_123") }
-          end
-        end
-
-        context "when effective_context_code is null but root_account_id is already filled" do
-          it "doesn't re-set the root_account_id to 0" do
-            # Some CalendarEvent with nil root_account_id is needed to instigate the backfill
-            other_ce = CalendarEvent.create!(context: @course)
-            other_ce.update_columns(root_account_id: nil)
-
-            # This is what we are testing:
-            ce = CalendarEvent.create!(context: @user, effective_context_code: nil)
-            ce.update_columns(root_account_id: @course.root_account_id)
-            expect(ce.reload.root_account_id).to be > 0
-            DataFixup::PopulateRootAccountIdOnModels.run
-            expect(ce.reload.root_account_id).to eq(@course.root_account_id)
-          end
-        end
-      end
-
-      context "when context is a Course that does not exist" do
-        it_behaves_like "a datafixup that populates root_account_id to 0" do
-          let(:record) do
-            CalendarEvent.create!(context: @course).tap do |ce|
-              ce.update_columns(context_id: Course.last.id.to_i + 9999)
-            end
-          end
-        end
-      end
-
-      context "when context is a Course that does not exist but it is already filled" do
-        it "doesn't re-set the root_account_id to 0" do
-          # Some CalendarEvent with nil root_account_id is needed to instigate the backfill
-          other_ce = CalendarEvent.create!(context: @course)
-          other_ce.update_columns(root_account_id: nil)
-
-          # This is what we are testing:
-          ce = CalendarEvent.create!(context: @course)
-          ce.update_columns(context_id: Course.last.id.to_i + 9999)
-          expect(ce.reload.root_account_id).to eq(@course.root_account_id)
-          expect(ce.root_account_id).to be > 0
-          DataFixup::PopulateRootAccountIdOnModels.run
-          expect(ce.reload.root_account_id).to eq(@course.root_account_id)
-        end
-      end
-
-      context "when context is a CourseSection that does not exist" do
-        it_behaves_like "a datafixup that populates root_account_id to 0" do
-          let(:record) do
-            CalendarEvent.create!(context: CourseSection.create!(course: @course)).tap do |ce|
-              ce.update_columns(context_id: CourseSection.last.id.to_i + 9999)
-            end
-          end
-        end
-      end
-
-      context "when context is a Group that does not exist" do
-        it_behaves_like "a datafixup that populates root_account_id to 0" do
-          let(:record) do
-            CalendarEvent.create!(context: group_model(context: @course)).tap do |ce|
-              ce.update_columns(context_id: Group.last.id.to_i + 9999)
-            end
-          end
-        end
-      end
-
-      context "when context is something not handled by any of our backfills" do
-        it_behaves_like "a datafixup that does not populate root_account_id" do
-          let(:record) do
-            CalendarEvent.create!(context: @user).tap do |ce|
-              ce.update_columns(context_type: "Submission", context_id: submission_model.id)
-            end
-          end
         end
       end
     end
@@ -756,9 +633,11 @@ describe DataFixup::PopulateRootAccountIdOnModels do
     end
 
     it "filters tables whose prereqs are not filled with root_account_ids" do
-      OriginalityReport.create!(submission: submission_model)
+      submission = submission_model
+      submission.update_columns(root_account_id: nil)
+      submission_comment_model(submission:).update_columns(root_account_id: nil)
       expect(DataFixup::PopulateRootAccountIdOnModels).to receive(:migration_tables)
-        .and_return({ OriginalityReport => :submission, ContextModule => :course })
+        .and_return({ SubmissionComment => :submission, ContextModule => :course })
       expect(DataFixup::PopulateRootAccountIdOnModels.clean_and_filter_tables).to eq({ ContextModule => { course: :root_account_id } })
     end
 
@@ -865,21 +744,6 @@ describe DataFixup::PopulateRootAccountIdOnModels do
              )
     end
 
-    it "accounts for associations that have a polymorphic_prefix" do
-      expect(DataFixup::PopulateRootAccountIdOnModels.replace_polymorphic_associations(
-               CalendarEvent, { context: :root_account_id }
-             )).to eq(
-               {
-                 context_account: "COALESCE(NULLIF(\"accounts\".root_account_id, 0), \"accounts\".\"id\")",
-                 context_appointment_group: :root_account_id,
-                 context_course: :root_account_id,
-                 context_course_section: :root_account_id,
-                 context_group: :root_account_id,
-                 context_user: :root_account_id,
-               }
-             )
-    end
-
     it "replaces account association with both root_account_id and id" do
       expect(DataFixup::PopulateRootAccountIdOnModels.replace_polymorphic_associations(
                ContextExternalTool, { course: :root_account_id, account: :root_account_id }
@@ -900,31 +764,6 @@ describe DataFixup::PopulateRootAccountIdOnModels do
       expect(DataFixup::PopulateRootAccountIdOnModels.check_if_table_has_root_account(ContextModule, [:course])).to be false
     end
 
-    it "returns correctly for tables where we only care about certain associations" do
-      # this is meant to be used for models like Attachment where we may not populate root
-      # account if the context is User, but we still want to work under the assumption that
-      # the table is completely backfilled
-
-      # User-context event doesn't have root account id so we use the user's account
-      event = CalendarEvent.create!(context: user_model)
-      expect(DataFixup::PopulateRootAccountIdOnModels.check_if_table_has_root_account(
-               CalendarEvent, %i[context_course context_group context_appointment_group context_course_section]
-             )).to be true
-
-      # manually adding makes the check method think it does, though
-      event.update_columns(root_account_id: @course.root_account_id)
-      expect(DataFixup::PopulateRootAccountIdOnModels.check_if_table_has_root_account(
-               CalendarEvent, %i[context_course context_group context_appointment_group context_course_section]
-             )).to be true
-
-      # adding another User-context event should make it return false,
-      # except we are explicitly ignoring User-context events
-      CalendarEvent.create(context: user_model)
-      CalendarEvent.create(context: @course, root_account_id: @course.root_account_id)
-      expect(DataFixup::PopulateRootAccountIdOnModels.check_if_table_has_root_account(
-               CalendarEvent, %i[context_course context_group context_appointment_group context_course_section]
-             )).to be true
-    end
 
     it "returns correctly for tables with root_account_ids" do
       @user.update_columns(root_account_ids: [@course.root_account_id])

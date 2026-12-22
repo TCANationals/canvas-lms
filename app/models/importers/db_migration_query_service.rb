@@ -43,11 +43,6 @@ module Importers
       @context.wiki_pages.where(migration_id:).pick(:url)
     end
 
-    # looks up a discussion topic
-    def convert_discussion_topic_migration_id(migration_id)
-      @context.discussion_topics.where(migration_id:).pick(:id)
-    end
-
     def convert_context_module_tag_migration_id(migration_id)
       @context.context_module_tags.where(migration_id:).pick(:id)
     end

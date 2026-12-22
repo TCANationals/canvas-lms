@@ -91,13 +91,11 @@ module ContextModulesHelper
   def preload_can_unpublish(context, modules)
     items = modules.map(&:content_tags).flatten.map(&:content)
     asmnts = items.grep(Assignment)
-    topics = items.grep(DiscussionTopic)
     quizzes = items.grep(Quizzes::Quiz)
     wiki_pages = items.grep(WikiPage)
 
     assmnt_ids_with_subs = Assignment.assignment_ids_with_submissions(context.assignments.pluck(:id))
     Assignment.preload_can_unpublish(asmnts, assmnt_ids_with_subs)
-    DiscussionTopic.preload_can_unpublish(context, topics, assmnt_ids_with_subs)
     Quizzes::Quiz.preload_can_unpublish(quizzes, assmnt_ids_with_subs)
     WikiPage.preload_can_unpublish(context, wiki_pages)
   end

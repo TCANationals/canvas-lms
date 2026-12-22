@@ -48,7 +48,6 @@ export const ExpandedGradeView: React.FC<ExpandedGradeViewProps> = ({
   const assignmentUrl = submission.assignment.htmlUrl
   const courseId = submission.assignment.course._id
   const assignmentName = submission.assignment.name
-  const courseName = submission.assignment.course.name
 
   const courseData = sharedCourseData.find(course => course.courseId === courseId)
   const courseGrade = courseData?.currentGrade ?? null
@@ -144,15 +143,6 @@ export const ExpandedGradeView: React.FC<ExpandedGradeViewProps> = ({
                     data-testid={`open-whatif-link-${submission._id}`}
                   >
                     {I18n.t('View %{assignmentName} what-if grading tool', {assignmentName})}
-                  </Link>
-                </Flex.Item>
-                <Flex.Item overflowY="visible">
-                  <Link
-                    href={`/conversations?context_id=course_${courseId}&compose=true`}
-                    isWithinText={false}
-                    data-testid={`message-instructor-link-${submission._id}`}
-                  >
-                    {I18n.t('Message %{courseName} Instructor', {courseName})}
                   </Link>
                 </Flex.Item>
               </Flex>

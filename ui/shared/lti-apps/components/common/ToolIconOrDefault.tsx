@@ -24,10 +24,6 @@ type ToolIconUrlOrDefaultProps = {
   toolId: number | string
   toolName: string
   size: number | string
-  // I don't know why, but the AssetProcessors usage
-  // requires margin to not have the border clippped,
-  // But the Apps page usage isn't treating margin="0 12 0 0"
-  // the same as marginRight=12
   margin?: string | number
   marginRight?: string | number
   hideFromScreenReader?: boolean

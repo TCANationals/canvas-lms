@@ -66,7 +66,6 @@ const modalProps = {
   canReadSIS: true,
   rolePermissions: {
     designer: true,
-    observer: true,
     student: true,
     ta: true,
     teacher: true,

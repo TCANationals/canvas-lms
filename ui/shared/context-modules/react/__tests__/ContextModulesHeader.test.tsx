@@ -57,17 +57,6 @@ const defaultProps = {
       ],
       visible: true,
     },
-    exportCourseContent: {
-      label: 'Export Course Content',
-      url: '/courses/1/modules/export',
-      visible: true,
-    },
-  },
-  lastExport: {
-    label: 'Last Export:',
-    url: '/courses/1/modules/last_export',
-    date: '2024-01-01 00:00:00',
-    visible: true,
   },
 } as const
 
@@ -186,35 +175,11 @@ describe('ContextModulesHeader', () => {
       expect(() => getByText(defaultProps.addModule.label)).toThrow(/Unable to find an element/)
     })
 
-    it('"Last Export" is visible', () => {
-      // @ts-expect-error
-      const {getByText} = render(<ContextModulesHeader {...defaultProps} />)
-      expect(
-        getByText(`${defaultProps.lastExport.label} ${defaultProps.lastExport.date}`),
-      ).toBeInTheDocument()
-    })
-
-    it('"Last Export" is not visible', () => {
-      const props = {
-        ...defaultProps,
-        lastExport: {...defaultProps.lastExport, visible: false},
-      }
-      // @ts-expect-error
-      const {getByText} = render(<ContextModulesHeader {...props} />)
-      expect(() =>
-        getByText(`${defaultProps.lastExport.label} ${defaultProps.lastExport.date}`),
-      ).toThrow(/Unable to find an element/)
-    })
-
     it('"More Menu" is visible', () => {
       const props = {
         ...defaultProps,
         moreMenu: {
           ...defaultProps.moreMenu,
-          exportCourseContent: {
-            ...defaultProps.moreMenu.exportCourseContent,
-            visible: false,
-          },
           menuTools: {
             ...defaultProps.moreMenu.menuTools,
             visible: true,
@@ -226,63 +191,11 @@ describe('ContextModulesHeader', () => {
       expect(getByRole('button', {name: 'More'})).toBeInTheDocument()
     })
 
-    it('"Export Course Content" is visible inside "More Menu"', async () => {
-      const props = {
-        ...defaultProps,
-        moreMenu: {
-          ...defaultProps.moreMenu,
-          exportCourseContent: {
-            ...defaultProps.moreMenu.exportCourseContent,
-            visible: true,
-          },
-          menuTools: {
-            ...defaultProps.moreMenu.menuTools,
-            visible: true,
-          },
-        },
-      }
-      // @ts-expect-error
-      const {getByRole} = render(<ContextModulesHeader {...props} />)
-      const button = getByRole('button', {name: 'More'})
-      await userEvent.click(button)
-      expect(
-        getByRole('menuitem', {name: defaultProps.moreMenu.exportCourseContent.label}),
-      ).toBeInTheDocument()
-    })
-
-    it('"Export Course Content" is not visible inside "More Menu"', async () => {
-      const props = {
-        ...defaultProps,
-        moreMenu: {
-          ...defaultProps.moreMenu,
-          exportCourseContent: {
-            ...defaultProps.moreMenu.exportCourseContent,
-            visible: false,
-          },
-          menuTools: {
-            ...defaultProps.moreMenu.menuTools,
-            visible: true,
-          },
-        },
-      }
-      // @ts-expect-error
-      const {getByRole, queryByRole} = render(<ContextModulesHeader {...props} />)
-      const button = getByRole('button', {name: 'More'})
-      await userEvent.click(button)
-      expect(
-        queryByRole('menuitem', {name: defaultProps.moreMenu.exportCourseContent.label}),
-      ).not.toBeInTheDocument()
-    })
-
     it('"Tools menu" is visible inside "More Menu"', async () => {
       const props = {
         ...defaultProps,
         moreMenu: {
           ...defaultProps.moreMenu,
-          exportCourseContent: {
-            ...defaultProps.moreMenu.exportCourseContent,
-            visible: false,
-          },
           menuTools: {
             ...defaultProps.moreMenu.menuTools,
             visible: true,
@@ -298,35 +211,11 @@ describe('ContextModulesHeader', () => {
       ).toBeInTheDocument()
     })
 
-    it('"Export Course Content" is visible outside "More Menu"', () => {
-      const props = {
-        ...defaultProps,
-        moreMenu: {
-          ...defaultProps.moreMenu,
-          exportCourseContent: {
-            ...defaultProps.moreMenu.exportCourseContent,
-            visible: true,
-          },
-          menuTools: {
-            ...defaultProps.moreMenu.menuTools,
-            visible: false,
-          },
-        },
-      }
-      // @ts-expect-error
-      const {getByText} = render(<ContextModulesHeader {...props} />)
-      expect(getByText(defaultProps.moreMenu.exportCourseContent.label)).toBeInTheDocument()
-    })
-
     it('"More Menu" is not visible', () => {
       const props = {
         ...defaultProps,
         moreMenu: {
           ...defaultProps.moreMenu,
-          exportCourseContent: {
-            ...defaultProps.moreMenu.exportCourseContent,
-            visible: false,
-          },
           menuTools: {
             ...defaultProps.moreMenu.menuTools,
             visible: false,

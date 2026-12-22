@@ -24,7 +24,6 @@ class Notification < Switchman::UnshardedRecord
   TYPES_TO_SHOW_IN_FEED = [
     # Assignment
     "Assignment Created",
-    "Checkpoints Created",
     "Assignment Changed",
     "Assignment Due Date Changed",
     "Assignment Due Date Override Changed",
@@ -34,9 +33,6 @@ class Notification < Switchman::UnshardedRecord
     "Assignment Submitted Late",
     "Grade Weight Changed",
     "Group Assignment Submitted Late",
-
-    # Mentions
-    "Discussion Mention",
 
     # Testing
     "Show In Feed",
@@ -91,7 +87,7 @@ class Notification < Switchman::UnshardedRecord
   # Public: create and dispatch a message
   #  for this notification, associated with the given asset, sent to the given recipients
   #
-  # asset - what the message applies to. An assignment, a discussion, etc.
+  # asset - what the message applies to. An assignment, etc.
   # to_list - a list of who to send the message to. the list can contain Users, User ids, or communication channels
   # options - a hash of extra options to merge with the options used to build the Message
   #
@@ -101,7 +97,7 @@ class Notification < Switchman::UnshardedRecord
     NotificationMessageCreator.new(self, asset, options.merge(to_list:)).create_message
   end
 
-  TYPES_TO_PRELOAD_CONTEXT_ROLES = ["Assignment Created", "Checkpoints Created", "Assignment Due Date Changed"].freeze
+  TYPES_TO_PRELOAD_CONTEXT_ROLES = ["Assignment Created", "Assignment Due Date Changed"].freeze
   def preload_asset_roles_if_needed(asset)
     if TYPES_TO_PRELOAD_CONTEXT_ROLES.include?(name)
       case asset
@@ -138,15 +134,8 @@ class Notification < Switchman::UnshardedRecord
   end
 
   def display_category
-    case category
-    when "Student Appointment Signups", "Appointment Availability",
-           "Appointment Signups", "Appointment Cancelations"
-      "Calendar"
-    else
-      category
-    end
+    category
   end
-
   def type_name
     category
   end

@@ -191,48 +191,6 @@ module AssignmentOverridesSeleniumHelper
     @course.self_enroll_student(@student2, section: @section_b)
   end
 
-  def prepare_vdd_scenario_for_first_observer
-    prepare_vdd_scenario
-
-    enroll_section_a_student
-    enroll_section_b_student
-
-    # 1 observer linked to both students
-    @observer1 = user_with_pseudonym(username: "observer1@example.com", active_all: 1)
-    @course.enroll_user(
-      @observer1,
-      "ObserverEnrollment",
-      enrollment_state: "active",
-      allow_multiple_enrollments: true,
-      section: @section_a,
-      associated_user_id: @student1.id
-    )
-    @course.enroll_user(
-      @observer1,
-      "ObserverEnrollment",
-      enrollment_state: "active",
-      allow_multiple_enrollments: true,
-      section: @section_b,
-      associated_user_id: @student2.id
-    )
-  end
-
-  def prepare_vdd_scenario_for_second_observer
-    prepare_vdd_scenario
-
-    enroll_section_b_student
-
-    # 1 observer linked to student enrolled in Section B
-    @observer2 = user_with_pseudonym(username: "observer2@example.com", active_all: 1)
-    @course.enroll_user(
-      @observer2,
-      "ObserverEnrollment",
-      enrollment_state: "active",
-      section: @section_b,
-      associated_user_id: @student2.id
-    )
-  end
-
   def prepare_vdd_scenario_for_first_student
     prepare_vdd_scenario
     enroll_section_a_student

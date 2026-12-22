@@ -166,20 +166,6 @@ describe "layouts/application" do
             expect(right_of_crumbs["class"]).to include("right-of-crumbs-no-reverse")
           end
 
-          it "renders elements in logical left-to-right order (observer picker first)" do
-            student_in_course(active_all: true, course: @context)
-            observer = user_factory
-            @context.enroll_user(observer, "ObserverEnrollment", enrollment_state: "active", associated_user_id: @student.id)
-            assign(:current_user, observer)
-            assign(:context_enrollment, @context.enrollments.where(user_id: observer.id).first)
-            render "layouts/application"
-
-            right_of_crumbs = doc.at_css(".right-of-crumbs")
-            children = right_of_crumbs.children.select(&:element?)
-            # First element should be observer picker when present
-            expect(children.first["id"]).to eq("observer-picker-mountpoint")
-          end
-
           it "renders student view button before top-nav-tools when present" do
             Account.default.enable_feature!(:top_navigation_placement)
             course_with_teacher_logged_in(active_all: true, course: @context)
@@ -196,13 +182,6 @@ describe "layouts/application" do
             expect(student_view_index).to be < top_nav_tools_index if student_view_index && top_nav_tools_index
           end
 
-          it "renders ai-information last" do
-            render "layouts/application"
-            right_of_crumbs = doc.at_css(".right-of-crumbs")
-            children = right_of_crumbs.children.select(&:element?)
-            # Last element should be ai-information-mount
-            expect(children.last["id"]).to eq("ai-information-mount")
-          end
         end
 
         context "with top_navigation_placement feature" do
@@ -239,38 +218,6 @@ describe "layouts/application" do
             allow(view).to receive(:show_student_view_button?).and_return(false)
             render "layouts/application"
             expect(doc.at_css("#easy_student_view")).to be_nil
-          end
-        end
-
-        context "with observer picker" do
-          it "renders observer picker for observers in course context" do
-            student_in_course(active_all: true, course: @context)
-            observer = user_factory
-            enrollment = @context.enroll_user(observer, "ObserverEnrollment", enrollment_state: "active", associated_user_id: @student.id)
-            assign(:current_user, observer)
-            assign(:context_enrollment, enrollment)
-            render "layouts/application"
-            expect(doc.at_css("#observer-picker-mountpoint")).to be_present
-          end
-
-          it "renders observer picker for observers in assignment context" do
-            student_in_course(active_all: true, course: @context)
-            observer = user_factory
-            enrollment = @context.enroll_user(observer, "ObserverEnrollment", enrollment_state: "active", associated_user_id: @student.id)
-            assignment = @context.assignments.create!(title: "Test Assignment")
-            assign(:context, assignment)
-            assign(:current_user, observer)
-            assign(:context_enrollment, enrollment)
-            render "layouts/application"
-            expect(doc.at_css("#observer-picker-mountpoint")).to be_present
-          end
-
-          it "does not render observer picker for non-observers" do
-            course_with_teacher_logged_in(active_all: true, course: @context)
-            assign(:current_user, @teacher)
-            assign(:context_enrollment, @context.enrollments.where(user_id: @teacher.id).first)
-            render "layouts/application"
-            expect(doc.at_css("#observer-picker-mountpoint")).to be_nil
           end
         end
 
@@ -312,22 +259,6 @@ describe "layouts/application" do
               expect(student_view_index).to be < top_nav_tools_index
             end
 
-            it "maintains visual order with logical DOM order" do
-              render "layouts/application"
-
-              right_of_crumbs = doc.at_css(".right-of-crumbs")
-              children = right_of_crumbs.children.select(&:element?)
-              children_ids = children.pluck("id").compact
-
-              # Expected order: observer-picker (if any), student-view, top-nav-tools,
-              # immersive-reader (if any), tutorials (if any), ai-information
-              student_view_index = children_ids.index("easy_student_view")
-              top_nav_tools_index = children_ids.index("top-nav-tools-mount-point")
-              ai_info_index = children_ids.index("ai-information-mount")
-
-              expect(student_view_index).to be < top_nav_tools_index
-              expect(top_nav_tools_index).to be < ai_info_index
-            end
           end
         end
       end

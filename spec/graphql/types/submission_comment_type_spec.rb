@@ -554,7 +554,7 @@ describe Types::SubmissionCommentType do
       before do
         @media_title = SecureRandom.hex
         @media_object = media_object(
-          title: @media_title
+          title: @media_title, context: @submission_comments[0].author, user: @submission_comments[0].author
         )
         @submission_comments[0].update!(
           media_comment_id: @media_object.media_id

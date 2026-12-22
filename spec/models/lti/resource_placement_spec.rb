@@ -38,26 +38,6 @@ module Lti
         expect(described_class.valid_placements(Account.default)).to include(:submission_type_selection)
       end
 
-      it "does not include ActivityAssetProcessor when FF disabled" do
-        Account.default.disable_feature! :lti_asset_processor
-        expect(described_class.valid_placements(Account.default)).not_to include(:ActivityAssetProcessor)
-      end
-
-      it "does not include ActivityAssetProcessorContribution when FF disabled" do
-        Account.default.disable_feature! :lti_asset_processor_discussions
-        expect(described_class.valid_placements(Account.default)).not_to include(:ActivityAssetProcessorContribution)
-      end
-
-      it "includes ActivityAssetProcessor when FF enabled" do
-        Account.default.enable_feature! :lti_asset_processor
-        expect(described_class.valid_placements(Account.default)).to include(:ActivityAssetProcessor)
-      end
-
-      it "includes ActivityAssetProcessorContribution when FF enabled" do
-        Account.default.enable_feature! :lti_asset_processor_discussions
-        expect(described_class.valid_placements(Account.default)).to include(:ActivityAssetProcessorContribution)
-      end
-
       it "does not include top_navigation when FF disabled" do
         Account.default.disable_feature! :top_navigation_placement
         expect(described_class.valid_placements(Account.default)).not_to include(:top_navigation)
@@ -164,17 +144,10 @@ module Lti
         expect(described_class.add_extension_prefix_if_necessary(placement)).to eq(expected_placement_name_with_prefix)
       end
 
-      it "doesn't add a prefix to standard placements" do
-        placement = "ActivityAssetProcessor"
-        expect(described_class.add_extension_prefix_if_necessary(placement)).to eq(placement)
-      end
-
       it "can handle symbols" do
         placement = :assignment_edit
         expected_placement_name_with_prefix = "https://canvas.instructure.com/lti/assignment_edit"
         expect(described_class.add_extension_prefix_if_necessary(placement)).to eq(expected_placement_name_with_prefix)
-        placement = :ActivityAssetProcessor
-        expect(described_class.add_extension_prefix_if_necessary(placement)).to eq(placement)
       end
     end
   end

@@ -18,8 +18,6 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 #
 
-require_relative "../lti2_spec_helper"
-
 describe AssignmentsController do
   before :once do
     course_with_teacher(active_all: true)
@@ -796,58 +794,6 @@ describe AssignmentsController do
       end
     end
 
-    context "when the assignment uses the plagiarism platform" do
-      include_context "lti2_spec_helper"
-
-      let(:assignment) { @course.assignments.create(title: "some assignment") }
-
-       before do
-         user_session(@student)
-
-        AssignmentConfigurationToolLookup.create!(
-          assignment:,
-          tool: message_handler,
-          tool_type: "Lti::MessageHandler",
-          tool_id: message_handler.id
-        )
-      end
-
-      it "assigns 'similarity_pledge'" do
-        pledge = "I made this"
-        @course.account.update(turnitin_pledge: pledge)
-        get "show", params: { course_id: @course.id, id: assignment.id }
-        expect(assigns[:similarity_pledge]).to eq pledge
-      end
-    end
-
-    it "uses the vericite pledge if vericite is enabled" do
-      user_session(@student)
-      a = @course.assignments.create(title: "some assignment")
-      pledge = "vericite pledge"
-      allow_any_instance_of(Assignment).to receive(:vericite_enabled?).and_return(true)
-      allow_any_instance_of(Course).to receive(:vericite_pledge).and_return(pledge)
-      get "show", params: { course_id: @course.id, id: a.id }
-      expect(assigns[:similarity_pledge]).to eq pledge
-    end
-
-    it "uses the closest pledge when vericite is enabled but no pledge is set" do
-      user_session(@student)
-      a = @course.assignments.create(title: "some assignment", vericite_enabled: true)
-      allow(@course).to receive(:vericite_pledge).and_return("")
-      get "show", params: { course_id: @course.id, id: a.id }
-      expect(assigns[:similarity_pledge]).to eq "This assignment submission is my own, original work"
-    end
-
-    it "uses the turnitin pledge if turnitin is enabled" do
-      user_session(@student)
-      a = @course.assignments.create(title: "some assignment")
-      pledge = "tii pledge"
-      allow_any_instance_of(Assignment).to receive(:turnitin_enabled?).and_return(true)
-      @course.account.update(turnitin_pledge: pledge)
-      get "show", params: { course_id: @course.id, id: a.id }
-      expect(assigns[:similarity_pledge]).to eq pledge
-    end
-
     it "assigns submission variable if current user and submitted" do
       user_session(@student)
       @assignment.submit_homework(@student, submission_type: "online_url", url: "http://www.google.com")
@@ -901,31 +847,6 @@ describe AssignmentsController do
 
       get "show", params: { course_id: @course.id, id: @assignment.id }
       expect(response).not_to be_redirect
-    end
-
-    it "redirects to discussion if assignment is linked to discussion" do
-      user_session(@student)
-      @assignment.submission_types = "discussion_topic"
-      @assignment.save!
-
-      get "show", params: { course_id: @course.id, id: @assignment.id }
-      expect(response).to be_redirect
-    end
-
-    it "does not redirect to discussion for observer if assignment is linked to discussion but read_forum is false" do
-      course_with_observer(active_all: true, course: @course)
-      user_session(@observer)
-      @assignment.submission_types = "discussion_topic"
-      @assignment.save!
-
-      RoleOverride.create!(context: @course.account,
-                           permission: "read_forum",
-                           role: observer_role,
-                           enabled: false)
-
-      get "show", params: { course_id: @course.id, id: @assignment.id }
-      expect(response).not_to be_redirect
-      expect(response).to be_successful
     end
 
     describe "assignments_2_student" do
@@ -1217,85 +1138,6 @@ describe AssignmentsController do
           assignment_crumb = assigns[:_crumbs][3]
           expect(assignment_crumb[0]).to eq(@assignment.title)
           expect(assignment_crumb[1]).to include("/courses/#{@course.id}/assignments/#{@assignment.id}")
-        end
-      end
-
-      context "when logged in as an observer" do
-        let(:observer) do
-          observer = User.create!
-          @course.enroll_user(observer, "ObserverEnrollment", enrollment_state: "active", associated_user_id: @student.id)
-
-          observer
-        end
-
-        before do
-          user_session(observer)
-        end
-
-        before { request.cookies["k5_observed_user_for_#{observer.id}"] = @student.id }
-
-        it "shows data for the first observed student, by sortable name when no cookie" do
-          allow(CanvasSchema).to receive(:id_from_object) { |submission| submission.user_id.to_s }
-
-          @student.update!(name: "Zzzzz")
-
-          prior_student = User.create!(name: "Aaaaa")
-          @course.enroll_student(prior_student, enrollment_state: "active")
-          @course.enroll_user(observer, "ObserverEnrollment", enrollment_state: "pending", associated_user_id: prior_student.id)
-
-          request.cookies.delete("k5_observed_user_for_#{observer.id}")
-          get "show", params: { course_id: @course.id, id: @assignment.id }
-
-          aggregate_failures do
-            expect(assigns[:js_env][:SUBMISSION_ID]).to eq prior_student.id.to_s
-            expect(assigns[:js_env][:enrollment_state]).to eq :invited
-          end
-        end
-
-        it "shows data for the selected observed student from cookie" do
-          allow(CanvasSchema).to receive(:id_from_object) { |submission| submission.user_id.to_s }
-
-          @student.update!(name: "Zzzzz")
-
-          prior_student = User.create!(name: "Aaaaa")
-          @course.enroll_student(prior_student, enrollment_state: "active")
-          @course.enroll_user(observer, "ObserverEnrollment", enrollment_state: "pending", associated_user_id: prior_student.id)
-
-          get "show", params: { course_id: @course.id, id: @assignment.id }
-
-          aggregate_failures do
-            expect(assigns[:js_env][:SUBMISSION_ID]).to eq @student.id.to_s
-            expect(assigns[:js_env][:enrollment_state]).to eq :active
-          end
-        end
-
-        it "shows data for the observer when viewing their own enrollment" do
-          allow(CanvasSchema).to receive(:id_from_object) { |submission| submission.user_id.to_s }
-
-          @course.enroll_student(observer, enrollment_state: "active")
-
-          get "show", params: { course_id: @course.id, id: @assignment.id }
-
-          aggregate_failures do
-            expect(assigns[:js_env][:SUBMISSION_ID]).to eq observer.id.to_s
-            expect(assigns[:js_env][:enrollment_state]).to eq :active
-            expect(flash[:notice]).to be_nil
-          end
-        end
-
-        it "shows the old assignments page if this user is not observing any students" do
-          observer.observer_enrollments.first.update!(associated_user: nil)
-
-          get "show", params: { course_id: @course.id, id: @assignment.id }
-          expect(flash[:notice]).to match("No student is being observed.")
-          expect(assigns[:js_env]).not_to have_key(:SUBMISSION_ID)
-        end
-
-        it "sets js_env variables" do
-          get :show, params: { course_id: @course.id, id: @assignment.id }
-          expect(assigns[:js_env]).to have_key(:OBSERVER_OPTIONS)
-          expect(assigns[:js_env][:OBSERVER_OPTIONS][:OBSERVED_USERS_LIST].is_a?(Array)).to be true
-          expect(assigns[:js_env][:OBSERVER_OPTIONS][:CAN_ADD_OBSERVEE]).to be false
         end
       end
     end
@@ -1776,101 +1618,6 @@ describe AssignmentsController do
             expect(assigns[:js_env]).not_to have_key :CONTEXT_MODULE_ITEM
           end
         end
-
-        describe "SIMILARITY_PLEDGE" do
-          let(:turnitin_assignment) do
-            course.assignments.create!(
-              submission_types: "online_upload",
-              turnitin_enabled: true
-            )
-          end
-          let(:vericite_assignment) do
-            course.assignments.create!(
-              lti_context_id: "blah",
-              submission_types: "online_upload",
-              vericite_enabled: true
-            )
-          end
-          let(:pledge_settings) { assigns[:js_env][:SIMILARITY_PLEDGE] }
-
-          def enable_vericite!(comments: "vericite comments")
-            plugin = Canvas::Plugin.find(:vericite)
-            plugin_setting = PluginSetting.find_by(name: plugin.id) || PluginSetting.new(name: plugin.id, settings: plugin.default_settings)
-            plugin_setting.posted_settings = { comments: }
-            plugin_setting.save!
-          end
-
-          it "is included if the assignment returns a tool EULA URL" do
-            allow(controller).to receive(:tool_eula_url).and_return("http://some.url")
-            get :show, params: { course_id: course.id, id: turnitin_assignment.id }
-            expect(assigns[:js_env]).to have_key(:SIMILARITY_PLEDGE)
-          end
-
-          it "is included if the account includes pledge text" do
-            course.account.update!(turnitin_pledge: "a pledge")
-
-            get :show, params: { course_id: course.id, id: turnitin_assignment.id }
-            expect(assigns[:js_env]).to have_key(:SIMILARITY_PLEDGE)
-          end
-
-          it "is included if vericite is enabled instead of turnitin" do
-            enable_vericite!
-
-            get :show, params: { course_id: course.id, id: vericite_assignment.id }
-            expect(assigns[:js_env]).to have_key(:SIMILARITY_PLEDGE)
-          end
-
-          it "is included if tool_settings_tool returns a valid tool" do
-            tool = course.context_external_tools.create!(
-              name: "a",
-              url: "http://www.google.com",
-              consumer_key: "12345",
-              shared_secret: "secret"
-            )
-            assignment.tool_settings_tool = tool
-            assignment.save!
-
-            get :show, params: { course_id: course.id, id: assignment.id }
-            expect(assigns[:js_env]).to have_key(:SIMILARITY_PLEDGE)
-          end
-
-          it "is not included if neither turnitin nor vericite is enabled and no appropriate tool exists" do
-            get :show, params: { course_id: course.id, id: assignment.id }
-            expect(assigns[:js_env]).not_to have_key(:SIMILARITY_PLEDGE)
-          end
-
-          it "includes the assignment tool URL in the EULA_URL field" do
-            allow(controller).to receive(:tool_eula_url).and_return("http://some.url")
-            get :show, params: { course_id: course.id, id: turnitin_assignment.id }
-            expect(pledge_settings[:EULA_URL]).to eq "http://some.url"
-          end
-
-          it "includes the pledge text in the PLEDGE_TEXT field" do
-            course.account.update!(turnitin_pledge: "a pledge")
-
-            get :show, params: { course_id: course.id, id: turnitin_assignment.id }
-            expect(pledge_settings[:PLEDGE_TEXT]).to eq "a pledge"
-          end
-
-          describe "COMMENTS" do
-            before do
-              course.account.update!(turnitin_comments: "turnitin comments")
-            end
-
-            it "includes turnitin comments if turnitin is enabled" do
-              get :show, params: { course_id: course.id, id: turnitin_assignment.id }
-
-              expect(pledge_settings[:COMMENTS]).to eq "turnitin comments"
-            end
-
-            it "includes vericite comments if vericite is enabled" do
-              enable_vericite!
-
-              get :show, params: { course_id: course.id, id: vericite_assignment.id }
-              expect(pledge_settings[:COMMENTS]).to eq "vericite comments"
-            end
-          end
-        end
       end
 
       it "sets can_manage_groups permissions in the ENV" do
@@ -1962,32 +1709,6 @@ describe AssignmentsController do
           expect(assigns[:js_env][:assigned_rubric][:association_count]).to eq 1
           expect(assigns[:js_env][:rubric_association][:id]).to eq @assignment.rubric_association.id
         end
-      end
-
-      it "sets ASSET_PROCESSOR_EULA_LAUNCH_URLS if the user is a student" do
-        user_session @student
-        urls = [
-          { url: "https://example.com", name: "Example" },
-          { url: "https://example2.com", name: "Example2" }
-        ]
-        allow(Lti::EulaUiService).to receive(:eula_launch_urls).and_return(urls)
-
-        get :show, params: { course_id: @course.id, id: @assignment.id }
-
-        expect(assigns[:js_env][:ASSET_PROCESSOR_EULA_LAUNCH_URLS]).to eq urls
-      end
-
-      it "does not set ASSET_PROCESSOR_EULA_LAUNCH_URLS if the user is not student" do
-        user_session @teacher
-        urls = [
-          { url: "https://example.com", name: "Example" },
-          { url: "https://example2.com", name: "Example2" }
-        ]
-        allow(Lti::EulaUiService).to receive(:eula_launch_urls).and_return(urls)
-
-        get :show, params: { course_id: @course.id, id: @assignment.id }
-
-        expect(assigns[:js_env][:ASSET_PROCESSOR_EULA_LAUNCH_URLS]).to be_nil
       end
     end
 
@@ -2548,13 +2269,12 @@ describe AssignmentsController do
       expect(assigns[:assignment].context_id).to eql(@course.id)
     end
 
-    it "sets updating_user on created assignment" do
+    it "rejects a mixed unsupported submission type without creating an assignment" do
       user_session(@teacher)
-      post "create", params: { course_id: @course.id, assignment: { title: "some assignment", submission_types: "discussion_topic" } }
-      a = assigns[:assignment]
-      expect(a).not_to be_nil
-      expect(a.discussion_topic).not_to be_nil
-      expect(a.discussion_topic.user_id).to eql(@teacher.id)
+      expect do
+        post "create", params: { course_id: @course.id, assignment: { title: "Unsupported", submission_types: %w[online_upload discussion_topic] } }, format: :json
+      end.not_to change { @course.assignments.count }
+      expect(response).to have_http_status(:bad_request)
     end
 
     it "defaults to unpublished if draft state is enabled" do
@@ -2738,15 +2458,11 @@ describe AssignmentsController do
 
     it "bootstraps the correct assignment info to js_env" do
       user_session(@teacher)
-      tool = @course.context_external_tools.create!(name: "a", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret")
-      @assignment.tool_settings_tool = tool
 
       get "edit", params: { course_id: @course.id, id: @assignment.id }
       expect(assigns[:js_env][:ASSIGNMENT]["id"]).to eq @assignment.id
       expect(assigns[:js_env][:ASSIGNMENT_OVERRIDES]).to eq []
       expect(assigns[:js_env][:COURSE_ID]).to eq @course.id
-      expect(assigns[:js_env][:SELECTED_CONFIG_TOOL_ID]).to eq tool.id
-      expect(assigns[:js_env][:SELECTED_CONFIG_TOOL_TYPE]).to eq tool.class.to_s
     end
 
     context "peer review override dates" do
@@ -2866,12 +2582,6 @@ describe AssignmentsController do
         assignment_data = assigns[:js_env][:ASSIGNMENT]
         expect(assignment_data).not_to have_key("peer_review_sub_assignment")
       end
-    end
-
-    it "bootstrap the assignment originality report visibility settings to js_env" do
-      user_session(@teacher)
-      get "edit", params: { course_id: @course.id, id: @assignment.id }
-      expect(assigns[:js_env][:REPORT_VISIBILITY_SETTING]).to eq("immediate")
     end
 
     it "js_env AVAILABLE_MODERATORS includes the name and id for each available moderator" do
@@ -3033,48 +2743,6 @@ describe AssignmentsController do
       end
     end
 
-    context "plagiarism detection platform" do
-      include_context "lti2_spec_helper"
-      let(:service_offered) do
-        [
-          {
-            "endpoint" => "http://originality.docker/eula",
-            "action" => ["GET"],
-            "@id" => "http://originality.docker/lti/v2/services#vnd.Canvas.Eula",
-            "@type" => "RestService"
-          }
-        ]
-      end
-
-      before do
-        allow(Lti::ToolProxy).to receive(:find_active_proxies_for_context).with(@course) { Lti::ToolProxy.where(id: tool_proxy.id) }
-        tool_proxy.resources << resource_handler
-        tool_proxy.update!(context: @course)
-
-        AssignmentConfigurationToolLookup.create!(
-          assignment: @assignment,
-          tool: message_handler,
-          tool_type: "Lti::MessageHandler",
-          tool_id: message_handler.id
-        )
-      end
-
-      it "bootstraps the correct message_handler id for LTI 2 tools to js_env" do
-        user_session(@teacher)
-        get "edit", params: { course_id: @course.id, id: @assignment.id }
-        expect(assigns[:js_env][:SELECTED_CONFIG_TOOL_ID]).to eq message_handler.id
-      end
-
-      it "bootstraps the correct EULA link for the associated LTI 2 tool" do
-        tool_proxy.raw_data["tool_profile"]["service_offered"] = service_offered
-        tool_proxy.save!
-
-        user_session(@student)
-        get "show", params: { course_id: @course.id, id: @assignment.id }
-        expect(assigns[:js_env][:EULA_URL]).to eq service_offered[0]["endpoint"]
-      end
-    end
-
     context "redirects" do
       before do
         user_session(@teacher)
@@ -3084,12 +2752,6 @@ describe AssignmentsController do
         assignment_quiz [], course: @course
         get "edit", params: { course_id: @course.id, id: @quiz.assignment.id }
         expect(response).to redirect_to controller.edit_course_quiz_path(@course, @quiz)
-      end
-
-      it "to discussion topic" do
-        group_assignment_discussion course: @course
-        get "edit", params: { course_id: @course.id, id: @root_topic.assignment.id }
-        expect(response).to redirect_to controller.edit_course_discussion_topic_path(@course, @root_topic)
       end
 
       it "to wiki page" do
@@ -3557,9 +3219,8 @@ describe AssignmentsController do
 
     context "without update permission" do
       it "denies access to users without update permission" do
-        observer = user_factory(active_all: true)
-        @course.enroll_user(observer, "ObserverEnrollment", enrollment_state: "active")
-        user_session(observer)
+        student_in_course(course: @course, active_all: true)
+        user_session(@student)
 
         get :rubric_data, params: { course_id: @course.id, assignment_id: @assignment.id }, format: :json
 

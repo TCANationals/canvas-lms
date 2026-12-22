@@ -20,7 +20,7 @@
 module Accessibility
   class Issue
     # TODO: RCX-4765 - This module is being added for API consistency with other resource types
-    # (Announcements, WikiPages, etc.) but the Accessibility::Issue class that uses it is dead code.
+    # (WikiPages, etc.) but the Accessibility::Issue class that uses it is dead code.
     # The UI that consumed this data was removed in commit 70d63e25976.
     # The new accessibility checker uses AccessibilityResourceScan for syllabus scanning instead.
     # This is kept only for potential external API consumers.

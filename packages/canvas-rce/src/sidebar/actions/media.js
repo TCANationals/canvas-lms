@@ -16,9 +16,6 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import alertHandler from '../../rce/alertHandler'
-import formatMessage from '../../format-message'
-
 export const REQUEST_INITIAL_MEDIA = 'REQUEST_INITIAL_MEDIA'
 export const REQUEST_MEDIA = 'REQUEST_MEDIA'
 export const RECEIVE_MEDIA = 'RECEIVE_MEDIA'
@@ -77,49 +74,5 @@ export function fetchInitialMedia() {
 
     dispatch(requestInitialMedia(state.contextType))
     return dispatch(fetchMedia())
-  }
-}
-
-/**
- * Update a media object's title and optionally its closed captions
- * @param {Object} params
- * @param {string} params.media_object_id - Media object ID
- * @param {string} params.attachment_id - Attachment ID (if video from file upload)
- * @param {string} params.title - New title for the media
- * @param {Array} params.subtitles - Subtitle/caption data (optional)
- * @param {boolean} params.skipCaptionUpdate - If true, skip updating captions even if subtitles provided (default: false)
- * @param {Object} params.viewerRestrictions - Viewer restrictions to apply for this media (default: {})
- * @returns {Function} Redux thunk
- */
-export function updateMediaObject({
-  media_object_id,
-  attachment_id,
-  title,
-  subtitles,
-  skipCaptionUpdate = false,
-  viewerRestrictions,
-}) {
-  return (dispatch, getState) => {
-    const state = getState()
-    const moUpdate = state.source
-      .updateMediaObject(state, {media_object_id, title, attachment_id, viewerRestrictions})
-      .catch(e => {
-        alertHandler.handleAlert({
-          text: formatMessage(
-            'Though your video will have the correct title in the browser, we failed to update it in the database.',
-          ),
-          variant: 'error',
-        })
-        throw e
-      })
-
-    const ccData = {media_object_id, subtitles}
-    if (attachment_id) {
-      ccData.attachment_id = attachment_id
-    }
-    const ccUpdate = skipCaptionUpdate
-      ? Promise.resolve()
-      : state.source.updateClosedCaptions(state, ccData)
-    return Promise.all([moUpdate, ccUpdate])
   }
 }

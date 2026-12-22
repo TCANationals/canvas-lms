@@ -19,6 +19,12 @@
 #
 
 module Factories
+  def posted_submission_stream_item(course, user)
+    submission = course.assignments.create!.submission_for_student(user)
+    submission.update!(posted_at: Time.zone.now)
+    StreamItem.generate_all(submission, [user.id]).first
+  end
+
   def submission_model(opts = {})
     enroll_user = !opts[:user] || !(opts[:assignment] || opts[:course])
     assignment = opts[:assignment] || assignment_model(course: opts[:course])

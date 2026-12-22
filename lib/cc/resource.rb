@@ -24,7 +24,6 @@ module CC
     include WikiResources
     include CanvasResource
     include AssignmentResources
-    include TopicResources
     include WebResources
     include WebLinks
     include BasicLTILinks
@@ -43,15 +42,11 @@ module CC
       @export_dir = @manifest.export_dir
       @resources = resources
       @zip_file = manifest.zip_file
-      # if set to "flash video", this'll export the smaller, post-conversion
-      # flv files rather than the larger original files.
       @html_exporter = CCHelper::HtmlContentExporter.new(@course,
                                                          @manifest.exporter.user,
                                                          key_generator: @manifest,
                                                          for_course_copy:,
-                                                         for_epub_export: @manifest.exporter.epub_export?,
-                                                         track_referenced_files: true,
-                                                         media_object_flavor: Setting.get("exporter_media_object_flavor", nil).presence)
+                                                         track_referenced_files: true)
     end
 
     def self.create_resources(manifest, manifest_node)
@@ -69,7 +64,6 @@ module CC
         run_and_set_progress(:add_lti_resource_links, 32, I18n.t("Failed to export some LTI resource links"))
         run_and_set_progress(:add_lti_context_controls, 33, I18n.t("Failed to export some LTI context controls"))
         run_and_set_progress(:add_assignments, 35, I18n.t("course_exports.errors.assignments", "Failed to export some assignments"))
-        run_and_set_progress(:add_topics, 37, I18n.t("course_exports.errors.topics", "Failed to export some topics"))
         run_and_set_progress(:add_web_links, 40, I18n.t("course_exports.errors.web_links", "Failed to export some web links"))
 
         begin

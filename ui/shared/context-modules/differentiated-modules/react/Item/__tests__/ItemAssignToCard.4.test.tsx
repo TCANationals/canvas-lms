@@ -42,12 +42,8 @@ const props: ItemAssignToCardProps = {
   peer_review_due_at: null,
   onDelete: undefined,
   removeDueDateInput: false,
-  isCheckpointed: false,
   onValidityChange: () => {},
-  required_replies_due_at: null,
-  reply_to_topic_due_at: null,
 }
-
 const renderComponent = (overrides: Partial<ItemAssignToCardProps> = {}) =>
   render(
     <MockedQueryProvider>

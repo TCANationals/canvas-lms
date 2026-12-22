@@ -33,7 +33,6 @@ type KnownResourceType =
   | 'assignment'
   | 'assignment_group'
   | 'audio'
-  | 'discussion_topic'
   | 'document'
   | 'image'
   | 'module'

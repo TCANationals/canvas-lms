@@ -144,7 +144,7 @@
 #         },
 #         "self_registration_type": {
 #           "description": "The type of self registration allowed",
-#           "example": ["none", "observer", "all"],
+#           "example": ["none", "all"],
 #           "type": "string"
 #         }
 #       }
@@ -158,22 +158,22 @@
 #       {
 #         "id": {
 #           "description": "The ID of the help link",
-#           "example": "instructor_question",
+#           "example": "report_a_problem",
 #           "type": "string"
 #         },
 #         "text": {
 #           "description": "The name of the help link",
-#           "example": "Ask Your Instructor a Question",
+#           "example": "Report a Problem",
 #           "type": "string"
 #         },
 #         "subtext": {
 #           "description": "The description of the help link",
-#           "example": "Questions are submitted to your instructor",
+#           "example": "If Canvas misbehaves, tell us about it.",
 #           "type": "string"
 #         },
 #         "url": {
 #           "description": "The URL of the help link",
-#           "example": "#teacher_feedback",
+#           "example": "#create_ticket",
 #           "type": "string"
 #         },
 #         "type": {
@@ -188,7 +188,7 @@
 #         },
 #         "available_to": {
 #           "description": "The roles that have access to this help link",
-#           "example": ["user", "student", "teacher", "admin", "observer", "unenrolled"],
+#           "example": ["user", "student", "teacher", "admin", "unenrolled"],
 #           "type": "array",
 #           "items": { "type": "string" }
 #         }
@@ -227,7 +227,6 @@
 #                 "student",
 #                 "teacher",
 #                 "admin",
-#                 "observer",
 #                 "unenrolled"
 #               ],
 #               "is_featured": true,
@@ -245,11 +244,11 @@
 #               "available_to": [
 #                 "student"
 #               ],
-#               "text": "Ask Your Instructor a Question",
-#               "subtext": "Questions are submitted to your instructor",
-#               "url": "#teacher_feedback",
+#               "text": "Report a Problem",
+#               "subtext": "If Canvas misbehaves, tell us about it.",
+#               "url": "#create_ticket",
 #               "type": "default",
-#               "id": "instructor_question",
+#               "id": "report_a_problem",
 #               "is_featured": false,
 #               "is_new": true,
 #               "feature_headline": ""
@@ -260,7 +259,6 @@
 #                 "student",
 #                 "teacher",
 #                 "admin",
-#                 "observer",
 #                 "unenrolled"
 #               ],
 #               "text": "Search the Canvas Guides",
@@ -278,7 +276,6 @@
 #                 "student",
 #                 "teacher",
 #                 "admin",
-#                 "observer",
 #                 "unenrolled"
 #               ],
 #               "text": "Report a Problem",
@@ -554,7 +551,7 @@ class AccountsController < ApplicationController
   #
   # @example_response
   #
-  #   { "calendar_contexts_limit": 10, "open_registration": false, ...}
+  #   { "open_registration": false, ...}
   #
   def environment
     render json: cached_js_env_root_account_settings
@@ -712,7 +709,7 @@ class AccountsController < ApplicationController
   #   include only courses with no enrollments.  If not present, do not filter
   #   on course enrollment status.
   #
-  # @argument enrollment_type[] [String, "teacher"|"student"|"ta"|"observer"|"designer"]
+  # @argument enrollment_type[] [String, "teacher"|"student"|"ta"|"designer"]
   #   If set, only return courses that have at least one user enrolled in
   #   in the course with one of the specified enrollment types.
   #
@@ -1185,11 +1182,6 @@ class AccountsController < ApplicationController
               else
                 @account.horizon_account = horizon_enabled
 
-                if horizon_enabled && existing_account_ids.empty?
-                  @account.delay(singleton: "provision_horizon_tenants:#{@domain_root_account.uuid}").provision_horizon_tenants(@domain_root_account, @current_user)
-                elsif !horizon_enabled && existing_account_ids.length == 1
-                  @account.delay(singleton: "delete_horizon_tenants:#{@domain_root_account.uuid}").delete_horizon_tenants(@domain_root_account, @current_user)
-                end
               end
             end
 
@@ -1317,12 +1309,6 @@ class AccountsController < ApplicationController
   # @argument account[settings][restrict_student_future_view][locked] [Boolean]
   #   Lock this setting for sub-accounts and courses
   #
-  # @argument account[settings][lock_all_announcements][value] [Boolean]
-  #   Disable comments on announcements
-  #
-  # @argument account[settings][lock_all_announcements][locked] [Boolean]
-  #   Lock this setting for sub-accounts and courses
-  #
   # @argument account[settings][usage_rights_required][value] [Boolean]
   #   Copyright and license information must be provided for files before they are published.
   #
@@ -1423,7 +1409,6 @@ class AccountsController < ApplicationController
           @account.settings[:new_custom_help_links] = true
         end
 
-        params[:account][:turnitin_host] = validated_turnitin_host(params[:account][:turnitin_host])
         params[:account].delete :default_user_storage_quota_mb unless @account.root_account? && !@account.site_admin?
         unless @account.grants_right? @current_user, :manage_storage_quotas
           %i[storage_quota
@@ -1454,19 +1439,15 @@ class AccountsController < ApplicationController
         if @account.grants_right?(@current_user, :manage_site_settings)
           if @account.site_admin? && params[:account][:settings]
             # these shouldn't get set for the site admin account
-            params[:account][:settings].delete(:enable_alerts)
             params[:account][:settings].delete(:include_integration_ids_in_gradebook_exports)
           end
         else
           # must have :manage_site_settings to update these
           %i[admins_can_change_passwords
              admins_can_view_notifications
-             enable_alerts
              enable_profiles
-             enable_turnitin
              suppress_assignments
              include_integration_ids_in_gradebook_exports
-             show_scheduler
              global_includes
              gmail_domain
              limit_parent_app_web_access].each do |key|
@@ -1593,12 +1574,8 @@ class AccountsController < ApplicationController
         order_hash[role.id] = idx
       end
       @account_users = @account_users.select(&:user).sort_by { |au| [order_hash[au.role_id] || CanvasSort::Last, Canvas::ICU.collation_key(au.user.sortable_name)] }
-      @alerts = @account.alerts
 
-      @account_roles = @account.available_account_roles.sort_by(&:display_sort_index).map { |role| { id: role.id, label: role.label } }
-      @course_roles = @account.available_course_roles.sort_by(&:display_sort_index).map { |role| { id: role.id, label: role.label } }
 
-      @announcements = @account.announcements.order(created_at: "desc").paginate(page: params[:page], per_page: 10)
       @external_integration_keys = ExternalIntegrationKey.indexed_keys_for(@account)
 
       course_creation_settings = {}
@@ -1643,10 +1620,6 @@ class AccountsController < ApplicationController
                },
                COURSE_CREATION_SETTINGS: course_creation_settings,
                EMOJI_DENY_LIST: @account.root_account.settings[:emoji_deny_list],
-               ALERTS: {
-                 data: @alerts,
-                 account_roles: @account_roles,
-               }
              })
 
       if @account.root_account.feature_enabled?(:nav_menu_links)
@@ -1869,22 +1842,6 @@ class AccountsController < ApplicationController
     render json: user_json(user, @current_user, session, [], @account)
   end
 
-  def turnitin_confirmation
-    if authorized_action(@account, @current_user, :manage_account_settings)
-      host = validated_turnitin_host(params[:turnitin_host])
-      begin
-        turnitin = Turnitin::Client.new(
-          params[:turnitin_account_id],
-          params[:turnitin_shared_secret],
-          host
-        )
-        render json: { success: turnitin.testSettings }
-      rescue
-        render json: { success: false }
-      end
-    end
-  end
-
   def avatars
     if authorized_action(@account, @current_user, :allow_course_admin_actions)
       @users = @account.all_users
@@ -1947,7 +1904,6 @@ class AccountsController < ApplicationController
       can_create_users: @account.root_account.grants_right?(@current_user, session, :manage_user_logins),
       can_read_sis: @account.grants_right?(@current_user, session, :read_sis),
       can_masquerade: @account.grants_right?(@current_user, session, :become_user),
-      can_message_users: @account.grants_right?(@current_user, session, :send_messages),
       can_edit_users: @account.grants_any_right?(@current_user, session, :manage_user_logins),
       can_manage_groups: # access to view account-level user groups, People --> hamburger menu
         @account.grants_any_right?(
@@ -1960,18 +1916,8 @@ class AccountsController < ApplicationController
       can_add_ta: @account.grants_right?(@current_user, session, :add_ta_to_course),
       can_add_student: @account.grants_right?(@current_user, session, :add_student_to_course),
       can_add_teacher: @account.grants_right?(@current_user, session, :add_teacher_to_course),
-      can_add_designer: @account.grants_right?(@current_user, session, :add_designer_to_course),
-      can_add_observer: @account.grants_right?(@current_user, session, :add_observer_to_course)
+      can_add_designer: @account.grants_right?(@current_user, session, :add_designer_to_course)
     }
-
-    if @account.root_account.feature_enabled?(:institutional_tags)
-      js_permissions[:can_view_institutional_tags] =
-        @account.root_account.grants_right?(@current_user, session, :manage_institutional_tags_view)
-      js_permissions[:can_create_institutional_tags] =
-        @account.root_account.grants_right?(@current_user, session, :manage_institutional_tags_create)
-      js_permissions[:can_edit_institutional_tags] =
-        @account.root_account.grants_right?(@current_user, session, :manage_institutional_tags_edit)
-    end
 
     if @account.root_account.feature_enabled?(:temporary_enrollments)
       js_permissions[:can_add_temporary_enrollments] =
@@ -2100,15 +2046,6 @@ class AccountsController < ApplicationController
     end
   end
 
-  def validated_turnitin_host(input_host)
-    if input_host.present?
-      _, turnitin_uri = CanvasHttp.validate_url(input_host)
-      turnitin_uri.host
-    else
-      nil
-    end
-  end
-
   def set_default_dashboard_view(new_view)
     if new_view != @account.default_dashboard_view && authorized_action(@account, @current_user, :manage_account_settings)
       # NOTE: Only _sets_ the property. It's up to the caller to `save` it
@@ -2160,21 +2097,6 @@ class AccountsController < ApplicationController
     @account.update_user_dashboards
   end
 
-  def account_calendar_settings
-    return unless authorized_action(@account, @current_user, :manage_account_calendar_visibility)
-
-    title = t("Account Calendars")
-    @page_title = title
-    add_crumb(title)
-    set_active_tab "account_calendars"
-    @current_user.add_to_visited_tabs("account_calendars")
-    js_env
-    css_bundle :account_calendar_settings
-    js_bundle :account_calendar_settings
-    InstStatsd::Statsd.distributed_increment("account_calendars.settings.visit")
-    render html: '<div id="account-calendar-settings-container"></div>'.html_safe, layout: true
-  end
-
   def accessibility
     return render_unauthorized_action unless @account.can_see_accessibility_tab?(@current_user)
 
@@ -2215,16 +2137,13 @@ class AccountsController < ApplicationController
                                    :default_user_storage_quota,
                                    :default_user_storage_quota_mb,
                                    :default_time_zone,
-                                   :enable_alerts,
                                    :limit_parent_app_web_access,
                                    :limit_personal_access_tokens,
                                    :restrict_personal_access_tokens_from_students,
                                    { allow_gradebook_show_first_last_names: [:value] }.freeze,
-                                   { enable_offline_web_export: [:value] }.freeze,
                                    { disable_rce_media_uploads: [:value] }.freeze,
                                    :enable_profiles,
                                    :enable_gravatar,
-                                   :enable_turnitin,
                                    :global_includes,
                                    :has_underage_users,
                                    :help_link_icon,
@@ -2233,7 +2152,6 @@ class AccountsController < ApplicationController
                                    :include_students_in_global_survey,
                                    :kill_joy,
                                    :license_type,
-                                   { lock_all_announcements: [:value, :locked] }.freeze,
                                    :login_handle_name,
                                    :mfa_settings,
                                    :no_enrollments_can_create_courses,
@@ -2258,7 +2176,6 @@ class AccountsController < ApplicationController
                                    { restrict_student_future_listing: [:value, :locked] }.freeze,
                                    { restrict_student_future_view: [:value, :locked] }.freeze,
                                    { restrict_student_past_view: [:value, :locked] }.freeze,
-                                   :show_scheduler,
                                    :strict_sis_check,
                                    :storage_quota,
                                    :students_can_create_courses,
@@ -2274,25 +2191,17 @@ class AccountsController < ApplicationController
                                    :users_can_edit_profile,
                                    :users_can_edit_bio,
                                    :users_can_edit_title,
-                                   :users_can_edit_profile_links,
                                    :users_can_edit_comm_channels,
                                    { usage_rights_required: [:value, :locked] }.freeze,
                                    { restrict_quantitative_data: [:value, :locked] }.freeze,
                                    :app_center_access_token,
                                    :default_dashboard_view,
                                    :force_default_dashboard_view,
-                                   :smart_alerts_threshold,
                                    :teachers_can_create_courses_anywhere,
                                    :students_can_create_courses_anywhere,
                                    { default_due_time: [:value] }.freeze,
                                    { conditional_release: [:value, :locked] }.freeze,
                                    { enable_course_paces: [:value, :locked] }.freeze,
-                                   { allow_observers_in_appointment_groups: [:value] }.freeze,
-                                   { default_allow_observer_signup: [:value] }.freeze,
-                                   :enable_inbox_signature_block,
-                                   :disable_inbox_signature_block_for_students,
-                                   :enable_inbox_auto_response,
-                                   :disable_inbox_auto_response_for_students,
                                    :enable_name_pronunciation,
                                    :enable_limited_access_for_students,
                                    :enable_as_k5_account,
@@ -2304,13 +2213,7 @@ class AccountsController < ApplicationController
 
   def permitted_account_attributes
     [:name,
-     :turnitin_account_id,
-     :turnitin_shared_secret,
      :include_crosslisted_courses,
-     :turnitin_host,
-     :turnitin_comments,
-     :turnitin_pledge,
-     :turnitin_originality,
      :default_time_zone,
      :parent_account,
      :default_storage_quota,
@@ -2329,7 +2232,6 @@ class AccountsController < ApplicationController
        restrict_student_future_view
        restrict_student_future_listing
        restrict_quantitative_data
-       lock_all_announcements
        conditional_release
        enable_course_paces]
   end

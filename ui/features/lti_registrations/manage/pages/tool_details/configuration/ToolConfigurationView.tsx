@@ -19,7 +19,7 @@
 import * as React from 'react'
 import {useOutletContext, useNavigate} from 'react-router-dom'
 import type {ToolDetailsOutletContext} from '../ToolDetails'
-import {View, type ViewProps} from '@instructure/ui-view'
+import type {ViewProps} from '@instructure/ui-view'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {Button} from '@instructure/ui-buttons'
 import {Heading} from '@instructure/ui-heading'
@@ -42,9 +42,6 @@ import {
 } from '../../../api/registrations'
 import {isSuccessful} from '../../../../common/lib/apiResult/ApiResult'
 import {PlacementInfoTooltip} from '../../../components/PlacementInfoTooltip'
-import {MessageSetting} from '../../../model/internal_lti_configuration/InternalBaseLaunchSettings'
-import {LtiPlacementlessMessageType} from '../../../model/LtiMessageType'
-import {launchTypeSpecificSettingsLabels} from '../../../registration_wizard_forms/LaunchTypeSpecificSettingsConfirmation'
 import {Section, SubSection} from '../../../components/Section'
 import {LaunchSettingsReadOnlyView} from '../../../components/LaunchSettingsReadOnlyView'
 import {IconUrlsReadOnlyView} from '../../../components/IconUrlsReadOnlyView'
@@ -52,41 +49,6 @@ import {CustomVariablesList} from '../../../components/CustomVariablesList'
 import {canEdit, canEditAsJson, canRestoreDefault} from '../../../model/LtiRegistration'
 
 const I18n = createI18nScope('lti_registrations')
-
-const LaunchTypeSpecificSettingsSection = (
-  settings: MessageSetting[],
-  type: LtiPlacementlessMessageType,
-) => {
-  const setting = settings.find(s => s.type === type)
-  if (!setting) return null
-
-  const typeLabels = launchTypeSpecificSettingsLabels[type as LtiPlacementlessMessageType]
-
-  const customFields = Object.entries(setting.custom_fields || {})
-  return (
-    <Section title={typeLabels.title} margin="0 small medium small">
-      <SubSection title={typeLabels.enableLabel}>
-        <Text size="small">{setting?.enabled ? I18n.t('Yes') : I18n.t('No')}</Text>
-      </SubSection>
-      {setting.target_link_uri && (
-        <SubSection title={typeLabels.targetLinkUriLabel}>
-          <Text>{setting.target_link_uri}</Text>
-        </SubSection>
-      )}
-      <SubSection title={typeLabels.customFieldsLabel}>
-        {customFields.length === 0 ? (
-          <Text fontStyle="italic">{I18n.t('No custom fields configured.')}</Text>
-        ) : (
-          <View as="div" margin="x-small 0 0 0">
-            <pre style={{fontFamily: 'monospace'}}>
-              {customFields.map(([key, field]) => `${key}=${field}`).join('\n')}
-            </pre>
-          </View>
-        )}
-      </SubSection>
-    </Section>
-  )
-}
 
 export const ToolConfigurationView = () => {
   const {registration} = useOutletContext<ToolDetailsOutletContext>()
@@ -103,10 +65,6 @@ export const ToolConfigurationView = () => {
   const enabledPlacementsWithIcons = enabledPlacements.filter(p =>
     isLtiPlacementWithIcon(p.placement),
   )
-
-  const enabledMessageSettings = (
-    registration.overlaid_configuration.launch_settings?.message_settings || []
-  ).filter(setting => setting.enabled)
 
   const [tooltipShowing, setTooltipShowing] = React.useState(false)
   const [editTooltipShowing, setEditTooltipShowing] = React.useState(false)
@@ -233,7 +191,6 @@ export const ToolConfigurationView = () => {
         </Flex>
       </Section>
 
-      {LaunchTypeSpecificSettingsSection(enabledMessageSettings, 'LtiEulaRequest')}
 
       <Section title={I18n.t('Administration Nickname and Description')}>
         <Flex direction="row" alignItems="center" margin="small 0 0">

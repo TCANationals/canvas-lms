@@ -21,9 +21,6 @@ import {useScope as createI18nScope} from '@canvas/i18n'
 const I18n = createI18nScope('blueprint_settings_labels')
 
 const itemTypeLabels = {
-  get announcement() {
-    return I18n.t('Announcement')
-  },
   get assessment_question_bank() {
     return I18n.t('Question Bank')
   },
@@ -36,9 +33,6 @@ const itemTypeLabels = {
   get attachment() {
     return I18n.t('File')
   },
-  get calendar_event() {
-    return I18n.t('Event')
-  },
   get context_external_tool() {
     return I18n.t('External Tool')
   },
@@ -47,9 +41,6 @@ const itemTypeLabels = {
   },
   get course_pace() {
     return I18n.t('Course Pace')
-  },
-  get discussion_topic() {
-    return I18n.t('Discussion')
   },
   get folder() {
     return I18n.t('Folder')
@@ -72,9 +63,6 @@ const itemTypeLabels = {
   get settings() {
     return I18n.t('Settings')
   },
-  get sub_assignment() {
-    return I18n.t('Checkpoint')
-  },
   get syllabus() {
     return I18n.t('Syllabus')
   },
@@ -95,12 +83,6 @@ const itemTypeLabelPlurals = {
   },
   get quiz() {
     return I18n.t('Quizzes')
-  },
-  get discussion_topic() {
-    return I18n.t('Discussions')
-  },
-  get sub_assignment() {
-    return I18n.t('Checkpoints')
   },
   get wiki_page() {
     return I18n.t('Pages')

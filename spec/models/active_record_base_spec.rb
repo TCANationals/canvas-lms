@@ -982,7 +982,7 @@ describe ActiveRecord::Base do
     it "does not reload the base association for polymorphic associations" do
       c = Course.create!(name: "some name")
       Course.where(id: c).update_all(name: "sadness")
-      expect(c.discussion_topics.temp_record.course.name).to eq c.name
+      expect(c.assignments.temp_record.context.name).to eq c.name
     end
   end
 

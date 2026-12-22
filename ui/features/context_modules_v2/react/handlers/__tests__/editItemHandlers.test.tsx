@@ -104,7 +104,7 @@ describe('editItemHandlers', () => {
     it('derives resource from content.type (case-insensitive) when not a new quiz', () => {
       const raw = [
         {_id: '2', title: 'File Item', content: {type: 'File', graded: false}},
-        {_id: '3', title: 'Discussion Item', content: {type: 'discussion', graded: false}},
+        {_id: '3', title: 'Page Item', content: {type: 'page', graded: false}},
         {_id: '4', title: 'External Url', content: {type: 'externalurl', graded: false}},
         {_id: '5', title: 'Page Item', content: {type: 'wiki_page', graded: false}},
         {_id: '6', title: 'Assignment Item', content: {type: 'assignment', graded: false}},
@@ -116,7 +116,7 @@ describe('editItemHandlers', () => {
 
       const get = (id: string) => result.find(i => i.id === id)?.resource
       expect(get('2')).toBe('file')
-      expect(get('3')).toBe('discussion')
+      expect(get('3')).toBe('page')
       expect(get('4')).toBe('externalUrl')
       expect(get('5')).toBe('page')
       expect(get('6')).toBe('assignment')
@@ -196,8 +196,8 @@ describe('editItemHandlers', () => {
       {id: 'f1', name: 'File Item', resource: 'file', graded: false, pointsPossible: ''},
       {
         id: 'd1',
-        name: 'Discussion Item',
-        resource: 'discussion',
+        name: 'Page Item',
+        resource: 'page',
         graded: false,
         pointsPossible: '',
       },
@@ -352,7 +352,7 @@ describe('editItemHandlers', () => {
 
       expect(get('p1')).toMatchObject({resource: 'page', type: 'view'})
       expect(get('f1')).toMatchObject({resource: 'file', type: 'view'})
-      expect(get('d1')).toMatchObject({resource: 'discussion', type: 'contribute'})
+      expect(get('d1')).toMatchObject({resource: 'page', type: 'contribute'})
       expect(get('e1')).toMatchObject({resource: 'externalUrl', type: 'view'})
       expect(get('t1')).toMatchObject({resource: 'externalTool', type: 'view'})
     })

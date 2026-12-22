@@ -44,83 +44,6 @@ describe "dashboard" do
       @course.save!
     end
 
-    def create_announcement
-      Announcement.create!(context: @course,
-                           title: "hey all read this k",
-                           message: "announcement")
-    end
-
-    it "does not show announcement stream items without permissions" do
-      @course.account.role_overrides.create!(role: student_role,
-                                             permission: "read_announcements",
-                                             enabled: false)
-
-      get "/"
-      f("#DashboardOptionsMenu_Container button").click
-      fj('span[role="menuitemradio"]:contains("Recent Activity")').click
-      expect(f(".no_recent_messages")).to include_text("No Recent Messages")
-    end
-
-    def click_recent_activity_header(type = "announcement")
-      f(".stream-#{type} .stream_header").click
-    end
-
-    def assert_recent_activity_category_closed(type = "announcement")
-      expect(f(".stream-#{type} .details_container")).not_to be_displayed
-    end
-
-    def assert_recent_activity_category_is_open(type = "announcement")
-      expect(f(".stream-#{type} .details_container")).to be_displayed
-    end
-
-    def click_recent_activity_course_link(type = "announcement")
-      f(".stream-#{type} .links a").click
-    end
-
-    # so we can click the link w/o a page load
-    def disable_recent_activity_header_course_link
-      driver.execute_script <<~JS
-        $('.stream-announcement .links a').attr('href', '#');
-      JS
-    end
-
-    it "expand/collapses recent activity category", priority: "1" do
-      create_announcement
-      get "/"
-      f("#DashboardOptionsMenu_Container button").click
-      fj('span[role="menuitemradio"]:contains("Recent Activity")').click
-      assert_recent_activity_category_closed
-      click_recent_activity_header
-      assert_recent_activity_category_is_open
-      click_recent_activity_header
-      assert_recent_activity_category_closed
-    end
-
-    it "does not expand category when a course/group link is clicked", priority: "2" do
-      create_announcement
-      get "/"
-      f("#DashboardOptionsMenu_Container button").click
-      fj('span[role="menuitemradio"]:contains("Recent Activity")').click
-      assert_recent_activity_category_closed
-      disable_recent_activity_header_course_link
-      click_recent_activity_course_link
-      assert_recent_activity_category_closed
-    end
-
-    it "shows conversation stream items on the dashboard", priority: "1" do
-      c = User.create.initiate_conversation([@user, User.create])
-      c.add_message("test")
-      c.add_participants([User.create])
-
-      items = @user.stream_item_instances
-      expect(items.size).to eq 1
-
-      get "/"
-      f("#DashboardOptionsMenu_Container button").click
-      fj('span[role="menuitemradio"]:contains("Recent Activity")').click
-      expect(ff("#conversation-details tbody tr").size).to eq 1
-    end
-
     it "shows an assignment stream item under Recent Activity in dashboard", priority: "1" do
       setup_notification(@student, name: "Assignment Created")
       assignment_model({ submission_types: ["online_text_entry"], course: @course })
@@ -129,49 +52,6 @@ describe "dashboard" do
       fj('span[role="menuitemradio"]:contains("Recent Activity")').click
       find(".toggle-details").click
       expect(fj('.fake-link:contains("Unnamed")')).to be_present
-    end
-
-    it "shows account notifications on the dashboard", priority: "1" do
-      u = User.create!
-      a1 = @course.account.announcements.create!(subject: "test",
-                                                 message: "hey there",
-                                                 user: u,
-                                                 start_at: Time.zone.today - 1.day,
-                                                 end_at: Time.zone.today + 1.day)
-      a2 = @course.account.announcements.create!(subject: "test 2",
-                                                 message: "another annoucement",
-                                                 user: u,
-                                                 start_at: Time.zone.today - 2.days,
-                                                 end_at: Time.zone.today + 1.day)
-
-      get "/"
-      f("#DashboardOptionsMenu_Container button").click
-      fj('span[role="menuitemradio"]:contains("Recent Activity")').click
-      messages = ff("#dashboard .account_notification .notification_message")
-      expect(messages.size).to eq 2
-      expect(messages[0].text).to eq a2.message
-      expect(messages[1].text).to eq a1.message
-    end
-
-    it "interpolates the user's domain in global notifications" do
-      announcement = @course.account.announcements.create!(message: "blah blah http://random-survey-startup.ly/?some_GET_parameter_by_which_to_differentiate_results={{ACCOUNT_DOMAIN}}",
-                                                           subject: "test",
-                                                           user: User.create!,
-                                                           start_at: Time.zone.today,
-                                                           end_at: Time.zone.today + 1.day)
-
-      get "/"
-      expect(fj("#dashboard .account_notification .notification_message").text).to eq announcement.message.gsub("{{ACCOUNT_DOMAIN}}", @course.account.domain)
-    end
-
-    it "interpolates the user's id in global notifications" do
-      announcement = @course.account.announcements.create!(message: "blah blah http://random-survey-startup.ly/?surveys_are_not_really_anonymous={{CANVAS_USER_ID}}",
-                                                           subject: "test",
-                                                           user: User.create!,
-                                                           start_at: Time.zone.today,
-                                                           end_at: Time.zone.today + 1.day)
-      get "/"
-      expect(fj("#dashboard .account_notification .notification_message").text).to eq announcement.message.gsub("{{CANVAS_USER_ID}}", @user.global_id.to_s)
     end
 
     describe "course menu" do
@@ -213,32 +93,6 @@ describe "dashboard" do
         fj("[aria-label='Courses tray'] li a:contains('#{@course.name}')").click
         expect(driver.current_url).to match "/courses/#{@course.id}"
       end
-    end
-
-    it "creates an announcement for the first course that is not visible in the second course", priority: "1" do
-      @context = @course
-      announcement_model({ title: "hey all read this k", message: "announcement" })
-      @second_course = Course.create!(name: "second course")
-      @second_course.offer!
-      @second_course.default_view = "feed"
-      @second_course.save!
-      # add teacher as a user
-      u = User.create!
-      u.register!
-      e = @course.enroll_teacher(u)
-      e.workflow_state = "active"
-      e.save!
-      @second_enrollment = @second_course.enroll_student(@user)
-      @enrollment.workflow_state = "active"
-      @enrollment.save!
-      @second_course.reload
-      Enrollment.update_all(created_at: 1.minute.ago) # need to make created_at and updated_at different
-
-      get "/"
-      expect(f("#content")).not_to contain_css(".no_recent_messages")
-
-      get "/courses/#{@second_course.id}"
-      expect(f(".no_recent_messages")).to include_text("No Recent Messages")
     end
 
     it "validates the functionality of soft concluded courses in dropdown", priority: "1" do
@@ -359,44 +213,6 @@ describe "dashboard" do
 
         # verify todo list is updated
         expect(f("#content")).not_to contain_css(".to-do-list > li")
-      end
-    end
-  end
-
-  context "as an observer" do
-    before :once do
-      @course1 = course_factory(active_all: true, course_name: "Course 1")
-      @course2 = course_factory(active_all: true, course_name: "Course 2")
-      @student1 = user_factory(active_all: true, name: "Student 1")
-      @student2 = user_factory(active_all: true, name: "Student 2")
-      @observer = user_factory(active_all: true)
-      @course1.enroll_student(@student1, enrollment_state: :active)
-      @course2.enroll_student(@student2, enrollment_state: :active)
-      @course1.enroll_user(@observer, "ObserverEnrollment", { associated_user_id: @student1.id })
-      @course2.enroll_user(@observer, "ObserverEnrollment", { associated_user_id: @student2.id })
-    end
-
-    before do
-      user_session(@observer)
-      driver.manage.delete_cookie("#{ObserverEnrollmentsHelper::OBSERVER_COOKIE_PREFIX}#{@observer.id}")
-    end
-
-    context "observed students picker" do
-      it "loads only the first student's cards and shows them in the picker" do
-        get "/"
-        expect(card_container).to include_text("Course 1")
-        expect(card_container).not_to include_text("Course 2")
-        expect(element_value_for_attr(observed_student_dropdown, "value")).to eq("Student 1")
-      end
-
-      it "loads the second student's cards when selected in the picker" do
-        get "/"
-        expect(element_value_for_attr(observed_student_dropdown, "value")).to eq("Student 1")
-        click_observed_student_option("Student 2")
-        wait_for_ajaximations
-        expect(card_container).to include_text("Course 2")
-        expect(card_container).not_to include_text("Course 1")
-        expect(element_value_for_attr(observed_student_dropdown, "value")).to eq("Student 2")
       end
     end
   end

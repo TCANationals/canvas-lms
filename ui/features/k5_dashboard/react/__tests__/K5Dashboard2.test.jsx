@@ -17,7 +17,6 @@
  */
 
 import {resetCardCache} from '@canvas/dashboard-card'
-import {MOCK_ASSIGNMENTS, MOCK_EVENTS} from '@canvas/k5/react/__tests__/fixtures'
 import {resetPlanner} from '@canvas/planner'
 import {act, screen, render as testingLibraryRender, waitFor} from '@testing-library/react'
 import {setupServer} from 'msw/node'
@@ -51,30 +50,6 @@ let requestLog = []
 const trackRequest = url => requestLog.push(url)
 
 // Mock data
-const announcements = [
-  {
-    id: '20',
-    context_code: 'course_2',
-    title: 'Announcement here',
-    message: '<p>This is the announcement</p>',
-    html_url: 'http://google.com/announcement',
-    permissions: {update: true},
-    attachments: [
-      {
-        display_name: 'exam1.pdf',
-        url: 'http://google.com/download',
-        filename: '1608134586_366__exam1.pdf',
-      },
-    ],
-  },
-  {
-    id: '21',
-    context_code: 'course_1',
-    title: "This sure isn't a homeroom",
-    message: '<p>Definitely not!</p>',
-    html_url: '/courses/1/announcements/21',
-  },
-]
 const gradeCourses = [
   {
     id: '1',
@@ -121,7 +96,6 @@ const staff = [
 ]
 
 // Store for dynamic assignment responses
-let assignmentResponse = MOCK_ASSIGNMENTS
 
 beforeAll(() => {
   server.listen()
@@ -129,14 +103,9 @@ beforeAll(() => {
 
 beforeEach(() => {
   requestLog = []
-  assignmentResponse = MOCK_ASSIGNMENTS
 
   server.use(
     ...createPlannerMocks(),
-    http.get(/\/api\/v1\/announcements.*/, ({request}) => {
-      trackRequest(request.url)
-      return HttpResponse.json(announcements)
-    }),
     http.get(/\/api\/v1\/users\/self\/courses.*/, () => HttpResponse.json(gradeCourses)),
     http.get('api/v1/courses/2', () =>
       HttpResponse.json({id: '2', syllabus_body: syllabus.syllabus_body}),
@@ -148,23 +117,6 @@ beforeEach(() => {
     http.get(/\/api\/v1\/courses\/2\/users.*/, () => HttpResponse.json(staff)),
     http.get(/\/api\/v1\/users\/self\/todo.*/, () => HttpResponse.json(MOCK_TODOS)),
     http.put('/api/v1/users/self/settings', () => HttpResponse.json({})),
-    http.get('/api/v1/calendar_events', ({request}) => {
-      const url = new URL(request.url)
-      trackRequest(request.url)
-      const type = url.searchParams.get('type')
-      const importantDates = url.searchParams.get('important_dates')
-
-      if (importantDates === 'true' && type === 'assignment') {
-        return HttpResponse.json(assignmentResponse)
-      }
-      if (importantDates === 'true' && type === 'event') {
-        return HttpResponse.json(MOCK_EVENTS)
-      }
-      return HttpResponse.json([])
-    }),
-    http.post(/\/api\/v1\/calendar_events\/save_selected_contexts.*/, () =>
-      HttpResponse.json({status: 'ok'}),
-    ),
     http.put(/\/api\/v1\/users\/\d+\/colors.*/, () => HttpResponse.json([])),
   )
   fakeENV.setup(defaultEnv)

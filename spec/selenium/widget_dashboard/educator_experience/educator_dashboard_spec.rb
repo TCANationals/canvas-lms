@@ -34,10 +34,9 @@ describe "educator dashboard", :ignore_js_errors, custom_timeout: 30 do
     user_session(@teacher)
   end
 
-  it "renders all three educator placeholder widgets" do
+  it "renders educator widgets" do
     go_to_dashboard
 
-    expect(widget_container("educator-announcement-creation")).to be_displayed
     expect(widget_container("educator-todo-list")).to be_displayed
     expect(widget_container("educator-content-quality")).to be_displayed
   end
@@ -47,10 +46,10 @@ describe "educator dashboard", :ignore_js_errors, custom_timeout: 30 do
                               "layout" => {
                                 "columns" => 2,
                                 "widgets" => [
-                                  { "id" => "educator-announcement-creation-widget",
-                                    "type" => "educator_announcement_creation",
+                                  { "id" => "educator-content-quality-widget",
+                                    "type" => "educator_content_quality",
                                     "position" => { "col" => 1, "row" => 1, "relative" => 1 },
-                                    "title" => "Announcement creation" },
+                                    "title" => "Content quality" },
                                   { "id" => "course-work-combined-widget",
                                     "type" => "course_work_combined",
                                     "position" => { "col" => 2, "row" => 1, "relative" => 2 },
@@ -65,7 +64,7 @@ describe "educator dashboard", :ignore_js_errors, custom_timeout: 30 do
 
     go_to_dashboard
 
-    expect(widget_container("educator-announcement-creation")).to be_displayed
+    expect(widget_container("educator-content-quality")).to be_displayed
     expect(element_exists?(widget_container_selector("course-work-combined"))).to be_falsey
     expect(element_exists?(widget_container_selector("course-grades"))).to be_falsey
   end

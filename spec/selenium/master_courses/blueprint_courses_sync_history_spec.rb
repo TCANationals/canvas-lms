@@ -77,27 +77,6 @@ describe "sync history modal" do
     end
   end
 
-  context "discussions" do
-    before :once do
-      create_and_migrate_master_discussions(@master)
-    end
-
-    before do
-      user_session(@master_teacher)
-    end
-
-    it "shows sync history modal for discussions", priority: "2" do
-      update_child_discussion(@minion)
-      update_master_discussion_and_migrate(@master)
-      open_sync_history
-      run_jobs
-      verify_sync_history
-      open_item_history
-      frame = exceptions_frame
-      expect(fj("span:contains('Settings changed exceptions')", frame)).to be_displayed
-    end
-  end
-
   context "availability dates exception" do
     before :once do
       create_and_migrate_master_assignments(@master)

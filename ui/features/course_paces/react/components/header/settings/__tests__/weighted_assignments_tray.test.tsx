@@ -50,7 +50,7 @@ const defaultStoreState: StoreState = {
   },
 }
 
-type durationItemType = 'assignment' | 'quiz' | 'discussion' | 'page'
+type durationItemType = 'assignment' | 'quiz' | 'page'
 
 beforeEach(() => {
   fakeENV.setup({
@@ -107,7 +107,6 @@ describe('WeightedAssignmentsTray', () => {
   describe('Duration items inputs', () => {
     runTests('assignment')
     runTests('quiz')
-    runTests('discussion')
     runTests('page')
   })
 
@@ -129,7 +128,6 @@ describe('WeightedAssignmentsTray', () => {
           assignments_weighting: {
             assignment: 2,
             quiz: 2,
-            discussion: 2,
             page: 2,
           },
         },
@@ -153,7 +151,6 @@ describe('WeightedAssignmentsTray', () => {
           assignments_weighting: {
             assignment: 8,
             quiz: 2,
-            discussion: 8,
             page: 0,
           },
           time_to_complete_calendar_days: 2,

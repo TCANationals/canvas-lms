@@ -15,13 +15,12 @@
  * You should have received a copy of the GNU Affero General Public License along
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-import {arrayOf, bool, number, oneOf, shape, string, object} from 'prop-types'
+import {arrayOf, bool, number, oneOf, shape, string} from 'prop-types'
 import {gql} from '@apollo/client'
 import {MediaObject} from './MediaObject'
 import {SubmissionDraft} from './SubmissionDraft'
 import {SubmissionFile} from './File'
 import {AssessmentRequest} from './AssessmentRequest'
-import {TurnitinData} from './TurnitinData'
 
 export const SubmissionInterface = {
   fragment: gql`
@@ -47,7 +46,6 @@ export const SubmissionInterface = {
       mediaObject {
         ...MediaObject
       }
-      originalityData
       proxySubmitter
       resourceLinkLookupUuid
       score
@@ -59,9 +57,6 @@ export const SubmissionInterface = {
       submissionStatus
       submissionType
       submittedAt
-      turnitinData {
-        ...TurnitinData
-      }
       feedbackForCurrentAttempt
       unreadCommentCount
       url
@@ -73,7 +68,6 @@ export const SubmissionInterface = {
     ${SubmissionFile.fragment}
     ${SubmissionDraft.fragment}
     ${AssessmentRequest.fragment}
-    ${TurnitinData.fragment}
   `,
 
   shape: shape({
@@ -91,14 +85,12 @@ export const SubmissionInterface = {
     hideGradeFromStudent: bool,
     latePolicyStatus: string,
     mediaObject: MediaObject.shape,
-    originalityData: object.shape,
     resourceLinkLookupUuid: string,
     state: string.isRequired,
     submissionDraft: SubmissionDraft.shape,
     submissionStatus: string,
     submissionType: string,
     submittedAt: string,
-    turnitinData: arrayOf(TurnitinData.shape),
     feedbackForCurrentAttempt: bool.isRequired,
     unreadCommentCount: number.isRequired,
     url: string,
@@ -121,7 +113,6 @@ export const DefaultMocks = {
     hideGradeFromStudent: false,
     latePolicyStatus: null,
     mediaObject: null,
-    originalityData: null,
     resourceLinkLookupUuid: null,
     state: 'unsubmitted',
     customGradeStatus: null,
@@ -130,7 +121,6 @@ export const DefaultMocks = {
     submissionStatus: 'unsubmitted',
     submissionType: null,
     submittedAt: null,
-    turnitinData: null,
     feedbackForCurrentAttempt: false,
     unreadCommentCount: 0,
     url: null,

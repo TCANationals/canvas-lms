@@ -28,10 +28,8 @@ import GroupCategorySelector from '@canvas/groups/backbone/views/GroupCategorySe
 import RCELoader from '@canvas/rce/serviceRCELoader'
 import SectionCollection from '@canvas/sections/backbone/collections/SectionCollection'
 import Section from '@canvas/sections/backbone/models/Section'
-import React from 'react'
 import EditView from '../EditView'
 import '@canvas/jquery/jquery.simulate'
-import {createRoot} from 'react-dom/client'
 import {setupServer} from 'msw/node'
 import {http, HttpResponse} from 'msw'
 import {getUrlWithHorizonParams} from '@canvas/horizon/utils'
@@ -52,29 +50,6 @@ vi.mock('jquery-ui', () => {
     sortable: vi.fn(),
   }
   return $
-})
-
-vi.mock('../../../react/AssetProcessorsForAssignment', () => {
-  const rootMap = new WeakMap()
-  return {
-    attach: ({container, initialAttachedProcessors, courseId, secureParams}) => {
-      const initialJson = JSON.stringify(initialAttachedProcessors)
-      const el = (
-        <div>
-          AssetProcessorsForAssignment initialAttachedProcessors={initialJson} courseId={courseId}{' '}
-          secureParams=
-          {secureParams}
-        </div>
-      )
-
-      let root = rootMap.get(container)
-      if (!root) {
-        root = createRoot(container)
-        rootMap.set(container, root)
-      }
-      root.render(el)
-    },
-  }
 })
 
 const server = setupServer(
@@ -115,7 +90,6 @@ afterAll(() => {
   server.close()
 })
 
-const s_params = 'some super secure params'
 const currentOrigin = window.location.origin
 
 EditView.prototype._attachEditorToDescription = () => {}
@@ -123,7 +97,6 @@ EditView.prototype._attachEditorToDescription = () => {}
 const createEditView = (assignmentOpts = {}) => {
   const defaultAssignmentOpts = {
     name: 'Test Assignment',
-    secure_params: s_params,
     assignment_overrides: [],
   }
   const mergedOpts = {...defaultAssignmentOpts, ...assignmentOpts}

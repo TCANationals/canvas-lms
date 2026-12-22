@@ -106,7 +106,6 @@ describe "add_people" do
       # no table
       expect(f("body")).not_to contain_css(".addpeople__peoplereadylist table")
 
-      # the message_user_path
       msg = fj(".addpeople__peoplereadylist:contains('No users were selected to add to the course')")
       expect(msg).to be_displayed
     end

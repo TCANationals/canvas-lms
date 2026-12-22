@@ -126,41 +126,6 @@ describe('CommentsTrayBody - read/unread comments', () => {
     await waitFor(() => expect(mockMutation).toHaveBeenCalledWith(), {timeout: 3000})
   })
 
-  it('does not mark submission comments as read for observers', async () => {
-    vi.useFakeTimers()
-
-    const props = await mockAssignmentAndSubmission({
-      // @ts-expect-error
-      Submission: {unreadCommentCount: 1},
-    })
-    const overrides = {
-      SubmissionCommentConnection: {
-        nodes: [{read: false}],
-      },
-    }
-
-    const mockMutation = vi.fn().mockResolvedValue({data: {markSubmissionCommentsRead: {}}})
-    const mocks = [
-      await mockSubmissionCommentQuery(overrides),
-      await mockMarkSubmissionCommentsRead({newData: () => mockMutation()}),
-    ]
-
-    render(
-      mockContext(
-        // @ts-expect-error
-        <StudentViewContext.Provider value={{isObserver: true, allowChangesToSubmission: false}}>
-          <MockedProvider mocks={mocks}>
-            <CommentsTrayBody {...props} />
-          </MockedProvider>
-        </StudentViewContext.Provider>,
-      ),
-    )
-
-    await act(() => vi.runAllTimers())
-
-    expect(mockMutation).not.toHaveBeenCalled()
-  })
-
   it('renders an error when submission comments fail to be marked as read', async () => {
     vi.useFakeTimers()
 

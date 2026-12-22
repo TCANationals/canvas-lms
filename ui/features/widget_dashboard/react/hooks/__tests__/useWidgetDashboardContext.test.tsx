@@ -25,11 +25,8 @@ const TestConsumer: React.FC = () => {
   return (
     <div data-testid="test-consumer">
       <div data-testid="preferences">{JSON.stringify(context.preferences)}</div>
-      <div data-testid="observed-users">{JSON.stringify(context.observedUsersList)}</div>
-      <div data-testid="can-add-observee">{String(context.canAddObservee)}</div>
       <div data-testid="current-user">{JSON.stringify(context.currentUser)}</div>
       <div data-testid="current-user-roles">{JSON.stringify(context.currentUserRoles)}</div>
-      <div data-testid="observed-user-id">{context.observedUserId || 'null'}</div>
     </div>
   )
 }
@@ -53,11 +50,8 @@ describe('useWidgetDashboardContext', () => {
         },
       }),
     )
-    expect(getByTestId('observed-users')).toHaveTextContent('[]')
-    expect(getByTestId('can-add-observee')).toHaveTextContent('false')
     expect(getByTestId('current-user')).toHaveTextContent('null')
     expect(getByTestId('current-user-roles')).toHaveTextContent('[]')
-    expect(getByTestId('observed-user-id')).toHaveTextContent('null')
   })
 
   it('should provide custom values when props are passed', () => {
@@ -66,36 +60,26 @@ describe('useWidgetDashboardContext', () => {
       hide_dashcard_color_overlays: true,
       custom_colors: {course1: '#ff0000'},
     }
-    const observedUsersList = [
-      {id: '1', name: 'Student 1', avatar_url: 'https://example.com/avatar1.jpg'},
-      {id: '2', name: 'Student 2'},
-    ]
     const currentUser = {
       id: '123',
-      display_name: 'Observer User',
-      avatar_image_url: 'https://example.com/observer.jpg',
+      display_name: 'Student User',
+      avatar_image_url: 'https://example.com/student.jpg',
     }
-    const currentUserRoles = ['observer', 'user']
+    const currentUserRoles = ['student', 'user']
 
     const {getByTestId} = render(
       <WidgetDashboardProvider
         preferences={preferences}
-        observedUsersList={observedUsersList}
-        canAddObservee={true}
         currentUser={currentUser}
         currentUserRoles={currentUserRoles}
-        observedUserId="123"
       >
         <TestConsumer />
       </WidgetDashboardProvider>,
     )
 
     expect(getByTestId('preferences')).toHaveTextContent(JSON.stringify(preferences))
-    expect(getByTestId('observed-users')).toHaveTextContent(JSON.stringify(observedUsersList))
-    expect(getByTestId('can-add-observee')).toHaveTextContent('true')
     expect(getByTestId('current-user')).toHaveTextContent(JSON.stringify(currentUser))
     expect(getByTestId('current-user-roles')).toHaveTextContent(JSON.stringify(currentUserRoles))
-    expect(getByTestId('observed-user-id')).toHaveTextContent('123')
   })
 
   it('should memoize context value and not recreate when props are unchanged', () => {
@@ -177,8 +161,6 @@ describe('useWidgetDashboardContext', () => {
     const {getByTestId} = render(
       <WidgetDashboardProvider
         preferences={undefined}
-        observedUsersList={undefined}
-        canAddObservee={undefined}
         currentUser={undefined}
         currentUserRoles={undefined}
       >
@@ -197,8 +179,6 @@ describe('useWidgetDashboardContext', () => {
         },
       }),
     )
-    expect(getByTestId('observed-users')).toHaveTextContent('[]')
-    expect(getByTestId('can-add-observee')).toHaveTextContent('false')
     expect(getByTestId('current-user')).toHaveTextContent('null')
     expect(getByTestId('current-user-roles')).toHaveTextContent('[]')
   })

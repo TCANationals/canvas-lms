@@ -81,28 +81,6 @@ function LinksPanel(props) {
         />
       )}
 
-      {(isCourse || isGroup) && (
-        <CollectionPanel
-          {...commonCollectionProps}
-          editing={props.editing}
-          onEditClick={props.onEditClick}
-          selectedLink={props.selectedLink}
-          collection="announcements"
-          label={formatMessage('Announcements')}
-        />
-      )}
-
-      {(isCourse || isGroup) && (
-        <CollectionPanel
-          {...commonCollectionProps}
-          editing={props.editing}
-          onEditClick={props.onEditClick}
-          selectedLink={props.selectedLink}
-          collection="discussions"
-          label={formatMessage('Discussions')}
-        />
-      )}
-
       {isCourse && (
         <CollectionPanel
           {...commonCollectionProps}

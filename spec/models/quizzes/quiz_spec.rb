@@ -2467,44 +2467,6 @@ describe Quizzes::Quiz do
           expect(@quiz.grants_right?(@student2, :submit)).to be false
         end
       end
-
-      context "observer" do
-        before do
-          @observer = User.create
-          @observer_enrollment = @course.enroll_user(@observer, "ObserverEnrollment", section: @section2, enrollment_state: "active", allow_multiple_enrollments: true)
-        end
-
-        context "with students" do
-          it "shows the quiz if there is an override" do
-            @observer_enrollment.update_attribute(:associated_user_id, @student1.id)
-            expect(@quiz.visible_to_user?(@observer)).to be_truthy
-          end
-
-          it "hides the quiz there is no override" do
-            @observer_enrollment.update_attribute(:associated_user_id, @student2.id)
-            expect(@quiz.visible_to_user?(@observer)).to be_falsey
-          end
-
-          it "shows the quiz if it is not only visible to overrides" do
-            @quiz.only_visible_to_overrides = false
-            @quiz.save!
-            @observer_enrollment.update_attribute(:associated_user_id, @student2.id)
-            expect(@quiz.visible_to_user?(@observer)).to be_truthy
-          end
-        end
-
-        context "without students" do
-          it "shows the quiz" do
-            expect(@quiz.visible_to_user?(@observer)).to be_truthy
-          end
-        end
-
-        context "teacher" do
-          it "shows the quiz" do
-            expect(@quiz.visible_to_user?(@teacher)).to be_truthy
-          end
-        end
-      end
     end
 
     context "visible_students_with_da" do

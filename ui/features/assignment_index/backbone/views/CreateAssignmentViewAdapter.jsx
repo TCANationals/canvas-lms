@@ -30,7 +30,6 @@ const CreateAssignmentViewAdapter = ({assignment, assignmentGroup, closeHandler}
 
   // Different Assignment Types
   const ONLINE_QUIZ = 'online_quiz'
-  const DISCUSSION_TOPIC = 'discussion_topic'
 
   const moreOptionsHandler = (data, isNewAssignment = false) => {
     const assignmentModel = assignment || generateNewAssignment(assignmentGroup)
@@ -44,11 +43,7 @@ const CreateAssignmentViewAdapter = ({assignment, assignmentGroup, closeHandler}
     // Redirect to appropriate "edit" page
     if (data.type === ONLINE_QUIZ) {
       isNewAssignment ? launchQuizNew(mappedData) : launchQuizEdit(assignmentModel, mappedData)
-    } else if (data.type === DISCUSSION_TOPIC) {
-      launchDiscussionTopicEdit(assignmentModel, assignmentGroup, mappedData, isNewAssignment)
-    } else {
-      launchAssignmentEdit(assignmentModel, assignmentGroup, mappedData, isNewAssignment)
-    }
+    } else launchAssignmentEdit(assignmentModel, assignmentGroup, mappedData, isNewAssignment)
   }
 
   const saveHandler = async (data, isNewAssignment = false) => {
@@ -80,23 +75,13 @@ const CreateAssignmentViewAdapter = ({assignment, assignmentGroup, closeHandler}
     try {
       const saveOpts = {wait: true}
       await assignmentModel.save(mappedData, saveOpts)
-      // Calculate manage_assign_to permission for new assignments
-      const calculateManageAssignTo = submissionTypes => {
-        if (Array.isArray(submissionTypes) && submissionTypes.includes('discussion_topic')) {
-          return ENV.PERMISSIONS.manage_assignments_edit && ENV.PERMISSIONS.moderate_forum
-        }
-        return ENV.PERMISSIONS.manage_assignments_edit
-      }
-
       if (ENV.PERMISSIONS.by_assignment_id) {
         ENV.PERMISSIONS.by_assignment_id[assignmentModel.get('id')] = {
           update: ENV.PERMISSIONS.manage_assignments_edit,
           delete: ENV.PERMISSIONS.manage_assignments_delete,
           manage_assign_to:
             assignmentModel.get('permissions')?.manage_assign_to ??
-            calculateManageAssignTo(
-              mappedData.submission_types || assignmentModel.get('submission_types'),
-            ),
+            ENV.PERMISSIONS.manage_assignments_edit,
         }
       }
       assignmentGroup?.get('assignments').add(assignmentModel)
@@ -196,24 +181,8 @@ const launchAssignmentEdit = (assignment, assignmentGroup, data, isNewAssignment
   redirectTo(url + '?' + encodeQueryString(data))
 }
 
-const launchDiscussionTopicEdit = (assignment, assignmentGroup, data, isNewAssignment) => {
-  let url
-
-  // Need to change "name" to "title" for discussion topics
-  data.title = data.name
-  delete data.name
-
-  if (isNewAssignment) {
-    url = courseUrl() + '/discussion_topics/new?' + assignmentGroup.id + '&'
-    redirectTo(url + encodeQueryString(data))
-  } else {
-    url = assignment.htmlEditUrl()
-    redirectTo(url + '?' + encodeQueryString(data))
-  }
-}
-
 const getSubmissionType = formData => {
-  if (['discussion_topic', 'external_tool', 'not_graded'].includes(formData.type)) {
+  if (['external_tool', 'not_graded'].includes(formData.type)) {
     return [formData.type]
   } else if (formData.type === 'online_quiz') {
     return [ENV.FLAGS.new_quizzes_by_default ? 'external_tool' : formData.type]
@@ -258,7 +227,6 @@ const getFrozenFields = assignment => {
   // Due Date
   if (
     !assignmentJSON.hasDueDate ||
-    assignmentJSON.hasSubAssignments ||
     assignmentJSON.nonBaseDates ||
     assignmentJSON.isOnlyVisibleToOverrides
   ) {
@@ -267,12 +235,6 @@ const getFrozenFields = assignment => {
 
   // Points
   if (assignmentJSON.frozenAttributes.includes('points_possible')) {
-    addFrozenField(fields, 'points')
-  }
-
-  // Since points for Checkpointed discussion topics are more complex, we will not allow users
-  // to adjust points in this modal (they must select "more options")
-  if (assignment.isDiscussionTopic() && assignmentJSON.hasSubAssignments) {
     addFrozenField(fields, 'points')
   }
 

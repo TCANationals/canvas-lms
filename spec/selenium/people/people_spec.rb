@@ -246,14 +246,6 @@ describe "people" do
       expect(users[0].text).to match @teacher.name
     end
 
-    it "navigates to registered services on profile page" do
-      get "/courses/#{@course.id}/users"
-      f("#people-options .Button").click
-      fln("View Registered Services").click
-      fln("Link web services to my account").click
-      expect(f("#unregistered_services")).to be_present
-    end
-
     it "makes a new set of student groups" do
       get "/courses/#{@course.id}/users"
       create_student_group
@@ -321,32 +313,6 @@ describe "people" do
       expect(f("#users")).to include_text(@student_1.name)
     end
 
-    it "deals with observers linked to multiple students" do
-      @students = []
-      @obs = user_model(name: "The Observer")
-      2.times do |i|
-        student_in_course(name: "Student #{i}")
-        @students << @student
-        e = @course.observer_enrollments.create!(user: @obs, workflow_state: "active")
-        e.associated_user_id = @student.id
-        e.save!
-      end
-
-      2.times do |i|
-        student_in_course(name: "Student #{i + 2}")
-        @students << @student
-      end
-
-      get "/courses/#{@course.id}/users/#{@obs.id}"
-      f(".more_user_information_link").click
-      wait_for_ajaximations
-      enrollments = ff(".enrollment")
-      expect(enrollments.length).to eq 2
-
-      expect(enrollments[0]).to include_text @students[0].name
-      expect(enrollments[1]).to include_text @students[1].name
-    end
-
     it "allows conclude/restore without profiles enabled" do
       get "/courses/#{@course.id}/users/#{@student_1.id}"
       f(".more_user_information_link").click
@@ -401,7 +367,6 @@ describe "people" do
           @section_b = @course.course_sections.create!(name: "Section B")
           @section_c = @course.course_sections.create!(name: "Section C")
 
-          # Add ObserverEnrollment to tests after EGG-633 is merged
           @users = [
             { name: "Alice", section: @section_a, last_activity: Time.zone.parse("2025-07-18 10:00:00"), role: "StudentEnrollment", total_activity_time: 100 },
             { name: "Bob", section: @section_b, last_activity: Time.zone.parse("2025-07-19 10:00:00"), role: "StudentEnrollment", total_activity_time: 200 },
@@ -460,7 +425,7 @@ describe "people" do
         end
 
         def roles_sorted?(values, direction = :asc)
-          role_priorities = { "Teacher" => 1, "TA" => 2, "Student" => 3, "Observer" => 4, "Designer" => 5 }
+          role_priorities = { "Teacher" => 1, "TA" => 2, "Student" => 3, "Designer" => 4 }
           sorted = values.sort_by do |role|
             [role_priorities[role] || 6, role] if direction == :desc
           end
@@ -758,23 +723,6 @@ describe "people" do
       expect(ff(".DesignerEnrollment")[0]).to include_text("section2")
     end
 
-    it "removes students linked to an observer" do
-      @student1 = user_factory
-      @course.enroll_student(@student1, enrollment_state: :active)
-      @student2 = user_factory
-      @course.enroll_student(@student2, enrollment_state: :active)
-      @observer = user_factory
-      @course.enroll_user(@observer, "ObserverEnrollment", enrollment_state: :active, associated_user_id: @student1.id, allow_multiple_enrollments: true)
-      @course.enroll_user(@observer, "ObserverEnrollment", enrollment_state: :active, associated_user_id: @student2.id, allow_multiple_enrollments: true)
-      get "/courses/#{@course.id}/users"
-      f(".ObserverEnrollment .icon-more").click
-      fln("Link to Students").click
-      f("[data-testid='observee-tag-#{@student1.id}'").click
-      f("[aria-label='Update']").click
-      expect(@observer.enrollments.not_deleted.map(&:associated_user_id)).not_to include @student1.id
-      expect(@observer.enrollments.not_deleted.map(&:associated_user_id)).to include @student2.id
-    end
-
   end
 
   it "gets the max total activity time" do
@@ -821,41 +769,9 @@ describe "people" do
       admin_logged_in
     end
 
-    it "lets observers have their roles changed if they don't have associated users" do
-      @course.enroll_user(@teacher, "ObserverEnrollment", allow_multiple_enrollments: true)
-
-      get "/courses/#{@course.id}/users"
-
-      open_dropdown_menu("#user_#{@teacher.id}")
-      expect_dropdown_item("editRoles", "#user_#{@teacher.id}")
-    end
-
-    it "does not let observers with associated users have their roles changed" do
-      student = user_factory
-      @course.enroll_student(student)
-      @course.enroll_user(@teacher, "ObserverEnrollment", allow_multiple_enrollments: true, associated_user_id: student.id)
-
-      get "/courses/#{@course.id}/users"
-
-      open_dropdown_menu("#user_#{@teacher.id}")
-      expect_no_dropdown_item("editRoles", "#user_#{@teacher.id}")
-    end
-
     def open_role_dialog(user)
       f("#user_#{user.id} .admin-links a.al-trigger").click
       f("#user_#{user.id} .admin-links a[data-event='editRoles']").click
-    end
-
-    it "lets users change to an observer role" do
-      get "/courses/#{@course.id}/users"
-
-      open_role_dialog(@teacher)
-
-      f("[data-testid='edit-roles-select']").click
-      teacher_option = f("[data-testid='Teacher-option']")
-      expect(teacher_option.attribute("aria-selected")).to eq "true"
-      expect(f("[data-testid='Observer-option']")).to be_present
-      expect(f("[data-testid='Student-option']")).to be_present
     end
 
     it "does not let users change to a type they don't have permission to manage" do
@@ -1010,14 +926,6 @@ describe "people" do
         get("/courses/#{@course.id}/users")
         f("a[data-student_id='#{@student.id}']").click
         expect(f(".StudentContextTray-Header__Name h2 a")).to include_text("student@test.com")
-        expect(f(".StudentContextTray-Header")).to contain_css("i.icon-email")
-      end
-
-      it "does not display the message button if the student enrollment is inactive" do
-        @enrollment.deactivate
-        get("/courses/#{@course.id}/users")
-        f("a[data-student_id='#{@student.id}']").click
-        expect(f(".StudentContextTray-Header")).not_to contain_css("i.icon-email")
       end
 
       context "student context card tool placement" do

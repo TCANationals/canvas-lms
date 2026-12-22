@@ -6,8 +6,6 @@
   ],
   "AssignedDates": [
     "Assignment",
-    "Checkpoint",
-    "Discussion",
     "PeerReviewSubAssignment",
     "Quiz"
   ],
@@ -22,9 +20,6 @@
     "AssignmentGroup",
     "Course"
   ],
-  "DiscussionsConnectionInterface": [
-    "Course"
-  ],
   "ExternalToolsConnectionInterface": [
     "Course"
   ],
@@ -32,9 +27,7 @@
     "Course"
   ],
   "LegacyIDInterface": [
-    "AIGradeResult",
     "Account",
-    "AccountNotification",
     "AllocationRule",
     "AssessmentRequest",
     "Assignment",
@@ -46,9 +39,6 @@
     "CommentBankItem",
     "Course",
     "CustomGradeStatus",
-    "Discussion",
-    "DiscussionEntry",
-    "DiscussionEntryVersion",
     "ExternalTool",
     "ExternalUrl",
     "File",
@@ -58,13 +48,7 @@
     "Group",
     "GroupMembership",
     "GroupSet",
-    "InstitutionalTag",
-    "InstitutionalTagAssociation",
-    "InstitutionalTagCategory",
     "InternalSetting",
-    "LtiAsset",
-    "LtiAssetProcessor",
-    "LtiAssetReport",
     "MediaTrack",
     "Module",
     "ModuleExternalTool",
@@ -94,14 +78,12 @@
   ],
   "Lockable": [
     "Assignment",
-    "Discussion",
     "Module",
     "Page",
     "Quiz"
   ],
   "ModuleItemInterface": [
     "Assignment",
-    "Discussion",
     "ExternalTool",
     "ExternalUrl",
     "File",
@@ -113,16 +95,12 @@
   ],
   "Node": [
     "Account",
-    "AccountNotification",
     "AllocationRule",
     "Assignment",
     "AssignmentGroup",
     "CommentBankItem",
-    "Conversation",
     "Course",
     "CustomGradeStatus",
-    "Discussion",
-    "DiscussionEntry",
     "Enrollment",
     "File",
     "Folder",
@@ -131,13 +109,8 @@
     "GradingStandard",
     "Group",
     "GroupSet",
-    "InstitutionalTag",
-    "InstitutionalTagAssociation",
-    "InstitutionalTagCategory",
     "InternalSetting",
     "MediaObject",
-    "MessageableContext",
-    "MessageableUser",
     "Module",
     "ModuleItem",
     "ModuleProgression",
@@ -175,7 +148,6 @@
     "SubmissionHistory"
   ],
   "Timestamped": [
-    "AccountNotification",
     "AllocationRule",
     "AssessmentRequest",
     "Assignment",
@@ -184,9 +156,6 @@
     "AuditEvent",
     "CommentBankItem",
     "Course",
-    "Discussion",
-    "DiscussionEntry",
-    "DiscussionEntryVersion",
     "Enrollment",
     "ExternalTool",
     "ExternalUrl",
@@ -196,10 +165,6 @@
     "GradingPeriodGroup",
     "Group",
     "GroupMembership",
-    "InboxSettings",
-    "InstitutionalTag",
-    "InstitutionalTagAssociation",
-    "InstitutionalTagCategory",
     "InternalSetting",
     "Module",
     "ModuleExternalTool",
@@ -215,13 +180,5 @@
     "SubmissionComment",
     "SubmissionHistory",
     "User"
-  ],
-  "TurnitinContext": [
-    "File",
-    "Submission"
-  ],
-  "VericiteContext": [
-    "File",
-    "Submission"
   ]
 }

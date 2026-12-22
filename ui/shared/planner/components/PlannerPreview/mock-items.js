@@ -53,31 +53,10 @@ export const SINGLE_COURSE_ITEMS = [
     title: I18n.t('The best assignment'),
     type: 'Assignment',
   },
-  {
-    ...COMMON_PROPS,
-    id: '3',
-    uniqueId: 'discussion-3',
-    context: MATH_CONTEXT,
-    title: I18n.t('A great discussion'),
-    type: 'Discussion',
-  },
 ]
 
 export const MULTI_COURSE_ITEMS = [
   ...SINGLE_COURSE_ITEMS,
-  {
-    ...COMMON_PROPS,
-    id: '3',
-    uniqueId: 'discussion-3',
-    context: {
-      id: 'Science',
-      type: 'Course',
-      title: I18n.t('Science'),
-      color: '#69B8DE',
-    },
-    title: I18n.t('An amazing discussion assignment'),
-    type: 'Discussion',
-  },
   {
     ...COMMON_PROPS,
     id: '4',
@@ -90,18 +69,5 @@ export const MULTI_COURSE_ITEMS = [
     },
     title: I18n.t('Fun quiz'),
     type: 'Quiz',
-  },
-  {
-    ...COMMON_PROPS,
-    id: '5',
-    uniqueId: 'discussion-5',
-    context: {
-      id: 'Soc Studies',
-      type: 'Course',
-      title: I18n.t('Social Studies'),
-      color: '#0081D3',
-    },
-    title: I18n.t('Exciting discussion'),
-    type: 'Discussion',
   },
 ]

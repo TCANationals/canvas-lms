@@ -113,32 +113,6 @@ describe('addItemHandlers', () => {
       })
     })
 
-    it('should prepare module item data for discussion', () => {
-      const itemData = {
-        type: 'discussion',
-        itemCount: 1,
-        indentation: 0,
-        textHeaderValue: 'Discussion',
-        externalUrlName: 'External URL',
-        externalUrlValue: 'https://example.com',
-        externalUrlNewTab: false,
-        selectedItem: null,
-        selectedTabIndex: 0,
-      }
-      const result = prepareModuleItemData('moduleId', itemData)
-      expect(result).toEqual({
-        'item[type]': 'discussion',
-        'item[position]': 2,
-        'item[indent]': 0,
-        quiz_lti: false,
-        'content_details[]': 'items',
-        type: 'discussion',
-        new_tab: 0,
-        graded: 0,
-        _method: 'POST',
-      })
-    })
-
     it('should prepare module item data for page', () => {
       const itemData = {
         type: 'page',
@@ -251,17 +225,6 @@ describe('addItemHandlers', () => {
       expect(result).toEqual(formData)
     })
 
-    it('should build form data for discussion', () => {
-      const type = 'discussion'
-      const newItemName = 'New Discussion'
-      const result = buildFormData(type, newItemName, '', 'classic')
-      const formData = new FormData()
-      formData.append('item[id]', 'new')
-      formData.append('item[title]', newItemName)
-      formData.append('title', newItemName)
-      expect(result).toEqual(formData)
-    })
-
     it('should build form data for page', () => {
       const type = 'page'
       const newItemName = 'New Page'
@@ -319,13 +282,6 @@ describe('addItemHandlers', () => {
       const courseId = '1'
       const result = createNewItemApiPath(type, courseId, 'new')
       expect(result).toEqual('/courses/1/assignments')
-    })
-
-    it('should return correct API path for discussion', () => {
-      const type = 'discussion'
-      const courseId = '1'
-      const result = createNewItemApiPath(type, courseId, 'classic')
-      expect(result).toEqual('/api/v1/courses/1/discussion_topics')
     })
 
     it('should return correct API path for page', () => {

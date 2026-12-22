@@ -22,7 +22,7 @@ import {usePathTransform} from '@canvas/pendo/react/hooks/usePathTransform'
 
 describe('usePathTransform', () => {
   beforeEach(() => {
-    window.history.pushState({}, '', '/discussion_topics/12345')
+    window.history.pushState({}, '', '/wiki_pages/12345')
     vi.clearAllMocks()
   })
 
@@ -36,8 +36,8 @@ describe('usePathTransform', () => {
       render(
         <TestComponent
           whenPendoReady={null}
-          searchValue="/discussion"
-          replaceValue="/announcements"
+          searchValue="/page"
+          replaceValue="/assignments"
           shouldTransform={true}
         />,
       )
@@ -57,8 +57,8 @@ describe('usePathTransform', () => {
     render(
       <TestComponent
         whenPendoReady={whenPendoReady}
-        searchValue="discussion_topics"
-        replaceValue="announcements"
+        searchValue="wiki_pages"
+        replaceValue="assignments"
         shouldTransform={true}
       />,
     )
@@ -69,7 +69,7 @@ describe('usePathTransform', () => {
       {
         attr: 'pathname',
         action: 'Replace',
-        data: '/announcements/12345',
+        data: '/assignments/12345',
       },
     ])
   })
@@ -87,8 +87,8 @@ describe('usePathTransform', () => {
     render(
       <TestComponent
         whenPendoReady={whenPendoReady}
-        searchValue="/discussion"
-        replaceValue="/announcements"
+        searchValue="/page"
+        replaceValue="/assignments"
         shouldTransform={false}
       />,
     )
@@ -111,8 +111,8 @@ describe('usePathTransform', () => {
     render(
       <TestComponent
         whenPendoReady={whenPendoReady}
-        searchValue="/discussion"
-        replaceValue="/announcements"
+        searchValue="/page"
+        replaceValue="/assignments"
       />,
     )
 

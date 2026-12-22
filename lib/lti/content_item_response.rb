@@ -23,7 +23,7 @@
 
 module Lti
   class ContentItemResponse
-    MEDIA_TYPES = %i[assignments discussion_topics modules module_items pages quizzes files].freeze
+    MEDIA_TYPES = %i[assignments modules module_items pages quizzes files].freeze
     SUPPORTED_EXPORT_TYPES = %w[common_cartridge].freeze
 
     def initialize(context, controller, current_user, media_types, export_type)
@@ -53,8 +53,6 @@ module Lti
           case tag.content
           when Assignment
             @media_type = "assignment"
-          when DiscussionTopic
-            @media_type = "discussion_topic"
           when Quizzes::Quiz
             @media_type = "quiz"
           when WikiPage
@@ -97,8 +95,6 @@ module Lti
                    file.display_name
                  when "assignment"
                    assignment_from_context.title
-                 when "discussion_topic"
-                   @context.discussion_topics.where(id: @media_types[:discussion_topics].first).first.title
                  when "module"
                    @context.context_modules.where(id: @media_types[:modules].first).first.name
                  when "page"
@@ -168,8 +164,6 @@ module Lti
                   Attachment
                 when "assignments"
                   @context.assignments
-                when "discussion_topics"
-                  @context.discussion_topics
                 when "modules"
                   @context.context_modules
                 when "pages"

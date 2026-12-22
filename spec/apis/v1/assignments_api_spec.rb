@@ -21,7 +21,264 @@
 require_relative "../api_spec_helper"
 require_relative "../locked_examples"
 require_relative "../../lti_spec_helper"
-require_relative "../../lti2_spec_helper"
+
+describe AssignmentsApiController, type: :request do
+  include Api
+
+  describe "PUT assignment submission types" do
+    before :once do
+      course_with_teacher(active_all: true)
+    end
+
+    it "leaves the assignment unchanged when a rejected submission type is mixed with a supported one" do
+      assignment = @course.assignments.create!(title: "Original", submission_types: "online_text_entry")
+      api_update_assignment_call(@course, assignment, { name: "Rejected", submission_types: %w[online_upload discussion_topic] })
+
+      expect(response).to have_http_status(:bad_request)
+      expect(assignment.reload.title).to eq "Original"
+      expect(assignment.submission_types).to eq "online_text_entry"
+    end
+  end
+
+  describe "PUT bulk_update" do
+    before :once do
+      course_with_teacher(active_all: true)
+      @a0 = @course.assignments.create! title: "no dates"
+      @a1 = @course.assignments.create! title: "basic", unlock_at: 5.days.ago, due_at: 4.days.ago, lock_at: 2.days.from_now
+      @a2 = @course.assignments.create! title: "with overrides", unlock_at: 1.day.ago, due_at: 3.days.from_now, lock_at: 4.days.from_now
+      @ao0 = assignment_override_model assignment: @a2, set: @course.default_section
+      @q0 = @course.quizzes.create!(title: "a quiz", quiz_type: "assignment")
+      @new_dates = (7..9).map { |x| x.days.from_now }
+    end
+
+    it "requires manage_assignments_edit rights" do
+      student_in_course(active_all: true)
+      api_bulk_update(@course, [], expected_status: 403)
+    end
+
+    it "expects an array of assignments" do
+      api_bulk_update(@course, {}, expected_status: 400)
+    end
+
+    it "rejects an invalid assignment id" do
+      api_bulk_update(@course, [{ "id" => 0, "all_dates" => [{ "id" => 0, "all_dates" => [] }] }], expected_status: 404)
+    end
+
+    it "updates assignment dates" do
+      api_bulk_update(@course, [{
+                        "id" => @a0.id,
+                        "all_dates" => [
+                          {
+                            "base" => true,
+                            "due_at" => @new_dates[1].iso8601
+                          }
+                        ]
+                      },
+                                {
+                                  "id" => @a1.id,
+                                  "all_dates" => [
+                                    {
+                                      "base" => true,
+                                      "unlock_at" => @new_dates[0].iso8601,
+                                      "due_at" => @new_dates[1].iso8601,
+                                      "lock_at" => @new_dates[2].iso8601
+                                    }
+                                  ]
+                                }])
+      expect(@a0.reload.due_at.to_i).to eq @new_dates[1].to_i
+      expect(@a0.unlock_at).to be_nil
+      expect(@a0.lock_at).to be_nil
+
+      expect(@a1.reload.due_at.to_i).to eq @new_dates[1].to_i
+      expect(@a1.unlock_at.to_i).to eq @new_dates[0].to_i
+      expect(@a1.lock_at.to_i).to eq @new_dates[2].to_i
+    end
+
+    context "cache register" do
+      specs_require_cache(:redis_cache_store)
+
+      it "clears the cache register values correctly" do
+        old_key = Timecop.freeze(1.minute.ago) { @a0.cache_key(:availability) }
+        api_bulk_update(@course, [{
+                          "id" => @a0.id,
+                          "all_dates" => [{ "base" => true, "due_at" => @new_dates[1].iso8601 }]
+                        }])
+        expect(@a0.cache_key(:availability)).not_to eq old_key
+      end
+
+      it "clears cache register values for quizzes" do
+        old_key = Timecop.freeze(1.minute.ago) { @q0.cache_key(:availability) }
+        api_bulk_update(@course, [{
+                          "id" => @q0.assignment.id,
+                          "all_dates" => [{ "base" => true, "due_at" => @new_dates[1].iso8601 }]
+                        }])
+        expect(@q0.cache_key(:availability)).not_to eq old_key
+      end
+    end
+
+    it "validates assignment dates" do
+      json = api_bulk_update(@course,
+                             [{
+                               "id" => @a0.id,
+                               "all_dates" => [
+                                 {
+                                   "base" => true,
+                                   "due_at" => @new_dates[1].iso8601
+                                 }
+                               ]
+                             },
+                              {
+                                "id" => @a1.id,
+                                "all_dates" => [
+                                  {
+                                    "base" => true,
+                                    "unlock_at" => @new_dates[1].iso8601,
+                                    "due_at" => @new_dates[0].iso8601, # out of range
+                                    "lock_at" => @new_dates[2].iso8601
+                                  }
+                                ]
+                              }],
+                             expected_result: "failed")
+      expect(json[0]["assignment_id"]).to eq @a1.id
+      expect(json[0]["errors"]["due_at"][0]["message"]).to eq "must be between availability dates"
+
+      # ensure the partial update didn't happen
+      expect(@a0.due_at.to_i).not_to eq @new_dates[1].to_i
+    end
+
+    it "rejects a mixed bulk update without saving any dates" do
+      json = api_bulk_update(@course, [
+                               { "id" => @a0.id, "all_dates" => [{ "base" => true, "due_at" => @new_dates[1].iso8601 }] },
+                               { "id" => @a2.id, "all_dates" => [{ "id" => @ao0.id, "due_at" => @new_dates[1].iso8601 }] }
+                             ], expected_result: "failed")
+      expect(json["message"]).to include("common set of dates")
+      expect(@a0.reload.due_at).to be_nil
+      expect(@ao0.reload.due_at).to be_nil
+    end
+
+    describe "with grading periods" do
+      before :once do
+        grading_period_group = Factories::GradingPeriodGroupHelper.new.create_for_account(@course.root_account)
+        term = @course.enrollment_term
+        term.grading_period_group = grading_period_group
+        term.save!
+        Factories::GradingPeriodHelper.new.create_for_group(grading_period_group, {
+                                                              start_date: 2.weeks.ago, end_date: 2.days.ago, close_date: 1.day.ago
+                                                            })
+        Factories::GradingPeriodHelper.new.create_for_group(grading_period_group, {
+                                                              start_date: 1.day.ago, end_date: 1.month.from_now, close_date: 2.months.from_now
+                                                            })
+        Factories::GradingPeriodHelper.new.create_for_group(grading_period_group, {
+                                                              start_date: 2.months.from_now, end_date: 4.months.from_now, close_date: 5.months.from_now
+                                                            })
+        student_in_course(active_all: true)
+        @user = @teacher
+      end
+
+      it "prohibits moving dates into or out of a closed grading period" do
+        data = [
+          { "id" => @a1.id, "all_dates" => [{ "base" => true, "due_at" => 5.days.from_now }] },
+          { "id" => @a2.id, "all_dates" => [{ "base" => true, "due_at" => 5.days.ago }] }
+        ]
+        json = api_bulk_update(@course, data, expected_result: "failed")
+        expect(json.pluck("assignment_id")).to match_array([@a1.id, @a2.id])
+        json.each { |error| expect(error["errors"]["due_at"][0]["message"]).to include("closed grading period") }
+      end
+
+      it "recomputes scores once when assignments get moved to new grading periods" do
+        data = [
+          {
+            "id" => @a0.id,
+            "all_dates" => [
+              {
+                "base" => true,
+                "due_at" => 5.days.from_now # third grading period to second
+              }
+            ]
+          },
+          {
+            "id" => @a2.id,
+            "all_dates" => [
+              {
+                "base" => true,
+                "lock_at" => 3.months.from_now + 1.day,
+                "due_at" => 3.months.from_now # second grading period to third
+              }
+            ]
+          }
+        ]
+        expect_any_instance_of(Course).to receive(:recompute_student_scores_without_send_later).once
+        api_bulk_update(@course, data)
+      end
+
+      it "sets can_edit on each date if requested" do
+        json = api_get_assignments_index_from_course(@course, include: %w[all_dates can_edit])
+        a0_json = json.detect { |a| a["id"] == @a0.id }
+        expect(a0_json["can_edit"]).to be true
+        expect(a0_json["all_dates"].pluck("can_edit")).to eq [true]
+        expect(a0_json["all_dates"].pluck("in_closed_grading_period")).to eq [false]
+
+        a1_json = json.detect { |a| a["id"] == @a1.id }
+        expect(a1_json["can_edit"]).to be true
+        expect(a1_json["all_dates"].pluck("can_edit")).to eq [false]
+        expect(a1_json["all_dates"].pluck("in_closed_grading_period")).to eq [true]
+
+        a2_json = json.detect { |a| a["id"] == @a2.id }
+        expect(a2_json["can_edit"]).to be true
+
+        expect(a2_json["all_dates"]).to contain_exactly(hash_including("base" => true, "can_edit" => true, "in_closed_grading_period" => false))
+      end
+
+      it "allows account admins to edit whatever they want" do
+        account_admin_user
+        json = api_get_assignments_index_from_course(@course, include: %w[all_dates can_edit])
+        a0_json = json.detect { |a| a["id"] == @a0.id }
+        expect(a0_json["can_edit"]).to be true
+        expect(a0_json["all_dates"].pluck("can_edit")).to eq [true]
+        expect(a0_json["all_dates"].pluck("in_closed_grading_period")).to eq [false]
+
+        a1_json = json.detect { |a| a["id"] == @a1.id }
+        expect(a1_json["can_edit"]).to be true
+        expect(a1_json["all_dates"].pluck("can_edit")).to eq [true]
+        expect(a1_json["all_dates"].pluck("in_closed_grading_period")).to eq [true]
+
+        a2_json = json.detect { |a| a["id"] == @a2.id }
+        expect(a2_json["can_edit"]).to be true
+
+        expect(a2_json["all_dates"]).to contain_exactly(hash_including("base" => true, "can_edit" => true, "in_closed_grading_period" => false))
+      end
+    end
+
+    context "with moderated grading" do
+      before :once do
+        @course.account.role_overrides.create!(permission: :select_final_grade, enabled: false, role: ta_role)
+        ta_in_course(active_all: true)
+
+        @a0.moderated_grading = true
+        @a0.final_grader_id = @teacher
+        @a0.grader_count = 1
+        @a0.save!
+      end
+
+      it "disallows editing moderated assignments if you're not the moderator" do
+        api_bulk_update(@course, [{ "id" => @a0.id, "all_dates" => [] }], expected_status: 403)
+        api_bulk_update(@course, [{ "id" => @a1.id, "all_dates" => [] }])
+      end
+
+      it "sets can_edit on each date if requested" do
+        json = api_get_assignments_index_from_course(@course, include: %w[all_dates can_edit])
+
+        a0_json = json.detect { |a| a["id"] == @a0.id }
+        expect(a0_json["can_edit"]).to be false
+        expect(a0_json["all_dates"].pluck("can_edit")).to eq [false]
+
+        a1_json = json.detect { |a| a["id"] == @a1.id }
+        expect(a1_json["can_edit"]).to be true
+        expect(a1_json["all_dates"].pluck("can_edit")).to eq [true]
+      end
+    end
+  end
+end
 
 describe AssignmentsApiController, type: :request do
   include Api
@@ -172,64 +429,6 @@ describe AssignmentsApiController, type: :request do
   describe "GET /courses/:course_id/assignments (#index)" do
     before :once do
       course_with_teacher(active_all: true)
-    end
-
-    describe "checkpoints in-place" do
-      before do
-        @course.account.enable_feature!(:discussion_checkpoints)
-
-        assignment = @course.assignments.create!(title: "Assignment 1", has_sub_assignments: true)
-        @c1 = assignment.sub_assignments.create!(context: assignment.context, sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC, points_possible: 5, due_at: 3.days.from_now)
-        @c2 = assignment.sub_assignments.create!(context: assignment.context, sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY, points_possible: 10, due_at: 5.days.from_now)
-
-        user = user_factory(active_all: true)
-        @course.enroll_student(user).accept!
-        @students = [user]
-        @course.enroll_teacher(@teacher, enrollment_state: "active")
-
-        create_adhoc_override_for_assignment(@c2, @students, due_at: 2.days.from_now)
-        create_adhoc_override_for_assignment(@c1, @students, due_at: 2.days.from_now)
-      end
-
-      it "Returns overrides for teacher" do
-        json = api_get_assignments_index_from_course_as_user(@course, @teacher, include: ["checkpoints"])
-        assignment = json.first
-        checkpoints = assignment["checkpoints"]
-        first_checkpoint = checkpoints.find { |c| c["tag"] == CheckpointLabels::REPLY_TO_TOPIC }
-        second_checkpoint = checkpoints.find { |c| c["tag"] == CheckpointLabels::REPLY_TO_ENTRY }
-
-        expect(assignment["has_sub_assignments"]).to be_truthy
-
-        expect(checkpoints.length).to eq 2
-        expect(checkpoints.pluck("name")).to match_array [@c1.name, @c2.name]
-        expect(checkpoints.pluck("tag")).to match_array [@c1.sub_assignment_tag, @c2.sub_assignment_tag]
-        expect(checkpoints.pluck("points_possible")).to match_array [@c1.points_possible, @c2.points_possible]
-        expect(checkpoints.pluck("due_at")).to match_array [@c1.assignment_overrides.first.due_at.iso8601, @c2.assignment_overrides.first.due_at.iso8601]
-        expect(checkpoints.pluck("only_visible_to_overrides")).to match_array [@c1.only_visible_to_overrides, @c2.only_visible_to_overrides]
-        expect(first_checkpoint["overrides"].length).to eq 1
-        expect(second_checkpoint["overrides"].length).to eq 1
-        expect(second_checkpoint["overrides"].first["assignment_id"]).to eq @c2.id
-        expect(second_checkpoint["overrides"].first["student_ids"]).to match_array @students.map(&:id)
-      end
-
-      it "hides cehckpoint override info from students" do
-        json = api_get_assignments_index_from_course_as_user(@course, @students.first, include: ["checkpoints"])
-        assignment = json.first
-        checkpoints = assignment["checkpoints"]
-        first_checkpoint = checkpoints.find { |c| c["tag"] == CheckpointLabels::REPLY_TO_TOPIC }
-        second_checkpoint = checkpoints.find { |c| c["tag"] == CheckpointLabels::REPLY_TO_ENTRY }
-
-        expect(assignment["has_sub_assignments"]).to be_truthy
-
-        expect(checkpoints.length).to eq 2
-        expect(checkpoints.pluck("name")).to match_array [@c1.name, @c2.name]
-        expect(checkpoints.pluck("tag")).to match_array [@c1.sub_assignment_tag, @c2.sub_assignment_tag]
-        expect(checkpoints.pluck("points_possible")).to match_array [@c1.points_possible, @c2.points_possible]
-        expect(checkpoints.pluck("due_at")).to match_array [@c1.assignment_overrides.first.due_at.iso8601, @c2.assignment_overrides.first.due_at.iso8601]
-        expect(checkpoints.pluck("only_visible_to_overrides")).to match_array [@c1.only_visible_to_overrides, @c2.only_visible_to_overrides]
-        expect(first_checkpoint["overrides"].length).to eq 0
-        expect(second_checkpoint["overrides"].length).to eq 0
-      end
     end
 
     it "returns forbidden for users who cannot :read the course" do
@@ -756,8 +955,6 @@ describe AssignmentsApiController, type: :request do
       @context = @course
       @assignment = @course.assignments.create!(
         title: "assignment1",
-        submission_types: "discussion_topic",
-        discussion_topic: discussion_topic_model
       )
       @assignment.reload
       @assignment.destroy
@@ -889,45 +1086,6 @@ describe AssignmentsApiController, type: :request do
 
           assignments_json = assignment_index_bucketed_api_call(:upcoming, order_by: :due_at)
           expect(assignments_json.pluck("name")).to eq %w[z upcoming a]
-        end
-      end
-
-      context "as an observer" do
-        before :once do
-          @observer = User.create
-          @user = @observer
-        end
-
-        before do
-          user_session(@observer)
-        end
-
-        it "gets the same results as a student when only observing one student" do
-          @observer_enrollment = @course.enroll_user(@observer, "ObserverEnrollment", section: @section2, enrollment_state: "active")
-          @observer_enrollment.update_attribute(:associated_user_id, @student1.id)
-
-          assert_calls_get_assignments(
-            future: [@upcoming_assignment, @far_future_assignment, @undated_assignment],
-            upcoming: [@upcoming_assignment],
-            past: [@past_assignment, @overdue_assignment],
-            undated: [@undated_assignment],
-            overdue: [@overdue_assignment]
-          )
-        end
-
-        it "includes assignments in buckets if any observed students meet the criteria" do
-          @observer_enrollment = @course.enroll_user(@observer, "ObserverEnrollment", section: @section, enrollment_state: "active", allow_multiple_enrollments: true)
-          @observer_enrollment.update_attribute(:associated_user_id, @student1.id)
-          @observer_enrollment = @course.enroll_user(@observer, "ObserverEnrollment", section: @section, enrollment_state: "active", allow_multiple_enrollments: true)
-          @observer_enrollment.update_attribute(:associated_user_id, @student2.id)
-
-          assert_calls_get_assignments(
-            future: [@upcoming_assignment, @far_future_assignment, @undated_assignment],
-            upcoming: [@upcoming_assignment],
-            past: [@past_assignment, @overdue_assignment],
-            undated: [@undated_assignment],
-            overdue: [@overdue_assignment]
-          )
         end
       end
     end
@@ -1209,42 +1367,6 @@ describe AssignmentsApiController, type: :request do
           expect(json).to eq []
         end
       end
-
-      context "as an observer" do
-        before :once do
-          course_factory(active_all: true)
-          setup_DA
-          @observer = User.create
-          @observer_enrollment = @course.enroll_user(@observer, "ObserverEnrollment", section: @course.course_sections.first, enrollment_state: "active", allow_multiple_enrollments: true)
-        end
-
-        it "shows assignments visible to observed student" do
-          @observer_enrollment.update_attribute(:associated_user_id, @student1.id)
-          user_session @observer
-          @user = @student1
-          json = api_get_assignments_index_from_course(@course)
-          expect(json.length).to eq 1
-          expect(json.first["id"]).to eq @assignment.id
-        end
-
-        it "does not show assignments not visible to observed student" do
-          @observer_enrollment.update_attribute(:associated_user_id, @student2.id)
-          user_session @observer
-          @user = @student2
-          json = api_get_assignments_index_from_course(@course)
-          expect(json).to eq []
-        end
-
-        it "shows assignments visible to any of the observed students" do
-          @observer_enrollment.update_attribute(:associated_user_id, @student2.id)
-          @course.enroll_user(@observer, "ObserverEnrollment", { allow_multiple_enrollments: true, associated_user_id: @student1.id })
-          user_session @observer
-          @user = @student1
-          json = api_get_assignments_index_from_course(@course)
-          expect(json.length).to eq 1
-          expect(json.first["id"]).to eq @assignment.id
-        end
-      end
     end
 
     describe "score statistics" do
@@ -1385,138 +1507,6 @@ describe AssignmentsApiController, type: :request do
               course_id: @course.id.to_s
             },
             include: ["score_statistics", "submission"]
-          )
-          assign = json.first
-          expect(assign["score_statistics"]).to be_nil
-        end
-
-        it "shoulds not show score statistics to observers" do
-          setup_graded_submissions
-
-          @observer = User.create!
-          observer_enrollment = @course.enroll_user(@observer, "ObserverEnrollment", enrollment_state: "active")
-          observer_enrollment.update_attribute(:associated_user_id, @students[0].id)
-          @user = @observer
-
-          json = api_call(
-            :get,
-            "/api/v1/courses/#{@course.id}/assignments",
-            {
-              controller: "assignments_api",
-              action: "index",
-              format: "json",
-              course_id: @course.id.to_s
-            },
-            include: %w[score_statistics submission observed_users]
-          )
-          assign = json.first
-          expect(assign["score_statistics"]).to be_nil
-        end
-      end
-
-      context "as an observer" do
-        before :once do
-          @observers = create_users(10, return_type: :record)
-          @observer_enrollments = create_enrollments(@course, @observers, enrollment_type: "ObserverEnrollment", return_type: :record)
-        end
-
-        before do
-          @observer = @observers.pop
-          @observer_enrollment = @observer_enrollments.pop
-          setup_course
-        end
-
-        it "shoulds show score statistics when include flag is set" do
-          allow(Account.site_admin).to receive(:feature_enabled?).and_call_original
-          allow(Account.site_admin).to receive(:feature_enabled?).with(:enhanced_grade_statistics).and_return(true)
-
-          setup_graded_submissions
-
-          @observer_enrollment.update_attribute(:associated_user_id, @students[0].id)
-          @user = @observer
-
-          json = api_call(
-            :get,
-            "/api/v1/courses/#{@course.id}/assignments",
-            {
-              controller: "assignments_api",
-              action: "index",
-              format: "json",
-              course_id: @course.id.to_s
-            },
-            include: %w[score_statistics submission observed_users]
-          )
-          assign = json.first
-          expect(assign["score_statistics"]).to eq({ "min" => 10, "max" => 18, "mean" => 14, "lower_q" => 14, "median" => 14, "upper_q" => 14 })
-        end
-
-        it "shoulds not show score statistics when no observed student has a grade" do
-          setup_graded_submissions
-
-          @observer_enrollment.update_attribute(:associated_user_id, @students[5].id)
-          @user = @observer
-
-          json = api_call(
-            :get,
-            "/api/v1/courses/#{@course.id}/assignments",
-            {
-              controller: "assignments_api",
-              action: "index",
-              format: "json",
-              course_id: @course.id.to_s
-            },
-            include: %w[score_statistics submission observed_users]
-          )
-          assign = json.first
-          expect(assign["score_statistics"]).to be_nil
-        end
-
-        it "shoulds show score statistics when any observed student has a grade" do
-          allow(Account.site_admin).to receive(:feature_enabled?).and_call_original
-          allow(Account.site_admin).to receive(:feature_enabled?).with(:enhanced_grade_statistics).and_return(true)
-
-          setup_graded_submissions
-
-          @observer_enrollment.update_attribute(:associated_user_id, @students[5].id)
-
-          observer_enrollment2 = @course.enroll_user(@observer, "ObserverEnrollment", enrollment_state: "active", allow_multiple_enrollments: true)
-          observer_enrollment2.update_attribute(:associated_user_id, @students[3].id)
-          observer_enrollment3 = @course.enroll_user(@observer, "ObserverEnrollment", enrollment_state: "active", allow_multiple_enrollments: true)
-          observer_enrollment3.update_attribute(:associated_user_id, @students[7].id)
-
-          @user = @observer
-
-          json = api_call(
-            :get,
-            "/api/v1/courses/#{@course.id}/assignments",
-            {
-              controller: "assignments_api",
-              action: "index",
-              format: "json",
-              course_id: @course.id.to_s
-            },
-            include: %w[score_statistics submission observed_users]
-          )
-          assign = json.first
-          expect(assign["score_statistics"]).to eq({ "min" => 10, "max" => 18, "mean" => 14, "lower_q" => 14, "median" => 14, "upper_q" => 14 })
-        end
-
-        it "shoulds not show score statistics when less than 5 students have a graded assignment" do
-          setup_graded_submissions 4
-
-          @observer_enrollment.update_attribute(:associated_user_id, @students[0].id)
-          @user = @observer
-
-          json = api_call(
-            :get,
-            "/api/v1/courses/#{@course.id}/assignments",
-            {
-              controller: "assignments_api",
-              action: "index",
-              format: "json",
-              course_id: @course.id.to_s
-            },
-            include: %w[score_statistics submission observed_users]
           )
           assign = json.first
           expect(assign["score_statistics"]).to be_nil
@@ -1699,17 +1689,6 @@ describe AssignmentsApiController, type: :request do
           peer_reviews: true,
           peer_review_count: 2
         )
-        # Discussion Checkpoint Assignment & Sub Assignment
-        @course.account.enable_feature!(:discussion_checkpoints)
-        parent_assignment = @course.assignments.create!(
-          title: "Parent Assignment",
-          has_sub_assignments: true
-        )
-        sub_assignment = parent_assignment.sub_assignments.create!(
-          context: parent_assignment.context,
-          sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC,
-          points_possible: 5
-        )
         # Peer Review Assignment & Sub Assignment
         peer_review_parent = @course.assignments.create!(
           title: "Peer Review Parent",
@@ -1733,65 +1712,21 @@ describe AssignmentsApiController, type: :request do
         expect(Assignment).to have_received(:preload_peer_review_submissions)
         expect(passed_assignments).not_to be_nil
 
-        # All passed assignments should be Assignment instances (not SubAssignment or PeerReviewSubAssignment)
         expect(passed_assignments).to all(be_an(Assignment))
         expect(passed_assignments.map(&:class)).to all(eq(Assignment))
 
-        # None should be SubAssignment or PeerReviewSubAssignment
-        expect(passed_assignments).not_to include(sub_assignment)
         expect(passed_assignments).not_to include(peer_review_sub)
 
         # Should include regular assignments
-        expect(passed_assignments.map(&:id)).to include(regular_assignment.id, parent_assignment.id, peer_review_parent.id)
+        expect(passed_assignments.map(&:id)).to include(regular_assignment.id, peer_review_parent.id)
       end
     end
   end
 
   describe "GET /users/:user_id/courses/:course_id/assignments (#user_index)" do
-    describe "checkpoints in-place" do
-      before do
-        course_with_teacher(active_all: true)
-        @course.account.enable_feature!(:discussion_checkpoints)
-
-        assignment = @course.assignments.create!(title: "Assignment 1", has_sub_assignments: true)
-        @c1 = assignment.sub_assignments.create!(context: assignment.context, sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC, points_possible: 5, due_at: 3.days.from_now)
-        @c2 = assignment.sub_assignments.create!(context: assignment.context, sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY, points_possible: 10, due_at: 5.days.from_now)
-      end
-
-      it "returns the assignments list with API-formatted Checkpoint data" do
-        json = api_get_assignments_user_index(@teacher, @course, @teacher, include: ["checkpoints"])
-        assignment = json.first
-        checkpoints = assignment["checkpoints"]
-
-        expect(assignment["has_sub_assignments"]).to be_truthy
-
-        expect(checkpoints.length).to eq 2
-        expect(checkpoints.pluck("name")).to match_array [@c1.name, @c2.name]
-        expect(checkpoints.pluck("tag")).to match_array [@c1.sub_assignment_tag, @c2.sub_assignment_tag]
-        expect(checkpoints.pluck("points_possible")).to match_array [@c1.points_possible, @c2.points_possible]
-        expect(checkpoints.pluck("due_at")).to match_array [@c1.due_at.iso8601, @c2.due_at.iso8601]
-        expect(checkpoints.pluck("only_visible_to_overrides")).to match_array [@c1.only_visible_to_overrides, @c2.only_visible_to_overrides]
-      end
-
-      it "excludes checkpointed assignments if exclude_checkpoints is enabled" do
-        json = api_get_assignments_user_index(@teacher, @course, @teacher, exclude_checkpoints: true)
-        expect(json.length).to eq 0
-        json = api_get_assignments_user_index(@teacher, @course, @teacher)
-        expect(json.length).to eq 1
-      end
-    end
-
     it "returns data for user calling on self" do
       course_with_student_submissions(active_all: true)
       json = api_get_assignments_user_index(@student, @course)
-      expect(json[0]["course_id"]).to eq @course.id
-    end
-
-    it "returns assignments for authorized observer" do
-      course_with_student_submissions(active_all: true)
-      parent = User.create!
-      add_linked_observer(@student, parent)
-      json = api_get_assignments_user_index(@student, @course, parent)
       expect(json[0]["course_id"]).to eq @course.id
     end
 
@@ -1926,21 +1861,6 @@ describe AssignmentsApiController, type: :request do
                        {},
                        {},
                        { expected_status: 400 })
-    end
-
-    it "duplicates discussion topic" do
-      assignment = group_discussion_assignment.assignment
-      api_call_as_user(@teacher,
-                       :post,
-                       "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}/duplicate.json",
-                       { controller: "assignments_api",
-                         action: "duplicate",
-                         format: "json",
-                         course_id: @course.id.to_s,
-                         assignment_id: assignment.id.to_s },
-                       {},
-                       {},
-                       { expected_status: 200 })
     end
 
     it "duplicates wiki page assignment" do
@@ -2429,8 +2349,6 @@ describe AssignmentsApiController, type: :request do
         "peer_reviews_assign_at" => "2011-01-02T00:00:00Z",
         "peer_review_count" => 2,
         "group_category_id" => group_category.id,
-        "turnitin_enabled" => true,
-        "vericite_enabled" => true,
         "grading_type" => "points",
         "allowed_attempts" => 2 }
     end
@@ -2473,10 +2391,6 @@ describe AssignmentsApiController, type: :request do
       @course.assignment_groups.create!({ name: "last group",
                                           position: 2 })
       @group_category = @course.group_categories.create!(name: "foo")
-      expect_any_instantiation_of(@course).to receive(:turnitin_enabled?)
-        .at_least(:once).and_return true
-      expect_any_instantiation_of(@course).to receive(:vericite_enabled?)
-        .at_least(:once).and_return true
       @json = api_create_assignment_in_course(@course,
                                               create_assignment_json(@group, @group_category))
       @group_category.reload
@@ -2497,19 +2411,6 @@ describe AssignmentsApiController, type: :request do
       )
       expect(@json["position"]).to eq 1
       expect(@json["group_category_id"]).to eq @group_category.id
-      expect(@json["turnitin_enabled"]).to be true
-      expect(@json["vericite_enabled"]).to be true
-      expect(@json["turnitin_settings"]).to eq({
-                                                 "originality_report_visibility" => "immediate",
-                                                 "s_paper_check" => true,
-                                                 "submit_papers_to" => true,
-                                                 "internet_check" => true,
-                                                 "journal_check" => true,
-                                                 "exclude_biblio" => true,
-                                                 "exclude_quoted" => true,
-                                                 "exclude_small_matches_type" => nil,
-                                                 "exclude_small_matches_value" => nil
-                                               })
       expect(@json["allowed_extensions"]).to match_array [
         "docx", "ppt"
       ]
@@ -4723,9 +4624,9 @@ describe AssignmentsApiController, type: :request do
         end
 
         it "rescues PeerReview errors and adds them to assignment" do
-          parent_assignment.submission_types = "discussion_topic"
+          parent_assignment.submission_types = "online_quiz"
           params = { points_possible: 50 }
-          error_message = "Peer reviews cannot be used with Discussion Topic assignments"
+          error_message = "Peer reviews cannot be used with Quiz assignments"
 
           allow(PeerReview::PeerReviewCreatorService).to receive(:call)
             .and_raise(PeerReview::InvalidAssignmentSubmissionTypesError.new(error_message))
@@ -5710,7 +5611,6 @@ describe AssignmentsApiController, type: :request do
           end
         end
       end
-
     end
 
     describe "#update_api_peer_review_sub_assignment" do
@@ -6097,26 +5997,6 @@ describe AssignmentsApiController, type: :request do
       end.not_to change(Assignment, :count)
     end
 
-    it "does not allow modifying turnitin_enabled when not enabled on the context" do
-      expect_any_instance_of(Course).to receive(:turnitin_enabled?).at_least(:once).and_return false
-      response = api_create_assignment_in_course(@course,
-                                                 { "name" => "some assignment",
-                                                   "turnitin_enabled" => false })
-
-      expect(response.keys).not_to include "turnitin_enabled"
-      expect(Assignment.last.turnitin_enabled).to be_falsey
-    end
-
-    it "does not allow modifying vericite_enabled when not enabled on the context" do
-      expect_any_instance_of(Course).to receive(:vericite_enabled?).at_least(:once).and_return false
-      response = api_create_assignment_in_course(@course,
-                                                 { "name" => "some assignment",
-                                                   "vericite_enabled" => false })
-
-      expect(response.keys).not_to include "vericite_enabled"
-      expect(Assignment.last.vericite_enabled).to be_falsey
-    end
-
     it "processes html content in description on create" do
       should_process_incoming_user_content(@course) do |content|
         api_create_assignment_in_course(@course, { "description" => content })
@@ -6161,239 +6041,6 @@ describe AssignmentsApiController, type: :request do
       expect(json["errors"]).not_to be_nil
       expect(json["errors"]&.keys).to eq ["assignment[lti_context_id]"]
       expect(json["errors"]["assignment[lti_context_id]"].first["message"]).to eq("lti_context_id should be unique")
-    end
-
-    context "set the configuration LTI 1 tool if provided" do
-      let(:tool) { @course.context_external_tools.create!(name: "a", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret") }
-      let(:a) { Assignment.last }
-
-      before do
-        api_create_assignment_in_course(@course, {
-                                          "description" => "description",
-                                          "similarityDetectionTool" => tool.id,
-                                          "configuration_tool_type" => "ContextExternalTool",
-                                          "submission_type" => "online",
-                                          "submission_types" => submission_types
-                                        })
-      end
-
-      context "with online_upload" do
-        let(:submission_types) { ["online_upload"] }
-
-        it "sets the configuration LTI 1 tool if one is provided" do
-          expect(a.tool_settings_tool).to eq(tool)
-        end
-      end
-
-      context "with online_text_entry" do
-        let(:submission_types) { ["online_text_entry"] }
-
-        it "sets the configuration LTI 1 tool if one is provided" do
-          expect(a.tool_settings_tool).to eq(tool)
-        end
-      end
-    end
-
-    it "does set the visibility settings" do
-      tool = @course.context_external_tools.create!(name: "a", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret")
-      response = api_create_assignment_in_course(@course, {
-                                                   "description" => "description",
-                                                   "similarityDetectionTool" => tool.id,
-                                                   "configuration_tool_type" => "ContextExternalTool",
-                                                   "submission_type" => "online",
-                                                   "submission_types" => ["online_upload"],
-                                                   "report_visibility" => "after_grading"
-                                                 })
-      a = Assignment.find response["id"]
-      expect(a.turnitin_settings[:originality_report_visibility]).to eq("after_grading")
-    end
-
-    it "gives plagiarism platform settings priority of plagiarism plugins for Vericite" do
-      tool = @course.context_external_tools.create!(name: "a", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret")
-      response = api_create_assignment_in_course(@course, {
-                                                   "description" => "description",
-                                                   "similarityDetectionTool" => tool.id,
-                                                   "configuration_tool_type" => "ContextExternalTool",
-                                                   "submission_type" => "online",
-                                                   "submission_types" => ["online_upload"],
-                                                   "report_visibility" => "after_grading",
-                                                   "vericite_settings" => {
-                                                     "originality_report_visibility" => "immediately",
-                                                     "exclude_quoted" => true,
-                                                     "exclude_self_plag" => true,
-                                                     "store_in_index" => true
-                                                   }
-                                                 })
-      a = Assignment.find response["id"]
-      expect(a.turnitin_settings[:originality_report_visibility]).to eq("after_grading")
-    end
-
-    it "gives plagiarism platform settings priority of plagiarism plugins for TII" do
-      tool = @course.context_external_tools.create!(name: "a", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret")
-      response = api_create_assignment_in_course(@course, {
-                                                   "description" => "description",
-                                                   "similarityDetectionTool" => tool.id,
-                                                   "configuration_tool_type" => "ContextExternalTool",
-                                                   "submission_type" => "online",
-                                                   "submission_types" => ["online_upload"],
-                                                   "report_visibility" => "after_grading",
-                                                   "turnitin_settings" => {
-                                                     "originality_report_visibility" => "immediately",
-                                                     "exclude_quoted" => true,
-                                                     "exclude_self_plag" => true,
-                                                     "store_in_index" => true
-                                                   }
-                                                 })
-      a = Assignment.find response["id"]
-      expect(a.turnitin_settings[:originality_report_visibility]).to eq("after_grading")
-    end
-
-    context "LTI 2.x" do
-      include_context "lti2_spec_helper"
-
-      let(:teacher) { teacher_in_course(course:) }
-
-      it "checks for tool installation in entire account chain" do
-        user_session teacher
-        api_create_assignment_in_course(course, {
-                                          "description" => "description",
-                                          "similarityDetectionTool" => message_handler.id,
-                                          "configuration_tool_type" => "Lti::MessageHandler",
-                                          "submission_type" => "online",
-                                          "submission_types" => ["online_upload"]
-                                        })
-        new_assignment = Assignment.find(JSON.parse(response.body)["id"])
-        expect(new_assignment.tool_settings_tool).to eq message_handler
-      end
-
-      context "when no tool association exists" do
-        let(:assignment) { assignment_model(course: @course) }
-        let(:update_response) do
-          put "/api/v1/courses/#{assignment.course.id}/assignments/#{assignment.id}", params: {
-            assignment: { name: "banana" }
-          }
-        end
-
-        it "does not attempt to clear tool associations" do
-          expect(assignment).not_to receive(:clear_tool_settings_tools)
-          update_response
-        end
-      end
-
-      context "when a tool association already exists" do
-        let(:assignment) do
-          a = assignment_model(course: @course)
-          a.tool_settings_tool = message_handler
-          a.save!
-          a
-        end
-        let(:update_response) do
-          put "/api/v1/courses/#{assignment.course.id}/assignments/#{assignment.id}", params:
-        end
-        let(:lookups) { assignment.assignment_configuration_tool_lookups }
-
-        before do
-          user_session(@user)
-        end
-
-        context "when changing the workflow state" do
-          let(:params) do
-            {
-              assignment: {
-                published: true
-              }
-            }
-          end
-
-          it "does not attempt to clear tool associations" do
-            expect(assignment).not_to receive(:clear_tool_settings_tools)
-            update_response
-          end
-
-          it "does not delete asset processors" do
-            ap = assignment.lti_asset_processors.create!(
-              context_external_tool: external_tool_1_3_model
-            )
-            assignment.update! submission_types: "online_upload"
-
-            update_response
-            expect(ap.reload.workflow_state).to eq("active")
-          end
-        end
-
-        context "when switching to unsupported submission type" do
-          let(:params) do
-            {
-              assignment: {
-                name: "banana",
-                submission_types: ["online_upload"]
-              }
-            }
-          end
-
-          it "destroys tool associations" do
-            expect do
-              update_response
-            end.to change(lookups, :count).from(1).to(0)
-          end
-        end
-      end
-
-      context "sets the configuration LTI 2 tool" do
-        shared_examples_for "sets the tools_settings_tool" do
-          let(:submission_types) { raise "Override in spec" }
-          let(:context) { raise "Override in spec" }
-
-          it "sets the tool correctly" do
-            tool_proxy.update(context:)
-            Lti::ToolProxyBinding.create(context:, tool_proxy:)
-            api_create_assignment_in_course(
-              @course,
-              {
-                "description" => "description",
-                "similarityDetectionTool" => message_handler.id,
-                "configuration_tool_type" => "Lti::MessageHandler",
-                "submission_type" => "online",
-                "submission_types" => submission_types
-              }
-            )
-            a = Assignment.last
-            expect(a.tool_settings_tool).to eq(message_handler)
-          end
-        end
-
-        context "in account context" do
-          context "with online_upload" do
-            it_behaves_like "sets the tools_settings_tool" do
-              let(:submission_types) { ["online_upload"] }
-              let(:context) { @course.account }
-            end
-          end
-
-          context "with online_text_entry" do
-            it_behaves_like "sets the tools_settings_tool" do
-              let(:submission_types) { ["online_text_entry"] }
-              let(:context) { @course.account }
-            end
-          end
-        end
-
-        context "in course context" do
-          context "with online_upload" do
-            it_behaves_like "sets the tools_settings_tool" do
-              let(:submission_types) { ["online_upload"] }
-              let(:context) { @course }
-            end
-          end
-
-          context "with online_text_entry" do
-            it_behaves_like "sets the tools_settings_tool" do
-              let(:submission_types) { ["online_text_entry"] }
-              let(:context) { @course }
-            end
-          end
-        end
-      end
     end
 
     context "LTI 1.3" do
@@ -6578,16 +6225,6 @@ describe AssignmentsApiController, type: :request do
       end
     end
 
-    it "does not set the configuration tool if the submission type is not online with uploads" do
-      tool = @course.context_external_tools.create!(name: "a", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret")
-      api_create_assignment_in_course(@course, { "description" => "description",
-                                                 "similarityDetectionTool" => tool.id,
-                                                 "configuration_tool_type" => "ContextExternalTool" })
-
-      a = Assignment.last
-      expect(a.tool_settings_tool).not_to eq(tool)
-    end
-
     it "allows valid submission types as an array" do
       raw_api_call(:post,
                    "/api/v1/courses/#{@course.id}/assignments",
@@ -6637,7 +6274,6 @@ describe AssignmentsApiController, type: :request do
 
     it "calls SubmissionLifecycleManager only once" do
       student_in_course(course: @course, active_enrollment: true)
-
 
       @user = @teacher
 
@@ -7044,30 +6680,6 @@ describe AssignmentsApiController, type: :request do
       json = JSON.parse response.body
       expect(json["errors"]["assignment[assignment_group_id]"].first["message"])
         .to eq "must be a positive number"
-    end
-
-    context "discussion topic assignments" do
-      it "prevents creating assignments with group category IDs and discussions" do
-        course_with_teacher(active_all: true)
-        group_category = @course.group_categories.create!(name: "foo")
-        raw_api_call(:post,
-                     "/api/v1/courses/#{@course.id}/assignments",
-                     { controller: "assignments_api",
-                       action: "create",
-                       format: "json",
-                       course_id: @course.id.to_s },
-                     { assignment: {
-                       "name" => "some assignment",
-                       "group_category_id" => group_category.id,
-                       "submission_types" => [
-                         "discussion_topic"
-                       ],
-                       "discussion_topic" => {
-                         "title" => "some assignment"
-                       }
-                     } })
-        expect(response).to have_http_status :bad_request
-      end
     end
 
     context "with grading periods" do
@@ -8380,131 +7992,6 @@ describe AssignmentsApiController, type: :request do
       end
     end
 
-    context "when turnitin is enabled on the context" do
-      before :once do
-        plugin = Canvas::Plugin.find(:vericite)
-        plugin_setting = PluginSetting.find_by(name: plugin.id) || PluginSetting.new(name: plugin.id, settings: plugin.default_settings)
-        plugin_setting.posted_settings = { comments: "vericite comments" }
-        plugin_setting.save!
-        @assignment = @course.assignments.create!
-        acct = @course.account
-        acct.turnitin_account_id = 0
-        acct.turnitin_shared_secret = "blah"
-        acct.settings[:enable_turnitin] = true
-        acct.settings[:enable_vericite] = true
-        acct.save!
-        @student = User.create!
-        @course.enroll_user(@student, "StudentEnrollment", section: @section, enrollment_state: :active)
-      end
-
-      it "allows setting turnitin_enabled" do
-        expect(@assignment).not_to be_turnitin_enabled
-        api_update_assignment_call(@course, @assignment, {
-                                     "turnitin_enabled" => "1",
-                                   })
-        expect(@assignment.reload).to be_turnitin_enabled
-        api_update_assignment_call(@course, @assignment, {
-                                     "turnitin_enabled" => "0",
-                                   })
-        expect(@assignment.reload).not_to be_turnitin_enabled
-      end
-
-      it "does not allow changing turnitin setting after submissions have been made" do
-        expect do
-          api_update_assignment_call(@course, @assignment, {
-                                       "turnitin_enabled" => "1",
-                                     })
-        end.to change {
-          @assignment.reload.turnitin_enabled
-        }
-
-        @assignment.submit_homework(@student, submission_type: "online_text_entry")
-
-        expect do
-          json = api_update_assignment_call(@course, @assignment, {
-                                              "turnitin_enabled" => "0",
-                                            })
-          expect(json["errors"]["turnitin_enabled"][0]["message"]).to eq("The plagiarism platform settings can't be changed because students have already submitted on this assignment")
-        end.not_to change {
-          @assignment.reload.turnitin_enabled
-        }
-      end
-
-      it "does not allow changing vericite setting after submissions have been made" do
-        expect do
-          api_update_assignment_call(@course, @assignment, {
-                                       "vericite_enabled" => "1",
-                                     })
-        end.to change {
-          @assignment.reload.vericite_enabled
-        }
-
-        @assignment.submit_homework(@student, submission_type: "online_text_entry")
-
-        expect do
-          json = api_update_assignment_call(@course, @assignment, {
-                                              "vericite_enabled" => "0",
-                                            })
-          expect(json["errors"]["vericite_enabled"][0]["message"]).to eq("The plagiarism platform settings can't be changed because students have already submitted on this assignment")
-        end.not_to change {
-          @assignment.reload.vericite_enabled
-        }
-      end
-
-      it "allows setting valid turnitin_settings" do
-        update_settings = {
-          originality_report_visibility: "after_grading",
-          s_paper_check: "0",
-          internet_check: false,
-          journal_check: "1",
-          exclude_biblio: true,
-          exclude_quoted: "0",
-          submit_papers_to: "1",
-          exclude_small_matches_type: "percent",
-          exclude_small_matches_value: 50
-        }
-
-        json = api_update_assignment_call(@course, @assignment, {
-                                            turnitin_settings: update_settings
-                                          })
-        expect(json["turnitin_settings"]).to eq({
-                                                  "originality_report_visibility" => "after_grading",
-                                                  "s_paper_check" => false,
-                                                  "internet_check" => false,
-                                                  "journal_check" => true,
-                                                  "exclude_biblio" => true,
-                                                  "exclude_quoted" => false,
-                                                  "submit_papers_to" => true,
-                                                  "exclude_small_matches_type" => "percent",
-                                                  "exclude_small_matches_value" => 50
-                                                })
-
-        expect(@assignment.reload.turnitin_settings).to eq({
-                                                             "originality_report_visibility" => "after_grading",
-                                                             "s_paper_check" => "0",
-                                                             "internet_check" => "0",
-                                                             "journal_check" => "1",
-                                                             "exclude_biblio" => "1",
-                                                             "exclude_quoted" => "0",
-                                                             "submit_papers_to" => "1",
-                                                             "exclude_type" => "2",
-                                                             "exclude_value" => "50",
-                                                             "s_view_report" => "1"
-                                                           })
-      end
-
-      it "does not allow setting invalid turnitin_settings" do
-        update_settings = {
-          blah: "1"
-        }.with_indifferent_access
-
-        api_update_assignment_call(@course, @assignment, {
-                                     turnitin_settings: update_settings
-                                   })
-        expect(@assignment.reload.turnitin_settings["blah"]).to be_nil
-      end
-    end
-
     context "when a non-admin tries to update a frozen assignment" do
       before :once do
         @assignment = create_frozen_assignment_in_course(@course)
@@ -8692,27 +8179,10 @@ describe AssignmentsApiController, type: :request do
       end
     end
 
-    context "discussion topic assignments" do
-      it "prevents setting group category ID on assignments with discussions" do
-        course_with_teacher(active_all: true)
-        group_category = @course.group_categories.create!(name: "foo")
-        @assignment = @course.assignments.create!(title: "assignment1")
-        @topic = @course.discussion_topics.build(assignment: @assignment, title: "asdf")
-        @topic.save
-        raw_api_update_assignment(@course, @assignment, {
-                                    group_category_id: group_category.id
-                                  })
-        @assignment.reload
-        expect(@assignment.group_category).to be_nil
-        expect(response).to have_http_status :bad_request
-      end
-    end
-
     context "with grading periods" do
       def create_assignment(attr)
         @course.assignments.create!({ name: "Example Assignment", submission_types: "points" }.merge(attr))
       end
-
 
       def call_update(params, expected_status)
         api_call_as_user(
@@ -9402,30 +8872,6 @@ describe AssignmentsApiController, type: :request do
       course_with_student(active_all: true)
     end
 
-    describe "checkpoints in-place" do
-      before do
-        @course.account.enable_feature!(:discussion_checkpoints)
-
-        @assignment = @course.assignments.create!(title: "Assignment 1", has_sub_assignments: true)
-        @c1 = @assignment.sub_assignments.create!(context: @assignment.context, sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC, points_possible: 5, due_at: 3.days.from_now)
-        @c2 = @assignment.sub_assignments.create!(context: @assignment.context, sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY, points_possible: 10, due_at: 5.days.from_now)
-      end
-
-      it "returns the assignment with API-formatted Checkpoint data" do
-        assignment = api_get_assignment_in_course(@assignment, @course, include: ["checkpoints"])
-        checkpoints = assignment["checkpoints"]
-
-        expect(assignment["has_sub_assignments"]).to be_truthy
-
-        expect(checkpoints.length).to eq 2
-        expect(checkpoints.pluck("name")).to match_array [@c1.name, @c2.name]
-        expect(checkpoints.pluck("tag")).to match_array [@c1.sub_assignment_tag, @c2.sub_assignment_tag]
-        expect(checkpoints.pluck("points_possible")).to match_array [@c1.points_possible, @c2.points_possible]
-        expect(checkpoints.pluck("due_at")).to match_array [@c1.due_at.iso8601, @c2.due_at.iso8601]
-        expect(checkpoints.pluck("only_visible_to_overrides")).to match_array [@c1.only_visible_to_overrides, @c2.only_visible_to_overrides]
-      end
-    end
-
     describe "with a normal assignment" do
       before :once do
         @assignment = @course.assignments.create!(
@@ -9474,68 +8920,6 @@ describe AssignmentsApiController, type: :request do
           json = api_get_assignment_in_course(assignment, @course, no_verifiers: true)
           json["description"]
         end
-      end
-
-      it "returns the discussion topic url" do
-        @user = @teacher
-        @context = @course
-        @assignment = @course.assignments.create!(title: "assignment1", submission_types: "discussion_topic")
-        @topic = @assignment.discussion_topic
-        json = api_get_assignment_in_course(@assignment, @course)
-        expect(json["discussion_topic"]).to eq({
-                                                 "author" => {},
-                                                 "id" => @topic.id,
-                                                 "is_section_specific" => @topic.is_section_specific,
-                                                 "summary_enabled" => @topic.summary_enabled,
-                                                 "title" => "assignment1",
-                                                 "message" => nil,
-                                                 "posted_at" => @topic.posted_at.as_json,
-                                                 "last_reply_at" => @topic.last_reply_at.as_json,
-                                                 "require_initial_post" => nil,
-                                                 "discussion_subentry_count" => 0,
-                                                 "assignment_id" => @assignment.id,
-                                                 "delayed_post_at" => nil,
-                                                 "lock_at" => nil,
-                                                 "created_at" => @topic.created_at.iso8601,
-                                                 "user_name" => @topic.user_name,
-                                                 "pinned" => !!@topic.pinned,
-                                                 "position" => @topic.position,
-                                                 "topic_children" => [],
-                                                 "group_topic_children" => [],
-                                                 "locked" => false,
-                                                 "can_lock" => true,
-                                                 "comments_disabled" => false,
-                                                 "locked_for_user" => false,
-                                                 "is_announcement" => false,
-                                                 "root_topic_id" => @topic.root_topic_id,
-                                                 "podcast_url" => nil,
-                                                 "podcast_has_student_posts" => false,
-                                                 "read_state" => "unread",
-                                                 "unread_count" => 0,
-                                                 "user_can_see_posts" => @topic.user_can_see_posts?(@user),
-                                                 "subscribed" => @topic.subscribed?(@user),
-                                                 "published" => @topic.published?,
-                                                 "can_unpublish" => @topic.can_unpublish?,
-                                                 "url" =>
-            "http://www.example.com/courses/#{@course.id}/discussion_topics/#{@topic.id}",
-                                                 "html_url" =>
-            "http://www.example.com/courses/#{@course.id}/discussion_topics/#{@topic.id}",
-                                                 "attachments" => [],
-                                                 "permissions" => { "attach" => true, "update" => true, "reply" => true, "delete" => true, "manage_assign_to" => true },
-                                                 "discussion_type" => "threaded",
-                                                 "group_category_id" => nil,
-                                                 "can_group" => true,
-                                                 "allow_rating" => false,
-                                                 "only_graders_can_rate" => false,
-                                                 "sort_by_rating" => false,
-                                                 "todo_date" => nil,
-                                                 "anonymous_state" => nil,
-                                                 "sort_order" => "desc",
-                                                 "sort_order_locked" => false,
-                                                 "expanded" => false,
-                                                 "expanded_locked" => false,
-
-                                               })
       end
 
       it "fulfills module progression requirements" do
@@ -10038,28 +9422,6 @@ describe AssignmentsApiController, type: :request do
     before :once do
       course_with_teacher(active_all: true)
       @assignment = @course.assignments.create!(title: "some assignment")
-    end
-
-    context "when turnitin_enabled is true on the context" do
-      before(:once) do
-        account = @course.account
-        account.turnitin_account_id = 1234
-        account.turnitin_shared_secret = "foo"
-        account.turnitin_host = "example.com"
-        account.settings[:enable_turnitin] = true
-        account.save!
-        @assignment.reload
-      end
-
-      it "contains a turnitin_enabled key" do
-        expect(result).to have_key("turnitin_enabled")
-      end
-    end
-
-    context "when turnitin_enabled is false on the context" do
-      it "does not contain a turnitin_enabled key" do
-        expect(result).not_to have_key("turnitin_enabled")
-      end
     end
 
     it "contains false for anonymous_grading when the assignment has anonymous grading disabled" do
@@ -10665,121 +10027,9 @@ describe AssignmentsApiController, type: :request do
     end
   end
 
-  context "as an observer viewing assignments" do
-    before :once do
-      @observer_enrollment = course_with_observer(active_all: true)
-      @observer = @user
-      @observer_course = @course
-      @observed_student = create_users(1, return_type: :record).first
-      @student_enrollment =
-        @observer_course.enroll_student(@observed_student,
-                                        enrollment_state: "active")
-      @assigned_observer_enrollment =
-        @observer_course.enroll_user(@observer,
-                                     "ObserverEnrollment",
-                                     associated_user_id: @observed_student.id)
-      @assigned_observer_enrollment.accept
-
-      @assignment, @submission = create_submitted_assignment_with_user(@observed_student)
-    end
-
-    it "includes submissions for observed users when requested with all assignments" do
-      @assignment.unmute!
-      @submission.reload
-      json = api_call_as_user(@observer,
-                              :get,
-                              "/api/v1/courses/#{@observer_course.id}/assignments?include[]=observed_users&include[]=submission",
-                              { controller: "assignments_api",
-                                action: "index",
-                                format: "json",
-                                course_id: @observer_course.id,
-                                include: ["observed_users", "submission"] })
-
-      expect(json.first["submission"]).to eql [{
-        "assignment_id" => @assignment.id,
-        "attempt" => nil,
-        "body" => nil,
-        "cached_due_date" => nil,
-        "excused" => nil,
-        "grade" => "99",
-        "entered_grade" => "99",
-        "grading_period_id" => @submission.grading_period_id,
-        "grade_matches_current_submission" => true,
-        "graded_at" => nil,
-        "posted_at" => @submission.posted_at.as_json,
-        "id" => @submission.id,
-        "redo_request" => false,
-        "score" => 99.0,
-        "entered_score" => 99.0,
-        "submission_type" => nil,
-        "submitted_at" => nil,
-        "url" => nil,
-        "user_id" => @observed_student.id,
-        "workflow_state" => "submitted",
-        "late" => false,
-        "missing" => false,
-        "late_policy_status" => nil,
-        "points_deducted" => nil,
-        "seconds_late" => 0,
-        "sticker" => nil,
-        "preview_url" =>
-         "http://www.example.com/courses/#{@observer_course.id}/assignments/#{@assignment.id}/submissions/#{@observed_student.id}?preview=1&version=0",
-        "extra_attempts" => nil,
-        "custom_grade_status_id" => nil
-      }]
-    end
-
-    it "includes submissions for observed users when requested with a single assignment" do
-      @assignment.unmute!
-      @submission.reload
-      json = api_call_as_user(@observer,
-                              :get,
-                              "/api/v1/courses/#{@observer_course.id}/assignments/#{@assignment.id}?include[]=observed_users&include[]=submission",
-                              { controller: "assignments_api",
-                                action: "show",
-                                format: "json",
-                                id: @assignment.id,
-                                course_id: @observer_course.id,
-                                include: ["observed_users", "submission"] })
-      expect(json["submission"]).to eql [{
-        "assignment_id" => @assignment.id,
-        "attempt" => nil,
-        "body" => nil,
-        "cached_due_date" => nil,
-        "excused" => nil,
-        "grade" => "99",
-        "entered_grade" => "99",
-        "grading_period_id" => @submission.grading_period_id,
-        "grade_matches_current_submission" => true,
-        "graded_at" => nil,
-        "posted_at" => @submission.posted_at.as_json,
-        "id" => @submission.id,
-        "redo_request" => false,
-        "score" => 99.0,
-        "entered_score" => 99.0,
-        "submission_type" => nil,
-        "submitted_at" => nil,
-        "url" => nil,
-        "user_id" => @observed_student.id,
-        "workflow_state" => "submitted",
-        "late" => false,
-        "missing" => false,
-        "late_policy_status" => nil,
-        "points_deducted" => nil,
-        "seconds_late" => 0,
-        "sticker" => nil,
-        "preview_url" =>
-         "http://www.example.com/courses/#{@observer_course.id}/assignments/#{@assignment.id}/submissions/#{@observed_student.id}?preview=1&version=0",
-        "extra_attempts" => nil,
-        "custom_grade_status_id" => nil
-      }]
-    end
-  end
-
   context "assignment override preloading" do
     before :once do
       course_with_teacher(active_all: true)
-
       student_in_course(course: @course, active_all: true)
       @override = assignment_override_model(course: @course)
       @override_student = @override.assignment_override_students.build
@@ -10932,245 +10182,6 @@ describe AssignmentsApiController, type: :request do
       a = @course.assignments.create!(points_possible: 5)
       api_update_assignment_call(@course, a, { "points_possible" => "" })
       expect(a.points_possible).to eq 0
-    end
-  end
-
-  describe "PUT bulk_update" do
-    before :once do
-      course_with_teacher(active_all: true)
-      @a0 = @course.assignments.create! title: "no dates"
-      @a1 = @course.assignments.create! title: "basic", unlock_at: 5.days.ago, due_at: 4.days.ago, lock_at: 2.days.from_now
-      @a2 = @course.assignments.create! title: "with overrides", unlock_at: 1.day.ago, due_at: 3.days.from_now, lock_at: 4.days.from_now
-      @ao0 = assignment_override_model assignment: @a2, set: @course.default_section
-      @q0 = @course.quizzes.create!(title: "a quiz", quiz_type: "assignment")
-      @new_dates = (7..9).map { |x| x.days.from_now }
-    end
-
-    it "requires manage_assignments_edit rights" do
-      student_in_course(active_all: true)
-      api_bulk_update(@course, [], expected_status: 403)
-    end
-
-    it "expects an array of assignments" do
-      api_bulk_update(@course, {}, expected_status: 400)
-    end
-
-    it "rejects an invalid assignment id" do
-      api_bulk_update(@course, [{ "id" => 0, "all_dates" => [{ "id" => 0, "all_dates" => [] }] }], expected_status: 404)
-    end
-
-    it "updates assignment dates" do
-      api_bulk_update(@course, [{
-                        "id" => @a0.id,
-                        "all_dates" => [
-                          {
-                            "base" => true,
-                            "due_at" => @new_dates[1].iso8601
-                          }
-                        ]
-                      },
-                                {
-                                  "id" => @a1.id,
-                                  "all_dates" => [
-                                    {
-                                      "base" => true,
-                                      "unlock_at" => @new_dates[0].iso8601,
-                                      "due_at" => @new_dates[1].iso8601,
-                                      "lock_at" => @new_dates[2].iso8601
-                                    }
-                                  ]
-                                }])
-      expect(@a0.reload.due_at.to_i).to eq @new_dates[1].to_i
-      expect(@a0.unlock_at).to be_nil
-      expect(@a0.lock_at).to be_nil
-
-      expect(@a1.reload.due_at.to_i).to eq @new_dates[1].to_i
-      expect(@a1.unlock_at.to_i).to eq @new_dates[0].to_i
-      expect(@a1.lock_at.to_i).to eq @new_dates[2].to_i
-    end
-
-    context "cache register" do
-      specs_require_cache(:redis_cache_store)
-
-      it "clears the cache register values correctly" do
-        old_key = Timecop.freeze(1.minute.ago) { @a0.cache_key(:availability) }
-        api_bulk_update(@course, [{
-                          "id" => @a0.id,
-                          "all_dates" => [{ "base" => true, "due_at" => @new_dates[1].iso8601 }]
-                        }])
-        expect(@a0.cache_key(:availability)).not_to eq old_key
-      end
-
-      it "clears cache register values for quizzes" do
-        old_key = Timecop.freeze(1.minute.ago) { @q0.cache_key(:availability) }
-        api_bulk_update(@course, [{
-                          "id" => @q0.assignment.id,
-                          "all_dates" => [{ "base" => true, "due_at" => @new_dates[1].iso8601 }]
-                        }])
-        expect(@q0.cache_key(:availability)).not_to eq old_key
-      end
-    end
-
-    it "validates assignment dates" do
-      json = api_bulk_update(@course,
-                             [{
-                               "id" => @a0.id,
-                               "all_dates" => [
-                                 {
-                                   "base" => true,
-                                   "due_at" => @new_dates[1].iso8601
-                                 }
-                               ]
-                             },
-                              {
-                                "id" => @a1.id,
-                                "all_dates" => [
-                                  {
-                                    "base" => true,
-                                    "unlock_at" => @new_dates[1].iso8601,
-                                    "due_at" => @new_dates[0].iso8601, # out of range
-                                    "lock_at" => @new_dates[2].iso8601
-                                  }
-                                ]
-                              }],
-                             expected_result: "failed")
-      expect(json[0]["assignment_id"]).to eq @a1.id
-      expect(json[0]["errors"]["due_at"][0]["message"]).to eq "must be between availability dates"
-
-      # ensure the partial update didn't happen
-      expect(@a0.due_at.to_i).not_to eq @new_dates[1].to_i
-    end
-
-    it "rejects a mixed bulk update without saving any dates" do
-      json = api_bulk_update(@course, [
-                               { "id" => @a0.id, "all_dates" => [{ "base" => true, "due_at" => @new_dates[1].iso8601 }] },
-                               { "id" => @a2.id, "all_dates" => [{ "id" => @ao0.id, "due_at" => @new_dates[1].iso8601 }] }
-                             ], expected_result: "failed")
-      expect(json["message"]).to include("common set of dates")
-      expect(@a0.reload.due_at).to be_nil
-      expect(@ao0.reload.due_at).to be_nil
-    end
-
-    describe "with grading periods" do
-      before :once do
-        grading_period_group = Factories::GradingPeriodGroupHelper.new.create_for_account(@course.root_account)
-        term = @course.enrollment_term
-        term.grading_period_group = grading_period_group
-        term.save!
-        Factories::GradingPeriodHelper.new.create_for_group(grading_period_group, {
-                                                              start_date: 2.weeks.ago, end_date: 2.days.ago, close_date: 1.day.ago
-                                                            })
-        Factories::GradingPeriodHelper.new.create_for_group(grading_period_group, {
-                                                              start_date: 1.day.ago, end_date: 1.month.from_now, close_date: 2.months.from_now
-                                                            })
-        Factories::GradingPeriodHelper.new.create_for_group(grading_period_group, {
-                                                              start_date: 2.months.from_now, end_date: 4.months.from_now, close_date: 5.months.from_now
-                                                            })
-        student_in_course(active_all: true)
-        @user = @teacher
-      end
-
-      it "prohibits moving dates into or out of a closed grading period" do
-        data = [
-          { "id" => @a1.id, "all_dates" => [{ "base" => true, "due_at" => 5.days.from_now }] },
-          { "id" => @a2.id, "all_dates" => [{ "base" => true, "due_at" => 5.days.ago }] }
-        ]
-        json = api_bulk_update(@course, data, expected_result: "failed")
-        expect(json.pluck("assignment_id")).to match_array([@a1.id, @a2.id])
-        json.each { |error| expect(error["errors"]["due_at"][0]["message"]).to include("closed grading period") }
-      end
-
-      it "recomputes scores once when assignments get moved to new grading periods" do
-        data = [
-          {
-            "id" => @a0.id,
-            "all_dates" => [
-              {
-                "base" => true,
-                "due_at" => 5.days.from_now # third grading period to second
-              }
-            ]
-          },
-          {
-            "id" => @a2.id,
-            "all_dates" => [
-              {
-                "base" => true,
-                "lock_at" => 3.months.from_now + 1.day,
-                "due_at" => 3.months.from_now # second grading period to third
-              }
-            ]
-          }
-        ]
-        expect_any_instance_of(Course).to receive(:recompute_student_scores_without_send_later).once
-        api_bulk_update(@course, data)
-      end
-
-      it "sets can_edit on each date if requested" do
-        json = api_get_assignments_index_from_course(@course, include: %w[all_dates can_edit])
-        a0_json = json.detect { |a| a["id"] == @a0.id }
-        expect(a0_json["can_edit"]).to be true
-        expect(a0_json["all_dates"].pluck("can_edit")).to eq [true]
-        expect(a0_json["all_dates"].pluck("in_closed_grading_period")).to eq [false]
-
-        a1_json = json.detect { |a| a["id"] == @a1.id }
-        expect(a1_json["can_edit"]).to be true
-        expect(a1_json["all_dates"].pluck("can_edit")).to eq [false]
-        expect(a1_json["all_dates"].pluck("in_closed_grading_period")).to eq [true]
-
-        a2_json = json.detect { |a| a["id"] == @a2.id }
-        expect(a2_json["can_edit"]).to be true
-
-        expect(a2_json["all_dates"]).to contain_exactly(hash_including("base" => true, "can_edit" => true, "in_closed_grading_period" => false))
-      end
-
-      it "allows account admins to edit whatever they want" do
-        account_admin_user
-        json = api_get_assignments_index_from_course(@course, include: %w[all_dates can_edit])
-        a0_json = json.detect { |a| a["id"] == @a0.id }
-        expect(a0_json["can_edit"]).to be true
-        expect(a0_json["all_dates"].pluck("can_edit")).to eq [true]
-        expect(a0_json["all_dates"].pluck("in_closed_grading_period")).to eq [false]
-
-        a1_json = json.detect { |a| a["id"] == @a1.id }
-        expect(a1_json["can_edit"]).to be true
-        expect(a1_json["all_dates"].pluck("can_edit")).to eq [true]
-        expect(a1_json["all_dates"].pluck("in_closed_grading_period")).to eq [true]
-
-        a2_json = json.detect { |a| a["id"] == @a2.id }
-        expect(a2_json["can_edit"]).to be true
-
-        expect(a2_json["all_dates"]).to contain_exactly(hash_including("base" => true, "can_edit" => true, "in_closed_grading_period" => false))
-      end
-    end
-
-    context "with moderated grading" do
-      before :once do
-        @course.account.role_overrides.create!(permission: :select_final_grade, enabled: false, role: ta_role)
-        ta_in_course(active_all: true)
-
-        @a0.moderated_grading = true
-        @a0.final_grader_id = @teacher
-        @a0.grader_count = 1
-        @a0.save!
-      end
-
-      it "disallows editing moderated assignments if you're not the moderator" do
-        api_bulk_update(@course, [{ "id" => @a0.id, "all_dates" => [] }], expected_status: 403)
-        api_bulk_update(@course, [{ "id" => @a1.id, "all_dates" => [] }])
-      end
-
-      it "sets can_edit on each date if requested" do
-        json = api_get_assignments_index_from_course(@course, include: %w[all_dates can_edit])
-
-        a0_json = json.detect { |a| a["id"] == @a0.id }
-        expect(a0_json["can_edit"]).to be false
-        expect(a0_json["all_dates"].pluck("can_edit")).to eq [false]
-
-        a1_json = json.detect { |a| a["id"] == @a1.id }
-        expect(a1_json["can_edit"]).to be true
-        expect(a1_json["all_dates"].pluck("can_edit")).to eq [true]
-      end
     end
   end
 

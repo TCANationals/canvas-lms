@@ -25,9 +25,7 @@ require_relative "../pages/k5_modules_tab_page"
 require_relative "../pages/k5_schedule_tab_page"
 require_relative "../pages/k5_resource_tab_page"
 require_relative "../../../helpers/k5_common"
-require_relative "../shared_examples/k5_announcements_shared_examples"
 require_relative "../shared_examples/k5_navigation_tabs_shared_examples"
-
 describe "student k5 course dashboard" do
   include_context "in-process server selenium tests"
   include K5DashboardPageObject
@@ -139,17 +137,6 @@ describe "student k5 course dashboard" do
       wait_for_ajaximations
 
       expect(assignment_page_title.text).to eq(@module_assignment_title)
-    end
-  end
-
-  context "subject schedule tab" do
-    it "loads the planner for students who have observer enrollment with no linked students" do
-      course_with_teacher(user: @student, active_all: true)
-      observer_course = course_factory(active_all: true)
-      observer_course.enroll_user(@student, "ObserverEnrollment", enrollment_state: "active")
-
-      get "/courses/#{@subject_course.id}#schedule"
-      expect(today_header).to be_displayed
     end
   end
 

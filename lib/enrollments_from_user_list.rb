@@ -73,7 +73,6 @@ class EnrollmentsFromUserList
     end
     @user_ids_to_touch.uniq.each_slice(100) do |user_ids|
       User.where(id: user_ids).touch_all
-      User.where(id: UserObservationLink.where(user_id: user_ids).select(:observer_id)).touch_all
     end
 
     @enrollments
@@ -97,7 +96,6 @@ class EnrollmentsFromUserList
       @enrollments << enrollment
       if enrollment.need_touch_user
         @user_ids_to_touch << enrollment.user_id
-        @user_ids_to_touch << enrollment.associated_user_id if enrollment.associated_user_id
       end
     end
   end

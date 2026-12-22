@@ -83,43 +83,6 @@ describe AssignmentsHelper do
     end
   end
 
-  describe "#turnitin active?" do
-    before(:once) do
-      course_with_teacher(active_all: true)
-      student_in_course(active_all: true)
-      assignment_model(course: @course)
-      @assignment.turnitin_enabled = true
-      @assignment.update!({
-                            submission_types: ["online_url"]
-                          })
-      @context = @assignment.context
-      account = @context.account
-      account.turnitin_account_id = 12_345
-      account.turnitin_shared_secret = "the same combination on my luggage"
-      account.settings[:enable_turnitin] = true
-      account.save!
-    end
-
-    it "returns true if turnitin is active on the assignment and account" do
-      expect(turnitin_active?).to be_truthy
-    end
-
-    it "returns false if the assignment does not require submissions" do
-      @assignment.update!({
-                            submission_types: ["none"]
-                          })
-      expect(turnitin_active?).to be_falsey
-    end
-
-    it "returns false if turnitin is disabled on the account level" do
-      @context.account.update!({
-                                 turnitin_account_id: nil,
-                                 turnitin_shared_secret: nil
-                               })
-      expect(turnitin_active?).to be_falsey
-    end
-  end
-
   describe "#assignment_submission_button" do
     before do
       student_in_course(active_all: true)

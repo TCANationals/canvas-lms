@@ -30,11 +30,6 @@ class ToDoListPresenter
 
     if user
       @needs_grading = assignments_needing(:grading)
-      # at this point, we also have to check all sub_assignments that need submitting
-      sub_assignments_needing_grading = assignments_needing(:grading, is_sub_assignment: true)
-      if discussion_checkpoints_enabled_somewhere(sub_assignments_needing_grading)
-        @needs_grading += sub_assignments_needing_grading
-      end
       # add peer review sub assignments that need grading
       peer_review_sub_assignments_needing_grading = assignments_needing(:grading, is_peer_review_sub_assignment: true)
       if peer_review_allocation_enabled_somewhere(peer_review_sub_assignments_needing_grading)
@@ -44,11 +39,6 @@ class ToDoListPresenter
       @needs_moderation = assignments_needing(:moderation)
       @needs_submitting = assignments_needing(:submitting, include_ungraded: true)
       @needs_submitting += ungraded_quizzes_needing_submitting
-      # at this point, we also have to check all sub_assignments that need submitting
-      sub_assignments_needing_submitting = assignments_needing(:submitting, include_ungraded: true, is_sub_assignment: true)
-      if discussion_checkpoints_enabled_somewhere(sub_assignments_needing_submitting)
-        @needs_submitting += sub_assignments_needing_submitting
-      end
 
       assessment_requests = user.submissions_needing_peer_review(contexts:, limit: ASSIGNMENT_LIMIT)
       @needs_reviewing = assessment_requests.filter_map do |ar|
@@ -84,10 +74,6 @@ class ToDoListPresenter
       @needs_submitting = []
       @needs_reviewing = []
     end
-  end
-
-  def discussion_checkpoints_enabled_somewhere(assignment_presenter_array)
-    assignment_presenter_array&.any? { |ap| ap.assignment.discussion_checkpoints_enabled? } || false
   end
 
   def peer_review_allocation_enabled_somewhere(assignment_presenter_array)
@@ -148,7 +134,7 @@ class ToDoListPresenter
   class AssignmentPresenter
     attr_reader :assignment
 
-    delegate :title, :submission_action_string, :points_possible, :due_at, :updated_at, :peer_reviews_due_at, :context, :sub_assignment_tag, to: :assignment
+    delegate :title, :submission_action_string, :points_possible, :due_at, :updated_at, :peer_reviews_due_at, :context, to: :assignment
 
     def initialize(view, assignment, user, type)
       @view = view
@@ -195,8 +181,7 @@ class ToDoListPresenter
     end
 
     def gradebook_path
-      assignment_id = sub_assignment? ? assignment.parent_assignment.id : assignment.id
-      @view.speed_grader_course_gradebook_path(assignment.context_id, assignment_id:)
+      @view.speed_grader_course_gradebook_path(assignment.context_id, assignment_id: assignment.id)
     end
 
     def moderate_path
@@ -208,8 +193,6 @@ class ToDoListPresenter
         @view.course_quiz_path(assignment.context_id, assignment.id)
       elsif assignment.is_a?(PeerReviewSubAssignment)
         @view.course_assignment_peer_reviews_path(assignment.context_id, assignment.parent_assignment_id)
-      elsif assignment.is_a?(SubAssignment)
-        @view.course_assignment_path(assignment.context_id, assignment.parent_assignment_id)
       else
         @view.course_assignment_path(assignment.context_id, assignment.id)
       end
@@ -262,16 +245,8 @@ class ToDoListPresenter
       end
     end
 
-    def sub_assignment?
-      assignment.is_a?(SubAssignment)
-    end
-
     def peer_review_sub_assignment?
       assignment.is_a?(PeerReviewSubAssignment)
-    end
-
-    def required_replies
-      assignment.parent_assignment.discussion_topic.reply_to_entry_required_count
     end
   end
 

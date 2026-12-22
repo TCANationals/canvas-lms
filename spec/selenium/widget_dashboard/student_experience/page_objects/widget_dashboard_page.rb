@@ -21,33 +21,6 @@ require_relative "../../../common"
 
 module WidgetDashboardPage
   #------------------------------ Selectors -----------------------------
-  def announcement_filter_select
-    "[data-testid='announcement-filter-select']"
-  end
-
-  def announcement_item_prefix_selector
-    "[data-testid*='announcement-item-']"
-  end
-
-  def announcement_item_selector(item_id)
-    "[data-testid='announcement-item-#{item_id}']"
-  end
-
-  def announcement_item_title_selector(item_id)
-    "[data-testid='announcement-item-#{item_id}'] a[href]"
-  end
-
-  def announcement_item_mark_read_selector(item_id)
-    "[data-testid='mark-read-#{item_id}']"
-  end
-
-  def announcement_item_mark_unread_selector(item_id)
-    "[data-testid='mark-unread-#{item_id}']"
-  end
-
-  def announcement_item_link_selector(item_id)
-    "[data-testid='read-more-#{item_id}']"
-  end
 
   def widget_pagination_container_selector(widget)
     "nav[aria-label='#{widget} pagination']"
@@ -69,10 +42,6 @@ module WidgetDashboardPage
     "#{widget_container_selector("people")} span[aria-label='#{name}']"
   end
 
-  def message_instructor_button_selector(account_id)
-    "[data-testid='message-button-#{account_id}']"
-  end
-
   def course_filter_select_selector
     "[data-testid='course-filter-select']"
   end
@@ -87,26 +56,6 @@ module WidgetDashboardPage
 
   def people_role_filter_select_selector
     "#{widget_container_selector("people")} [data-testid='role-filter-select']"
-  end
-
-  def send_message_to_modal_selector(teacher_name)
-    "span[role = 'dialog'][aria-label='Send Message to #{teacher_name}']"
-  end
-
-  def message_modal_subject_input_selector
-    "span[role = 'dialog'] input[type='text']"
-  end
-
-  def message_modal_body_textarea_selector
-    "span[role = 'dialog'] textarea"
-  end
-
-  def message_modal_send_button_selector
-    "button[data-testid='message-students-submit']"
-  end
-
-  def message_modal_alert_selector
-    ".MessageStudents__Alert"
   end
 
   def hide_all_grades_checkbox_selector
@@ -173,10 +122,6 @@ module WidgetDashboardPage
     "[data-testid='no-course-work-message']"
   end
 
-  def no_announcements_message_selector
-    "[data-testid='no-announcements-message']"
-  end
-
   def no_instructors_message_selector
     "[data-testid='no-instructors-message']"
   end
@@ -199,10 +144,6 @@ module WidgetDashboardPage
 
   def all_enrollment_invitations_selector
     "[data-testid='enrollment-invitation']"
-  end
-
-  def observed_student_dropdown_selector
-    "[data-testid='observed-student-dropdown']"
   end
 
   # Customization selectors
@@ -262,27 +203,6 @@ module WidgetDashboardPage
     "#{add_widget_modal_selector} [data-testid='close-button']"
   end
 
-  # Inbox widget selectors
-  def inbox_filter_select_selector
-    "[data-testid='inbox-filter-select']"
-  end
-
-  def inbox_message_item_prefix_selector
-    "[data-testid*='message-item-']"
-  end
-
-  def inbox_message_item_selector(message_id)
-    "[data-testid='message-item-#{message_id}']"
-  end
-
-  def inbox_no_messages_message_selector
-    "[data-testid='no-messages-message']"
-  end
-
-  def inbox_show_all_messages_link_selector
-    "[data-testid='show-all-messages-link']"
-  end
-
   def recent_grades_widget_selector
     "[data-testid='widget-container-recent_grades-widget']"
   end
@@ -301,10 +221,6 @@ module WidgetDashboardPage
 
   def recent_grade_whatif_link_selector(submission_id)
     "[data-testid='open-whatif-link-#{submission_id}']"
-  end
-
-  def recent_grade_message_instructor_link_selector(submission_id)
-    "[data-testid='message-instructor-link-#{submission_id}']"
   end
 
   def recent_grade_view_feedback_link_selector(submission_id)
@@ -414,34 +330,6 @@ module WidgetDashboardPage
 
   #------------------------------ Elements ------------------------------
 
-  def announcement_filter
-    f(announcement_filter_select)
-  end
-
-  def all_announcement_items
-    ff(announcement_item_prefix_selector)
-  end
-
-  def announcement_item(item_id)
-    f(announcement_item_selector(item_id))
-  end
-
-  def announcement_item_title(item_id)
-    f(announcement_item_title_selector(item_id))
-  end
-
-  def announcement_item_mark_read(item_id)
-    f(announcement_item_mark_read_selector(item_id))
-  end
-
-  def announcement_item_mark_unread(item_id)
-    f(announcement_item_mark_unread_selector(item_id))
-  end
-
-  def announcement_item_link(item_id)
-    f(announcement_item_link_selector(item_id))
-  end
-
   def widget_pagination_button(widget, page_number)
     fj(widget_pagination_button_selector(widget, page_number))
   end
@@ -454,16 +342,8 @@ module WidgetDashboardPage
     f(widget_pagination_prev_button_selector(widget))
   end
 
-  def all_message_buttons
-    ff("[data-testid*='message-button-']")
-  end
-
   def instructor_list_item(name)
     f(instructor_list_item_selector(name))
-  end
-
-  def message_instructor_button(account_id)
-    f(message_instructor_button_selector(account_id))
   end
 
   def course_filter_select
@@ -476,26 +356,6 @@ module WidgetDashboardPage
 
   def filter_option(option_text)
     fj(filter_option_selector(option_text))
-  end
-
-  def send_message_to_modal(teacher_name)
-    f(send_message_to_modal_selector(teacher_name))
-  end
-
-  def message_modal_subject_input
-    f(message_modal_subject_input_selector)
-  end
-
-  def message_modal_body_textarea
-    f(message_modal_body_textarea_selector)
-  end
-
-  def message_modal_send_button
-    f(message_modal_send_button_selector)
-  end
-
-  def message_modal_alert
-    f(message_modal_alert_selector)
   end
 
   def hide_all_grades_checkbox
@@ -566,10 +426,6 @@ module WidgetDashboardPage
     f(no_course_work_message_selector)
   end
 
-  def no_announcements_message
-    f(no_announcements_message_selector)
-  end
-
   def no_instructors_message
     f(no_instructors_message_selector)
   end
@@ -592,10 +448,6 @@ module WidgetDashboardPage
 
   def enrollment_invitation_decline_button
     fj(enrollment_invitation_decline_button_selector)
-  end
-
-  def observed_student_dropdown
-    f(observed_student_dropdown_selector)
   end
 
   def customize_dashboard_button
@@ -658,27 +510,6 @@ module WidgetDashboardPage
     f(add_widget_modal_close_button_selector)
   end
 
-  # Inbox widget elements
-  def inbox_filter_select
-    f(inbox_filter_select_selector)
-  end
-
-  def all_inbox_message_items
-    ff(inbox_message_item_prefix_selector)
-  end
-
-  def inbox_message_item(message_id)
-    f(inbox_message_item_selector(message_id))
-  end
-
-  def inbox_no_messages_message
-    f(inbox_no_messages_message_selector)
-  end
-
-  def inbox_show_all_messages_link
-    f(inbox_show_all_messages_link_selector)
-  end
-
   # Recent grades widget elements
   def recent_grades_widget
     f(recent_grades_widget_selector)
@@ -698,10 +529,6 @@ module WidgetDashboardPage
 
   def recent_grade_whatif_link(submission_id)
     f(recent_grade_whatif_link_selector(submission_id))
-  end
-
-  def recent_grade_message_instructor_link(submission_id)
-    f(recent_grade_message_instructor_link_selector(submission_id))
   end
 
   def recent_grade_view_feedback_link(submission_id)
@@ -803,11 +630,6 @@ module WidgetDashboardPage
 
   #------------------------------ Actions -------------------------------
 
-  def filter_announcements_list_by(status)
-    announcement_filter.click
-    click_INSTUI_Select_option(announcement_filter_select, status)
-  end
-
   def filter_course_work_by(filter_type, filter_value)
     case filter_type
     when :course
@@ -825,12 +647,6 @@ module WidgetDashboardPage
     when :role
       click_INSTUI_Select_option(people_role_filter_select_selector, filter_value)
     end
-    wait_for_ajaximations
-  end
-
-  def select_observed_student(student_name)
-    expect(observed_student_dropdown).to be_displayed
-    click_INSTUI_Select_option(observed_student_dropdown_selector, student_name)
     wait_for_ajaximations
   end
 
@@ -860,7 +676,7 @@ module WidgetDashboardPage
     reordered_column_2_widgets = all_widget_on_column(2)
     expect(reordered_column_1_widgets.length).to eq(2)
     expect(reordered_column_2_widgets.length).to eq(2)
-    expect(reordered_column_1_widgets[1].attribute("data-testid")).to eq("widget-container-announcements-widget")
+    expect(reordered_column_1_widgets[1].attribute("data-testid")).to eq("widget-container-recent-grades-widget")
     expect(reordered_column_2_widgets[0].attribute("data-testid")).to eq("widget-container-course-grades-widget")
   end
 
@@ -895,22 +711,6 @@ module WidgetDashboardPage
     column_2_widgets = all_widget_on_column(2)
     expect(column_1_widgets.length).to eq(2)
     expect(column_2_widgets.length).to eq(2)
-  end
-
-  def filter_inbox_messages_by(filter_value)
-    expect(inbox_filter_select).to be_displayed
-    inbox_filter_select.click
-    click_INSTUI_Select_option(inbox_filter_select_selector, filter_value)
-    wait_for_ajaximations
-  end
-
-  def click_inbox_show_all_messages_link
-    expect(inbox_show_all_messages_link).to be_displayed
-    inbox_show_all_messages_link.click
-  end
-
-  def verify_inbox_message_count(expected_count)
-    expect(all_inbox_message_items.size).to eq(expected_count)
   end
 
   def filter_recent_grades_by_course(course_name)

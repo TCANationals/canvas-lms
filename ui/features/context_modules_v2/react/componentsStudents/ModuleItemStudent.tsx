@@ -154,8 +154,6 @@ const ModuleItemStudent: React.FC<ModuleItemStudentProps> = ({
                       itemIcon={itemIcon}
                       itemTypeText={itemTypeText ?? undefined}
                       completionRequirement={cr}
-                      checkpoints={content.checkpoints}
-                      replyToEntryRequiredCount={content.replyToEntryRequiredCount}
                     />
                   </Flex.Item>
                 </Flex>

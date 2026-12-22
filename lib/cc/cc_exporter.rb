@@ -90,8 +90,7 @@ module CC
           # and instead go straight to the intermediate json
           converter = CC::Importer::Canvas::Converter.new(
             unzipped_file_path: @export_dir,
-            deletions: @deletions,
-            is_discussion_checkpoints_enabled: discussion_checkpoints_enabled?
+            deletions: @deletions
           )
           @export_dirs << converter.base_export_dir # make sure we clean this up too afterwards
           converter.export
@@ -182,16 +181,12 @@ module CC
       @content_export ? @content_export.export_symbol?(obj) : true
     end
 
-    def epub_export?
-      @content_export ? @content_export.epub_export.present? : false
-    end
-
     def portable?
-      !for_course_copy && !@qti_only_export && !epub_export?
+      !for_course_copy && !@qti_only_export
     end
 
     def for_external_migration?
-      @content_export && !(@qti_only_export || epub_export?)
+      @content_export && !@qti_only_export
     end
 
     delegate :include_new_quizzes_in_export?, to: :@content_export
@@ -203,10 +198,6 @@ module CC
     delegate :common_cartridge?, to: :@content_export
 
     private
-
-    def discussion_checkpoints_enabled?
-      @content_export&.context&.discussion_checkpoints_enabled? || false
-    end
 
     def copy_all_to_zip
       Dir["#{@export_dir}/**/**"].each do |file|

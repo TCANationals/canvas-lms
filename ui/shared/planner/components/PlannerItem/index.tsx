@@ -32,9 +32,6 @@ import {Link} from '@instructure/ui-link'
 import {
   IconAssignmentLine,
   IconQuizLine,
-  IconAnnouncementLine,
-  IconDiscussionLine,
-  IconCalendarMonthLine,
   IconDocumentLine,
   IconEditLine,
   IconPeerReviewLine,
@@ -45,7 +42,6 @@ import {momentObj} from 'react-moment-proptypes'
 
 import NotificationBadge, {MissingIndicator, NewActivityIndicator} from '../NotificationBadge'
 import BadgeList from '../BadgeList'
-import CalendarEventModal from '../CalendarEventModal'
 import {badgeShape, userShape, statusShape, sizeShape, feedbackShape} from '../plannerPropTypes'
 // @ts-expect-error TS2305 (typescriptify)
 import {getDynamicFullDateAndTime} from '../../utilities/dateUtils'
@@ -68,7 +64,6 @@ export class PlannerItem_raw extends Component {
     title: string.isRequired,
     points: number,
     date: momentObj,
-    address: string,
     dateStyle: string,
     details: string,
     courseName: string,
@@ -89,13 +84,10 @@ export class PlannerItem_raw extends Component {
     responsiveSize: sizeShape,
     allDay: bool,
     feedback: shape(feedbackShape),
-    location: string,
-    endTime: momentObj,
     timeZone: string.isRequired,
     simplifiedControls: bool,
     isMissingItem: bool,
     readOnly: bool,
-    isObserving: bool,
     newActivityTestId: string,
     missingIndicatorTestId: string,
   }
@@ -106,14 +98,12 @@ export class PlannerItem_raw extends Component {
     allDay: false,
     simplifiedControls: false,
     isMissingItem: false,
-    isObserving: false,
   }
 
   // @ts-expect-error TS7006 (typescriptify)
   constructor(props) {
     super(props)
     this.state = {
-      calendarEventModalOpen: false,
       completed: props.completed,
     }
     // @ts-expect-error TS2339 (typescriptify)
@@ -182,20 +172,7 @@ export class PlannerItem_raw extends Component {
 
     return (
       // @ts-expect-error TS2339 (typescriptify)
-      this.props.date && !(associatedItem === 'Announcement' || associatedItem === 'Calendar Event')
-    )
-  }
-
-  showEndTime() {
-    return (
-      // @ts-expect-error TS2339 (typescriptify)
-      this.props.date &&
-      // @ts-expect-error TS2339 (typescriptify)
-      !this.props.allDay &&
-      // @ts-expect-error TS2339 (typescriptify)
-      this.props.endTime &&
-      // @ts-expect-error TS2339 (typescriptify)
-      !this.props.endTime.isSame(this.props.date)
+      this.props.date
     )
   }
 
@@ -224,21 +201,6 @@ export class PlannerItem_raw extends Component {
       // @ts-expect-error TS2339 (typescriptify)
       if (this.props.allDay) {
         return I18n.t('All Day')
-      }
-
-      // @ts-expect-error TS2339 (typescriptify)
-      if (this.props.associated_item === 'Calendar Event') {
-        if (this.showEndTime()) {
-          return I18n.t('%{startTime} to %{endTime}', {
-            // @ts-expect-error TS2339 (typescriptify)
-            startTime: this.formatDate(this.props.date),
-            // @ts-expect-error TS2339 (typescriptify)
-            endTime: this.formatDate(this.props.endTime),
-          })
-        } else {
-          // @ts-expect-error TS2339 (typescriptify)
-          return this.formatDate(this.props.date)
-        }
       }
 
       if (this.hasDueTime()) {
@@ -282,25 +244,6 @@ export class PlannerItem_raw extends Component {
         })
       }
 
-      // @ts-expect-error TS2339 (typescriptify)
-      if (this.props.associated_item === 'Calendar Event') {
-        if (this.showEndTime()) {
-          return I18n.t('%{assignmentType} %{title}, at %{datetime} until %{endTime}', {
-            assignmentType,
-            title,
-            datetime,
-            // @ts-expect-error TS2339 (typescriptify)
-            endTime: this.props.endTime.format('LT'),
-          })
-        } else {
-          return I18n.t('%{assignmentType} %{title}, at %{datetime}.', {
-            assignmentType,
-            title,
-            datetime,
-          })
-        }
-      }
-
       if (this.hasDueTime()) {
         // @ts-expect-error TS2339 (typescriptify)
         if (this.props.dateStyle === 'todo') {
@@ -324,28 +267,11 @@ export class PlannerItem_raw extends Component {
           })
         }
       }
-
-      // @ts-expect-error TS2339 (typescriptify)
-      if (this.props.associated_item === 'Announcement') {
-        return I18n.t('%{assignmentType} %{title} posted %{datetime}.', {
-          assignmentType,
-          title,
-          datetime,
-        })
-      }
     }
     return I18n.t('%{assignmentType} %{title}.', {
       assignmentType,
       title,
     })
-  }
-
-  openCalendarEventModal = () => {
-    this.setState({calendarEventModalOpen: true})
-  }
-
-  closeCalendarEventModal = () => {
-    this.setState({calendarEventModalOpen: false})
   }
 
   renderIcon = () => {
@@ -358,18 +284,10 @@ export class PlannerItem_raw extends Component {
         return <IconAssignmentLine />
       case 'Quiz':
         return <IconQuizLine />
-      case 'Discussion':
-        return <IconDiscussionLine />
-      case 'Announcement':
-        return <IconAnnouncementLine />
-      case 'Calendar Event':
-        return <IconCalendarMonthLine />
       case 'Page':
         return <IconDocumentLine />
       case 'Peer Review':
         return <IconPeerReviewLine />
-      case 'Discussion Checkpoint':
-        return <IconDiscussionLine />
       default:
         return (
           <Avatar
@@ -382,43 +300,9 @@ export class PlannerItem_raw extends Component {
     }
   }
 
-  renderCalendarEventModal() {
-    // @ts-expect-error TS2339 (typescriptify)
-    if (this.props.associated_item !== 'Calendar Event') return null
-    return (
-      <CalendarEventModal
-        // @ts-expect-error TS2339 (typescriptify)
-        open={this.state.calendarEventModalOpen}
-        requestClose={this.closeCalendarEventModal}
-        // @ts-expect-error TS2339 (typescriptify)
-        title={this.props.title}
-        // @ts-expect-error TS2339 (typescriptify)
-        html_url={this.props.html_url}
-        // @ts-expect-error TS2339 (typescriptify)
-        courseName={this.props.courseName}
-        // @ts-expect-error TS2339 (typescriptify)
-        currentUser={this.props.currentUser}
-        // @ts-expect-error TS2339 (typescriptify)
-        location={this.props.location}
-        // @ts-expect-error TS2339 (typescriptify)
-        address={this.props.address}
-        // @ts-expect-error TS2339 (typescriptify)
-        details={this.props.details}
-        // @ts-expect-error TS2339 (typescriptify)
-        startTime={this.props.date}
-        // @ts-expect-error TS2339 (typescriptify)
-        endTime={this.props.endTime}
-        // @ts-expect-error TS2339 (typescriptify)
-        allDay={!!this.props.allDay}
-        // @ts-expect-error TS2339 (typescriptify)
-        timeZone={this.props.timeZone}
-      />
-    )
-  }
-
   renderTitle() {
     // @ts-expect-error TS2339 (typescriptify)
-    if (['To Do', 'Calendar Event'].includes(this.props.associated_item)) {
+    if (this.props.associated_item === 'To Do') {
       return (
         // @ts-expect-error TS2339 (typescriptify)
         <div className={this.style.classNames.title} style={{position: 'relative'}}>
@@ -438,12 +322,7 @@ export class PlannerItem_raw extends Component {
               // @ts-expect-error TS2339 (typescriptify)
               this.itemLink = link
             }}
-            onClick={
-              // @ts-expect-error TS2339 (typescriptify)
-              this.props.associated_item === 'To Do'
-                ? this.toDoLinkClick
-                : this.openCalendarEventModal
-            }
+            onClick={this.toDoLinkClick}
             // @ts-expect-error TS2339 (typescriptify)
             readOnly={this.props.readOnly}
           >
@@ -451,7 +330,6 @@ export class PlannerItem_raw extends Component {
             {/* @ts-expect-error TS2339 (typescriptify) */}
             <PresentationContent>{this.props.title}</PresentationContent>
           </Link>
-          {this.renderCalendarEventModal()}
         </div>
       )
     }
@@ -514,7 +392,7 @@ export class PlannerItem_raw extends Component {
       )
     }
     // @ts-expect-error TS2339 (typescriptify)
-    if (this.props.associated_item === 'To Do' && !this.props.isObserving) {
+    if (this.props.associated_item === 'To Do') {
       return (
         // @ts-expect-error TS2339 (typescriptify)
         <div className={this.style.classNames.editButton}>
@@ -551,10 +429,7 @@ export class PlannerItem_raw extends Component {
       !this.hasBadges() ? this.style.classNames.secondary_no_badges : '',
     )
     // @ts-expect-error TS2339 (typescriptify)
-    const metricsClasses = classnames(this.style.classNames.metrics, {
-      // @ts-expect-error TS2339 (typescriptify)
-      [this.style.classNames.with_end_time]: this.showEndTime(),
-    })
+    const metricsClasses = this.style.classNames.metrics
     return (
       <div className={secondaryClasses}>
         {/* @ts-expect-error TS2339 (typescriptify) */}
@@ -736,16 +611,6 @@ export class PlannerItem_raw extends Component {
         </div>
       )
     }
-    // @ts-expect-error TS2339 (typescriptify)
-    const location = this.props.location
-    if (location) {
-      return (
-        // @ts-expect-error TS2339 (typescriptify)
-        <div className={this.style.classNames.location}>
-          <Text>{location}</Text>
-        </div>
-      )
-    }
     return null
   }
 
@@ -793,7 +658,7 @@ export class PlannerItem_raw extends Component {
             // @ts-expect-error TS2339 (typescriptify)
             onChange={this.props.toggleCompletion}
             // @ts-expect-error TS2339 (typescriptify)
-            disabled={this.props.toggleAPIPending || this.props.isObserving}
+            disabled={this.props.toggleAPIPending}
             // @ts-expect-error TS2339 (typescriptify)
             readOnly={this.props.readOnly}
           />

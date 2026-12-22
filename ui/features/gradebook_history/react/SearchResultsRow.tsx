@@ -34,7 +34,6 @@ interface Assignment {
   anonymousGrading: boolean
   muted: boolean
   name: string
-  subAssignmentTag?: string
 }
 
 interface SearchResultsRowItem {
@@ -99,20 +98,12 @@ function displayStudentName(studentName: string, assignment?: Assignment) {
   return studentName
 }
 
-function getCheckpointedName(name: string, subAssignmentTag: string) {
-  return subAssignmentTag === 'reply_to_topic'
-    ? I18n.t(`%{name} (Reply to Topic)`, {name})
-    : I18n.t(`%{name} (Required Replies)`, {name})
-}
-
 function displayAssignmentName(assignment?: Assignment, courseOverrideGrade?: boolean) {
   if (courseOverrideGrade) {
     return <Text fontStyle="italic">{I18n.t('Final Grade Override')}</Text>
   }
 
-  const nameToDisplay = assignment?.subAssignmentTag
-    ? getCheckpointedName(assignment.name, assignment.subAssignmentTag)
-    : assignment?.name
+  const nameToDisplay = assignment?.name
 
   return <Text>{assignment?.name ? nameToDisplay : I18n.t('Not available')}</Text>
 }

@@ -23,8 +23,6 @@ import $ from 'jquery'
 import axios from '@canvas/axios'
 import HomeworkSubmissionLtiContainer from '../backbone/HomeworkSubmissionLtiContainer'
 import RichContentEditor from '@canvas/rce/RichContentEditor'
-import SimilarityPledge from '@canvas/assignments/react/SimilarityPledge'
-import {recordEulaAgreement} from './helper'
 import '@canvas/rails-flash-notifications'
 import '@canvas/jquery/jquery.ajaxJSON'
 import '@canvas/jquery/jquery.tree'
@@ -66,39 +64,6 @@ ready(function () {
   let shouldShowUrlError = false
   let errorRoot = null
 
-  // variables for turnitin pledge validation
-  const PLEDGE_TYPES = {
-    TEXT: 'text_entry',
-    UPLOAD: 'online_upload',
-  }
-  let shouldShowTextPledgeError = false
-  let shouldShowUploadPledgeError = false
-  const pledgeRoots = {}
-
-  const setShouldShowPledgeError = (type, shouldShow) => {
-    switch (type) {
-      case PLEDGE_TYPES.TEXT:
-        shouldShowTextPledgeError = shouldShow
-        break
-      case PLEDGE_TYPES.UPLOAD:
-        shouldShowUploadPledgeError = shouldShow
-        break
-      default:
-        break
-    }
-  }
-
-  const getShouldShowPledgeError = type => {
-    switch (type) {
-      case PLEDGE_TYPES.TEXT:
-        return shouldShowTextPledgeError
-      case PLEDGE_TYPES.UPLOAD:
-        return shouldShowUploadPledgeError
-      default:
-        break
-    }
-  }
-
   const submissionForm = $('.submit_assignment_form')
 
   const homeworkSubmissionLtiContainer = new HomeworkSubmissionLtiContainer()
@@ -108,8 +73,6 @@ ready(function () {
     'The student annotation tab includes the document for the assignment. Tabs with additional submission types may also be available.',
   )
   const alertMount = () => document.getElementById('annotated-screenreader-alert')
-  const textPledgeMount = document.getElementById('turnitin_pledge_container_text_entry')
-  const uploadPledgeMount = document.getElementById('turnitin_pledge_container_online_upload')
 
   if (alertMount()) {
     legacyRender(
@@ -119,47 +82,6 @@ ready(function () {
       alertMount(),
     )
   }
-
-  const renderPledge = (mount, type) => {
-    const eulaUrl = mount.dataset.eulaurl
-    const pledgeText = mount.dataset.pledge
-    const element = (
-      <SimilarityPledge
-        setShouldShowPledgeError={setShouldShowPledgeError}
-        getShouldShowPledgeError={getShouldShowPledgeError}
-        eulaUrl={eulaUrl}
-        pledgeText={pledgeText}
-        type={type}
-      />
-    )
-    if (pledgeRoots[type]) {
-      rerender(pledgeRoots[type], element)
-    } else {
-      pledgeRoots[type] = render(element, mount)
-    }
-  }
-
-  const checkPledgeCheck = (checkbox, type) => {
-    if (checkbox && !checkbox.checked) {
-      switch (type) {
-        case PLEDGE_TYPES.TEXT:
-          shouldShowTextPledgeError = true
-          break
-        case PLEDGE_TYPES.UPLOAD:
-          shouldShowUploadPledgeError = true
-          break
-        default:
-          break
-      }
-      // focus the checkbox to trigger the error
-      checkbox.focus()
-      return false
-    }
-    return true
-  }
-
-  if (textPledgeMount) renderPledge(textPledgeMount, PLEDGE_TYPES.TEXT)
-  if (uploadPledgeMount) renderPledge(uploadPledgeMount, PLEDGE_TYPES.UPLOAD)
 
   const getShouldShowUrlError = () => shouldShowUrlError
   const setShouldShowUrlError = value => (shouldShowUrlError = value)
@@ -310,9 +232,6 @@ ready(function () {
       const parser = new DOMParser()
 
       if ($(this).is('#submit_online_text_entry_form')) {
-        const textPledgeCheckbox = document.querySelector(
-          '#turnitin_pledge_container_text_entry [name="turnitin_pledge"]',
-        )
         const textEntryFormData = $(this).getFormData()
         const doc = parser.parseFromString(textEntryFormData['submission[body]'], 'text/html')
         const otherTags = doc.querySelectorAll('*:not(p):not(html):not(head):not(body)')
@@ -355,7 +274,6 @@ ready(function () {
               errorRoot = render(errorElement, errorsContainer)
             }
           })
-          checkPledgeCheck(textPledgeCheckbox, PLEDGE_TYPES.TEXT)
           document
             .querySelectorAll('iframe#submission_body_ifr.tox-edit-area__iframe')
             .forEach(function (iframe) {
@@ -363,8 +281,6 @@ ready(function () {
               iframeBody.focus()
             })
           return false
-        } else {
-          if (!checkPledgeCheck(textPledgeCheckbox, PLEDGE_TYPES.TEXT)) return false
         }
       }
 
@@ -417,13 +333,9 @@ ready(function () {
         }
 
         const fileDrop = findEmptyFileDrop()
-        const uploadPledgeCheckbox = document.querySelector(
-          '#turnitin_pledge_container_online_upload [name="turnitin_pledge"]',
-        )
         // warn user if they haven't uploaded any files
         if (fileElements.length === 0 && uploadedAttachmentIds === '') {
           setShouldShowFileRequiredError(true)
-          checkPledgeCheck(uploadPledgeCheckbox, PLEDGE_TYPES.UPLOAD)
           fileDrop?.focus()
           reenableSubmitButton(this)
           return false
@@ -460,10 +372,6 @@ ready(function () {
           }
         }
 
-        if (!checkPledgeCheck(uploadPledgeCheckbox, PLEDGE_TYPES.UPLOAD)) {
-          reenableSubmitButton(this)
-          return false
-        }
         $.ajaxJSONPreparedFiles.call(this, {
           handle_files(attachments, data) {
             const ids = (data['submission[attachment_ids]'] || '')
@@ -531,10 +439,6 @@ ready(function () {
     if (hash && hash.indexOf('#submit') === 0) {
       $('.submit_assignment_link').triggerHandler('click', true)
     }
-  })
-
-  $('input.turnitin_pledge').click(e => {
-    recordEulaAgreement('#eula_agreement_timestamp', e.target.checked)
   })
 
   function showSubmissionContent() {

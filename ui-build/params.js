@@ -20,7 +20,6 @@ const path = require('path')
 
 exports.canvasDir = path.resolve(__dirname, '..')
 exports.canvasComponents = [
-  'announcements',
   'enrollments',
   'canvas-media',
   'core',

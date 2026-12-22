@@ -153,21 +153,6 @@ export const RubricAssignmentContainer = ({
       if (pointsPossibleElement) {
         pointsPossibleElement.textContent = String(pointsPossible ?? 0)
       }
-
-      const discussion_points_text = I18n.t(
-        'discussion_points_possible',
-        {one: '%{count} point possible', other: '%{count} points possible'},
-        {
-          count: pointsPossible,
-          precision: 2,
-          strip_insignificant_zeros: true,
-        },
-      )
-
-      const discussionPointsElement = document.querySelector('.discussion-title .discussion-points')
-      if (discussionPointsElement) {
-        discussionPointsElement.textContent = discussion_points_text
-      }
     }
   }
 

@@ -124,11 +124,5 @@ describe Api::V1::ContextModule do
       json = subject.module_json(@cm, @student, @session, nil, ["items"])
       expect(json[:items][0]["title"]).to eq "Suzaku Castle"
     end
-
-    it "returns module with assignment for observer" do
-      course_with_observer(course: @course)
-      json = subject.module_json(@cm, @observer, @session, nil, ["items"])
-      expect(json[:items][0]["title"]).to eq "Suzaku Castle"
-    end
   end
 end

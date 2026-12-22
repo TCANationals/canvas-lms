@@ -42,19 +42,9 @@ describe "links", priority: "2" do
       expect(f("#course_home_content")).to be_displayed
     end
 
-    it "navigates user to announcements page after announcements link is clicked" do
-      link = find_link(".announcements")
-      validate_breadcrumb_link(link, "Announcements")
-    end
-
     it "navigates user to assignments page after assignments link is clicked" do
       link = find_link(".assignments")
       validate_breadcrumb_link(link, "Assignments")
-    end
-
-    it "navigates user to discussions page after discussions link is clicked" do
-      link = find_link(".discussions")
-      validate_breadcrumb_link(link, "Discussions")
     end
 
     it "navigates user to gradebook page after grades link is clicked" do
@@ -134,19 +124,6 @@ describe "links", priority: "2" do
       user_session(@user)
     end
 
-    it "shows new pill on new tabs for user until the feature is visited" do
-      get "/accounts/#{@account.id}"
-      account_calendars_link = f("#section-tabs a.account_calendars")
-      expect(account_calendars_link).to include_text "New"
-      expect(f("#section-tabs a.courses")).not_to include_text "New"
-      expect(f("#section-tabs a.permissions")).not_to include_text "New"
-      expect(@user.reload.get_preference(:visited_tabs)).to be_nil
-
-      account_calendars_link.click
-      account_calendars_link = f("#section-tabs a.account_calendars")
-      expect(account_calendars_link).not_to include_text "New"
-      expect(@user.reload.get_preference(:visited_tabs)).to eq ["account_calendars"]
-    end
   end
 
   describe "dashboard links" do
@@ -170,10 +147,6 @@ describe "links", priority: "2" do
         expect(driver.current_url).to eq dashboard_url
       end
 
-      it "navigates user to the calendar page after calender link is clicked" do
-        expect_new_page_load { fln("Calendar").click }
-        expect(f(".calendar_header")).to be_displayed
-      end
 
       it "navigates to main content from skip_to_link" do
         driver.action.send_keys(:tab).perform

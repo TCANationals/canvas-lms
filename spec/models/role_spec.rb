@@ -62,7 +62,7 @@ describe Role do
       expect(role).to be_valid
 
       role.base_role_type = "ObserverEnrollment"
-      expect(role).to be_valid
+      expect(role).not_to be_valid
 
       role.base_role_type = "RidiculousEnrollment"
       expect(role).not_to be_valid
@@ -201,7 +201,7 @@ describe Role do
       @account.roles.create name: "Auditor", base_role_type: "StudentEnrollment"
       @account.roles.create name: "1337 Student", base_role_type: "StudentEnrollment"
       roles = @account.available_course_roles.sort_by(&:display_sort_index)
-      expect(roles.map(&:label)).to eq ["Student", "1337 Student", "Auditor", "Teacher", "TA", "Designer", "Observer"]
+      expect(roles.map(&:label)).to eq ["Student", "1337 Student", "Auditor", "Teacher", "TA", "Designer"]
     end
 
     it "sorts account roles with built-in first, then case-insensitive name" do
@@ -288,11 +288,10 @@ describe Role do
       end
 
       describe "does all the addable/deleteable by user stuff right" do
-        roles_to_test = %w[designer observer ta teacher student].freeze # rubocop:disable RSpec/LeakyLocalVariable
+        roles_to_test = %w[designer ta teacher student].freeze # rubocop:disable RSpec/LeakyLocalVariable
         let(:role_names) do
           {
             "designer" => "DesignerEnrollment",
-            "observer" => "ObserverEnrollment",
             "ta" => "TaEnrollment",
             "teacher" => "TeacherEnrollment",
             "student" => "StudentEnrollment"
@@ -328,11 +327,9 @@ describe Role do
         roles = Role.role_data(@course, @admin)
         expect(roles.find { |r| r[:name] == "TeacherEnrollment" }[:addable_by_user]).to be_truthy
         expect(roles.find { |r| r[:name] == "StudentEnrollment" }[:addable_by_user]).to be_falsey
-        expect(roles.find { |r| r[:name] == "ObserverEnrollment" }[:addable_by_user]).to be_falsey
       end
     end
   end
-
   describe "cross-shard built-in role translation" do
     specs_require_sharding
     it "uses the built-in role on the correct shard when setting for associations" do

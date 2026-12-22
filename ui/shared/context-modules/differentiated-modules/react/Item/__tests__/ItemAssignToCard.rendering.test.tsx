@@ -43,10 +43,7 @@ const props: ItemAssignToCardProps = {
   peer_review_due_at: null,
   onDelete: undefined,
   removeDueDateInput: false,
-  isCheckpointed: false,
   onValidityChange: () => {},
-  required_replies_due_at: null,
-  reply_to_topic_due_at: null,
 }
 
 const renderComponent = (overrides: Partial<ItemAssignToCardProps> = {}) =>
@@ -99,19 +96,6 @@ describe('ItemAssignToCard - Rendering', () => {
     expect(getByLabelText('Until')).toBeInTheDocument()
   })
 
-  it('renders checkpoints fields and not Due Date', () => {
-    fakeEnv.setup({DISCUSSION_CHECKPOINTS_ENABLED: true})
-    const {getByLabelText, getAllByLabelText} = renderComponent({
-      isCheckpointed: true,
-    })
-    expect(getByLabelText('Reply to Topic Due Date')).toBeInTheDocument()
-    expect(getByLabelText('Required Replies Due Date')).toBeInTheDocument()
-    expect(getByLabelText('Available from')).toBeInTheDocument()
-    expect(getByLabelText('Until')).toBeInTheDocument()
-    // rather than query for not due date, notice length remains 4
-    expect(getAllByLabelText('Time')).toHaveLength(4)
-  })
-
   it('renders with the given dates', () => {
     const due_at = '2023-10-05T12:00:00Z'
     const unlock_at = '2023-10-03T12:00:00Z'
@@ -125,16 +109,6 @@ describe('ItemAssignToCard - Rendering', () => {
   it('does not render the due date input if removeDueDateInput is set', () => {
     const {queryByLabelText} = renderComponent({removeDueDateInput: true})
     expect(queryByLabelText('Due Date')).not.toBeInTheDocument()
-  })
-
-  it('does not render the reply to topic input if removeDueDateInput is set & isCheckpointed is not set', () => {
-    const {queryByLabelText} = renderComponent({removeDueDateInput: true, isCheckpointed: false})
-    expect(queryByLabelText('Reply to Topic Due Date')).not.toBeInTheDocument()
-  })
-
-  it('does not render the required replies input if removeDueDateInput is set & isCheckpointed is not set', () => {
-    const {queryByLabelText} = renderComponent({removeDueDateInput: true, isCheckpointed: false})
-    expect(queryByLabelText('Required Replies Due Date')).not.toBeInTheDocument()
   })
 
   it('renders the delete button when onDelete is provided', () => {

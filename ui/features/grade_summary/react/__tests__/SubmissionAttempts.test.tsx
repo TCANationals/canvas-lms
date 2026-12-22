@@ -19,12 +19,6 @@ import React from 'react'
 import {render} from '@testing-library/react'
 import SubmissionAttempts, {type SubmissionAttemptsProps} from '../SubmissionAttempts'
 
-vi.mock('@instructure/studio-player', () => ({
-  StudioPlayer: vi.fn().mockImplementation(() => {
-    return <div>StudioPlayer</div>
-  }),
-}))
-
 describe('SubmissionAttempts', () => {
   const props: SubmissionAttemptsProps = {
     attempts: {
@@ -38,22 +32,6 @@ describe('SubmissionAttempts', () => {
           attachments: [],
           media_object: {
             id: 'm-someid',
-            media_sources: [
-              {
-                height: '1080',
-                width: '1920',
-                url: 'https://www.youtube.com/watch?v=123',
-                content_type: 'video/mp4',
-              },
-            ],
-            media_tracks: [
-              {
-                id: '1',
-                content: 'English',
-                kind: 'subtitles',
-                locale: 'en',
-              },
-            ],
             title: 'test',
           },
         },
@@ -82,22 +60,6 @@ describe('SubmissionAttempts', () => {
           ],
           media_object: {
             id: 'm-someid',
-            media_sources: [
-              {
-                height: '1080',
-                width: '1920',
-                url: 'https://www.youtube.com/watch?v=123',
-                content_type: 'video/mp4',
-              },
-            ],
-            media_tracks: [
-              {
-                id: '1',
-                content: 'English',
-                kind: 'subtitles',
-                locale: 'en',
-              },
-            ],
             title: 'test',
           },
         },

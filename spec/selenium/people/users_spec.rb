@@ -287,31 +287,6 @@ describe "users" do
       expect(fj('form[action="/logout"] button:contains("Logout")')).to be_present
       expect(User.last.initial_enrollment_type).to eq "teacher"
     end
-
-    it "registers an observer" do
-      Account.default.terms_of_service&.update(passive: false)
-
-      user = user_with_pseudonym(active_all: true, password: "lolwut12")
-      pairing_code = user.generate_observer_pairing_code
-
-      get "/register"
-      f("#signup_parent").click
-
-      form = fj(".ui-dialog:visible form")
-      f("#parent_name").send_keys("parent!")
-      f("#parent_email").send_keys("parent@example.com")
-      f("#password").send_keys("password")
-      f("#confirm_password").send_keys("password")
-      f("#pairing_code").send_keys(pairing_code.code)
-      f('input[name="user[terms_of_use]"]', form).click
-
-      expect_new_page_load { form.submit }
-      # confirm the user is authenticated into the dashboard
-
-      expect_logout_link_present
-
-      expect(User.last.initial_enrollment_type).to eq "observer"
-    end
   end
 
   context "masquerading" do

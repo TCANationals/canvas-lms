@@ -64,7 +64,6 @@ import AttemptTab from './AttemptTab'
 import StudentViewContext from '@canvas/assignments/react/StudentViewContext'
 import MarkAsDoneButton from './MarkAsDoneButton'
 import PeerReviewPromptModal from '@canvas/assignments/react/PeerReviewPromptModal'
-import SimilarityPledge from '@canvas/assignments/react/SimilarityPledge'
 import StudentFooter from './StudentFooter'
 import useStore from './stores/index'
 import {SelfAssessmentButton} from './RubricSelfAssessment/SelfAssessmentButton'
@@ -181,7 +180,6 @@ const SubmissionManager = ({
   const [draftStatus, setDraftStatus] = useState(null)
   const [editingDraft, setEditingDraft] = useState(false)
   const [focusAttemptOnInit, setFocusAttemptOnInit] = useState(false)
-  const [similarityPledgeChecked, setSimilarityPledgeChecked] = useState(false)
   const [showConfetti, setShowConfetti] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [uploadingFiles, setUploadingFiles] = useState(false)
@@ -196,7 +194,6 @@ const SubmissionManager = ({
   const [peerReviewShowSubHeaderBorder, setPeerReviewShowSubHeaderBorder] = useState(false)
   const [peerReviewHeaderMargin, setPeerReviewHeaderMargin] = useState(null)
   const [isSelfAssessmentOpen, setIsSelfAssessmentOpen] = useState(null)
-  const [shouldShowPledgeError, setShouldShowPledgeError] = useState(false)
 
   const displayedAssessment = useStore(state => state.displayedAssessment)
   const isSavingRubricAssessment = useStore(state => state.isSavingRubricAssessment)
@@ -216,7 +213,6 @@ const SubmissionManager = ({
 
   const apolloClient = useApolloClient()
 
-  const similarityPledgeCheckboxRef = useRef(null)
   const submitButtonRef = useRef(null)
   const newAttemptButtonRef = useRef(null)
 
@@ -529,17 +525,6 @@ const SubmissionManager = ({
   }
 
   const handleSubmitButton = async () => {
-    const shouldFocus = true
-    const mustAgreeToPledge = window.ENV.SIMILARITY_PLEDGE && !similarityPledgeChecked
-    if (mustAgreeToPledge) {
-      setShouldShowPledgeError(true)
-      if (shouldFocus) {
-        // focus checkbox
-        similarityPledgeCheckboxRef?.current?.focus()
-      }
-      return
-    }
-
     if (!activeTypeMeetsCriteria(activeSubmissionType, submission)) {
       return
     }
@@ -716,7 +701,6 @@ const SubmissionManager = ({
           onContentsChanged={() => {
             setDraftStatus('saving')
           }}
-          originalityReportsForA2={window.ENV.ORIGINALITY_REPORTS_FOR_A2}
           selectedExternalTool={selectedExternalTool || submission?.submissionDraft?.externalTool}
           submission={submission}
           updateActiveSubmissionType={updateActiveSubmissionType}
@@ -727,28 +711,6 @@ const SubmissionManager = ({
           newAttemptButtonRef={newAttemptButtonRef}
         />
       </View>
-    )
-  }
-
-  const renderSimilarityPledge = () => {
-    const {SIMILARITY_PLEDGE: pledgeSettings} = window.ENV
-    if (pledgeSettings == null || !shouldRenderSubmit()) {
-      return null
-    }
-
-    return (
-      <SimilarityPledge
-        eulaUrl={pledgeSettings.EULA_URL}
-        checked={similarityPledgeChecked}
-        comments={pledgeSettings.COMMENTS}
-        onChange={() => {
-          setSimilarityPledgeChecked(!similarityPledgeChecked)
-        }}
-        pledgeText={pledgeSettings.PLEDGE_TEXT}
-        shouldShowPledgeError={shouldShowPledgeError}
-        setShouldShowPledgeError={setShouldShowPledgeError}
-        checkboxRef={similarityPledgeCheckboxRef}
-      />
     )
   }
 
@@ -902,10 +864,7 @@ const SubmissionManager = ({
   return (
     <>
       {isSubmitting ? <LoadingIndicator /> : renderAttemptTab()}
-      <>
-        {renderSimilarityPledge()}
-        {renderFooter()}
-      </>
+      {renderFooter()}
       {showConfetti ? <Confetti /> : null}
       <PeerReviewPromptModal
         headerText={peerReviewHeaderText}

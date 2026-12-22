@@ -26,7 +26,7 @@ export const templateOne = {
     displayName: 'Page',
     custom: {},
     hidden: false,
-    nodes: ['ftVtiCUI_K', 'rXCSp2TzpG', 'Q5FJbp_nx0', 'hg7VcyyOiz', 'tXFIeZJxP0'],
+    nodes: ['ftVtiCUI_K', 'rXCSp2TzpG', 'hg7VcyyOiz', 'tXFIeZJxP0'],
     linkedNodes: {},
   },
   ftVtiCUI_K: {
@@ -316,23 +316,6 @@ export const templateOne = {
     displayName: 'Button',
     custom: {},
     parent: 'o-y7Qs08R_',
-    hidden: false,
-    nodes: [],
-    linkedNodes: {},
-  },
-  Q5FJbp_nx0: {
-    type: {
-      resolvedName: 'AnnouncementSection',
-    },
-    isCanvas: false,
-    props: {
-      announcementId: '1',
-    },
-    displayName: 'Announcement',
-    custom: {
-      isSection: true,
-    },
-    parent: 'ROOT',
     hidden: false,
     nodes: [],
     linkedNodes: {},

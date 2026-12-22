@@ -28,7 +28,6 @@ shared_context "differentiated assignments" do
   before(:once) { DifferentiatedAssignments.short_list_initialize }
 
   let(:assignments) { DifferentiatedAssignments::Homework::Assignments }
-  let(:discussions) { DifferentiatedAssignments::Homework::Discussions }
   let(:quizzes)     { DifferentiatedAssignments::Homework::Quizzes }
   let(:users)       { DifferentiatedAssignments::Users }
   let(:urls)        { DifferentiatedAssignments::URLs }

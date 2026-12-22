@@ -69,21 +69,6 @@ describe('StudentsSearcher', () => {
   it('shows action buttons when assignment is published', () => {
     const {getByText} = renderStudentsSearcher()
     expect(closest(getByText('SpeedGrader'), 'a')).toBeTruthy()
-    expect(closest(getByText('Message Students'), 'button')).toBeTruthy()
-  })
-
-  it('enables "Message Students" when students are not anonymized', () => {
-    const assignment = mockAssignment({anonymizeStudents: false})
-    const {getByText} = renderStudentsSearcher([], assignment)
-    const button = closest(getByText('Message Students'), 'button')
-    expect(button.disabled).toBeFalsy()
-  })
-
-  it('disables "Message Students" when students are anonymized', () => {
-    const assignment = mockAssignment({anonymizeStudents: true})
-    const {getByText} = renderStudentsSearcher([], assignment)
-    const button = closest(getByText('Message Students'), 'button')
-    expect(button.disabled).toBeTruthy()
   })
 
   it('should open speedgrader link in a new tab', () => {
@@ -99,7 +84,6 @@ describe('StudentsSearcher', () => {
     const assignment = mockAssignment({state: 'unpublished'})
     const {queryByText} = renderStudentsSearcher([], assignment)
     expect(queryByText('SpeedGrader', {exact: false})).toBeNull()
-    expect(queryByText('Message Students', {exact: false})).toBeNull()
   })
 
   it.skip('initially loads all students and renders results', async () => {

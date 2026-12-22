@@ -17,11 +17,7 @@
   <%= t :subject, "Grade Changed: %{assignment}, %{context}", :assignment => assignment.title, :context => assignment.context.name %>
 <% end %>
 
-<% if send_student_names(asset, user) %>
-<%= t "The grade on assignment %{assignment_title} has been changed for %{name}.", :assignment_title => assignment.title, name: asset.user.name %>
-<% else %>
 <%= t :body, "The grade on your assignment %{assignment_title} has been changed.", :assignment_title => assignment.title %>
-<% end %>
 
 <%= t :regraded_date, "re-graded: %{date}", :date => (datetime_string(force_zone(asset.graded_at)) rescue t(:no_date_set, "No Date Set")) %>
 <% if user.try(:send_scores_in_emails?, assignment.context) %>

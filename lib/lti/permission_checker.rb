@@ -32,19 +32,7 @@ module Lti
 
     def tool_installed_in_context?
       requested_context = @context.respond_to?(:course) ? @context.course : @context
-      authorized = @tool.active_in_context?(requested_context)
-      if authorized && @context.is_a?(Assignment)
-        authorized &&= matching_resource_codes?
-      end
-      authorized
-    end
-
-    def matching_resource_codes?
-      return false if (@tool.resource_codes.to_a - @context.tool_settings_resource_codes.to_a).present?
-
-      @tool.resources.map(&:message_handlers).flatten.any? do |mh|
-        mh.resource_handler.resource_type_code == @context.tool_settings_resource_codes[:resource_type_code]
-      end
+      !@context.is_a?(Assignment) && @tool.active_in_context?(requested_context)
     end
   end
 end

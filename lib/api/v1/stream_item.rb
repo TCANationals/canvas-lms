@@ -23,8 +23,6 @@ module Api::V1::StreamItem
   include Api::V1::Submission
 
   def stream_item_preloads(stream_items)
-    discussion_topics = stream_items.select { |si| ["DiscussionTopic", "Announcement"].include?(si.asset_type) }
-    ActiveRecord::Associations.preload(discussion_topics, :context)
     assessment_requests = stream_items.select { |si| si.asset_type == "AssessmentRequest" }.map(&:data)
     ActiveRecord::Associations.preload(assessment_requests, asset: :assignment)
     submissions = stream_items.select { |si| si.asset_type == "Submission" }
@@ -43,41 +41,8 @@ module Api::V1::StreamItem
       hash["type"] = stream_item.data.class.name
       hash["read_state"] = stream_item_instance.read?
       hash.merge!(context_data(stream_item))
-      context_type, context_id = stream_item.context_type.try(:underscore), stream_item.context_id
 
       case stream_item.asset_type
-      when "DiscussionTopic", "Announcement"
-        context = stream_item.context
-        hash["message"] = api_user_content(data.message, context, location: stream_item.asset_string)
-        if stream_item.data.instance_of?(DiscussionTopic)
-          hash["discussion_topic_id"] = stream_item.asset_id
-          hash["html_url"] = send(:"#{context_type}_discussion_topic_url", context_id, stream_item.asset_id)
-        else
-          hash["announcement_id"] = stream_item.asset_id
-          hash["html_url"] = send(:"#{context_type}_announcement_url", context_id, stream_item.asset_id)
-        end
-        hash["total_root_discussion_entries"] = data.total_root_discussion_entries
-        hash["require_initial_post"] = data.require_initial_post
-        hash["user_has_posted"] = data.respond_to?(:user_has_posted) ? data.user_has_posted : nil
-        hash["root_discussion_entries"] = (data.root_discussion_entries || [])[0, StreamItem::LATEST_ENTRY_LIMIT].map do |entry|
-          {
-            "user" => {
-              "user_id" => entry.user_id,
-              "user_name" => entry.user_short_name,
-            },
-            "message" => api_user_content(entry.message, context, location: stream_item.asset_string),
-          }
-        end
-      when "ContextMessage"
-        # pass, these were converted to Conversations but may still show up in
-        # the stream for a few weeks
-      when "Conversation"
-        hash["conversation_id"] = stream_item.asset_id
-        hash["private"] = data.private
-        hash["participant_count"] = data.participant_count
-        hash["html_url"] = conversation_url(stream_item.asset_id)
-        hash["latest_messages"] = data.latest_messages_from_stream_item if data.latest_messages_from_stream_item.present?
-        hash["read_state"] = stream_item.data.conversation_participants.find_by(user_id: current_user)&.read?
       when "Message"
         hash["message_id"] = stream_item.asset_id
         # this type encompasses a huge number of different types of messages,
@@ -88,9 +53,6 @@ module Api::V1::StreamItem
       when "Submission"
         submission = stream_item.asset
         assignment = submission.assignment
-        # For discussion checkpoints, use the parent assignment instead of the sub-assignment
-        # to ensure correct assignment IDs and URLs in notifications
-        assignment = assignment.parent_assignment if assignment.checkpoint? && assignment.parent_assignment
         includes = %w[submission_comments assignment course html_url user]
         json = submission_json(submission, assignment, current_user, session, nil, includes, params)
         json.delete("id")
@@ -107,10 +69,6 @@ module Api::V1::StreamItem
         hash["assessment_request_id"] = assessment_request.id
         hash["html_url"] = course_assignment_submission_url(assignment.context_id, assignment.id, assessment_request.user_id)
         hash["title"] = I18n.t("stream_items_api.assessment_request_title", "Peer Review for %{title}", title: assignment.title)
-      when /DiscussionEntry/
-        discussion_entry = stream_item.data
-        hash["author_name"] = discussion_entry.author_name
-        hash["message"] = discussion_entry.message
       else
         raise("Unexpected stream item type: #{stream_item.asset_type}")
       end
@@ -189,18 +147,6 @@ module Api::V1::StreamItem
                                                       "stream_items.notification_category",
                                                       "stream_item_instances.workflow_state").count
         # as far as I can tell, the 'type' column previously extracted by stream_item_json is identical to asset_type
-        # oh wait, except for Announcements -_-
-        if full_counts.keys.any? { |k| k[0] == "DiscussionTopic" }
-          ann_counts = base_scope.where(stream_items: { asset_type: "DiscussionTopic" })
-                                 .joins("INNER JOIN #{DiscussionTopic.quoted_table_name} ON discussion_topics.id=stream_items.asset_id")
-                                 .where(discussion_topics: { type: "Announcement" }).except(:order).group("stream_item_instances.workflow_state").count
-
-          ann_counts.each do |wf_state, ann_count|
-            full_counts[["Announcement", nil, wf_state]] = ann_count
-            full_counts[["DiscussionTopic", nil, wf_state]] -= ann_count # subtract the announcement count from the "true" discussion topics
-          end
-        end
-
         total_counts = {}
         unread_counts = {}
         full_counts.each do |k, count|
@@ -250,24 +196,6 @@ module Api::V1::StreamItem
       total_counts = StreamItem.where(id: stream_item_ids).except(:order).group(:asset_type, :notification_category).count
       if unread_stream_item_ids.any?
         unread_counts = StreamItem.where(id: unread_stream_item_ids).except(:order).group(:asset_type, :notification_category).count
-      end
-
-      if total_counts.keys.any? { |k| k[0] == "DiscussionTopic" }
-        ann_scope = StreamItem.where(stream_items: { asset_type: "DiscussionTopic" })
-                              .joins(:discussion_topic)
-                              .where(discussion_topics: { type: "Announcement" })
-        ann_total = ann_scope.where(id: stream_item_ids).count
-
-        if ann_total > 0
-          total_counts[["Announcement", nil]] = ann_total
-          total_counts[["DiscussionTopic", nil]] -= ann_total
-
-          ann_unread = ann_scope.where(id: unread_stream_item_ids).count
-          if ann_unread > 0
-            unread_counts[["Announcement", nil]] = ann_unread
-            unread_counts[["DiscussionTopic", nil]] -= ann_unread
-          end
-        end
       end
     end
     [total_counts, unread_counts]

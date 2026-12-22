@@ -59,18 +59,6 @@ RSpec.describe PeerReviewSubAssignment do
       end
     end
 
-    it "is not valid if has_sub_assignments is true" do
-      peer_review_sub_assignment = PeerReviewSubAssignment.new(parent_assignment:, has_sub_assignments: true)
-      expect(peer_review_sub_assignment).not_to be_valid
-      expect(peer_review_sub_assignment.errors[:has_sub_assignments]).to include(I18n.t("cannot have sub assignments"))
-    end
-
-    it "is not valid with a sub_assignment_tag" do
-      peer_review_sub_assignment = PeerReviewSubAssignment.new(parent_assignment:, sub_assignment_tag: "some_tag")
-      expect(peer_review_sub_assignment).not_to be_valid
-      expect(peer_review_sub_assignment.errors[:sub_assignment_tag]).to include(I18n.t("cannot have sub assignment tag"))
-    end
-
     describe "#context_matches_parent_assignment" do
       let(:other_course) { Course.create! }
 
@@ -121,14 +109,7 @@ RSpec.describe PeerReviewSubAssignment do
       end
     end
 
-    describe "#parent_assignment_not_discussion_topic_or_external_tool" do
-      it "is not valid when parent assignment is a discussion topic" do
-        discussion_topic_assignment = assignment_model(course:, title: "Discussion Topic Assignment", submission_types: "discussion_topic")
-        peer_review_sub_assignment = PeerReviewSubAssignment.new(parent_assignment: discussion_topic_assignment)
-        expect(peer_review_sub_assignment).not_to be_valid
-        expect(peer_review_sub_assignment.errors[:parent_assignment]).to include(I18n.t("cannot be a discussion topic"))
-      end
-
+    describe "#parent_assignment_not_external_tool" do
       it "is not valid when parent assignment is an external tool" do
         external_tool_assignment = assignment_model(course:, title: "External Tool Assignment", submission_types: "external_tool")
         peer_review_sub_assignment = PeerReviewSubAssignment.new(parent_assignment: external_tool_assignment)
@@ -136,7 +117,7 @@ RSpec.describe PeerReviewSubAssignment do
         expect(peer_review_sub_assignment.errors[:parent_assignment]).to include(I18n.t("cannot be an external tool"))
       end
 
-      it "is valid when parent assignment is not a discussion topic or external tool" do
+      it "is valid when parent assignment is not an external tool" do
         regular_assignment = assignment_model(course:, title: "Regular Assignment", submission_types: "online_text_entry")
         peer_review_sub_assignment = PeerReviewSubAssignment.new(parent_assignment: regular_assignment)
         expect(peer_review_sub_assignment).to be_valid
@@ -295,18 +276,6 @@ RSpec.describe PeerReviewSubAssignment do
         peer_review_sub_assignment.valid?
         expect(peer_review_sub_assignment.submission_types).to eq(PeerReviewSubAssignment::PEER_REVIEW_SUBMISSION_TYPE)
       end
-    end
-  end
-
-  describe "#checkpoint?" do
-    it "returns false" do
-      expect(subject.checkpoint?).to be(false)
-    end
-  end
-
-  describe "#checkpoints_parent?" do
-    it "returns false" do
-      expect(subject.checkpoints_parent?).to be(false)
     end
   end
 

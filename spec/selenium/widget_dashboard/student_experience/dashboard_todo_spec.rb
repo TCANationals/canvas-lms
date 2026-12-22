@@ -27,18 +27,14 @@ describe "student dashboard todo widget", :ignore_js_errors do
 
   before :once do
     dashboard_student_setup # Creates 2 courses and a student enrolled in both
-    dashboard_course_assignment_setup # Creates assignments, quiz, discussion with various due dates
+    dashboard_course_assignment_setup # Creates assignments and quizzes with various due dates
     dashboard_course_submission_setup
     dashboard_course_grade_setup
-    dashboard_announcement_setup # Creates announcements
     set_widget_dashboard_flag(feature_status: true)
     enable_widget_dashboard_for(@student)
     add_widget_to_dashboard(@student, :todo_list, 1) # Add todo widget to dashboard
 
     @incomplete_quiz = Quizzes::Quiz.find_by(assignment_id: @missing_quiz.id)
-    @incomplete_discussion = DiscussionTopic.find_by(assignment_id: @missing_graded_discussion.id)
-    @completed_discussion1 = DiscussionTopic.find_by(assignment_id: @graded_discussion.id)
-    @completed_discussion2 = DiscussionTopic.find_by(assignment_id: @submitted_discussion.id)
   end
 
   before do
@@ -55,21 +51,10 @@ describe "student dashboard todo widget", :ignore_js_errors do
       expect(todo_item(@missing_assignment.id).text).to include("Assignment\nCourse 2: missing_assignment\nCourse 2")
       expect(todo_item(@missing_assignment.id).text).to include("Overdue | 10 points")
 
-      expect(todo_item(@incomplete_discussion.id).text).to include("Discussion\nCourse 1: missing_graded_discussion\nCourse 1")
-      expect(todo_item(@incomplete_discussion.id).text).to include("Overdue | 10 points")
+      expect(todo_item(@missing_extra_assignment.id).text).to include("Assignment\nCourse 1: missing_extra_assignment\nCourse 1")
+      expect(todo_item(@missing_extra_assignment.id).text).to include("Overdue | 10 points")
     end
 
-    it "displays announcements" do
-      go_to_dashboard
-
-      expect(todo_item(@announcement1.id).text).to include("Announcement\nCourse 1 - Announcement title 1\nCourse 1")
-      expect(todo_item(@announcement1.id).text).to include("Posted ")
-      expect(todo_item(@announcement2.id).text).to include("Announcement\nCourse 2 - Announcement title 2\nCourse 2")
-      expect(todo_item(@announcement2.id).text).to include("Posted ")
-
-      expect(todo_item(@announcement1.id).text).not_to include("due ")
-      expect(todo_item(@announcement1.id).text).not_to include("points ")
-    end
   end
 
   context "todo widget filtering" do
@@ -77,9 +62,9 @@ describe "student dashboard todo widget", :ignore_js_errors do
       go_to_dashboard
 
       filter_todos_by("Complete")
-      expect(todo_item(@completed_discussion1.id)).to be_displayed
+      expect(todo_item(@graded_extra_assignment.id)).to be_displayed
       expect(todo_item(@graded_assignment.id)).to be_displayed
-      expect(todo_item(@completed_discussion2.id)).to be_displayed
+      expect(todo_item(@submitted_extra_assignment.id)).to be_displayed
       expect(todo_item(@submitted_assignment.id)).to be_displayed
       expect(todo_item(@graded_quiz.id)).to be_displayed
     end
@@ -88,11 +73,11 @@ describe "student dashboard todo widget", :ignore_js_errors do
       go_to_dashboard
 
       filter_todos_by("All")
-      expect(todo_item(@completed_discussion1.id)).to be_displayed
+      expect(todo_item(@graded_extra_assignment.id)).to be_displayed
       expect(todo_item(@incomplete_quiz.id)).to be_displayed
       expect(todo_item(@missing_assignment.id)).to be_displayed
       expect(todo_item(@graded_assignment.id)).to be_displayed
-      expect(todo_item(@incomplete_discussion.id)).to be_displayed
+      expect(todo_item(@missing_extra_assignment.id)).to be_displayed
     end
 
     it "filter selection persists across refresh" do
@@ -114,11 +99,11 @@ describe "student dashboard todo widget", :ignore_js_errors do
       wait_for_ajaximations
       expect(element_exists?(todo_item_selector(@missing_assignment.id))).to be_falsey
 
-      expect(todo_item(@incomplete_discussion.id)).to be_displayed
-      expect(todo_checkbox(@incomplete_discussion.id)).to be_displayed
-      todo_checkbox(@incomplete_discussion.id).click
+      expect(todo_item(@missing_extra_assignment.id)).to be_displayed
+      expect(todo_checkbox(@missing_extra_assignment.id)).to be_displayed
+      todo_checkbox(@missing_extra_assignment.id).click
       wait_for_ajaximations
-      expect(element_exists?(todo_item_selector(@incomplete_discussion.id))).to be_falsey
+      expect(element_exists?(todo_item_selector(@missing_extra_assignment.id))).to be_falsey
 
       expect(todo_item(@incomplete_quiz.id)).to be_displayed
       expect(todo_checkbox(@incomplete_quiz.id)).to be_displayed
@@ -137,11 +122,11 @@ describe "student dashboard todo widget", :ignore_js_errors do
       wait_for_ajaximations
       expect(element_exists?(todo_item_selector(@graded_assignment.id))).to be_falsey
 
-      expect(todo_item(@completed_discussion1.id)).to be_displayed
-      expect(todo_checkbox(@completed_discussion1.id)).to be_displayed
-      todo_checkbox(@completed_discussion1.id).click
+      expect(todo_item(@graded_extra_assignment.id)).to be_displayed
+      expect(todo_checkbox(@graded_extra_assignment.id)).to be_displayed
+      todo_checkbox(@graded_extra_assignment.id).click
       wait_for_ajaximations
-      expect(element_exists?(todo_item_selector(@completed_discussion1.id))).to be_falsey
+      expect(element_exists?(todo_item_selector(@graded_extra_assignment.id))).to be_falsey
 
       expect(todo_item(@graded_quiz.id)).to be_displayed
       expect(todo_checkbox(@graded_quiz.id)).to be_displayed

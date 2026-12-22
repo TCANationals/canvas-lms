@@ -130,7 +130,6 @@ class MasterCourses::ChildSubscription < ApplicationRecord
       c.assignments,
       c.attachments,
       c.context_external_tools,
-      c.discussion_topics,
       c.quizzes,
       c.wiki_pages
     ]

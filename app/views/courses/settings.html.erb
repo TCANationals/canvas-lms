@@ -72,9 +72,6 @@
       contentMount: "tab-apps-mount"
     } %>
 <% end %>
-<% if @context.root_account.settings[:enable_alerts] && can_do(@context, @current_user, :manage_interaction_alerts) %>
-  <% tabs << { id: "alerts",  title: t('tabs.alerts',     default: "Alerts"),                contentMount: "tab-alerts-mount" } %>
-<% end %>
 <% if can_do(@context, @current_user, :view_feature_flags) && !@context.elementary_homeroom_course? %>
   <% tabs << { id: "features", title: t('tabs.feature_options', default: "Feature Options"), contentMount: "tab-features-mount" } %>
 <% end %>
@@ -408,15 +405,6 @@
           <% end %>
           <%= t('megabytes', %{megabytes}) %>
         </div>
-      <% if @context.turnitin_enabled? %>
-      </div><div class="form-row">
-        <div class="form-label"><%= f.blabel :turnitin_comments, :en => "Turnitin Comments" %></div>
-        <div class="nobr">
-          <span class="aside"><%= t('turnitin', %{these comments will be shown to students when submitting a Turnitin-enabled assignment}) %></span>
-          <br/>
-          <%= f.text_area :turnitin_comments, :style => "width: 90%; height: 50px;", :disabled => !can_manage %>
-        </div>
-      <% end %>
       </div>
       <% if @context.root_account.feature_enabled?(:filter_speed_grader_by_student_group) %>
         <div class="form-row">
@@ -504,28 +492,6 @@
           </div>
         </div>
       </div>
-      <% if @context.feature_enabled?(:epub_export) && !@context.account.enable_offline_web_export? %>
-        <div class="form-row">
-          <div class="form-label"><label for="course_epub_export"><%= before_label('course_epub_export', %{Epub Export}) %></label></div>
-          <div colspan="3" id="epub_export">
-            <div class="checkbox-flex-container">
-              <%= f.check_box :organize_epub_by_content_type, :disabled => !can_manage %>
-              <%= f.label :organize_epub_by_content_type, t("Organize epub by content type (default is by module).") %>
-            </div>
-          </div>
-        </div>
-      <% end %>
-      <% if @context.account.enable_offline_web_export? %>
-        <div class="form-row">
-          <div class="form-label"><label for="course_offline_export"><%= before_label('course_offline_export', %{Offline Course}) %></label></div>
-          <div colspan="3" id="offline_web_export">
-            <div class="checkbox-flex-container">
-              <%= f.check_box :enable_offline_web_export, :disabled => !can_manage %>
-              <%= f.label :enable_offline_web_export, t("Allow course content to be downloaded and viewed offline") %>
-            </div>
-          </div>
-        </div>
-      <% end %>
       <% if @context.elementary_enabled? %>
         <div class="form-row">
           <div class="form-label nobr"><%= f.blabel :homeroom_course_header, :en => "Homeroom Course" %></div>
@@ -566,28 +532,6 @@
         <div colspan="3">
           <% if !@context.elementary_homeroom_course? %>
             <div class="course_form_more_options" style="padding-<%= direction('left') %>: 20px;">
-              <% unless @context.elementary_subject_course? %>
-                <div class="checkbox-flex-container">
-                <%= f.check_box :show_announcements_on_home_page, :disabled => !can_manage %>
-                <%= f.label :show_announcements_on_home_page, :en => "Show recent announcements on Course home page" %><br/>
-                </div>
-                <%= f.select :home_page_announcement_limit, options_for_select(1..15, @context.home_page_announcement_limit || 3), {}, {:disabled => !can_manage || !@context.show_announcements_on_home_page?, :style => 'width: 75px'} %>
-                <%= f.label :home_page_announcement_limit, :en => 'Number of announcements shown on the homepage' %><br/>
-              <% end %>
-              <div class="checkbox-flex-container">
-              <%= f.check_box :allow_student_forum_attachments, :disabled => !can_manage %>
-              <%= f.label :allow_student_forum_attachments, :en => "Let students attach files to discussions" %><br/>
-              </div>
-              <% unless @context.elementary_subject_course? %>
-                <div class="checkbox-flex-container">
-                <%= f.check_box :allow_student_discussion_topics, :disabled => !can_manage %>
-                <%= f.label :allow_student_discussion_topics, :en => "Let students create discussion topics" %><br/>
-                </div>
-              <% end %>
-              <div class="checkbox-flex-container">
-              <%= f.check_box :allow_student_discussion_editing, :disabled => !can_manage %>
-              <%= f.label :allow_student_discussion_editing, :en => "Let students edit or delete their own discussion replies" %><br/>
-              </div>
               <div class="checkbox-flex-container">
               <%= f.check_box :allow_student_organized_groups, :disabled => !can_manage %>
               <%= f.label :allow_student_organized_groups, :en => "Let students organize their own groups" %><br/>
@@ -600,20 +544,6 @@
                 <div class="checkbox-flex-container">
                 <%= f.check_box :hide_distribution_graphs, :disabled => !can_manage %>
                 <%= f.label :hide_distribution_graphs, :en => "Hide grade distribution graphs from students" %><br/>
-                </div>
-              <% end %>
-              <% unless @context.elementary_subject_course? %>
-                <div class="checkbox-flex-container">
-                  <% if !can_manage || @context.account.lock_all_announcements[:locked] %>
-                    <% locked_tooltip = t('tooltips.locked_announcements', %{This setting is locked on account level}) %>
-                    <span data-tooltip title="<%= locked_tooltip %>" class='checkbox-flex-container' style="color: #767676;">
-                      <%= f.check_box :lock_all_announcements, :disabled => true %>
-                      <%= f.label :lock_all_announcements, :en => 'Disable comments on announcements' %><br />
-                    </span>
-                  <% else %>
-                    <%= f.check_box :lock_all_announcements %>
-                    <%= f.label :lock_all_announcements, :en => 'Disable comments on announcements' %><br />
-                  <% end %>
                 </div>
               <% end %>
               <%= f.select :default_wiki_editing_roles, [
@@ -696,11 +626,6 @@
     <div id="tab-apps-mount"></div>
   <% end %>
 
-  <% if @context.root_account.settings[:enable_alerts] && can_do(@context, @current_user, :manage_interaction_alerts) && !@context.elementary_homeroom_course? %>
-    <div id="tab-alerts-mount">
-      <div id="alerts_mount_point"></div>
-    </div>
-  <% end %>
 
   <% if can_do(@context, @current_user, :view_feature_flags) && !@context.elementary_homeroom_course? %>
     <div id="tab-features-mount"></div>

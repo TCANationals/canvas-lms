@@ -32,7 +32,6 @@ describe WidgetDashboardLayoutValidator do
     it "includes all educator widget types" do
       types = layout["widgets"].pluck("type")
       expect(types).to contain_exactly(
-        "educator_announcement_creation",
         "educator_todo_list",
         "educator_content_quality"
       )
@@ -77,7 +76,7 @@ describe WidgetDashboardLayoutValidator do
         "layout" => {
           "columns" => 2,
           "widgets" => [
-            { "type" => "educator_announcement_creation" },
+            { "type" => "educator_content_quality" },
             { "type" => "course_work_combined" },
             { "type" => "course_grades" },
             { "type" => "educator_todo_list" }
@@ -86,7 +85,7 @@ describe WidgetDashboardLayoutValidator do
       }
       result = described_class.sanitize_educator_layout(polluted)
       expect(result["layout"]["widgets"].pluck("type")).to contain_exactly(
-        "educator_announcement_creation",
+        "educator_content_quality",
         "educator_todo_list"
       )
     end
@@ -107,7 +106,7 @@ describe WidgetDashboardLayoutValidator do
         "layout" => {
           "columns" => 2,
           "widgets" => [
-            { "type" => "educator_announcement_creation" },
+            { "type" => "educator_content_quality" },
             "not a widget",
             nil,
             42,
@@ -117,7 +116,7 @@ describe WidgetDashboardLayoutValidator do
       }
       result = described_class.sanitize_educator_layout(polluted)
       expect(result["layout"]["widgets"].pluck("type")).to contain_exactly(
-        "educator_announcement_creation",
+        "educator_content_quality",
         "educator_todo_list"
       )
     end

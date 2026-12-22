@@ -570,12 +570,6 @@ class GroupCategory < ApplicationRecord
     can :read
   end
 
-  def discussion_topics
-    shard.activate do
-      DiscussionTopic.where(context_type:, context_id:, group_category_id: self)
-    end
-  end
-
   def submission_ids_by_user_id(user_ids = nil)
     shard.activate do
       assignments = Assignment.active.where(context_type:, context_id:, group_category_id: id)

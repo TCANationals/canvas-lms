@@ -24,14 +24,13 @@ class ContentTag < ApplicationRecord
                           "Assignment",
                           "WikiPage",
                           "Quizzes::Quiz",
-                          "DiscussionTopic",
                           "Rubric",
                           "ContextExternalTool",
                           "AssessmentQuestionBank",
                           "Lti::MessageHandler"].freeze
   TABLELESS_CONTENT_TYPES = ["ContextModuleSubHeader", "ExternalUrl"].freeze
   CONTENT_TYPES = (TABLED_CONTENT_TYPES + TABLELESS_CONTENT_TYPES).freeze
-  HAS_ITS_OWN_ESTIMATED_DURATION = ["Attachment", "Assignment", "WikiPage", "Quizzes::Quiz", "DiscussionTopic"].freeze
+  HAS_ITS_OWN_ESTIMATED_DURATION = ["Attachment", "Assignment", "WikiPage", "Quizzes::Quiz"].freeze
   CONTENT_TAG_ESTIMATED_DURATION = ["ContextExternalTool", "ExternalUrl"].freeze
   HAS_ESTIMATED_DURATION = (HAS_ITS_OWN_ESTIMATED_DURATION + CONTENT_TAG_ESTIMATED_DURATION).freeze
 
@@ -57,7 +56,6 @@ class ContentTag < ApplicationRecord
   belongs_to :root_account, class_name: "Account"
   has_one :estimated_duration, dependent: :destroy, inverse_of: :content_tag
 
-  after_create :clear_stream_items_if_module_is_unpublished
 
   # This allows bypassing loading context for validation if we have
   # context_id and context_type set, but still allows validating when
@@ -71,8 +69,6 @@ class ContentTag < ApplicationRecord
   before_save :update_could_be_locked
   after_save :touch_context_module_after_transaction
   after_save :run_submission_lifecycle_manager_for_quizzes_next
-  after_save :clear_discussion_stream_items
-  after_save :send_items_to_stream
   after_save :update_course_pace_module_items
   after_save :update_module_item_submissions
 
@@ -260,7 +256,7 @@ class ContentTag < ApplicationRecord
     case content_type_class
     when "assignment"
       content&.can_duplicate?
-    when "discussion_topic", "wiki_page"
+    when "wiki_page"
       true
     else
       false
@@ -268,7 +264,7 @@ class ContentTag < ApplicationRecord
   end
 
   def show_assign_to?
-    ["Assignment", "Quizzes::Quiz", "WikiPage"].include?(content_type) || (content_type == "DiscussionTopic" && (graded? || (!graded? && content&.group_category_id.blank?)))
+    ["Assignment", "Quizzes::Quiz", "WikiPage"].include?(content_type)
   end
 
   def direct_shareable?
@@ -288,8 +284,6 @@ class ContentTag < ApplicationRecord
     when "Assignment"
       if content && content.submission_types == "online_quiz"
         is_student ? "lti-quiz" : "quiz"
-      elsif content && content.submission_types == "discussion_topic"
-        "discussion_topic"
       elsif content&.quiz_lti?
         "lti-quiz"
       else
@@ -309,7 +303,7 @@ class ContentTag < ApplicationRecord
   end
 
   def can_have_assignment?
-    ["Assignment", "DiscussionTopic", "Quizzes::Quiz", "WikiPage"].include?(content_type)
+    ["Assignment", "Quizzes::Quiz", "WikiPage"].include?(content_type)
   end
 
   def assignment
@@ -430,26 +424,6 @@ class ContentTag < ApplicationRecord
     context_module.available_for?(user, opts.merge({ tag: self }))
   end
 
-  def send_items_to_stream
-    if content_type == "DiscussionTopic" && saved_change_to_workflow_state? && workflow_state == "active"
-      content.send_items_to_stream
-    end
-  end
-
-  def clear_discussion_stream_items
-    if content_type == "DiscussionTopic" && saved_change_to_workflow_state? &&
-       ["active", nil].include?(workflow_state_before_last_save) &&
-       workflow_state == "unpublished"
-      content.clear_stream_items
-    end
-  end
-
-  def clear_stream_items_if_module_is_unpublished
-    if content_type == "DiscussionTopic" && context_module&.workflow_state == "unpublished"
-      content.clear_stream_items
-    end
-  end
-
   def self.update_for(asset, exclude_tag: nil)
     tags = ContentTag.where(content_id: asset, content_type: asset.class.to_s).not_deleted
     tags = tags.where("content_tags.id<>?", exclude_tag.id) if exclude_tag
@@ -483,15 +457,11 @@ class ContentTag < ApplicationRecord
   end
 
   def sync_workflow_state_to_asset?
-    content_type_quiz? || %w[Attachment Assignment WikiPage DiscussionTopic].include?(content_type)
+    content_type_quiz? || %w[Attachment Assignment WikiPage].include?(content_type)
   end
 
   def content_type_quiz?
     Quizzes::Quiz.class_names.include?(content_type)
-  end
-
-  def content_type_discussion?
-    content_type == "DiscussionTopic"
   end
 
   def context_module_action(user, action, points = nil)
@@ -545,7 +515,7 @@ class ContentTag < ApplicationRecord
   # Scopes For Differentiated Assignment Filtering:
 
   scope :visible_to_students_in_course_with_da, lambda { |user_ids, course_ids|
-    differentiable_classes = ["Assignment", "DiscussionTopic", "Quiz", "Quizzes::Quiz", "WikiPage"]
+    differentiable_classes = ["Assignment", "Quiz", "Quizzes::Quiz", "WikiPage"]
     visible_module_ids = ModuleVisibility::ModuleVisibilityService
                          .modules_visible_to_students(user_ids:, course_ids:)
                          .map(&:context_module_id)
@@ -556,25 +526,13 @@ class ContentTag < ApplicationRecord
     scope = scope.union(where(content_id: visible_page_ids, context_id: course_ids, context_type: "Course", content_type: "WikiPage"))
 
     scope.union(
-      for_non_differentiable_discussions(course_ids)
-        .merge(DiscussionTopic.visible_to_ungraded_discussion_student_visibilities(user_ids)),
       for_differentiable_assignments(user_ids, course_ids),
-      for_differentiable_discussions(user_ids, course_ids),
       for_differentiable_quizzes(user_ids, course_ids)
     )
   }
 
   scope :for_non_differentiable_classes, lambda { |course_ids, differentiable_classes|
     where(context_id: course_ids, context_type: "Course").where.not(content_type: differentiable_classes)
-  }
-
-  scope :for_non_differentiable_discussions, lambda { |course_ids|
-    joins("JOIN #{DiscussionTopic.quoted_table_name} as discussion_topics ON discussion_topics.id = content_tags.content_id")
-      .where("content_tags.context_id IN (?)
-             AND content_tags.context_type = 'Course'
-             AND content_tags.content_type = 'DiscussionTopic'
-             AND discussion_topics.assignment_id IS NULL",
-             course_ids)
   }
 
   scope :for_differentiable_quizzes, lambda { |user_ids, course_ids|
@@ -587,17 +545,7 @@ class ContentTag < ApplicationRecord
     where(content_id: visible_assignment_ids, context_id: course_ids, context_type: "Course", content_type: "Assignment")
   }
 
-  scope :for_differentiable_discussions, lambda { |user_ids, course_ids|
-    unfiltered_discussion_ids = where(content_type: "DiscussionTopic").pluck(:content_id)
-    assignment_ids = DiscussionTopic.where(id: unfiltered_discussion_ids).where.not(assignment_id: nil).pluck(:assignment_id)
-    visible_assignment_ids = AssignmentVisibility::AssignmentVisibilityService.assignments_visible_to_students(user_ids:, course_ids:, assignment_ids:).map(&:assignment_id)
-    discussion_topic_ids = DiscussionTopic.where(assignment_id: visible_assignment_ids).pluck(:id)
-    joins("JOIN #{DiscussionTopic.quoted_table_name} ON discussion_topics.id = content_tags.content_id
-          AND content_tags.content_type = 'DiscussionTopic'")
-      .where(content_id: discussion_topic_ids, context_id: course_ids, context_type: "Course", content_type: "DiscussionTopic")
-  }
-
-  scope :can_have_assignment, -> { where(content_type: ["Assignment", "DiscussionTopic", "Quizzes::Quiz", "WikiPage"]) }
+  scope :can_have_assignment, -> { where(content_type: ["Assignment", "Quizzes::Quiz", "WikiPage"]) }
 
   # Used to either Just-In-Time migrate a ContentTag to fully support 1.3 or
   # as part of a backfill job to migrate existing 1.3 ContentTags to fully
@@ -749,7 +697,7 @@ class ContentTag < ApplicationRecord
   end
 
   def update_module_item_submissions(change_of_module: true)
-    valid_types = ["Assignment", "Quizzes::Quiz", "DiscussionTopic"]
+    valid_types = ["Assignment", "Quizzes::Quiz"]
 
     return unless tag_type == "context_module" && valid_types.include?(content_type)
 
@@ -763,12 +711,7 @@ class ContentTag < ApplicationRecord
       SubmissionLifecycleManager.recompute(content, update_grades: true)
     elsif content.assignment
       content.assignment.clear_cache_key(:availability)
-      create_sub_assignment_submissions = false
-      if content.assignment.checkpoints_parent?
-        create_sub_assignment_submissions = true
-      end
-
-      SubmissionLifecycleManager.recompute(content.assignment, update_grades: true, create_sub_assignment_submissions:)
+      SubmissionLifecycleManager.recompute(content.assignment, update_grades: true)
     end
   end
 

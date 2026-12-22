@@ -112,11 +112,6 @@ RSpec.describe PeerReview::PeerReviewCreatorService do
         expect(result.context_type).to eq(parent_assignment.context_type)
       end
 
-      it "sets has_sub_assignments to false" do
-        result = service.call
-        expect(result.has_sub_assignments).to be(false)
-      end
-
       it "inherits peer review settings from parent" do
         result = service.call
         expect(result.peer_reviews).to eq(parent_assignment.peer_reviews)
@@ -254,20 +249,6 @@ RSpec.describe PeerReview::PeerReviewCreatorService do
         expect { invalid_service.call }.to raise_error(
           PeerReview::InvalidAssignmentSubmissionTypesError,
           "Peer reviews cannot be used with External Tool assignments"
-        )
-      end
-
-      it "raises error for discussion topic assignment" do
-        discussion_topic_assignment = assignment_model(
-          course:,
-          title: "Discussion Topic Assignment",
-          submission_types: "discussion_topic"
-        )
-        invalid_service = described_class.new(parent_assignment: discussion_topic_assignment)
-
-        expect { invalid_service.call }.to raise_error(
-          PeerReview::InvalidAssignmentSubmissionTypesError,
-          "Peer reviews cannot be used with Discussion Topic assignments"
         )
       end
 

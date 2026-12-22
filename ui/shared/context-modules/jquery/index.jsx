@@ -430,9 +430,6 @@ window.modules = (function () {
             $.each(data, (id, info) => {
               const $context_module_item = $('#context_module_item_' + id)
               const data = {}
-              if (info.sub_assignments) {
-                updateSubAssignmentData($context_module_item, info.sub_assignments)
-              }
               if (info.points_possible != null) {
                 data.points_possible_display = I18n.t('points_possible_short', '%{points} pts', {
                   points: I18n.n(info.points_possible),
@@ -603,12 +600,10 @@ window.modules = (function () {
       const isPublished = data.published
       const isAssignmentOrQuiz =
         data.content_type === 'Assignment' || data.content_type === 'Quizzes::Quiz'
-      const isPublishedGradedDiscussion =
-        isPublished && data.graded === '1' && data.content_type === 'DiscussionTopic'
 
       const $speedGraderLinkContainer = $item.find('.speed-grader-link-container')
 
-      if ((isPublished && isAssignmentOrQuiz) || isPublishedGradedDiscussion) {
+      if ((isPublished && isAssignmentOrQuiz)) {
         $speedGraderLinkContainer.removeClass('hidden')
       }
 
@@ -655,10 +650,6 @@ window.modules = (function () {
           $dataSpan.attr('data-item-context-id', data.context_id)
           $dataSpan.attr('data-item-content-id', data.content_id)
           $dataSpan.attr('data-item-has-assignment', data.assignment_id ? 'true' : 'false')
-          $dataSpan.attr(
-            'data-item-has-assignment-checkpoint',
-            data.is_checkpointed ? 'true' : 'false',
-          )
         }
       }
 
@@ -1955,7 +1946,7 @@ modules.initModuleManagement = async function (duplicate) {
     const content_id = data.content_id
     const content_type = data.type.replace(/^wiki_/, '')
     const select_class = content_type === 'quiz' ? 'quizzes' : `${content_type}s`
-    if (['assignment', 'discussion_topic', 'page', 'quiz'].includes(content_type)) {
+    if (['assignment', 'page', 'quiz'].includes(content_type)) {
       // make the direct share menu items work!
       $copyToMenuItem.data('select-class', select_class)
       $copyToMenuItem.data('select-id', content_id)
@@ -2182,45 +2173,6 @@ function renderPeerReviewInfo(contentId, contextModuleId, assignmentInfo) {
   }
 }
 
-function updateSubAssignmentData(contextModuleItem, subAssignments) {
-  subAssignments.forEach(subAssignment => {
-    const replyToTopicElement = contextModuleItem.find('.reply_to_topic_display')
-    if (!replyToTopicElement.length && !ENV.IS_STUDENT) {
-      // prepending reply to topic last so that it is listed first
-      contextModuleItem
-        .find('.ig-details')
-        .prepend('<div class="ig-details__item reply_to_entry_display"></div>')
-      contextModuleItem
-        .find('.ig-details')
-        .prepend('<div class="ig-details__item reply_to_topic_display"></div>')
-    }
-    const title =
-      subAssignment.sub_assignment_tag === 'reply_to_topic'
-        ? I18n.t('Reply to Topic')
-        : I18n.t('Required Replies (%{required_replies})', {
-            required_replies: subAssignment.replies_required,
-          })
-    let dueDate = ''
-    if (!(ENV.IN_PACED_COURSE && !ENV.IS_STUDENT)) {
-      if (subAssignment.has_many_overrides != null) {
-        dueDate = I18n.t('Multiple Due Dates')
-      } else if (subAssignment.vdd_tooltip != null) {
-        subAssignment.vdd_tooltip.link_href = contextModuleItem.find('a.title').attr('href')
-        dueDate = vddTooltipView(subAssignment.vdd_tooltip)
-      } else if (subAssignment.due_date) {
-        dueDate = dateString(subAssignment.due_date)
-      } else {
-        dueDate = I18n.t('No Due Date')
-      }
-      contextModuleItem
-        .find(`.${subAssignment.sub_assignment_tag}_display`)
-        .html(`<b>${title}:</b> ${dueDate}`)
-    } else {
-      contextModuleItem.find(`.${subAssignment.sub_assignment_tag}_display`).html(`<b>${title}</b>`)
-    }
-  })
-}
-
 // need the assignment data to check past due state
 if (!ENV.FEATURE_MODULES_PERF || ENV.IS_STUDENT) {
   modules.updateAssignmentData(() => {
@@ -2353,11 +2305,6 @@ function parseModuleItemElement(element) {
 
 function handleRemoveDueDateInput(itemProps) {
   switch (itemProps.moduleItemType) {
-    case 'discussion':
-    case 'discussion_topic':
-      if (itemProps.moduleItemHasAssignment === 'true') {
-        return false
-      } else return true
     case 'page':
     case 'wiki_page':
       return true
@@ -2388,7 +2335,6 @@ function renderItemAssignToTray(open, returnFocusTo, itemProps) {
       locale={ENV.LOCALE || 'en'}
       timezone={ENV.TIMEZONE || 'UTC'}
       removeDueDateInput={handleRemoveDueDateInput(itemProps)}
-      isCheckpointed={itemProps.moduleItemHasCheckpoint === 'true'}
     />,
     container,
   )
@@ -2877,7 +2823,6 @@ function initContextModules() {
     const courseId = $dataSpan.attr('data-item-context-id')
     const moduleItemContentId = $dataSpan.attr('data-item-content-id')
     const moduleItemHasAssignment = $dataSpan.attr('data-item-has-assignment')
-    const moduleItemHasCheckpoint = $dataSpan.attr('data-item-has-assignment-checkpoint')
 
     const itemProps = parseModuleItemElement(
       document.getElementById(`context_module_item_${moduleItemId}`),
@@ -2888,7 +2833,6 @@ function initContextModules() {
       moduleItemType,
       moduleItemContentId,
       moduleItemHasAssignment,
-      moduleItemHasCheckpoint,
       ...itemProps,
     })
   })

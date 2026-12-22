@@ -24,16 +24,6 @@
     js_bundle(:top_navigation_tools)
   end
 
-  @add_oak_bundle = add_oak_bundle?
-  if @add_oak_bundle
-    js_bundle(:ignite_agent)
-    js_env({ add_oak_mount_point: true })
-    remote_env(ignite_agent: {
-      launch_url: Services::IgniteAgent.launch_url,
-      backend_url: Services::IgniteAgent.backend_url
-    })
-  end
-
   load_blueprint_courses_ui
   @has_content_notices = load_content_notices
   provide :head, include_common_stylesheets
@@ -71,7 +61,6 @@
 
   @collapse_global_nav = @current_user.try(:collapse_global_nav?)
   @body_class_no_headers = @headers == false
-  @show_embedded_chat = embedded_chat_visible
   @show_fixed_bottom = (@fixed_warnings.present? || (@real_current_user && @real_current_user != @current_user)) && (!@body_class_no_headers || @outer_frame)
   body_classes << "no-headers" if @body_class_no_headers
   unless (body_classes.include? "no-headers") || (@show_left_side == false)
@@ -86,7 +75,6 @@
   #we dont want to render a right side unless there is actually content in it.
   body_classes << "with-right-side" if right_side and not right_side.strip.empty?
   body_classes << "padless-content" if @padless
-  body_classes << "with-embedded-chat" if @show_embedded_chat
   body_classes << 'with-fixed-bottom' if @show_fixed_bottom
   body_classes << 'pages' if controller.js_env[:WIKI_PAGE].present?
   body_classes << get_active_tab
@@ -118,9 +106,6 @@
 <%= render :partial => 'shared/flash_notices' %>
 <%if !@content_only && @domain_root_account&.feature_enabled?(:top_navigation_placement) %>
   <div id="drawer-layout-mount-point"></div>
-<% end %>
-<% if @show_study_assist %>
-  <div id="study_assist_drawer_layout_mount_point"></div>
 <% end %>
 <div id="application" class="ic-app <%= 'content-only' if @content_only %>">
   <%= render(:partial => 'shared/new_nav_header') unless @headers == false || @content_only %>
@@ -166,19 +151,10 @@
 
           <div id="nutrition_facts_container"></div>
           <div class="right-of-crumbs right-of-crumbs-no-reverse">
-            <% if (@context&.is_a?(Course) || @context&.is_a?(Assignment)) && @context_enrollment&.observer? %>
-              <div id='observer-picker-mountpoint' style="margin: 3px;"></div>
-            <% end %>
             <% if show_student_view_button? %>
               <%= link_to course_student_view_path(course_id: @context, redirect_to_referer: 1), :class => "btn btn-top-nav", :id => "easy_student_view", :method => :post, :"aria-label" => student_view_text do %>
                 <i class="icon-student-view"></i> <%= student_view_text %>
               <% end %>
-            <% end %>
-            <% if @show_notebook %>
-              <div id="notebook_mount_point"></div>
-            <% end %>
-            <% if @show_study_assist %>
-              <div id="study_assist_mount_point"></div>
             <% end %>
             <% if show_immersive_reader? %>
               <div id="immersive_reader_mount_point"></div>
@@ -186,13 +162,9 @@
             <%if @domain_root_account&.feature_enabled?(:top_navigation_placement) %>
               <div id="top-nav-tools-mount-point"></div>
             <% end %>
-            <% if @add_oak_bundle %>
-              <div id="oak-mount-point"></div>
-            <% end %>
             <% if tutorials_enabled? %>
               <div class="TutorialToggleHolder"></div>
             <% end %>
-            <div id="ai-information-mount"></div>
           </div>
 
         </div>
@@ -271,10 +243,6 @@
       <%= render :partial => 'shared/canvas_footer' %>
     <% end %>
   </div>
-
-  <% if @show_embedded_chat %>
-    <%= render :partial => 'shared/embedded_chat' %>
-  <% end %>
 
   <% if @show_fixed_bottom %>
     <%= render :partial => 'layouts/fixed_bottom' %>

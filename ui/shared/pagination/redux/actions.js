@@ -211,11 +211,11 @@ function fetchAllEntries(actions, totalCount, getThunk, perPage) {
         .map((_, i) => getThunk(state, {page: i + 1}))
       Promise.all(promises)
         .then(responses => {
-          const allDiscussions = flatMap(responses, resp => resp.data)
+          const allResults = flatMap(responses, resp => resp.data)
           const successPayload = {
             page: 1,
             lastPage: 1,
-            data: allDiscussions,
+            data: allResults,
           }
           dispatch({type: actions.success, payload: successPayload})
         })

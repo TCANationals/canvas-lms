@@ -29,13 +29,11 @@ module RuboCop
         # - returns
         # homegrown:
         # - stub_file_data
-        # - stub_kaltura
         # - stub_png_data
         STUB_METHODS = %i[
           stubs
           returns
           stub_file_data
-          stub_kaltura
           stub_png_data
         ].freeze
 

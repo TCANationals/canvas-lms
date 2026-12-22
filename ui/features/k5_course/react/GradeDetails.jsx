@@ -52,7 +52,6 @@ const GradeDetails = ({
   currentUser,
   loadingGradingPeriods,
   userIsCourseAdmin,
-  observedUserId,
   gradingScheme,
   pointsBasedGradingScheme,
   restrictQuantitativeData,
@@ -74,17 +73,15 @@ const GradeDetails = ({
   const assignmentGroupTotals = getAssignmentGroupTotals(
     assignmentGroups,
     selectedGradingPeriodId,
-    observedUserId,
     restrictQuantitativeData,
     gradingScheme,
     pointsBasedGradingScheme,
     scalingFactor,
   )
-  const grades = getAssignmentGrades(assignmentGroups, observedUserId)
+  const grades = getAssignmentGrades(assignmentGroups)
   const totalGrade = getTotalGradeStringFromEnrollments(
     enrollments,
     currentUser.id,
-    observedUserId,
     restrictQuantitativeData,
     gradingScheme,
     pointsBasedGradingScheme,
@@ -93,9 +90,6 @@ const GradeDetails = ({
   const include = ['assignments', 'submission', 'read_state', 'submission_comments']
   if (selectedGradingPeriodId) {
     gradingPeriodParam.grading_period_id = selectedGradingPeriodId
-  }
-  if (observedUserId) {
-    include.push('observed_users')
   }
 
   useEffect(() => {
@@ -130,7 +124,6 @@ const GradeDetails = ({
     forceResult: loadingGradingPeriods ? [] : undefined,
     params: {
       user_id: currentUser.id,
-      ...(observedUserId && {include: 'observed_users'}),
       ...gradingPeriodParam,
     },
   })
@@ -257,7 +250,7 @@ const GradeDetails = ({
           GradeRow({
             dateFormatter,
             isStacked,
-            currentUserId: observedUserId || currentUser.id,
+            currentUserId: currentUser.id,
             ...assignment,
           }),
         )}
@@ -274,7 +267,6 @@ GradeDetails.propTypes = {
   currentUser: PropTypes.object.isRequired,
   loadingGradingPeriods: PropTypes.bool.isRequired,
   userIsCourseAdmin: PropTypes.bool.isRequired,
-  observedUserId: PropTypes.string,
   gradingScheme: PropTypes.array,
   pointsBasedGradingScheme: PropTypes.bool,
   restrictQuantitativeData: PropTypes.bool,

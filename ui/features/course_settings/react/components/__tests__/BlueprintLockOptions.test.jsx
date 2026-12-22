@@ -33,7 +33,6 @@ const defaultProps = {
   },
   restrictionsByType: {
     assignment: {content: false, points: false, due_dates: false, availability_dates: false},
-    discussion_topic: {content: false, points: false, due_dates: false, availability_dates: false},
     wiki_page: {content: false, points: false, due_dates: false, availability_dates: false},
     quiz: {content: false, points: false, due_dates: false, availability_dates: false},
     attachment: {content: false, points: false, due_dates: false, availability_dates: false},

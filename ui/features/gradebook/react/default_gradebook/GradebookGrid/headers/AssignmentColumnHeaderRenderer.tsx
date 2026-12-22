@@ -26,7 +26,6 @@ import type Gradebook from '../../Gradebook'
 import type {PartialStudent} from '@canvas/grading/grading.d'
 import type {Student} from '../../../../../../api.d'
 import type GridSupport from '../GridSupport/index'
-import type {SendMessageArgs} from '@canvas/message-students-dialog/react/MessageStudentsWhoDialog'
 
 function getSubmission(student: Student, assignmentId: string) {
   // @ts-expect-error
@@ -92,13 +91,6 @@ function getProps(column: Column, gradebook: Gradebook, options): AssignmentColu
     processStudent(studentsThatCanSeeAssignment[key]),
   )
 
-  // For the "Message Students Who" window, we only want to show students who
-  // match active filters, and so must retrieve the list each time.
-  const getCurrentlyShownStudents = (): PartialStudent[] => {
-    const students = gradebook.visibleStudentsThatCanSeeAssignment(assignmentId)
-    return Object.keys(students).map(key => processStudent(students[key]))
-  }
-
   const hasGradesOrPostableComments = allStudents.some(
     student => isGraded(student.submission) || student.submission.hasPostableComments,
   )
@@ -144,7 +136,6 @@ function getProps(column: Column, gradebook: Gradebook, options): AssignmentColu
         'gradingScheme',
       ),
     },
-    getCurrentlyShownStudents,
 
     onHeaderKeyDown: (event: React.KeyboardEvent) => {
       gradebook.handleHeaderKeyDown(event, columnId)
@@ -188,8 +179,6 @@ function getProps(column: Column, gradebook: Gradebook, options): AssignmentColu
       },
     },
 
-    showMessageStudentsWithObserversDialog:
-      gradebook.options.show_message_students_with_observers_dialog,
 
     sortBySetting: {
       direction: sortRowsBySetting.direction,
@@ -217,10 +206,6 @@ function getProps(column: Column, gradebook: Gradebook, options): AssignmentColu
     },
 
     submissionsLoaded: gradebook.contentLoadStates.submissionsLoaded,
-    messageAttachmentUploadFolderId: gradebook.options.message_attachment_upload_folder_id,
-    userId: gradebook.options.currentUserId,
-
-    onSendMessageStudentsWho: (args: SendMessageArgs) => gradebook.sendMessageStudentsWho(args),
   }
 }
 

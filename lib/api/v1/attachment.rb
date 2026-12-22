@@ -93,10 +93,6 @@ module Api::V1::Attachment
 
     if downloadable
       url_options[:location] = nil unless attachment.root_account.feature_enabled?(:file_association_access)
-      # using the multi-parameter form because not every class that mixes in
-      # this api helper also mixes in ApplicationHelper (I'm looking at you,
-      # DiscussionTopic::MaterializedView), and in those cases we need to
-      # include the url_options
       if attachment.thumbnailable?
         thumbnail_url = thumbnail_image_url(attachment, attachment.uuid, url_options)
       end
@@ -369,7 +365,6 @@ module Api::V1::Attachment
 
                                if progress_context.is_a? Assignment
                                  additional_capture_params = {
-                                   eula_agreement_timestamp: params[:eula_agreement_timestamp],
                                    comment: params[:comment],
                                    submit_assignment: opts[:submit_assignment]
                                  }
@@ -416,7 +411,7 @@ module Api::V1::Attachment
         )
 
         Services::SubmitHomeworkService.submit_job(
-          @attachment, progress, params[:eula_agreement_timestamp], params[:comment], executor, opts[:submit_assignment]
+          @attachment, progress, params[:comment], executor, opts[:submit_assignment]
         )
 
         json = { progress: progress_json(progress, current_user, session) }

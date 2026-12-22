@@ -22,7 +22,7 @@ import {Pill} from '@instructure/ui-pill'
 import {Link} from '@instructure/ui-link'
 import {PresentationContent, ScreenReaderContent} from '@instructure/ui-a11y-content'
 import {IconXLine} from '@instructure/ui-icons'
-import {string, bool, number, func, object} from 'prop-types'
+import {string, number, func, object} from 'prop-types'
 // @ts-expect-error TS2305 (typescriptify)
 import {getFullDateAndTime} from '../../utilities/dateUtils'
 import {useScope as createI18nScope} from '@canvas/i18n'
@@ -45,7 +45,6 @@ export class Opportunity extends Component {
     registerAnimatable: func,
     deregisterAnimatable: func,
     animatableIndex: number,
-    isObserving: bool,
   }
 
   // @ts-expect-error TS7006 (typescriptify)
@@ -109,7 +108,7 @@ export class Opportunity extends Component {
       // @ts-expect-error TS2339 (typescriptify)
       <div className={this.style.classNames.close}>
         {/* @ts-expect-error TS2339 (typescriptify) */}
-        {isDismissed || this.props.isObserving ? null : (
+        {isDismissed ? null : (
           <IconButton
             onClick={this.dismiss}
             renderIcon={IconXLine}

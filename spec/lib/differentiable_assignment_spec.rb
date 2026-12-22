@@ -67,74 +67,6 @@ shared_examples_for "a differentiable_object" do
       end
     end
 
-    context "observer" do
-      before do
-        @course_section = @course.course_sections.create
-        @student1, @student2, @student3 = create_users(3, return_type: :record)
-        @course.enroll_student(@student2, enrollment_state: "active")
-        @section = @course.course_sections.create!(name: "test section")
-        @section2 = @course.course_sections.create!(name: "second test section")
-        student_in_section(@section, user: @student1)
-        create_section_override_for_assignment(differentiable, { course_section: @section, due_at: nil, due_at_overridden: false })
-        @course.reload
-        @observer = User.create(name: "observer")
-      end
-
-      context "observing only a section (with or without an override)" do
-        before do
-          @observer_enrollment = @course.enroll_user(@observer, "ObserverEnrollment", section: @section2, enrollment_state: "active")
-        end
-
-        it "is visible" do
-          expect(differentiable.visible_to_user?(@observer)).to be_truthy
-        end
-      end
-
-      context "observing a student with visibility" do
-        before do
-          @observer_enrollment = @course.enroll_user(@observer, "ObserverEnrollment", section: @section2, enrollment_state: "active")
-          @observer_enrollment.update_attribute(:associated_user_id, @student1.id)
-        end
-
-        it "is visible" do
-          expect(differentiable.visible_to_user?(@observer)).to be_truthy
-        end
-      end
-
-      context "observing a student without visibility" do
-        before do
-          @observer_enrollment = @course.enroll_user(@observer, "ObserverEnrollment", section: @section2, enrollment_state: "active")
-          @observer_enrollment.update_attribute(:associated_user_id, @student2.id)
-        end
-
-        it "is not visible" do
-          expect(differentiable.visible_to_user?(@observer)).to be_falsey
-        end
-      end
-
-      context "observing two students, one with visibility" do
-        before do
-          @observer_enrollment = @course.enroll_user(@observer, "ObserverEnrollment", section: @section2, enrollment_state: "active", associated_user_id: @student1.id)
-          @course.enroll_user(@observer, "ObserverEnrollment", { allow_multiple_enrollments: true, associated_user_id: @student2.id })
-        end
-
-        it "is visible" do
-          expect(differentiable.visible_to_user?(@observer)).to be_truthy
-        end
-      end
-
-      context "observing two students, neither with visibility" do
-        before do
-          @observer_enrollment = @course.enroll_user(@observer, "ObserverEnrollment", section: @section2, enrollment_state: "active", associated_user_id: @student3.id)
-          @course.enroll_user(@observer, "ObserverEnrollment", { allow_multiple_enrollments: true, associated_user_id: @student2.id })
-        end
-
-        it "is not visible" do
-          expect(differentiable.visible_to_user?(@observer)).to be_falsey
-        end
-      end
-    end
-
     context "teacher" do
       it "is visible" do
         teacher_in_course(active_all: true, course: @course)
@@ -155,26 +87,6 @@ shared_examples_for "a differentiable_object" do
     it "filters for students" do
       student_in_course(course: @course)
       expect(call_filter).to eq :filtered
-    end
-
-    context "observer" do
-      before do
-        @observer = User.create(name: "observer")
-        @observer_enrollment = @course.enroll_user(@observer, "ObserverEnrollment", section: @section2, enrollment_state: "active")
-      end
-
-      it "does not filter when no observed students" do
-        @user = @observer_enrollment.user
-        expect(call_filter).to eq :not_filtered
-      end
-
-      it "filters with observed students" do
-        student_in_course(course: @course)
-        @observer_enrollment.update_attribute(:associated_user_id, @user.id)
-        @user = @observer_enrollment.user
-        @observer_enrollment.update_attribute(:associated_user_id, @user.id)
-        expect(call_filter).to eq :filtered
-      end
     end
 
     it "does not filter for the teacher" do

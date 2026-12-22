@@ -110,12 +110,9 @@ export interface EnvCommon {
     variables: Record<string, string>
   }
   badge_counts?: {
-    discussions: number
     assignments: number
-    conversations: number
     grades: number
     alerts: number
-    announcements: number
     submissions: number
     total: number
   }
@@ -134,9 +131,6 @@ export interface EnvCommon {
   current_user_is_admin: boolean
   user_is_only_student: boolean
   current_user_types: string[]
-  current_user_disabled_inbox: boolean
-  current_user_visited_tabs: null | string[]
-  discussions_reporting: boolean
   files_domain: string
   group_information: {
     id: string
@@ -244,9 +238,7 @@ export interface EnvCommon {
   LOCALE: string
   LOCALES: string[]
   BIGEASY_LOCALE: string
-  FULLCALENDAR_LOCALE: string
   MOMENT_LOCALE: string
-
   lolcalize: boolean
   rce_auto_save_max_age_ms: number
   K5_USER: boolean
@@ -298,13 +290,9 @@ export interface EnvCommon {
  * From ApplicationController#JS_ENV_SITE_ADMIN_FEATURES
  */
 export type SiteAdminFeatureId =
-  | 'a11y_checker_ai_alt_text_generation'
-  | 'a11y_checker_ai_table_caption_generation'
   | 'a11y_checker_additional_resources'
   | 'a11y_checker_close_issues'
   | 'a11y_checker_ga2_features'
-  | 'account_calendar_events'
-  | 'account_level_blackout_dates'
   | 'courses_popout_sisid'
   | 'create_external_apps_side_tray_overrides'
   | 'dashboard_graphql_integration'
@@ -318,15 +306,12 @@ export type SiteAdminFeatureId =
   | 'instui_for_import_page'
   | 'instui_header'
   | 'instui_nav'
-  | 'media_links_use_attachment_id'
   | 'multiselect_gradebook_filters'
   | 'new_quizzes_navigation_updates'
   | 'permanent_page_links'
   | 'render_both_to_do_lists'
   | 'scheduled_feedback_releases'
-  | 'speedgrader_studio_media_capture'
   | 'validate_call_to_action'
-  | 'youtube_overlay'
   | 'ux_list_concluded_courses_in_bp'
 /**
  * From ApplicationController#JS_ENV_ROOT_ACCOUNT_FEATURES
@@ -346,15 +331,11 @@ export type RootAccountFeatureId =
   | 'course_pace_weighted_assignments'
   | 'course_paces_skip_selected_days'
   | 'create_course_subaccount_picker'
-  | 'default_discussion_options'
   | 'disable_iframe_sandbox_file_show'
   | 'extended_submission_state'
   | 'grading_rubrics_pagination'
-  | 'institutional_tags'
   | 'instui_nav'
   | 'login_registration_ui_identity'
-  | 'lti_asset_processor'
-  | 'lti_asset_processor_discussions'
   | 'lti_link_to_apps_from_developer_keys'
   | 'lti_deactivate_registrations'
   | 'lock_lti_registrations'
@@ -371,9 +352,7 @@ export type RootAccountFeatureId =
   | 'non_scoring_rubrics'
   | 'pendo_extended'
   | 'product_tours'
-  | 'rce_asr_captioning_improvements'
   | 'rce_lite_enabled_speedgrader_comments'
-  | 'rce_studio_embed_improvements'
   | 'rce_transform_loaded_content'
   | 'restrict_student_access'
   | 'rubric_criterion_range'
@@ -392,7 +371,7 @@ export type RootAccountServiceId = 'account_survey_notifications'
 /**
  * From ApplicationController#JS_ENV_BRAND_ACCOUNT_FEATURES
  */
-export type BrandAccountFeatureId = 'embedded_release_notes' | 'discussion_checkpoints'
+export type BrandAccountFeatureId = 'embedded_release_notes'
 
 /**
  * Feature id exported in ApplicationController that aren't mentioned in
@@ -402,10 +381,7 @@ export type OtherFeatureId =
   | 'ams_course_integration'
   | 'canvas_k6_theme'
   | 'new_math_equation_handling'
-  | 'lti_asset_processor_course'
   | 'peer_review_allocation_and_grading'
-  | 'notebook'
-  | 'study_assist'
 
 /**
  * From ApplicationHelper#set_tutorial_js_env

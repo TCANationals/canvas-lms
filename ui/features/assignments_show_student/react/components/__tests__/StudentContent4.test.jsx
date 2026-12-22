@@ -111,25 +111,6 @@ describe('Assignment Student Content View', () => {
       expect(getByText('Add Comment')).toBeInTheDocument()
     })
 
-    it('renders as "View Feedback" for observers', async () => {
-      const props = await mockAssignmentAndSubmission()
-
-      const {getByText} = render(
-        <MockedQueryProvider>
-          <StudentViewContext.Provider
-            value={{
-              allowChangesToSubmission: false,
-              isObserver: true,
-              latestSubmission: props.submission,
-            }}
-          >
-            <StudentContent {...props} />
-          </StudentViewContext.Provider>
-        </MockedQueryProvider>,
-      )
-      expect(getByText('View Feedback')).toBeInTheDocument()
-    })
-
     it('renders as "View Feedback" if feedback exists', async () => {
       const props = await mockAssignmentAndSubmission({
         Submission: {feedbackForCurrentAttempt: true},

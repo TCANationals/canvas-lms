@@ -29,6 +29,15 @@ describe "student dashboard widget customization tests", :ignore_js_errors do
     dashboard_student_setup
     set_widget_dashboard_flag(feature_status: true)
     enable_widget_dashboard_for(@student)
+    @student.set_preference(:widget_dashboard_config, {
+      "layout" => {
+        "columns" => 2,
+        "widgets" => %w[course_work_combined course_grades recent_grades people].each_with_index.map do |type, index|
+          { "id" => "#{type.tr('_', '-')}-widget", "type" => type,
+            "position" => { "col" => (index / 2) + 1, "row" => (index % 2) + 1, "relative" => index + 1 } }
+        end
+      }
+    })
   end
 
   before do
@@ -61,7 +70,7 @@ describe "student dashboard widget customization tests", :ignore_js_errors do
       column_2_widgets = all_widget_on_column(2)
       expect(column_2_widgets.length).to eq(2)
       expect(column_2_widgets[0].attribute("data-testid")).to eq("widget-container-people-widget")
-      expect(column_2_widgets[1].attribute("data-testid")).to eq("widget-container-announcements-widget")
+      expect(column_2_widgets[1].attribute("data-testid")).to eq("widget-container-recent-grades-widget")
 
       widget_drag_handle("people").click
       expect(widget_reorder_menu_option("Move down")).to be_displayed
@@ -106,8 +115,8 @@ describe "student dashboard widget customization tests", :ignore_js_errors do
       go_to_dashboard
       click_widget_customize_button
 
-      expect(widget_drag_handle("announcements")).to be_displayed
-      widget_drag_handle("announcements").click
+      expect(widget_drag_handle("recent-grades")).to be_displayed
+      widget_drag_handle("recent-grades").click
       expect(widget_reorder_menu_option("Move left bottom")).to be_displayed
       widget_reorder_menu_option("Move left bottom").click
       wait_for_ajaximations
@@ -116,7 +125,7 @@ describe "student dashboard widget customization tests", :ignore_js_errors do
       column_2_widgets = all_widget_on_column(2)
       expect(column_1_widgets.length).to eq(3)
       expect(column_2_widgets.length).to eq(1)
-      expect(column_1_widgets[2].attribute("data-testid")).to eq("widget-container-announcements-widget")
+      expect(column_1_widgets[2].attribute("data-testid")).to eq("widget-container-recent-grades-widget")
 
       widget_drag_handle("course-grades").click
       expect(widget_reorder_menu_option("Move right top")).to be_displayed
@@ -154,23 +163,23 @@ describe "student dashboard widget customization tests", :ignore_js_errors do
       go_to_dashboard
       click_widget_customize_button
 
-      click_widget_remove_button("announcements")
-      verify_widget_is_removed("announcements", 2)
+      click_widget_remove_button("recent-grades")
+      verify_widget_is_removed("recent-grades", 2)
 
       click_save_customize_button
-      verify_widget_is_removed("announcements", 2)
+      verify_widget_is_removed("recent-grades", 2)
       refresh_page
-      verify_widget_is_removed("announcements", 2)
+      verify_widget_is_removed("recent-grades", 2)
     end
 
     it "restores removed widget when canceling edit mode" do
       go_to_dashboard
       click_widget_customize_button
-      click_widget_remove_button("announcements")
-      verify_widget_is_removed("announcements", 2)
+      click_widget_remove_button("recent-grades")
+      verify_widget_is_removed("recent-grades", 2)
 
       cancel_customize_button.click
-      expect(widget_container("announcements")).to be_displayed
+      expect(widget_container("recent-grades")).to be_displayed
     end
   end
 
@@ -231,7 +240,6 @@ describe "student dashboard widget customization tests", :ignore_js_errors do
       click_add_widget_button
 
       expect(add_widget_modal).to be_displayed
-      expect(element_exists?(widget_card_selector("educator_announcement_creation"))).to be_falsey
       expect(element_exists?(widget_card_selector("educator_todo_list"))).to be_falsey
       expect(element_exists?(widget_card_selector("educator_content_quality"))).to be_falsey
     end

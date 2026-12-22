@@ -48,8 +48,8 @@ class CoursePaceDueDatesCalculator
 
       # If the course pace hasn't been committed yet we need to group the items from their module_item_id or we will
       # end up grouping them by nil and losing the data for each item as it gets overwritten by the next item.
-      key = if by_assignment && ["Assignment", "Quizzes::Quiz", "DiscussionTopic"].include?(item.module_item.content_type)
-              # For quizzes and discussions, we need to use the assignment ID, not the content ID
+      key = if by_assignment && ["Assignment", "Quizzes::Quiz"].include?(item.module_item.content_type)
+              # For quizzes, we need to use the assignment ID, not the content ID
               # because mastery paths works with assignment objects
               if item.module_item.content_type == "Assignment"
                 item.module_item.content_id
@@ -71,15 +71,6 @@ class CoursePaceDueDatesCalculator
   end
 
   def blackout_dates
-    @blackout_dates ||= course_pace.course.blackout_dates + calendar_event_blackout_dates
-  end
-
-  private
-
-  def calendar_event_blackout_dates
-    account_codes =
-      Account.multi_account_chain_ids([course_pace.course.account.id]).map { |id| "account_#{id}" }
-    context_codes = account_codes.append("course_#{course_pace.course.id}")
-    CalendarEvent.with_blackout_date.active.valid_ranges.for_context_codes(context_codes)
+    @blackout_dates ||= course_pace.course.blackout_dates
   end
 end

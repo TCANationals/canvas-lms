@@ -9,7 +9,6 @@
 /ui/features/acceptable_use_policy/ @instructure/app-fundamentals
 /ui/features/accessibility/ @instructure/app-fundamentals
 /ui/features/account_admin_tools/ @instructure/app-fundamentals
-/ui/features/account_calendar_settings/ @instructure/app-fundamentals
 /ui/features/account_course_user_search/ @instructure/app-fundamentals
 /ui/features/account_manage/ @instructure/app-fundamentals
 /ui/features/account_notification_settings/ @instructure/app-fundamentals
@@ -61,7 +60,6 @@
 /ui/features/user_lists/ @instructure/app-fundamentals
 /ui/features/user_logins/ @instructure/app-fundamentals
 /ui/features/user_name/ @instructure/app-fundamentals
-/ui/features/user_observees/ @instructure/app-fundamentals
 /ui/features/users_admin_merge/ @instructure/app-fundamentals
 /ui/features/users_index/ @instructure/app-fundamentals
 /ui/shared/access-tokens/ @instructure/app-fundamentals
@@ -70,7 +68,6 @@
 /ui/shared/avatar-dialog-view/ @instructure/app-fundamentals
 /ui/shared/dsr/ @instructure/app-fundamentals
 /ui/shared/feature-flags/ @instructure/app-fundamentals
-/ui/shared/generate-pairing-code/ @instructure/app-fundamentals
 /ui/shared/notification-preferences/ @instructure/app-fundamentals
 /ui/shared/notification-preferences-course/ @instructure/app-fundamentals
 /ui/shared/notifications/ @instructure/app-fundamentals
@@ -97,9 +94,6 @@
 # Canvas Frontend (CFAI)
 # Frontend architecture, AI developer experience, frontend tooling, generic utilities
 # =============================================================================
-/ui/features/ai_experiences_edit/ @instructure/canvas-frontend
-/ui/features/ai_experiences_index/ @instructure/canvas-frontend
-/ui/features/ai_experiences_show/ @instructure/canvas-frontend
 /ui/features/confetti/ @instructure/canvas-frontend
 /ui/features/error_form/ @instructure/canvas-frontend
 /ui/features/graphiql/ @instructure/canvas-frontend
@@ -180,7 +174,6 @@
 /ui/shared/normalize-registration-errors/ @instructure/canvas-frontend
 /ui/shared/nutrition-facts/ @instructure/canvas-frontend
 /ui/shared/obj-select/ @instructure/canvas-frontend
-/ui/shared/observer-picker/ @instructure/canvas-frontend
 /ui/shared/package-tests/ @instructure/canvas-frontend
 /ui/shared/pagination/ @instructure/canvas-frontend
 /ui/shared/panda-pub-client/ @instructure/canvas-frontend
@@ -510,16 +503,9 @@
 # =============================================================================
 # Studio
 # Studio video platform, Video Quizzes, Transcoding, ASR captioning, media-ui,
-# studio-player
+# Local media
 # =============================================================================
-/ui/features/context_media_object_inline/ @instructure/studio
-/ui/features/media_immersive_view/ @instructure/studio
-/ui/features/media_player_iframe_content/ @instructure/studio
-/ui/shared/canvas-media-player/ @instructure/studio
-/ui/shared/canvas-studio-player/ @instructure/studio
 /ui/shared/media-comments/ @instructure/studio
-/ui/shared/media-recorder/ @instructure/studio
-/ui/shared/mediaelement/ @instructure/studio
 /packages/canvas-media/ @instructure/studio
 /packages/k5uploader/ @instructure/studio
 
@@ -530,18 +516,14 @@
 # =============================================================================
 /ui/features/announcements/ @instructure/vice
 /ui/features/announcements_on_home_page/ @instructure/vice
-/ui/features/calendar/ @instructure/vice
-/ui/features/calendar_appointment_group_edit/ @instructure/vice
 /ui/features/conversations/ @instructure/vice
 /ui/features/discussion_topic_edit_v2/ @instructure/vice
 /ui/features/discussion_topic_insights/ @instructure/vice
 /ui/features/discussion_topics_index/ @instructure/vice
 /ui/features/discussion_topics_post/ @instructure/vice
-/ui/features/edit_calendar_event/ @instructure/vice
 /ui/features/inbox/ @instructure/vice
 /ui/features/messages/ @instructure/vice
 /ui/shared/announcements/ @instructure/vice
-/ui/shared/calendar/ @instructure/vice
 /ui/shared/context-cards/ @instructure/vice
 /ui/shared/discussions/ @instructure/vice
 /ui/shared/message-attachments/ @instructure/vice

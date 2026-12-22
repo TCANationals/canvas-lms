@@ -28,7 +28,6 @@ export const LtiScopeTranslations: Record<LtiScope, string> = {
   [LtiScopes.AccountExternalToolsList]: I18n.t('Can list external tools'),
   [LtiScopes.AccountExternalToolsShow]: I18n.t('Can show external tools'),
   [LtiScopes.AccountExternalToolsUpdate]: I18n.t('Can update external tools'),
-  [LtiScopes.FeatureFlagsShow]: I18n.t('Can view feature flags'),
   [LtiScopes.AgsLineItem]: I18n.t(
     'Can create and view assignment data in the gradebook associated with the tool',
   ),
@@ -47,10 +46,6 @@ export const LtiScopeTranslations: Record<LtiScope, string> = {
   [LtiScopes.PnsNoticeHandlers]: I18n.t(
     'Can register to receive asynchronous notifications from Canvas',
   ),
-  [LtiScopes.AssetReadonly]: I18n.t('Can retrieve submissions from Document Processor Assignments'),
-  [LtiScopes.AssetReport]: I18n.t('Can send reports for Document Processor Assignments'),
-  [LtiScopes.EulaUser]: I18n.t('Can track if EULA has been accepted'),
-  [LtiScopes.EulaDeployment]: I18n.t('Can reset EULA acceptance status'),
   [LtiScopes.PublicJwkUpdate]: I18n.t('Can update public jwk for LTI services'),
   [LtiScopes.AccountLookupShow]: I18n.t('Can lookup Account information'),
   [LtiScopes.AgsProgressShow]: I18n.t(

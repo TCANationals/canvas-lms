@@ -27,18 +27,8 @@ describe "dashboard" do
       course_with_teacher_logged_in(active_all: true)
     end
 
-    it "displays calendar events in the coming up list", priority: "1" do
-      calendar_event_model({
-                             title: "super fun party",
-                             description: "celebrating stuff",
-                             start_at: 5.minutes.from_now,
-                             end_at: 10.minutes.from_now
-                           })
-      get "/"
-      expect(f(".events_list .event a")).to include_text(@event.title)
-    end
 
-    it "puts locked graded discussions / quizzes in the coming up list only", priority: "1" do
+    it "puts locked assignments / quizzes in the coming up list only", priority: "1" do
       check_list_text = lambda do |list_element, text, should_have_text = true|
         if should_have_text
           expect(list_element).to include_text(text)
@@ -48,9 +38,9 @@ describe "dashboard" do
       end
 
       due_date = Time.now.utc + 2.days
-      names = ["locked discussion assignment", "locked quiz"]
+      names = ["locked assignment", "locked quiz"]
       @course.assignments.create(name: names[0],
-                                 submission_types: "discussion",
+                                 submission_types: "online_text_entry",
                                  due_at: due_date,
                                  lock_at: 1.week.from_now,
                                  unlock_at: due_date)
@@ -131,16 +121,5 @@ describe "dashboard" do
       end
     end
 
-    it "displays checkpoints in coming up list", priority: "1" do
-      @course.account.enable_feature!(:discussion_checkpoints)
-      reply_to_topic, reply_to_entry = graded_discussion_topic_with_checkpoints(context: @course)
-      get "/"
-      events = ff(".events_list .event a")
-      expect(events.first).to include_text(reply_to_topic.title + " Reply to Topic")
-      expect(events.second).to include_text(reply_to_entry.title + " Required Replies (3)")
-      # use jQuery to get the text since selenium can't figure it out when the elements aren't displayed
-      expect(events.first).to include_text(@course.short_name)
-      expect(events.last).to include_text(@course.short_name)
-    end
   end
 end

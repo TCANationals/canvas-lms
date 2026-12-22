@@ -138,25 +138,6 @@ describe DifferentiationTag::AdhocOverrideCreatorService do
         expect(quiz.assignment_overrides.where(set_type: "ADHOC").first.quiz_id).to eq(quiz.id)
       end
 
-      it "creates adhoc overrides for basic discussion topics" do
-        discussion_topic = @course.discussion_topics.create!(title: "Test Discussion Topic")
-        override = discussion_topic.assignment_overrides.create!(
-          set_type: "Course",
-          set_id: @course.id,
-          unlock_at: Time.zone.now,
-          lock_at: 2.days.from_now
-        )
-
-        override_data = {
-          override:,
-          student_ids: [@student1.id, @student2.id]
-        }
-
-        successfully_create_adhoc_override(discussion_topic, override_data)
-
-        expect(discussion_topic.assignment_overrides.where(set_type: "ADHOC").first.discussion_topic_id).to eq(discussion_topic.id)
-      end
-
       it "creates adhoc overrides for wiki pages" do
         wiki_page = @course.wiki_pages.create!(title: "Test Wiki Page")
         override = wiki_page.assignment_overrides.create!(

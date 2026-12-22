@@ -19,7 +19,7 @@
 import {without, each} from 'es-toolkit/compat'
 import $ from 'jquery'
 
-const linkedResourceTypes = ['assignments', 'quizzes', 'discussion_topics', 'wiki_pages']
+const linkedResourceTypes = ['assignments', 'quizzes', 'wiki_pages']
 
 // Take in an tree that should have treeitems and
 // a .checkbox-caret associated with it

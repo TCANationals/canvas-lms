@@ -70,7 +70,7 @@ const TodoListWidget: React.FC<BaseWidgetProps> = ({
   }, [])
 
   const {mutate: createPlannerNote, isPending: isCreating} = useCreatePlannerNote()
-  const {sharedCourseData, observedUserId} = useWidgetDashboard()
+  const {sharedCourseData} = useWidgetDashboard()
 
   const {
     currentPage,
@@ -88,7 +88,6 @@ const TodoListWidget: React.FC<BaseWidgetProps> = ({
     startDate: dateRange.startDate,
     endDate: dateRange.endDate,
     filter: filter === 'all' ? undefined : filter,
-    observedUserId,
   })
 
   // Reset pagination when filter changes
@@ -172,7 +171,6 @@ const TodoListWidget: React.FC<BaseWidgetProps> = ({
                   <TodoItem
                     item={item}
                     onItemUpdate={updateItemOverride}
-                    readOnly={!!observedUserId}
                   />
                 </List.Item>
               ))}
@@ -194,11 +192,9 @@ const TodoListWidget: React.FC<BaseWidgetProps> = ({
         onRetry={refetch}
         loadingText={I18n.t('Loading to-do items...')}
         headerActions={
-          !observedUserId && (
-            <Button size="small" onClick={() => setIsModalOpen(true)} data-testid="new-todo-button">
-              {I18n.t('+ New To-do')}
-            </Button>
-          )
+          <Button size="small" onClick={() => setIsModalOpen(true)} data-testid="new-todo-button">
+            {I18n.t('+ New To-do')}
+          </Button>
         }
         pagination={{
           currentPage: currentPageIndex + 1,

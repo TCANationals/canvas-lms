@@ -19,17 +19,13 @@
 import {TextInput} from '@instructure/ui-text-input'
 import {Tooltip} from '@instructure/ui-tooltip'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {Button, IconButton} from '@instructure/ui-buttons'
-import {IconAiColoredSolid, IconInfoLine} from '@instructure/ui-icons'
+import {IconButton} from '@instructure/ui-buttons'
+import {IconInfoLine} from '@instructure/ui-icons'
 import {View} from '@instructure/ui-view'
 import {Checkbox} from '@instructure/ui-checkbox'
 import {Text} from '@instructure/ui-text'
 import {ChangeEvent} from 'react'
 import {SettingsImageProps} from './types'
-import {useGenerateAiAltText} from '../../../hooks/useGenerateAiAltText'
-import {showFlashError} from '@instructure/platform-alerts'
-import {showScreenReaderAlert} from '../../../utilities/accessibility'
-import {useAppSelector} from '../../../store'
 
 const I18n = createI18nScope('block_content_editor')
 
@@ -39,17 +35,11 @@ export const SettingsImageInfos = ({
   decorativeImage,
   altTextAsCaption,
   disabled = false,
-  fileName,
-  attachmentId,
   onCaptionChange,
   onAltTextChange,
   onAltTextAsCaptionChange,
   onDecorativeImageChange,
 }: SettingsImageProps) => {
-  const aiAltTextGenerationURL = useAppSelector(state => state.aiAltTextGenerationURL)
-  const generateAltTextMutation = useGenerateAiAltText({
-    url: aiAltTextGenerationURL,
-  })
 
   const handleAltTextChange = (e: ChangeEvent<HTMLInputElement>) => {
     onAltTextChange(e.target.value)
@@ -67,28 +57,6 @@ export const SettingsImageInfos = ({
   const handleAltTextAsCaptionChange = (e: ChangeEvent<HTMLInputElement>) => {
     onAltTextAsCaptionChange(e.target.checked)
   }
-
-  const handleGenerateAltText = async () => {
-    if (attachmentId && !generateAltTextMutation.isPending) {
-      showScreenReaderAlert(I18n.t('Generating alt text...'))
-      try {
-        const altText = await generateAltTextMutation.generate(attachmentId)
-        if (!altText) {
-          showFlashError(I18n.t('Failed to generate alt text.'))()
-          return
-        }
-        onAltTextChange(altText)
-        showScreenReaderAlert(I18n.t('Alt text is generated.'))
-      } catch (error: any) {
-        if (error?.name === 'AbortError') return
-        showFlashError(I18n.t('Failed to generate alt text.'))()
-      }
-    }
-  }
-
-  const isAIEnabled = !!aiAltTextGenerationURL
-  const isGenerateAltTextButtonInteractionDisabled =
-    disabled || decorativeImage || !attachmentId || !fileName
 
   return (
     <>
@@ -116,28 +84,8 @@ export const SettingsImageInfos = ({
           value={altText}
           onChange={handleAltTextChange}
           placeholder={I18n.t('Start typing...')}
-          disabled={disabled || decorativeImage || generateAltTextMutation.isPending}
+          disabled={disabled || decorativeImage}
         />
-
-        {isAIEnabled && (
-          <View as="div" margin="small 0 0 0">
-            <Button
-              data-testid="generate-alt-text-button"
-              color="secondary"
-              display="block"
-              renderIcon={<IconAiColoredSolid />}
-              margin="0"
-              onClick={handleGenerateAltText}
-              interaction={isGenerateAltTextButtonInteractionDisabled ? 'disabled' : 'enabled'}
-              aria-disabled={generateAltTextMutation.isPending}
-              aria-busy={generateAltTextMutation.isPending}
-            >
-              {generateAltTextMutation.isPending
-                ? I18n.t('Generating Alt Text...')
-                : I18n.t('(Re)generate Alt Text')}
-            </Button>
-          </View>
-        )}
 
         <View as="div" margin="small 0 0 0">
           <Checkbox

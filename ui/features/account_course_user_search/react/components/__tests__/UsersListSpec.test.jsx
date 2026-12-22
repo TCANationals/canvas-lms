@@ -69,7 +69,6 @@ describe('Account Course User Search UsersList View', function () {
     handleSubmitEditUserForm: vi.fn(),
     permissions: {
       can_masquerade: true,
-      can_message_users: true,
       can_edit_users: true,
     },
     searchFilter: {

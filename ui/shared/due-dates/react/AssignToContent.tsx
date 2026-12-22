@@ -47,9 +47,7 @@ interface AssignToContentProps {
   defaultSectionId?: number | string
   importantDates?: boolean
   supportDueDates?: boolean
-  isCheckpointed?: boolean
   defaultGroupCategoryId?: string | null
-  discussionId?: string | null
 }
 
 const convertCardsToOverrides = (
@@ -76,8 +74,6 @@ const convertCardsToOverrides = (
       due_at: payload.due_at,
       unlock_at: payload.unlock_at,
       lock_at: payload.lock_at,
-      reply_to_topic_due_at: payload.reply_to_topic_due_at,
-      required_replies_due_at: payload.required_replies_due_at,
       peer_review_available_from: payload.peer_review?.unlock_at,
       peer_review_due_at: payload.peer_review?.due_at,
       peer_review_available_to: payload.peer_review?.lock_at,
@@ -197,8 +193,6 @@ const convertOverridesToCards = (
         isValid: true,
         hasAssignees: defaultOptions.length > 0,
         due_at: override.due_at,
-        reply_to_topic_due_at: override.reply_to_topic_due_at,
-        required_replies_due_at: override.required_replies_due_at,
         original_due_at: override.due_at,
         unlock_at: override.unlock_at,
         lock_at: override.lock_at,
@@ -240,9 +234,7 @@ const AssignToContent = ({
   defaultSectionId,
   importantDates,
   supportDueDates = true,
-  isCheckpointed,
   defaultGroupCategoryId = null,
-  discussionId = null,
 }: AssignToContentProps) => {
   const {t} = useTranslation('DueDateOverrideView')
   const [stagedImportantDates, setStagedImportantDates] = useState(importantDates)
@@ -377,7 +369,7 @@ const AssignToContent = ({
   )
 
   const shouldRenderImportantDates =
-    type === 'assignment' || type === 'discussion' || type === 'quiz'
+    type === 'assignment' || type === 'quiz'
 
   const renderImportantDatesCheckbox = () => {
     if (!supportDueDates || (!ENV.K5_SUBJECT_COURSE && !ENV.K5_HOMEROOM_COURSE)) {
@@ -415,7 +407,7 @@ const AssignToContent = ({
         iconType="assignment"
         courseId={ENV.COURSE_ID?.toString() ?? ''}
         itemType={type}
-        itemContentId={type === 'discussion' ? (discussionId ?? undefined) : assignmentId}
+        itemContentId={assignmentId}
         defaultCards={defaultCards}
         defaultDisabledOptionIds={selectedOptionIds}
         initHasModuleOverrides={hasModuleOverrides}
@@ -425,7 +417,6 @@ const AssignToContent = ({
         timezone={ENV.TIMEZONE || 'UTC'}
         defaultSectionId={defaultSectionId?.toString()}
         removeDueDateInput={!supportDueDates}
-        isCheckpointed={isCheckpointed}
         isTray={false}
         onChange={handleChange}
         setOverrides={setOverrides}

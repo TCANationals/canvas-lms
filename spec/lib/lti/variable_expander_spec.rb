@@ -86,11 +86,6 @@ module Lti
     let(:attachment) { attachment_model }
     let(:submission) { submission_model }
     let(:resource_link_id) { SecureRandom.uuid }
-    let(:originality_report) do
-      OriginalityReport.create!(attachment:,
-                                submission:,
-                                link_id: resource_link_id)
-    end
     let(:editor_contents) { "<p>This is the contents of the editor</p>" }
     let(:editor_selection) { "is the contents" }
     let(:differentiation_tag) do
@@ -126,15 +121,6 @@ module Lti
         account,
         controller,
         variable_expander_opts
-      )
-    end
-    let(:variable_expander_with_originality_report) do
-      # Creating originality report is slow, only do it in specs that need it
-      VariableExpander.new(
-        root_account,
-        account,
-        controller,
-        variable_expander_opts.merge(originality_report:)
       )
     end
     let(:variable_expander_opts) do
@@ -695,12 +681,6 @@ module Lti
       end
 
       it "has a substitution for com.instructure.Assignment.lti.id" do
-        expander = variable_expander_with_originality_report
-        expect(expand!("$com.instructure.Assignment.lti.id", expander:)).to \
-          eq(originality_report.submission.assignment.lti_context_id)
-      end
-
-      it "has a substitution for com.instructure.Assignment.lti.id when there is no tool setting" do
         # the account does not have an `id` hence the mock below.
         # creating the account with Account.create! creates an ID bu t breaks other tests.
         allow(course).to receive(:horizon_course?).and_return(false)
@@ -764,12 +744,6 @@ module Lti
         expect(expand!("$Context.title")).to eq variable_expander.context.name
       end
 
-      it "has substitution for vnd.Canvas.OriginalityReport.url" do
-        expander = variable_expander_with_originality_report
-        expect(expand!("$vnd.Canvas.OriginalityReport.url", expander:)).to \
-          eq "api/lti/assignments/{assignment_id}/submissions/{submission_id}/originality_report"
-      end
-
       context "com.instructure.Assignment.allowedFileExtensions" do
         let(:allowed_extensions) { "docx,txt,pdf" }
         let(:course) { course_model }
@@ -799,33 +773,6 @@ module Lti
             expect_unexpanded! expansion
           end
         end
-      end
-
-      it "has substitution for com.instructure.OriginalityReport.id" do
-        expander = variable_expander_with_originality_report
-        expect(expand!("$com.instructure.OriginalityReport.id", expander:)).to eq originality_report.id
-      end
-
-      it "has substitution for com.instructure.Submission.id" do
-        expander = variable_expander_with_originality_report
-        expect(expand!("$com.instructure.Submission.id", expander:)).to \
-          eq originality_report.submission.id
-      end
-
-      it "has substitution for com.instructure.File.id" do
-        expander = variable_expander_with_originality_report
-        expect(expand!("$com.instructure.File.id", expander:)).to \
-          eq originality_report.attachment.id
-      end
-
-      it "has substitution for vnd.Canvas.submission.url" do
-        expect(expand!("$vnd.Canvas.submission.url")).to \
-          eq "api/lti/assignments/{assignment_id}/submissions/{submission_id}"
-      end
-
-      it "has substitution for vnd.Canvas.submission.history.url" do
-        expect(expand!("$vnd.Canvas.submission.history.url")).to \
-          eq "api/lti/assignments/{assignment_id}/submissions/{submission_id}/history"
       end
 
       it "has substitution for Message.documentTarget" do
@@ -1101,20 +1048,10 @@ module Lti
           expect(expand!("$com.instructure.User.student_view", expander:)).to eq "false"
         end
 
-        it "has a substitution for Canvas.course.aiQuizGeneration" do
-          course.account.settings[:root_account_tier] = "1"
-          course.account.save!
-          course.save!
-          course.enable_feature!(:new_quizzes_ai_quiz_generation)
-          expander = VariableExpander.new(root_account, course, controller, current_user: user, tool:, assignment:)
-          expect(expand!("$Canvas.course.aiQuizGeneration", expander:)).to eq "true"
-        end
-
         it "has a substitution for Canvas.course.sectionRestricted" do
           allow(Lti::SubstitutionsHelper).to receive(:new).and_return(substitution_helper)
           allow(substitution_helper).to receive(:section_restricted).and_return(true)
           course.save!
-          course.enable_feature!(:new_quizzes_ai_quiz_generation)
           expander = VariableExpander.new(root_account, course, controller, current_user: user, tool:, assignment:)
           expect(expand!("$Canvas.course.sectionRestricted", expander:)).to eq "true"
         end
@@ -1130,41 +1067,6 @@ module Lti
           course.save!
           expander = VariableExpander.new(root_account, course, controller, current_user: user, tool:, assignment:)
           expect(expand!("$Canvas.assignment.omitFromFinalGrade", expander:)).to eq "false"
-        end
-      end
-
-      context "Canvas.course.aiQuizGeneration expansion" do
-        let(:subst_name) { "$Canvas.course.aiQuizGeneration" }
-
-        it "returns true when the feature flag is enabled for the course" do
-          course.account.settings[:root_account_tier] = "1"
-          course.account.save!
-          course.save!
-          course.enable_feature!(:new_quizzes_ai_quiz_generation)
-
-          expander = VariableExpander.new(
-            root_account,
-            course,
-            controller,
-            current_user: user,
-            tool:
-          )
-
-          expect(expand!(subst_name, expander:)).to be(true)
-        end
-
-        it "returns false when the feature flag is not enabled for the course" do
-          course.save!
-
-          expander = VariableExpander.new(
-            root_account,
-            course,
-            controller,
-            current_user: user,
-            tool:
-          )
-
-          expect(expand!(subst_name, expander:)).to be(false)
         end
       end
 
@@ -1660,105 +1562,6 @@ module Lti
               it { is_expected.to eq("$com.instructure.RCS.service_jwt") }
             end
           end
-
-          describe "$com.instructure.User.observees" do
-            subject { expand!("$com.instructure.User.observees") }
-            before do
-              # AR complains if you don't save the course to the database first
-              # before using the Course-based group
-              course.save!
-            end
-
-            let(:context) do
-              c = variable_expander.context
-              c.save!
-              c
-            end
-            let(:student) { user_factory }
-            let(:observer) { user_factory }
-
-            before do
-              course.enroll_student(student)
-              variable_expander.current_user = observer
-            end
-
-            context "when the current user is observing users in the course" do
-              before do
-                observer_enrollment = course.enroll_user(observer, "ObserverEnrollment")
-                observer_enrollment.update!(associated_user_id: student.id)
-              end
-
-              it "produces a comma-separated string of user UUIDs" do
-                expect(subject.split(",")).to match_array [
-                  Lti::V1p1::Asset.opaque_identifier_for(student)
-                ]
-              end
-
-              context "the tool in use is a LTI 1.3 tool" do
-                before do
-                  allow(tool).to receive(:use_1_3?).and_return(true)
-                end
-
-                it "returns the users' lti id instead of lti 1.1 user_id" do
-                  expect(subject.split(",")).to match_array [
-                    student.lti_id
-                  ]
-                end
-              end
-            end
-
-            context "when the current user is not observing users in the course" do
-              it { is_expected.to eq "" }
-            end
-          end
-        end
-
-        describe "$com.instructure.Observee.sisIds (context is a #{tested_context_type})" do
-          subject { expand!("$com.instructure.Observee.sisIds") }
-
-          let(:student_a) { user_factory }
-          let(:student_b) { user_factory }
-          let(:student_c) { user_factory }
-          let(:observer) { user_factory }
-          let(:tested_context) { (tested_context_type == "course") ? course : group }
-          let(:variable_expander) { VariableExpander.new(root_account, tested_context, controller, current_user: observer, tool:) }
-
-          before do
-            course.save!
-            tested_context.save!
-            managed_pseudonym(student_a, account: root_account, sis_user_id: "SIS_A")
-            managed_pseudonym(student_b, account: root_account, sis_user_id: "SIS_B")
-
-            course.enroll_student(student_a)
-            course.enroll_student(student_b)
-            course.enroll_student(student_c)
-
-            variable_expander.current_user = observer
-          end
-
-          context "when the current user is observing students in the course context" do
-            before do
-              student_a_enrollment = course.enroll_user(observer, "ObserverEnrollment")
-              student_a_enrollment.update!(associated_user_id: student_a.id)
-
-              student_b_enrollment = course.enroll_user(observer, "ObserverEnrollment")
-              student_b_enrollment.update!(associated_user_id: student_b.id)
-
-              student_c_enrollment = course.enroll_user(observer, "ObserverEnrollment")
-              student_c_enrollment.update!(associated_user_id: student_c.id)
-            end
-
-            it "return an array of all student that has a SIS IDs" do
-              id_set = subject.split(",").to_set
-              expect(Set["SIS_A", "SIS_B"]).to eq(id_set)
-            end
-          end
-
-          context "when the current user is not observing students in the course context" do
-            it "return a empty array of student SIS IDs" do
-              expect(subject).to be_empty
-            end
-          end
         end
       end
 
@@ -2082,50 +1885,6 @@ module Lti
         it "has substitution for $Canvas.assignment.id" do
           allow(assignment).to receive(:id).and_return(2015)
           expect(expand!("$Canvas.assignment.id")).to eq 2015
-        end
-
-        describe "$Activity.id.history" do
-          let(:subst) { "$Activity.id.history" }
-          let(:course) { course_model }
-          let(:assignment) { assignment_model(context: course) }
-          let(:variable_expander) { VariableExpander.new(root_account, course, controller, current_user: user, tool:, assignment:) }
-
-          def expand_history
-            expand!(subst, expander: variable_expander)
-          end
-
-          before do
-            Rails.cache.delete(Lti::ImportHistory.import_history_cache_key(assignment.lti_context_id))
-          end
-
-          it "returns empty string when recursive_import_history returns []" do
-            expect(Lti::ImportHistory).to receive(:recursive_import_history).with(assignment.lti_context_id, { limit: 1001 }).and_return([])
-            expect(expand_history).to eq ""
-          end
-
-          it "joins multiple ids with commas in returned order" do
-            expect(Lti::ImportHistory).to receive(:recursive_import_history).with(assignment.lti_context_id, { limit: 1001 }).and_return(%w[id2 id1]).once
-            expect(expand_history).to eq "id2,id1"
-          end
-
-          it "adds redacted if history is too long" do
-            ids = Array.new(1001) { |i| "id#{i + 1}" }
-            expect(Lti::ImportHistory).to receive(:recursive_import_history).with(assignment.lti_context_id, { limit: 1001 }).and_return(ids).once
-            expect(expand_history).to eq ids.first(1000).push("truncated").join(",")
-          end
-
-          it "caches computed value so subsequent calls do not invoke recursive_import_history more than once" do
-            call_count = 0
-            allow(Lti::ImportHistory).to receive(:recursive_import_history) do
-              call_count += 1
-              ["A", "B"]
-            end
-            first = expand_history
-            second = expand_history
-            expect(first).to eq "A,B"
-            expect(second).to eq "A,B"
-            expect(call_count).to be <= 2
-          end
         end
 
         it "returns empty string for CourseGroup.id when assignment is not group assignment" do

@@ -656,7 +656,6 @@ describe AccountsController do
                                account: { settings: {
                                  global_includes: true,
                                  enable_profiles: true,
-                                 enable_turnitin: true,
                                  admins_can_change_passwords: true,
                                  admins_can_view_notifications: true,
                                  limit_parent_app_web_access: true,
@@ -664,7 +663,6 @@ describe AccountsController do
       @account.reload
       expect(@account.global_includes?).to be_falsey
       expect(@account.enable_profiles?).to be_falsey
-      expect(@account.enable_turnitin?).to be_falsey
       expect(@account.admins_can_change_passwords?).to be_falsey
       expect(@account.admins_can_view_notifications?).to be_falsey
       expect(@account.limit_parent_app_web_access?).to be_falsey
@@ -679,7 +677,6 @@ describe AccountsController do
                                account: { settings: {
                                  global_includes: true,
                                  enable_profiles: true,
-                                 enable_turnitin: true,
                                  admins_can_change_passwords: true,
                                  admins_can_view_notifications: true,
                                  limit_parent_app_web_access: true,
@@ -687,7 +684,6 @@ describe AccountsController do
       @account.reload
       expect(@account.global_includes?).to be_truthy
       expect(@account.enable_profiles?).to be_truthy
-      expect(@account.enable_turnitin?).to be_truthy
       expect(@account.admins_can_change_passwords?).to be_truthy
       expect(@account.admins_can_view_notifications?).to be_truthy
       expect(@account.limit_parent_app_web_access?).to be_truthy
@@ -814,28 +810,28 @@ describe AccountsController do
       account_with_admin_logged_in
       post "update", params: { id: @account.id,
                                account: { custom_help_links: { "0" =>
-        { id: "instructor_question",
-          text: "Ask Your Instructor a Question",
-          subtext: "Questions are submitted to your instructor.",
+        { id: "report_a_problem",
+          text: "Report a Problem",
+          subtext: "If Canvas misbehaves, tell us about it.",
           type: "default",
-          url: "#teacher_feedback",
+          url: "#create_ticket",
           available_to: ["student"] } } } }
       @account.reload
-      link = @account.settings[:custom_help_links].detect { |l| l["id"] == "instructor_question" }
+      link = @account.settings[:custom_help_links].detect { |l| l["id"] == "report_a_problem" }
       expect(link).not_to have_key("text")
       expect(link).not_to have_key("subtext")
       expect(link).not_to have_key("url")
 
       post "update", params: { id: @account.id,
                                account: { custom_help_links: { "0" =>
-        { id: "instructor_question",
+        { id: "report_a_problem",
           text: "yo",
           subtext: "wiggity",
           type: "default",
           url: "#dawg",
           available_to: ["student"] } } } }
       @account.reload
-      link = @account.settings[:custom_help_links].detect { |l| l["id"] == "instructor_question" }
+      link = @account.settings[:custom_help_links].detect { |l| l["id"] == "report_a_problem" }
       expect(link["text"]).to eq "yo"
       expect(link["subtext"]).to eq "wiggity"
       expect(link["url"]).to eq "#dawg"
@@ -845,11 +841,11 @@ describe AccountsController do
       account_with_admin_logged_in
       post "update", params: { id: @account.id,
                                account: { custom_help_links: { "0" =>
-        { id: "instructor_question",
-          text: "Ask Your Instructor a Question",
-          subtext: "Questions are submitted to your instructor",
+        { id: "report_a_problem",
+          text: "Report a Problem",
+          subtext: "If Canvas misbehaves, tell us about it.",
           type: "default",
-          url: "#teacher_feedback",
+          url: "#create_ticket",
           available_to: ["student"],
           is_featured: true,
           is_new: true } } } }
@@ -861,14 +857,14 @@ describe AccountsController do
       account_with_admin_logged_in
       post "update", params: { id: @account.id,
                                account: { custom_help_links: { "0" =>
-        { id: "instructor_question",
-          text: "Ask Your Instructor a Question",
-          subtext: "Questions are submitted to your instructor",
+        { id: "report_a_problem",
+          text: "Report a Problem",
+          subtext: "If Canvas misbehaves, tell us about it.",
           type: "default",
-          url: "#teacher_feedback",
+          url: "#create_ticket",
           available_to: %w[teacher teacher teacher student student ninja] } } } }
       @account.reload
-      link = @account.settings[:custom_help_links].detect { |l| l["id"] == "instructor_question" }
+      link = @account.settings[:custom_help_links].detect { |l| l["id"] == "report_a_problem" }
       expect(link["available_to"]).to match_array(%w[teacher student])
     end
 
@@ -1014,7 +1010,7 @@ describe AccountsController do
 
       it "clears the cached k5_user value for all users when the setting is changed" do
         post "update", params: toggle_k5_params(@account.id, false)
-        service = K5::UserService.new(@user, @account.root_account, nil)
+        service = K5::UserService.new(@user, @account.root_account)
         enable_cache(:redis_cache_store) do
           expect(service).to receive(:user_has_association?).twice
           service.send(:k5_user?)
@@ -1129,54 +1125,6 @@ describe AccountsController do
           expect(@account.storage_quota).to eq 555.decimal_megabytes
           expect(@account.default_time_zone.name).to eq "Alaska"
         end
-      end
-    end
-
-    context "turnitin" do
-      before(:once) { account_with_admin }
-
-      before { user_session(@admin) }
-
-      it "allows setting turnitin values" do
-        post "update", params: { id: @account.id,
-                                 account: {
-                                   turnitin_account_id: "123456",
-                                   turnitin_shared_secret: "sekret",
-                                   turnitin_host: "secret.turnitin.com",
-                                   turnitin_pledge: "i will do it",
-                                   turnitin_comments: "good work",
-                                 } }
-
-        @account.reload
-        expect(@account.turnitin_account_id).to eq "123456"
-        expect(@account.turnitin_shared_secret).to eq "sekret"
-        expect(@account.turnitin_host).to eq "secret.turnitin.com"
-        expect(@account.turnitin_pledge).to eq "i will do it"
-        expect(@account.turnitin_comments).to eq "good work"
-      end
-
-      it "pulls out the host from a valid url" do
-        post "update", params: { id: @account.id,
-                                 account: {
-                                   turnitin_host: "https://secret.turnitin.com/"
-                                 } }
-        expect(@account.reload.turnitin_host).to eq "secret.turnitin.com"
-      end
-
-      it "nils out the host if blank is passed" do
-        post "update", params: { id: @account.id,
-                                 account: {
-                                   turnitin_host: ""
-                                 } }
-        expect(@account.reload.turnitin_host).to be_nil
-      end
-
-      it "errors on an invalid host" do
-        post "update", params: { id: @account.id,
-                                 account: {
-                                   turnitin_host: "blah"
-                                 } }
-        expect(response).not_to be_successful
       end
     end
 
@@ -1320,21 +1268,6 @@ describe AccountsController do
     end
   end
 
-  describe "institutional tags permissions in course_user_search" do
-    before do
-      account_with_admin_logged_in
-      @account.enable_feature!(:institutional_tags)
-    end
-
-    it "includes institutional tags permissions in PERMISSIONS js_env" do
-      get "show", params: { id: @account.id }
-      permissions = assigns[:js_env][:PERMISSIONS]
-      expect(permissions[:can_view_institutional_tags]).to be true
-      expect(permissions[:can_create_institutional_tags]).to be true
-      expect(permissions[:can_edit_institutional_tags]).to be true
-    end
-  end
-
   describe "#acceptable_use_policy" do
     before do
       @account = Account.create!
@@ -1423,20 +1356,6 @@ describe AccountsController do
       get "settings", params: { account_id: @account }
       expect(assigns[:js_env][:help_link_name]).to eq "Clippy"
       expect(assigns[:js_env][:help_link_icon]).to eq "paperclip"
-    end
-
-    it "orders desc announcements" do
-      account_with_admin_logged_in
-      Timecop.freeze do
-        account_notification(account: @account, message: "Announcement 1", created_at: 1.minute.ago)
-        @a1 = @announcement
-        account_notification(account: @account, message: "Announcement 2", created_at: Time.zone.now)
-        @a2 = @announcement
-      end
-      get "settings", params: { account_id: @account.id }
-      expect(response).to be_successful
-      expect(assigns[:announcements].first.id).to eq @a1.id
-      expect(assigns[:announcements].last.id).to eq @a2.id
     end
 
     context "sharding" do
@@ -1680,7 +1599,7 @@ describe AccountsController do
       expect(response.body).to match(/"help_link_name":"Help"/)
       expect(response.body).to match(/"help_link_icon":"help"/)
       expect(response.body).to match(/"id":"report_a_problem"/)
-      expect(response.body).to match(/"id":"instructor_question"/)
+      expect(response.body).to match(/"id":"report_a_problem"/)
       expect(response.body).to match(/"id":"search_the_canvas_guides"/)
       expect(response.body).to match(/"type":"default"/)
     end
@@ -2831,47 +2750,6 @@ describe AccountsController do
     end
   end
 
-  describe "account_calendar_settings" do
-    before :once do
-      @account = Account.default
-    end
-
-    it "returns unauthorized if the user does not have manage_account_calendar_visibility permission" do
-      account_admin_user_with_role_changes(account: @account, role_changes: { manage_account_calendar_visibility: false })
-      user_session(@user)
-      get "account_calendar_settings", params: { account_id: @account.id }
-
-      expect(response).to be_unauthorized
-    end
-
-    it "renders a page and sets variables" do
-      account_admin_user(account: @account)
-      user_session(@user)
-      get "account_calendar_settings", params: { account_id: @account.id }
-
-      expect(response).to be_successful
-      expect(assigns["js_env"][:ACCOUNT_ID]).to be(@account.id)
-    end
-
-    it "adds account_calendars once to user's visited_tabs preference" do
-      account_admin_user(account: @account)
-      @user.set_preference(:visited_tabs, ["other_tab"])
-      user_session(@user)
-      get "account_calendar_settings", params: { account_id: @account.id }
-
-      expect(response).to be_successful
-      expect(@user.reload.get_preference(:visited_tabs)).to eq(%w[other_tab account_calendars])
-    end
-
-    it "emits account_calendars.settings.visit to statsd" do
-      allow(InstStatsd::Statsd).to receive(:distributed_increment)
-      account_admin_user(account: @account)
-      user_session(@user)
-      get "account_calendar_settings", params: { account_id: @account.id }
-
-      expect(InstStatsd::Statsd).to have_received(:distributed_increment).once.with("account_calendars.settings.visit")
-    end
-  end
 
   describe "#accessibility" do
     before(:once) do

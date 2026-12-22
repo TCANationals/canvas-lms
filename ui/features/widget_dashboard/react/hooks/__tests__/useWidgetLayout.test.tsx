@@ -297,7 +297,7 @@ describe('useWidgetLayout', () => {
 
       act(() => {
         result.current.addWidget('course_work_summary', 'Course Work Summary', 1, 1)
-        result.current.addWidget('announcements', 'Announcements', 1, 2)
+        result.current.addWidget('recent_grades', 'Recent grades', 1, 2)
       })
 
       expect(result.current.config.widgets).toHaveLength(initialCount + 2)
@@ -342,14 +342,14 @@ describe('useWidgetLayout', () => {
 
       act(() => {
         result.current.addWidget('course_work_summary', 'Course Work Summary', 1, 1)
-        result.current.addWidget('announcements', 'Announcements', 2, 1)
+        result.current.addWidget('recent_grades', 'Recent grades', 2, 1)
       })
 
       const col1Widgets = result.current.config.widgets.filter(w => w.position.col === 1)
       const col2Widgets = result.current.config.widgets.filter(w => w.position.col === 2)
 
       const addedToCol1 = col1Widgets.find(w => w.id.startsWith('course_work_summary-widget-'))
-      const addedToCol2 = col2Widgets.find(w => w.id.startsWith('announcements-widget-'))
+      const addedToCol2 = col2Widgets.find(w => w.id.startsWith('recent_grades-widget-'))
 
       expect(addedToCol1).toBeDefined()
       expect(addedToCol2).toBeDefined()
@@ -380,7 +380,7 @@ describe('useWidgetLayout', () => {
         widgets: [
           {
             id: 'custom-saved-widget',
-            type: 'announcements',
+            type: 'recent_grades',
             position: {col: 1, row: 1, relative: 1},
             title: 'My Saved Widget',
           },
@@ -457,7 +457,7 @@ describe('useWidgetLayout', () => {
         widgets: [
           {
             id: 'initial-widget',
-            type: 'announcements',
+            type: 'recent_grades',
             position: {col: 1, row: 1, relative: 1},
             title: 'Initial Widget',
           },

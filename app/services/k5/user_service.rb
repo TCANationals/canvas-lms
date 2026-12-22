@@ -22,37 +22,32 @@ class K5::UserService
   BATCHED_KEYS = %i[k5_user enrollments account_users].freeze
   CACHE_EXPIRY_TIME = 12.hours
 
-  def initialize(user, root_account, observed_user)
-    @actual_user = user
+  def initialize(user, root_account)
+    @user = user
     @root_account = root_account
-    @observed_user = observed_user
   end
 
   def k5_user?(check_disabled: true)
     # unauthenticated users get classic canvas
-    return false unless @actual_user
+    return false unless @user
 
-    RequestCache.cache("k5_user", @actual_user, @observed_user, @root_account, check_disabled, @actual_user.elementary_dashboard_disabled?) do
+    RequestCache.cache("k5_user", @user, @root_account, check_disabled, @user.elementary_dashboard_disabled?) do
       next false if check_disabled && k5_disabled?
 
-      set_observer_variables
-
       # This key is also invalidated when the k5 setting is toggled at the account level or when enrollments change
-      Rails.cache.fetch_with_batched_keys(["k5_user3", @course_ids].cache_key, batch_object: @user, batched_keys: BATCHED_KEYS, expires_in: CACHE_EXPIRY_TIME) do
+      Rails.cache.fetch_with_batched_keys("k5_user3", batch_object: @user, batched_keys: BATCHED_KEYS, expires_in: CACHE_EXPIRY_TIME) do
         user_has_association?(global_k5_account_ids)
       end
     end
   end
 
   def use_classic_font?
-    return false unless @actual_user
+    return false unless @user
     return false unless k5_user?
 
-    RequestCache.cache("use_classic_font", @actual_user, @observed_user, @root_account) do
-      set_observer_variables
-
+    RequestCache.cache("use_classic_font", @user, @root_account) do
       # This key is also invalidated when the k5 setting is toggled at the account level or when enrollments change
-      Rails.cache.fetch_with_batched_keys(["use_classic_font", @course_ids].cache_key, batch_object: @user, batched_keys: BATCHED_KEYS, expires_in: CACHE_EXPIRY_TIME) do
+      Rails.cache.fetch_with_batched_keys("use_classic_font", batch_object: @user, batched_keys: BATCHED_KEYS, expires_in: CACHE_EXPIRY_TIME) do
         user_has_association?(global_classic_font_account_ids)
       end
     end
@@ -60,38 +55,11 @@ class K5::UserService
 
   def k5_disabled?
     # Only admins and teachers can opt-out of being considered a k5 user
-    # Observers can't disable if they have a student selected in the picker
-    can_disable = @actual_user.roles(@root_account).any? { |role| ROLES_THAT_CAN_DISABLE_K5.include?(role) } && !currently_observing?
-    can_disable && @actual_user.elementary_dashboard_disabled?
+    can_disable = @user.roles(@root_account).any? { |role| ROLES_THAT_CAN_DISABLE_K5.include?(role) }
+    can_disable && @user.elementary_dashboard_disabled?
   end
 
   private
-
-  def currently_observing?
-    @actual_user.present? &&
-      @observed_user.present? &&
-      @actual_user.roles(@root_account).include?("observer") &&
-      @observed_user != @actual_user
-  end
-
-  # set these separately (instead of in i.e. constructor) to avoid the extra db query when
-  # we'll pull the necessary value from RequestCache
-  def set_observer_variables
-    if currently_observing?
-      @user = @observed_user
-      # set course_ids since we should only consider the subset of courses where the
-      # observer is observing the student when determining k5 settings
-      @course_ids = @actual_user
-                    .observer_enrollments
-                    .active_or_pending_by_date
-                    .where(associated_user: @observed_user)
-                    .shard(@actual_user.in_region_associated_shards)
-                    .pluck(:course_id)
-    else
-      @user = @actual_user
-      @course_ids = nil
-    end
-  end
 
   def global_k5_account_ids
     # Global ids of accounts where k5 is enabled (in shards where the user has an association)
@@ -125,32 +93,18 @@ class K5::UserService
   def user_has_association?(global_account_ids)
     return false if global_account_ids.blank?
 
-    provided_global_account_ids = @course_ids.present? ? Course.where(id: @course_ids).distinct.pluck(:account_id).map { |account_id| Shard.global_id_for(account_id) } : []
-
     # See if the user has associations with any of the global_account_ids (or their descendants) on each shard
     k5_associations = Shard.partition_by_shard(global_account_ids) do |k5_account_ids|
-      if @course_ids.present?
-        # Use only provided course_ids' account ids if passed
-        provided_account_ids = provided_global_account_ids.select { |account_id| Shard.shard_for(account_id) == Shard.current }.map { |global_id| Shard.local_id_for(global_id)[0] }
-        break true if provided_account_ids.intersect?(k5_account_ids)
+      enrolled_courses_scope = @user.enrollments.shard(Shard.current).new_or_active_by_date
+      enrolled_course_ids = enrolled_courses_scope.select(:course_id)
+      enrolled_account_ids = Course.where(id: enrolled_course_ids).distinct.pluck(:account_id)
+      break true if enrolled_account_ids.intersect?(k5_account_ids)
 
-        provided_account_chain_ids = Account.multi_account_chain_ids(provided_account_ids)
-        break true if provided_account_chain_ids.intersect?(k5_account_ids)
-      else
-        # If course_ids isn't passed, check all their (non-observer and unlinked observer) enrollments and account_users
-        # i.e., ignore observer enrollments with a linked student - the observer picker filters out these courses
-        enrolled_courses_scope = @user.enrollments.shard(Shard.current).new_or_active_by_date
-        enrolled_courses_scope = enrolled_courses_scope.not_of_observer_type.or(enrolled_courses_scope.of_observer_type.where(associated_user_id: nil))
-        enrolled_course_ids = enrolled_courses_scope.select(:course_id)
-        enrolled_account_ids = Course.where(id: enrolled_course_ids).distinct.pluck(:account_id)
-        break true if enrolled_account_ids.intersect?(k5_account_ids)
+      enrolled_account_ids += @user.account_users.shard(Shard.current).active.pluck(:account_id)
+      break true if enrolled_account_ids.intersect?(k5_account_ids)
 
-        enrolled_account_ids += @user.account_users.shard(Shard.current).active.pluck(:account_id)
-        break true if enrolled_account_ids.intersect?(k5_account_ids)
-
-        enrolled_account_chain_ids = Account.multi_account_chain_ids(enrolled_account_ids)
-        break true if enrolled_account_chain_ids.intersect?(k5_account_ids)
-      end
+      enrolled_account_chain_ids = Account.multi_account_chain_ids(enrolled_account_ids)
+      break true if enrolled_account_chain_ids.intersect?(k5_account_ids)
     end
     k5_associations == true
   end

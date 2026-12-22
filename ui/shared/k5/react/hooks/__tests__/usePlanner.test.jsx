@@ -58,7 +58,6 @@ const PLANNER_CONFIG_KEYS = [
   'externalFallbackFocusable',
   'env',
   'singleCourse',
-  'observedUserId',
 ]
 
 const TestComponent = ({defaults, getResult = () => {}}) => {

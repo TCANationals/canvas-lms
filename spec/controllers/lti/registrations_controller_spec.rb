@@ -184,21 +184,6 @@ RSpec.describe Lti::RegistrationsController do
         end
       end
     end
-
-    context "with lti_asset_processor_tii_migration enabled" do
-      let(:turnitin_client_id) { "12345" }
-
-      before do
-        account.root_account.enable_feature!(:lti_asset_processor_tii_migration)
-        account.root_account.settings[:turnitin_asset_processor_client_id] = turnitin_client_id
-        account.root_account.save!
-      end
-
-      it "sets turnitinAPClientId in js_env" do
-        get :index, params: { account_id: account.id }
-        expect(assigns.dig(:js_env, :turnitinAPClientId)).to eq(turnitin_client_id)
-      end
-    end
   end
 
   describe "GET list", type: :request do

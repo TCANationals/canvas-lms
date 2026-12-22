@@ -33,10 +33,9 @@ describe Canvas::Migration::Helpers::SelectiveContentFormatter do
         "assignments" => [{ "title" => "a1", "migration_id" => "a1" },
                           { "title" => "a2", "migration_id" => "a2", "assignment_group_migration_id" => "a1" }],
         "assignment_groups" => [{ "title" => "a1", "migration_id" => "a1" }],
-        "calendar_events" => [],
         "course" => {
           "migration_id" => "i953adbb6769c915260623f0928fcd527",
-          "title" => "1 graded quiz/discussion",
+          "title" => "1 graded quiz",
           "syllabus_body" => "oh, hi there."
         }
       }
@@ -133,36 +132,21 @@ describe Canvas::Migration::Helpers::SelectiveContentFormatter do
                                                                   path: "a5.html" }]
     end
 
-    it "shows announcements separate from discussion topics" do
-      allow(@migration).to receive(:read).and_return({
-        "discussion_topics" => [
-          { "title" => "a1", "migration_id" => "a1" },
-          { "title" => "a2", "migration_id" => "a1", "type" => "announcement" },
-        ]
-      }.to_json)
-      expect(@formatter.get_content_list("discussion_topics").count).to eq 1
-      expect(@formatter.get_content_list("discussion_topics").first[:title]).to eq "a1"
-      expect(@formatter.get_content_list("announcements").count).to eq 1
-      expect(@formatter.get_content_list("announcements").first[:title]).to eq "a2"
-    end
-
     it "links resources for quizzes and submittables" do
       allow(@migration).to receive(:read).and_return(@overview.merge({
                                                                        "assessments" => [{ "title" => "q1", "migration_id" => "q1", "assignment_migration_id" => "a5" }],
                                                                        "wikis" => [{ "title" => "w1", "migration_id" => "w1", "assignment_migration_id" => "a3" }],
-                                                                       "discussion_topics" => [{ "title" => "d1", "migration_id" => "d1", "assignment_migration_id" => "a4" }],
                                                                        "assignments" => [
                                                                          { "title" => "a1", "migration_id" => "a1" },
                                                                          { "title" => "a2", "migration_id" => "a2", "assignment_group_migration_id" => "a1" },
                                                                          { "title" => "w1", "migration_id" => "a3", "page_migration_id" => "w1", "assignment_group_migration_id" => "a2" },
-                                                                         { "title" => "d1", "migration_id" => "a4", "topic_migration_id" => "d1", "assignment_group_migration_id" => "a2" },
                                                                          { "title" => "q1", "migration_id" => "a5", "quiz_migration_id" => "q1", "assignment_group_migration_id" => "a2" }
                                                                        ],
                                                                        "assignment_groups" => [{ "title" => "a1", "migration_id" => "a1" }, { "title" => "a2", "migration_id" => "a2" }]
                                                                      }).to_json)
 
       asgs = @formatter.get_content_list("assignments").second["sub_items"]
-      expect(asgs.map { |a| a[:linked_resource][:type] }).to eq %w[wiki_pages discussion_topics quizzes]
+      expect(asgs.map { |a| a[:linked_resource][:type] }).to eq %w[wiki_pages quizzes]
       asgs.each do |a|
         asg_mig_id = a[:migration_id]
         linked_mig_id = a[:linked_resource][:migration_id]
@@ -182,9 +166,7 @@ describe Canvas::Migration::Helpers::SelectiveContentFormatter do
        { type: "syllabus_body", property: "copy[all_syllabus_body]", title: "Syllabus Body" },
        { type: "context_modules", property: "copy[all_context_modules]", title: "Modules", count: 1, sub_items_url: "https://example.com?type=context_modules" },
        { type: "tool_profiles", property: "copy[all_tool_profiles]", title: "Tool Profiles", count: 1, sub_items_url: "https://example.com?type=tool_profiles" },
-       { type: "discussion_topics", property: "copy[all_discussion_topics]", title: "Discussion Topics", count: 1, sub_items_url: "https://example.com?type=discussion_topics" },
        { type: "wiki_pages", property: "copy[all_wiki_pages]", title: "Pages", count: 1, sub_items_url: "https://example.com?type=wiki_pages" },
-       { type: "announcements", property: "copy[all_announcements]", title: "Announcements", count: 1, sub_items_url: "https://example.com?type=announcements" },
        { type: "attachments", property: "copy[all_attachments]", title: "Files", count: 1, sub_items_url: "https://example.com?type=attachments" }]
     end
 
@@ -192,13 +174,11 @@ describe Canvas::Migration::Helpers::SelectiveContentFormatter do
       course_model
       tool_proxy.context = @course
       tool_proxy.save!
-      @topic = @course.discussion_topics.create!(message: "hi", title: "discussion title")
       @cm = @course.context_modules.create!(name: "some module")
       attachment_model(context: @course, filename: "a5.html")
       @wiki = @course.wiki_pages.create!(title: "wiki", body: "ohai")
       @category = @course.group_categories.create(name: "other category")
       @group = Group.create!(name: "group1", group_category: @category, context: @course)
-      @announcement = announcement_model
       @migration = double
       export = @course.content_exports.create!(export_type: ContentExport::COURSE_COPY)
       allow(@migration).to receive_messages(migration_type: "course_copy_importer",
@@ -210,8 +190,6 @@ describe Canvas::Migration::Helpers::SelectiveContentFormatter do
       expect(formatter.get_content_list("wiki_pages").length).to eq 1
       expect(formatter.get_content_list("context_modules").length).to eq 1
       expect(formatter.get_content_list("attachments").length).to eq 1
-      expect(formatter.get_content_list("discussion_topics").length).to eq 1
-      expect(formatter.get_content_list("announcements").length).to eq 1
     end
 
     it "lists blueprint_settings when appropriate" do
@@ -230,11 +208,10 @@ describe Canvas::Migration::Helpers::SelectiveContentFormatter do
 
     it "links resources for quizzes and submittables" do
       wiki_page_assignment_model(course: @course, title: "sekrit page")
-      assignment_model(course: @course, submission_types: "discussion_topic", title: "graded discussion")
       assignment_quiz([], course: @course, name: "blah").assignment
 
       asgs = formatter.get_content_list("assignments").first[:sub_items]
-      expect(asgs.map { |a| a[:linked_resource][:type] }).to eq %w[wiki_pages discussion_topics quizzes]
+      expect(asgs.map { |a| a[:linked_resource][:type] }).to eq %w[wiki_pages quizzes]
       asgs.each do |a|
         asg_mig_id = a[:migration_id]
         linked_mig_id = a[:linked_resource][:migration_id]
@@ -250,15 +227,12 @@ describe Canvas::Migration::Helpers::SelectiveContentFormatter do
         @cm.destroy
         @attachment.destroy
         @wiki.destroy
-        @announcement.destroy
-        @topic.destroy
         tool_proxy.destroy
 
         @course.require_assignment_group
         @course.assignments.create!.destroy
         @course.assignment_groups.create!(name: "blah").destroy
         @course.quizzes.create!.destroy
-        @course.calendar_events.create!.destroy
         @course.rubrics.create!.destroy
       end
 
@@ -271,14 +245,11 @@ describe Canvas::Migration::Helpers::SelectiveContentFormatter do
         expect(formatter.get_content_list("wiki_pages").length).to eq 0
         expect(formatter.get_content_list("context_modules").length).to eq 0
         expect(formatter.get_content_list("attachments").length).to eq 0
-        expect(formatter.get_content_list("discussion_topics").length).to eq 0
-        expect(formatter.get_content_list("announcements").length).to eq 0
 
         expect(formatter.get_content_list("assignments").length).to eq 1 # the default assignment group
         expect(formatter.get_content_list("assignments").first[:sub_items]).to be_blank
 
         expect(formatter.get_content_list("quizzes").length).to eq 0
-        expect(formatter.get_content_list("calendar_events").length).to eq 0
         expect(formatter.get_content_list("rubrics").length).to eq 0
       end
     end

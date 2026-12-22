@@ -319,7 +319,6 @@ describe "content migrations", :non_parallel do
         run_migration
 
         expect(@course.attachments.count).to eq 10
-        expect(@course.discussion_topics.count).to eq 2
         expect(@course.context_modules.count).to eq 3
         expect(@course.context_external_tools.count).to eq 2
         expect(@course.quizzes.count).to eq 1
@@ -432,46 +431,7 @@ describe "content migrations", :non_parallel do
       expect(opts["remove_dates"]).to be true
     end
 
-    it "retains announcement content settings after course copy", priority: "2" do
-      @announcement = @copy_from.announcements.create!(title: "Migration", message: "Here is my message")
-      @copy_from.lock_all_announcements = true
-      @copy_from.save!
-
-      visit_page
-      select_migration_type
-      wait_for_ajaximations
-      search_for_option(NewContentMigrationPage.course_search_input_selector, @copy_from.name, @copy_from.id.to_s, :id)
-      NewContentMigrationPage.all_content_radio.click
-      submit
-      run_jobs
-      # Wait until the item is imported on the back-end, otherwise the selenium tools will fail the test due to runtime
-      keep_trying_until { ContentMigration.last.workflow_state == "imported" }
-      @course.reload
-      expect(@course.announcements.last.locked).to be_truthy
-      expect(@course.lock_all_announcements).to be_truthy
-    end
-
-    it "persists topic 'allow liking' settings across course copy", priority: "2" do
-      @copy_from.discussion_topics.create!(
-        title: "Liking Allowed Here",
-        message: "Like I said, liking is allowed",
-        allow_rating: true
-      )
-
-      visit_page
-      select_migration_type
-      wait_for_ajaximations
-      search_for_option(NewContentMigrationPage.course_search_input_selector, @copy_from.name, @copy_from.id.to_s, :id)
-      NewContentMigrationPage.all_content_radio.click
-      submit
-      run_jobs
-      # Wait until the item is imported on the back-end, otherwise the selenium tools will fail the test due to runtime
-      keep_trying_until { ContentMigration.last.workflow_state == "imported" }
-      @course.reload
-      expect(@course.discussion_topics.last.allow_rating).to be true
-    end
   end
-
   it "is able to selectively import common cartridge submodules" do
     course_with_teacher_logged_in
     cm = ContentMigration.new(context: @course, user: @user)

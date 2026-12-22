@@ -168,9 +168,7 @@ export const FILTER_SETTINGS_BY_PLUGIN = {
 
 export function isLoading(sprops: {collections: any; documents: any; media: any; all_files: any}) {
   return (
-    sprops.collections.announcements?.isLoading ||
     sprops.collections.assignments?.isLoading ||
-    sprops.collections.discussions?.isLoading ||
     sprops.collections.modules?.isLoading ||
     sprops.collections.quizzes?.isLoading ||
     sprops.collections.wikiPages?.isLoading ||

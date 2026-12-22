@@ -18,7 +18,6 @@
 
 import React from 'react'
 import {render, act, fireEvent, waitFor} from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import {DashboardHeader} from '../DashboardHeader'
 import injectGlobalAlertContainers from '@canvas/util/react/testing/injectGlobalAlertContainers'
 import {resetPlanner} from '@canvas/planner'
@@ -40,12 +39,7 @@ vi.useFakeTimers()
 
 const defaultEnv = {
   current_user: {id: '1'},
-  current_user_roles: ['user', 'student', 'observer'],
-  OBSERVED_USERS_LIST: [
-    {id: '2', name: 'Student 2', avatar_url: undefined},
-    {id: '3', name: 'Student 3', avatar_url: undefined},
-  ],
-  CAN_ADD_OBSERVEE: false,
+  current_user_roles: ['user', 'student'],
   MOMENT_LOCALE: 'en',
   TIMEZONE: 'UTC',
 }
@@ -188,92 +182,6 @@ describe('DashboardHeader', () => {
     expect(dashboardCards.style.display).toBe('none')
   })
 
-  describe('as an observer', () => {
-    beforeEach(() => {
-      window.ENV = {
-        current_user_roles: ['observer'],
-        current_user: {id: '1'},
-        OBSERVED_USERS_LIST: [
-          {id: '2', name: 'Student 2', avatar_url: ''},
-          {id: '3', name: 'Student 3', avatar_url: ''},
-        ],
-        CAN_ADD_OBSERVEE: false,
-        FEATURES: {
-          instui_header: false,
-        },
-      }
-    })
-
-    it('maintains planner state when switching between students', async () => {
-      const {getByTestId} = render(
-        <FakeDashboardHeader
-          planner_enabled={true}
-          dashboard_view="planner"
-          env={window.ENV}
-          canAddObservee={false}
-        />,
-      )
-
-      const dashboardPlanner = document.getElementById('dashboard-planner')
-      const dashboardActivity = document.getElementById('dashboard-activity')
-
-      // Initial state should show planner
-      expect(dashboardPlanner.style.display).toBe('block')
-      expect(dashboardActivity.style.display).toBe('none')
-
-      // Change student
-      const studentSelector = getByTestId('observed-student-dropdown')
-      await act(async () => {
-        fireEvent.change(studentSelector, {target: {value: '3'}})
-      })
-
-      // Should still show planner view
-      expect(dashboardPlanner.style.display).toBe('block')
-      expect(dashboardActivity.style.display).toBe('none')
-    })
-
-    it('does not trigger page reload on mount when widget_dashboard feature flag is on but user is on classic dashboard', async () => {
-      delete window.location
-      window.location = {reload: vi.fn()}
-
-      window.ENV = {
-        current_user_roles: ['observer'],
-        current_user: {id: '1'},
-        current_user_id: '1',
-        OBSERVED_USERS_LIST: [
-          {id: '2', name: 'Student 2', avatar_url: ''},
-          {id: '3', name: 'Student 3', avatar_url: ''},
-        ],
-        CAN_ADD_OBSERVEE: false,
-        FEATURES: {
-          widget_dashboard: true,
-        },
-      }
-
-      render(
-        <FakeDashboardHeader planner_enabled={false} dashboard_view="activity" env={window.ENV} />,
-      )
-
-      await act(async () => {
-        vi.advanceTimersByTime(100)
-      })
-
-      expect(window.location.reload).not.toHaveBeenCalled()
-    })
-
-    it('does not call loadCardDashboard if preloaded cards passed in', async () => {
-      window.ENV = {
-        ...defaultEnv,
-        FEATURES: {
-          dashboard_graphql_integration: true,
-        },
-      }
-      const loadCardDashboardSpy = vi.spyOn(DashboardHeader.prototype, 'loadCardDashboard')
-      render(<FakeDashboardHeader {...defaultProps} preloadedCards={[]} />)
-      expect(loadCardDashboardSpy).not.toHaveBeenCalled()
-    })
-  })
-
   describe('Dashboard Toggle Button', () => {
     let reloadSpy
 
@@ -349,38 +257,6 @@ describe('DashboardHeader', () => {
 
       await waitFor(() => {
         expect(reloadSpy).toHaveBeenCalled()
-      })
-    })
-
-    it('renders switch button when observer is observing a student', async () => {
-      window.ENV = {
-        ...defaultEnv,
-        widget_dashboard_overridable: false,
-        current_user_id: '1',
-        current_user_roles: ['user', 'observer'],
-      }
-
-      fetchMock.get('/api/v1/show_k5_dashboard', {show_k5_dashboard: false})
-
-      const {findByTestId} = render(<FakeDashboardHeader {...defaultProps} />)
-      expect(await findByTestId('switch-to-new-dashboard-button')).toBeInTheDocument()
-    })
-
-    it('does not render switch button when observer is observing themselves', async () => {
-      window.ENV = {
-        ...defaultEnv,
-        widget_dashboard_overridable: false,
-        current_user_id: '1',
-        current_user_roles: ['user', 'observer'],
-        OBSERVED_USERS_LIST: [{id: '1', name: 'Self', avatar_url: undefined}],
-      }
-
-      fetchMock.get('/api/v1/show_k5_dashboard', {show_k5_dashboard: false})
-
-      const {queryByTestId} = render(<FakeDashboardHeader {...defaultProps} />)
-
-      await waitFor(() => {
-        expect(queryByTestId('switch-to-new-dashboard-button')).not.toBeInTheDocument()
       })
     })
 

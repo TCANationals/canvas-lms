@@ -22,7 +22,7 @@
 # handle loading any app or managing its configuration.
 module CanvasCareer
   class ExperienceResolver
-    LEARNER_ENROLLMENT_TYPES = %w[StudentEnrollment StudentViewEnrollment ObserverEnrollment].freeze
+    LEARNER_ENROLLMENT_TYPES = %w[StudentEnrollment StudentViewEnrollment].freeze
     LEARNING_PROVIDER_ENROLLMENT_TYPES = %w[TeacherEnrollment TaEnrollment DesignerEnrollment].freeze
 
     def initialize(user, context, domain_root_account, session)

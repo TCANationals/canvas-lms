@@ -277,7 +277,6 @@ export default class TextEntry extends React.Component {
             focus: false,
           }}
           height={300}
-          readOnly={context.isObserver}
           textareaId="textentry_text"
           onFocus={this.handleEditorFocus}
           onBlur={() => {}}

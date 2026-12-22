@@ -93,49 +93,30 @@ describe "Common Cartridge exporting" do
 
     it "selectively exports all object types" do
       # create 2 of everything
-      @dt1 = @course.discussion_topics.create!(message: "hi", title: "discussion title")
-      @dt2 = @course.discussion_topics.create!(message: "hey", title: "discussion title 2")
-      @dt3 = @course.announcements.create!(message: "howdy", title: "announcement title")
       @et = @course.context_external_tools.create!(name: "new tool", consumer_key: "key", shared_secret: "secret", domain: "example.com")
       @et2 = @course.context_external_tools.create!(name: "new tool2", consumer_key: "key", shared_secret: "secret", domain: "example.com")
       @q1 = @course.quizzes.create!(title: "quiz1")
       @q2 = @course.quizzes.create!(title: "quiz2")
-      @log = @course.root_outcome_group
-      @orlo = @course.created_learning_outcomes.create!(description: "original outcome for course copy", short_description: "for testing cc", context: @course, copied_from_outcome_id: nil)
-      @lo = @course.created_learning_outcomes.create!(description: "outcome 2", short_description: "for testing 2", context: @course, copied_from_outcome_id: @orlo.id)
-      @lo.data = { rubric_criterion: { mastery_points: 3, ratings: [{ description: "Exceeds Expectations", points: 5 }, { description: "Meets Expectations", points: 3 }, { description: "Does Not Meet Expectations", points: 0 }], description: "First outcome", points_possible: 5 } }
-      @lo.save
-      @lo2 = @course.created_learning_outcomes.create!(description: "outcome 2", short_description: "for testing 2", context: @course, copied_from_outcome_id: nil)
-      @lo2.data = { rubric_criterion: { mastery_points: 3, ratings: [{ description: "Exceeds Expectations", points: 5 }, { description: "Meets Expectations", points: 3 }, { description: "Does Not Meet Expectations", points: 0 }], description: "First outcome", points_possible: 5 } }
-      @lo2.save
-      @log2 = @course.learning_outcome_groups.create!(title: "groupage", context: @course)
-      @log2.add_outcome(@lo)
-      @log2.add_outcome(@lo2)
-      @log3 = @course.learning_outcome_groups.create!(title: "groupage2", context: @course)
-      @log.adopt_outcome_group(@log2)
-      @log.adopt_outcome_group(@log3)
       @ag = @course.assignment_groups.create!(name: "group1")
       @ag2 = @course.assignment_groups.create!(name: "group2")
       @asmnt = @course.assignments.create!(title: "Assignment 1", points_possible: 10, assignment_group: @ag)
       @asmnt2 = @course.assignments.create!(title: "Assignment 2", points_possible: 10, assignment_group: @ag)
       @rubric = @course.rubrics.new
       @rubric.title = "Rubric"
-      @rubric.data = [{ ratings: [{ criterion_id: "309_6312", points: 5, description: "Full Marks", id: "blank", long_description: "" }], points: 5, description: "Description of criterion", id: "309_6312", long_description: "" }, { ignore_for_scoring: false, mastery_points: 3, learning_outcome_id: @lo.id, ratings: [{ criterion_id: "309_343", points: 5, description: "Exceeds Expectations", id: "309_6516", long_description: "" }], points: 5, description: "Learning Outcome", id: "309_343", long_description: "<p>Outcome</p>" }]
+      @rubric.data = [{ ratings: [{ criterion_id: "309_6312", points: 5, description: "Full Marks", id: "blank", long_description: "" }], points: 5, description: "Description of criterion", id: "309_6312", long_description: "" }, { ratings: [{ criterion_id: "309_343", points: 5, description: "Exceeds Expectations", id: "309_6516", long_description: "" }], points: 5, description: "Presentation", id: "309_343", long_description: "<p>Delivery</p>" }]
       @rubric.save!
       @rubric.associate_with(@course, @course)
       @rubric2 = @course.rubrics.new
       @rubric2.title = "Rubric"
-      @rubric2.data = [{ ratings: [{ criterion_id: "309_6312", points: 5, description: "Full Marks", id: "blank", long_description: "" }], points: 5, description: "Description of criterion", id: "309_6312", long_description: "" }, { ignore_for_scoring: false, mastery_points: 3, learning_outcome_id: @lo.id, ratings: [{ criterion_id: "309_343", points: 5, description: "Exceeds Expectations", id: "309_6516", long_description: "" }], points: 5, description: "Learning Outcome", id: "309_343", long_description: "<p>Outcome</p>" }]
+      @rubric2.data = [{ ratings: [{ criterion_id: "309_6312", points: 5, description: "Full Marks", id: "blank", long_description: "" }], points: 5, description: "Description of criterion", id: "309_6312", long_description: "" }, { ratings: [{ criterion_id: "309_343", points: 5, description: "Exceeds Expectations", id: "309_6516", long_description: "" }], points: 5, description: "Presentation", id: "309_343", long_description: "<p>Delivery</p>" }]
       @rubric2.save!
       @rubric2.associate_with(@course, @course)
       @cm = @course.context_modules.create!(name: "some module")
-      @cm1 = @course.context_modules.create!(name: "another module")
+      @cm2 = @course.context_modules.create!(name: "another module")
       @att = Attachment.create!(filename: "first.txt", uploaded_data: StringIO.new("ohai"), folder: Folder.unfiled_folder(@course), context: @course)
       @att2 = Attachment.create!(filename: "second.txt", uploaded_data: StringIO.new("ohai"), folder: Folder.unfiled_folder(@course), context: @course)
       @wiki = @course.wiki_pages.create!(title: "wiki", body: "ohai")
       @wiki2 = @course.wiki_pages.create!(title: "wiki2", body: "ohais")
-      @event = @course.calendar_events.create!(title: "event", start_at: 1.week.from_now)
-      @event1 = @course.calendar_events.create!(title: "event2", start_at: 2.weeks.from_now)
       @bank = @course.assessment_question_banks.create!(title: "bank")
       @bank2 = @course.assessment_question_banks.create!(title: "bank2")
       @pp1 = @course.course_paces.create! workflow_state: "unpublished"
@@ -145,19 +126,14 @@ describe "Common Cartridge exporting" do
 
       # only select one of each type
       @ce.selected_content = {
-        discussion_topics: { mig_id(@dt1) => "1" },
-        announcements: { mig_id(@dt3) => "1" },
         context_external_tools: { mig_id(@et) => "1" },
         quizzes: { mig_id(@q1) => "1" },
-        learning_outcomes: { mig_id(@lo) => "1" },
-        learning_outcome_groups: { mig_id(@log2) => "1" },
         assignment_groups: { mig_id(@ag) => "1" },
         assignments: { mig_id(@asmnt) => "1", mig_id(@asmnt2) => "0" },
         rubrics: { mig_id(@rubric) => "1", mig_id(@rubric2) => "0" },
         context_modules: { mig_id(@cm) => "1", mig_id(@cm2) => "0" },
         attachments: { mig_id(@att) => "1", mig_id(@att2) => "0" },
         wiki_pages: { mig_id(@wiki) => "1", mig_id(@wiki2) => "0" },
-        calendar_events: { mig_id(@event) => "1", mig_id(@event2) => "0" },
         assessment_question_banks: { mig_id(@bank) => "1", mig_id(@bank2) => "0" },
         course_paces: { mig_id(@pp1) => "1", mig_id(@pp2) => "0" },
         all_blueprint_settings: true
@@ -167,9 +143,6 @@ describe "Common Cartridge exporting" do
       run_export
 
       # make sure only the selected one is exported by looking at export data
-      check_resource_node(@dt1, CC::CCHelper::DISCUSSION_TOPIC)
-      check_resource_node(@dt2, CC::CCHelper::DISCUSSION_TOPIC, selected: false)
-      check_resource_node(@dt3, CC::CCHelper::DISCUSSION_TOPIC)
       check_resource_node(@et, CC::CCHelper::BASIC_LTI)
       check_resource_node(@et2, CC::CCHelper::BASIC_LTI, selected: false)
       check_resource_node(@q1, CC::CCHelper::ASSESSMENT_TYPE)
@@ -202,11 +175,6 @@ describe "Common Cartridge exporting" do
       doc = Nokogiri::XML.parse(@zip_file.read("course_settings/module_meta.xml"))
       expect(doc.at_css("module[identifier=#{mig_id(@cm)}]")).not_to be_nil
       expect(doc.at_css("module[identifier=#{mig_id(@cm2)}]")).to be_nil
-      expect(ccc_schema.validate(doc)).to be_empty
-
-      doc = Nokogiri::XML.parse(@zip_file.read("course_settings/events.xml"))
-      expect(doc.at_css("event[identifier=#{mig_id(@event)}]")).not_to be_nil
-      expect(doc.at_css("event[identifier=#{mig_id(@event2)}]")).to be_nil
       expect(ccc_schema.validate(doc)).to be_empty
 
       doc = Nokogiri::XML.parse(@zip_file.read("course_settings/course_paces.xml"))
@@ -623,17 +591,17 @@ describe "Common Cartridge exporting" do
     it "includes media objects" do
       @q1 = @course.quizzes.create(title: "quiz1", updating_user: @user)
       folder = Folder.create!(name: "hidden", context: @course, hidden: true, parent_folder: Folder.root_folders(@course).first)
-      att = Attachment.create!(context: @course, folder:, media_entry_id: "some-kaltura-id", display_name: "test.mp4", filename: "test.mp4", uploaded_data: StringIO.new("media"))
+      att = Attachment.create!(context: @course, folder:, media_entry_id: "local-clip", display_name: "test.mp4", filename: "test.mp4", uploaded_data: StringIO.new("media"), content_type: "video/mp4")
       @media_object = @course.media_objects.create!(
-        media_id: "some-kaltura-id",
+        media_id: "local-clip",
         media_type: "video",
         attachment: att
       )
 
       question_text = <<~HTML
-        <p><iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" src="/media_attachments_iframe/#{att.id}?embedded=true&type=video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="some-kaltura-id"></iframe></p>
-        <p><iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" src="/media_objects_iframe/some-kaltura-id?embedded=true&type=video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="some-kaltura-id"></iframe></p>
-        <p><a id="media_comment_some-kaltura-id" class="instructure_inline_media_comment video_comment" href="/media_objects/some-kaltura-id"></a></p>
+        <p><iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" src="/media_attachments_iframe/#{att.id}?embedded=true&type=video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="local-clip"></iframe></p>
+        <p><iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" src="/media_objects_iframe/local-clip?embedded=true&type=video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="local-clip"></iframe></p>
+        <p><a id="media_comment_local-clip" class="instructure_inline_media_comment video_comment" href="/media_objects/local-clip"></a></p>
       HTML
 
       qq = @q1.quiz_questions.create!
@@ -663,186 +631,21 @@ describe "Common Cartridge exporting" do
       @ce.selected_content = { all_quizzes: "1" }
       @ce.save!
 
-      kaltura_session = instance_double(CanvasKaltura::ClientV3)
-      allow(CC::CCHelper).to receive(:kaltura_admin_session).and_return(kaltura_session)
-      allow(kaltura_session).to receive_messages(
-        flavorAssetGetPlaylistUrl: "http://www.example.com/blah.mp4",
-        flavorAssetGetOriginalAsset: { id: 1, status: "2", fileExt: "mp4" }
-      )
-      allow(CanvasHttp).to receive(:get).and_yield(FakeHttpResponse.new("200", "lalala"))
-
       run_export
 
       check_resource_node(@q1, CC::CCHelper::QTI_ASSESSMENT_TYPE)
 
       doc = Nokogiri::XML.parse(@zip_file.read("#{mig_id(@q1)}/#{mig_id(@q1)}.xml"))
       export_html = <<~HTML.strip
-        <div><p><video style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="some-kaltura-id" loading="lazy"><source src="$IMS-CC-FILEBASE$/hidden/test.mp4?canvas_=1&amp;canvas_qs_embedded=true&amp;canvas_qs_type=video" data-media-id="some-kaltura-id" data-media-type="video"></video></p>
-        <p><video style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="some-kaltura-id" loading="lazy"><source src="$IMS-CC-FILEBASE$/hidden/test.mp4" data-media-id="some-kaltura-id" data-media-type="video"></video></p>
-        <p><a id="media_comment_some-kaltura-id" class="instructure_inline_media_comment video_comment" href="$IMS-CC-FILEBASE$/hidden/test.mp4"></a></p></div>
+        <div><p><video style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="local-clip" loading="lazy"><source src="$IMS-CC-FILEBASE$/hidden/test.mp4?canvas_=1&amp;canvas_qs_embedded=true&amp;canvas_qs_type=video" data-media-id="local-clip" data-media-type="video"></video></p>
+        <p><video style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="local-clip" loading="lazy"><source src="$IMS-CC-FILEBASE$/hidden/test.mp4" data-media-id="local-clip" data-media-type="video"></video></p>
+        <p><a id="media_comment_local-clip" class="instructure_inline_media_comment video_comment" href="$IMS-CC-FILEBASE$/hidden/test.mp4"></a></p></div>
       HTML
       expect(doc.at_css("presentation material mattext").text).to match_ignoring_whitespace export_html
 
       resource_node = @manifest_doc.at_css("resource[identifier=#{mig_id(att)}]")
       expect(resource_node).not_to be_nil
       path = resource_node["href"]
-      expect(@zip_file.find_entry(path)).not_to be_nil
-    end
-
-    it "includes media objects when the associated attachment doesn't have a media id" do
-      folder = Folder.create!(name: "hidden", context: @course, hidden: true, parent_folder: Folder.root_folders(@course).first)
-      att = Attachment.create!(context: @course, folder:, media_entry_id: "some-kaltura-id", display_name: "292.mp3", filename: "292.mp3", uploaded_data: StringIO.new("media"))
-      @course.media_objects.create!(
-        media_id: "some-kaltura-id",
-        media_type: "audio",
-        attachment: att
-      )
-      att.update!(media_entry_id: nil, content_type: "unknown/unknown", workflow_state: "pending_upload", display_name: "292", filename: "292", instfs_uuid: nil)
-
-      body = <<~HTML
-        <p><iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="audio" src="/media_objects_iframe/some-kaltura-id?embedded=true&type=video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="some-kaltura-id"></iframe></p>
-        <p><a id="media_comment_some-kaltura-id" class="instructure_inline_media_comment audio_comment" href="/media_objects/some-kaltura-id"></a></p>
-      HTML
-
-      wiki_page_model(course: @ce.context, body:)
-
-      @ce.update(export_type: ContentExport::COMMON_CARTRIDGE)
-      @ce.save!
-
-      client = instance_double(CanvasKaltura::ClientV3)
-      allow(CC::CCHelper).to receive(:kaltura_admin_session).and_return(client)
-      allow(CanvasKaltura::ClientV3).to receive_messages(new: client, config: {})
-      mp3_path = "http://canvas.example/mp3_path"
-      allow(client).to receive_messages(
-        flavorAssetGetOriginalAsset: nil,
-        media_download_url: mp3_path,
-        media_sources: [{
-          isOriginal: "0",
-          fileExt: "mp3",
-          url: mp3_path,
-          content_type: "audio/mpeg"
-        }]
-      )
-      allow(CanvasHttp).to receive(:get).with(mp3_path).and_yield(FakeHttpResponse.new("200", File.read(fixture_file_upload("292.mp3", "audio/mpeg", binary: true))))
-      allow(CanvasHttp).to receive(:get).with("#{mp3_path}?filename=292.mp3").and_yield(FakeHttpResponse.new("200", File.read(fixture_file_upload("292.mp3", "audio/mpeg", binary: true))))
-
-      run_export
-
-      check_resource_node(@page, CC::CCHelper::WEBCONTENT)
-
-      export_html = <<~HTML.strip
-        <p><audio style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="audio" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="some-kaltura-id" loading="lazy"><source src="$IMS-CC-FILEBASE$/hidden/292.mp3" data-media-id="some-kaltura-id" data-media-type="audio"></audio></p>
-        <p><a id="media_comment_some-kaltura-id" class="instructure_inline_media_comment audio_comment" href="$IMS-CC-FILEBASE$/hidden/292.mp3"></a></p>
-      HTML
-
-      expect(@zip_file.read("wiki_content/some-page.html")).to include export_html
-      path = "web_resources/hidden/292.mp3"
-      expect(@zip_file.find_entry(path)).not_to be_nil
-    end
-
-    it "includes media objects when the media object doesn't link to an attachment or the course" do
-      course_model
-      folder = Folder.create!(name: "hidden", context: @course, hidden: true, parent_folder: Folder.root_folders(@course).first)
-      att = Attachment.create!(context: @course, folder:, media_entry_id: "some-kaltura-id", display_name: "test.mp4", filename: "test.mp4", uploaded_data: StringIO.new("media"))
-      mo = @course.media_objects.create!(
-        media_id: "some-kaltura-id",
-        media_type: "video",
-        attachment: att,
-        title: "test.mp4"
-      )
-      att.update!(media_entry_id: nil, content_type: "unknown/unknown", workflow_state: "pending_upload")
-      mo.update!(attachment_id: nil)
-
-      body = <<~HTML
-        <p><iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="audio" src="/media_objects_iframe/some-kaltura-id?embedded=true&type=video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="some-kaltura-id"></iframe></p>
-        <p><a id="media_comment_some-kaltura-id" class="instructure_inline_media_comment audio_comment" href="/media_objects/some-kaltura-id"></a></p>
-      HTML
-
-      wiki_page_model(course: @ce.context, body:)
-
-      @ce.update(export_type: ContentExport::COMMON_CARTRIDGE)
-      @ce.save!
-
-      client = instance_double(CanvasKaltura::ClientV3)
-      allow(CC::CCHelper).to receive(:kaltura_admin_session).and_return(client)
-      allow(CanvasKaltura::ClientV3).to receive_messages(new: client, config: {})
-      media_path = "http://www.example.com/blah.mp3"
-      allow(client).to receive_messages(
-        flavorAssetGetOriginalAsset: nil,
-        media_download_url: media_path,
-        media_sources: [{
-          isOriginal: "0",
-          fileExt: "mp3",
-          url: media_path,
-          content_type: "audio/mpeg"
-        }]
-      )
-      allow(CanvasHttp).to receive(:get).with(media_path).and_yield(FakeHttpResponse.new("200", File.read(fixture_file_upload("292.mp3", "audio/mpeg", binary: true))))
-      allow(CanvasHttp).to receive(:get).with("#{media_path}?filename=test.mp4").and_yield(FakeHttpResponse.new("200", File.read(fixture_file_upload("292.mp3", "audio/mpeg", binary: true))))
-
-      run_export
-
-      check_resource_node(@page, CC::CCHelper::WEBCONTENT)
-
-      export_html = <<~HTML.strip
-        <p><audio style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="audio" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="some-kaltura-id" loading="lazy"><source src="$IMS-CC-FILEBASE$/Uploaded Media/test.mp4" data-media-id="some-kaltura-id" data-media-type="audio"></audio></p>
-        <p><a id="media_comment_some-kaltura-id" class="instructure_inline_media_comment audio_comment" href="$IMS-CC-FILEBASE$/Uploaded Media/test.mp4"></a></p>
-      HTML
-      expect(@zip_file.read("wiki_content/some-page.html")).to include export_html
-      path = "web_resources/Uploaded Media/test.mp4"
-      expect(@zip_file.find_entry(path)).not_to be_nil
-    end
-
-    it "includes media objects when the media object's attachment has a weird parent attachment" do
-      folder = Folder.create!(name: "hidden", context: @ce.context, hidden: true, parent_folder: Folder.root_folders(@ce.context).first)
-      weird_parent = Attachment.create!(context: @ce.context, content_type: "video/mp4", folder:, media_entry_id: "some-kaltura-id", display_name: "test", filename: "test.mp4", uploaded_data: StringIO.new("media"))
-      weird_parent.update!(workflow_state: "pending_upload")
-      course_model
-      folder = Folder.create!(name: "hidden", context: @course, hidden: true, parent_folder: Folder.root_folders(@course).first)
-      att = Attachment.create!(context: @course, folder:, media_entry_id: "some-kaltura-id", display_name: "test.mp4", filename: "test.mp4", uploaded_data: StringIO.new("media"), root_attachment_id: weird_parent)
-      @course.media_objects.create!(
-        media_id: "some-kaltura-id",
-        media_type: "video",
-        attachment: att,
-        title: "test.mp4"
-      )
-
-      body = <<~HTML
-        <p><iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="audio" src="/media_objects_iframe/some-kaltura-id?embedded=true&type=video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="some-kaltura-id"></iframe></p>
-        <p><a id="media_comment_some-kaltura-id" class="instructure_inline_media_comment audio_comment" href="/media_objects/some-kaltura-id"></a></p>
-      HTML
-
-      wiki_page_model(course: @ce.context, body:)
-
-      @ce.update(export_type: ContentExport::COMMON_CARTRIDGE)
-      @ce.save!
-
-      client = instance_double(CanvasKaltura::ClientV3)
-      allow(CC::CCHelper).to receive(:kaltura_admin_session).and_return(client)
-      allow(CanvasKaltura::ClientV3).to receive_messages(new: client, config: {})
-      media_path = "http://www.example.com/blah.mp3"
-      allow(client).to receive_messages(
-        flavorAssetGetOriginalAsset: nil,
-        media_download_url: media_path,
-        media_sources: [{
-          isOriginal: "0",
-          fileExt: "mp3",
-          url: media_path,
-          content_type: "audio/mpeg"
-        }]
-      )
-      allow(CanvasHttp).to receive(:get).with(media_path).and_yield(FakeHttpResponse.new("200", File.read(fixture_file_upload("292.mp3", "audio/mpeg", true))))
-      allow(CanvasHttp).to receive(:get).with("#{media_path}?filename=test.mp4").and_yield(FakeHttpResponse.new("200", File.read(fixture_file_upload("292.mp3", "audio/mpeg", true))))
-      run_export
-
-      check_resource_node(@page, CC::CCHelper::WEBCONTENT)
-
-      export_html = <<~HTML.strip
-        <p><audio style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="audio" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="some-kaltura-id" loading="lazy"><source src="$IMS-CC-FILEBASE$/hidden/test.mp4" data-media-id="some-kaltura-id" data-media-type="audio"></audio></p>
-        <p><a id="media_comment_some-kaltura-id" class="instructure_inline_media_comment audio_comment" href="$IMS-CC-FILEBASE$/hidden/test.mp4"></a></p>
-      HTML
-      expect(@zip_file.read("wiki_content/some-page.html")).to include export_html
-      path = "web_resources/hidden/test.mp4"
       expect(@zip_file.find_entry(path)).not_to be_nil
     end
 
@@ -964,7 +767,7 @@ describe "Common Cartridge exporting" do
       att_id = att.id
       att.destroy_permanently!
       body = <<~HTML
-        <p><iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="audio" src="/media_attachments_iframe/#{att_id}?embedded=true&type=video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="some-kaltura-id"></iframe></p>
+        <p><iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="audio" src="/media_attachments_iframe/#{att_id}?embedded=true&type=video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="local-clip"></iframe></p>
         <p><img src="/users/#{@user.id}/files/#{att_id}/preview" width="150" height="150" /></p>
         <p><a id="0" href="/courses/#{@ce.context.id}/files/#{att_id}?wrap=1">file.pdf</a></p>
       HTML
@@ -986,7 +789,7 @@ describe "Common Cartridge exporting" do
     it "does not crash on a file from a weird place" do
       att = attachment_with_context(Account.default, uploaded_data: stub_png_data)
       body = <<~HTML
-        <p><iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="audio" src="/media_attachments_iframe/#{att.id}?embedded=true&type=video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="some-kaltura-id"></iframe></p>
+        <p><iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="audio" src="/media_attachments_iframe/#{att.id}?embedded=true&type=video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="local-clip"></iframe></p>
         <p><img src="/users/#{@user.id}/files/#{att.id}/preview" width="150" height="150" /></p>
         <p><a id="0" href="/courses/#{@ce.context.id}/files/#{att.id}?wrap=1">file.pdf</a></p>
       HTML
@@ -1175,21 +978,8 @@ describe "Common Cartridge exporting" do
     end
 
     context "media track export" do
-      before do
-        client = instance_double(CanvasKaltura::ClientV3)
-        allow(CanvasKaltura::ClientV3).to receive_messages(new: client)
-        allow(client).to receive_messages(
-          media_download_url: nil,
-          media_sources: {}
-        )
-      end
-
       it "exports media tracks" do
-        stub_kaltura
-        kaltura_session = instance_double(CanvasKaltura::ClientV3)
-        allow(CC::CCHelper).to receive(:kaltura_admin_session).and_return(kaltura_session)
-        allow(kaltura_session).to receive(:flavorAssetGetOriginalAsset).and_return({ id: 1, status: "2", fileExt: "flv" })
-        obj = @course.media_objects.create! media_id: "0_deadbeef", user_entered_title: "blah.flv"
+        obj = media_object(context: @course, media_id: "0_deadbeef", title: "lecture.mp4")
         track = obj.media_tracks.create! kind: "subtitles", locale: "tlh", content: "Hab SoSlI' Quch!", attachment: obj.attachment
         page = @course.wiki_pages.create!(title: "wiki", body: "ohai")
         page.body = '<a id="media_comment_0_deadbeef" class="instructure_inline_media_comment video_comment"></a>'
@@ -1206,32 +996,6 @@ describe "Common Cartridge exporting" do
         expect(ccc_schema.validate(track_doc)).to be_empty
       end
 
-      it "exports media tracks when there's no attachment associated with the media object (and also get tracks from the original media object if there isn't one for that locale on the attachment)" do
-        stub_kaltura
-        kaltura_session = instance_double(CanvasKaltura::ClientV3)
-        allow(CC::CCHelper).to receive(:kaltura_admin_session).and_return(kaltura_session)
-        allow(kaltura_session).to receive_messages(
-          flavorAssetGetPlaylistUrl: "http://www.example.com/blah.flv",
-          flavorAssetGetOriginalAsset: { id: 1, status: "2", fileExt: "flv" }
-        )
-        stub_request(:get, "http://www.example.com/blah.flv").to_return(body: "", status: 200)
-        stub_request(:get, "http://www.example.com/blah.flv").to_return(body: "", status: 200)
-        obj = @course.media_objects.create! media_id: "0_deadbeef", user_entered_title: "blah.flv"
-        track = obj.media_tracks.create! kind: "subtitles", locale: "tlh", content: "Hab SoSlI' Quch!"
-        page = @course.wiki_pages.create!(title: "wiki", body: "ohai")
-        page.body = '<a id="media_comment_0_deadbeef" class="instructure_inline_media_comment video_comment"></a>'
-        page.save!
-        @ce.export_type = ContentExport::COMMON_CARTRIDGE
-        @ce.save!
-        run_export
-        mo_node_key = CC::CCHelper.create_key(obj.reload.attachment, global: true)
-        key = CC::CCHelper.create_key(track.content, global: true)
-        track_doc = Nokogiri::XML(@zip_file.read("course_settings/media_tracks.xml"))
-        expect(track_doc.at_css("media_tracks media[identifierref=#{mo_node_key}]")).to be_present
-        expect(track_doc.at_css("media_tracks media track[locale=tlh][kind=subtitles][identifierref=#{key}]")).to be_present
-        expect(track_doc.at_css("media_tracks media track").text).to eq track.content
-        expect(ccc_schema.validate(track_doc)).to be_empty
-      end
     end
 
     it "exports CC 1.3 assignments" do
@@ -1437,125 +1201,6 @@ describe "Common Cartridge exporting" do
       end
     end
 
-    context "similarity detection tool associations" do
-      include_context "lti2_course_spec_helper"
-
-      before do
-        allow(Lti::ToolProxy).to receive(:find_all_proxies_for_context) { Lti::ToolProxy.where(id: tool_proxy.id) }
-        tool_proxy.context = @course
-        tool_proxy.save!
-
-        assignment = @course.assignments.create! name: "test assignment", submission_types: "online_upload"
-        assignment.tool_settings_tool = message_handler
-        assignment.save!
-        @ce.export_type = ContentExport::COMMON_CARTRIDGE
-        @ce.save!
-      end
-
-      describe "attributes" do
-        let(:assignment_xml_doc) do
-          run_export
-          assignment_xml_file = @manifest_doc.at_css("resource[href*='test-assignment.html'] file[href*='.xml']").attr("href")
-          Nokogiri::XML(@zip_file.read(assignment_xml_file))
-        end
-
-        let(:similarity_tool_el) do
-          assignment_xml_doc.elements.first.elements.find { |e| e.name == "similarity_detection_tool" }
-        end
-
-        it "exports the vendor code" do
-          expect(similarity_tool_el.attr("vendor_code")).to eq product_family.vendor_code
-        end
-
-        it "exports the product code" do
-          expect(similarity_tool_el.attr("product_code")).to eq product_family.product_code
-        end
-
-        it "exports the resource type code" do
-          expect(similarity_tool_el.attr("resource_type_code")).to eq resource_handler.resource_type_code
-        end
-
-        it "exports the originality report visibility setting" do
-          expect(similarity_tool_el.attr("visibility")).to eq "immediate"
-        end
-      end
-    end
-
-    context "tool settings" do
-      include_context "lti2_course_spec_helper"
-
-      let(:custom) do
-        {
-          "custom_var_1" => "value one",
-          "custom_var_2" => "value two"
-        }
-      end
-
-      let(:custom_parameters) do
-        {
-          "custom_parameter_1" => "param value one",
-          "custom_parameter_2" => "param value two"
-        }
-      end
-
-      let(:assignment_xml_doc) do
-        run_export
-        assignment_xml_file = @manifest_doc.at_css("resource[href*='test-assignment.html'] file[href*='.xml']").attr("href")
-        Nokogiri::XML(@zip_file.read(assignment_xml_file))
-      end
-
-      before do
-        allow(Lti::ToolProxy).to receive(:find_all_proxies_for_context) { Lti::ToolProxy.where(id: tool_proxy.id) }
-
-        assignment = @course.assignments.create! name: "test assignment", submission_types: "online_upload"
-        assignment.tool_settings_tool = message_handler
-        assignment.save!
-
-        tool_proxy.context = @course
-        tool_proxy.save!
-        tool_proxy.tool_settings.create!(
-          context: course,
-          tool_proxy:,
-          resource_link_id: assignment.lti_context_id,
-          custom:,
-          custom_parameters:,
-          product_code: tool_proxy.product_family.product_code,
-          vendor_code: tool_proxy.product_family.vendor_code
-        )
-
-        @ce.export_type = ContentExport::COMMON_CARTRIDGE
-        @ce.save!
-      end
-
-      describe "tool attributes" do
-        it "exports the vendor code" do
-          expect(assignment_xml_doc.at_css("tool_setting tool_proxy").attribute("vendor_code").value).to eq product_family.vendor_code
-        end
-
-        it "exports the product code" do
-          expect(assignment_xml_doc.at_css("tool_setting tool_proxy").attribute("product_code").value).to eq product_family.product_code
-        end
-      end
-
-      describe "custom values" do
-        it "exports the custom hash" do
-          exported_hash = assignment_xml_doc.css("tool_setting custom property").to_h do |el|
-            [el.attr("name"), el.text]
-          end
-
-          expect(exported_hash).to eq(custom)
-        end
-
-        it "exports the custom parameters hash" do
-          exported_hash = assignment_xml_doc.css("tool_setting custom_parameters property").to_h do |el|
-            [el.attr("name"), el.text]
-          end
-
-          expect(exported_hash).to eq(custom_parameters)
-        end
-      end
-    end
-
     it "exports unpublished modules and items" do
       cm1 = @course.context_modules.create!(name: "published module")
       cm1.publish
@@ -1646,36 +1291,6 @@ describe "Common Cartridge exporting" do
         check_resource_node(@unpublished, CC::CCHelper::LOR, selected: false)
       end
 
-      it "always uses relevant migration ids in anchor tags when exporting for ePub" do
-        cm1 = @course.context_modules.create!(name: "unlocked module")
-        cm1.publish
-        cm2 = @course.context_modules.create!({
-                                                name: "locked module",
-                                                prerequisites: [{ id: cm1.id, type: "context_module", name: cm1.name }]
-                                              })
-        cm2.publish
-        cm1link = %(<a href="/courses/#{@course.id}/modules/#{cm1.id}">Mod 1</a>)
-        cm2link = %(<a href="/courses/#{@course.id}/modules/#{cm2.id}">Mod 2</a>)
-        assignment = @course.assignments.create!({
-                                                   title: "Assignment 1",
-                                                   description: "go to module 1 at #{cm1link} and module 2 at #{cm2link}"
-                                                 })
-        cm1.completion_requirements = [{ id: assignment.id, type: "must_mark_done" }]
-        cm1.save!
-
-        student_in_course(active_all: true, user_name: "a student")
-        @ce.epub_export = EpubExport.create!({ course: @course })
-        @ce.user = @student
-        @ce.save!
-
-        run_export
-
-        assignment_html = @manifest_doc.at_css("file[href$='#{mig_id(assignment)}/assignment-1.html']")
-        html_content = @zip_file.read(assignment_html["href"])
-
-        expect(html_content.match(%r{\$CANVAS_OBJECT_REFERENCE\$/modules/#{mig_id(cm1)}})).not_to be_nil
-        expect(html_content.match(%r{\$CANVAS_OBJECT_REFERENCE\$/modules/#{mig_id(cm2)}})).not_to be_nil
-      end
     end
 
     context "locked items" do
@@ -1683,7 +1298,6 @@ describe "Common Cartridge exporting" do
         student_in_course(active_all: true, user_name: "a student")
         assignment = @course.assignments.create!({ title: "assignment", unlock_at: 5.days.from_now })
         quiz = @course.quizzes.create!(title: "quiz", unlock_at: 5.days.from_now)
-        topic = @course.discussion_topics.create!(title: "topic", unlock_at: 5.days.from_now)
         page = @course.wiki_pages.create!(title: "wiki", body: "ohai")
         mod = @course.context_modules.create!(name: "some module")
         mod.add_item(type: "page", id: page.id)
@@ -1696,7 +1310,6 @@ describe "Common Cartridge exporting" do
 
         check_resource_node(assignment, CC::CCHelper::LOR, selected: false)
         check_resource_node(quiz, CC::CCHelper::ASSESSMENT_TYPE, selected: false)
-        check_resource_node(topic, CC::CCHelper::DISCUSSION_TOPIC, selected: false)
         check_resource_node(page, CC::CCHelper::WEBCONTENT, selected: false)
       end
 
@@ -1706,20 +1319,6 @@ describe "Common Cartridge exporting" do
         check_resource_node(page, CC::CCHelper::WEBCONTENT)
       end
 
-      describe "for teachers in concluded courses" do
-        before :once do
-          teacher_in_course active_all: true
-          @ce.user = @teacher
-          @ce.save!
-          @course.complete!
-        end
-
-        it "still exports topics that are closed for comments" do
-          topic = @course.discussion_topics.create! locked: true
-          run_export
-          check_resource_node(topic, CC::CCHelper::DISCUSSION_TOPIC)
-        end
-      end
     end
 
     context "attachment permissions" do
@@ -1853,35 +1452,6 @@ describe "Common Cartridge exporting" do
       end
     end
 
-    describe "setting is_discussion_checkpoints_enabled ff on BP export" do
-      subject { run_export_without_file_parse }
-
-      before do
-        @ce.update!(export_type: ContentExport::COURSE_TEMPLATE_COPY)
-      end
-
-      context "when is_discussion_checkpoints_enabled is disabled" do
-        let(:expected_settings) { { is_discussion_checkpoints_enabled: false } }
-
-        before { @course.account.disable_feature!(:discussion_checkpoints) }
-
-        it "calls converter_class with proper settings" do
-          expect(CC::Importer::Canvas::Converter).to receive(:new).with(hash_including(expected_settings)).and_call_original
-          subject
-        end
-      end
-
-      context "when is_discussion_checkpoints_enabled is enabled" do
-        let(:expected_settings) { { is_discussion_checkpoints_enabled: true } }
-
-        before { @course.account.enable_feature!(:discussion_checkpoints) }
-
-        it "calls converter_class with proper settings" do
-          expect(CC::Importer::Canvas::Converter).to receive(:new).with(hash_including(expected_settings)).and_call_original
-          subject
-        end
-      end
-    end
   end
 
   context "when adding files to zip" do

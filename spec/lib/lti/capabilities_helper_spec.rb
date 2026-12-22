@@ -79,14 +79,8 @@ module Lti
          Message.locale
          Context.id
          CourseOffering.sourcedId
-         com.instructure.File.id
-         com.instructure.OriginalityReport.id
-         com.instructure.Submission.id
          com.instructure.contextLabel
          vnd.Canvas.root_account.uuid
-         vnd.Canvas.OriginalityReport.url
-         vnd.Canvas.submission.history.url
-         vnd.Canvas.submission.url
          Context.title
          com.instructure.Assignment.lti.id
          com.instructure.Assignment.description
@@ -102,9 +96,7 @@ module Lti
          com.Instructure.membership.roles
          com.instructure.Assignment.anonymous_grading
          com.instructure.Person.pronouns
-         com.instructure.User.observees
          com.instructure.User.sectionNames
-         com.instructure.Observee.sisIds
          ResourceLink.id
          ResourceLink.description
          ResourceLink.title

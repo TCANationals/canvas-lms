@@ -26,28 +26,6 @@ module Types
     value "due_at", value: :due_at, description: "Order by due date"
   end
 
-  class DashboardObserveeFilterInputType < BaseInputObject
-    graphql_name "DashboardObserveeFilter"
-    argument :observed_user_id,
-             ID,
-             "Only view filtered user",
-             required: false
-  end
-
-  class DiscussionParticipantFilterInputType < BaseInputObject
-    graphql_name "DiscussionParticipantFilter"
-    argument :is_announcement, Boolean, <<~MD, required: false
-      only return participants for discussions that are announcements (true) or
-      regular discussions (false). If not provided, returns both.
-    MD
-    argument :course_id, ID, <<~MD, required: false, prepare: GraphQLHelpers.relay_or_legacy_id_prepare_func("Course")
-      only return participants for discussions in the specified course
-    MD
-    argument :read_state, String, <<~MD, required: false
-      only return participants with specific read state: 'read', 'unread', or 'all' (default)
-    MD
-  end
-
   class PeerReviewStatusType < ApplicationObjectType
     description "Peer review status for a student on an assignment"
 
@@ -73,9 +51,7 @@ module Types
     #
     graphql_name "User"
 
-    include SearchHelper
     include Api::V1::StreamItem
-    include ConversationsHelper
 
     implements GraphQL::Types::Relay::Node
     implements Interfaces::TimestampInterface
@@ -98,11 +74,6 @@ module Types
           null: true
 
     field :pronouns, String, null: true
-
-    field :discussions_splitscreen_view, Boolean, null: false
-    def discussions_splitscreen_view
-      object.discussions_splitscreen_view?
-    end
 
     field :widget_dashboard_config, String, null: true
     def widget_dashboard_config
@@ -133,7 +104,6 @@ module Types
           host: context[:request].host_with_port
         )
       elsif resolved_course_id
-        # it is possible to be a user in an admin group discussion where is no course
         GraphQLHelpers::UrlHelpers.course_user_url(
           course_id: resolved_course_id,
           id: object.id,
@@ -357,17 +327,8 @@ module Types
                                              .distinct
                                              .pluck(:course_id)
 
-          observer_course_ids = current_user.observer_enrollments
-                                            .shard(current_user.in_region_associated_shards)
-                                            .active
-                                            .where(associated_user: object)
-                                            .distinct
-                                            .pluck(:course_id)
-
-          all_permitted_course_ids = (permitted_course_ids | observer_course_ids)
-
-          if all_permitted_course_ids.any?
-            enrollments = enrollments.where(course_id: all_permitted_course_ids)
+          if permitted_course_ids.any?
+            enrollments = enrollments.where(course_id: permitted_course_ids)
           else
             return Enrollment.none
           end
@@ -394,148 +355,6 @@ module Types
       end
 
       enrollments.order(:id)
-    end
-
-    field :conversations_connection, Types::ConversationParticipantType.connection_type, null: true do
-      argument :filter, [String], required: false
-      argument :scope, String, required: false
-      argument :show_horizon_conversations, Boolean, required: false
-    end
-    def conversations_connection(scope: nil, filter: nil, show_horizon_conversations: false)
-      if object == context[:current_user]
-
-        conversations_scope = case scope
-                              when "unread"
-                                InstStatsd::Statsd.distributed_increment("inbox.visit.scope.unread.pages_loaded.react")
-                                object.conversations.unread
-                              when "starred"
-                                InstStatsd::Statsd.distributed_increment("inbox.visit.scope.starred.pages_loaded.react")
-                                object.starred_conversations
-                              when "sent"
-                                InstStatsd::Statsd.distributed_increment("inbox.visit.scope.sent.pages_loaded.react")
-                                object.all_conversations.sent
-                              when "archived"
-                                InstStatsd::Statsd.distributed_increment("inbox.visit.scope.archived.pages_loaded.react")
-                                object.conversations.archived
-                              else
-                                InstStatsd::Statsd.distributed_increment("inbox.visit.scope.inbox.pages_loaded.react")
-                                object.conversations.default
-                              end
-
-        # Filter out conversations from horizon courses unless explicitly shown
-        unless show_horizon_conversations
-          # Get IDs of horizon courses where the user is a student
-          horizon_student_course_ids = object.enrollments
-                                             .where(type: "StudentEnrollment")
-                                             .joins(:course)
-                                             .where(courses: { workflow_state: "available" })
-                                             .horizon
-                                             .pluck(:course_id)
-          # Get IDs of conversations that have messages from horizon courses
-          horizon_conversation_ids = conversations_scope
-                                     .where(
-                                       tags: horizon_student_course_ids.map { |c| "course_#{c}" }
-                                     )
-                                     .pluck(:id)
-          conversations_scope = conversations_scope.where.not(id: horizon_conversation_ids) if horizon_student_course_ids.present? && horizon_conversation_ids.present?
-        end
-
-        filter_mode = :and
-        filter = filter.presence || []
-        filters = filter.select(&:presence)
-        conversations_scope = conversations_scope.tagged(*filters, mode: filter_mode) if filters.present?
-        conversations_scope
-      end
-    end
-
-    field :total_recipients, Integer, null: false do
-      argument :context, String, required: false
-    end
-    def total_recipients(context: nil)
-      return nil unless object == self.context[:current_user]
-
-      @current_user = object
-
-      normalize_recipients(recipients: context, context_code: context)&.count || 0
-    end
-
-    field :recipients, RecipientsType, null: true do
-      argument :context, String, required: false
-      argument :search, String, required: false
-    end
-    def recipients(search: nil, context: nil)
-      return nil unless object == self.context[:current_user]
-
-      GuardRail.activate(:secondary) do
-        @current_user = object
-        search_context = AddressBook.load_context(context)
-
-        load_all_contexts(
-          context: search_context,
-          permissions: [:send_messages, :send_messages_all],
-          base_url: self.context[:request].base_url
-        )
-
-        search_options = {
-          search:,
-          context:,
-          synthetic_contexts: true,
-          messageable_only: true,
-          base_url: self.context[:request].base_url,
-          include_concluded: false
-        }
-
-        # Only allow students to search for teachers to prevent them from messaging other students
-        if object.has_student_enrollment? && object.account.root_account.feature_enabled?(:restrict_student_access)
-          search_options[:restrict_to_teacher_recipients] = true
-        end
-
-        collections = search_contexts_and_users(**search_options)
-
-        contexts_collection = collections.select { |c| c[0] == "contexts" }
-        users_collection = collections.select { |c| c[0] == "participants" }
-
-        contexts_collection = contexts_collection[0][1] if contexts_collection.count > 0
-        users_collection = users_collection[0][1] if users_collection.count > 0
-
-        can_send_all = if search_context.nil?
-                         false
-                       elsif search_context.is_a?(Course)
-                         search_context.grants_any_right?(object, :send_messages_all)
-                       elsif !search_context.course.nil?
-                         search_context.course.grants_any_right?(object, :send_messages_all)
-                       end
-
-        # The contexts_connection and users_connection return types of custom Collections
-        # These special data structures are handled in the collection_connection.rb files
-        {
-          sendMessagesAll: !!can_send_all,
-          contexts_connection: contexts_collection,
-          users_connection: users_collection
-        }
-      end
-    rescue ActiveRecord::RecordNotFound
-      nil
-    end
-
-    field :recipients_observers, MessageableUserType.connection_type, null: true do
-      argument :context_code, String, required: true
-      argument :recipient_ids, [String], required: true
-    end
-    def recipients_observers(recipient_ids: nil, context_code: nil)
-      return nil unless object == context[:current_user]
-
-      # This field will only be used for conversations with a course context
-      course_context = Context.find_by_asset_string(context_code)
-      return nil unless course_context.is_a?(Course)
-
-      # Setting this global variable is required for helper functions to run correctly
-      @current_user = object
-      normalized_recipient_ids = normalize_recipients(recipients: recipient_ids, context_code:).map(&:id)
-      course_observers_observing_recipients_ids = course_context.enrollments.not_fake.active_by_date.of_observer_type.where(associated_user_id: normalized_recipient_ids).distinct.pluck(:user_id)
-
-      # Normalize recipients should remove any observers that the current user is not able to message
-      normalize_recipients(recipients: course_observers_observing_recipients_ids, context_code:)
     end
 
     field :group_memberships, [GroupMembershipType], null: false do
@@ -588,10 +407,8 @@ module Types
       ).load(object)
     end
 
-    field :favorite_courses_connection, Types::CourseType.connection_type, null: true do
-      argument :dashboard_filter, Types::DashboardObserveeFilterInputType, required: false
-    end
-    def favorite_courses_connection(dashboard_filter: nil)
+    field :favorite_courses_connection, Types::CourseType.connection_type, null: true
+    def favorite_courses_connection
       return unless object == current_user
 
       load_association(:enrollments).then do |enrollments|
@@ -599,13 +416,7 @@ module Types
                       Loaders::AssociationLoader.for(Enrollment, :course).load_many(enrollments),
                       load_association(:favorites)
                     ]).then do
-          opts = {}
-          if dashboard_filter&.dig(:observed_user_id).present?
-            observed_user_id = dashboard_filter[:observed_user_id].to_i
-            opts[:observee_user] = User.find_by(id: observed_user_id) || current_user
-          end
-
-          menu_courses = object.menu_courses(nil, opts)
+          menu_courses = object.menu_courses
           published, unpublished = menu_courses.partition(&:published?)
 
           Rails.cache.write(["last_known_dashboard_cards_published_count", current_user.global_id].cache_key, published.count)
@@ -662,28 +473,17 @@ module Types
       argument :end_date, GraphQL::Types::ISO8601DateTime, required: false, description: "End date for due date range filter"
       argument :include_no_due_date, Boolean, required: false, description: "Include assignments with no due date"
       argument :include_overdue, Boolean, required: false, description: "Include overdue assignments"
-      argument :observed_user_id, ID, required: false, description: "ID of the observed user"
       argument :only_current_grading_period, Boolean, required: false, default_value: true, description: "Only include missing submissions from current grading period (default: true)"
       argument :only_graded_or_with_feedback, Boolean, required: false, description: "Show only graded submissions or submissions with instructor feedback"
       argument :only_submitted, Boolean, required: false, description: "Show only submitted assignments"
       argument :order_by, CourseWorkSubmissionsOrderField, required: false, description: "Field to order results by"
       argument :start_date, GraphQL::Types::ISO8601DateTime, required: false, description: "Start date for due date range filter"
     end
-    def course_work_submissions_connection(course_filter: nil, start_date: nil, end_date: nil, include_overdue: false, include_no_due_date: false, only_submitted: false, only_graded_or_with_feedback: false, observed_user_id: nil, order_by: nil, only_current_grading_period: true)
+    def course_work_submissions_connection(course_filter: nil, start_date: nil, end_date: nil, include_overdue: false, include_no_due_date: false, only_submitted: false, only_graded_or_with_feedback: false, order_by: nil, only_current_grading_period: true)
       return [] unless object == current_user
 
       # Get active course enrollments using the same filtering as dashboard
-      active_course_ids = if observed_user_id.present?
-                            observed_user = User.find_by(id: observed_user_id)
-                            return [] unless observed_user
-
-                            # For observers, get the observed user's current courses
-                            observer_course_ids = object.cached_course_ids_for_observed_user(observed_user)
-                            observed_user_current_ids = observed_user.cached_current_course_ids_for_dashboard(domain_root_account: context[:domain_root_account])
-                            observer_course_ids & observed_user_current_ids
-                          else
-                            object.cached_current_course_ids_for_dashboard(domain_root_account: context[:domain_root_account])
-                          end
+      active_course_ids = object.cached_current_course_ids_for_dashboard(domain_root_account: context[:domain_root_account])
 
       if active_course_ids.empty?
         return []
@@ -695,21 +495,15 @@ module Types
         return [] if active_course_ids.empty?
       end
 
-      # Build a more efficient query for submissions instead of loading everything
-      # Start with submissions for the user
-      user_for_submissions = observed_user_id.present? ? User.find_by(id: observed_user_id) : object
-      return [] unless user_for_submissions
-
-      return user_for_submissions.recent_feedback(course_ids: active_course_ids) if only_graded_or_with_feedback
+      return object.recent_feedback(course_ids: active_course_ids) if only_graded_or_with_feedback
 
       submissions_query = Submission
                           .joins(assignment: :course)
-                          .where(user: user_for_submissions)
+                          .where(user: object)
                           .where(assignments: { context_id: active_course_ids, context_type: "Course" })
                           .where(assignments: { workflow_state: "published" })
                           .where(courses: { workflow_state: "available" })
                           .where.not(workflow_state: "deleted")
-                          .where(assignments: { has_sub_assignments: false })
 
       # Filter by submission status
       submissions_query = if only_submitted
@@ -720,7 +514,7 @@ module Types
                               OR submissions.workflow_state IN ('submitted', 'pending_review')
                               OR (submissions.score IS NOT NULL AND submissions.workflow_state = 'graded'))
                             SQL
-                                             .where.not(id: Submission.missing.where(user: user_for_submissions).select(:id))
+                                             .where.not(id: Submission.missing.where(user: object).select(:id))
                           elsif include_overdue
                             # For missing filter: only apply basic non-excused filter
                             # The Submission.missing scope will handle the rest
@@ -826,7 +620,6 @@ module Types
         submission_ids = StreamItem.where(id: shard_stream_items.map(&:stream_item_id)).pluck(:asset_id)
         submissions += Submission.where(id: submission_ids)
       end
-      InstStatsd::Statsd.distributed_increment("inbox.visit.scope.submission_comments.pages_loaded.react")
       # on FE we use newest submission comment to render date so use that first.
       submissions.sort_by { |t| t.submission_comments.last.created_at || t.last_comment_at }.reverse
     rescue
@@ -849,90 +642,6 @@ module Types
       comments = comments.where(assignment_id:) if assignment_id.present?
 
       comments
-    end
-
-    field :discussion_participants_connection, Types::DiscussionParticipantType.connection_type, null: true do
-      description "All discussion topic participants for the user, optionally filtered by announcement status"
-      argument :filter, DiscussionParticipantFilterInputType, required: false
-      argument :observed_user_id, ID, "ID of the observed user", required: false
-    end
-    def discussion_participants_connection(filter: {}, observed_user_id: nil)
-      return unless object == current_user
-
-      user_for_participants = observed_user_id.present? ? User.find_by(id: observed_user_id) : object
-      return DiscussionTopicParticipant.none unless user_for_participants
-
-      # Start with user's discussion topic participants, joining discussion_topic for filtering
-      participants = user_for_participants.discussion_topic_participants
-                                          .joins(:discussion_topic)
-
-      # Filter by announcement status if specified
-      if filter[:is_announcement] == true
-        participants = participants.where(discussion_topics: { type: "Announcement" })
-      elsif filter[:is_announcement] == false
-        participants = participants.where(discussion_topics: { type: ["DiscussionTopic", nil] })
-      end
-
-      # Filter by course if specified
-      if filter[:course_id].present?
-        participants = participants.where(discussion_topics: { context_id: filter[:course_id], context_type: "Course" })
-      end
-
-      # Filter by read state if specified
-      if filter[:read_state] == "read"
-        participants = participants.where(workflow_state: "read")
-      elsif filter[:read_state] == "unread"
-        participants = participants.where(workflow_state: "unread")
-      end
-      # For 'all' or no filter, include both read and unread
-
-      # Apply visibility filtering - only active/unpublished discussions
-      participants = participants.where(
-        discussion_topics: {
-          workflow_state: ["active", "unpublished"]
-        }
-      )
-
-      # Filter to only discussions in courses where user has active enrollment
-      # Use cached_current_course_ids_for_dashboard for consistent filtering
-      active_course_ids = if observed_user_id.present?
-                            observed_user = User.find_by(id: observed_user_id)
-                            return DiscussionTopicParticipant.none unless observed_user
-
-                            # For observers, get the observed user's current courses
-                            observer_course_ids = current_user.cached_course_ids_for_observed_user(observed_user)
-                            observed_user_current_ids = observed_user.cached_current_course_ids_for_dashboard(domain_root_account: context[:domain_root_account])
-                            observer_course_ids & observed_user_current_ids
-                          else
-                            current_user.cached_current_course_ids_for_dashboard(domain_root_account: context[:domain_root_account])
-                          end
-
-      return DiscussionTopicParticipant.none if active_course_ids.empty?
-
-      participants = participants.where(
-        discussion_topics: {
-          context_id: active_course_ids,
-          context_type: "Course"
-        }
-      )
-
-      # Apply time-based filtering for announcements (similar to official announcements page)
-      if filter[:is_announcement] == true
-        current_time = Time.now.utc
-        participants = participants.where(
-          "(discussion_topics.unlock_at IS NULL OR discussion_topics.unlock_at < :current_time) AND
-           (discussion_topics.delayed_post_at IS NULL OR discussion_topics.delayed_post_at < :current_time) AND
-           (discussion_topics.lock_at IS NULL OR discussion_topics.lock_at > :current_time)",
-          current_time:
-        )
-      end
-
-      # Order by discussion topic creation date (newest first) for announcements
-      if filter[:is_announcement] == false
-        participants.order("discussion_topics.id ASC")
-      else
-        participants.order("discussion_topics.created_at DESC")
-      end
     end
 
     field :course_roles, [String], null: true do
@@ -967,13 +676,6 @@ module Types
       progress
     end
 
-    field :inbox_labels, [String], null: true
-    def inbox_labels
-      return unless object == current_user
-
-      object.inbox_labels
-    end
-
     field :peer_review_status, PeerReviewStatusType, null: true do
       description "Peer review status for assignments where peer reviews are enabled"
     end
@@ -1002,17 +704,6 @@ module Types
       object
     end
 
-    field :institutional_tags_connection,
-          Types::InstitutionalTagType.connection_type,
-          null: true do
-      argument :account_id,
-               ID,
-               required: true,
-               prepare: GraphQLHelpers.relay_or_legacy_id_prepare_func("Account")
-    end
-    def institutional_tags_connection(account_id:)
-      Loaders::UserLoaders::InstitutionalTagsLoader.for(current_user, session, account_id).load(object.id)
-    end
   end
 end
 
@@ -1120,7 +811,6 @@ module Loaders
                                   WHEN type = 'TeacherEnrollment' THEN 0
                                   WHEN type = 'TaEnrollment' THEN 1
                                   WHEN type = 'StudentEnrollment' THEN 2
-                                  WHEN type = 'ObserverEnrollment' THEN 3
                                   WHEN type = 'DesignerEnrollment' THEN 4
                                   ELSE NULL
                                 END) as role")

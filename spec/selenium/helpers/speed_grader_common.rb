@@ -35,13 +35,6 @@ module SpeedGraderCommon
     student_selection.click
   end
 
-  def set_turnitin_asset(asset, asset_data)
-    @submission.turnitin_data ||= {}
-    @submission.turnitin_data[asset.asset_string] = asset_data
-    @submission.turnitin_data_changed!
-    @submission.save!
-  end
-
   def create_and_enroll_students(num_to_create)
     @students = []
     num_to_create.times do |i|

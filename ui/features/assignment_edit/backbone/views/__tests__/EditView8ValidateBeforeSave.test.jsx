@@ -41,14 +41,12 @@ import fakeENV from '@canvas/test-utils/fakeENV'
 import EditView from '../EditView'
 import '@canvas/jquery/jquery.simulate'
 
-const s_params = 'some super secure params'
 
 EditView.prototype._attachEditorToDescription = () => {}
 
 const editView = (assignmentOpts = {}) => {
   const defaultAssignmentOpts = {
     name: 'Test Assignment',
-    secure_params: s_params,
     assignment_overrides: [],
     group_category_id: null,
     allowed_extensions: [],
@@ -101,7 +99,6 @@ const editView = (assignmentOpts = {}) => {
   $fixtures.html(`
     <div>
       <form id="edit_assignment_form" role="form">
-        <input type="hidden" id="secure_params" value="${s_params}" />
         <div id="annotatable_attachment_input"></div>
         <label for="submission_type">Submission Type</label>
         <select id="assignment_submission_type" aria-label="Submission Type">
@@ -118,7 +115,6 @@ const editView = (assignmentOpts = {}) => {
         <input type="text" id="assignment_name" aria-label="Assignment Name" />
         <label for="assignment_description">Description</label>
         <textarea id="assignment_description" aria-label="Assignment Description"></textarea>
-        <div id="similarity_detection_tools"></div>
         <div id="hide_zero_point_quiz_box"></div>
         <div id="assignment_external_tools"></div>
         <div id="assignment_group_selector"></div>
@@ -140,8 +136,6 @@ const editView = (assignmentOpts = {}) => {
   app.$assignmentPointsPossible = app.$('#assignment_points_possible')
   app.$description = app.$('#assignment_description')
   app.$hideZeroPointQuizzesBox = app.$('#hide_zero_point_quiz_box')
-  app.$secureParams = app.$('#secure_params')
-  app.$similarityDetectionTools = app.$('#similarity_detection_tools')
 
   return app
 }

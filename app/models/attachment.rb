@@ -87,7 +87,6 @@ class Attachment < ApplicationRecord
        :content_migration,
        :course,
        :course_report,
-       :epub_export,
        :gradebook_upload,
        :group,
        :submission,
@@ -123,7 +122,6 @@ class Attachment < ApplicationRecord
   has_many :document_annotation_contexts, inverse_of: :attachment, dependent: :destroy
   has_one :master_content_tag, class_name: "MasterCourses::MasterContentTag", inverse_of: :attachment
   has_one :estimated_duration, dependent: :destroy, inverse_of: :attachment
-  has_many :lti_assets, class_name: "Lti::Asset", inverse_of: :attachment, dependent: :destroy
 
   before_validation :set_root_account
   before_save :infer_display_name
@@ -191,8 +189,7 @@ class Attachment < ApplicationRecord
   # immediately after save if no data is being uploading during this save cycle.
   # That means you can't rely on these happening in the same transaction as the save.
   after_save_and_attachment_processing :touch_context_if_appropriate
-  after_save_and_attachment_processing :ensure_media_object
-  after_save_and_attachment_processing :index_in_pine, if: :should_index_in_pine?
+  after_save :register_local_media, if: -> { @register_local_media && saved_change_to_media_entry_id? }
 
   # this mixin can be added to a has_many :attachments association, and it'll
   # handle finding replaced attachments. In other words, if an attachment found
@@ -246,9 +243,7 @@ class Attachment < ApplicationRecord
   end
 
   def touch_context_if_appropriate
-    unless context_type == "ConversationMessage"
-      self.class.connection.after_transaction_commit { touch_context }
-    end
+    self.class.connection.after_transaction_commit { touch_context }
   end
 
   def run_before_attachment_saved
@@ -443,27 +438,14 @@ class Attachment < ApplicationRecord
     copy
   end
 
-  def ensure_media_object
-    return true if self.class.skip_media_object_creation?
-
-    in_the_right_state = file_state == "available" && workflow_state !~ /^unattached/
-    if in_the_right_state && media_entry_id == "maybe" &&
-       content_type&.match(/\A(video|audio)/)
-      build_media_object
-    end
-  end
-
-  def build_media_object
-    tag = "add_media_files"
-    progress = Progress.where(context_type: "Attachment", context_id: self, tag:).last
-    progress ||= Progress.new(context: self, tag:)
-
-    if progress.new_record? || !progress.pending?
-      progress.reset!
-      progress.process_job(MediaObject, :add_media_files, { run_at: 1.minute.from_now, priority: Delayed::LOWER_PRIORITY, preserve_method_args: true, max_attempts: 5 }, self, false) && true
-    else
-      true
-    end
+  def register_local_media
+    @register_local_media = false
+    create_media_object!(media_id: media_entry_id,
+                         media_type: content_type.split("/").first,
+                         title: display_name,
+                         user:,
+                         context:,
+                         root_account_id:)
   end
 
   def assert_attachment
@@ -497,30 +479,6 @@ class Attachment < ApplicationRecord
 
   def children_and_self
     Attachment.where("id=? OR root_attachment_id=?", id, id)
-  end
-
-  TURNITINABLE_MIME_TYPES = %w[
-    application/msword
-    application/vnd.openxmlformats-officedocument.wordprocessingml.document
-    application/pdf
-    application/vnd.oasis.opendocument.text
-    text/plain
-    text/html
-    application/rtf
-    text/rtf
-    text/richtext
-    application/vnd.wordperfect
-    application/vnd.ms-powerpoint
-    application/vnd.openxmlformats-officedocument.presentationml.presentation
-  ].to_set.freeze
-
-  def turnitinable?
-    TURNITINABLE_MIME_TYPES.include?(content_type)
-  end
-
-  def vericiteable?
-    # accept any file format
-    true
   end
 
   def flag_as_recently_created
@@ -581,7 +539,10 @@ class Attachment < ApplicationRecord
       self.namespace = infer_namespace
     end
 
-    self.media_entry_id ||= "maybe" if new_record? && previewable_media?
+    if (new_record? || will_save_change_to_content_type?) && media_entry_id.blank? && previewable_media?
+      self.media_entry_id = "m-#{SecureRandom.hex(16)}"
+      @register_local_media = true
+    end
   end
   protected :default_values
 
@@ -940,24 +901,6 @@ class Attachment < ApplicationRecord
     !!instfs_uuid
   end
 
-  def kaltura_media?
-    return false unless CanvasKaltura::ClientV3.config
-    return false if media_entry_id.blank? || media_entry_id == "maybe"
-    return false unless media_object_by_media_id
-
-    true
-  end
-
-  def kaltura_manifest_file?
-    return false unless kaltura_media?
-
-    if stored_locally?
-      File.read(full_filename, 5) == "<?xml"
-    else # either instfs or s3
-      CanvasHttp.get(public_url(internal: true), { "Range" => "bytes=0-4" }).read_body == "<?xml"
-    end
-  end
-
   def downloadable?
     instfs_hosted? || !!authenticated_s3_url
   rescue
@@ -984,16 +927,6 @@ class Attachment < ApplicationRecord
 
   def public_download_url(expires_in: url_ttl, no_jti: false)
     public_url(expires_in:, no_jti:, download: true)
-  end
-
-  def kaltura_media_download_url
-    return nil unless kaltura_media?
-
-    kaltura_client = CanvasKaltura::ClientV3.new
-    download_url = kaltura_client.media_download_url(media_object_by_media_id.media_id)
-    return nil if download_url.nil?
-
-    UrlHelper.add_query_params(download_url, filename: display_name)
   end
 
   def url_ttl
@@ -1066,7 +999,7 @@ class Attachment < ApplicationRecord
   # computed (during the download if possible) and a CorruptedDownload error
   # will be raised if it doesn't match the stored value.
   def open(temp_folder: nil, integrity_check: false, &block)
-    if instfs_hosted? || kaltura_media?
+    if instfs_hosted?
       if block
         streaming_download(integrity_check:, &block)
       else
@@ -1133,13 +1066,6 @@ class Attachment < ApplicationRecord
     if thumbnail || geometry.present?
       to_use = thumbnail_for_size(geometry) || thumbnail
       to_use.cached_s3_url(options: { location: options[:location] })
-    elsif media_object&.media_id
-      CanvasKaltura::ClientV3.new.thumbnail_url(media_object.media_id,
-                                                width: options[:width] || 140,
-                                                height: options[:height] || 100,
-                                                vid_sec: options[:video_seconds] || 5)
-    else
-      nil # "still need to handle things that are not images with thumbnails or kaltura docs"
     end
   end
 
@@ -1310,21 +1236,6 @@ class Attachment < ApplicationRecord
     directory_name || Folder.root_folders(context).first.name
   end
 
-  def to_atom(opts = {})
-    title = t(:feed_title, "File: %{title}", title: context.name) unless opts[:include_context]
-    title = t(:feed_title_with_context, "File, %{course_or_group}: %{title}", course_or_group: context.name, title: context.name) if opts[:include_context]
-
-    {
-      title:,
-      author: context.name,
-      updated: updated_at,
-      published: created_at,
-      id: "tag:#{HostUrl.default_host},#{created_at.strftime("%Y-%m-%d")}:/files/#{feed_code}",
-      link: "http://#{HostUrl.context_host(context)}/#{context_url_prefix}/files/#{id}",
-      content: self.display_name.to_s,
-    }
-  end
-
   def name
     display_name
   end
@@ -1382,7 +1293,10 @@ class Attachment < ApplicationRecord
       "audio/3gpp" => "audio",
       "audio/x-aiff" => "audio",
       "audio/x-m4a" => "audio",
-      "audio/x-mpegurl" => "audio",
+      "audio/ogg" => "audio",
+      "audio/opus" => "audio",
+      "audio/flac" => "audio",
+      "audio/aac" => "audio",
       "audio/x-ms-wma" => "audio",
       "audio/x-pn-realaudio" => "audio",
       "audio/x-wav" => "audio",
@@ -1396,7 +1310,9 @@ class Attachment < ApplicationRecord
       "video/x-la-asf" => "video",
       "video/x-ms-asf" => "video",
       "video/x-ms-wma" => "video",
-      "video/x-ms-wmv" => "audio",
+      "video/x-ms-wmv" => "video",
+      "video/ogg" => "video",
+      "video/x-m4v" => "video",
       "video/x-msvideo" => "video",
       "video/x-sgi-movie" => "video",
       "video/3gpp" => "video",
@@ -1762,7 +1678,6 @@ class Attachment < ApplicationRecord
   def self.batch_destroy(attachments)
     not_deleted_content_tags_for_attachments(attachments).find_each(&:destroy)
     while MediaObject.where(attachment_id: attachments).limit(1000).update_all(attachment_id: nil, updated_at: Time.now.utc) > 0 do end
-    Lti::Asset.where(attachment_id: attachments).in_batches(of: 1000).destroy_all
     # if the attachment being deleted belongs to a user and the uuid (hash of file) matches the avatar_image_url
     # then clear the avatar_image_url value.
     User.joins("INNER JOIN #{Attachment.quoted_table_name} ON attachments.context_id = users.id
@@ -1783,16 +1698,10 @@ class Attachment < ApplicationRecord
         batch = Attachment.where(id: attachments)
         array_batch = attachments
       end
-      # Check which attachments were available before deletion (for Pine cleanup)
-      attachments_to_delete_from_pine = array_batch.select do |attach|
-        attach.file_state == "available" && attach.eligible_for_pine_indexing?
-      end
 
       batch.update_all(file_state: "deleted", deleted_at: delete_time, updated_at: delete_time, modified_at: delete_time)
       array_batch.each { |attach| attach.mark_downstream_changes(%w[manually_deleted deleted_at updated_at modified_at]) }
 
-      # Delete from Pine for attachments that were available before deletion
-      attachments_to_delete_from_pine.each(&:delete_from_pine)
       break if array_batch.length < 1000
     end
     attachments
@@ -2094,17 +2003,6 @@ class Attachment < ApplicationRecord
     Rails.application.routes.url_helpers.private_document_path(id, submission_id:, attempt:)
   end
 
-  def self.skip_media_object_creation
-    @skip_media_object_creation = true
-    yield
-  ensure
-    @skip_media_object_creation = false
-  end
-
-  def self.skip_media_object_creation?
-    !!@skip_media_object_creation
-  end
-
   def self.mimetype(filename)
     res = File.mime_type(filename)
     res ||= "unknown/unknown"
@@ -2384,7 +2282,20 @@ class Attachment < ApplicationRecord
   end
 
   def previewable_media?
-    content_type && (content_type.match(/\A(video|audio)/) || content_type == "application/x-flash-video")
+    content_type&.match?(%r{\A(?:audio|video)/(?:mp4|mpeg|mp3|ogg|opus|webm|wav|wave|x-wav|aac|flac|x-flac|quicktime|x-m4a|x-m4v|3gpp|3gpp2|x-msvideo|x-ms-wmv|x-matroska)\z}i)
+  end
+
+  def media_accessible_to?(viewer, session)
+    return false unless viewer && !deleted? && previewable_media? && !pending_upload? && !errored?
+    return true if grants_right?(viewer, session, :download)
+    return false if locked_for?(viewer, check_policies: true)
+
+    if context_type == "User" && media_entry_id.present?
+      # Never let a reference to another user's recording confer access.
+      comments = SubmissionComment.published.where(author_id: context_id, media_comment_id: media_entry_id)
+      return true if comments.any? { |comment| comment.grants_right?(viewer, session, :read) }
+    end
+    assignment_submissions.any? { |submission| submission.grants_right?(viewer, session, :download) }
   end
 
   def can_unpublish?
@@ -2486,36 +2397,6 @@ class Attachment < ApplicationRecord
     end
   end
 
-  def ingest_to_pine
-    return unless context.is_a?(Course) && context.root_account.present?
-
-    url = public_download_url
-
-    metadata = {
-      course_id: context.id.to_s,
-      filename:,
-      content_type:
-    }
-
-    # PineClient requires a user object with uuid and global_id, but we don't have a user in this context
-    # and the action is more of a system-initiated action than a user-initiated action
-    null_user = Struct.new(:uuid, :global_id).new(uuid: nil, global_id: nil)
-
-    PineClient.ingest_url(
-      url:,
-      metadata:,
-      source: "canvas",
-      source_id: id.to_s,
-      source_type: "attachment",
-      feature_slug: "horizon-content-ingestion",
-      root_account_uuid: context.root_account.uuid,
-      current_user: null_user
-    )
-  rescue => e
-    Rails.logger.error("Failed to ingest attachment #{id} for context #{context.class.name}:#{context.id}: #{e.message}")
-    raise
-  end
-
   def self.migrate_attachments(from_context, to_context, scope = nil)
     from_attachments = scope
     from_attachments ||= from_context.shard.activate do
@@ -2590,58 +2471,6 @@ class Attachment < ApplicationRecord
     "context"
   end
 
-  def should_index_in_pine?
-    eligible_for_pine_indexing? && file_state == "available"
-  end
-
-  def index_in_pine
-    delay(
-      n_strand: ["horizon_file_ingestion", context.global_root_account_id],
-      singleton: "horizon_file_ingestion:#{context.global_id}:#{id}",
-      max_attempts: 3
-    ).ingest_to_pine
-  end
-
-  def eligible_for_pine_indexing?
-    return false unless context.is_a?(Course)
-    return false unless context.horizon_course?
-    return false unless PineClient.enabled?
-    return false unless PineClient.allowed_attachment_content_types.include?(content_type)
-
-    true
-  end
-
-  def delete_from_pine
-    return unless context.is_a?(Course) && context.root_account.present?
-
-    # PineClient requires a user object with uuid and global_id, but we don't have a user in this context
-    # and the action is more of a system-initiated action than a user-initiated action
-    null_user = Struct.new(:uuid, :global_id).new(uuid: nil, global_id: nil)
-
-    delay(
-      n_strand: ["horizon_file_deletion", context.global_root_account_id],
-      singleton: "horizon_file_deletion:#{context.global_id}:#{id}",
-      max_attempts: 3
-    ).delete_from_pine_job(null_user)
-  rescue => e
-    Rails.logger.error("Failed to queue Pine deletion for attachment #{id} for context #{context.class.name}:#{context.id}: #{e.message}")
-    # Don't raise - we don't want to block the deletion if Pine is down
-  end
-
-  def delete_from_pine_job(null_user)
-    PineClient.delete_document(
-      source: "canvas",
-      source_id: id.to_s,
-      source_type: "attachment",
-      feature_slug: "horizon-content-ingestion",
-      root_account_uuid: context.root_account.uuid,
-      current_user: null_user
-    )
-  rescue => e
-    Rails.logger.error("Failed to delete attachment #{id} from Pine for context #{context.class.name}:#{context.id}: #{e.message}")
-    raise
-  end
-
   private
 
   # GETs this attachment's public_url and streams the response to the
@@ -2663,7 +2492,7 @@ class Attachment < ApplicationRecord
     end
 
     validate_hash(enable: integrity_check) do |hash_context|
-      download_url = kaltura_media_download_url || public_url(internal: true)
+      download_url = public_url(internal: true)
 
       CanvasHttp.get(download_url) do |response|
         raise FailedResponse, "Expected 200, got #{response.code}: #{response.body}" unless response.code.to_i == 200

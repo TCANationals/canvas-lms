@@ -377,7 +377,6 @@ describe MasterCourses::MasterTemplatesController, type: :request do
       expect(@template.default_restrictions[:content]).to be_truthy
 
       assmt = @course.assignments.create!
-      topic = @course.discussion_topics.create!(message: "hi", title: "discussion title")
       page = @course.wiki_pages.create!(title: "wiki", body: "ohai")
       quiz = @course.quizzes.create!
       file = @course.attachments.create!(filename: "blah", uploaded_data: default_uploaded_data)
@@ -389,7 +388,6 @@ describe MasterCourses::MasterTemplatesController, type: :request do
 
       type_pairs = { "assignment" => assmt,
                      "attachment" => file,
-                     "discussion_topic" => topic,
                      "external_tool" => tool,
                      "lti-quiz" => assmt,
                      "quiz" => quiz,
@@ -722,12 +720,10 @@ describe MasterCourses::MasterTemplatesController, type: :request do
         @master = @course
         @template.add_child_course!(course_factory(name: "Minion"))
         @page = @master.wiki_pages.create! title: "Old News"
-        @ann = @master.announcements.create! title: "Boring", message: "Yawn"
         @file = attachment_model(context: @master, display_name: "Some File")
         @folder = @master.folders.create!(name: "Blargh")
         @template.content_tag_for(@file).update_attribute(:restrictions, { content: true })
         @assignment = @master.assignments.create(title: "some assignment", points_possible: "5")
-        @sub_assignment = @assignment.sub_assignments.create!(title: "sub assignment", context: @assignment.context, sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC)
       end
     end
 
@@ -751,11 +747,10 @@ describe MasterCourses::MasterTemplatesController, type: :request do
       end
 
       it "detects creates, updates, and deletes since the last sync" do
-        @ann.destroy
         @file.update_attribute(:display_name, "Renamed")
         @folder.update_attribute(:name, "Blergh")
         @new_page = @master.wiki_pages.create! title: "New News"
-        @sub_assignment.update_attribute(:points_possible, "7.3")
+        @assignment.update_attribute(:points_possible, "7.3")
         @master.syllabus_body = "srslywat"
         @master.save!
 
@@ -769,27 +764,6 @@ describe MasterCourses::MasterTemplatesController, type: :request do
                                 action: "unsynced_changes")
 
         expected_syncs = [
-          { "asset_id" => @ann.id,
-            "asset_type" => "announcement",
-            "asset_name" => "Boring",
-            "change_type" => "deleted",
-            "html_url" => "http://www.example.com/courses/#{@master.id}/announcements/#{@ann.id}",
-            "locked" => false },
-
-          { "asset_id" => @assignment.id,
-            "asset_type" => "assignment",
-            "asset_name" => "some assignment",
-            "change_type" => "updated",
-            "html_url" => "http://www.example.com/courses/#{@master.id}/assignments/#{@assignment.id}",
-            "locked" => false },
-
-          { "asset_id" => @sub_assignment.id,
-            "asset_type" => "sub_assignment",
-            "asset_name" => "sub assignment",
-            "change_type" => "updated",
-            "html_url" => "http://www.example.com/courses/#{@master.id}/assignments/#{@assignment.id}",
-            "locked" => false },
-
           { "asset_id" => @assignment.id,
             "asset_type" => "assignment",
             "asset_name" => "some assignment",

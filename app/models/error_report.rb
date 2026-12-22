@@ -43,7 +43,7 @@ class ErrorReport < ApplicationRecord
   end
 
   class Reporter
-    IGNORED_CATEGORIES = %w[404 ActionDispatch::RemoteIp::IpSpoofAttackError Turnitin::Errors::SubmissionNotScoredError PG::ConnectionBad].freeze
+    IGNORED_CATEGORIES = %w[404 ActionDispatch::RemoteIp::IpSpoofAttackError PG::ConnectionBad].freeze
 
     include ActiveSupport::Callbacks
 

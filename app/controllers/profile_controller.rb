@@ -79,9 +79,6 @@
 #           "example": "..url..",
 #           "type": "string"
 #         },
-#         "calendar": {
-#           "$ref": "CalendarLink"
-#         },
 #         "time_zone": {
 #           "description": "Optional: This field is only returned in certain API calls, and will return the IANA time zone name of the user's preferred timezone.",
 #           "example": "America/Denver",
@@ -185,14 +182,9 @@ class ProfileController < ApplicationController
     set_active_tab "profile"
     @context = @user.profile if @user == @current_user
 
-    @user_data = profile_data(
-      @user.profile,
-      @current_user,
-      session,
-      ["links", "user_services"]
-    )
+    @user_data = profile_data(@user.profile, @current_user, session)
 
-    if @user_data[:known_user] # if you can message them, you can see the profile
+    if @user_data[:known_user]
       js_env({ enable_gravatar: @domain_root_account&.enable_gravatar? })
       if @domain_root_account.try(:feature_enabled?, :instui_nav)
         add_crumb(@user.short_name, user_profile_path(@user))
@@ -211,14 +203,11 @@ class ProfileController < ApplicationController
   # Returns user profile data, including user id, name, and profile pic.
   #
   # When requesting the profile for the user accessing the API, the user's
-  # calendar feed URL and LTI user id will be returned as well.
+  # LTI user id will be returned as well.
   #
-  # @argument include[] [String, "links"|"user_services"|"uuid"]
+  # @argument include[] [String, "uuid"]
   #   Array of additional information to include.
   #
-  #   "links":: include the user's profile links in the response
-  #             as an array of objects with +url+ and +title+ fields
-  #   "user_services":: include names and links for the user's connected services
   #   "uuid":: include the user's uuid in the response
   #
   # @returns Profile
@@ -250,7 +239,7 @@ class ProfileController < ApplicationController
     js_env({ enable_gravatar: @domain_root_account&.enable_gravatar?, register_cc_tabs:, is_default_account:, user_is_only_student:, PERMISSIONS: { can_update_tokens: } })
     respond_to do |format|
       format.html do
-        @user_data = profile_data(@user.profile, @current_user, session, [])
+        @user_data = profile_data(@user.profile, @current_user, session)
         @password_pseudonyms = @pseudonyms.reject(&:managed_password?)
         @email_channels = @channels.select { |c| c.path_type == "email" }
         @sms_channels = @channels.select { |c| c.path_type == "sms" }
@@ -324,14 +313,6 @@ class ProfileController < ApplicationController
     end
   end
 
-  def toggle_disable_inbox
-    disable_inbox = value_to_boolean(params[:user][:disable_inbox])
-    @current_user.preferences[:disable_inbox] = disable_inbox
-    @current_user.save!
-
-    render json: {}
-  end
-
   def admin?
     @domain_root_account.grants_right?(@current_user, :manage_courses_admin)
   end
@@ -350,7 +331,6 @@ class ProfileController < ApplicationController
                                 :short_name,
                                 :sortable_name,
                                 :time_zone,
-                                :show_user_services,
                                 :gender,
                                 :avatar_image,
                                 :subscribe_to_emails,
@@ -458,33 +438,11 @@ class ProfileController < ApplicationController
       @profile.attributes = user_profile_params
     end
 
-    if params[:link_urls] && params[:link_titles] && edit_permissions[:can_edit_profile_links]
-      @profile.links = []
-      params[:link_urls].zip(params[:link_titles])
-                        .reject { |url, title| url.blank? && title.blank? }
-                        .each do |url, title|
-        new_link = @profile.links.build(url:, title:)
-        # since every time we update links, we delete and recreate everything,
-        # deleting invalid link records will make sure the rest of the
-        # valid ones still save
-        new_link.delete unless new_link.valid?
-      end
-    elsif params[:delete_links]
-      @profile.links = []
-    end
-
     if @user.valid? && @profile.valid?
       @user.save!
       @profile.save!
       flash[:success] = true
 
-      if params[:user_services]
-        visible, invisible = params[:user_services].to_unsafe_h.partition do |_service, bool|
-          value_to_boolean(bool)
-        end
-        @user.user_services.where(service: visible.map(&:first)).update_all(visible: true)
-        @user.user_services.where(service: invisible.map(&:first)).update_all(visible: false)
-      end
       respond_to do |format|
         format.html { redirect_to user_profile_path(@user) }
         format.json { render json: user_profile_json(@user.profile, @current_user, session, params[:includes]) }

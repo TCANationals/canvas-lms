@@ -37,7 +37,6 @@ class CareerController < ApplicationController
     }
     js_env({
              CANVAS_CAREER: env,
-             MAX_GROUP_CONVERSATION_SIZE: Conversation.max_group_conversation_size
            })
 
     config = CanvasCareer::Config.new(@domain_root_account, session)
@@ -70,8 +69,6 @@ class CareerController < ApplicationController
       horizon_chart_view
       horizon_native_permissions_page
       horizon_block_content_editor
-      horizon_native_inbox
-      horizon_study_tools
       horizon_autopilot
     ].index_with { |feature| @domain_root_account.feature_enabled?(feature) }
   end

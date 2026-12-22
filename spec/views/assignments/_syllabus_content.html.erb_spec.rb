@@ -44,20 +44,14 @@ describe "assignments/_syllabus_content" do
       render "/assignments/_syllabus_content"
     end
 
-    before do
-      course_factory active_all: true
-      @course.is_public = true
-      @course.save!
-    end
-
-    example "anonymous user (public course)" do
+    example "a legacy public flag does not grant anonymous access" do
       setup_and_render_context :anonymous, is_public: true
-      expect(@controller.js_env).to include(CAN_READ: true)
+      expect(@controller.js_env[:CAN_READ]).to be_falsey
     end
 
-    example "non-enrolled user (public course)" do
+    example "a legacy public flag does not grant nonmember access" do
       setup_and_render_context :non_enrolled_user, is_public: true
-      expect(@controller.js_env).to include(CAN_READ: true)
+      expect(@controller.js_env[:CAN_READ]).to be_falsey
     end
 
     example "enrolled user (non-public course)" do

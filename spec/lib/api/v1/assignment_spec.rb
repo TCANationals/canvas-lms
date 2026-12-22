@@ -224,83 +224,6 @@ describe "Api::V1::Assignment" do
       end
     end
 
-    context "checkpoints" do
-      context "not in-place" do
-        it "json does not have has_sub_assignments and checkpoints when FF is turned off" do
-          assignment.course.account.disable_feature!(:discussion_checkpoints)
-          json = api.assignment_json(assignment, user, session, { include_checkpoints: true })
-          expect(json).not_to have_key "has_sub_assignments"
-          expect(json).not_to have_key "checkpoints"
-        end
-      end
-
-      context "discussion_checkpoints enabled without checkpoints" do
-        before do
-          assignment.course.account.enable_feature!(:discussion_checkpoints)
-        end
-
-        it "returns false for the has_sub_assignments attribute and [] for the checkpoints attribute" do
-          json = api.assignment_json(assignment, user, session, { include_checkpoints: true })
-          expect(json["has_sub_assignments"]).to be_falsey
-          expect(json["checkpoints"]).to eq []
-        end
-      end
-
-      context "discussion_checkpoints enabled with checkpoints" do
-        before do
-          assignment.course.account.enable_feature!(:discussion_checkpoints)
-
-          assignment.update_attribute(:has_sub_assignments, true)
-
-          @c1 = assignment.sub_assignments.create!(context: assignment.context, sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC, points_possible: 5, due_at: 2.days.from_now)
-          @c2 = assignment.sub_assignments.create!(context: assignment.context, sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY, points_possible: 5, due_at: 5.days.from_now)
-
-          @student = @assignment.course.enroll_student(User.create!, enrollment_state: "active").user
-          @students = [@student]
-          @assignment.course.enroll_teacher(@teacher, enrollment_state: "active")
-
-          create_adhoc_override_for_assignment(@c1, @students, due_at: 2.days.from_now)
-          create_adhoc_override_for_assignment(@c2, @students, due_at: 2.days.from_now)
-        end
-
-        it "returns the checkpoints attribute with the correct values for student" do
-          json = api.assignment_json(assignment, @student, session, { include_checkpoints: true })
-          checkpoints = json["checkpoints"]
-          first_checkpoint = checkpoints.find { |c| c[:tag] == CheckpointLabels::REPLY_TO_TOPIC }
-          second_checkpoint = checkpoints.find { |c| c[:tag] == CheckpointLabels::REPLY_TO_ENTRY }
-
-          expect(json["has_sub_assignments"]).to be_truthy
-
-          expect(checkpoints).to be_present
-          expect(checkpoints.pluck(:tag)).to match_array [@c1.sub_assignment_tag, @c2.sub_assignment_tag]
-          expect(checkpoints.pluck(:points_possible)).to match_array [@c1.points_possible, @c2.points_possible]
-          expect(checkpoints.pluck(:due_at)).to match_array [@c1.assignment_overrides.first.due_at, @c2.assignment_overrides.first.due_at]
-          expect(checkpoints.pluck(:only_visible_to_overrides)).to match_array [@c1.only_visible_to_overrides, @c2.only_visible_to_overrides]
-          expect(first_checkpoint[:overrides].length).to eq 0
-          expect(second_checkpoint[:overrides].length).to eq 0
-        end
-
-        it "returns the checkpoints attribute with the correct values" do
-          json = api.assignment_json(assignment, @teacher, session, { include_checkpoints: true })
-          checkpoints = json["checkpoints"]
-          first_checkpoint = checkpoints.find { |c| c[:tag] == CheckpointLabels::REPLY_TO_TOPIC }
-          second_checkpoint = checkpoints.find { |c| c[:tag] == CheckpointLabels::REPLY_TO_ENTRY }
-
-          expect(json["has_sub_assignments"]).to be_truthy
-
-          expect(checkpoints).to be_present
-          expect(checkpoints.pluck(:tag)).to match_array [@c1.sub_assignment_tag, @c2.sub_assignment_tag]
-          expect(checkpoints.pluck(:points_possible)).to match_array [@c1.points_possible, @c2.points_possible]
-          expect(checkpoints.pluck(:due_at)).to match_array [@c1.assignment_overrides.first.due_at, @c2.assignment_overrides.first.due_at]
-          expect(checkpoints.pluck(:only_visible_to_overrides)).to match_array [@c1.only_visible_to_overrides, @c2.only_visible_to_overrides]
-          expect(first_checkpoint[:overrides].length).to eq 1
-          expect(second_checkpoint[:overrides].length).to eq 1
-          expect(second_checkpoint[:overrides].first[:assignment_id]).to eq @c2.id
-          expect(second_checkpoint[:overrides].first[:student_ids]).to match_array @students.map(&:id)
-        end
-      end
-    end
-
     context "for an assignment" do
       it "provides a submissions download URL" do
         json = api.assignment_json(assignment, user, session)
@@ -366,39 +289,6 @@ describe "Api::V1::Assignment" do
     end
 
     context "include_all_dates" do
-      describe "checkpointed assignments" do
-        before do
-          @student1 = student_in_course(course: @course, active_all: true).user
-          @course.account.enable_feature!(:discussion_checkpoints)
-
-          @topic = DiscussionTopic.create_graded_topic!(course: @course, title: "checkpointed discussion")
-          Checkpoints::DiscussionCheckpointCreatorService.call(
-            discussion_topic: @topic,
-            checkpoint_label: CheckpointLabels::REPLY_TO_TOPIC,
-            dates: [{ type: "everyone", due_at: 2.days.from_now }, { type: "override", set_type: "ADHOC", student_ids: [@student1.id], due_at: 3.days.from_now }],
-            points_possible: 4
-          )
-
-          Checkpoints::DiscussionCheckpointCreatorService.call(
-            discussion_topic: @topic,
-            checkpoint_label: CheckpointLabels::REPLY_TO_ENTRY,
-            dates: [{ type: "everyone", due_at: 3.days.from_now }, { type: "override", set_type: "ADHOC", student_ids: [@student1.id], due_at: 10.days.from_now }],
-            points_possible: 7
-          )
-        end
-
-        it "returns all_dates associated with a checkpointed assignment's sub_assignments" do
-          json = api.assignment_json(@topic.assignment, @teacher, session, { include_all_dates: true, include_discussion_topic: false, override_dates: false })
-
-          # Should return dates for sub_assignment overrides and the checkpointed due dates
-          expect(json["all_dates"].length).to eq 4
-          due_dates = @topic.assignment.sub_assignments.flat_map do |sub_assignment|
-            [sub_assignment.due_at] + sub_assignment.assignment_overrides.pluck(:due_at)
-          end
-          expect(json["all_dates"].pluck(:due_at)).to contain_exactly(*due_dates)
-        end
-      end
-
       it "returns empty all_dates array and all_dates_count when there are more than 25 overrides" do
         course = course_model
         teacher = teacher_in_course(course:, active_all: true).user
@@ -445,20 +335,6 @@ describe "Api::V1::Assignment" do
       expect(orphaned_quiz_assignment.quiz).to be_nil
 
       json = api.assignment_json(orphaned_quiz_assignment, user, session, { include_module_ids: true })
-
-      expect(json["module_ids"]).to be_nil
-      expect(json["module_positions"]).to be_nil
-    end
-
-    it "handles include_module_ids gracefully when discussion_topic is nil" do
-      orphaned_discussion_assignment = assignment_model
-      orphaned_discussion_assignment.update_column(:submission_types, "discussion_topic")
-      # Intentionally not creating a discussion_topic to simulate orphaned state
-
-      expect(orphaned_discussion_assignment.submission_types).to eq "discussion_topic"
-      expect(orphaned_discussion_assignment.discussion_topic).to be_nil
-
-      json = api.assignment_json(orphaned_discussion_assignment, user, session, { include_module_ids: true })
 
       expect(json["module_ids"]).to be_nil
       expect(json["module_positions"]).to be_nil
@@ -826,26 +702,6 @@ describe "Api::V1::Assignment" do
           end
         end
       end
-    end
-  end
-
-  describe "*_settings_hash methods" do
-    let(:assignment) { AssignmentApiHarness.new }
-    let(:test_params) do
-      ActionController::Parameters.new({
-                                         "turnitin_settings" => {},
-                                         "vericite_settings" => {}
-                                       })
-    end
-
-    it "#turnitin_settings_hash returns a Hash with indifferent access" do
-      turnitin_hash = assignment.turnitin_settings_hash(test_params)
-      expect(turnitin_hash).to be_instance_of(ActiveSupport::HashWithIndifferentAccess)
-    end
-
-    it "#vericite_settings_hash returns a Hash with indifferent access" do
-      vericite_hash = assignment.vericite_settings_hash(test_params)
-      expect(vericite_hash).to be_instance_of(ActiveSupport::HashWithIndifferentAccess)
     end
   end
 
@@ -1322,81 +1178,6 @@ describe "Api::V1::Assignment" do
         expect { subject }.not_to change { Assignment.count }
       end
     end
-
-    context "when asset processor content items are passed in" do
-      let_once(:assignment_create_params) do
-        ActionController::Parameters.new(
-          name: "New Assignment",
-          asset_processors: [
-            { "new_content_item" => make_ap_content_item("Processor 1!") },
-            { "new_content_item" => make_ap_content_item("Processor 2!") },
-          ],
-          submission_type: "online",
-          submission_types: ["online_upload"],
-          similarityDetectionTool: ""
-        )
-      end
-
-      before do
-        Account.default.enable_feature! :lti_asset_processor
-      end
-
-      def make_ap_content_item(title)
-        {
-          "url" => "",
-          "title" => title,
-          "text" => "Lti 1.3 Tool Text",
-          "custom" => { k: "v" },
-          "icon" => {},
-          "report" => { released: true, indicator: false, custom: { some_setting: "az-123" } },
-          "context_external_tool_id" => tool.id,
-        }
-      end
-
-      context "when the content_items are valid" do
-        it "creates asset processors for the assignment" do
-          expect { subject }.to change { Assignment.count }.by(1)
-          expect(subject.lti_asset_processors.pluck(:title)).to match_array ["Processor 1!", "Processor 2!"]
-        end
-      end
-
-      context "when the content_items is nil" do
-        it "does not create asset processors for the assignment" do
-          assignment_create_params[:asset_processors] = nil
-          expect { subject }.to change { Assignment.count }.by(1)
-          expect(subject.lti_asset_processors.count).to eq 0
-        end
-      end
-
-      context "when the assignment is not asset processor capable" do
-        it "does not create asset processors for the assignment" do
-          assignment_create_params[:submission_types] = ["online_url"]
-          expect { subject }.to change { Assignment.count }.by(1)
-          expect(subject.lti_asset_processors.count).to eq 0
-        end
-      end
-
-      context "when the lti_asset_processor FF is off" do
-        it "does not create asset processors for the assignment" do
-          Account.default.disable_feature! :lti_asset_processor
-          expect { subject }.to change { Assignment.count }.by(1)
-          expect(subject.lti_asset_processors.count).to eq 0
-        end
-      end
-
-      context "when not in app (API token authentication)" do
-        before do
-          allow(api).to receive(:in_app?).and_return(false)
-        end
-
-        it "raises RequestError with forbidden status" do
-          expect { subject }.to raise_error(RequestError) do |error|
-            expect(error.response_status).to eq(403)
-            expect(error.message).to include("LTI Deep Linking flow")
-          end
-        end
-      end
-    end
   end
 
   describe "#update_api_assignment" do
@@ -1498,106 +1279,6 @@ describe "Api::V1::Assignment" do
           json = api.assignment_json(assignment, user, session, opts)
           expect(json).to be_a(Hash)
           expect(json).not_to have_key "migrated_urls_content_migration_id"
-        end
-      end
-    end
-
-    context "when asset processor content items are passed in" do
-      def make_ap(title, context_external_tool)
-        assignment.lti_asset_processors.create!(title:, context_external_tool:)
-      end
-
-      let(:account) { assignment.root_account }
-      let(:tool) do
-        reg = lti_registration_with_tool(account:)
-        reg.deployments.first
-      end
-      let(:tool2) { tool.lti_registration.new_external_tool(account) }
-
-      let(:existing_ap1) { make_ap("Existing1", tool) }
-      let(:existing_ap2) { make_ap("Existing2", tool2) }
-
-      let(:content_items) do
-        [
-          { "existing_id" => existing_ap1.id },
-          {
-            "new_content_item" => {
-              "title" => "AP Title",
-              "text" => "AP Text",
-              "report" => {},
-              "context_external_tool_id" => tool.id,
-            }
-          }
-        ]
-      end
-
-      # don't use let_once (it could cause two different assignments to be created)
-      let(:assignment_update_params) do
-        ActionController::Parameters.new(
-          name: assignment.name,
-          submission_type: "online",
-          submission_types: ["online_upload"],
-          asset_processors: content_items,
-          similarityDetectionTool: ""
-        )
-      end
-
-      before do
-        Account.default.enable_feature! :lti_asset_processor
-        assignment.update!(submission_types: "online_upload")
-        existing_ap1
-        existing_ap2
-      end
-
-      context "when the content_items are valid" do
-        it "creates, deletes, and retains asset processors as appropriate" do
-          expect { subject }.to \
-            change { assignment.lti_asset_processors.pluck(:title).sort }
-            .from(["Existing1", "Existing2"])
-            .to(["AP Title", "Existing1"])
-        end
-      end
-
-      context "when the assignment is no longer asset processor capable" do
-        it "deletes any previous asset processors" do
-          assignment_update_params[:submission_types] = ["online_url"]
-          expect { subject }.to change { assignment.lti_asset_processors.count }.from(2).to(0)
-        end
-      end
-
-      context "when not in app (API token authentication)" do
-        before do
-          allow(api).to receive(:in_app?).and_return(false)
-        end
-
-        context "when creating new asset processors" do
-          it "raises RequestError with forbidden status" do
-            expect { subject }.to raise_error(RequestError) do |error|
-              expect(error.response_status).to eq(403)
-              expect(error.message).to include("LTI Deep Linking flow")
-            end
-          end
-        end
-
-        context "when deleting asset processors" do
-          let(:content_items) { [] }
-
-          it "allows deletion" do
-            expect { subject }.to change { assignment.lti_asset_processors.count }.from(2).to(0)
-          end
-        end
-
-        context "when only keeping existing asset processors" do
-          let(:content_items) do
-            [
-              { "existing_id" => existing_ap1.id }
-            ]
-          end
-
-          it "allows keeping existing processors" do
-            expect { subject }.not_to raise_error
-            expect(assignment.lti_asset_processors.pluck(:title)).to eq(["Existing1"])
-          end
         end
       end
     end

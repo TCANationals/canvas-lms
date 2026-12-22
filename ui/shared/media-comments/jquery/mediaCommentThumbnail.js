@@ -21,6 +21,6 @@ import {mediaCommentThumbnail} from '@instructure/canvas-rce/enhance-user-conten
 // public API
 export default ($.fn.mediaCommentThumbnail = function (size = 'normal', keepOriginalText) {
   return this.each(function () {
-    return mediaCommentThumbnail(this, size, keepOriginalText, INST.kalturaSettings, $(this).data())
+    return mediaCommentThumbnail(this, size, keepOriginalText, $(this).data())
   })
 })

@@ -21,7 +21,6 @@ import {gql} from 'graphql-tag'
 import {useState, useCallback, useMemo, useEffect} from 'react'
 import {getCurrentUserId, executeGraphQLQuery} from '../utils/graphql'
 import {QUERY_CONFIG} from '../constants'
-import {useWidgetDashboard} from './useWidgetDashboardContext'
 import {widgetDashboardPersister} from '../utils/persister'
 import {useBroadcastQuery} from '@instructure/platform-query/broadcast'
 import type {RecentGradeSubmission} from '../types'
@@ -44,7 +43,6 @@ interface Submission {
     gradingType: string
     submissionTypes: string[]
     quiz: {_id: string; title: string} | null
-    discussion: {_id: string; title: string} | null
     course: {
       _id: string
       name: string
@@ -77,7 +75,6 @@ const RECENT_GRADES_QUERY = gql`
     $first: Int
     $after: String
     $courseFilter: String
-    $observedUserId: ID
   ) {
     legacyNode(_id: $userId, type: User) {
       ... on User {
@@ -87,7 +84,6 @@ const RECENT_GRADES_QUERY = gql`
           after: $after
           onlyGradedOrWithFeedback: true
           courseFilter: $courseFilter
-          observedUserId: $observedUserId
         ) {
           nodes {
             _id
@@ -105,10 +101,6 @@ const RECENT_GRADES_QUERY = gql`
               gradingType
               submissionTypes
               quiz {
-                _id
-                title
-              }
-              discussion {
                 _id
                 title
               }
@@ -159,7 +151,6 @@ export function calculateCursorForPage(pageIndex: number, pageSize: number): str
 export async function fetchRecentGradesPage(
   pageIndex: number,
   options: UseRecentGradesOptions = {},
-  observedUserId?: string | null,
 ): Promise<RecentGradesResult> {
   const {pageSize = 5, courseFilter} = options
 
@@ -171,7 +162,6 @@ export async function fetchRecentGradesPage(
     first: pageSize,
     after: cursor,
     courseFilter,
-    observedUserId,
   })
 
   if (!response?.legacyNode?.courseWorkSubmissionsConnection) {
@@ -205,7 +195,6 @@ export async function fetchRecentGradesPage(
       gradingType: submission.assignment.gradingType,
       submissionTypes: submission.assignment.submissionTypes,
       quiz: submission.assignment.quiz,
-      discussion: submission.assignment.discussion,
       course: {
         _id: submission.assignment.course._id,
         name: submission.assignment.course.name,
@@ -221,7 +210,6 @@ export async function fetchRecentGradesPage(
 }
 
 export function useRecentGrades(options: UseRecentGradesOptions = {}) {
-  const {observedUserId} = useWidgetDashboard()
   const queryClient = useQueryClient()
   const pageSize = options.pageSize || 5
 
@@ -229,9 +217,8 @@ export function useRecentGrades(options: UseRecentGradesOptions = {}) {
     () =>
       JSON.stringify({
         courseFilter: options.courseFilter,
-        observedUserId,
       }),
-    [options.courseFilter, observedUserId],
+    [options.courseFilter],
   )
 
   const [currentPageIndex, setCurrentPageIndex] = useState<number>(0)
@@ -246,7 +233,6 @@ export function useRecentGrades(options: UseRecentGradesOptions = {}) {
     currentPageIndex,
     pageSize,
     options.courseFilter,
-    observedUserId ?? undefined,
   ]
 
   const {
@@ -257,7 +243,7 @@ export function useRecentGrades(options: UseRecentGradesOptions = {}) {
     refetch: refetchCurrentPage,
   } = useQuery({
     queryKey,
-    queryFn: () => fetchRecentGradesPage(currentPageIndex, options, observedUserId),
+    queryFn: () => fetchRecentGradesPage(currentPageIndex, options),
     enabled: !!window.ENV?.current_user_id,
     staleTime: QUERY_CONFIG.STALE_TIME.STATISTICS * 60 * 1000,
     persister: widgetDashboardPersister,

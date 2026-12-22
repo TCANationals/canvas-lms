@@ -26,13 +26,7 @@ export interface BlackoutDate {
   start_date: moment.Moment
   end_date: moment.Moment
   readonly admin_level?: boolean
-  is_calendar_event?: boolean
-  // Only for CalendarEvent blackout dates:
-  readonly title?: string
-  readonly start_at?: moment.Moment
-  readonly end_at?: moment.Moment
 }
-
 export enum SyncState {
   SYNCED, // up to date
   SYNCING, // actively syncing

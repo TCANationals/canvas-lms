@@ -40,14 +40,6 @@ async function loadHideAssignmentGradesTray() {
   return (await import('@canvas/hide-assignment-grades-tray')).default
 }
 
-async function loadMessageStudentsWhoDialog() {
-  return (await import('../shared/MessageStudentsWhoDialog')).default
-}
-
-async function loadMessageStudentsWithObserversDialog() {
-  return (await import('@canvas/message-students-dialog/react/MessageStudentsWhoDialog')).default
-}
-
 async function loadPostAssignmentGradesTray() {
   return (await import('@canvas/post-assignment-grades-tray')).default
 }
@@ -62,8 +54,6 @@ const AsyncComponents = {
   loadGradeDetailTray,
   loadGradebookSettingsModal,
   loadHideAssignmentGradesTray,
-  loadMessageStudentsWhoDialog,
-  loadMessageStudentsWithObserversDialog,
   loadPostAssignmentGradesTray,
   loadSetDefaultGradeDialog,
 

@@ -24,48 +24,6 @@ describe "assignments" do
   include_context "in-process server selenium tests"
   include AssignmentsCommon
 
-  def checkpointed_discussion(name, course, student, options = {})
-    defaults = {
-      reply_to_topic_due_at: nil,
-      required_replies_due_at: nil,
-      available_from: nil,
-      available_until: nil
-    }
-    options = defaults.merge(options)
-
-    checkpointed_discussion = DiscussionTopic.create_graded_topic!(course:, title: name)
-
-    Checkpoints::DiscussionCheckpointCreatorService.call(
-      discussion_topic: checkpointed_discussion,
-      checkpoint_label: CheckpointLabels::REPLY_TO_TOPIC,
-      dates: [{
-        type: "override",
-        set_type: "ADHOC",
-        student_ids: [student.id],
-        due_at: options[:reply_to_topic_due_at],
-        unlock_at: options[:available_from],
-        lock_at: options[:available_until],
-      }],
-      points_possible: 3
-    )
-    Checkpoints::DiscussionCheckpointCreatorService.call(
-      discussion_topic: checkpointed_discussion,
-      checkpoint_label: CheckpointLabels::REPLY_TO_ENTRY,
-      dates: [{
-        type: "override",
-        set_type: "ADHOC",
-        student_ids: [student.id],
-        due_at: options[:required_replies_due_at],
-        unlock_at: options[:available_from],
-        lock_at: options[:available_until],
-      }],
-      points_possible: 3,
-      replies_required: 2
-    )
-
-    checkpointed_discussion
-  end
-
   context "as a student" do
     before do
       course_with_student_logged_in
@@ -91,13 +49,6 @@ describe "assignments" do
       expect(titles[3].text).to eq @third_assignment.title
     end
 
-    it "highlights mini-calendar dates where stuff is due" do
-      @course.assignments.create!(title: "test assignment", name: "test assignment", due_at: @due_date)
-
-      get "/courses/#{@course.id}/assignments/syllabus"
-      wait_for_ajaximations
-      expect(f(".mini_calendar_day.date_#{@due_date.strftime("%m_%d_%Y")}")).to have_class("has_event")
-    end
 
     it "does not show submission data when muted" do
       assignment = @course.assignments.create!(title: "test assignment", name: "test assignment")
@@ -605,122 +556,5 @@ describe "assignments" do
       end
     end
 
-    context "checkpointed" do
-      before do
-        @teacher = teacher_in_course(name: "teacher", course: @course, enrollment_state: :active).user
-        Account.site_admin.enable_feature!(:discussion_checkpoints)
-        @course.account.enable_feature!(:discussion_checkpoints)
-
-        @date_in_past = 2.days.ago
-        @date_in_future = 2.days.from_now
-
-        # Checkpointed assignments in undated assignment group
-        @both_undated = checkpointed_discussion("Both Undated", @course, @student)
-
-        # Checkpointed assignments in upcoming assignment group
-        @both_future = checkpointed_discussion(
-          "Both Future",
-          @course,
-          @student,
-          reply_to_topic_due_at: @date_in_future,
-          required_replies_due_at: @date_in_future
-        )
-
-        @undated_future = checkpointed_discussion(
-          "Undated and Future",
-          @course,
-          @student,
-          required_replies_due_at: @date_in_future
-        )
-
-        @future_past = checkpointed_discussion(
-          "Future and Past",
-          @course,
-          @student,
-          reply_to_topic_due_at: @date_in_past + 1.day,
-          required_replies_due_at: @date_in_future
-        )
-        @future_past.assignment.sub_assignments.first.grade_student(@student, grader: @teacher, score: 1)
-
-        # Checkpointed assignments in overdue assignment group
-        @both_overdue = checkpointed_discussion(
-          "Both Overdue",
-          @course,
-          @student,
-          reply_to_topic_due_at: @date_in_past,
-          required_replies_due_at: @date_in_past
-        )
-
-        @undated_overdue = checkpointed_discussion(
-          "Undated and Overdue",
-          @course,
-          @student,
-          required_replies_due_at: @date_in_past
-        )
-
-        @overdue_future = checkpointed_discussion(
-          "Overdue and Future",
-          @course,
-          @student,
-          reply_to_topic_due_at: @date_in_past,
-          required_replies_due_at: @date_in_future
-        )
-
-        @overdue_past = checkpointed_discussion(
-          "Overdue and Past",
-          @course,
-          @student,
-          reply_to_topic_due_at: @date_in_past,
-          required_replies_due_at: @date_in_past
-        )
-        @overdue_past.assignment.sub_assignments.first.grade_student(@student, grader: @teacher, score: 1)
-
-        # Checkpointed assignments in past assignment group
-        @both_past = checkpointed_discussion(
-          "Both Past",
-          @course,
-          @student,
-          reply_to_topic_due_at: @date_in_past - 1.day,
-          required_replies_due_at: @date_in_past - 1.day
-        )
-        @both_past.assignment.sub_assignments.first.grade_student(@student, grader: @teacher, score: 1)
-        @both_past.assignment.sub_assignments.second.grade_student(@student, grader: @teacher, score: 1)
-
-        @undated_past = checkpointed_discussion(
-          "Undated and Past",
-          @course,
-          @student,
-          required_replies_due_at: @date_in_past - 1.day
-        )
-        @undated_past.assignment.sub_assignments.second.grade_student(@student, grader: @teacher, score: 1)
-      end
-
-      it "categorizes checkpointed discussions by date correctly" do
-        undated = [@both_undated]
-        upcoming = [@both_future, @undated_future, @future_past]
-        overdue = [@both_overdue, @undated_overdue, @overdue_future, @overdue_past]
-        past = [@both_past, @undated_past]
-
-        get "/courses/#{@course.id}/assignments"
-        wait_for_no_such_element { f('[data-view="assignmentGroups"] .loadingIndicator') }
-        wait_for_ajaximations
-
-        undated.each do |d|
-          expect(f("#assignment_group_undated #assignment_#{d.assignment.id}")).not_to be_nil
-        end
-
-        upcoming.each do |d|
-          expect(f("#assignment_group_upcoming #assignment_#{d.assignment.id}")).not_to be_nil
-        end
-
-        overdue.each do |d|
-          expect(f("#assignment_group_overdue_assignments #assignment_#{d.assignment.id}")).not_to be_nil
-        end
-
-        past.each do |d|
-          expect(f("#assignment_group_past_assignments #assignment_#{d.assignment.id}")).not_to be_nil
-        end
-      end
-    end
   end
 end

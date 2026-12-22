@@ -101,7 +101,6 @@ export type GradebookOptions = {
   teacherNotes?: TeacherNotes | null
   customOptions: CustomOptions
   showTotalGradeAsPoints?: boolean | null
-  messageAttachmentUploadFolderId?: string
   downloadAssignmentSubmissionsUrl?: string
 }
 

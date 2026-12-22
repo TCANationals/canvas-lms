@@ -97,20 +97,6 @@ describe('SubmissionManager', () => {
     expect(getByText('Submit Assignment')).toBeInTheDocument()
   })
 
-  it('does not render submit button for observers', async () => {
-    const props = await mockAssignmentAndSubmission({
-      Submission: SubmissionMocks.onlineUploadReadyToSubmit,
-    })
-    const {queryByText} = renderInContext(
-      {allowChangesToSubmission: false, isObserver: true},
-      <MockedProvider>
-        <SubmissionManager {...props} />
-      </MockedProvider>,
-    )
-
-    expect(queryByText('Submit Assignment')).not.toBeInTheDocument()
-  })
-
   it('does not render the submit button if we are not on the latest submission', async () => {
     const props = await mockAssignmentAndSubmission({
       Submission: SubmissionMocks.graded,

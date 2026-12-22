@@ -130,23 +130,7 @@ RSpec.describe Mutations::CreateAllocationRule, type: :graphql do
         expect(result["errors"].first["message"]).to eq("not found")
         expect(result["errors"].first["path"]).to eq(["createAllocationRule"])
       end
-
-      it "denies observers access" do
-        observer = observer_in_course(course: @course, active_all: true).user
-        query = <<~GQL
-          assignmentId: "#{@assignment.id}"
-          assessorIds: ["#{@student1.id}"]
-          assesseeIds: ["#{@student2.id}"]
-        GQL
-
-        result = execute_with_input(query, observer)
-
-        expect(result["errors"]).not_to be_empty
-        expect(result["errors"].first["message"]).to match("not found")
-        expect(result["errors"].first["path"]).to eq(["createAllocationRule"])
-      end
     end
-
     context "when assignment doesn't exist" do
       it "raises not found error" do
         query = <<~GQL

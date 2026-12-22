@@ -28,9 +28,9 @@ function makeProps(overrides = {}) {
     link: {
       index: 0,
       available_to: ['student'],
-      text: 'Ask Your Instructor a Question',
-      subtext: 'Questions are submitted to your instructor',
-      url: '#teacher_feedback',
+      text: 'Student Resources',
+      subtext: 'Resources for students',
+      url: 'https://example.com/resources',
       type: 'default',
       is_featured: false,
       is_new: false,

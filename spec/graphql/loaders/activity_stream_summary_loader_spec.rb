@@ -38,23 +38,20 @@ describe Loaders::ActivityStreamSummaryLoader do
       courses << course
     end
 
-    courses[0].announcements.create!(title: "Announcement 1", message: "Hello!")
-    courses[1].discussion_topics.create!(title: "Discussion 1", message: "Let's talk!")
-
-    courses[3].announcements.create!(title: "Announcement 2", message: "Important!")
-    courses[3].discussion_topics.create!(title: "Discussion 2", message: "More talk!")
+    [0, 1, 3, 3].each_with_index do |index, n|
+      message_model(user: cur_user, to: "dashboard", context: courses[index].wiki_pages.create!(title: "Update #{n}"), notification: notification_model)
+    end
 
     expect do
       GraphQL::Batch.batch do
         Loaders::ActivityStreamSummaryLoader.for(current_user: cur_user).load(courses[0]).then do |items|
           expect(items).to eq [
-            { type: "Announcement", count: 1, unread_count: 1, notification_category: nil },
-            { type: "DiscussionTopic", count: 0, unread_count: 0, notification_category: nil }
+            { type: "Message", count: 1, unread_count: 0, notification_category: "TestImmediately" }
           ]
         end
         Loaders::ActivityStreamSummaryLoader.for(current_user: cur_user).load(courses[1]).then do |items|
           expect(items).to eq [
-            { type: "DiscussionTopic", count: 1, unread_count: 1, notification_category: nil }
+            { type: "Message", count: 1, unread_count: 0, notification_category: "TestImmediately" }
           ]
         end
         Loaders::ActivityStreamSummaryLoader.for(current_user: cur_user).load(courses[2]).then do |items|
@@ -62,12 +59,11 @@ describe Loaders::ActivityStreamSummaryLoader do
         end
         Loaders::ActivityStreamSummaryLoader.for(current_user: cur_user).load(courses[3]).then do |items|
           expect(items).to eq [
-            { type: "Announcement", count: 1, unread_count: 1, notification_category: nil },
-            { type: "DiscussionTopic", count: 1, unread_count: 1, notification_category: nil }
+            { type: "Message", count: 2, unread_count: 0, notification_category: "TestImmediately" }
           ]
         end
       end
-    end.to change { @query_count }.by(5)
+    end.to change { @query_count }.by_at_most(4)
   end
 
   context "multiple shards" do
@@ -80,15 +76,12 @@ describe Loaders::ActivityStreamSummaryLoader do
         @course1 = course_factory(active_all: true, account: @account)
         @course1.enroll_student(@student).accept!
         @context = @course1
-        discussion_topic_model(context: @course1)
-        announcement_model(context: @course1)
+        message_model(user: @student, to: "dashboard", context: @course1.wiki_pages.create!(title: "Update"), notification: notification_model)
       end
       @shard2.activate do
         @course2 = course_factory(active_all: true, account: @account)
         @course2.enroll_student(@student).accept!
         @context = @course2
-        discussion_topic_model(context: @course2)
-        conversation(User.create, @student)
         Notification.create(name: "Assignment Due Date Changed", category: "TestImmediately")
         allow_any_instance_of(Assignment).to receive(:created_at).and_return(4.hours.ago)
         assignment_model(course: @course2)
@@ -99,18 +92,16 @@ describe Loaders::ActivityStreamSummaryLoader do
         GraphQL::Batch.batch do
           Loaders::ActivityStreamSummaryLoader.for(current_user: @student).load(@course1).then do |items|
             expect(items).to eq [
-              { type: "Announcement", count: 1, unread_count: 1, notification_category: nil },
-              { type: "DiscussionTopic", count: 1, unread_count: 1, notification_category: nil }
+              { type: "Message", count: 1, unread_count: 0, notification_category: "TestImmediately" }
             ]
           end
           Loaders::ActivityStreamSummaryLoader.for(current_user: @student).load(@course2).then do |items|
             expect(items).to eq [
-              { type: "DiscussionTopic", count: 1, unread_count: 1, notification_category: nil },
               { type: "Message", count: 1, unread_count: 0, notification_category: "TestImmediately" }
             ]
           end
         end
-      end.to change { @query_count }.by(12)
+      end.to change { @query_count }.by_at_most(8)
     end
   end
 

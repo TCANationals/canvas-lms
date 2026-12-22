@@ -28,7 +28,7 @@ RSpec.describe Mutations::CreateSubmissionDraft do
       attachment_with_context(@student),
       attachment_with_context(@student)
     ]
-    @media_object = MediaObject.create!(media_id: "m-123456")
+    @media_object = media_object(context: @student, user: @student, media_id: "m-123456")
   end
 
   def mutation_str(

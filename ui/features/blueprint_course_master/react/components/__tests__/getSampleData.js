@@ -111,7 +111,7 @@ export default function getSampleData() {
       {
         asset_id: '22',
         asset_type: 'assignment',
-        asset_name: 'Another Discussion',
+        asset_name: 'Another Page',
         change_type: 'deleted',
         html_url: '/courses/4/assignments/22',
         locked: false,

@@ -235,19 +235,11 @@ module Assignments
       scope.distinct.count(:user_id)
     end
 
-    def all_submissions
-      if assignment.has_sub_assignments
-        sub_assignment_submissions
-      else
-        all_outer_submissions
-      end
-    end
-
     def section_filtered_submissions
       all_submissions.where(e: { course_section_id: visible_section_ids })
     end
 
-    def all_outer_submissions
+    def all_submissions
       string = <<~SQL.squish
         submissions.assignment_id = ?
           AND e.course_id = ?
@@ -256,25 +248,6 @@ module Assignments
           AND #{Submission.needs_grading_conditions}
       SQL
       joined_submissions.where(string, assignment, course)
-    end
-
-    def sub_assignment_submissions
-      # a better solution would be to fix the logic in submission_aggregator_service.rb
-      # to apply a proper workflow_state to the parent submission based on the states of the child submissions
-      # but this is a quick fix to make the needs_grading_count work correctly for sub-assignments
-
-      sub_assignment_ids = assignment.sub_assignments.pluck(:id)
-      return Submission.none if sub_assignment_ids.empty?
-
-      string = <<~SQL.squish
-        submissions.assignment_id IN (?)
-          AND e.course_id = ?
-          AND e.type IN ('StudentEnrollment', 'StudentViewEnrollment')
-          AND e.workflow_state = 'active'
-          AND #{Submission.needs_grading_conditions}
-      SQL
-      Submission.joins("INNER JOIN #{Enrollment.quoted_table_name} e ON e.user_id = submissions.user_id")
-                .where(string, sub_assignment_ids, course)
     end
 
     def joined_submissions
@@ -440,28 +413,8 @@ module Assignments
     # Builds a scope with an INNER JOIN to a VALUES mapping table
     # (assignment_mapping.from_id, assignment_mapping.to_id) so that
     # count_by_assignment can group by assignment_mapping.to_id.
-    #
-    # Each assignment produces one or more mapping rows:
-    #   - Standard / direct query (including SubAssignment queried directly):
-    #       (assignment.id → assignment.id)
-    #   - Parent with sub-assignments (roll-up):
-    #       (sub_assignment.id → parent.id)
-    #
-    # A single sub-assignment that is both directly queried AND a child of a
-    # queried parent gets both rows, so its submissions are counted under both
-    # the sub-assignment's own ID and the parent's ID.
     def all_submissions_scope(course_assignments, course_id)
-      sub_assignment_parents, standard = course_assignments.partition(&:has_sub_assignments)
-
-      mapping_rows = standard.map { |a| [a.id, a.global_id] }
-
-      if sub_assignment_parents.any?
-        parent_global_id = sub_assignment_parents.to_h { |a| [a.id, a.global_id] }
-        SubAssignment
-          .where(parent_assignment_id: sub_assignment_parents.map(&:id))
-          .pluck(:parent_assignment_id, :id)
-          .each { |parent_id, sub_id| mapping_rows << [sub_id, parent_global_id[parent_id]] }
-      end
+      mapping_rows = course_assignments.map { |a| [a.id, a.global_id] }
 
       return Submission.none if mapping_rows.empty?
 

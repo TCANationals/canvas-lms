@@ -17,10 +17,8 @@
  */
 
 import React from 'react'
-import {useParams} from 'react-router-dom'
 import {Portal} from '@instructure/ui-portal'
 import FeatureFlags from '@canvas/feature-flags'
-import AlertList, {calculateUIMetadata} from '@canvas/student-alerts/react/AlertList'
 import QuizIPFilters, {type IPFilterSpec} from './components/QuizIPFilters'
 
 type PortalMount = {
@@ -62,36 +60,11 @@ function featureFlagsTab(portals: PortalMount[]): void {
   })
 }
 
-// Alerts tab
-function alertsTab(portals: PortalMount[], accountId?: string): void {
-  const mountPoint = document.getElementById('alerts_mount_point')
-  if (!mountPoint || !accountId) return
-
-  const alerts = ENV.ALERTS?.data
-  if (typeof alerts === 'undefined') return
-  const accountRoles = ENV.ALERTS?.account_roles ?? []
-  const uiMetadata = calculateUIMetadata(accountRoles)
-
-  portals.push({
-    mountPoint,
-    component: (
-      <AlertList
-        alerts={alerts}
-        contextType="Account"
-        contextId={accountId}
-        uiMetadata={uiMetadata}
-      />
-    ),
-  })
-}
-
 export function Component(): JSX.Element | null {
-  const params = useParams()
   const portals: Array<PortalMount> = []
 
   quizIPFilters(portals)
   featureFlagsTab(portals)
-  alertsTab(portals, params.accountId)
 
   return (
     <>

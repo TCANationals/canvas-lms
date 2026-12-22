@@ -32,7 +32,6 @@ import {
   createModulesPartial,
   setupBasicFetchMocks,
   cleanupModulesContainer,
-  getOneMonthAgo,
 } from './K5CourseTestHelpers'
 
 vi.mock('@canvas/util/globalUtils', () => ({
@@ -70,53 +69,6 @@ afterEach(() => {
 })
 
 describe('K-5 Subject Course', () => {
-  describe('Subject announcements', () => {
-    // LX-2162
-    it.skip('shows the latest announcement, attachment, date, and edit button on the subject home', () => {
-      const {getByText, getByRole} = render(<K5Course {...defaultProps} canManage={true} />)
-      const button = getByRole('link', {name: 'Edit announcement Important announcement'})
-      const attachment = getByRole('link', {name: 'hw.pdf'})
-      const targetDate = new Date(`2021-${getOneMonthAgo()}-14T17:06:21Z`)
-      const datePortion = new Intl.DateTimeFormat('en', {
-        month: 'short',
-        day: 'numeric',
-        timeZone: defaultEnv.TIMEZONE,
-      }).format(targetDate)
-      const timePortion = new Intl.DateTimeFormat('en', {
-        hour: 'numeric',
-        minute: 'numeric',
-        timeZone: defaultEnv.TIMEZONE,
-      })
-        .format(targetDate)
-        .replace(/ [AP]M$/i, '')
-
-      expect(getByText('Important announcement')).toBeInTheDocument()
-      expect(getByText('Read this closely.')).toBeInTheDocument()
-      expect(button).toBeInTheDocument()
-      expect(button.href).toContain('/courses/30/discussion_topics/12')
-      expect(attachment).toBeInTheDocument()
-      expect(attachment.href).toBe('http://address/to/hw.pdf')
-      expect(getByText(new RegExp(`${datePortion} at ${timePortion}`, 'i'))).toBeInTheDocument()
-    })
-
-    it('hides the edit button if student', () => {
-      const props = {...defaultProps}
-      props.latestAnnouncement = {
-        ...defaultProps.latestAnnouncement,
-        permissions: {update: false},
-      }
-      const {queryByRole} = render(<K5Course {...props} />)
-      expect(
-        queryByRole('link', {name: 'Edit announcement Important announcement'}),
-      ).not.toBeInTheDocument()
-    })
-
-    it('puts the announcement on whichever tab is set as main tab', () => {
-      const tabs = [{id: '10'}, {id: '0'}]
-      const {getByText} = render(<K5Course {...defaultProps} tabs={tabs} />)
-      expect(getByText('Important announcement')).toBeInTheDocument()
-    })
-  })
 
   describe('Home tab', () => {
     it('shows front page content if a front page is set', () => {
@@ -224,7 +176,6 @@ describe('K-5 Subject Course', () => {
       ).toBeInTheDocument()
       expect(queryByText('Math')).not.toBeInTheDocument()
       expect(getByText('A wonderful assignment')).toBeInTheDocument()
-      expect(queryByText('Exciting discussion')).not.toBeInTheDocument()
     })
   })
 

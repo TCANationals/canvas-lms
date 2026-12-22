@@ -26,7 +26,6 @@ class Mutations::UpdateSubmissionGrade < Mutations::BaseMutation
   argument :submission_id, ID, required: true
 
   field :grading_revision, String, null: true
-  field :parent_assignment_submission, Types::SubmissionType, null: true
   field :submission, Types::SubmissionType, null: true
 
   def resolve(input:)
@@ -42,15 +41,6 @@ class Mutations::UpdateSubmissionGrade < Mutations::BaseMutation
     end
 
     response = {}
-
-    # Grab parent submission data if this submission is for a child assignment (i.e. a checkpointed discussion)
-    if submission.course.discussion_checkpoints_enabled? && submission.assignment.is_a?(SubAssignment) && errors.none?
-      sub_assignment = submission.assignment
-      parent_assignment = Assignment.find(sub_assignment.parent_assignment_id)
-      parent_assignment_submission = Submission.find_by(assignment_id: parent_assignment.id, user_id: submission.user_id)
-
-      response[:parent_assignment_submission] = parent_assignment_submission
-    end
 
     if errors.empty?
       response[:submission] = submission

@@ -21,7 +21,7 @@ import userEvent from '@testing-library/user-event'
 import {PlacementsConfirmationWrapper} from '../components/PlacementsConfirmationWrapper'
 import {mockInternalConfiguration} from './helpers'
 import {createLti1p3RegistrationOverlayStore} from '../../registration_overlay/Lti1p3RegistrationOverlayStore'
-import {AllLtiPlacements, InternalOnlyLtiPlacements} from '../../model/LtiPlacement'
+import {AllLtiPlacements} from '../../model/LtiPlacement'
 import {i18nLtiPlacement} from '../../model/i18nLtiPlacement'
 import fakeENV from '@canvas/test-utils/fakeENV'
 
@@ -30,12 +30,10 @@ describe('PlacementsConfirmationWrapper', () => {
     cleanup()
   })
 
-  describe('when lti_asset_processor and lti_asset_processor_discussions are enabled', () => {
+  describe('when all placements are enabled', () => {
     beforeEach(() => {
       fakeENV.setup({
         FEATURES: {
-          lti_asset_processor: true,
-          lti_asset_processor_discussions: true,
           top_navigation_placement: true,
         },
       })
@@ -45,7 +43,7 @@ describe('PlacementsConfirmationWrapper', () => {
       fakeENV.teardown()
     })
 
-    it('renders a checkbox for every available placement, minus internal-only placements', () => {
+    it('renders a checkbox for every available placement', () => {
       const internalConfig = mockInternalConfiguration({placements: []})
       const overlayStore = createLti1p3RegistrationOverlayStore(internalConfig, '')
 
@@ -57,9 +55,7 @@ describe('PlacementsConfirmationWrapper', () => {
       )
 
       expect(screen.queryByLabelText(/default to hidden/i)).not.toBeInTheDocument()
-      expect(screen.getAllByRole('checkbox')).toHaveLength(
-        AllLtiPlacements.length - InternalOnlyLtiPlacements.length,
-      )
+      expect(screen.getAllByRole('checkbox')).toHaveLength(AllLtiPlacements.length)
     })
   })
 

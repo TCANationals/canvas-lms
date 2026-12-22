@@ -102,10 +102,7 @@ module Lti
     INTERNAL_TOOL_GUARD = -> { @tool.internal_service?(@launch_url) }
     MASQUERADING_GUARD = -> { !!@controller && @controller.logged_in_user != @current_user }
     MESSAGE_TOKEN_GUARD = -> { @post_message_token.present? || @launch.instance_of?(Lti::Launch) }
-    ORIGINALITY_REPORT_GUARD = -> { @originality_report.present? }
-    ORIGINALITY_REPORT_ATTACHMENT_GUARD = -> { @originality_report&.attachment.present? }
-    LTI_ASSIGN_ID = -> { @assignment.present? || @originality_report.present? || @secure_params.present? }
-    LTI_ASSIGN_DESCRIPTION = -> { @assignment.present? || @originality_report.present? || @secure_params.present? }
+    LTI_ASSIGNMENT_GUARD = -> { @assignment.present? || @secure_params.present? }
     EDITOR_GUARD = -> { @editor_contents.present? }
     STUDENT_ASSIGNMENT_GUARD = -> { lti_helper.course&.user_is_student?(@current_user) && @assignment }
     INSTRUCTURE_IDENTITY_GUARD = -> { INSTRUCTURE_IDENTITY }
@@ -261,37 +258,6 @@ module Lti
                        -> { @assignment && @assignment.due_at.present? },
                        default_name: "resourcelink_submission_enddatetime"
 
-    # If the current user is an observer in the launch
-    # context, this substitution returns a comma-separated
-    # list of user IDs linked to the current user for
-    # observing. For LTI 1.3 tools, the user IDs will
-    # correspond to the "sub" claim made in LTI 1.3 launches
-    # (a UUIDv4), while for all other tools, the user IDs will
-    # be the user's typical LTI ID.
-    #
-    # Returns an empty string otherwise.
-    #
-    # @launch_parameter com_instructure_user_observees
-    # @example
-    #   ```
-    #    LTI 1.3: "a6e2e413-4afb-4b60-90d1-8b0344df3e91",
-    #    All Others: "c0ddd6c90cbe1ef0f32fbce5c3bf654204be186c"
-    #   ```
-    register_expansion "com.instructure.User.observees",
-                       [],
-                       lambda {
-                         observed_users =
-                           ObserverEnrollment.observed_students(lti_helper.course, @current_user)
-                                             .keys
-                         if @tool.use_1_3?
-                           observed_users.map { |u| u.lookup_lti_id(lti_helper.course) }.join(",")
-                         else
-                           observed_users.map { |u| Lti::V1p1::Asset.opaque_identifier_for(u) }.join(",")
-                         end
-                       },
-                       COURSE_GUARD,
-                       default_name: "com_instructure_user_observees"
-
     # Returns an array of the section names in a JSON-escaped format that the user is enrolled in, if the
     # context of the tool launch is within a course. The names are sorted by the course_section_id, so that
     # they are useful in conjunction with the Canvas.course.sectionIds substitution.
@@ -373,21 +339,6 @@ module Lti
                        INTERNAL_TOOL_GUARD,
                        default_name: "com_instructure_instui_nav"
 
-    # returns all observee ids linked to this observer as an String separated by `,`
-    # @launch_parameter com_instructure_observee_ids
-    # @example
-    #   ```
-    #   "A123,B456,..."
-    #   ```
-    register_expansion "com.instructure.Observee.sisIds",
-                       [],
-                       lambda {
-                         observed_users = ObserverEnrollment.observed_students(lti_helper.course, @current_user).keys
-                         observed_users&.filter_map { |user| find_sis_user_id_for(user) }&.join(",")
-                       },
-                       COURSE_GUARD,
-                       default_name: "com_instructure_observee_sis_ids"
-
     # The title of the context
     # @launch_parameter context_title
     # @example
@@ -449,13 +400,11 @@ module Lti
                        lambda {
                          if @assignment
                            @assignment.lti_context_id
-                         elsif @originality_report
-                           @originality_report.submission.assignment.lti_context_id
                          elsif @secure_params.present?
                            lti_assignment_id_from_secure_params
                          end
                        },
-                       LTI_ASSIGN_ID,
+                       LTI_ASSIGNMENT_GUARD,
                        default_name: "com_instructure_assignment_lti_id"
 
     # The LTI assignment description of an assignment.
@@ -469,13 +418,11 @@ module Lti
                        lambda {
                          if @assignment
                            @assignment.lti_safe_description
-                         elsif @originality_report
-                           @originality_report.submission.assignment.lti_safe_description
                          elsif @secure_params.present?
                            Lti::Security.decoded_lti_assignment_description(@secure_params)
                          end
                        },
-                       LTI_ASSIGN_DESCRIPTION,
+                       LTI_ASSIGNMENT_GUARD,
                        default_name: "com_instructure_assignment_description"
 
     # A comma separated list of the file extensions that are allowed for submitting to this
@@ -483,7 +430,7 @@ module Lti
     # returned. If the assignment does not allow file uploads as a submission type, then no
     # substitution will be performed.
     #
-    # @launch_parameter com_instructure_originality_report_id
+    # @launch_parameter com_instructure_assignment_allowed_file_extensions
     # @example
     #   ```
     #   "docx,pdf,txt"
@@ -493,47 +440,6 @@ module Lti
                        -> { @assignment.allowed_extensions.join(",") },
                        FILE_UPLOAD_GUARD,
                        default_name: "com_instructure_assignment_allowed_file_extensions"
-
-    # The Canvas id of the Originality Report associated
-    # with the launch.
-    # @launch_parameter com_instructure_originality_report_id
-    # @example
-    #   ```
-    #   23
-    #   ```
-    register_expansion "com.instructure.OriginalityReport.id",
-                       [],
-                       lambda {
-                         @originality_report.id
-                       },
-                       ORIGINALITY_REPORT_GUARD,
-                       default_name: "com_instructure_originality_report_id"
-
-    # The Canvas id of the submission associated with the
-    # launch.
-    # @launch_parameter com_instructure_submission_id
-    # @example
-    #   ```
-    #   23
-    #   ```
-    register_expansion "com.instructure.Submission.id",
-                       [],
-                       -> { @originality_report.submission.id },
-                       ORIGINALITY_REPORT_GUARD,
-                       default_name: "com_instructure_submission_id"
-
-    # The Canvas id of the file associated with the submission
-    # in the launch.
-    # @launch_parameter com_instructure_file_id
-    # @example
-    #   ```
-    #   23
-    #   ```
-    register_expansion "com.instructure.File.id",
-                       [],
-                       -> { @originality_report.attachment.id },
-                       ORIGINALITY_REPORT_ATTACHMENT_GUARD,
-                       default_name: "com_instructure_file_id"
 
     # the LIS identifier for the course offering
     # @launch_parameter lis_course_offering_sourcedid
@@ -615,21 +521,6 @@ module Lti
                        [],
                        -> { lti_helper.recursively_fetch_previous_lti_context_ids },
                        COURSE_GUARD
-
-    # With respect to the current assignment, recursively returns the activity (assignment)
-    # LTI ids of the assignments from which the current assignment was copied or imported.
-    # The value of this variable is updated only if the source assignment has at least one asset processor attached.
-    # Tools can use this to detect copies and automatically import related resources.
-    # The result is limited to 1000 ids. When the number passes 1000, 'truncated' will show at the end of the list.
-    #
-    # @example
-    #   ```
-    #   "25de3090-de71-4419-9a7c-53b509945710,057361e2-87f9-4597-b072-4b7464bdefde"
-    #   ```
-    register_expansion "Activity.id.history",
-                       [],
-                       -> { activity_id_history },
-                       ASSIGNMENT_GUARD
 
     # communicates the kind of browser window/frame where the Canvas has launched a tool
     # @launch_parameter launch_presentation_document_target
@@ -1182,17 +1073,6 @@ module Lti
                        [],
                        -> { lti_helper.previous_course_ids },
                        COURSE_GUARD
-
-    # Returns "true" if the RCE Studio embed improvements feature is enabled
-    # for the current course, or account context "false" otherwise.
-    # This allows LTI tools to adapt their UI based on Canvas feature flags.
-    # @example
-    #   ```
-    #   "true"
-    #   ```
-    register_expansion "com.instructure.Course.rce_studio_embed_improvements",
-                       [],
-                       -> { @context.feature_enabled?(:rce_studio_embed_improvements).to_s }
 
     # Returns the full name of the launching user.
     # @launch_parameter lis_person_name_full
@@ -2092,51 +1972,6 @@ module Lti
                        CONTROLLER_GUARD,
                        -> { @tool && @tool.is_a?(Lti::ToolProxy) }
 
-    # The originality report LTI2 service endpoint
-    # @launch_parameter vnd_canvas_originality_report_url
-    # @example
-    #   ```
-    #   "api/lti/assignments/{assignment_id}/submissions/{submission_id}/originality_report"
-    #   ```
-    register_expansion "vnd.Canvas.OriginalityReport.url",
-                       [],
-                       lambda {
-                         OriginalityReportsApiController::SERVICE_DEFINITIONS.find do |s|
-                           s[:id] == "vnd.Canvas.OriginalityReport"
-                         end[:endpoint]
-                       },
-                       default_name: "vnd_canvas_originality_report_url"
-
-    # The submission LTI2 service endpoint
-    # @launch_parameter vnd_canvas_submission_url
-    # @example
-    #   ```
-    #   "api/lti/assignments/{assignment_id}/submissions/{submission_id}"
-    #   ```
-    register_expansion "vnd.Canvas.submission.url",
-                       [],
-                       lambda {
-                         Lti::SubmissionsApiController::SERVICE_DEFINITIONS.find do |s|
-                           s[:id] == "vnd.Canvas.submission"
-                         end[:endpoint]
-                       },
-                       default_name: "vnd_canvas_submission_url"
-
-    # The submission history LTI2 service endpoint
-    # @launch_parameter vnd_canvas_submission_history_url
-    # @example
-    #   ```
-    #   "api/lti/assignments/{assignment_id}/submissions/{submission_id}/history"
-    #   ```
-    register_expansion "vnd.Canvas.submission.history.url",
-                       [],
-                       lambda {
-                         Lti::SubmissionsApiController::SERVICE_DEFINITIONS.find do |s|
-                           s[:id] == "vnd.Canvas.submission.history"
-                         end[:endpoint]
-                       },
-                       default_name: "vnd_canvas_submission_history_url"
-
     register_expansion "Canvas.file.media.id",
                        [],
                        -> { (@attachment.media_object && @attachment.media_object.media_id) || @attachment.media_entry_id },
@@ -2348,18 +2183,6 @@ module Lti
                        },
                        COURSE_GUARD
 
-    # Returns true if the AI quiz generation feature is enabled for the course.
-    # This is used to determine whether to display the "Generate With AI" button in the UI.
-    #
-    # @example
-    #   ```
-    #   "true"
-    #   ```
-    register_expansion "Canvas.course.aiQuizGeneration",
-                       [],
-                       -> { @context.feature_enabled?(:new_quizzes_ai_quiz_generation) },
-                       COURSE_GUARD
-
     private
 
     def unique_submission_dates
@@ -2432,15 +2255,6 @@ module Lti
       AssignmentOverride.where(assignment_id: @assignment.id, set_type: "Group")
                         .where(set_id: user_differentiation_tags.pluck(:id))
                         .first
-    end
-
-    def activity_id_history
-      Rails.cache.fetch(Lti::ImportHistory.import_history_cache_key(@assignment.lti_context_id)) do
-        limit = 1000
-        results = Lti::ImportHistory.recursive_import_history(@assignment.lti_context_id, limit: limit + 1)
-        results = results.first(limit) << "truncated" if results.length > limit
-        results.join(",")
-      end
     end
   end
 end

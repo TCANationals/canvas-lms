@@ -92,8 +92,6 @@ export type DashboardCardProps = {
   onConfirmUnfavorite: (id: string) => void
   totalCards?: number
   position?: number | (() => number)
-  enrollmentType?: string
-  observee?: string
   published?: boolean
   canChangeCoursePublishState?: boolean
   defaultView?: string
@@ -124,8 +122,6 @@ export const DashboardCard = ({
   onConfirmUnfavorite,
   totalCards = 0,
   position = 0,
-  enrollmentType,
-  observee,
   published,
   canChangeCoursePublishState,
   defaultView,
@@ -192,11 +188,8 @@ export const DashboardCard = ({
 
   const unreadCount = (icon: string, stream?: any[]) => {
     const activityType = {
-      'icon-announcement': 'Announcement',
       'icon-assignment': 'Message',
-      'icon-discussion': 'DiscussionTopic',
     }[icon]
-
     const itemStream = stream || []
     const streamItem = itemStream.find(
       item =>
@@ -343,11 +336,6 @@ export const DashboardCard = ({
             <div className="ic-DashboardCard__header-term ellipsis" title={term}>
               {term || null}
             </div>
-            {enrollmentType === 'ObserverEnrollment' && observee && (
-              <div className="ic-DashboardCard__header-term ellipsis" title={observee}>
-                {I18n.t('Observing: %{observee}', {observee})}
-              </div>
-            )}
           </div>
         </a>
         {!published && canChangeCoursePublishState && (

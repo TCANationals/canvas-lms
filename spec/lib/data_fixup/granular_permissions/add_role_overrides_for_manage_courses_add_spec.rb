@@ -68,15 +68,12 @@ describe "DataFixup::GranularPermissions::AddRoleOverridesForManageCoursesAdd" d
     @account.roles.create(name: "Custom Teacher Role", base_role_type: "TeacherEnrollment")
     @account.roles.create(name: "Custom Designer Role", base_role_type: "DesignerEnrollment")
     @account.roles.create(name: "Custom Student Role", base_role_type: "StudentEnrollment")
-    @account.roles.create(name: "Custom Observer Role", base_role_type: "ObserverEnrollment")
     teacher_in_course(active_all: true)
     student_in_course(active_all: true)
 
     DataFixup::GranularPermissions::AddRoleOverridesForManageCoursesAdd.run
 
-    # four built-in roles on the root account + the additional
-    # four custom roles with the same base role type on the sub-account
-    expect(RoleOverride.where(permission: "manage_courses_add").count).to eq 8
+    expect(RoleOverride.where(permission: "manage_courses_add").count).to eq 6
   end
 
   context "teachers can create courses" do
@@ -102,24 +99,14 @@ describe "DataFixup::GranularPermissions::AddRoleOverridesForManageCoursesAdd" d
   end
 
   context "students can create courses" do
-    it "creates role overrides for built-in / base roles StudentEnrollment, ObserverEnrollment" do
+    it "creates role overrides for built-in / base role StudentEnrollment" do
       @account.root_account.update(settings: { students_can_create_courses: true })
       @account.roles.create(name: "Custom Student Role", base_role_type: "StudentEnrollment")
       student_in_course(active_all: true)
 
       DataFixup::GranularPermissions::AddRoleOverridesForManageCoursesAdd.run
 
-      expect(RoleOverride.where(permission: "manage_courses_add").count).to eq 3
-    end
-
-    it "creates role overrides for built-in / base roles ObserverEnrollment, StudentEnrollment" do
-      @account.root_account.update(settings: { students_can_create_courses: true })
-      @account.roles.create(name: "Custom Observer Role", base_role_type: "ObserverEnrollment")
-      observer_in_course(active_all: true)
-
-      DataFixup::GranularPermissions::AddRoleOverridesForManageCoursesAdd.run
-
-      expect(RoleOverride.where(permission: "manage_courses_add").count).to eq 3
+      expect(RoleOverride.where(permission: "manage_courses_add").count).to eq 2
     end
   end
 end

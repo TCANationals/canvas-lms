@@ -211,7 +211,7 @@ describe Mutations::CreateSubmissionComment do
 
   describe "media objects" do
     before(:once) do
-      @media_object = media_object
+      @media_object = media_object(context: @teacher, user: @teacher)
     end
 
     it "lets you attach a media comment to the submission comment" do
@@ -225,6 +225,13 @@ describe Mutations::CreateSubmissionComment do
       run_mutation(media_object_id: @media_object.media_id, media_object_type: "video")
       comment = SubmissionComment.find_by(media_comment_id: @media_object.media_id)
       expect(comment.media_comment_type).to eq "video"
+    end
+
+    it "does not let a commenter publish a different user's private clip" do
+      clip = media_object(context: @student, user: @student)
+      result = run_mutation(media_object_id: clip.media_id, media_object_type: "video")
+      expect(result.dig(:errors, 0, :message)).to eq "not found"
+      expect(@submission.submission_comments.where(media_comment_id: clip.media_id)).to be_empty
     end
 
     it "gracefully handles the media object not being found" do

@@ -2617,9 +2617,9 @@
         "type": "linked_resource",
         "linked_resource_type": "URL_TYPE",
         "linked_resource_id": "1864019710002",
-        "url": "http://plagiarism.org/learning_center/paraphrase.html",
+        "url": "https://example.org/writing/paraphrase.html",
         "description": "How to paraphrase.",
-        "title": "Plagerism.org"
+        "title": "Writing Resources"
       },
       {
         "type": "linked_resource",

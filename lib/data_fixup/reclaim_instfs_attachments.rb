@@ -69,7 +69,6 @@ module DataFixup::ReclaimInstfsAttachments
       Attachment.joins(assignment: :course),
       Attachment.joins(content_export: :course),
       Attachment.joins(content_migration: :course),
-      Attachment.joins(epub_export: :course),
       Attachment.joins(gradebook_upload: :course),
       Attachment.joins(submission: { assignment: :course }),
       Attachment.joins(context_folder: :course),

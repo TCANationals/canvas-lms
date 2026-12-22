@@ -102,39 +102,7 @@ describe AssignmentGroup do
         ).pluck(:id)
         expect(assignment_ids).to match_array [@assignment.id, @overridden_assignment.id]
       end
-
-      context "with discussion checkpoints" do
-        before do
-          @course.account.enable_feature!(:discussion_checkpoints)
-          @reply_to_topic, @reply_to_entry = graded_discussion_topic_with_checkpoints(context: @course)
-        end
-
-        it "includes the checkpoint sub-assignments" do
-          assignment_ids = AssignmentGroup.visible_assignments(
-            @student,
-            @course,
-            [@ag],
-            assignment_ids: nil,
-            include_discussion_checkpoints: true
-          ).pluck(:id)
-          expect(assignment_ids).to include(@reply_to_topic.id)
-          expect(assignment_ids).to include(@reply_to_entry.id)
-        end
-
-        it "does not include checkpoint sub-assignments if include_discussion_checkpoints is false" do
-          assignment_ids = AssignmentGroup.visible_assignments(
-            @student,
-            @course,
-            [@ag],
-            assignment_ids: nil,
-            include_discussion_checkpoints: false
-          ).pluck(:id)
-          expect(assignment_ids).not_to include(@reply_to_topic.id)
-          expect(assignment_ids).not_to include(@reply_to_entry.id)
-        end
-      end
     end
-
     describe "instance method" do
       it "optionally scopes results to specific assignment IDs" do
         assignment_ids = @ag.visible_assignments(@student, assignment_ids: [@assignment.id]).pluck(:id)
@@ -184,15 +152,8 @@ describe AssignmentGroup do
         @ag.update_attribute(:group_weight, 0.2)
         expect(@ag.context.messages_sent["Grade Weight Changed"].any? { |m| m.user_id == @student.id }).to be_truthy
       end
-
-      it "sends a notification to observers when the grade weight changes" do
-        course_with_observer(course: @course, associated_user_id: @student.id, active_all: true)
-        @ag.reload.update_attribute(:group_weight, 0.2)
-        expect(@ag.context.messages_sent["Grade Weight Changed"].any? { |m| m.user_id == @observer.id }).to be_truthy
-      end
     end
   end
-
   it "has a state machine" do
     assignment_group_model
     expect(@ag.state).to be(:available)

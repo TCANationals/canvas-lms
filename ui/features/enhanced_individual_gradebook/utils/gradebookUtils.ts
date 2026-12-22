@@ -51,7 +51,6 @@ import CourseGradeCalculator from '@canvas/grading/CourseGradeCalculator'
 import {scopeToUser, updateWithSubmissions} from '@canvas/grading/EffectiveDueDates'
 import {scoreToGrade, type GradingStandard} from '@instructure/grading-utils'
 import {divide, toNumber} from '@canvas/grading/GradeCalculationHelper'
-import {REPLY_TO_ENTRY, REPLY_TO_TOPIC} from '../react/components/GradingResults'
 
 const I18n = createI18nScope('enhanced_individual_gradebook')
 
@@ -287,20 +286,6 @@ export function mapUnderscoreSubmission(submission: Submission): GradebookUserSu
     enteredGrade: submission.entered_grade,
     gradingRevision: submission.grading_revision,
     gradeMatchesCurrentSubmission: submission.grade_matches_current_submission,
-    subAssignmentSubmissions: submission.sub_assignment_submissions
-      ? submission.sub_assignment_submissions.map(subAssignmentSubmission => ({
-          assignmentId: parentSubmission.assignment_id, // This is in purpose, we don't leak the sub assignment id.
-          grade: subAssignmentSubmission.grade,
-          gradeMatchesCurrentSubmission: subAssignmentSubmission.grade_matches_current_submission,
-          score: subAssignmentSubmission.score,
-          subAssignmentTag: subAssignmentSubmission.sub_assignment_tag,
-          publishedGrade: subAssignmentSubmission.published_grade,
-          publishedScore: subAssignmentSubmission.published_score,
-          enteredGrade: subAssignmentSubmission.entered_grade,
-          enteredScore: subAssignmentSubmission.entered_score,
-          excused: subAssignmentSubmission.excused,
-        }))
-      : undefined,
   }
 }
 
@@ -367,7 +352,6 @@ export function gradebookOptionsSetup(env: GlobalEnv) {
     gradingStandardScalingFactor: env.GRADEBOOK_OPTIONS?.grading_standard_scaling_factor || 1.0,
     groupWeightingScheme: env.GRADEBOOK_OPTIONS?.group_weighting_scheme,
     lastGeneratedCsvAttachmentUrl: env.GRADEBOOK_OPTIONS?.attachment_url,
-    messageAttachmentUploadFolderId: env.GRADEBOOK_OPTIONS?.message_attachment_upload_folder_id,
     proxySubmissionEnabled: !!env.GRADEBOOK_OPTIONS?.proxy_submissions_allowed,
     reorderCustomColumnsUrl: env.GRADEBOOK_OPTIONS?.reorder_custom_columns_url,
     saveViewUngradedAsZeroToServer: env.GRADEBOOK_OPTIONS?.save_view_ungraded_as_zero_to_server,

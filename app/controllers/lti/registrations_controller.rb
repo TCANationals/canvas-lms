@@ -663,8 +663,6 @@
 #             "course_home_sub_navigation",
 #             "course_navigation",
 #             "course_settings_sub_navigation",
-#             "discussion_topic_index_menu",
-#             "discussion_topic_menu",
 #             "file_index_menu",
 #             "file_menu",
 #             "global_navigation",
@@ -678,7 +676,6 @@
 #             "quiz_index_menu",
 #             "quiz_menu",
 #             "resource_selection",
-#             "similarity_detection",
 #             "student_context_card",
 #             "submission_type_selection",
 #             "tool_configuration",
@@ -1135,15 +1132,6 @@ class Lti::RegistrationsController < ApplicationController
       js_env({
                dynamicRegistrationUrl: temp_dr_url
              })
-    end
-
-    if @account.root_account.feature_enabled?(:lti_asset_processor_tii_migration)
-      turnitin_devkey_id = @account.root_account.turnitin_asset_processor_client_id
-      if turnitin_devkey_id.present?
-        js_env({
-                 turnitinAPClientId: turnitin_devkey_id
-               })
-      end
     end
 
     # Inject feature flags for LTI registrations

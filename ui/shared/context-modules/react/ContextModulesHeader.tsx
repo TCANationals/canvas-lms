@@ -19,13 +19,11 @@
 import React, {useEffect, useState} from 'react'
 import {Heading} from '@instructure/ui-heading'
 import {Flex} from '@instructure/ui-flex'
-import {Link} from '@instructure/ui-link'
 import {Button, IconButton} from '@instructure/ui-buttons'
 import {
   IconAddLine,
   IconMoreLine,
   IconArrowOpenDownLine,
-  IconExportLine,
 } from '@instructure/ui-icons'
 import {View} from '@instructure/ui-view'
 import {Menu, MenuItem} from '@instructure/ui-menu'
@@ -52,12 +50,6 @@ type MenuToolsProps = {
       title: string
     },
   ]
-  visible: boolean
-}
-
-type ExportCourseContentProps = {
-  label: string
-  url: string
   visible: boolean
 }
 
@@ -105,13 +97,6 @@ type Props = {
   moreMenu: {
     label: string
     menuTools: MenuToolsProps
-    exportCourseContent: ExportCourseContentProps
-  }
-  lastExport: {
-    label: string
-    url: string
-    date: string
-    visible: boolean
   }
   overrides?: OverridesProps
 }
@@ -127,7 +112,6 @@ type MoreMenuProps = {
   component: React.ReactNode
   items: {
     menuTools: MenuToolsProps
-    exportCourseContent: ExportCourseContentProps
   }
 }
 
@@ -142,16 +126,6 @@ const ContextModulesHeaderMoreMenu = ({component, items}: MoreMenuProps) => {
 
   return (
     <Menu placement="bottom" trigger={component}>
-      {items.exportCourseContent.visible && [
-        <MenuItem
-          key="export"
-          href={items.exportCourseContent.url}
-          id="context_modules_header_more_menu_export"
-        >
-          <IconExportLine /> {items.exportCourseContent.label}
-        </MenuItem>,
-        items.menuTools.visible && <Menu.Separator key="separator" />,
-      ]}
       {items.menuTools.visible &&
         items.menuTools.items.map(tool => {
           return (
@@ -198,11 +172,6 @@ const ContextModulesHeaderContent = ({responsive, ...props}: ContentProps) => {
             <Heading level="h1" margin="0 0 small 0">
               {props.title}
             </Heading>
-            {props.lastExport.visible && (
-              <Link href={props.lastExport.url}>
-                {props.lastExport.label} {props.lastExport.date}
-              </Link>
-            )}
           </Flex.Item>
         )}
 
@@ -239,7 +208,6 @@ const ContextModulesHeaderContent = ({responsive, ...props}: ContentProps) => {
                     }
                     items={{
                       menuTools: props.moreMenu.menuTools,
-                      exportCourseContent: props.moreMenu.exportCourseContent,
                     }}
                   />
                 </View>
@@ -271,19 +239,6 @@ const ContextModulesHeaderContent = ({responsive, ...props}: ContentProps) => {
                   href={props.viewProgress.url}
                 >
                   {props.viewProgress.label}
-                </Button>
-              </Flex.Item>
-            )}
-
-            {!props.moreMenu.menuTools.visible && props.moreMenu.exportCourseContent.visible && (
-              <Flex.Item overflowY="visible">
-                <Button
-                  // @ts-expect-error
-                  renderIcon={IconExportLine}
-                  href={props.moreMenu.exportCourseContent.url}
-                  id="context-modules-header-export-course-button"
-                >
-                  {props.moreMenu.exportCourseContent.label}
                 </Button>
               </Flex.Item>
             )}

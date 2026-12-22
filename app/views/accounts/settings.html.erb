@@ -71,15 +71,11 @@
 
 
 <% tabs << { id: "users", title: t(:tab_admins, "Admins"), contentMount: "tab-users-mount" } %>
-<% tabs << { id: "announcements", title: t(:tab_announcements, "Announcements"), contentMount: "tab-announcements-mount" } %>
 
 <% if can_do(@context, @current_user, :read_as_admin) %>
   <% tabs << { id: "tools", title: t(:tab_external_tools, "Apps"), contentMount: "tab-tools-mount" } %>
 <% end %>
 
-<% if @context.root_account.settings[:enable_alerts] && can_do(@context, @current_user, :manage_interaction_alerts) %>
-  <% tabs << { id: "alerts", title: t(:tab_alerts, "Alerts"), contentMount: "tab-alerts-mount" } %>
-<% end %>
 
 <% if can_do(@context, @current_user, :view_feature_flags) %>
   <% tabs << { id: "features", title: t("Feature Options"), contentMount: "tab-features-mount" } %>
@@ -318,24 +314,6 @@
                   <% end %>
                 <% end %>
 
-                <%= settings.fields_for :lock_all_announcements do |r| %>
-                  <% hash = @account.lock_all_announcements %>
-                  <% disabled = hash[:locked] && hash[:inherited] %>
-                  <tr>
-                    <td colspan="2"><%= r.check_box :value, :checked => hash[:value], :disabled => disabled %>
-                      <%= r.label :value, :en => "Disable comments on announcements" %>
-                    </td>
-                  </tr>
-                  <% unless disabled %>
-                    <tr>
-                      <td colspan="2" class="sub_checkbox">
-                        <%= r.check_box :locked, :checked => hash[:locked] %>
-                        <%= r.label :locked, :en => "Lock this setting for sub-accounts and courses" %>
-                      </td>
-                    </tr>
-                  <% end %>
-                <% end %>
-
                 <%= settings.fields_for :conditional_release do |r| %>
                   <% hash = @account.conditional_release %>
                   <% disabled = hash[:locked] && hash[:inherited] %>
@@ -374,17 +352,6 @@
                   <% end %>
                 <% end %>
 
-                <%= settings.fields_for :enable_offline_web_export do |r| %>
-                  <% hash = @account.enable_offline_web_export %>
-                  <% disabled = hash[:locked] && hash[:inherited] %>
-                  <tr>
-                    <td colspan="2">
-                      <%= r.check_box :value, checked: hash[:value], disabled: disabled %>
-                      <%= r.label :value, t("Allow students to download course content and view offline") %>
-                    </td>
-                  </tr>
-                <% end %>
-
                 <%= settings.fields_for :usage_rights_required do |r| %>
                   <% hash = @account.usage_rights_required %>
                   <% disabled = hash[:locked] && hash[:inherited] %>
@@ -412,27 +379,6 @@
                       <%= r.label :value, t("Disable uploads to Canvas Media from the enhanced rich content editor") %>
                     </td>
                   </tr>
-                <% end %>
-
-                <% if Account.site_admin.feature_enabled?(:observer_appointment_groups) %>
-                  <%= settings.fields_for :allow_observers_in_appointment_groups do |r| %>
-                    <% hash = @account.allow_observers_in_appointment_groups %>
-                    <tr>
-                      <td colspan="2">
-                        <%= r.check_box :value, checked: hash[:value] %>
-                        <%= r.label :value, t("Allow observers to sign-up for appointments when enabled by the teacher") %>
-                      </td>
-                    </tr>
-                  <% end %>
-                  <%= settings.fields_for :default_allow_observer_signup do |r| %>
-                    <% hash = @account.default_allow_observer_signup %>
-                    <tr>
-                      <td colspan="2" class="sub_checkbox">
-                        <%= r.check_box :value, checked: hash[:value] %>
-                        <%= r.label :value, t("Check 'Allow observers to sign-up' by default when creating new appointment groups") %>
-                      </td>
-                    </tr>
-                  <% end %>
                 <% end %>
 
                 <% if Account.site_admin.feature_enabled?(:gradebook_show_first_last_names) %>
@@ -475,7 +421,7 @@
                   <tr>
                     <td colspan="2">
                       <%= settings.check_box :restrict_personal_access_tokens_from_students, checked: @account.restrict_personal_access_tokens_from_students? %>
-                      <%= settings.label :restrict_personal_access_tokens_from_students, t("Restrict students and observers from creating personal access tokens.") %>
+                      <%= settings.label :restrict_personal_access_tokens_from_students, t("Restrict students from creating personal access tokens.") %>
                     </td>
                   </tr>
                 <% end%>
@@ -558,10 +504,6 @@
                   <div>
                     <%= settings.check_box :users_can_edit_bio, :checked => @account.users_can_edit_bio? %>
                     <%= settings.label :users_can_edit_bio, :en => "Users can edit their bio" %>
-                  </div>
-                  <div>
-                    <%= settings.check_box :users_can_edit_profile_links, :checked => @account.users_can_edit_profile_links? %>
-                    <%= settings.label :users_can_edit_profile_links, :en => "Users can edit their profile links" %>
                   </div>
               </div>
             <% end %>
@@ -733,10 +675,6 @@
                     <%= settings.check_box :allow_invitation_previews, :checked => @account.settings[:allow_invitation_previews] %>
                     <%= settings.label :allow_invitation_previews, :en => "Invitation Previews" %>
                   </div>
-                  <div>
-                    <%= settings.check_box :enable_alerts, :checked => @account.settings[:enable_alerts] %>
-                    <%= settings.label :enable_alerts, :en => "Alerts (beta)" %>
-                  </div>
                 <% end %>
                 <%# end of site_admin? %>
 
@@ -754,10 +692,6 @@
                       <% end %>
                     </p>
                   </div>
-                </div>
-                <div id="show_scheduler_checkbox">
-                  <%= settings.check_box :show_scheduler, :checked => @account.settings[:show_scheduler] %>
-                  <%= settings.label :show_scheduler, :en => "Enable Scheduler" %>
                 </div>
                 <div>
                   <%= settings.check_box :limit_parent_app_web_access, :checked => @account.settings[:limit_parent_app_web_access] %>
@@ -787,36 +721,6 @@
                   <% end %>
                 </div>
               <% end %>
-              <% if !@account.site_admin? && @account.root_account? && Account.site_admin.feature_enabled?(:inbox_settings) %>
-                <table>
-                  <% inbox_signature_block_enabled = @account.enable_inbox_signature_block? %>
-                  <tr>
-                    <td colspan="2">
-                      <%= settings.check_box :enable_inbox_signature_block, :checked => inbox_signature_block_enabled %>
-                      <%= settings.label     :enable_inbox_signature_block, :en => "Enable Inbox Signature Block" %>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td colspan="2" class="sub_checkbox">
-                      <%= settings.check_box :disable_inbox_signature_block_for_students, :checked => @account.disable_inbox_signature_block_for_students?, :disabled => !inbox_signature_block_enabled %>
-                      <%= settings.label     :disable_inbox_signature_block_for_students, :en => "Disable Inbox Signature Block for Students" %>
-                    </td>
-                  </tr>
-                  <% inbox_auto_response_enabled = @account.enable_inbox_auto_response? %>
-                  <tr>
-                    <td colspan="2">
-                      <%= settings.check_box :enable_inbox_auto_response, :checked => inbox_auto_response_enabled %>
-                      <%= settings.label     :enable_inbox_auto_response, :en => "Enable Inbox Auto Response" %>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td colspan="2" class="sub_checkbox">
-                      <%= settings.check_box :disable_inbox_auto_response_for_students, :checked => @account.disable_inbox_auto_response_for_students?, :disabled => !inbox_auto_response_enabled %>
-                      <%= settings.label     :disable_inbox_auto_response_for_students, :en => "Disable Inbox Auto Response for Students" %>
-                    </td>
-                  </tr>
-                </table>
-              <% end %>
               <div>
                 <%= settings.check_box :users_can_edit_comm_channels, :checked => @account.users_can_edit_comm_channels? %>
                 <%= settings.label :users_can_edit_comm_channels, :en => "Users can edit their communication channels" %>
@@ -828,12 +732,6 @@
                   <%= settings.label     :kill_joy, :en => "Remove hidden game from 404 page" %>
                 </div>
               <% end %>
-            <% end %>
-            <% if @account.grants_right?(@current_user, :manage_site_settings) %>
-              <div>
-                <%= settings.check_box :enable_turnitin, :checked => @account.settings[:enable_turnitin] %>
-                <%= settings.label :enable_turnitin, :en => "Turnitin" %>
-              </div>
             <% end %>
           <% end %>
 
@@ -859,70 +757,6 @@
 
         <% if @account.root_account&.feature_enabled?(:nav_menu_links) %>
           <div id="nav_menu_links_settings"></div>
-        <% end %>
-
-        <% unless @account.site_admin? %>
-          <fieldset id="turnitin_settings">
-            <legend><%= t("Similarity Detection Platform") %></legend>
-            <table class="formtable narrow">
-              <tr>
-                <td><%= f.blabel :turnitin_pledge, en: "Similarity Pledge" %></td>
-                <td>
-                  <span style="font-size: 0.9em;">
-                    <%= t(:turnitin_pledge_help, "students must check a box acknowledging that they agree with this pledge") %>
-                  </span>
-                  <%= f.text_area :turnitin_pledge, :style => "width: 90%; height: 50px;" %>
-                </td>
-              </tr>
-              <tr>
-                <td><label for="account_turnitin_originality"><%= I18n.t('Students can see originality score') %></label></td>
-                <td>
-                  <%= f.select :turnitin_originality, options_for_select(turnitin_originality_options(@account), @account.turnitin_originality)%>
-                </td>
-              </tr>
-            </table>
-          </fieldset>
-
-          <% if @account.settings[:enable_turnitin] %>
-            <fieldset id="turnitin_settings">
-              <legend><%= t(:turnitin_settings_title, "Turnitin Settings") %></legend>
-              <table class="formtable narrow">
-                <tr>
-                  <td><%= f.blabel :turnitin_account_id, :en => "Turnitin Account ID" %></td>
-                  <td><%= f.text_field :turnitin_account_id, :class => "turnitin_account_settings" %></td>
-                </tr>
-                <tr>
-                  <td><%= f.blabel :turnitin_shared_secret, :en => "Turnitin Shared Secret" %></td>
-                  <td><%= f.text_field :turnitin_shared_secret, :class => "turnitin_account_settings" %></td>
-                </tr>
-                <tr>
-                  <td><%= f.blabel :turnitin_host, :en => "Turnitin Host" %></td>
-                  <td><%= f.text_field :turnitin_host, :class => "turnitin_account_settings", :placeholder => "api.turnitin.com" %></td>
-                </tr>
-                <tr>
-                  <td>&nbsp;</td>
-                  <td>
-                    <a href="<%= account_turnitin_confirmation_path(@account) %>" class="confirm_turnitin_settings_link Button">
-                      <%= t(:confirm_turnitin_settings_link, "confirm Turnitin settings") %>
-                    </a>
-                  </td>
-                </tr>
-                <tr>
-                  <td><%= f.blabel :turnitin_comments, :en => "Submission Comments" %></td>
-                  <td>
-                    <span style="font-size: 0.9em;"><%= t(:turnitin_comments_help, "these comments will be shown to students when submitting a Turnitin-enabled assignment") %></span>
-                    <%= f.text_area :turnitin_comments, :style => "width: 90%; height: 50px;" %>
-                  </td>
-                </tr>
-                <tr>
-                  <td><%= f.blabel :originality_report_visibility, :en => "Students can see the originality report" %></td>
-                  <td>
-                    <%= f.select :turnitin_originality, options_for_select(turnitin_originality_options(@account), @account.turnitin_originality)%>
-                  </td>
-                </tr>
-              </table>
-            </fieldset>
-          <% end %>
         <% end %>
 
         <% if Account.site_admin.feature_enabled?(:new_quizzes_separators) &&
@@ -1056,35 +890,6 @@
 
         <%= render partial: 'external_integration_keys', locals: { f: f } %>
 
-        <% if @account.root_account &&
-              @account.root_account.feature_enabled?(:smart_alerts) &&
-              can_do(@account, @current_user, :manage_alerts)
-        %>
-          <fieldset>
-            <h2 class="screenreader-only"><%= t('Smart Assignment Alerts') %></h2>
-            <legend><%= t('Smart Assignment Alerts') %></legend>
-            <%= f.fields_for :settings do |settings| %>
-              <table class="formtable narrow">
-                <tr>
-                  <td>
-                    <label for="smart_alerts_threshold">
-                      <%= I18n.t('Hours (from due date) before students are alerted') %>
-                    </label>
-                  </td>
-                  <td>
-                    <%= settings.select :smart_alerts_threshold,
-                      options_for_select(
-                        # ref: KNO-231
-                        %w[ 12 24 36 48 ].map { |x| [ x, x ] },
-                        @account.settings.fetch(:smart_alerts_threshold, '36')
-                      )
-                    %>
-                  </td>
-                </tr>
-              </table>
-            <% end %>
-          </fieldset>
-        <% end %>
 
         <footer class="sticky-footer">
           <div class="form-actions-sticky-footer">
@@ -1142,310 +947,9 @@
     <% end %>
   </div>
 
-  <div tabindex="0" id="tab-announcements-mount">
-    <h2><%= t(:global_announcements_title, "Global Announcements") %></h2>
-        <% if can_do(@account, @current_user, :manage_alerts) %>
-      <button id="add_announcement_button" class="Button Button--primary element_toggler add_notification_toggle_focus" title="<%= t('Add New Announcement') %>" aria-label="<%= t('Add New Announcement') %>">
-        <i class="icon-plus"></i> <%= t("New Announcement") %>
-      </button>
-      <%= form_for :account_notification,
-       url: account_account_notifications_url(@account),
-       html: {
-         id: "add_notification_form",
-         class: "hidden_form",
-         role: "region" } do |f| %>
-
-        <div class="grid-row">
-
-          <div class="col-xs-12 col-lg-6">
-            <div class="ic-Form-control">
-              <label for="account_notification_subject" class="ic-Label">
-                <%= t("Title") %>
-              </label>
-              <%= f.text_field :subject, :class => 'ic-Input', :id => 'account_notification_subject' %>
-            </div>
-          </div>
-
-          <div class="col-xs-12 col-lg-6">
-            <div class="ic-Form-control">
-              <label for="account_notification_icon" class="ic-Label">
-                <%= t("Announcement type") %>
-              </label>
-              <select
-                id="account_notification_icon"
-                class="ic-Input"
-                name="account_notification[icon]"
-              >
-                <%= options_for_select([[t("information"), "information", {:class=>"information"}],
-                  [t("error"), "error", {:class=>"error"}],
-                  [t("warning"), "warning", {:class=>"warning"}],
-                  [t("question"), "question", {:class=>"question"}],
-                  [t("calendar"), "calendar", {:class=>"calendar"}]]) %>
-              </select>
-            </div>
-          </div>
-
-        </div>
-
-        <div class="ic-Form-control">
-          <label class="ic-Label"><%= t("Message") %></label>
-          <%= f.text_area :message, :id => "account_notification_message", :class => 'alert_message' %>
-          <% if @account.site_admin? %>
-            <p>
-              <%= t(:interpolate_account_domain, "Enter \"{{ACCOUNT_DOMAIN}}\" to substitute the user's root account domain") %>
-            </p>
-            <p>
-              <%= t(:interpolate_user_id, "Enter \"{{CANVAS_USER_ID}}\" to substitute the user's unique Canvas ID") %>
-            </p>
-          <% end %>
-        </div>
-
-        <% if @account.root_account.trust_exists? %>
-          <div class="ic-Form-control">
-            <%= f.check_box :domain_specific, :checked => !!@account.root_account.settings[:default_announcement_domain_specific], :id => "domain_specific" %>
-            <%= f.label :domain_specific, t("Only show announcement on current account domain") %>
-          </div>
-        <% end %>
-
-        <% if @account.site_admin? %>
-          <div class="ic-Checkbox-group">
-            <div class="ic-Form-control ic-Form-control--checkbox">
-              <div id="survey_announcement_field">
-                <input type="checkbox" name="account_notification[required_account_service]" id="account_notification_required_account_service" value="account_survey_notifications" />
-                <label class="ic-Label" for="account_notification_required_account_service">
-                  <%= t "Site Admin Only. Send to 1 / %{denominator} users in enabled accounts each month.", denominator: f.text_field(:months_in_display_cycle, value: AccountNotification.default_months_in_display_cycle, disabled: true) %>
-                </label>
-              </div>
-            </div>
-          </div>
-        <% end %>
-        <div class="ic-Form-control">
-          <div class="ic-Label">
-            <%= t "Show to" %>
-            <%= roles_message(@account) %>
-          </div>
-          <div class="grid-row">
-            <div class="col-xs-12 col-lg-4">
-              <i id="course-roles-label"><%= t "Course roles" %></i>
-              <div class="ic-Checkbox-group" role="group" aria-labelledby="course-roles-label">
-                <% @course_roles.each do |r| %>
-                  <div class="ic-Form-control ic-Form-control--checkbox">
-                    <%= check_box_tag "account_notification_roles[]", r[:id], false, { :class => "account_notification_role_cbx", :id => "account_notification_role_#{r[:id]}_cbx" } %>
-                    <label class="ic-Label" for="<%= "account_notification_role_#{r[:id]}_cbx" %>">
-                      <%= r[:label] %>
-                      <span class="screenreader-only">
-                        <%=t "Send this announcement to users with the course role of %{role}", :role => r[:label] %>
-                      </span>
-                    </label>
-                  </div>
-                <% end %>
-                <% if @account.root_account? %>
-                  <div class="ic-Form-control ic-Form-control--checkbox">
-                    <%= check_box_tag "account_notification_roles[]", "NilEnrollment", false, { :class => "account_notification_role_cbx", :id => "account_notification_role_NilEnrollment_cbx" } %>
-                    <label class="ic-Label" for="<%= "account_notification_role_NilEnrollment_cbx" %>">
-                      <%= t "Unenrolled users" %>
-                      <span class="screenreader-only">
-                        <%=t "Send this announcement to unenrolled users" %>
-                      </span>
-                    </label>
-                  </div>
-                <% end %>
-              </div>
-            </div>
-            <div class="col-xs-12 col-lg-4">
-              <i id="account-roles-label"><%= t "Account roles" %></i>
-              <div class="ic-Checkbox-group" role="group" aria-labelledby="account-roles-label">
-                <% @account_roles.each do |r| %>
-                  <div class="ic-Form-control ic-Form-control--checkbox">
-                    <%= check_box_tag "account_notification_roles[]", r[:id], false, { :class => "account_notification_role_cbx", :id => "account_notification_role_#{r[:id]}_cbx" } %>
-                    <label class="ic-Label" for="<%= "account_notification_role_#{r[:id]}_cbx" %>">
-                      <%= r[:label] %>
-                      <span class="screenreader-only">
-                        <%=t "Send this announcement to users with the account role of %{role}", :role => r[:label] %>
-                      </span>
-                    </label>
-                  </div>
-                <% end %>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="grid-row">
-
-          <div class="col-xs-12 col-lg-6">
-
-            <div class="ic-Form-control">
-              <label class="ic-Label" for="account_notification_start_at">
-                <%= t("Announcement starts at") %>
-              </label>
-              <span id="announcement_starts_at_hint"><%= datepicker_screenreader_prompt %></span>
-              <%= f.text_field :start_at,
-                               :id => "account_notification_start_at",
-                               :class => 'datetime_field',
-                               "aria-describedby" => "announcement_starts_at_hint",
-                               "data-tooltip" => "",
-                               :title => accessible_date_format %>
-            </div>
-          </div>
-
-          <div class="col-xs-12 col-lg-6">
-            <div class="ic-Form-control">
-              <label class="ic-Label" for="account_notification_end_at">
-                <%= t("Announcement ends at") %>
-              </label>
-              <span id="announcement_ends_at_hint"><%= datepicker_screenreader_prompt %></span>
-              <%= f.text_field :end_at,
-                               :id => "account_notification_end_at",
-                               :class => 'datetime_field',
-                               "aria-describedby" => "announcement_ends_at_hint",
-                               "data-tooltip" => "",
-                               :title => accessible_date_format %>
-            </div>
-          </div>
-
-        </div>
-
-        <% if !@account.site_admin? %>
-          <div class="ic-Form-control ic-Form-control--checkbox">
-            <%= f.check_box :send_message, :id => "account_notification_send_message" %>
-            <%= f.label :send_message, t("Send notification directly to users when announcement starts"), :class => "ic-Label" %>
-          </div>
-        <% end %>
-
-        <div class="ic-Form-actions">
-          <button type="button" class="element_toggler Button Button--secondary add_notification_cancel_focus" aria-controls="add_notification_form">
-            <%= t('#buttons.cancel', %{Cancel}) %>
-          </button>
-          <button type="submit" class="Button Button--primary">
-            <%= t("Publish announcement") %>
-          </button>
-        </div>
-      <% end %>
-    <% end %>
-    <ul class="announcements_list unstyled_list">
-      <%= will_paginate(@announcements, params: {anchor: "tab-announcements"}) %>
-      <% @announcements.each do |announcement| %>
-        <li class="announcements_list_item">
-          <div class="ic-notification ic-notification--admin-created ic-notification--<%= notification_container_classname(announcement) %>">
-            <div class="ic-notification__icon" role="presentation">
-              <i class="<%= notification_icon_classname(announcement) %>"></i>
-              <span class="screenreader-only">
-                <%= accessible_message_icon_text(notification_icon_type(announcement)) %>
-              </span>
-            </div>
-            <div class="notification_account_content">
-              <div class="ic-notification__content">
-                <div class="ic-notification__message">
-                  <h2 class="ic-notification__title notification_subject">
-                    <%= announcement.subject %>
-                  </h2>
-                  <span class="notification_message">
-                    <%= user_content(announcement.message, location: announcement.asset_string) %>
-                  </span>
-                  <% if can_do(@account, @current_user, :manage_alerts) %>
-                    <div class="ic-notification__admin-actions">
-                      <button
-                        type="button"
-                        id="<%= "notification_copy_#{announcement.id}" %>"
-                        title="<%= t("Copy announcement %{title}", title: announcement.subject) %>"
-                        class="Button Button--icon-action element_toggler copy_notification_toggle_focus"
-                        data-copy-toggle-id="<%= announcement.id %>"
-                      >
-                        <span class="screenreader-only"><%= t("Copy announcement %{title}", :title => announcement.subject) %></span>
-                        <i class="icon-copy"></i>
-                      </button>
-                      <button
-                        type="button"
-                        id="<%= "notification_edit_#{announcement.id}" %>"
-                        title="<%= t("Edit announcement %{title}", title: announcement.subject) %>"
-                        class="Button Button--icon-action element_toggler edit_notification_toggle_focus"
-                        aria-controls="<%= "edit_notification_form_#{announcement.id}" %>"
-                        data-edit-toggle-id="<%= announcement.id %>"
-                      >
-                        <span class="screenreader-only"><%= t("Edit announcement %{title}", :title => announcement.subject) %></span>
-                        <i class="icon-edit"></i>
-                      </button>
-                      <button
-                        type="button"
-                        data-url="<%= context_url(@account, :context_account_notification_url, announcement) %>"
-                        class="Button Button--icon-action delete_notification_link"
-                        title="<%= t("Delete announcement %{title}", title: announcement.subject) %>"
-                      >
-                        <span class="screenreader-only"><%= t("Delete announcement %{title}", :title => announcement.subject) %></span>
-                        <i class="icon-trash"></i>
-                      </button>
-                    </div>
-                  <% end %>
-                </div>
-              </div>
-              <span class="notification_account_content_text">
-                <% if @account.site_admin? %>
-                  <%= t("This is an announcement from *Canvas Administration*", wrapper: '<b>\1</b>') %>
-                <% else %>
-                  <%= t("This is an announcement from *%{name}*", name: announcement.account.name, wrapper: '<b>\1</b>') %>
-                <% end %>
-              </span>
-            </div>
-
-          </div>
-          <div class="announcement-details">
-            <div class="announcement-details-post-info">
-              <div class="announcement-details-post-info__datetime">
-                <%= t(:alert_timespan, "from %{start_at} to %{end_at}",
-                      :start_at => datetime_string(announcement.start_at),
-                      :end_at => datetime_string(announcement.end_at)) %>
-              </div>
-              <div class="announcement-details-post-info__sender">
-                <%= link_to(context_user_name(@account, announcement.user_id), user_path(announcement.user_id)) %>
-              </div>
-            </div>
-            <% if announcement.required_account_service %>
-              <div>
-                <%= AccountServices.allowable_services[announcement.required_account_service.to_sym].try(:[], :name) %>
-              </div>
-            <% end %>
-            <% unless announcement.account_notification_roles.empty? %>
-              <div class="announcement-details-roles">
-                <%= t "Send only to the following types of users:" %>
-                <%= roles_message(@account) %>
-                <ul>
-                  <% announcement.account_notification_roles.each do |r| %>
-                    <% @course_roles.select {|rt| rt[:id] == r.role_id }.each do |rt| %>
-                      <li><%= rt[:label] %></li>
-                    <% end %>
-                    <% # NilEnrollment is a special case %>
-                    <% if r.role_id.nil? %>
-                      <li><%= t :no_enrollment_roles, "Unenrolled users" %></li>
-                    <% end %>
-                    <% @account_roles.select {|rt| rt[:id] == r.role_id }.each do |rt| %>
-                      <li><%= rt[:label]  %></li>
-                    <% end %>
-                  <% end %>
-                </ul>
-              </div>
-            <% end %>
-            <% if announcement.months_in_display_cycle %>
-              <div>
-                <%= t :announcement_sent_to_subset, "Sent to 1 / %{denominator} users each month", denominator: announcement.months_in_display_cycle %>
-              </div>
-            <% end %>
-            <% if can_do(@account, @current_user, :manage_alerts) %>
-              <%= render(:partial => "edit_account_notification", :locals => {:announcement => announcement}) %>
-            <% end %>
-          </div>
-        </li>
-      <% end %>
-    </ul>
-  </div>
   <% if can_do(@context, @current_user, :read_as_admin) %>
       <div tabindex="0" id="tab-tools-mount">
         <%= render :partial => 'external_tools/external_tools' %>
-      </div>
-  <% end %>
-  <% if @context.root_account.settings[:enable_alerts] && can_do(@context, @current_user, :manage_interaction_alerts) %>
-      <div  tabindex="0" id="tab-alerts-mount">
-        <div id="alerts_mount_point"></div>
       </div>
   <% end %>
   <% if can_do(@context, @current_user, :view_feature_flags) %>

@@ -46,9 +46,7 @@ const MasteryPathToggle = ({
     onSync(newOverrides)
   }
   const masteryPathsEnabled = useMemo(() => {
-    if (itemType === 'discussionTopic') {
-      return effectiveOverrides.some(({assignedList}) => assignedList.includes('mastery_paths'))
-    } else if (!useCards) {
+    if (!useCards) {
       return effectiveOverrides.some(override => override.noop_id == '1' || override.noop_id == 1)
     } else {
       return effectiveOverrides.some(override =>
@@ -168,8 +166,6 @@ const MasteryPathToggle = ({
             key: makeCardId(),
             isValid: true,
             hasAssignees: true,
-            reply_to_topic_due_at: null,
-            required_replies_due_at: null,
             due_at: null,
             unlock_at: null,
             lock_at: null,
@@ -192,26 +188,14 @@ const MasteryPathToggle = ({
             unlock_at: null,
           },
         ])
-      } else if (itemType === 'discussionTopic') {
-        const rowKey = uid()
-        effectiveSetOverrides([
-          {
-            dueDateId: rowKey,
-            unassign_item: false,
-            stagedOverrideId: rowKey,
-            assignedList: ['mastery_paths'],
-          },
-        ])
-      } else {
-        effectiveSetOverrides([
-          {
-            noop_id: '1',
-            stagedOverrideId: uid(),
-            title: I18n.t('Mastery Paths'),
-            rowKey: effectiveOverrides.length,
-          },
-        ])
-      }
+      } else effectiveSetOverrides([
+        {
+          noop_id: '1',
+          stagedOverrideId: uid(),
+          title: I18n.t('Mastery Paths'),
+          rowKey: effectiveOverrides.length,
+        },
+      ])
     } else {
       if (useCards) {
         const withoutMasteryPaths = effectiveOverrides.filter(
@@ -227,8 +211,6 @@ const MasteryPathToggle = ({
             key: makeCardId(),
             isValid: true,
             hasAssignees: true,
-            reply_to_topic_due_at: null,
-            required_replies_due_at: null,
             due_at: null,
             unlock_at: null,
             lock_at: null,
@@ -244,40 +226,24 @@ const MasteryPathToggle = ({
       } else if (itemType === 'wiki_page') {
         const withoutMasteryPaths = effectiveOverrides.filter(({noop_id}) => noop_id != 1)
         effectiveSetOverrides(withoutMasteryPaths)
-      } else if (itemType === 'discussionTopic') {
-        const withoutMasteryPaths = effectiveOverrides.filter(
-          ({assignedList}) => !assignedList.includes('mastery_paths'),
-        )
-        if (!withoutMasteryPaths.some(({assignedList}) => assignedList.includes('everyone'))) {
-          const rowKey = uid()
-          withoutMasteryPaths.push({
-            dueDateId: rowKey,
-            unassign_item: false,
-            stagedOverrideId: rowKey,
-            assignedList: ['everyone'],
-          })
-        }
-        effectiveSetOverrides(withoutMasteryPaths)
-      } else {
-        const withoutMasteryPaths = effectiveOverrides.filter(
-          ({noop_id}) => noop_id !== '1' && noop_id !== 1,
-        )
+      } else const withoutMasteryPaths = effectiveOverrides.filter(
+        ({noop_id}) => noop_id !== '1' && noop_id !== 1,
+      )
 
-        if (!withoutMasteryPaths.some(({course_section_id}) => course_section_id === '0')) {
-          withoutMasteryPaths.push({
-            due_at: null,
-            lock_at: null,
-            unlock_at: null,
-            course_section_id: '0',
-            due_at_overridden: false,
-            all_day: false,
-            all_day_date: null,
-            unlock_at_overridden: false,
-            lock_at_overridden: false,
-          })
-        }
-        effectiveSetOverrides(withoutMasteryPaths)
+      if (!withoutMasteryPaths.some(({course_section_id}) => course_section_id === '0')) {
+        withoutMasteryPaths.push({
+          due_at: null,
+          lock_at: null,
+          unlock_at: null,
+          course_section_id: '0',
+          due_at_overridden: false,
+          all_day: false,
+          all_day_date: null,
+          unlock_at_overridden: false,
+          lock_at_overridden: false,
+        })
       }
+      effectiveSetOverrides(withoutMasteryPaths)
     }
   }
 

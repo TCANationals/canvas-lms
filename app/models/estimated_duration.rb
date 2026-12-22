@@ -23,7 +23,6 @@ class EstimatedDuration < ApplicationRecord
              polymorphic: [:assignment,
                            :attachment,
                            :content_tag,
-                           :discussion_topic,
                            :wiki_page,
                            { quiz: "Quizzes::Quiz",
                              external_tool: "ContextExternalTool" }],
@@ -34,9 +33,8 @@ class EstimatedDuration < ApplicationRecord
   before_create :set_root_account_id
 
   def overridable
-    assignment || quiz || content_tag || discussion_topic || wiki_page || attachment || external_tool
+    assignment || quiz || content_tag || wiki_page || attachment || external_tool
   end
-
   def set_root_account_id
     self.root_account_id = overridable&.root_account_id unless root_account_id
   end

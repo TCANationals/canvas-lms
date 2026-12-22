@@ -28,8 +28,6 @@ class ContextExternalTool < ApplicationRecord
   has_many :lti_resource_links, class_name: "Lti::ResourceLink"
   has_many :progresses, as: :context, inverse_of: :context
   has_many :lti_notice_handlers, class_name: "Lti::NoticeHandler", dependent: :destroy
-  has_many :lti_asset_processors, class_name: "Lti::AssetProcessor", dependent: :destroy
-  has_many :lti_asset_processor_eula_acceptances, class_name: "Lti::AssetProcessorEulaAcceptance", inverse_of: :context_external_tool, dependent: :destroy
   has_many :context_controls, class_name: "Lti::ContextControl", inverse_of: :deployment
 
   has_one :estimated_duration, dependent: :destroy, inverse_of: :external_tool
@@ -1416,50 +1414,6 @@ class ContextExternalTool < ApplicationRecord
 
   def on_by_default?(on_by_default_ids)
     on_by_default_ids.include?(global_developer_key_id)
-  end
-
-  def asset_processor_eula_url
-    Rails.application.routes.url_helpers.update_tool_eula_url(
-      context_external_tool_id: id,
-      host: context.root_account.environment_specific_domain
-    ).delete_suffix("/deployment")
-  end
-
-  def message_settings
-    settings[:message_settings]
-  end
-
-  def message_settings=(value)
-    if value.is_a?(Array)
-      value = value.map(&:with_indifferent_access)
-      value.each do |setting|
-        setting["enabled"] = Canvas::Plugin.value_to_boolean(setting["enabled"]) if setting.is_a?(Hash) && setting.key?("enabled")
-      end
-    elsif value.present?
-      raise ArgumentError, "message_settings must be an Array if present"
-    end
-    settings[:message_settings] = value
-  end
-
-  def message_settings_for(message_type)
-    ms = (message_settings || []).select { |ms| ms["type"] == message_type.to_s }
-    ms.is_a?(Array) ? ms.map(&:with_indifferent_access) : ms
-  end
-
-  def eula_settings
-    message_settings_for(LtiAdvantage::Messages::EulaRequest::MESSAGE_TYPE).first || {}
-  end
-
-  def eula_enabled?
-    !!eula_settings&.dig("enabled")
-  end
-
-  def eula_launch_url
-    eula_settings&.dig("target_link_uri")&.to_s || launch_url
-  end
-
-  def eula_custom_fields
-    eula_settings&.dig("custom_fields")&.transform_values(&:to_s) || {}
   end
 
   private

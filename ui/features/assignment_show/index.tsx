@@ -31,7 +31,6 @@ import CyoeStats from '@canvas/conditional-release-stats/react/index'
 import '@canvas/jquery/jquery.instructure_forms'
 import LockManager from '@canvas/blueprint-courses/react/components/LockManager/index'
 import AssignmentExternalTools from '@canvas/assignments/react/AssignmentExternalTools'
-import AssignmentAssetProcessorEula from '@canvas/assignments/react/AssignmentAssetProcessorEula'
 import StudentGroupFilter from '@canvas/student-group-filter'
 import SpeedGraderLink from '@canvas/speed-grader-link'
 import DirectShareUserModal from '@canvas/direct-sharing/react/components/DirectShareUserModal'
@@ -466,13 +465,3 @@ ready(() => {
     $('#accessibility_warning').addClass('screenreader-only')
   })
 })
-
-if (ENV.FEATURES.lti_asset_processor) {
-  ready(() => {
-    createOrUpdateRoot(
-      'assignment_asset_processor_eula',
-      // @ts-expect-error
-      <AssignmentAssetProcessorEula launches={ENV.ASSET_PROCESSOR_EULA_LAUNCH_URLS} />,
-    )
-  })
-}

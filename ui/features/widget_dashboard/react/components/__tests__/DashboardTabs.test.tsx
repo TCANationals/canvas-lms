@@ -68,25 +68,12 @@ const mockStatisticsData = {
 
 let queryClient: QueryClient
 
-const mockAnnouncementsData = {
-  data: {
-    legacyNode: {
-      _id: '123',
-      enrollments: [],
-    },
-  },
-}
-
 const server = setupServer(
   // Use default GraphQL handlers
   ...defaultGraphQLHandlers,
   // Override specific queries if needed
   graphql.query('GetUserCourseStatistics', () => {
     return HttpResponse.json(mockStatisticsData)
-  }),
-  // Mock GraphQL queries used by AnnouncementsWidget
-  graphql.query('GetUserAnnouncements', () => {
-    return HttpResponse.json(mockAnnouncementsData)
   }),
   // Handle GetUserCourseWork query - empty response since this test doesn't need course work data
   graphql.query('GetUserCourseWork', () => {

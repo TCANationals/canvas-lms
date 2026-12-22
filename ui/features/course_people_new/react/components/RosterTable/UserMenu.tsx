@@ -27,11 +27,10 @@ import {
   IconDeactivateUserLine,
   IconEditLine,
   IconTrashLine,
-  IconLinkLine,
 } from '@instructure/ui-icons'
 import useCoursePeopleContext from '../../hooks/useCoursePeopleContext'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {OBSERVER_ENROLLMENT, INACTIVE_ENROLLMENT} from '../../../util/constants'
+import {INACTIVE_ENROLLMENT} from '../../../util/constants'
 import type {Enrollment, CustomLink} from '../../../types'
 
 const I18n = createI18nScope('course_people')
@@ -60,7 +59,6 @@ export type UserMenuProps = {
   enrollments: Enrollment[]
   customLinks: CustomLink[] | null
   onResendInvitation: () => void
-  onLinkStudents: () => void
   onEditSections: () => void
   onEditRoles: () => void
   onReactivateUser: () => void
@@ -78,7 +76,6 @@ const UserMenu: FC<UserMenuProps> = ({
   enrollments,
   customLinks,
   onResendInvitation,
-  onLinkStudents,
   onEditSections,
   onEditRoles,
   onReactivateUser,
@@ -91,14 +88,8 @@ const UserMenu: FC<UserMenuProps> = ({
   const isInactive = enrollments.every(e => e.state === INACTIVE_ENROLLMENT)
   const canResendInvitation =
     !isInactive && enrollments.some(e => activeGranularEnrollmentPermissions.includes(e.type))
-  const isObserver = enrollments.some(e => e.type === OBSERVER_ENROLLMENT)
-  const canLinkStudents = isObserver && !courseConcluded
-  const sectionEditableEnrollments = enrollments.filter(e => e.type !== OBSERVER_ENROLLMENT)
-  const canEditSections = !isInactive && !(sectionEditableEnrollments?.length === 0)
-  const canEditRoles =
-    canRemoveUsers &&
-    !courseConcluded &&
-    !enrollments.some(e => e.type === OBSERVER_ENROLLMENT && e.associatedUser?._id)
+  const canEditSections = !isInactive && enrollments.length > 0
+  const canEditRoles = canRemoveUsers && !courseConcluded
 
   const renderCustomLinks = () =>
     (customLinks || []).map(({_id, url, icon_class, text}) => (
@@ -133,15 +124,6 @@ const UserMenu: FC<UserMenuProps> = ({
           testId={`resend-invitation-user-${uid}`}
         >
           <IconEmailLine size="x-small" />
-        </MenuItem>
-      )}
-      {canManage && canLinkStudents && (
-        <MenuItem
-          label={I18n.t('Link to Students')}
-          onSelectHandler={onLinkStudents}
-          testId={`link-to-students-user-${uid}`}
-        >
-          <IconLinkLine size="x-small" />
         </MenuItem>
       )}
       {canManage && canEditSections && (

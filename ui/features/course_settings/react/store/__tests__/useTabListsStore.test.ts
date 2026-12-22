@@ -289,10 +289,10 @@ describe('useTabListsStore', () => {
       makeExistingTab(1, 'Immovable Home', {hidden: false, immovable: true}),
       makeExistingTab(2, 'Assignments', {hidden: false}),
       makeExistingTab(3, 'Quizzes', {hidden: false}),
-      makeExistingTab(4, 'Discussions', {hidden: false}),
+      makeExistingTab(4, 'Pages', {hidden: false}),
       makeExistingTab(5, 'Grades', {hidden: false}),
       makeExistingTab(6, 'People', {hidden: false}),
-      makeExistingTab(7, 'Pages', {hidden: false}),
+      makeExistingTab(7, 'Resources', {hidden: false}),
       makeExistingTab(8, 'Files', {hidden: true}),
     ]
 
@@ -335,7 +335,7 @@ describe('useTabListsStore', () => {
     it('should move item to before an item before the item being moved', () => {
       const {moveUsingTrayResult} = useTabListsStore.getState()
 
-      // Move Discussions (id: 4) to before Quizzes (id: 3)
+      // Move Pages (id: 4) to before Quizzes (id: 3)
       moveUsingTrayResult({
         data: ['2', '4', '3', '5', '6', '7'], // 4 moved before 3
         itemIds: ['4'],
@@ -374,7 +374,7 @@ describe('useTabListsStore', () => {
     it('should move item to after an item after the one being moved', () => {
       const {moveUsingTrayResult} = useTabListsStore.getState()
 
-      // Move Discussions (id: 4) to after People (id: 6)
+      // Move Pages (id: 4) to after People (id: 6)
       moveUsingTrayResult({
         data: ['2', '3', '5', '6', '4', '7'], // 4 moved after 6
         itemIds: ['4'],
@@ -403,7 +403,7 @@ describe('useTabListsStore', () => {
 
       const {moveUsingTrayResult} = useTabListsStore.getState()
 
-      // Move Pages (id: 7) to top of disabled tabs
+      // Move Resources (id: 7) to top of disabled tabs
       moveUsingTrayResult({
         data: ['7', '4', '5', '6', '8'], // 7 moved to first position among disabled
         itemIds: ['7'],

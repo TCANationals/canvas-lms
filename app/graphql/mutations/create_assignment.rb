@@ -55,11 +55,6 @@ class Mutations::CreateAssignment < Mutations::AssignmentBase::Mutation
 
     api_proxy = ApiProxy.new(context[:request], @working_assignment, context[:session], current_user, in_app: context[:in_app])
 
-    validate_for_checkpoints(input_hash)
-    if input_hash[:for_checkpoints]
-      @working_assignment.has_sub_assignments = true
-    end
-
     # modifies input_hash
     prepare_input_params!(input_hash, api_proxy)
 

@@ -105,8 +105,8 @@ class Mutations::CreateSubmission < Mutations::BaseMutation
           )
         )
       end
-      media_object = MediaObject.by_media_id(input[:media_id]).first
-      unless media_object
+      media_object = MediaObject.active.by_media_id(input[:media_id]).first
+      unless media_object&.attachment&.media_accessible_to?(current_user, session)
         return validation_error(
           I18n.t(
             "The %{media_id} does not correspond to an existing media object",

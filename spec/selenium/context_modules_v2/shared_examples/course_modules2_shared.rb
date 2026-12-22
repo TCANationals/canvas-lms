@@ -392,8 +392,8 @@ shared_examples_for "course_module2 module tray requirements" do |context|
     click_add_requirement_button
 
     select_complete_one_radio
-    select_requirement_item_option(0, @discussion.title)
-    expect(element_value_for_attr(requirement_item[0], "title")).to eq(@discussion.title)
+    select_requirement_item_option(0, @wiki_page.title)
+    expect(element_value_for_attr(requirement_item[0], "title")).to eq(@wiki_page.title)
     click_save_module_tray_change
     ignore_relock
     expect(context_module_completion_requirement(@module3.id).text).to include("Complete One Item")

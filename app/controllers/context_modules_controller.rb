@@ -20,9 +20,7 @@
 
 class ContextModulesController < ApplicationController
   include Api::V1::ContextModule
-  include WebZipExportHelper
   include ContextExternalToolsHelper
-  include ObserverModuleInfo
 
   before_action :require_context
   skip_before_action :require_user, only: %i[content_tag_assignment_data index item_redirect module_redirect progressions]
@@ -94,11 +92,6 @@ class ContextModulesController < ApplicationController
       modules_cache_key
 
       @is_cyoe_on = @current_user && ConditionalRelease::Service.enabled_in_context?(@context)
-      if allow_web_export_download?
-        @allow_web_export_download = true
-        @last_web_export = @context.web_zip_exports.visible_to(@current_user).order("epub_exports.created_at").last
-      end
-
       load_menu_tools
 
       if @context.grants_any_right?(@current_user, session, *RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS)
@@ -188,7 +181,6 @@ class ContextModulesController < ApplicationController
     def load_menu_tools
       placements = %i[
         assignment_menu
-        discussion_topic_menu
         file_menu
         module_menu
         quiz_menu
@@ -329,17 +321,6 @@ class ContextModulesController < ApplicationController
               items: external_tools_menu_items_raw_with_modules(@menu_tools, %i[module_index_menu module_index_menu_modal]),
               visible: @allow_menu_tools,
             },
-            exportCourseContent: {
-              label: t("Export Course Content"),
-              url: context_url(@context, :context_start_offline_web_export_url),
-              visible: @allow_web_export_download,
-            },
-          },
-          lastExport: {
-            label: t("#context_modules.last_export", "Last Export: "),
-            url: context_url(@context, :context_offline_web_exports_url),
-            date: @last_web_export.nil? ? nil : datetime_string(force_zone(@last_web_export.created_at)),
-            visible: !@last_web_export.nil?
           },
         }
         js_env({ CONTEXT_MODULES_HEADER_PROPS: context_modules_header_props })
@@ -355,25 +336,8 @@ class ContextModulesController < ApplicationController
           canManageSpeedGrader: @context.allows_speed_grader? && @context.grants_any_right?(@current_user, :manage_grades, :view_all_grades)
         }
 
-        # Only set observer options if user has observer data
-        if @current_user
-          observed_users_list = observed_users(@current_user, session, @context.id)
-          if observed_users_list.present?
-            js_env({
-                     OBSERVER_OPTIONS: {
-                       OBSERVED_USERS_LIST: observed_users_list,
-                       CAN_ADD_OBSERVEE: @current_user
-                                         .profile
-                                         .tabs_available(@current_user, root_account: @domain_root_account)
-                                         .any? { |t| t[:id] == UserProfile::TAB_OBSERVEES }
-                     }
-                   })
-          end
-        end
-
         js_env({
                  MODULES_PERMISSIONS: modules_permissions,
-                 MODULES_OBSERVER_INFO: observer_module_info,
                  PAGE_TITLE: "#{t("titles.course_modules", "Course Modules")}: #{@context.name}"
                })
 
@@ -564,7 +528,6 @@ class ContextModulesController < ApplicationController
     type_controllers = {
       assignment: "assignments",
       quiz: "quizzes/quizzes",
-      discussion_topic: "discussion_topics",
       "lti-quiz": "assignments"
     }
 
@@ -817,7 +780,7 @@ class ContextModulesController < ApplicationController
             tag_scope = @context.module_items_visible_to(@current_user)
           end
 
-          tag_scope = tag_scope.where(content_type: %w[Assignment Attachment DiscussionTopic Quizzes::Quiz WikiPage])
+          tag_scope = tag_scope.where(content_type: %w[Assignment Attachment Quizzes::Quiz WikiPage])
           tag_scope = tag_scope.where(id: params[:tag_id]) if params[:tag_id]
           tag_scope.pluck(:id)
         end
@@ -1024,11 +987,10 @@ class ContextModulesController < ApplicationController
       else
         result[:current_item] = possible_tags.first
         unless result[:current_item]
-          obj = @context.find_asset(params[:id], %i[attachment discussion_topic assignment quiz wiki_page content_tag])
+          obj = @context.find_asset(params[:id], %i[attachment assignment quiz wiki_page content_tag])
           if obj.is_a?(ContentTag)
             result[:current_item] = @tags.detect { |t| t.id == obj.id }
-          elsif (obj.is_a?(DiscussionTopic) && obj.assignment_id) ||
-                (obj.is_a?(Quizzes::Quiz) && obj.assignment_id)
+          elsif obj.is_a?(Quizzes::Quiz) && obj.assignment_id
             result[:current_item] = @tags.detect { |t| t.content_type == "Assignment" && t.content_id == obj.assignment_id }
           end
         end
@@ -1077,7 +1039,6 @@ class ContextModulesController < ApplicationController
         graded: @tag.graded?,
         content_details: content_details(@tag, @current_user),
         assignment_id: @tag.assignment.try(:id),
-        is_checkpointed: @tag.assignment.try(:has_sub_assignments),
         is_cyoe_able: cyoe_able?(@tag),
         is_duplicate_able: @tag.duplicate_able?,
         can_manage_assign_to: @tag.content&.grants_right?(@current_user, session, :manage_assign_to)
@@ -1105,7 +1066,6 @@ class ContextModulesController < ApplicationController
       "Assignment" => :assignment_id,
       "Quizzes::Quiz" => :quiz_id,
       "WikiPage" => :wiki_page_id,
-      "DiscussionTopic" => :discussion_topic_id,
       "Attachment" => :attachment_id
     }
 
@@ -1198,8 +1158,7 @@ class ContextModulesController < ApplicationController
         render json: @progressions
       elsif !@context.grants_right?(@current_user, session, :view_all_grades)
         @restrict_student_list = true
-        student_ids = @context.observer_enrollments.for_user(@current_user).map(&:associated_user_id)
-        student_ids << @current_user.id if @context.user_is_student?(@current_user)
+        student_ids = @context.user_is_student?(@current_user) ? [@current_user.id] : []
         students = UserSearch.scope_for(@context, @current_user, { enrollment_type: "student" }).where(id: student_ids)
         @visible_students = students.map { |u| user_json(u, @current_user, session) }
       end
@@ -1246,7 +1205,7 @@ class ContextModulesController < ApplicationController
                                .select { |ct| ct.content_type != "Assignment" && ct.content.assignment_id }.map(&:content)
     ActiveRecord::Associations.preload(content_with_assignments, :assignment) if content_with_assignments.any?
     DatesOverridable.preload_override_data_for_objects(content_with_assignments.map(&:assignment))
-    override_preload_types = %w[Assignment Quizzes::Quiz WikiPage DiscussionTopic].freeze
+    override_preload_types = %w[Assignment Quizzes::Quiz WikiPage].freeze
     DatesOverridable.preload_override_data_for_objects(tags.select { |ct| override_preload_types.include?(ct.content_type) }.map(&:content))
 
     peer_review_subs = []
@@ -1268,16 +1227,9 @@ class ContextModulesController < ApplicationController
       preload_has_too_many_overrides(assignments, :assignment_id)
       preload_has_too_many_overrides(plain_quizzes, :quiz_id)
 
-      sub_assignments = []
-      if @context.discussion_checkpoints_enabled?
-        ActiveRecord::Associations.preload(assignments, :sub_assignments) if assignments.any?
-        sub_assignments = assignments.flat_map(&:sub_assignments)
-        preload_has_too_many_overrides(sub_assignments, :assignment_id)
-      end
-
       preload_has_too_many_overrides(peer_review_subs, :assignment_id) if peer_review_subs.any?
 
-      overrideables = (assignments + plain_quizzes + sub_assignments + peer_review_subs).reject(&:has_too_many_overrides)
+      overrideables = (assignments + plain_quizzes + peer_review_subs).reject(&:has_too_many_overrides)
 
       if overrideables.any?
         ActiveRecord::Associations.preload(overrideables, :assignment_overrides)

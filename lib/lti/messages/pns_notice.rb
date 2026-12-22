@@ -47,10 +47,5 @@ module Lti::Messages
       @message.notice.timestamp = @notice[:timestamp]
       @message.notice.type = @notice[:type]
     end
-
-    def unexpanded_custom_parameters
-      # Add message-specific custom params (e.g. specified by Asset Processor deep linking response)
-      super.merge(@opts[:custom_params] || {})
-    end
   end
 end

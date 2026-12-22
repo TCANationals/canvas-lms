@@ -24,8 +24,8 @@ import {
   assignmentShare,
   senderlessAssignmentShare,
   attachmentShare,
-  readDiscussionShare,
-  unreadDiscussionShare,
+  readPageShare,
+  unreadPageShare,
 } from './test-utils'
 
 describe('content shares table', () => {
@@ -71,46 +71,45 @@ describe('content shares table', () => {
   })
 
   it('renders multiple rows of share data', () => {
-    const {getByText} = render(<ReceivedTable shares={[assignmentShare, readDiscussionShare]} />)
+    const {getByText} = render(<ReceivedTable shares={[assignmentShare, readPageShare]} />)
     expect(getByText(assignmentShare.name)).toBeInTheDocument()
     expect(getByText('Assignment')).toBeInTheDocument()
 
-    expect(getByText(readDiscussionShare.name)).toBeInTheDocument()
-    expect(getByText('Discussion Topic')).toBeInTheDocument()
+    expect(getByText(readPageShare.name)).toBeInTheDocument()
+    expect(getByText('Page')).toBeInTheDocument()
   })
 
   it('renders read status indicators for read items', () => {
-    const {getAllByText, queryByTestId} = render(<ReceivedTable shares={[readDiscussionShare]} />)
+    const {getAllByText, queryByTestId} = render(<ReceivedTable shares={[readPageShare]} />)
     expect(queryByTestId('received-table-row-read')).toBeInTheDocument()
-    expect(getAllByText('A Course Discussion mark as unread')).toHaveLength(2)
+    expect(getAllByText('A Course Page mark as unread')).toHaveLength(2)
   })
 
   it('renders unread status indicators for unread items', () => {
-    const {getAllByText, queryByTestId} = render(<ReceivedTable shares={[unreadDiscussionShare]} />)
+    const {getAllByText, queryByTestId} = render(<ReceivedTable shares={[unreadPageShare]} />)
     expect(queryByTestId('received-table-row-unread')).toBeInTheDocument()
-    expect(getAllByText('A Course Discussion mark as read')).toHaveLength(2)
+    expect(getAllByText('A Course Page mark as read')).toHaveLength(2)
   })
 
   it('uses onUpdate to mark as read if the unread dot is clicked on', () => {
     const onUpdate = vi.fn()
 
     const {getByTestId} = render(
-      <ReceivedTable shares={[unreadDiscussionShare]} onUpdate={onUpdate} />,
+      <ReceivedTable shares={[unreadPageShare]} onUpdate={onUpdate} />,
     )
     fireEvent.click(getByTestId('received-table-row-unread'))
-    expect(onUpdate).toHaveBeenCalledWith(unreadDiscussionShare.id, {read_state: 'read'})
+    expect(onUpdate).toHaveBeenCalledWith(unreadPageShare.id, {read_state: 'read'})
   })
 
   it('calls onUpdate to mark as unread if read space is clicked on', () => {
     const onUpdate = vi.fn()
 
     const {getByTestId} = render(
-      <ReceivedTable shares={[readDiscussionShare]} onUpdate={onUpdate} />,
+      <ReceivedTable shares={[readPageShare]} onUpdate={onUpdate} />,
     )
     fireEvent.click(getByTestId('received-table-row-read'))
-    expect(onUpdate).toHaveBeenCalledWith(unreadDiscussionShare.id, {read_state: 'unread'})
+    expect(onUpdate).toHaveBeenCalledWith(unreadPageShare.id, {read_state: 'unread'})
   })
-
   it('triggers handler for preview menu action', () => {
     const onPreview = vi.fn()
     const onImport = vi.fn()

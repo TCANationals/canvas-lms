@@ -82,20 +82,6 @@ describe('DashboardCardHeaderHero', () => {
     )
   })
 
-  it('renders the observees names when present', () => {
-    const props = createMockProps({enrollmentType: 'ObserverEnrollment', observee: 'Student One'})
-
-    const {getByText} = render(<DashboardCard {...props} />)
-    expect(getByText(/observing/i)).toBeInTheDocument()
-  })
-
-  it('does not render the observee text when not observing', () => {
-    const props = createMockProps()
-
-    const {queryByText} = render(<DashboardCard {...props} />)
-
-    expect(queryByText(/observing/i)).not.toBeInTheDocument()
-  })
 })
 
 describe('PublishButton', () => {

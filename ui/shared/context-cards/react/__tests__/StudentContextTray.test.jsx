@@ -57,7 +57,6 @@ describe('StudentContextTray', () => {
       permissions: {
         view_analytics: true,
         become_user: true,
-        send_messages: true,
       },
       submissionsConnection: {edges: []},
       allowFinalGradeOverride: false,

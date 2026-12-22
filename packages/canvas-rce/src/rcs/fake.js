@@ -20,24 +20,6 @@ const FAKE_TIMEOUT = process.env.NODE_ENV === 'test' ? 0 : 500
 
 const PAGES = {
   // page of announcements
-  announcements: {
-    links: [
-      {
-        href: '/courses/1/announcements',
-        title: 'Announcements List',
-        date: '2018-04-22T13:00:00Z',
-        date_type: 'posted',
-      },
-      {
-        href: '/courses/1/announcements/2',
-        title: 'Announcement 2',
-        date: '2018-04-22T13:00:00Z',
-        date_type: 'delayed_post',
-      },
-      {href: '/courses/1/announcements/1', title: 'Announcement 1'},
-    ],
-    bookmark: null,
-  },
 
   // first page of assignments
   assignments: {
@@ -98,47 +80,6 @@ const PAGES = {
   },
 
   // page of discussions
-  discussions: {
-    links: [
-      {
-        href: '/courses/1/discussion_topics',
-        title: 'Discussion Index',
-        published: false,
-        date: '2018-04-22T13:00:00Z',
-        date_type: 'due',
-      },
-      {
-        href: '/courses/1/discussion_topics/4',
-        title: 'Discussion 2',
-        published: true,
-        date: '2018-04-22T13:00:00Z',
-        date_type: 'todo',
-      },
-      {
-        href: '/courses/1/discussion_topics/3',
-        title: 'Discussion 1',
-        published: true,
-        date: '2018-04-22T13:00:00Z',
-        date_type: 'todo',
-      },
-      {
-        href: '/courses/1/discussion_topics/2',
-        title: 'Announcement 2',
-        published: false,
-        date: null,
-        date_type: null,
-      },
-      {
-        href: '/courses/1/discussion_topics/1',
-        title: 'Announcement 1',
-        published: true,
-        date: '2018-04-22T13:00:00Z',
-        date_type: 'due',
-      },
-    ],
-    // intentionally referring to page that doesn't exist to test failure mode
-    bookmark: 'discussions2',
-  },
 
   // page of modules
   modules: {
@@ -601,37 +542,6 @@ export function fetchMedia(state) {
       } else {
         reject(new Error('Invalid bookmark'))
       }
-    }, FAKE_TIMEOUT)
-  })
-}
-
-export function updateMediaObject(state, {media_object_id, title}) {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  return new Promise((resolve, reject) => {
-    setTimeout(() => {
-      resolve({
-        id: media_object_id,
-        title,
-        media_type: 'video',
-        date: '2019-10-29T13:08:36Z',
-        published: true,
-      })
-    }, FAKE_TIMEOUT)
-  })
-}
-
-export function updateMediaObjectFailure() {
-  return new Promise((resolve, reject) => {
-    setTimeout(() => {
-      reject()
-    }, FAKE_TIMEOUT)
-  })
-}
-
-export function updateClosedCaptions(/* apiProps, {media_object_id, subtitles} */) {
-  return new Promise(resolve => {
-    setTimeout(() => {
-      resolve([])
     }, FAKE_TIMEOUT)
   })
 }

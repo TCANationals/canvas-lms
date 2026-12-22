@@ -139,12 +139,6 @@ describe Types::CourseType do
           @course.enroll_student(other_user, enrollment_state: "active").user
         end
 
-        # Create an observer in the course that observes the other_student
-        let_once(:observer) do
-          course_with_observer(course: @course, associated_user_id: other_student.id)
-          @observer
-        end
-
         # Create an assignment that is only visible to other_student
         before(:once) do
           # Set the assigment to active
@@ -170,21 +164,6 @@ describe Types::CourseType do
           # the other_student lacks permission to see @student's assignments
           expect(
             course_type.resolve(<<~GQL, current_user: other_student)
-              assignmentsConnection(filter: {userId: "#{@student.id}"}) { edges { node { _id } } }
-            GQL
-          ).to eq []
-        end
-
-        it "filters assignments by userId correctly for observers" do
-          expect(
-            course_type.resolve(<<~GQL, current_user: observer)
-              assignmentsConnection(filter: {userId: "#{other_student.id}"}) { edges { node { _id } } }
-            GQL
-          ).to eq [assignment.id.to_s, @overridden_assignment.id.to_s]
-
-          # the observer doesn't observer @student, so it can not see their assignments
-          expect(
-            course_type.resolve(<<~GQL, current_user: observer)
               assignmentsConnection(filter: {userId: "#{@student.id}"}) { edges { node { _id } } }
             GQL
           ).to eq []
@@ -392,91 +371,6 @@ describe Types::CourseType do
         end
       end
 
-      context "searchTerm" do
-        before do
-          @discussion_1 = course.discussion_topics.create!(title: "asdf", message: "asdf")
-          @discussion_2 = course.discussion_topics.create!(title: "asdf2", message: "asdf2")
-          @discussion_3 = course.discussion_topics.create!(title: "asdf3", message: "asdf3")
-        end
-
-        it "returns discussions with general search term" do
-          expect(
-            course_type.resolve("discussionsConnection(filter: { searchTerm: \"asdf\" }) { edges { node { _id } } }", current_user: @teacher)
-          ).to eq [@discussion_1.id.to_s, @discussion_2.id.to_s, @discussion_3.id.to_s]
-        end
-
-        it "returns discussions with specific search term" do
-          expect(
-            course_type.resolve("discussionsConnection(filter: { searchTerm: \"asdf2\" }) { edges { node { _id } } }", current_user: @teacher)
-          ).to eq [@discussion_2.id.to_s]
-        end
-      end
-    end
-
-    context "discussionsConnection" do
-      before do
-        @discussion_1 = course.discussion_topics.create!(title: "asdf", message: "asdf")
-        @discussion_2 = course.discussion_topics.create!(title: "asdf2", message: "asdf2")
-        @discussion_3 = course.discussion_topics.create!(title: "asdf3", message: "asdf3")
-      end
-
-      it "returns discussions" do
-        expect(
-          course_type.resolve("discussionsConnection { edges { node { _id } } }", current_user: @teacher)
-        ).to eq [@discussion_1.id.to_s, @discussion_2.id.to_s, @discussion_3.id.to_s]
-      end
-
-      context "searchTerm" do
-        it "returns discussions with general search term" do
-          expect(
-            course_type.resolve("discussionsConnection(filter: { searchTerm: \"asdf\" }) { edges { node { _id } } }", current_user: @teacher)
-          ).to eq [@discussion_1.id.to_s, @discussion_2.id.to_s, @discussion_3.id.to_s]
-        end
-
-        it "returns discussions with specific search term" do
-          expect(
-            course_type.resolve("discussionsConnection(filter: { searchTerm: \"asdf2\" }) { edges { node { _id } } }", current_user: @teacher)
-          ).to eq [@discussion_2.id.to_s]
-        end
-      end
-
-      context "as a student" do
-        it "returns discussions" do
-          expect(
-            course_type.resolve("discussionsConnection { edges { node { _id } } }", current_user: @student)
-          ).to eq [@discussion_1.id.to_s, @discussion_2.id.to_s, @discussion_3.id.to_s]
-        end
-
-        it "returns only discussions assigned to the student" do
-          new_section = course.course_sections.create!(name: "new section")
-          @discussion_1.assignment_overrides.create!(course_section: new_section)
-          @discussion_1.update!(only_visible_to_overrides: true)
-          expect(
-            course_type.resolve("discussionsConnection { edges { node { _id } } }", current_user: @student)
-          ).to eq [@discussion_2.id.to_s, @discussion_3.id.to_s]
-        end
-      end
-
-      context "userId filter" do
-        it "returns unauthorized code when user is not allowed to act as another user" do
-          new_section = course.course_sections.create!(name: "new section")
-          @discussion_1.assignment_overrides.create!(course_section: new_section)
-          @discussion_1.update!(only_visible_to_overrides: true)
-          expect_error = "You do not have permission to view this course."
-          expect do
-            course_type.resolve("discussionsConnection(filter: { userId: \"#{@teacher.id}\" }) { edges { node { _id } } }", current_user: @student)
-          end.to raise_error(GraphQLTypeTester::Error, /#{Regexp.escape(expect_error)}/)
-        end
-
-        it "returns discussions assigned to the user_id when allowed to act as that user" do
-          new_section = course.course_sections.create!(name: "new section")
-          @discussion_1.assignment_overrides.create!(course_section: new_section)
-          @discussion_1.update!(only_visible_to_overrides: true)
-          expect(
-            course_type.resolve("discussionsConnection(filter: { userId: \"#{@student.id}\" }) { edges { node { _id } } }", current_user: @teacher)
-          ).to eq [@discussion_2.id.to_s, @discussion_3.id.to_s]
-        end
-      end
     end
 
     context "pagesConnection" do
@@ -1845,22 +1739,6 @@ describe Types::CourseType do
                            ])
         end
 
-        it "returns only enrollments with the specified associated_user_ids if included" do
-          observer = User.create!
-          observer_enrollment = observer_in_course(course: @course, user: observer)
-          observer_enrollment.update!(associated_user: @student1)
-
-          other_observer_enrollment = observer_in_course(course: @course, user: observer)
-          other_observer_enrollment.update!(associated_user: @student2)
-
-          expect(
-            course_type.resolve(
-              "enrollmentsConnection(filter: {associatedUserIds: [#{@student1.id}]}) { nodes { _id } }",
-              current_user: @teacher
-            )
-          ).to eq [observer_enrollment.id.to_s]
-        end
-
         it "returns only enrollments with the specified user_ids if included" do
           student_1 = course.enroll_user(User.create!, "StudentEnrollment", enrollment_state: "active").user
           student_2 = course.enroll_user(User.create!, "StudentEnrollment", enrollment_state: "active").user
@@ -2213,13 +2091,12 @@ describe Types::CourseType do
       cur_course = Course.create!
       new_teacher = User.create!
       cur_course.enroll_teacher(new_teacher).accept
-      cur_course.announcements.create! title: "hear ye!", message: "wat"
-      cur_course.discussion_topics.create!
+      message_model(user: new_teacher, to: "dashboard", context: cur_course.wiki_pages.create!(title: "Update"), notification: notification_model)
       cur_resolver = GraphQLTypeTester.new(cur_course, current_user: new_teacher)
-      expect(cur_resolver.resolve("activityStream { summary { type } } ")).to match_array ["DiscussionTopic", "Announcement"]
-      expect(cur_resolver.resolve("activityStream { summary { count } } ")).to match_array [1, 1]
-      expect(cur_resolver.resolve("activityStream { summary { unreadCount } } ")).to match_array [1, 1]
-      expect(cur_resolver.resolve("activityStream { summary { notificationCategory } } ")).to match_array [nil, nil]
+      expect(cur_resolver.resolve("activityStream { summary { type } } ")).to match_array ["Message"]
+      expect(cur_resolver.resolve("activityStream { summary { count } } ")).to match_array [1]
+      expect(cur_resolver.resolve("activityStream { summary { unreadCount } } ")).to match_array [0]
+      expect(cur_resolver.resolve("activityStream { summary { notificationCategory } } ")).to match_array ["TestImmediately"]
     end
   end
 
@@ -2277,53 +2154,6 @@ describe Types::CourseType do
             submission.update!(cached_due_date: now + 2.days)
 
             expect(course_type.resolve("submissionStatistics { submissionsDueThisWeekCount }")).to eq 0
-          end
-        end
-
-        context "when the submission is coming from graded discussion assignment" do
-          let(:assignment_for_graded_discussion) do
-            course.assignments.create!(title: "Assignment for graded discussion", workflow_state: "published", submission_types: ["online_text_entry"])
-          end
-
-          let(:graded_discussion) do
-            course.discussion_topics.create!(message: "hi", title: "title", assignment: assignment_for_graded_discussion)
-          end
-
-          it "should use it in the calculation" do
-            Timecop.freeze(now) do
-              submission = graded_discussion.assignment.submissions.find_by(user_id: @student.id)
-              submission.update!(cached_due_date: now + 2.days)
-
-              expect(course_type.resolve("submissionStatistics { submissionsDueThisWeekCount }")).to eq 1
-            end
-          end
-        end
-
-        context "when the submission is coming from checkpoint discussion assignment" do
-          let(:assignment_for_checkpoint_discussion) do
-            parent_assignment = course.assignments.create!(has_sub_assignments: true, title: "Parent Assignment", workflow_state: "published")
-            parent_assignment.sub_assignments.create!(
-              context: course,
-              sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC,
-              title: "Sub Assignment 1",
-              workflow_state: "published",
-              submission_types: "discussion_topic"
-            )
-            parent_assignment
-          end
-
-          let(:checkpoint_discussion) do
-            course.discussion_topics.create!(message: "hi", title: "discussion title", assignment: assignment_for_checkpoint_discussion)
-          end
-
-          it "should use it in the calculation" do
-            Timecop.freeze(now) do
-              sub_assignments = assignment_for_checkpoint_discussion.sub_assignments
-              submission = sub_assignments.first.submissions.find_by(user_id: @student.id)
-              submission.update!(cached_due_date: now + 2.days)
-
-              expect(course_type.resolve("submissionStatistics { submissionsDueThisWeekCount }")).to eq 1
-            end
           end
         end
 
@@ -2422,53 +2252,6 @@ describe Types::CourseType do
             )
 
             expect(course_type.resolve("submissionStatistics { missingSubmissionsCount }")).to eq 0
-          end
-        end
-
-        context "when the submission is coming from graded discussion assignment" do
-          let(:assignment_for_graded_discussion) do
-            course.assignments.create!(title: "Assignment for graded discussion", workflow_state: "published", submission_types: ["online_text_entry"])
-          end
-
-          let(:graded_discussion) do
-            course.discussion_topics.create!(message: "hi", title: "title", assignment: assignment_for_graded_discussion)
-          end
-
-          it "should use it in the calculation" do
-            Timecop.freeze(now) do
-              submission = graded_discussion.assignment.submissions.find_by(user_id: @student.id)
-              submission.update!(cached_due_date: now - 1.day)
-
-              expect(course_type.resolve("submissionStatistics { missingSubmissionsCount }")).to eq 1
-            end
-          end
-        end
-
-        context "when the submission is coming from checkpoint discussion assignment" do
-          let(:assignment_for_checkpoint_discussion) do
-            parent_assignment = course.assignments.create!(has_sub_assignments: true, title: "Parent Assignment", workflow_state: "published")
-            parent_assignment.sub_assignments.create!(
-              context: course,
-              sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC,
-              title: "Sub Assignment 1",
-              workflow_state: "published",
-              submission_types: "discussion_topic"
-            )
-            parent_assignment
-          end
-
-          let(:checkpoint_discussion) do
-            course.discussion_topics.create!(message: "hi", title: "discussion title", assignment: assignment_for_checkpoint_discussion)
-          end
-
-          it "should use it in the calculation" do
-            Timecop.freeze(now) do
-              sub_assignments = assignment_for_checkpoint_discussion.sub_assignments
-              submission = sub_assignments.first.submissions.find_by(user_id: @student.id)
-              submission.update!(cached_due_date: now - 1.day)
-
-              expect(course_type.resolve("submissionStatistics { missingSubmissionsCount }")).to eq 1
-            end
           end
         end
 
@@ -2754,66 +2537,6 @@ describe Types::CourseType do
           expect(result["errors"]).to be_present
           expect(result["errors"][0]["message"]).to eq("Authentication required to view other users' module progress")
         end
-      end
-    end
-  end
-
-  describe "submission_statistics with observed_user_id" do
-    before do
-      course_with_teacher(active_all: true)
-
-      @observer = user_factory(name: "Observer")
-      @observed_student = user_factory(name: "Observed Student")
-
-      @course.enroll_student(@observed_student, active_all: true)
-      @course.enroll_user(@observer, "ObserverEnrollment", associated_user_id: @observed_student.id, active_all: true)
-
-      @assignment = @course.assignments.create!(
-        title: "Test Assignment",
-        points_possible: 10,
-        workflow_state: "published",
-        submission_types: "online_text_entry",
-        due_at: 1.day.from_now
-      )
-
-      # Create unsubmitted submission for observed student
-      @observed_submission = @assignment.submissions.find_by(user: @observed_student)
-      @observed_submission.update!(cached_due_date: 1.day.from_now)
-    end
-
-    context "as observer with observed_user_id" do
-      let(:observer_type) { GraphQLTypeTester.new(@course, current_user: @observer) }
-
-      it "returns statistics for the specified observed user" do
-        due_count = observer_type.resolve(<<~GQL)
-          submissionStatistics(observedUserId: "#{@observed_student.id}") {
-            submissionsDueCount(startDate: "#{1.week.ago.iso8601}", endDate: "#{1.week.from_now.iso8601}")
-          }
-        GQL
-
-        submitted_count = observer_type.resolve(<<~GQL)
-          submissionStatistics(observedUserId: "#{@observed_student.id}") {
-            submissionsSubmittedCount
-          }
-        GQL
-
-        expect(due_count).to eq(1)
-        expect(submitted_count).to eq(0)
-      end
-
-      it "returns nil when observed_user_id is provided but user is not an observer in this course" do
-        # Enroll observer as student in another course
-        other_course = course_factory
-        other_course.enroll_student(@observer, enrollment_state: "active")
-        other_course_type = GraphQLTypeTester.new(other_course, current_user: @observer)
-
-        result = other_course_type.resolve(<<~GQL)
-          submissionStatistics(observedUserId: "#{@observed_student.id}") {
-            submissionsDueCount(startDate: "#{1.week.ago.iso8601}", endDate: "#{1.week.from_now.iso8601}")
-          }
-        GQL
-
-        expect(result).to be_nil
       end
     end
   end

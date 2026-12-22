@@ -173,9 +173,6 @@
     &:hover, &:focus {
       color: $ic-icon-link-color-hover;
     }
-    &.turnitin_similarity_score {
-      color: $ic-color-light;
-    }
   }
 }
 
@@ -372,11 +369,6 @@ body:not(.responsive_student_grades_page) {
   }
 }
 
-#observer_user_url {
-  font-size: 0.8em;
-  border: 1px solid #aaa;
-}
-
 #assignments-not-weighted,
 #whatif-score-description,
 #student-grades-show-all,
@@ -436,23 +428,6 @@ div.rubric-toggle {
   font-size: 0.8em;
 }
 
-.turnitin_score_container {
-  i {
-    &.icon-empty,
-    &.icon-oval-half {
-      color: $ic-color-danger;
-    }
-
-    &.icon-certified {
-      color: $ic-color-success;
-    }
-  }
-
-  .turnitin_similarity_score {
-    color: $ic-color-dark;
-  }
-}
-
 .ic-Table.ic-Table--grades-summary-table th,
 .ic-Table.ic-Table--grades-summary-table td {
   padding-#{direction(left)}: 0;
@@ -476,25 +451,4 @@ div.rubric-toggle {
 
 .selected-assignment {
   background-color: $ic-bg-light-primary
-}
-
-#grades_summary tr.has_sub_assignments {
-  border-top: 1px solid;
-  border-color: #E8EAEC;
-  border-collapse: collapse;
- }
-
-#grades_summary tr.sub_assignment_row > td {
-  border-bottom: none;
-  cursor: default;
-}
-
-#grades_summary tr.last_sub_assignment_row {
-  border-bottom: 1px solid;
-  border-color: #E8EAEC;
-  border-collapse: collapse;
-}
-
-#asset_processors_header {
-  white-space: nowrap;
 }

@@ -62,7 +62,7 @@ const state = weekOverrides => ({
               status: {submitted: true},
             },
             {
-              type: 'Discussion',
+              type: 'Assignment',
               course_id: 'science',
               status: {submitted: false},
             },

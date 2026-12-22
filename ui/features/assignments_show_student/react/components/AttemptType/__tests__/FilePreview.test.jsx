@@ -18,16 +18,9 @@
 
 import FilePreview from '../FilePreview'
 import {fireEvent, render, screen, act, within} from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import React from 'react'
 import {mockSubmission} from '@canvas/assignments/graphql/studentMocks'
-import {queryClient} from '@instructure/platform-query'
 import {MockedQueryProvider} from '@canvas/test-utils/query'
-import {
-  defaultGetLtiAssetProcessorsAndReportsForStudentResult,
-  defaultLtiAssetReportsForStudent,
-} from '@canvas/lti-asset-processor/queries/__fixtures__/LtiAssetProcessorsAndReportsForStudent'
-import fakeENV from '@canvas/test-utils/fakeENV'
 
 const files = [
   {
@@ -58,27 +51,6 @@ const files = [
   },
 ]
 
-const originalityData = {
-  attachment_1: {
-    similarity_score: 75,
-    state: 'problem',
-    report_url: 'http://example.com',
-    status: 'scored',
-  },
-  attachment_2: {
-    similarity_score: null,
-    state: 'error',
-    report_url: 'http://example.com',
-    status: 'error',
-  },
-  attachment_3: {
-    similarity_score: 10,
-    state: 'acceptable',
-    report_url: 'http://example.com',
-    status: 'scored',
-  },
-}
-
 // Override default URL mock
 const resolvers = () => ({
   File: {
@@ -91,7 +63,6 @@ const mockSubmissionWithResolvers = overrides => mockSubmission(overrides, resol
 
 describe('FilePreview', () => {
   beforeEach(() => {
-    fakeENV.setup({FEATURES: {lti_asset_processor: true}})
     vi.useFakeTimers({shouldAdvanceTime: true})
   })
 
@@ -102,8 +73,6 @@ describe('FilePreview', () => {
       vi.runAllTimers()
     })
     vi.useRealTimers()
-    queryClient.clear()
-    fakeENV.teardown()
   })
 
   it('renders a message if there are no files to display', async () => {
@@ -159,119 +128,6 @@ describe('FilePreview', () => {
     )
 
     expect(screen.getByTestId('uploaded_files_table')).toBeInTheDocument()
-  })
-
-  it('renders orignality reports for each file if turnitin data exists and there is more than one attachment', async () => {
-    const props = {
-      submission: await mockSubmissionWithResolvers({
-        Submission: {attachments: files, originalityData, submissionType: 'online_upload'},
-      }),
-      isOriginalityReportVisible: true,
-    }
-    render(
-      <MockedQueryProvider>
-        <FilePreview {...props} />
-      </MockedQueryProvider>,
-    )
-
-    const reports = screen.getAllByTestId('originality_report')
-
-    expect(reports).toHaveLength(2)
-    expect(reports[0].textContent).toBe('75%')
-    expect(reports[1].textContent).toBe('10%')
-  })
-
-  it('renders file table with originality report for single attachment', async () => {
-    const props = {
-      submission: await mockSubmissionWithResolvers({
-        Submission: {attachments: [files[0]], originalityData, submissionType: 'online_upload'},
-      }),
-      isOriginalityReportVisible: true,
-    }
-    render(
-      <MockedQueryProvider>
-        <FilePreview {...props} />
-      </MockedQueryProvider>,
-    )
-
-    expect(screen.getByTestId('originality_report')).toBeInTheDocument()
-    expect(screen.getByTestId('originality_report').textContent).toBe('75%')
-  })
-
-  it('does not render orignality reports if the reports are not visible to the student', async () => {
-    const props = {
-      submission: await mockSubmissionWithResolvers({
-        Submission: {
-          attachments: files,
-          originalityData,
-          submissionType: 'online_upload',
-        },
-      }),
-      isOriginalityReportVisible: false,
-    }
-    render(
-      <MockedQueryProvider>
-        <FilePreview {...props} />
-      </MockedQueryProvider>,
-    )
-
-    expect(screen.queryByTestId('originality_report')).not.toBeInTheDocument()
-  })
-
-  it('renders the Document Processors column header and LtiAssetReportStatus when asset processors and reports are available', async () => {
-    const user = userEvent.setup({advanceTimers: vi.advanceTimersByTime})
-
-    // Mock the GraphQL query to return fixture data with reports for each file
-    const mockData = defaultGetLtiAssetProcessorsAndReportsForStudentResult()
-    // Create reports with different attachmentIds matching our test files
-    mockData.submission.ltiAssetReportsConnection.nodes = files.flatMap(file =>
-      defaultLtiAssetReportsForStudent({attachmentId: file._id, attachmentName: file.displayName}),
-    )
-
-    queryClient.setQueryData(['ltiAssetProcessorsAndReportsForStudent', '1'], mockData)
-
-    const props = {
-      submission: await mockSubmissionWithResolvers({
-        Submission: {attachments: files, submissionType: 'online_upload', attempt: 1},
-      }),
-    }
-
-    render(
-      <MockedQueryProvider>
-        <FilePreview {...props} />
-      </MockedQueryProvider>,
-    )
-
-    // Wait for async query to resolve and component to update
-    await screen.findByText('Document Processors')
-
-    // Check for status text based on fixture data - all reports have priority > 0, so all show "Please review"
-    const needsAttentionLinks = screen.getAllByText('Please review')
-    expect(needsAttentionLinks).toHaveLength(files.length) // One per file
-  })
-
-  it('does not render the Document Processors column header when asset processors are present but asset reports is null', async () => {
-    // Mock the query to return processors but no reports
-    const mockData = defaultGetLtiAssetProcessorsAndReportsForStudentResult()
-    mockData.submission.ltiAssetReportsConnection.nodes = null
-
-    queryClient.setQueryData(['ltiAssetProcessorsAndReportsForStudent', '1'], mockData)
-
-    const props = {
-      submission: await mockSubmissionWithResolvers({
-        Submission: {attachments: files, submissionType: 'online_upload', attempt: 1},
-      }),
-    }
-
-    act(() =>
-      render(
-        <MockedQueryProvider>
-          <FilePreview {...props} />
-        </MockedQueryProvider>,
-      ),
-    )
-
-    expect(screen.queryByText('Document Processors')).not.toBeInTheDocument()
   })
 
   it('renders the size of each file being uploaded', async () => {

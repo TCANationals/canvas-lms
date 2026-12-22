@@ -104,11 +104,11 @@ module Lti
       end
     end
 
-    def generate_post_payload_for_assignment(assignment, outcome_service_url, legacy_outcome_service_url, lti_turnitin_outcomes_placement_url)
+    def generate_post_payload_for_assignment(assignment, outcome_service_url, legacy_outcome_service_url)
       raise("Called generate_post_payload_for_assignment before calling prepare_tool_launch") unless @tool_launch
 
       lti_assignment = Lti::LtiAssignmentCreator.new(assignment, encode_source_id(assignment)).convert
-      @tool_launch.for_assignment!(lti_assignment, outcome_service_url, legacy_outcome_service_url, lti_turnitin_outcomes_placement_url)
+      @tool_launch.for_assignment!(lti_assignment, outcome_service_url, legacy_outcome_service_url)
       generate_post_payload(assignment:)
     end
 

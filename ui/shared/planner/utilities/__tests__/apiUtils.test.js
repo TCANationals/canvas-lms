@@ -22,8 +22,6 @@ import {
   transformInternalToApiOverride,
   transformPlannerNoteApiToInternalItem,
   transformApiToInternalGrade,
-  observedUserId,
-  observedUserContextCodes,
   buildURL,
   getContextCodesFromState,
 } from '../apiUtils'
@@ -88,28 +86,6 @@ function makePlannerNoteApiResponse(overrides = {}) {
   })
 }
 
-function makeDiscussionCheckpointApiResponse(overrides = {}) {
-  return addContextInfo({
-    plannable_id: '11',
-    context_type: 'Course',
-    course_id: '1',
-    type: 'submitting',
-    ignore: `/api/v1/users/self/todo/sub_assignment_11/submitting?permanent=0`,
-    ignore_permanently: `/api/v1/users/self/todo/sub_assignment_11/submitting?permanent=1`,
-    planner_override: null,
-    plannable_type: 'sub_assignment',
-    plannable: makeDiscussionCheckpoint(),
-    submissions: false,
-    new_activity: false,
-    plannable_date: '2024-09-08T18:58:51Z',
-    details: {
-      reply_to_entry_required_count: 3,
-    },
-    html_url: '/courses/1/assignments/10',
-    ...overrides,
-  })
-}
-
 function makePlannerNote(overrides = {}) {
   return {
     id: 10,
@@ -135,41 +111,6 @@ function makeAssignment(overrides = {}) {
   }
 }
 
-function makeDiscussionTopic(overrides = {}) {
-  return {
-    id: '1',
-    title: '',
-    assignment_id: 9,
-    unread_count: 0,
-    ...overrides,
-  }
-}
-
-function makeGradedDiscussionTopic(overrides = {}) {
-  return {
-    id: '1',
-    title: '',
-    assignment_id: 10,
-    due_at: '2017-05-15T16:32:34Z',
-    unread_count: 0,
-    ...overrides,
-  }
-}
-
-function makeDiscussionCheckpoint(overrides = {}) {
-  return {
-    id: '15',
-    due_at: '2024-09-10T05:59:59Z',
-    points_possible: 10.0,
-    sub_assignment_tag: 'reply_to_topic',
-    created_at: '2024-09-08T14:36:03Z',
-    updated_at: '2017-08-08T16:20:35Z',
-    title: 'How to be a good friend',
-    unread_count: 2,
-    ...overrides,
-  }
-}
-
 function makeWikiPage(overrides = {}) {
   return {
     id: '1',
@@ -178,20 +119,6 @@ function makeWikiPage(overrides = {}) {
     url: 'wiki-page-title',
     todo_date: '2017-06-16 10:08:00Z',
     updated_at: '2017-06-16 10:08:00Z',
-    ...overrides,
-  }
-}
-
-function makeCalendarEvent(overrides = {}) {
-  return {
-    id: 1,
-    title: 'calendar_event title',
-    location_name: 'Home',
-    location_address: 'Here',
-    created_at: '2018-04-28 00:36:25Z',
-    start_at: '2018-05-04 19:00:00Z',
-    description: 'calendar event description',
-    all_day: false,
     ...overrides,
   }
 }
@@ -244,188 +171,6 @@ describe('transformApiToInternalItem', () => {
     })
     expect(result.completed).toBe(false)
     expect(result.points).toBe(100)
-  })
-
-  it('extracts and transforms the proper data for a graded discussion response', () => {
-    const apiResponse = makeApiResponse({
-      plannable_type: 'discussion_topic',
-      plannable: makeGradedDiscussionTopic({
-        title: 'How to make friends part 2',
-      }),
-      html_url: '/courses/1/discussion_topics/10',
-    })
-    const result = transformApiToInternalItem(apiResponse, courses, groups, 'UTC')
-
-    expect(result.type).toBe('Discussion')
-    expect(result.title).toBe('How to make friends part 2')
-    expect(result.html_url).toBe('/courses/1/discussion_topics/10')
-    expect(result.id).toBe('1')
-    expect(result.uniqueId).toBe('discussion_topic-1')
-    expect(result.overrideAssignId).toBe(10) // graded discussions have assignment ID
-    expect(result.context).toEqual({
-      id: '1',
-      type: 'Course',
-      title: 'blah',
-      image_url: 'blah_url',
-      color: '#abffaa',
-      url: undefined,
-    })
-    expect(result.completed).toBe(false)
-  })
-
-  it('extracts and transforms the proper data for a discussion response', () => {
-    const apiResponse = makeApiResponse({
-      plannable_type: 'discussion_topic',
-      plannable: makeDiscussionTopic({
-        title: 'How to make enemies',
-        points_possible: 40,
-        todo_date: '2017-05-19T05:59:59Z',
-      }),
-      html_url: '/courses/1/discussion_topics/10',
-    })
-    const result = transformApiToInternalItem(apiResponse, courses, groups, 'UTC')
-
-    expect(result.type).toBe('Discussion')
-    expect(result.title).toBe('How to make enemies')
-    expect(result.html_url).toBe('/courses/1/discussion_topics/10')
-    expect(result.id).toBe('1')
-    expect(result.uniqueId).toBe('discussion_topic-1')
-    expect(result.points).toBe(40)
-    expect(result.dateStyle).toBe('todo') // from todo_date
-    expect(result.context).toEqual({
-      id: '1',
-      type: 'Course',
-      title: 'blah',
-      image_url: 'blah_url',
-      color: '#abffaa',
-      url: undefined,
-    })
-    expect(result.completed).toBe(false)
-  })
-
-  it('extracts and transforms the proper data for a graded discussion response with an unread count', () => {
-    const apiResponse = makeApiResponse({
-      plannable_type: 'discussion_topic',
-      submissions: {submitted: true},
-      plannable: makeDiscussionTopic({
-        title: 'How to make enemies',
-        points_possible: 40,
-        unread_count: 10,
-        todo_date: undefined,
-      }),
-      html_url: '/courses/1/discussion_topics/10',
-    })
-    const result = transformApiToInternalItem(apiResponse, courses, groups, 'UTC')
-
-    expect(result.type).toBe('Discussion')
-    expect(result.title).toBe('How to make enemies')
-    expect(result.html_url).toBe('/courses/1/discussion_topics/10')
-    expect(result.id).toBe('1')
-    expect(result.uniqueId).toBe('discussion_topic-1')
-    expect(result.points).toBe(40)
-    expect(result.unread_count).toBe(10)
-    expect(result.completed).toBe(true) // submitted = true
-    expect(result.status).toEqual({submitted: true, unread_count: 10})
-    expect(result.context).toEqual({
-      id: '1',
-      type: 'Course',
-      title: 'blah',
-      image_url: 'blah_url',
-      color: '#abffaa',
-      url: undefined,
-    })
-  })
-
-  it('extracts and transforms the proper data for an ungraded discussion reponse with an unread count', () => {
-    const apiResponse = makeApiResponse({
-      plannable_type: 'discussion_topic',
-      submissions: false,
-      plannable: makeDiscussionTopic({
-        title: 'How to make enemies',
-        todo_date: '2017-05-19T05:59:59Z',
-        unread_count: 10,
-      }),
-      html_url: '/courses/1/discussion_topics/10',
-    })
-    const result = transformApiToInternalItem(apiResponse, courses, groups, 'UTC')
-
-    expect(result.type).toBe('Discussion')
-    expect(result.title).toBe('How to make enemies')
-    expect(result.html_url).toBe('/courses/1/discussion_topics/10')
-    expect(result.id).toBe('1')
-    expect(result.uniqueId).toBe('discussion_topic-1')
-    expect(result.unread_count).toBe(10)
-    expect(result.dateStyle).toBe('todo') // from todo_date
-    expect(result.completed).toBe(false)
-    expect(result.status).toEqual({unread_count: 10}) // submissions: false plus unread_count
-    expect(result.context).toEqual({
-      id: '1',
-      type: 'Course',
-      title: 'blah',
-      image_url: 'blah_url',
-      color: '#abffaa',
-      url: undefined,
-    })
-  })
-
-  it("shouldn't show new activity for discussions with a 0 unread count", () => {
-    const apiResponse = makeApiResponse({
-      plannable_type: 'discussion_topic',
-      submissions: false,
-      new_activity: true,
-      plannable: makeDiscussionTopic({
-        title: 'How to make enemies',
-        todo_date: '2017-05-19T05:59:59Z',
-        unread_count: 0,
-      }),
-    })
-    const result = transformApiToInternalItem(apiResponse, courses, groups, 'UTC')
-    expect(result).toMatchObject({newActivity: false})
-  })
-
-  describe('dicusssion checkpoint', () => {
-    it('extracts and transforms the proper data for a discussion checkpoint response', () => {
-      const apiResponse = makeDiscussionCheckpointApiResponse()
-      const result = transformApiToInternalItem(apiResponse, courses, groups, 'UTC')
-
-      expect(result.type).toBe('Discussion Checkpoint')
-      expect(result.title).toBe('How to be a good friend Reply to Topic')
-      expect(result.html_url).toBe('/courses/1/assignments/10')
-      expect(result.id).toBe('15')
-      expect(result.uniqueId).toBe('sub_assignment-15')
-      expect(result.points).toBe(10)
-      expect(result.unread_count).toBe(2)
-      expect(result.status).toEqual({unread_count: 2})
-      expect(result.context).toEqual({
-        id: '1',
-        type: 'Course',
-        title: 'blah',
-        image_url: 'blah_url',
-        color: '#abffaa',
-        url: undefined,
-      })
-      expect(result.completed).toBe(false)
-    })
-
-    it('modifies properly title for reply to topic checkpoint', () => {
-      const apiResponse = makeDiscussionCheckpointApiResponse()
-      const result = transformApiToInternalItem(apiResponse, courses, groups, 'UTC')
-      expect(result.title).toEqual('How to be a good friend Reply to Topic')
-    })
-
-    it('modifies properly title for reply to entry checkpoint', () => {
-      const apiResponse = makeDiscussionCheckpointApiResponse({
-        plannable: makeDiscussionCheckpoint({sub_assignment_tag: 'reply_to_entry'}),
-      })
-      const result = transformApiToInternalItem(apiResponse, courses, groups, 'UTC')
-      expect(result.title).toEqual('How to be a good friend Required Replies (3)')
-    })
-
-    it('moves unread_count property to status internal property', () => {
-      const apiResponse = makeDiscussionCheckpointApiResponse()
-      const result = transformApiToInternalItem(apiResponse, courses, groups, 'UTC')
-      expect(result.status).toHaveProperty('unread_count')
-    })
   })
 
   it('extracts and transforms the proper data for an assignment response', () => {
@@ -518,63 +263,6 @@ describe('transformApiToInternalItem', () => {
     expect(result.id).toEqual('1')
   })
 
-  it('extracts and transforms the proper data for a calendar event response', () => {
-    const apiResponse = makeApiResponse({
-      plannable_type: 'calendar_event',
-      plannable: makeCalendarEvent(),
-      html_url: '/calendar?event_id=1&include_contexts=course_1',
-    })
-    const result = transformApiToInternalItem(apiResponse, courses, groups, 'UTC')
-
-    expect(result.type).toBe('Calendar Event')
-    expect(result.title).toBe('calendar_event title')
-    expect(result.html_url).toBe('/calendar?event_id=1&include_contexts=course_1')
-    expect(result.id).toBe(1)
-    expect(result.uniqueId).toBe('calendar_event-1')
-    expect(result.location).toBe('Home')
-    expect(result.address).toBe('Here')
-    expect(result.details).toBe('calendar event description')
-    expect(result.allDay).toBe(false)
-    expect(result.context).toEqual({
-      id: '1',
-      type: 'Course',
-      title: 'blah',
-      image_url: 'blah_url',
-      color: '#abffaa',
-      url: undefined,
-    })
-    expect(result.completed).toBe(false)
-  })
-
-  it('extracts and transforms the proper data for a calendar event response with an all day date', () => {
-    const apiResponse = makeApiResponse({
-      plannable_type: 'calendar_event',
-      plannable: makeCalendarEvent({all_day: true}),
-      html_url: '/calendar?event_id=1&include_contexts=course_1',
-    })
-
-    const result = transformApiToInternalItem(apiResponse, courses, groups, 'UTC')
-
-    expect(result.type).toBe('Calendar Event')
-    expect(result.title).toBe('calendar_event title')
-    expect(result.html_url).toBe('/calendar?event_id=1&include_contexts=course_1')
-    expect(result.id).toBe(1)
-    expect(result.uniqueId).toBe('calendar_event-1')
-    expect(result.location).toBe('Home')
-    expect(result.address).toBe('Here')
-    expect(result.details).toBe('calendar event description')
-    expect(result.allDay).toBe(true) // This should be true for all-day events
-    expect(result.context).toEqual({
-      id: '1',
-      type: 'Course',
-      title: 'blah',
-      image_url: 'blah_url',
-      color: '#abffaa',
-      url: undefined,
-    })
-    expect(result.completed).toBe(false)
-  })
-
   it('extracts and transforms the proper date for a peer review', () => {
     // primarily testing that the internal item pulls its title from the assignment
     const apiResponse = makeApiResponse({
@@ -630,39 +318,6 @@ describe('transformApiToInternalItem', () => {
       color: '#abffaa',
       url: undefined,
     })
-  })
-
-  it('extracts and transforms the proper date for an account calendar event', () => {
-    window.ENV = {}
-    const apiResponse = makeApiResponse({
-      context_type: 'Account',
-      account_id: '1',
-      context_name: 'Main account',
-      plannable_type: 'calendar_event',
-      plannable: makeCalendarEvent(),
-      html_url: '/calendar?event_id=1&include_contexts=account_1',
-    })
-
-    const result = transformApiToInternalItem(apiResponse, courses, groups, 'UTC')
-
-    expect(result.type).toBe('Calendar Event')
-    expect(result.title).toBe('calendar_event title')
-    expect(result.html_url).toBe('/calendar?event_id=1&include_contexts=account_1')
-    expect(result.id).toBe(1)
-    expect(result.uniqueId).toBe('calendar_event-1')
-    expect(result.location).toBe('Home')
-    expect(result.address).toBe('Here')
-    expect(result.details).toBe('calendar event description')
-    expect(result.allDay).toBe(false)
-    expect(result.context).toEqual({
-      id: '1',
-      type: 'Account',
-      title: 'Main account',
-      image_url: undefined,
-      color: undefined,
-      url: undefined,
-    })
-    expect(result.completed).toBe(false)
   })
 
   it('adds the dateBucketMoment field', () => {
@@ -776,56 +431,6 @@ describe('transformApiToInternalItem', () => {
 
     const result = transformApiToInternalItem(apiResponse, courses, groups, 'UTC')
     expect(result.feedback).toEqual('hello world')
-  })
-
-  it('includes location and endTime if given', () => {
-    const apiResponse = makeApiResponse({
-      plannable_type: 'calendar_event',
-      plannable_date: '2018-01-12T05:00:00Z',
-      plannable: makeCalendarEvent({
-        end_at: '2018-01-12T07:00:00Z',
-        location_name: 'A galaxy far far away',
-      }),
-      dateStyle: 'none',
-      html_url: '/calendar?event_id=1&include_contexts=course_1',
-    })
-    const result = transformApiToInternalItem(apiResponse, courses, groups, 'UTC')
-
-    expect(result.type).toBe('Calendar Event')
-    expect(result.title).toBe('calendar_event title')
-    expect(result.html_url).toBe('/calendar?event_id=1&include_contexts=course_1')
-    expect(result.id).toBe(1)
-    expect(result.uniqueId).toBe('calendar_event-1')
-    expect(result.location).toBe('A galaxy far far away') // Updated location name
-    expect(result.address).toBe('Here') // Default address from makeCalendarEvent
-    expect(result.details).toBe('calendar event description')
-    expect(result.allDay).toBe(false)
-    expect(result.endTime).toBeDefined() // Should have end time
-    expect(result.context).toEqual({
-      id: '1',
-      type: 'Course',
-      title: 'blah',
-      image_url: 'blah_url',
-      color: '#abffaa',
-      url: undefined,
-    })
-    expect(result.completed).toBe(false)
-  })
-
-  it('sets allDay properly', () => {
-    const apiResponse = makeApiResponse({
-      plannable_type: 'calendar_event',
-      plannable_date: '2018-01-12T05:00:00Z',
-      plannable: makeCalendarEvent({
-        all_day: true,
-      }),
-    })
-    let result = transformApiToInternalItem(apiResponse, courses, groups, 'UTC')
-    expect(result.allDay).toBeTruthy()
-
-    apiResponse.plannable.all_day = false
-    result = transformApiToInternalItem(apiResponse, courses, groups, 'UTC')
-    expect(result.allDay).toBeFalsy()
   })
 
   it('sets completed correctly', () => {
@@ -943,7 +548,7 @@ describe('transformInternalToApiOverride', () => {
     const internalItem = {
       id: '42',
       overrideId: null,
-      type: 'DiscussionTopic',
+      type: 'Quiz',
       overrideAssignId: '10',
       completed: false,
     }
@@ -961,7 +566,7 @@ describe('transformInternalToApiOverride', () => {
     const internalItem = {
       id: '42',
       overrideId: null,
-      type: 'Discussion',
+      type: 'Page',
       overrideAssignId: null,
       completed: false,
     }
@@ -969,7 +574,7 @@ describe('transformInternalToApiOverride', () => {
     expect(result).toMatchObject({
       id: null,
       plannable_id: '42',
-      plannable_type: 'discussion_topic',
+      plannable_type: 'wiki_page',
       user_id: '1',
       marked_complete: false,
     })
@@ -978,13 +583,9 @@ describe('transformInternalToApiOverride', () => {
   it('correctly maps all item types to API types', () => {
     const typeMap = [
       {internal: 'Quiz', api: 'quiz'},
-      {internal: 'Discussion', api: 'discussion_topic'},
       {internal: 'Assignment', api: 'assignment'},
-      {internal: 'Discussion Checkpoint', api: 'sub_assignment'},
       {internal: 'Page', api: 'wiki_page'},
-      {internal: 'Announcement', api: 'announcement'},
       {internal: 'To Do', api: 'planner_note'},
-      {internal: 'Calendar Event', api: 'calendar_event'},
       {internal: 'Peer Review', api: 'assessment_request'},
     ]
 
@@ -1087,54 +688,11 @@ describe('transformApiToInternalGrade', () => {
   })
 })
 
-describe('observedUserId', () => {
-  const defaultState = {
-    currentUser: {id: '3'},
-    selectedObservee: null,
-  }
-
-  it('returns null if selectedObservee does not exist', () => {
-    expect(observedUserId(defaultState)).toBeNull()
-  })
-
-  it('returns null if the selectedObservee is the same as the current user', () => {
-    const state = {...defaultState, selectedObservee: '3'}
-    expect(observedUserId(state)).toBeNull()
-  })
-
-  it('returns the observee id if present and not the current user', () => {
-    const state = {...defaultState, selectedObservee: '2'}
-    expect(observedUserId(state)).toBe('2')
-  })
-})
-
-describe('observedUserContextCodes', () => {
-  it('returns undefined if selectedObservee is the current user', () => {
-    expect(
-      observedUserContextCodes({
-        currentUser: {id: '3'},
-        selectedObservee: '3',
-      }),
-    ).toBeUndefined()
-  })
-
-  it('returns the course context codes for an observee', () => {
-    expect(
-      observedUserContextCodes({
-        currentUser: {id: '3'},
-        selectedObservee: '17',
-        courses: [{id: '20'}, {id: '4'}],
-      }),
-    ).toStrictEqual(['course_4', 'course_20'])
-  })
-})
-
 describe('buildURL', () => {
   it('returns a url with params in the expected order', () => {
     const url = buildURL('/here/there', {
       course_ids: ['50', '7'],
       context_codes: ['g_30', 'g_5'],
-      observed_user_id: 'f',
       per_page: 'e',
       order: 'd',
       filter: 'c',
@@ -1143,7 +701,7 @@ describe('buildURL', () => {
       start_date: 'a',
     })
     expect(url).toStrictEqual(
-      '/here/there?start_date=a&end_date=b&include=i&filter=c&order=d&per_page=e&observed_user_id=f&context_codes%5B%5D=g_5&context_codes%5B%5D=g_30&course_ids%5B%5D=7&course_ids%5B%5D=50',
+      '/here/there?start_date=a&end_date=b&include=i&filter=c&order=d&per_page=e&context_codes%5B%5D=g_5&context_codes%5B%5D=g_30&course_ids%5B%5D=7&course_ids%5B%5D=50',
     )
   })
 

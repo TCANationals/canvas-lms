@@ -21,7 +21,6 @@
 RSpec.describe SubmissionComment do
   before(:once) do
     course_with_teacher(active_all: true)
-    course_with_observer(active_all: true)
     student_in_course(active_all: true)
 
     @assignment = @course.assignments.build
@@ -167,22 +166,6 @@ RSpec.describe SubmissionComment do
     end
   end
 
-  describe "#request_captions" do
-    it "does not call the request_captions method if FF is off" do
-      submission_comment = @submission.submission_comments.create!(valid_attributes)
-      expect(submission_comment).not_to receive(:request_captions)
-      submission_comment.save!
-    end
-
-    it "calls the request_captions method if FF is on" do
-      account = @submission.context.account
-      account.enable_feature!(:submission_comment_media_auto_captioning)
-      submission_comment = @submission.submission_comments.create!(valid_attributes)
-      expect(submission_comment).to receive(:request_captions)
-      submission_comment.save!
-    end
-  end
-
   describe "#body" do
     it "aliases comment" do
       submission_comment = SubmissionComment.new(comment: "a body")
@@ -242,12 +225,6 @@ RSpec.describe SubmissionComment do
 
       comment = @submission.add_comment(author: @student, comment: "some comment")
       expect(comment.messages_sent.keys.sort).to eq ["Submission Comment For Teacher"]
-    end
-
-    it "dispatches notifications to observers" do
-      course_with_observer(active_all: true, active_cc: true, course: @course, associated_user_id: @student.id)
-      @submission.add_comment(author: @teacher, comment: "some comment")
-      expect(@observer.email_channel.messages.length).to eq 1
     end
 
     it "does not send notifications to users in concluded sections" do
@@ -418,14 +395,6 @@ RSpec.describe SubmissionComment do
     end.not_to change(StreamItem, :count)
   end
 
-  it "ensures the media object exists" do
-    assignment_model
-    se = @course.enroll_student(user_factory)
-    @submission = @assignment.submit_homework(se.user, body: "some message")
-    expect(MediaObject).to receive(:ensure_media_object).with("fake", { context: se.user, user: se.user })
-    @comment = @submission.add_comment(author: se.user, media_comment_type: "audio", media_comment_id: "fake")
-  end
-
   describe "peer reviews" do
     before(:once) do
       @student1 = @student
@@ -498,13 +467,6 @@ RSpec.describe SubmissionComment do
       comment = @submission.add_comment(user: @teacher, comment: "blah")
       reply = comment.reply_from(user: @teacher, text: "oops I meant blah")
       expect(reply.provisional_grade).to be_nil
-    end
-
-    it "does not create reply for observers" do
-      comment = @submission.add_comment(user: @teacher, comment: "blah")
-      expect do
-        comment.reply_from(user: @observer, text: "some reply")
-      end.to raise_error(IncomingMail::Errors::InvalidParticipant)
     end
 
     it "creates reply in the same provisional grade" do
@@ -737,14 +699,6 @@ RSpec.describe SubmissionComment do
         @submission_comment.teacher_only_comment = false
 
         expect(@submission_comment).not_to be_grants_any_right(@student, :read)
-      end
-
-      it "cannot be read by an observer of the receiving student if it would otherwise be readable by the student" do
-        @submission_comment.teacher_only_comment = false
-
-        observer = User.create!
-        @course.enroll_user(observer, "ObserverEnrollment", enrollment_state: :active, associated_user_id: @student.id)
-        expect(@submission_comment).not_to be_grants_any_right(observer, :read)
       end
     end
 
@@ -1066,11 +1020,9 @@ RSpec.describe SubmissionComment do
         comment = @submission.submission_comments.create!(valid_attributes.merge(author: @teacher))
         colleague = teacher_in_course(course: @course, active_all: true).user
         expect(comment.author_visible_name(@student)).to eq("Anonymous User")
-        expect(comment.author_visible_name(@observer)).to eq("Anonymous User")
         expect(comment.author_visible_name(colleague)).to eq(comment.author.short_name)
       end
     end
-
     context "with moderated grading" do
       before(:once) do
         @assignment.update!(moderated_grading: true, grader_count: 2, final_grader: @teacher)

@@ -45,12 +45,10 @@ export type BlockContentEditorStore = {
     type: 'addButton' | 'insertButton' | 'copyButton' | null
     nodeId: string | null
   }
-  aiAltTextGenerationURL: string | null
   toolbarReorder: boolean
 }
 
 export const createStore = (props: {
-  aiAltTextGenerationURL: string | null
   toolbarReorder: boolean
 }) =>
   configureStore<BlockContentEditorStore>({
@@ -78,7 +76,6 @@ export const createStore = (props: {
       type: null,
       nodeId: null,
     },
-    aiAltTextGenerationURL: props.aiAltTextGenerationURL,
     toolbarReorder: props.toolbarReorder ?? false,
   })
 

@@ -70,7 +70,6 @@ module Types
       value "StudentEnrollment"
       value "TeacherEnrollment"
       value "TaEnrollment"
-      value "ObserverEnrollment"
       value "DesignerEnrollment"
       value "StudentViewEnrollment"
     end
@@ -202,11 +201,6 @@ module Types
 
     implements Interfaces::PagesConnectionInterface
     def pages_connection(filter: {})
-      super(filter:, course:)
-    end
-
-    implements Interfaces::DiscussionsConnectionInterface
-    def discussions_connection(filter: {})
       super(filter:, course:)
     end
 
@@ -370,7 +364,6 @@ module Types
 
         scope = course.apply_enrollment_visibility(course.all_enrollments, current_user)
         scope = filter[:states].present? ? scope.where(workflow_state: filter[:states]) : scope.active
-        scope = scope.where(associated_user_id: filter[:associated_user_ids]) if filter[:associated_user_ids].present?
         scope = scope.where(user_id: filter[:user_ids]) if filter[:user_ids].present?
         scope = scope.where(type: filter[:types]) if filter[:types].present?
         scope
@@ -597,29 +590,13 @@ module Types
       end
     end
 
-    field :submission_statistics, SubmissionStatisticsType, "Returns submission-related statistics for the current user", null: true do
-      argument :observed_user_id, ID, "Optional observed user ID for observer statistics", required: false
-    end
-    def submission_statistics(observed_user_id: nil)
+    field :submission_statistics, SubmissionStatisticsType, "Returns submission-related statistics for the current user", null: true
+    def submission_statistics
       preload_course_permissions.then do
         next nil unless course.grants_right?(current_user, :read)
 
-        Loaders::ObservedStudentsLoader.for(current_user:, include_restricted_access: false).load(course).then do |observed_students_hash|
-          observed_students = observed_students_hash.keys
-
-          if observed_user_id.present?
-            observed_students.select! { |student| student.id.to_s == observed_user_id.to_s }
-          end
-
-          is_observer = !observed_students.empty?
-
-          loader_promise = if is_observer
-                             Loaders::ObserverCourseSubmissionDataLoader.for(current_user:, request: context[:request], observed_user_id:).load(course)
-                           elsif observed_user_id.nil?
-                             Loaders::CourseSubmissionDataLoader.for(current_user:).load(course)
-                           end
-
-          loader_promise&.then { |submissions| { course:, submissions: } }
+        Loaders::CourseSubmissionDataLoader.for(current_user:).load(course).then do |submissions|
+          { course:, submissions: }
         end
       end
     end
@@ -728,11 +705,7 @@ module Types
       return true if user.id == current_user.id
 
       # Check if current user has permission to view other users' progress
-      can_view_grades = course.grants_any_right?(current_user, :manage_grades, :view_all_grades)
-      is_observer_of_user = course.observer_enrollments.active.where(user: current_user).exists? &&
-                            current_user.as_observer_observation_links.active.where(user_id: user.id, root_account: course.root_account).exists?
-
-      can_view_grades || is_observer_of_user
+      course.grants_any_right?(current_user, :manage_grades, :view_all_grades)
     end
   end
 end

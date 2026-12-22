@@ -26,12 +26,6 @@
         <%= t 'links.user_grades', "Grades" %>
       </a>
     <% end %>
-    <% if can_do(@context, @current_user, :send_messages) %>
-      <a href="<%= message_user_path(@user) %>">
-        <i class="icon-email" aria-hidden="true"></i>
-        <%= t 'links.message_user', "Send Message" %>
-      </a>
-    <% end %>
     <% if @context.is_a?(Course)%>
       <% if @context.user_is_instructor?(@user) && can_do(@user, @current_user, :read_reports) && can_do(@context, @current_user, :view_all_grades) %>
         <a href="<%= user_course_teacher_activity_url(@user, @context) %>">
@@ -64,44 +58,6 @@
       </a>
     <% end %>
   </div>
-  <a href="<%= user_profile_path(@current_user) %>" class="profile_url" style="display: none;">&nbsp;</a>
-  <h2><%= t 'headings.user_services', "Registered Web Services" %></h2>
-  <div>
-    <% services = @membership.user.user_services.to_a.select{|s| feature_and_service_enabled?(s.service)} %>
-    <% if can_do(@membership, @current_user, :read_services) && !services.empty? %>
-      <p>
-      <% services.each do |service| %>
-        <% service_name = service.service.titleize rescue 'Unknown' %>
-        <a href="<%= service.service_user_link %>" title="<%= service_name %>" class="no-hover"><%= image_tag "#{service.service}_icon.png", :alt => service_name %></a>
-      <% end %>
-      </p>
-    <% else %>
-      <% if !services.empty?  %>
-        <p>
-          <%= t 'services_not_visible', "%{user}'s registered services are not visible to you at this time.", :user => @user.short_name %>
-        </p>
-      <% else %>
-        <p>
-          <%= t 'no_services', "%{user} hasn't linked any external services to their account yet.", :user => @user.short_name %>
-        </p>
-      <% end %>
-    <% end %>
-    <% if @current_user && @current_user == @user && @current_user.user_services.select{|s| feature_and_service_enabled?(s.service)}.empty? %>
-      <p>
-        <%= t 'help.services', %{You haven't linked your user profile to any external services. You can link your Canvas account to services like X.com. This will make it easier for fellow course and group members to link up with you outside of class.} %>
-      </p>
-      <p>
-        <a href="<%= user_profile_path(@current_user) %>#registered_web_services" class="btn btn-primary"><i class="icon-link"></i> <%= t('links.link_services', %{Link web services to my account}) %></a>
-      </p>
-    <% elsif @current_user && @current_user == @user && !@current_user.show_user_services %>
-      <p>
-        <%= t 'help.list_services', %{You haven't enabled your list of registered services. Enabling this list will let fellow course and group members more easily link up with you outside of class.} %>
-      </p>
-      <p>
-        <input type="checkbox" id="show_user_services" class="show_user_services_checkbox"/><label for="show_user_services"><%= t('labels.public_list_services', %{Let fellow course/group members see which services I've linked to my profile}) %></label>
-      </p>
-    <% end %>
-  </div>
 <% end %>
 
 <h1><%= @user.name %> <% if @user.pronouns %><i>(<%= @user.pronouns %>)</i><% end %></h1>
@@ -128,13 +84,6 @@
                   <% end %>
                 </div>
                 <div>created <%= datetime_string(enrollment.created_at) %></div>
-                <% if enrollment.is_a?(ObserverEnrollment) %>
-                  <div style="font-size: 0.8em; padding-<%= direction('left') %>: 20px; <%= hidden unless enrollment.associated_user %>" class="associated_user" >
-                    <%= t 'enrollment_linked_to', "linked to *%{linked_user}*",
-                        :linked_user => context_user_name(@context, enrollment.associated_user),
-                        :wrapper => '<span class="associated_user_name">\1</span>' %>
-                  </div>
-                <% end %>
                 <div style="font-size: 0.8em; padding-<%= direction('left') %>: 20px; <%= hidden unless enrollment.completed? || enrollment.inactive? %>" class="completed_at_holder">
                   <% if enrollment.workflow_state == 'inactive' %>
                     <%= t 'inactive' %>
@@ -210,10 +159,3 @@
   </fieldset>
 <% end %>
 
-<% if @messages %>
-  <h2><%= t('headings.recent_messages', %{Recent Messages}) %></h2>
-  <%= t('no_messages', "No Messages") if @messages.empty? %>
-  <% @messages.each do |message| %>
-    <%= render :partial => 'discussion_topics/entry', :object => message, :locals => {:out_of_context => true, :show_context => true, :assignment_visible_to_user => message.discussion_topic.visible_for?(@current_user)} %>
-  <% end %>
-<% end %>

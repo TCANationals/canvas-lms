@@ -115,16 +115,6 @@ module AssignmentsHelper
     end
   end
 
-  def turnitin_active?
-    @assignment.turnitin_enabled? && @context.turnitin_enabled? &&
-      !@assignment.submission_types.include?("none")
-  end
-
-  def vericite_active?
-    @assignment.vericite_enabled? && @context.vericite_enabled? &&
-      !@assignment.submission_types.include?("none")
-  end
-
   def i18n_grade(grade, grading_type = nil)
     return unless grade
 

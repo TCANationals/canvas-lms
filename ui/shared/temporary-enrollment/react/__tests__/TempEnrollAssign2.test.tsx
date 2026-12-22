@@ -58,7 +58,6 @@ const falsePermissions = {
   teacher: true,
   ta: true,
   student: false,
-  observer: true,
   designer: true,
 }
 
@@ -66,7 +65,6 @@ const truePermissions = {
   teacher: true,
   ta: true,
   student: true,
-  observer: true,
   designer: true,
 }
 
@@ -477,16 +475,9 @@ describe('TempEnrollAssign', () => {
           label: 'Designer',
           base_role_name: 'DesignerEnrollment',
         },
-        {
-          id: '23',
-          name: 'ObserverEnrollment',
-          label: 'Observer',
-          base_role_name: 'ObserverEnrollment',
-        },
       ]
       MockDate.set('2022-01-01T00:00:00.000Z')
     })
-
     afterEach(() => {
       MockDate.reset()
     })

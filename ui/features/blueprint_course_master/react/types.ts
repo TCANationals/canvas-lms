@@ -55,16 +55,13 @@ export type MigrationState =
 export type MigrationChangeType = 'created' | 'updated' | 'deleted' | 'initial_sync'
 
 export type MigrationAssetType =
-  | 'announcement'
   | 'assessment_question_bank'
   | 'assignment'
   | 'assignment_group'
   | 'attachment'
-  | 'calendar_event'
   | 'context_external_tool'
   | 'context_module'
   | 'course_pace'
-  | 'discussion_topic'
   | 'folder'
   | 'learning_outcome'
   | 'learning_outcome_group'
@@ -72,7 +69,6 @@ export type MigrationAssetType =
   | 'quiz'
   | 'rubric'
   | 'settings'
-  | 'sub_assignment'
   | 'syllabus'
   | 'wiki_page'
 

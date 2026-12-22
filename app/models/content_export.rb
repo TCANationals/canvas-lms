@@ -30,8 +30,6 @@ class ContentExport < ApplicationRecord
   has_one :sent_content_share
   has_many :received_content_shares
   has_many :quiz_migration_alerts, as: :migration, inverse_of: :migration, dependent: :destroy
-  has_one :epub_export
-  has_a_broadcast_policy
   serialize :settings
 
   attr_writer :master_migration
@@ -66,28 +64,6 @@ class ContentExport < ApplicationRecord
     state :exported_for_course_copy
     state :failed
     state :deleted
-  end
-
-  def send_notification?
-    context_type == "Course" &&
-      export_type != ZIP &&
-      content_migration.blank? &&
-      !settings[:skip_notifications] &&
-      !epub_export
-  end
-
-  set_broadcast_policy do |p|
-    p.dispatch :content_export_finished
-    p.to { [user] }
-    p.whenever do |record|
-      record.changed_state(:exported) && record.send_notification?
-    end
-
-    p.dispatch :content_export_failed
-    p.to { [user] }
-    p.whenever do |record|
-      record.changed_state(:failed) && record.send_notification?
-    end
   end
 
   set_policy do
@@ -233,7 +209,6 @@ class ContentExport < ApplicationRecord
       mark_failed
     ensure
       save
-      epub_export.try(:mark_exported) || true
     end
   end
 
@@ -496,13 +471,6 @@ class ContentExport < ApplicationRecord
 
     return true if for_master_migration? && master_migration.export_object?(obj, ignore_updated_at:) # fallback to selected_content otherwise
 
-    # because Announcement.table_name == 'discussion_topics'
-    if obj.is_a?(Announcement)
-      return true if selected_content["discussion_topics"] && is_set?(selected_content["discussion_topics"][select_content_key(obj)])
-
-      asset_type ||= "announcements"
-    end
-
     if obj.is_a?(ContentTag) &&
        Account.site_admin.feature_enabled?(:selective_content_tag_export) &&
        context.try(:horizon_course?) &&
@@ -571,7 +539,7 @@ class ContentExport < ApplicationRecord
       master_migration.add_exported_asset(obj)
     end
     return unless selective_export?
-    return if qti_export? || epub_export.present? || quizzes2_export?
+    return if qti_export? || quizzes2_export?
 
     # for integrating selective exports with external content
     if (type = Canvas::Migration::ExternalContent::Translator::CLASSES_TO_TYPES[obj.class])
@@ -618,9 +586,6 @@ class ContentExport < ApplicationRecord
     content_migration&.update_conversion_progress(val)
     self.progress = val
     ContentExport.where(id: self).update_all(progress: val)
-    if EpubExport.where(content_export_id: id).exists?
-      epub_export.update_progress_from_content_export!(val)
-    end
     job_progress.try(:update_completion!, val)
   end
 
@@ -705,7 +670,6 @@ class ContentExport < ApplicationRecord
           ],
           user)
   }
-  scope :without_epub, -> { eager_load(:epub_export).where(epub_exports: { id: nil }) }
   scope :expired, lambda {
     if ContentExport.expire?
       where(created_at: ...ContentExport.expire_days.days.ago)

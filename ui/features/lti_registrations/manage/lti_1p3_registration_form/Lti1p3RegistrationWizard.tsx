@@ -46,7 +46,6 @@ import type {LtiRegistrationWithConfiguration} from '../model/LtiRegistration'
 import {toUndefined} from '../../common/lib/toUndefined'
 import {Footer} from '../registration_wizard_forms/Footer'
 import {Header} from '../registration_wizard_forms/Header'
-import {LaunchTypeSpecificSettingsConfirmationWrapper} from './components/LaunchTypeSpecificSettingsConfirmationWrapper'
 import {LtiRegistrationId} from '../model/LtiRegistrationId'
 import {getInputIdForField} from '../registration_overlay/validateLti1p3RegistrationOverlayState'
 
@@ -62,19 +61,18 @@ const shouldShowFooter = (step: Lti1p3RegistrationWizardStep) => {
   return !['Installing', 'Updating', 'Error'].includes(step)
 }
 
-const TotalProgressLevels = 9
+const TotalProgressLevels = 8
 const ProgressLevels: Record<Lti1p3RegistrationWizardStep, number> = {
   LaunchSettings: 1,
   Permissions: 2,
   DataSharing: 3,
   Placements: 4,
-  EulaSettings: 5,
-  OverrideURIs: 6,
-  Naming: 7,
-  Icons: 8,
-  Review: 9,
-  Installing: 9,
-  Updating: 9,
+  OverrideURIs: 5,
+  Naming: 6,
+  Icons: 7,
+  Review: 8,
+  Installing: 8,
+  Updating: 8,
   Error: 0,
 }
 
@@ -132,14 +130,6 @@ const renderStepContent = (
     case 'Placements':
       return (
         <PlacementsConfirmationWrapper
-          internalConfig={internalConfiguration}
-          overlayStore={storeActions.state.overlayStore}
-        />
-      )
-    case 'EulaSettings':
-      return (
-        <LaunchTypeSpecificSettingsConfirmationWrapper
-          settingType="LtiEulaRequest"
           internalConfig={internalConfiguration}
           overlayStore={storeActions.state.overlayStore}
         />

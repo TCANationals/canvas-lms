@@ -17,7 +17,7 @@
  */
 
 import React from 'react'
-import {render, legacyRender} from '@canvas/react'
+import {render} from '@canvas/react'
 import ModulesContainer from './react/ModulesContainer'
 import ModulesStudentContainer from './react/ModulesStudentContainer'
 import ready from '@instructure/ready'
@@ -31,12 +31,6 @@ import {QueryClientProvider} from '@tanstack/react-query'
 import {queryClient} from '@instructure/platform-query'
 import {ContextModuleProvider} from './react/hooks/useModuleContext'
 import {handleShortcutKey} from './react/utils/KBNavigator'
-import ObserverOptions from '@canvas/observer-picker'
-import {
-  getHandleChangeObservedUser,
-  autoFocusObserverPicker,
-} from '@canvas/observer-picker/util/pageReloadHelper'
-import {View} from '@instructure/ui-view'
 
 const I18n = createI18nScope('context_modules_v2')
 
@@ -77,8 +71,6 @@ ready(() => {
             teacherViewEnabled={!!ENV?.MODULE_FEATURES?.TEACHER_MODULE_SELECTION}
             studentViewEnabled={!!ENV?.MODULE_FEATURES?.STUDENT_MODULE_SELECTION}
             restrictQuantitativeData={ENV.restrict_quantitative_data}
-            isObserver={ENV.MODULES_OBSERVER_INFO?.isObserver}
-            observedStudent={ENV.MODULES_OBSERVER_INFO?.observedStudent ?? null}
             moduleMenuModalTools={
               Array.isArray(ENV.MODULE_TOOLS?.module_menu_modal)
                 ? ENV.MODULE_TOOLS.module_menu_modal
@@ -110,24 +102,5 @@ ready(() => {
       </ErrorBoundary>,
       container,
     )
-
-    // Mount observer dropdown to the ERB element if available
-    const observerPickerContainer = document.getElementById('observer-picker-mountpoint')
-    if (observerPickerContainer && ENV.OBSERVER_OPTIONS?.OBSERVED_USERS_LIST) {
-      legacyRender(
-        <View as="div" maxWidth="12em">
-          <ObserverOptions
-            autoFocus={autoFocusObserverPicker()}
-            canAddObservee={!!ENV.OBSERVER_OPTIONS?.CAN_ADD_OBSERVEE}
-            currentUserRoles={ENV.current_user_roles}
-            currentUser={ENV.current_user}
-            handleChangeObservedUser={getHandleChangeObservedUser()}
-            observedUsersList={ENV.OBSERVER_OPTIONS?.OBSERVED_USERS_LIST}
-            renderLabel={I18n.t('Select a student to view. The page will refresh automatically.')}
-          />
-        </View>,
-        observerPickerContainer,
-      )
-    }
   }
 })

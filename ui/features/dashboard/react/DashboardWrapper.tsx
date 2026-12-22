@@ -18,13 +18,12 @@
 
 import React, {useEffect, useState} from 'react'
 
-import DashboardHeader, {observerMode} from './DashboardHeader'
+import DashboardHeader from './DashboardHeader'
 
 import {useFetchDashboardCards} from '../../../shared/dashboard-card/dashboardCardQueries'
 
 import {handleDashboardCardError} from '../../../shared/dashboard-card/util/dashboardUtils'
 import type {Card} from '@canvas/dashboard-card/types'
-import {savedObservedId} from '@canvas/observer-picker/ObserverGetObservee'
 
 interface DashboardWrapperProps {
   dashboard_view: string
@@ -53,16 +52,12 @@ const DashboardWrapper = ({
   const [isReady, setIsReady] = useState(false)
   const [cards, setCards] = useState<Card[]>([])
 
-  const observedUserID =
-    observerMode() && (ENV.OBSERVED_USERS_LIST?.length ?? 0) > 0 ? savedObservedId(userID) : null
-
   const {
     data: dashCardData,
     isSuccess: dashCardSuccess,
     isError: isDashCardError,
     error: dashCardError,
-    refetch: refetchDashboardCards,
-  } = useFetchDashboardCards(userID, observedUserID ?? null)
+  } = useFetchDashboardCards(userID)
 
   useEffect(() => {
     if (dashCardSuccess && dashCardData) {
@@ -93,9 +88,7 @@ const DashboardWrapper = ({
       env={env}
       {...props}
       preloadedCards={cards}
-      refetchDashboardCards={refetchDashboardCards}
     />
   )
 }
-
 export default DashboardWrapper

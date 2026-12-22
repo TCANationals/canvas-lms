@@ -53,7 +53,6 @@ export class Day extends Component {
     singleCourseView: bool,
     showMissingAssignments: bool,
     responsiveSize: sizeShape,
-    isObserving: bool,
   }
 
   static defaultProps = {
@@ -62,7 +61,6 @@ export class Day extends Component {
     singleCourseView: false,
     showMissingAssignments: false,
     responsiveSize: 'large',
-    isObserving: false,
   }
 
   // @ts-expect-error TS7006 (typescriptify)
@@ -147,12 +145,9 @@ export class Day extends Component {
         singleCourseView={this.props.singleCourseView}
         // @ts-expect-error TS2339 (typescriptify)
         responsiveSize={this.props.responsiveSize}
-        // @ts-expect-error TS2339 (typescriptify)
-        isObserving={this.props.isObserving}
       />
     )
   }
-
   renderGroupings() {
     const groupings = []
     let currGroupItems

@@ -34,10 +34,6 @@ vi.mock('../components/DashboardTabs', () => ({
   default: () => <div data-testid="dashboard-tabs" />,
 }))
 
-vi.mock('../components/DashboardNotifications', () => ({
-  default: () => <div data-testid="dashboard-notifications" />,
-}))
-
 const server = setupServer(
   ...defaultGraphQLHandlers,
   graphql.mutation('UpdateWidgetDashboardLayout', ({variables}) => {

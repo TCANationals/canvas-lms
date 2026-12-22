@@ -23,7 +23,6 @@ import {createStore} from './store'
 
 export type BlockContentEditorContextProps = {
   data: SerializedNodes | null
-  aiAltTextGenerationURL: string | null
   toolbarReorder: boolean
 }
 
@@ -33,7 +32,6 @@ export const BlockContentEditorContext = (
   return (
     <Provider
       store={createStore({
-        aiAltTextGenerationURL: props.aiAltTextGenerationURL,
         toolbarReorder: props.toolbarReorder,
       })}
     >

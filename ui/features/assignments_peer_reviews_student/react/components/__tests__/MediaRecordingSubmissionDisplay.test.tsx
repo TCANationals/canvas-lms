@@ -21,10 +21,6 @@ import {render, screen} from '@testing-library/react'
 import {MediaRecordingSubmissionDisplay} from '../MediaRecordingSubmissionDisplay'
 import type {MediaObject} from '@canvas/assignments/react/AssignmentsPeerReviewsStudentTypes'
 
-vi.mock('@canvas/canvas-studio-player', () => ({
-  default: () => <div data-testid="canvas-studio-player" />,
-}))
-
 describe('MediaRecordingSubmissionDisplay', () => {
   const createMediaObject = (overrides: Partial<MediaObject> = {}): MediaObject => ({
     _id: 'media-123',
@@ -49,7 +45,7 @@ describe('MediaRecordingSubmissionDisplay', () => {
     it('renders CanvasStudioPlayer', () => {
       render(<MediaRecordingSubmissionDisplay mediaObject={createMediaObject()} />)
 
-      expect(screen.getByTestId('canvas-studio-player')).toBeInTheDocument()
+      expect(screen.getByTitle('Media playback')).toBeInTheDocument()
     })
 
     it('displays the title when provided', () => {

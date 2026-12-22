@@ -39,7 +39,6 @@ const buildSubmission = (submissionTypes: string[]): RecentGradeSubmission => ({
     gradingType: 'points',
     submissionTypes,
     quiz: null,
-    discussion: null,
     course: {
       _id: '1',
       name: 'Test Course',

@@ -20,7 +20,7 @@
 
 # @API Learning Object Dates
 #
-# API for accessing date-related attributes on assignments, quizzes, modules, discussions, pages, and files. Note that
+# API for accessing date-related attributes on assignments, quizzes, modules, pages, and files. Note that
 # support for files is not yet available.
 #
 # @model LearningObjectDates
@@ -29,27 +29,17 @@
 #       "description": "",
 #       "properties": {
 #         "id": {
-#           "description": "the ID of the learning object (not present for checkpoints)",
+#           "description": "the ID of the learning object",
 #           "example": 4,
 #           "type": "integer"
 #         },
 #         "due_at": {
-#           "description": "the due date for the learning object. returns null if not present or applicable. never applicable for ungraded discussions, pages, and files",
+#           "description": "the due date for the learning object. returns null if not present or applicable. never applicable for pages and files",
 #           "example": "2012-07-01T23:59:00-06:00",
 #           "type": "datetime"
 #         },
 #         "lock_at": {
 #           "description": "the lock date (learning object is locked after this date). returns null if not present",
-#           "example": "2012-07-01T23:59:00-06:00",
-#           "type": "datetime"
-#         },
-#         "reply_to_topic_due_at": {
-#           "description": "the reply_to_topic sub_assignment due_date. returns null if not present",
-#           "example": "2012-07-01T23:59:00-06:00",
-#           "type": "datetime"
-#         },
-#         "required_replies_due_at": {
-#           "description": "the reply_to_entry sub_assignment due_date. returns null if not present",
 #           "example": "2012-07-01T23:59:00-06:00",
 #           "type": "datetime"
 #         },
@@ -84,16 +74,6 @@
 #           "type": "array",
 #           "items": { "$ref": "AssignmentOverride" }
 #         },
-#         "checkpoints": {
-#           "description": "list of Checkpoint objects, only present if a learning object has subAssignments",
-#           "type": "array",
-#           "items": { "$ref": "LearningObjectDates" }
-#         },
-#         "tag": {
-#           "description": "the tag identifying the type of checkpoint (only present for checkpoints)",
-#           "example": "reply_to_topic",
-#           "type": "string"
-#         },
 #         "peer_review_sub_assignment": {
 #           "description": "peer review sub assignment details. If a peer review sub assignment exists, it is returned regardless of the Peer Review Allocation and Grading feature state. If no peer review sub assignment exists, the feature must be enabled to receive a null value; otherwise the key is omitted.",
 #           "type": "object",
@@ -123,7 +103,6 @@ class LearningObjectDatesController < ApplicationController
   include SubmittableHelper
   include DifferentiationTag
 
-  OBJECTS_WITH_ASSIGNMENTS = %w[DiscussionTopic WikiPage].freeze
 
   # @API Get a learning object's date information
   #
@@ -148,31 +127,17 @@ class LearningObjectDatesController < ApplicationController
   #     peer_review_sub_assignment object will not include the overrides array, reducing the
   #     response payload size. This is useful when using include[]=child_peer_review_override_dates
   #     since the peer review override data is already embedded in the parent assignment overrides.
-  #   - "child_override_due_dates": prevents the sub_assignment_due_dates field from being included
-  #     in assignment override responses, even when discussion checkpoints are enabled. This reduces
-  #     response payload size when checkpoint due date information is not needed.
   #
   # @returns LearningObjectDates
   def show
     route = polymorphic_url([:api_v1, @context, asset, :date_details])
     overrides = Api.paginate(overridable.all_assignment_overrides.active, self, route)
 
-    # this is a temporary check for any discussion_topic_section_visibilities until we eventually backfill that table
-    visibilities_to_override = if overridable.is_a?(DiscussionTopic) && overridable.is_section_specific
-                                 section_overrides = overridable.assignment_overrides.active.where(set_type: "CourseSection").select(:set_id)
-                                 section_visibilities = overridable.discussion_topic_section_visibilities.active.where.not(course_section_id: section_overrides)
-                                 Api.paginate(section_visibilities, self, route)
-                               end
-
     includes = Array(params[:include])
     excludes = Array(params[:exclude])
 
-    # @context here is always a course, which was requested by the API client
-    include_child_override_due_dates = @context.discussion_checkpoints_enabled? &&
-                                       !excludes.include?("child_override_due_dates")
     include_child_peer_review_override_dates = includes.include?("child_peer_review_override_dates")
-    all_overrides = assignment_overrides_json(overrides, @current_user, include_names: true, include_child_override_due_dates:, include_child_peer_review_override_dates:)
-    all_overrides += section_visibility_to_override_json(section_visibilities, overridable) if visibilities_to_override
+    all_overrides = assignment_overrides_json(overrides, @current_user, include_names: true, include_child_peer_review_override_dates:)
 
     include_peer_review = includes.include?("peer_review")
     exclude_peer_review_overrides = excludes.include?("peer_review_overrides")
@@ -192,7 +157,7 @@ class LearningObjectDatesController < ApplicationController
   # Returns 204 No Content response code if successful.
   #
   # @argument due_at [DateTime]
-  #   The learning object's due date. Not applicable for ungraded discussions, pages, and files.
+  #   The learning object's due date. Not applicable for pages and files.
   #
   # @argument unlock_at [DateTime]
   #   The learning object's unlock date. Must be before the due date if there is one.
@@ -268,12 +233,12 @@ class LearningObjectDatesController < ApplicationController
       updating_due_dates = false
       updating_availability_dates = false
 
-      updating_due_dates = true if params.key?(:due_at) || params.key?("due_at") || params.key?(:reply_to_topic_due_at) || params.key?("reply_to_topic_due_at") || params.key?(:required_replies_due_at) || params.key?("required_replies_due_at")
+      updating_due_dates = true if params.key?(:due_at) || params.key?("due_at")
       updating_availability_dates = true if params.key?(:unlock_at) || params.key?("unlock_at") || params.key?(:lock_at) || params.key?("lock_at")
 
       if params[:assignment_overrides].present?
         params[:assignment_overrides].each do |override|
-          updating_due_dates = true if override.key?(:due_at) || override.key?("due_at") || override.key?(:reply_to_topic_due_at) || override.key?("reply_to_topic_due_at") || override.key?(:required_replies_due_at) || override.key?("required_replies_due_at")
+          updating_due_dates = true if override.key?(:due_at) || override.key?("due_at")
           updating_availability_dates = true if override.key?(:unlock_at) || override.key?("unlock_at") || override.key?(:lock_at) || override.key?("lock_at")
         end
       end
@@ -288,19 +253,7 @@ class LearningObjectDatesController < ApplicationController
     when "Assignment"
       update_assignment(asset, object_update_params)
     when "Quizzes::Quiz"
-      update_quiz(asset, object_update_params.except(:reply_to_topic_due_at, :required_replies_due_at))
-    when "DiscussionTopic"
-      asset.overrides_changed = true
-      if asset == overridable
-        update_ungraded_object(asset, object_update_params)
-      else
-        if asset.checkpoints?
-          update_checkpointed_assignment(asset, object_update_params)
-        else
-          update_assignment(overridable, object_update_params)
-        end
-        prefer_assignment_availability_dates(asset, overridable)
-      end
+      update_quiz(asset, object_update_params)
     when "WikiPage"
       if wiki_page_needs_assignment?
         apply_assignment_parameters(object_update_params.merge(set_assignment: true), asset)
@@ -315,15 +268,8 @@ class LearningObjectDatesController < ApplicationController
   end
 
   def convert_tag_overrides_to_adhoc_overrides
-    # Graded discussions have an assignment for due dates so use that
-    learning_object = if asset.is_a?(DiscussionTopic) && asset.assignment
-                        asset.assignment
-                      else
-                        asset
-                      end
-
     errors = OverrideConverterService.convert_tags_to_adhoc_overrides_for(
-      learning_object:,
+      learning_object: asset,
       course: @context
     )
 
@@ -349,8 +295,6 @@ class LearningObjectDatesController < ApplicationController
                  @context.active_quizzes.find(params[:quiz_id])
                elsif params[:context_module_id]
                  @context.context_modules.not_deleted.find(params[:context_module_id])
-               elsif params[:discussion_topic_id]
-                 @context.discussion_topics.find(params[:discussion_topic_id])
                elsif params[:url_or_id]
                  @context.wiki.find_page(params[:url_or_id]) || not_found
                elsif params[:attachment_id]
@@ -360,10 +304,8 @@ class LearningObjectDatesController < ApplicationController
 
   # this is the object that has the overrides and the base dates (usually the same as the asset, but not always)
   def overridable
-    # graded discussions have an assignment and are differentiated solely via that assignment
-    # ungraded topics do not have an assignment and have direct overrides and availability dates
     # pages might have an assignment if they're "allowed in mastery paths"
-    @overridable ||= (OBJECTS_WITH_ASSIGNMENTS.include?(asset.class_name) && asset.assignment) ? asset.assignment : asset
+    @overridable ||= (asset.is_a?(WikiPage) && asset.assignment) ? asset.assignment : asset
   end
 
   def update_assignment(assignment, params)
@@ -372,95 +314,6 @@ class LearningObjectDatesController < ApplicationController
     return head :no_content if [:created, :ok].include?(result)
 
     render json: assignment.errors, status: (result == :forbidden) ? :forbidden : :bad_request
-  end
-
-  def update_checkpointed_assignment(discussion, params)
-    checkpoint_service = Checkpoints::DiscussionCheckpointUpdaterService
-    checkpoint_dates = prepare_checkpoints_dates(params)
-    checkpoint_service.call(
-      discussion_topic: discussion,
-      checkpoint_label: CheckpointLabels::REPLY_TO_TOPIC,
-      dates: checkpoint_dates[:reply_to_topic][:dates],
-      saved_by: :transaction,
-      updating_user: @current_user
-    )
-
-    checkpoint_service.call(
-      discussion_topic: discussion,
-      checkpoint_label: CheckpointLabels::REPLY_TO_ENTRY,
-      dates: checkpoint_dates[:reply_to_entry][:dates],
-      replies_required: discussion.reply_to_entry_required_count,
-      updating_user: @current_user
-    )
-  end
-
-  def prepare_checkpoints_dates(params)
-    reply_to_topic_dates = []
-    reply_to_entry_dates = []
-
-    params[:assignment_overrides]&.each do |override|
-      base_override = { type: "override" }
-
-      %i[unlock_at lock_at unassign_item].each do |override_field|
-        base_override[override_field] = override[override_field] if override.key?(override_field)
-      end
-
-      # If student_ids, course_section_id, or group_id is provided, then we want to provide the correct set_type and set ids
-      if override[:student_ids]
-        base_override[:set_type] = "ADHOC"
-        base_override[:student_ids] = override[:student_ids]
-      elsif override[:course_section_id]
-        base_override[:set_type] = "CourseSection"
-        base_override[:set_id] = override[:course_section_id]
-      elsif override[:group_id]
-        base_override[:set_type] = "Group"
-        base_override[:set_id] = override[:group_id]
-      elsif override[:course_id]
-        base_override[:set_type] = "Course"
-      end
-
-      # each checkpoint has the same base_override attributes
-      reply_to_topic_date = base_override.dup
-      reply_to_entry_date = base_override.dup
-      reply_to_topic_date[:due_at] = override[:reply_to_topic_due_at] if override.key?(:reply_to_topic_due_at)
-      reply_to_entry_date[:due_at] = override[:required_replies_due_at] if override.key?(:required_replies_due_at)
-
-      # If the override is provided, we assume it is the parent override, and we need to find the correct child_override
-      # That should get updated in the discussionCheckpointUpdaterService
-      if override[:id]
-        parent_override = AssignmentOverride.find(override[:id])
-        reply_to_topic_override = parent_override.child_overrides.find { |o| o.assignment.sub_assignment_tag == CheckpointLabels::REPLY_TO_TOPIC }
-        reply_to_entry_override = parent_override.child_overrides.find { |o| o.assignment.sub_assignment_tag == CheckpointLabels::REPLY_TO_ENTRY }
-
-        reply_to_topic_date[:id] = reply_to_topic_override&.id
-        reply_to_entry_date[:id] = reply_to_entry_override&.id
-      end
-
-      reply_to_topic_dates << reply_to_topic_date
-      reply_to_entry_dates << reply_to_entry_date
-    end
-
-    # Add base dates for everyone only if not only_visible_to_overrides
-    unless params[:only_visible_to_overrides]
-      base_everyone_date = { type: "everyone" }
-
-      [:unlock_at, :lock_at].each do |date_field|
-        base_everyone_date[date_field] = params[date_field] if params.key?(date_field)
-      end
-
-      reply_to_topic_date = base_everyone_date.dup
-      reply_to_topic_date[:due_at] = params[:reply_to_topic_due_at] if params.key?(:reply_to_topic_due_at)
-      reply_to_topic_dates << reply_to_topic_date
-
-      reply_to_entry_date = base_everyone_date.dup
-      reply_to_entry_date[:due_at] = params[:required_replies_due_at] if params.key?(:required_replies_due_at)
-      reply_to_entry_dates << reply_to_entry_date
-    end
-
-    {
-      reply_to_topic: { dates: reply_to_topic_dates },
-      reply_to_entry: { dates: reply_to_entry_dates }
-    }
   end
 
   def remove_differentiation_tag_overrides(overrides_to_delete)
@@ -504,39 +357,21 @@ class LearningObjectDatesController < ApplicationController
   def update_ungraded_object(object, params)
     overrides = params.delete :assignment_overrides
 
-    if object.is_a?(DiscussionTopic) && object.group_category_id.present? && overrides&.all? { |override| override[:group_id].present? }
-      params.delete(:only_visible_to_overrides)
-    end
-
     batch = prepare_assignment_overrides_for_batch_update(object, overrides, @current_user) if overrides
     object.transaction do
       object.update!(params)
       perform_batch_update_assignment_overrides(object, batch) if overrides
-      # this is temporary until we are able to remove the dicussion_topic_section_visibilities table
-      if object.is_a?(DiscussionTopic) && object.is_section_specific
-        object.discussion_topic_section_visibilities.destroy_all
-        object.update!(is_section_specific: false)
-      end
     end
     object.clear_cache_key(:availability) if caches_availability?
     head :no_content
   end
 
-  def prefer_assignment_availability_dates(object, assignment)
-    return unless object.is_a?(DiscussionTopic) && assignment
-
-    object.delayed_post_at = nil if assignment.unlock_at.present?
-    object.unlock_at = nil if assignment.unlock_at.present?
-    object.lock_at = nil if assignment.lock_at.present?
-    object.save! if object.changed?
-  end
-
   def allow_due_at?
-    asset.is_a?(Assignment) || asset.is_a?(Quizzes::Quiz) || (asset.is_a?(DiscussionTopic) && asset.assignment)
+    asset.is_a?(Assignment) || asset.is_a?(Quizzes::Quiz)
   end
 
   def caches_availability?
-    asset.is_a?(Assignment) || asset.is_a?(Quizzes::Quiz) || asset.is_a?(DiscussionTopic) || asset.is_a?(WikiPage)
+    asset.is_a?(Assignment) || asset.is_a?(Quizzes::Quiz) || asset.is_a?(WikiPage)
   end
 
   def wiki_page_needs_assignment?
@@ -553,8 +388,6 @@ class LearningObjectDatesController < ApplicationController
                       { assignment_overrides: strong_anything }]
 
     allowed_params.unshift(:due_at) if allow_due_at?
-    allowed_params.unshift(:reply_to_topic_due_at) if allow_due_at?
-    allowed_params.unshift(:required_replies_due_at) if allow_due_at?
     allowed_params.push({ peer_review: strong_anything }) if allow_peer_reviews?
     params.permit(*allowed_params)
   end

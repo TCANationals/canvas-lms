@@ -63,7 +63,6 @@ class LoginController < ApplicationController
       # we had an error from an SSO - we need to show it
       @headers = false
       @show_left_side = false
-      @show_embedded_chat = false
 
       return render
     end

@@ -151,8 +151,6 @@ describe('AssignToContent', () => {
         due_at: '2025-01-10T23:59:59.000Z',
         unlock_at: '2025-01-05T06:00:00.000Z',
         lock_at: '2025-01-20T23:59:59.000Z',
-        reply_to_topic_due_at: null,
-        required_replies_due_at: null,
         course_section_id: '1',
         unassign_item: false,
         peer_review_due_at: '2025-01-15T12:00:00.000Z',
@@ -165,8 +163,6 @@ describe('AssignToContent', () => {
         due_at: '2025-02-10T23:59:59.000Z',
         unlock_at: '2025-02-05T06:00:00.000Z',
         lock_at: '2025-02-20T23:59:59.000Z',
-        reply_to_topic_due_at: null,
-        required_replies_due_at: null,
         course_section_id: '2',
         unassign_item: false,
       },
@@ -242,11 +238,6 @@ describe('AssignToContent', () => {
       expect(queryByTestId('important_dates')).toBeInTheDocument()
     })
 
-    it('renders the option for discussion items', () => {
-      const {queryByTestId} = setUp({type: 'discussion'})
-      expect(queryByTestId('important_dates')).toBeInTheDocument()
-    })
-
     it('renders the option for quiz items', () => {
       const {queryByTestId} = setUp({type: 'quiz'})
       expect(queryByTestId('important_dates')).toBeInTheDocument()
@@ -261,11 +252,6 @@ describe('AssignToContent', () => {
     describe('if supportDueDates is false', () => {
       it('does not render the option for assignment items', () => {
         const {queryByTestId} = setUp({type: 'assignment', supportDueDates: false})
-        expect(queryByTestId('important_dates')).not.toBeInTheDocument()
-      })
-
-      it('does not render the option for discussion items', () => {
-        const {queryByTestId} = setUp({type: 'discussion', supportDueDates: false})
         expect(queryByTestId('important_dates')).not.toBeInTheDocument()
       })
 

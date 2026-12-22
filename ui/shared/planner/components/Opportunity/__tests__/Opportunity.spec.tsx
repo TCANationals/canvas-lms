@@ -155,9 +155,3 @@ it('renders no close icon if dismissed', () => {
   const wrapper = render(<Opportunity {...props} />)
   expect(wrapper.queryByText(`Dismiss ${props.opportunityTitle}`)).toBeNull()
 })
-
-it('renders no close icon if user is observing a student', () => {
-  const props = defaultProps({isObserving: true})
-  const wrapper = render(<Opportunity {...props} />)
-  expect(wrapper.queryByText(`Dismiss ${props.opportunityTitle}`)).toBeNull()
-})

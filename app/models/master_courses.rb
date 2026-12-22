@@ -24,19 +24,16 @@ module MasterCourses
 
   # probably not be a comprehensive list but oh well
   ALLOWED_CONTENT_TYPES = %w[
-    Announcement
     AssessmentQuestionBank
     AbstractAssignment
     Assignment
     AssignmentGroup
     Attachment
-    CalendarEvent
     Course
     CoursePace
     ContextExternalTool
     ContextModule
     ContentTag
-    DiscussionTopic
     MediaTrack
     Quizzes::Quiz
     Rubric
@@ -46,11 +43,10 @@ module MasterCourses
 
   CONTENT_TYPES_FOR_DELETIONS = (ALLOWED_CONTENT_TYPES - ["Wiki", "Course", "ContentTag"]).freeze
   CONTENT_TYPES_FOR_UNSYNCED_CHANGES = (CONTENT_TYPES_FOR_DELETIONS + ["Folder"]).freeze
-  SUB_TYPES_FOR_DELETIONS = ["Lti::AssetProcessor"].freeze
 
   MIGRATION_ID_PREFIX = "mastercourse_"
 
   LOCK_TYPES = %i[content settings points due_dates availability_dates state].freeze
 
-  RESTRICTED_OBJECT_TYPES = %w[Assignment Attachment DiscussionTopic Quizzes::Quiz WikiPage CoursePace].freeze
+  RESTRICTED_OBJECT_TYPES = %w[Assignment Attachment Quizzes::Quiz WikiPage CoursePace].freeze
 end

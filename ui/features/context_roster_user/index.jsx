@@ -20,8 +20,7 @@ import $ from 'jquery'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import initLastAttended from './react/index'
 import React from 'react'
-import {legacyRender, render} from '@canvas/react'
-import GeneratePairingCode from '@canvas/generate-pairing-code'
+import {render} from '@canvas/react'
 import '@canvas/jquery/jquery.ajaxJSON'
 import '@canvas/jquery/jquery.instructure_misc_plugins'
 import '@canvas/loading-image'
@@ -35,16 +34,6 @@ import {queryClient} from '@instructure/platform-query'
 const I18n = createI18nScope('context.roster_user')
 
 ready(() => {
-  $('.show_user_services_checkbox').change(function () {
-    $.ajaxJSON(
-      $('.profile_url').attr('href'),
-      'PUT',
-      {'user[show_user_services]': $(this).prop('checked')},
-      _data => {},
-      _data => {},
-    )
-  })
-
   $('.unconclude_enrollment_link').click(function (event) {
     event.preventDefault()
     const $enrollment = $(this).parents('.enrollment')
@@ -124,14 +113,6 @@ ready(() => {
   const lastAttendedContainer = document.getElementById('student_last_attended__component')
   if (lastAttendedContainer != null) {
     initLastAttended(lastAttendedContainer, ENV.COURSE_ID, ENV.USER_ID, ENV.LAST_ATTENDED_DATE)
-  }
-
-  const container = document.querySelector('#pairing-code')
-  if (container != null) {
-    legacyRender(
-      <GeneratePairingCode userId={ENV.USER_ID} name={ENV.CONTEXT_USER_DISPLAY_NAME} />,
-      container,
-    )
   }
 
   if (ENV.PERMISSIONS?.can_view_user_generated_access_tokens) {

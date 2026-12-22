@@ -28,26 +28,6 @@ describe "profile" do
     edit_form
   end
 
-  def add_diigo_service
-    f("#unregistered_service_diigo > a").click
-    diigo_dialog = f("[role=dialog][aria-label='Diigo login']")
-    diigo_dialog.find_element(:name, "username").send_keys("diigo")
-    diigo_dialog.find_element(:name, "password").send_keys("password")
-    wait_for_new_page_load { submit_form(diigo_dialog) }
-    expect(f("#registered_services")).to include_text("Diigo")
-  end
-
-  def set_up_diigo_service
-    # Mock Diigo connection and API calls
-    allow(Diigo::Connection).to receive_messages(
-      config: { api_key: "test_key" },
-      verify_credentials: true,
-      diigo_get_bookmarks: []
-    )
-    allow_any_instance_of(UserService).to receive(:verify_diigo_credentials).and_return(true)
-    @user.account.enable_service(:diigo)
-  end
-
   def generate_access_token(expiration: nil, purpose: "testing", close_dialog: true)
     f(".add_access_token_link").click
     access_token_dialog = f("[role=dialog][aria-label='New Access Token']")
@@ -361,41 +341,6 @@ describe "profile" do
       expect(f(".other_channels .path")).to include_text(test_slack_email)
     end
 
-    it "registers a service" do
-      set_up_diigo_service
-      get "/profile/settings"
-      add_diigo_service
-    end
-
-    it "deletes a service" do
-      set_up_diigo_service
-      get "/profile/settings"
-      add_diigo_service
-      driver.action.move_to(f(".service")).perform
-      f(".delete_service_link").click
-      expect(driver.switch_to.alert).not_to be_nil
-      driver.switch_to.alert.accept
-      wait_for_ajaximations
-      expect(f("#unregistered_services")).to include_text("Diigo")
-    end
-
-    it "toggles user services visibility" do
-      set_up_diigo_service
-      get "/profile/settings"
-      add_diigo_service
-      selector = "#show_user_services"
-      expect(f(selector).selected?).to be_truthy
-      f(selector).click
-      wait_for_ajaximations
-      refresh_page
-      expect(f(selector).selected?).to be_falsey
-
-      f(selector).click
-      wait_for_ajaximations
-      refresh_page
-      expect(f(selector).selected?).to be_truthy
-    end
-
     it "generates a new access token without an expiration", priority: "2" do
       get "/profile/settings"
       generate_access_token
@@ -580,17 +525,6 @@ describe "profile" do
       expect(f("[name='user_profile[bio]']")).to be_displayed
     end
 
-    it "can edit profile links when profiles and profile links setting are enabled" do
-      user_logged_in
-      @account.settings[:users_can_edit_profile] = true
-      @account.settings[:users_can_edit_profile_links] = true
-      @account.save!
-      get "/profile"
-
-      show_edit_form
-      expect(f("#edit_links_table")).to be_displayed
-    end
-
     it "cannot edit biography when biography setting is disabled" do
       user_logged_in
       @account.settings[:users_can_edit_profile] = true
@@ -613,16 +547,6 @@ describe "profile" do
       expect(element_exists?("[name='user_profile[title]']")).to be false
     end
 
-    it "cannot edit profile links when profile links setting is disabled" do
-      user_logged_in
-      @account.settings[:users_can_edit_profile] = true
-      @account.settings[:users_can_edit_profile_links] = false
-      @account.save!
-      get "/profile"
-
-      show_edit_form
-      expect(element_exists?("#edit_links_table")).to be false
-    end
   end
 
   describe "avatar reporting" do
@@ -710,21 +634,6 @@ describe "profile" do
       assert_flash_notice_message("The profile picture has been removed.")
       @other_student.reload
       expect(@other_student.avatar_image_url?).to be(false)
-    end
-  end
-
-  context "allow_opt_out_of_inbox" do
-    it "does not show when feature is off", priority: "1" do
-      course_with_teacher_logged_in
-      get "/profile/settings"
-      expect(f("#content")).not_to contain_css("#disable_inbox")
-    end
-
-    it "reveals when the feature flag is set", priority: "1" do
-      course_with_teacher_logged_in
-      @course.root_account.enable_feature!(:allow_opt_out_of_inbox)
-      get "/profile/settings"
-      expect(ff("#disable_inbox").count).to eq 1
     end
   end
 

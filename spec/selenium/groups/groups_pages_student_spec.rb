@@ -18,13 +18,7 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 
 require_relative "../common"
-require_relative "../announcements/pages/announcement_index_page"
-require_relative "../announcements/pages/announcement_new_edit_page"
-require_relative "../discussions/pages/discussions_index_page"
-require_relative "../helpers/announcements_common"
-require_relative "../helpers/legacy_announcements_common"
 require_relative "../helpers/course_common"
-require_relative "../helpers/discussions_common"
 require_relative "../helpers/files_common"
 require_relative "../helpers/groups_common"
 require_relative "../helpers/groups_shared_examples"
@@ -32,9 +26,7 @@ require_relative "../helpers/wiki_and_tiny_common"
 
 describe "groups" do
   include_context "in-process server selenium tests"
-  include AnnouncementsCommon
   include CourseCommon
-  include DiscussionsCommon
   include FilesCommon
   include GroupsCommon
   include WikiAndTinyCommon
@@ -123,127 +115,8 @@ describe "groups" do
       end
     end
 
-    describe "announcements page v2" do
-      it_behaves_like "announcements_page_v2", :student
-
-      it "allows group members to delete their own announcements" do
-        announcement = @testgroup.first.announcements.create!(
-          title: "Announcement by #{@student.name}",
-          message: "sup",
-          user: @student
-        )
-        get announcements_page
-        expect(ff(".ic-announcement-row").size).to eq 1
-        AnnouncementIndex.delete_announcement_manually(announcement.title)
-        expect(f(".announcements-v2__wrapper")).not_to contain_css(".ic-announcement-row")
-      end
-
-      it "allows any group member to create an announcement" do
-        skip "Will be fixed in VICE-5634 2025-11-11"
-        @testgroup.first.announcements.create!(
-          title: "Announcement by #{@user.name}",
-          message: "sup",
-          user: @user
-        )
-        # Log in as a new student to see if we can make an announcement
-        user_session(@students.first)
-        AnnouncementNewEdit.visit_new(@testgroup.first)
-        AnnouncementNewEdit.add_message("New Announcement")
-        AnnouncementNewEdit.add_title("New Title")
-        AnnouncementNewEdit.submit_announcement_form
-        expect(driver.current_url).to include(AnnouncementNewEdit
-                                              .individual_announcement_url(Announcement.last))
-      end
-
-      it "allows group members to edit their own announcements" do
-        announcement = @testgroup.first.announcements.create!(
-          title: "Announcement by #{@user.name}",
-          message: "The Force Awakens",
-          user: @user
-        )
-        get announcements_page
-        expect_new_page_load { AnnouncementIndex.click_on_announcement(announcement.title) }
-        expect(driver.current_url).to include AnnouncementNewEdit.individual_announcement_url(announcement)
-      end
-
-      it "edit page should succeed for their own announcements" do
-        skip "Will be fixed in VICE-5634 2025-11-11"
-        announcement = @testgroup.first.announcements.create!(
-          title: "Announcement by #{@user.name}",
-          message: "The Force Awakens",
-          user: @user
-        )
-        # NOTE: announcement_url includes a leading '/'
-        AnnouncementNewEdit.edit_group_announcement(@testgroup.first,
-                                                    announcement,
-                                                    "Canvas will be rewritten in chicken")
-        announcement.reload
-        # Editing *appends* to existing message, and the resulting announcement's
-        # message is wrapped in paragraph tags
-        expect(announcement.message).to eq(
-          "<p>The Force AwakensCanvas will be rewritten in chicken</p>"
-        )
-      end
-
-      it "does not allow group members to edit someone else's announcement" do
-        announcement = @testgroup.first.announcements.create!(
-          title: "Announcement by #{@user.name}",
-          message: "sup",
-          user: @user
-        )
-        user_session(@students.first)
-        get announcements_page
-        expect(ff(".ic-announcement-row").size).to eq 1
-        expect_new_page_load { AnnouncementIndex.click_on_announcement(announcement.title) }
-        expect(f("#content-wrapper")).not_to contain_css(".edit-btn")
-      end
-
-      it "student in group can see teachers announcement in index", :ignore_js_errors do
-        announcement = @testgroup.first.announcements.create!(
-          title: "Group Announcement",
-          message: "Group",
-          user: @teacher
-        )
-        user_session(@students.first)
-        AnnouncementIndex.visit_groups_index(@testgroup.first)
-        expect_new_page_load { AnnouncementIndex.click_on_announcement(announcement.title) }
-        expect(f('[data-testid="message_title"]')).to include_text("Group Announcement")
-        expect(f(".userMessage").text).to eq "Group"
-      end
-
-      it "only allows group members to access announcements" do
-        get announcements_page
-        verify_no_course_user_access(announcements_page)
-      end
-
-      it "does not allow group members to edit someone else's announcement via discussion page", priority: "1" do
-        announcement = @testgroup.first.announcements.create!(
-          title: "foobers",
-          user: @students.first,
-          message: "sup",
-          workflow_state: "published"
-        )
-        user_session(@student)
-        get DiscussionsIndex.individual_discussion_url(announcement)
-        expect(f("#content")).not_to contain_css(".edit-btn")
-      end
-
-      it "allows all group members to see announcements", :ignore_js_errors, priority: "1" do
-        @announcement = @testgroup.first.announcements.create!(
-          title: "Group Announcement",
-          message: "Group",
-          user: @teacher
-        )
-        AnnouncementIndex.visit_groups_index(@testgroup.first)
-        expect(ff(".ic-announcement-row").size).to eq 1
-        expect_new_page_load { ff('[data-testId="single-announcement-test-id"]')[0].click }
-        expect(f('[data-testid="message_title"]')).to include_text(@announcement.title)
-      end
-    end
-
     #-------------------------------------------------------------------------------------------------------------------
     describe "people page" do
-      it_behaves_like "people_page", :student
 
       it "displays and show a list of group members", priority: "1" do
         get people_page
@@ -271,92 +144,6 @@ describe "groups" do
     end
 
     #-------------------------------------------------------------------------------------------------------------------
-    describe "discussions page" do
-      it_behaves_like "discussions_page", :student
-
-      it "allows discussions to be created within a group", priority: "1" do
-        skip "Will be fixed in VICE-5634 2025-11-11"
-        get discussions_page
-        expect_new_page_load { f("#add_discussion").click }
-        # This creates the discussion and also tests its creation
-        edit_topic("from a student", "tell me a story")
-      end
-
-      it "allows group members to access a discussion", :ignore_js_errors, priority: "1" do
-        dt = DiscussionTopic.create!(context: @testgroup.first,
-                                     user: @teacher,
-                                     title: "Discussion Topic",
-                                     message: "hi dudes")
-        get discussions_page
-        # Verifies group member can access the teacher's group discussion & that it's the correct discussion
-        expect_new_page_load { f("[data-testid='discussion-link-#{dt.id}']").click }
-        expect(f('[data-resource-type="discussion_topic.body"]')).to include_text(dt.message)
-      end
-
-      it "has two options when creating a discussion", priority: "1" do
-        skip "Will be fixed in VICE-5634 2025-11-11"
-        get discussions_page
-        expect_new_page_load { f("#add_discussion").click }
-        expect(f('[name="allow_rating"]')).to be_present
-        expect(f('[name="allow_todo_date"]')).to be_present
-        # Shouldn't be Enable Podcast Feed option
-        expect(f("#content")).not_to contain_css('[name="podcast_enabled"]')
-      end
-
-      it "only allows group members to access discussions", priority: "1" do
-        get discussions_page
-        expect(f("#add_discussion")).to be_displayed
-        verify_no_course_user_access(discussions_page)
-      end
-
-      it "allows discussions to be deleted by their creator", :ignore_js_errors, priority: "1" do
-        dt = DiscussionTopic.create!(context: @testgroup.first, user: @user, title: "Delete Me", message: "Discussion text")
-        get discussions_page
-        expect(f("[data-testid='discussion-link-#{dt.id}']")).to be_truthy
-        f(".discussions-index-manage-menu").click
-        wait_for_animations
-        f("#delete-discussion-menu-option").click
-        f("#confirm_delete_discussions").click
-        wait_for_ajaximations
-        expect(f(".discussions-container__wrapper")).not_to contain_css("[data-testid='discussion-link-#{dt.id}']")
-      end
-
-      it "is not able to delete a discussion by a different creator", priority: "1" do
-        dt = DiscussionTopic.create!(context: @testgroup.first,
-                                     user: @students.first,
-                                     title: "Back to the Future day",
-                                     message: "There are no hover boards!")
-        get discussions_page
-        expect(f("[data-testid='discussion-link-#{dt.id}']")).to be_truthy
-        expect(f(".discussions-container__wrapper")).not_to contain_css("#discussions-index-manage-menu")
-      end
-
-      it "allows group members to edit their discussions", :ignore_js_errors, priority: "1" do
-        skip "Will be fixed in VICE-5634 2025-11-11"
-        dt = DiscussionTopic.create!(context: @testgroup.first,
-                                     user: @user,
-                                     title: "White Snow",
-                                     message: "Where are my skis?")
-        get discussions_page
-        expect_new_page_load { f("[data-testid='discussion-link-#{dt.id}']").click }
-        f('[data-testid="discussion-post-menu-trigger"]').click
-        expect_new_page_load { f('[data-testid="discussion-thread-menuitem-edit"]').click }
-        expect(driver.title).to eq "Edit Discussion Topic"
-        edit_topic(dt.title, "The slopes are ready,")
-        expect(f('[data-resource-type="discussion_topic.body"]')).to include_text("The slopes are ready,")
-      end
-
-      it "does not allow group member to edit discussions by other creators", :ignore_js_errors, priority: "1" do
-        dt = DiscussionTopic.create!(context: @testgroup.first,
-                                     user: @students.first,
-                                     title: "White Snow",
-                                     message: "Where are my skis?")
-        get discussions_page
-        expect_new_page_load { f("[data-testid='discussion-link-#{dt.id}']").click }
-        f('[data-testid="discussion-post-menu-trigger"]').click
-        expect(f('[data-position-content="discussion-post-menu"]')).not_to contain_css('[data-testid="discussion-thread-menuitem-edit"]')
-      end
-    end
 
     #-------------------------------------------------------------------------------------------------------------------
     # We have the funky indenting here because we will remove this once the granular

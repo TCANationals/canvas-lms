@@ -32,13 +32,11 @@ describe('CurveGradesDialogManager.createCurveGradesAction.isDisabled', () => {
     grades_published,
     grading_type,
     submissionsLoaded,
-    checkpoints,
   }) => [
     {
       points_possible,
       grading_type,
       grades_published,
-      checkpoints,
     },
     [],
     {
@@ -47,17 +45,6 @@ describe('CurveGradesDialogManager.createCurveGradesAction.isDisabled', () => {
       submissionsLoaded,
     },
   ]
-
-  it('is not disabled when submissions are loaded, grading type is not pass/fail, points are not 0 and checkpoints is empty', () => {
-    const props = getProps({
-      points_possible: 10,
-      grades_published: true,
-      grading_type: 'points',
-      submissionsLoaded: true,
-      checkpoints: [],
-    })
-    expect(createCurveGradesAction(...props).isDisabled).toBeFalsy()
-  })
 
   it('is disabled when grades are not published', () => {
     const props = getProps({

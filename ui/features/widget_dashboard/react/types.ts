@@ -117,25 +117,6 @@ export interface CourseGradeCardProps {
   term?: string | null
   image?: string
 }
-export interface Announcement {
-  id: string
-  title: string
-  message: string
-  posted_at: string
-  html_url: string
-  context_code: string
-  course?: {
-    id: string
-    name: string
-    courseCode?: string
-  }
-  author?: {
-    _id: string
-    name: string
-    avatarUrl: string
-  } | null
-  isRead?: boolean
-}
 
 export interface RecentGradeSubmission {
   _id: string
@@ -153,7 +134,6 @@ export interface RecentGradeSubmission {
     gradingType: string
     submissionTypes: string[]
     quiz: {_id: string; title: string} | null
-    discussion: {_id: string; title: string} | null
     course: {
       _id: string
       name: string
@@ -165,22 +145,6 @@ export interface RecentGradeSubmission {
 export interface GradeItemProps {
   submission: RecentGradeSubmission
   isRightColumn?: boolean
-}
-
-export interface ConversationParticipant {
-  id: string
-  name: string
-  avatarUrl?: string
-}
-
-export interface InboxMessage {
-  id: string
-  subject: string
-  lastMessageAt: string
-  messagePreview: string
-  workflowState: 'read' | 'unread' | 'archived'
-  conversationUrl: string
-  participants: ConversationParticipant[]
 }
 
 export interface RubricCriterion {

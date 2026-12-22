@@ -61,7 +61,7 @@ const defaultProps = (expanded = false) => ({
         points_possible: 5,
         html_url: '/courses/18/assignments/22',
         due_at: '2020-12-10T05:59:00Z',
-        submission_types: ['discussion_topic'],
+        submission_types: ['online_upload'],
         course_id: '18',
       },
     ],
@@ -107,19 +107,6 @@ describe('MissingAssignments', () => {
   })
 
   describe('when expanded', () => {
-    it('Renders differently for discussions, quizzes, and assignments', () => {
-      const {getByText} = render(<MissingAssignments {...defaultProps(true)} />)
-
-      expect(
-        getByText('Assignment My First Reactor, due Wednesday, July 10, 2019 3:59 PM.'),
-      ).toBeInTheDocument()
-      expect(
-        getByText('Quiz How to Tie a Knot, due Saturday, October 10, 2020 3:59 PM.'),
-      ).toBeInTheDocument()
-      expect(
-        getByText('Discussion Why Nuclear?, due Thursday, December 10, 2020 3:59 PM.'),
-      ).toBeInTheDocument()
-    })
 
     it('Does not render a warning icon next to the Hide button when expanded', () => {
       const {queryByTestId} = render(<MissingAssignments {...defaultProps(true)} />)
@@ -129,9 +116,6 @@ describe('MissingAssignments', () => {
   })
 
   describe('convertSubmissionType', () => {
-    it('converts submission_type of discussion_topic to Discussion', () => {
-      expect(convertSubmissionType(['discussion_topic'])).toBe('Discussion')
-    })
 
     it('converts submission_type of online_quiz to Quiz', () => {
       expect(convertSubmissionType(['online_quiz'])).toBe('Quiz')
@@ -146,7 +130,7 @@ describe('MissingAssignments', () => {
     })
 
     it('only looks at the first submission type', () => {
-      expect(convertSubmissionType(['discussion_topic', 'online_quiz'])).toBe('Discussion')
+      expect(convertSubmissionType(['online_upload', 'online_quiz'])).toBe('Assignment')
     })
   })
 

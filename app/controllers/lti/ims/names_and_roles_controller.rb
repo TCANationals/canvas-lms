@@ -149,7 +149,6 @@ module Lti::IMS
   #                "http://purl.imsglobal.org/vocab/lis/v2/membership#Learner",
   #                "http://purl.imsglobal.org/vocab/lis/v2/membership#Instructor",
   #                "http://purl.imsglobal.org/vocab/lis/v2/membership#ContentDeveloper",
-  #                "http://purl.imsglobal.org/vocab/lis/v2/membership#Mentor",
   #                "http://purl.imsglobal.org/vocab/lis/v2/membership#Member",
   #                "http://purl.imsglobal.org/vocab/lis/v2/membership#Manager"
   #              ]

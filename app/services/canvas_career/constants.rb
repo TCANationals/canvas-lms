@@ -112,9 +112,6 @@ module CanvasCareer
         view_students_in_need_in_course: {
           label: -> { I18n.t("permissions.intelligent_insights_learners_course", default: "Intelligent Insights - Learners in Need of Attention - Course Level") }
         },
-        generate_observer_pairing_code: {
-          label: -> { I18n.t("permissions.users_generate_observer_codes", default: "Users - generate observer pairing codes for learners") }
-        },
         proxy_assignment_submission: {
           label: -> { I18n.t("permissions.instructors_submit_for_learners", default: "Instructors can submit on behalf of learners") }
         }

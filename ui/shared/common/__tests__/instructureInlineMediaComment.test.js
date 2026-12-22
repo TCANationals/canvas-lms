@@ -33,12 +33,10 @@ describe('inlineMediaComment', () => {
     fixtures = document.getElementById('fixtures')
     fixtures.innerHTML =
       "<a data-media_comment_id=42 class='instructure_inline_media_comment' href='42' tabindex=0></a>"
-    window.INST.kalturaSettings = 'settings set'
   })
 
   afterEach(() => {
     fixtures.innerHTML = ''
-    window.INST.kalturaSettings = null
   })
 
   test.skip('anchor tag with proper class triggers media load when clicked', function () {

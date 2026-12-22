@@ -396,12 +396,6 @@ describe DifferentiationTag::Converters::GeneralAssignmentOverrideConverter do
       end
     end
 
-    context "discussion topic" do
-      it_behaves_like "overridable learning object with no due date" do
-        let(:learning_object) { @course.discussion_topics.create!(title: "Test Discussion Topic") }
-      end
-    end
-
     context "wiki page" do
       it_behaves_like "overridable learning object with no due date" do
         let(:learning_object) { @course.wiki_pages.create!(title: "Test Wiki Page") }

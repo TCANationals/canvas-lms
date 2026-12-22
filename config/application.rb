@@ -156,8 +156,7 @@ module CanvasRails
     # This needs to be set for things in the `once` autoloader really early
     Rails.autoloaders.each do |autoloader|
       autoloader.inflector.inflect(
-        "csv_with_i18n" => "CSVWithI18n",
-        "llm_conversation" => "LlmConversation"
+        "csv_with_i18n" => "CSVWithI18n"
       )
     end
 

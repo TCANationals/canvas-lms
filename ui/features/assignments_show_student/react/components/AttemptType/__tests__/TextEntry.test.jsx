@@ -112,26 +112,7 @@ describe('TextEntry', () => {
             expect(fakeEditor.readonly).toStrictEqual(false)
           })
         })
-
-        it('is enabled for observers', async () => {
-          const props = await makeProps()
-          render(
-            <StudentViewContext.Provider
-              value={{isObserver: true, allowChangesToSubmission: false}}
-            >
-              <TextEntry {...props} />
-            </StudentViewContext.Provider>,
-          )
-          await waitFor(() => {
-            expect(tinymce.get('textentry_text')).toBeDefined()
-          })
-          fakeEditor = tinymce.get('textentry_text')
-          await waitFor(() => {
-            expect(fakeEditor.readonly).toStrictEqual(true)
-          })
-        })
       })
-
       describe('text contents', () => {
         it('uses the submission body if the submission is graded', async () => {
           const props = await makeProps({

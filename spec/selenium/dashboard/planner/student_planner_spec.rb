@@ -49,21 +49,6 @@ describe "student planner" do
     expect(dashboard_card_header_content).to contain_css("h2[title='#{@course.name}']")
   end
 
-  it "shows and navigates to announcements page from student planner", priority: "1" do
-    announcement = @course.announcements.create!(title: "Hi there!", message: "Announcement time!")
-    go_to_list_view
-    validate_object_displayed(@course.name, "Announcement")
-    validate_link_to_url(announcement, "discussion_topics")
-  end
-
-  it "shows and navigates to the calendar events page", priority: "1" do
-    event = CalendarEvent.new(title: "New event", start_at: 1.minute.from_now)
-    event.context = @course
-    event.save!
-    go_to_list_view
-    validate_object_displayed(@course.name, "Calendar Event")
-    validate_link_to_calendar(event)
-  end
 
   it "shows course images", priority: "1" do
     @course_root = Folder.root_folders(@course).first
@@ -73,9 +58,9 @@ describe "student planner" do
                                                           display_name: "course.jpg")
     @course.image_id = @course_attachment.id
     @course.save!
-    @course.announcements.create!(title: "Hi there!", message: "Announcement time!")
+      @course.assignments.create!(title: "Work", due_at: 1.day.from_now)
     go_to_list_view
-    validate_object_displayed(@course.name, "Announcement")
+    validate_object_displayed(@course.name, "Assignment")
     elem = f("a[href='/courses/#{@course.id}']")
     url = driver.current_url
     # validate the background image url
@@ -537,25 +522,6 @@ describe "student planner" do
     end
   end
 
-  context "with new activity button" do
-    before :once do
-      @old, @older, @oldest = new_activities_in_the_past
-      @future_discussion = graded_discussion_in_the_future
-    end
-
-    before do
-      user_session(@student1)
-    end
-
-    it "collapses an item when marked as complete", priority: "1" do
-      go_to_list_view
-
-      planner_item_status_checkbox("Discussion", @future_discussion.title).click
-      refresh_page
-      expect(planner_app_div).to contain_jqcss('span:contains("Show 1 completed item")')
-    end
-  end
-
   context "teacher in a course" do
     before :once do
       @teacher1 = User.create!(name: "teacher")
@@ -595,21 +561,7 @@ describe "student planner" do
       expect(@wiki.reload.todo_date).to be_present
     end
 
-    it "shows correct default time in an ungraded discussion" do
-      skip "Will be fixed in VICE-5634 2025-11-11"
-      Timecop.freeze(Time.zone.today) do
-        @discussion = @course.discussion_topics.create!(title: "Default Time Discussion", message: "here is a message", user: @teacher)
-        get("/courses/#{@course.id}/discussion_topics/#{@discussion.id}/edit")
-        f("label[for='allow_todo_date']").click
-        wait_for_ajaximations
-        replace_content(f('input[name="todo_date"]'), format_date_for_view(Time.zone.now).to_s, tab_out: true)
-        expect_new_page_load { submit_form(".form-actions") }
-        get("/courses/#{@course.id}/discussion_topics/#{@discussion.id}/edit")
-        expect(get_value('input[name="todo_date"]')).to eq format_date_for_view(Time.zone.today, "%b %-d, %Y, 11:59 PM")
-      end
-    end
   end
-
   context "My Grades tray" do
     before :once do
       @course2 = course_factory(active_all: true)

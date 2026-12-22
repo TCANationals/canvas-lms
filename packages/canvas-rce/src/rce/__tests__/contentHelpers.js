@@ -29,11 +29,11 @@ export function videoFromTray() {
 }
 export function videoFromUpload() {
   return {
-    id: 'maybe',
+    id: '35',
     embedded_iframe_url: 'https://mycanvas.com:3000/url/to/m-media-id',
     media_id: 'm-media-id',
     title: 'filename.mov',
-    type: 'video',
+    type: 'video/webm',
   }
 }
 
@@ -49,10 +49,10 @@ export function audioFromTray() {
 }
 export function audioFromUpload() {
   return {
-    id: 'maybe',
+    id: '35',
     embedded_iframe_url: 'https://mycanvas.com:3000/url/to/m-media-id',
     media_id: 'm-media-id',
     title: 'filename.mp3',
-    type: 'audio',
+    type: 'audio/webm',
   }
 }

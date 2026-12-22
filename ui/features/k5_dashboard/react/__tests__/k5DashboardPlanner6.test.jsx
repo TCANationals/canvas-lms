@@ -23,24 +23,13 @@ import {http, HttpResponse} from 'msw'
 import {setupServer} from 'msw/node'
 import {resetPlanner} from '@canvas/planner'
 import {createPlannerMocks, defaultK5DashboardProps as defaultProps, defaultEnv} from './mocks'
-import {fetchShowK5Dashboard} from '@canvas/observer-picker/react/utils'
 import {MockedQueryProvider} from '@canvas/test-utils/query'
-
-vi.mock('@canvas/observer-picker/react/utils', async importOriginal => {
-  const actual = await importOriginal()
-  return {
-    ...actual,
-    fetchShowK5Dashboard: vi.fn(),
-  }
-})
 
 const render = children =>
   testingLibraryRender(<MockedQueryProvider>{children}</MockedQueryProvider>)
 
 const server = setupServer(
   ...createPlannerMocks(),
-  http.get(/\/api\/v1\/announcements.*/, () => HttpResponse.json([])),
-  http.get('/api/v1/calendar_events', () => HttpResponse.json([])),
   http.put(/\/api\/v1\/users\/\d+\/colors.*/, () => HttpResponse.json({})),
 )
 
@@ -51,9 +40,6 @@ describe('K5Dashboard Schedule Section', () => {
 
   beforeEach(() => {
     global.ENV = defaultEnv
-    fetchShowK5Dashboard.mockImplementation(() =>
-      Promise.resolve({show_k5_dashboard: true, use_classic_font: false}),
-    )
   })
 
   afterEach(async () => {
@@ -76,6 +62,5 @@ describe('K5Dashboard Schedule Section', () => {
     expect(getByText('Math')).toBeInTheDocument()
     expect(getByText('A wonderful assignment')).toBeInTheDocument()
     expect(getByText('Social Studies')).toBeInTheDocument()
-    expect(getByText('Exciting discussion')).toBeInTheDocument()
   })
 })

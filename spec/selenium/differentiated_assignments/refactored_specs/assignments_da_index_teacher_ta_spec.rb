@@ -26,11 +26,10 @@ describe "Viewing differentiated assignments" do
     before { login_as(users.teacher) }
 
     context "on the assignments index page" do
-      it "shows all quizzes, assignments, and discussions", priority: "1" do
+      it "shows all quizzes and assignments", priority: "1" do
         go_to(urls.assignments_index_page)
         expect(list_of_assignments.text).to include(
           *assignments.short_list.map(&:title),
-          *discussions.short_list.map(&:title),
           *quizzes.short_list.map(&:title)
         )
       end
@@ -41,11 +40,10 @@ describe "Viewing differentiated assignments" do
     before { login_as(users.ta) }
 
     context "on the assignments index page" do
-      it "shows all quizzes, assignments, and discussions", priority: "1" do
+      it "shows all quizzes and assignments", priority: "1" do
         go_to(urls.assignments_index_page)
         expect(list_of_assignments.text).to include(
           *assignments.short_list.map(&:title),
-          *discussions.short_list.map(&:title),
           *quizzes.short_list.map(&:title)
         )
       end

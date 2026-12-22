@@ -92,15 +92,6 @@ describe('Assignment', () => {
       })
     })
 
-    describe('secureParams', () => {
-      it('returns secure params if set', () => {
-        const secure_params = 'eyJ0eXAiOiJKV1QiLCJhb.asdf232.asdf2334'
-        const assignment = new Assignment({name: 'foo'})
-        assignment.set('secure_params', secure_params)
-        expect(assignment.secureParams()).toBe(secure_params)
-      })
-    })
-
     describe('assignmentGroupId', () => {
       it('sets the record assignment group id', () => {
         const assignment = new Assignment({name: 'foo'})
@@ -315,7 +306,7 @@ describe('Assignment', () => {
       it('returns false if a submission is not expected', () => {
         const assignment = new Assignment({name: 'foo'})
         assignment.set({
-          submission_types: ['external_tool', 'on_paper', 'attendance'],
+          submission_types: ['none'],
         })
         expect(assignment.allowedToSubmit()).toBe(false)
       })

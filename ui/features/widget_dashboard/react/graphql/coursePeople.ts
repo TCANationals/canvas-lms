@@ -21,8 +21,8 @@ import {executeGraphQLQuery} from '../utils/graphql'
 import type {CourseInstructorForComponent} from '../hooks/useCourseInstructors'
 
 export const COURSE_INSTRUCTORS_PAGINATED_QUERY = gql`
-  query GetCourseInstructorsPaginated($courseIds: [ID!]!, $first: Int, $after: String, $observedUserId: ID, $enrollmentTypes: [String!]) {
-    courseInstructorsConnection(courseIds: $courseIds, first: $first, after: $after, observedUserId: $observedUserId, enrollmentTypes: $enrollmentTypes) {
+  query GetCourseInstructorsPaginated($courseIds: [ID!]!, $first: Int, $after: String, $enrollmentTypes: [String!]) {
+    courseInstructorsConnection(courseIds: $courseIds, first: $first, after: $after, enrollmentTypes: $enrollmentTypes) {
       nodes {
         user {
           _id
@@ -96,7 +96,6 @@ export const fetchPaginatedCourseInstructors = async (
   courseIds: string[],
   limit: number = 5,
   after?: string,
-  observedUserId?: string,
   enrollmentTypes?: string[],
 ): Promise<{
   data: CourseInstructorForComponent[]
@@ -112,11 +111,9 @@ export const fetchPaginatedCourseInstructors = async (
       courseIds,
       first: limit,
       after,
-      observedUserId,
       enrollmentTypes,
     },
   )
-
   if (!response?.courseInstructorsConnection) {
     console.error('Invalid response structure:', response)
     return {

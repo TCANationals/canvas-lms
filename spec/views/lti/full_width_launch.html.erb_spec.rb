@@ -36,7 +36,6 @@ describe "lti full width launch view" do
     before do
       ctrl.instance_variable_set(:@domain_root_account, Account.default)
       ctrl.instance_variable_set(:@current_user, current_user)
-      allow(Rails.application.routes.url_helpers).to receive(:update_tool_eula_url).and_return("https://example.com/eula")
     end
 
     context "when the user is a student" do
@@ -136,14 +135,6 @@ describe "lti full width launch view" do
       it "does not warn about quizzes being unavailable when the user is active" do
         ctrl.send(:content_tag_redirect, Account.default, tag, nil)
         expect(ctrl.response.body).not_to include("no longer available")
-      end
-    end
-
-    context "when the user is an observer" do
-      it "warns the observer with a concluded enrollment about a New Quizzes being unavailable" do
-        course.enroll_user(current_user, "ObserverEnrollment", enrollment_state: "completed")
-        ctrl.send(:content_tag_redirect, Account.default, tag, nil)
-        expect(ctrl.response.body).to include("no longer available")
       end
     end
 

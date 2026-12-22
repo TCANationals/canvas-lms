@@ -19,7 +19,6 @@
 export type ContentShareType =
   | 'assignment'
   | 'attachment'
-  | 'discussion_topic'
   | 'page'
   | 'quiz'
   | 'module'

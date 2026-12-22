@@ -112,17 +112,6 @@ new_quizzes_separators:
   description: If enabled, users can set decimal and thousands separators for New Quizzes
   state: allowed
   applies_to: SiteAdmin
-new_quizzes_ai_quiz_generation:
-  display_name: IgniteAI Question Authoring for Quizzes
-  description: Enable IgniteAI Question Authoring for Quizzes feature
-  state: allowed
-  root_opt_in: true
-  applies_to: Course
-  beta: true
-  environments:
-    production:
-      state: hidden
-  visible_on: tier_1_visible_on_hook
 new_quizzes_native_experience:
   display_name: New Quizzes Canvas Native Integration
   description: |-

@@ -66,13 +66,6 @@ module Importers
       end
     end
 
-    def self.import_media_objects(mo_attachments, migration)
-      wait_for_completion = migration&.canvas_import?
-      unless mo_attachments.blank?
-        MediaObject.add_media_files(mo_attachments, wait_for_completion)
-      end
-    end
-
     def self.import_content(course, data, _params, migration)
       logger.debug "starting import"
 
@@ -98,20 +91,10 @@ module Importers
             Lti::V1p1::Asset.opaque_identifier_for(course)
           end
           # These only need to be processed once
-          Attachment.skip_media_object_creation do
-            process_migration_files(data, migration)
-            migration.update_import_progress(18)
-            Importers::AttachmentImporter.process_migration(data, migration)
-            migration.update_import_progress(20)
-            mo_attachments = migration.imported_migration_items_by_class(Attachment).find_all { |i| i.media_entry_id.present? }
-            begin
-              import_media_objects(mo_attachments, migration)
-            rescue => e
-              er = Canvas::Errors.capture_exception(:import_media_objects, e)[:error_report]
-              error_message = t("Failed to import media objects")
-              migration.add_error(error_message, error_report_id: er)
-            end
-          end
+          process_migration_files(data, migration)
+          migration.update_import_progress(18)
+          Importers::AttachmentImporter.process_migration(data, migration)
+          migration.update_import_progress(20)
         end
         if !preserve_settings && data[:course] && data[:course][:conditional_release]
           migration.context.conditional_release = data[:course][:conditional_release]
@@ -131,8 +114,6 @@ module Importers
         course.assignment_group_no_drop_assignments = {}
         Importers::AssignmentGroupImporter.process_migration(data, migration)
         migration.update_import_progress(54)
-        Importers::ExternalFeedImporter.process_migration(data, migration)
-        migration.update_import_progress(56)
         Importers::GradingStandardImporter.process_migration(data, migration)
         migration.update_import_progress(58)
 
@@ -149,7 +130,6 @@ module Importers
         end
 
         Assignment.suspend_due_date_caching do
-          import_discussion_topics_with_permission_check(course, data, migration)
           migration.update_import_progress(70)
         end
         Importers::WikiPageImporter.process_migration(data, migration)
@@ -170,7 +150,6 @@ module Importers
 
         migration.update_import_progress(85)
         Importers::WikiPageImporter.process_migration_course_outline(data, migration)
-        Importers::CalendarEventImporter.process_migration(data, migration)
         Importers::LtiResourceLinkImporter.process_migration(data, migration)
         Importers::CoursePaceImporter.process_migration(data, migration)
 
@@ -373,27 +352,6 @@ module Importers
           event.save
         end
 
-        (migration.imported_migration_items_by_class(Announcement) +
-          migration.imported_migration_items_by_class(DiscussionTopic)).each do |event|
-          event.reload
-          event.saved_by = :after_migration
-          event.delayed_post_at = shift_date(event.delayed_post_at, shift_options)
-          event.lock_at = shift_date(event.lock_at, shift_options)
-          event.todo_date = shift_date(event.todo_date, shift_options)
-          event.save_without_broadcasting
-        end
-
-        migration.imported_migration_items_by_class(CalendarEvent).each do |event|
-          event.reload
-          event.start_at = shift_date(event.start_at, shift_options)
-          event.end_at = shift_date(event.end_at, shift_options)
-          if event.all_day_date
-            ad_time = event.all_day_date.in_time_zone(shift_options[:time_zone] || Time.zone)
-            event.all_day_date = shift_date(ad_time, shift_options).try(:to_date)
-          end
-          event.save_without_broadcasting
-        end
-
         unless Account.site_admin.feature_enabled?(:pre_date_shift_for_assignment_importing)
           Assignment.suspend_due_date_caching do
             migration.imported_migration_items_by_class(Quizzes::Quiz).each do |event|
@@ -436,12 +394,6 @@ module Importers
         end
 
         course.set_course_dates_if_blank(shift_options)
-      else
-        (migration.imported_migration_items_by_class(Announcement) +
-          migration.imported_migration_items_by_class(DiscussionTopic)).each do |event|
-          event.saved_by = :after_migration
-          event.schedule_delayed_transitions
-        end
       end
     rescue
       migration.add_warning(t(:due_dates_warning, "Couldn't adjust the due dates."), $!)
@@ -452,10 +404,9 @@ module Importers
       if assignments.any?
         Assignment.clear_cache_keys(assignments, :availability)
         skip_lpa = !!migration.date_shift_options || migration.should_skip_import?("LatePolicy")
-        sub_assignments = SubAssignment.active.where(parent_assignment_id: assignments.map(&:id)).to_a
         SubmissionLifecycleManager.recompute_course(
           migration.context,
-          assignments: assignments + sub_assignments,
+          assignments:,
           update_grades: true,
           executing_user: migration.user,
           skip_late_policy_applicator: skip_lpa,
@@ -608,10 +559,6 @@ module Importers
         course.banner_image_id = image_att.id
         course.banner_image_url = nil
       end
-      if settings[:lock_all_announcements]
-        Announcement.lock_from_course(course)
-      end
-
       if settings.key?(:time_zone)
         course.time_zone = settings[:time_zone]
       end
@@ -629,26 +576,10 @@ module Importers
         course.enable_course_paces = settings[:enable_course_paces]
       end
 
-      if settings.key?(:allow_student_discussion_reporting)
-        course.allow_student_discussion_reporting = settings[:allow_student_discussion_reporting]
-      end
-
-      if settings.key?(:allow_student_anonymous_discussion_topics)
-        course.allow_student_anonymous_discussion_topics = settings[:allow_student_anonymous_discussion_topics]
-      end
-
       if course.course_sections.active.count > 1 && settings.key?(:hide_sections_on_course_users_page)
         course.hide_sections_on_course_users_page = settings[:hide_sections_on_course_users_page]
       end
 
-      if course.root_account.feature_enabled?(:default_discussion_options)
-        if settings.key?(:use_default_discussion_settings)
-          course.use_default_discussion_settings = settings[:use_default_discussion_settings]
-        end
-        if settings.key?(:default_discussion_settings)
-          course.default_discussion_settings = settings[:default_discussion_settings]
-        end
-      end
     end
 
     def self.shift_date_options(course, options = {})
@@ -756,39 +687,5 @@ module Importers
       !course.grants_right?(migration.user, :manage_course_details)
     end
 
-    # Checks if the migrating user's role is restricted from modifying
-    # Discussion Settings. Only active when the default_discussion_options
-    # feature flag is enabled.
-    def self.discussion_settings_restricted?(course, migration)
-      return false unless migration.user
-      return false unless course.root_account.feature_enabled?(:default_discussion_options)
-
-      !course.grants_all_rights?(migration.user, *RoleOverride::GRANULAR_EDIT_DISCUSSION_TOPIC_PERMISSIONS)
-    end
-
-    # Imports Discussion Topics with a permission check:
-    # - If user is unrestricted, behaves as normal.
-    # - If user is restricted from modifying Discussion Settings, Discussion
-    #   Topics are skipped entirely and a warning is recorded. Announcements
-    #   are still imported.
-    def self.import_discussion_topics_with_permission_check(course, data, migration)
-      unless discussion_settings_restricted?(course, migration)
-        Importers::DiscussionTopicImporter.process_migration(data, migration)
-        return
-      end
-
-      Importers::DiscussionTopicImporter.process_announcements_migration(
-        Array(data["announcements"]), migration
-      )
-
-      discussion_topics_selected = !migration.copy_options ||
-                                   migration.is_set?(migration.copy_options[:everything]) ||
-                                   migration.is_set?(migration.copy_options[:all_discussion_topics])
-      if discussion_topics_selected
-        migration.add_warning(
-          t("Discussion Topics were not imported because your role is restricted from modifying Discussion Settings.")
-        )
-      end
-    end
   end
 end

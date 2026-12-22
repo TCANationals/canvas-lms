@@ -50,12 +50,10 @@ class Score < ApplicationRecord
 
     given do |user, _session|
       (user&.id == enrollment.user_id && !course.hide_final_grades?) ||
-        course.grants_any_right?(user, :manage_grades, :view_all_grades) ||
-        enrollment.user.grants_right?(user, :read_as_parent)
+        course.grants_any_right?(user, :manage_grades, :view_all_grades)
     end
     can :read
   end
-
   def destroy
     score_metadata&.destroy
     super

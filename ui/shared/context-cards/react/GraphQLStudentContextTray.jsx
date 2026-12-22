@@ -31,7 +31,6 @@ const SCC_QUERY = gql`
       permissions {
         become_user: becomeUser
         manage_grades: manageGrades
-        send_messages: sendMessages
         view_all_grades: viewAllGrades
         view_analytics: viewAnalytics
       }

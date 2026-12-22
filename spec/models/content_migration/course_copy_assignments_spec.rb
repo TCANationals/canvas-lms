@@ -18,7 +18,6 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 
 require_relative "course_copy_helper"
-require_relative "../../lti2_spec_helper"
 
 describe ContentMigration do
   context "course copy assignments" do
@@ -177,14 +176,6 @@ describe ContentMigration do
 
     it "copies assignment attributes" do
       assignment_model(course: @copy_from, points_possible: 0, submission_types: "file_upload", grading_type: "points")
-      @assignment.turnitin_enabled = true
-      @assignment.vericite_enabled = true
-      @assignment.vericite_settings = {
-        originality_report_visibility: "after_grading",
-        exclude_quoted: "1",
-        exclude_self_plag: "0",
-        store_in_index: "1"
-      }
       @assignment.peer_reviews = true
       @assignment.peer_review_count = 2
       @assignment.automatic_peer_reviews = true
@@ -199,13 +190,7 @@ describe ContentMigration do
 
       @assignment.save!
 
-      expect_any_instantiation_of(@copy_to).to receive(:turnitin_enabled?).at_least(1).and_return(true)
-      expect_any_instantiation_of(@copy_to).to receive(:vericite_enabled?).at_least(1).and_return(true)
-
-      attrs = %i[turnitin_enabled
-                 vericite_enabled
-                 turnitin_settings
-                 peer_reviews
+      attrs = %i[peer_reviews
                  automatic_peer_reviews
                  anonymous_peer_reviews
                  grade_group_students_individually
@@ -460,22 +445,6 @@ describe ContentMigration do
           copied_annotation_attachments.count
         }
       end
-    end
-
-    it "does not copy turnitin/vericite_enabled if it's not enabled on the copyee's account" do
-      assignment_model(course: @copy_from, points_possible: 40, submission_types: "file_upload", grading_type: "points")
-      @assignment.turnitin_enabled = true
-      @assignment.vericite_enabled = true
-      @assignment.save!
-
-      expect_any_instantiation_of(@copy_to).to receive(:turnitin_enabled?).at_least(1).and_return(false)
-      expect_any_instantiation_of(@copy_to).to receive(:vericite_enabled?).at_least(1).and_return(false)
-
-      run_course_copy
-
-      new_assignment = @copy_to.assignments.where(migration_id: mig_id(@assignment)).first
-      expect(new_assignment[:turnitin_enabled]).to be_falsey
-      expect(new_assignment[:vericite_enabled]).to be_falsey
     end
 
     it "copies group assignment setting" do
@@ -919,67 +888,6 @@ describe ContentMigration do
         page_to = @copy_to.wiki_pages.find_by(migration_id: mig_id(a1.wiki_page))
         expect(page_to.assignment).to be_nil
         expect(@copy_to.assignments.where(migration_id: mig_id(a1)).exists?).to be false
-      end
-    end
-
-    context "lti 2 external tools" do
-      include_context "lti2_spec_helper"
-
-      let(:assignment) { @copy_from.assignments.create!(name: "test assignment") }
-      let(:resource_link_id) { assignment.lti_context_id }
-      let(:custom_data) { { "setting_one" => "value one" } }
-      let(:custom_parameters) { { "param_one" => "param value one" } }
-      let(:tool_settings) do
-        Lti::ToolSetting.create!(
-          tool_proxy:,
-          resource_link_id:,
-          context: assignment.course,
-          custom: custom_data,
-          custom_parameters:,
-          product_code: tool_proxy.product_family.product_code,
-          vendor_code: tool_proxy.product_family.vendor_code
-        )
-      end
-
-      before do
-        allow(Lti::ToolProxy).to receive(:find_active_proxies_for_context_by_vendor_code_and_product_code) do
-          Lti::ToolProxy.where(id: tool_proxy.id)
-        end
-        product_family.update!(
-          product_code: "product_code",
-          vendor_code: "vendor_code"
-        )
-        tool_proxy.update!(
-          resources: [resource_handler],
-          context: @copy_to
-        )
-        tool_settings
-        AssignmentConfigurationToolLookup.create!(
-          assignment:,
-          tool_id: message_handler.id,
-          tool_type: "Lti::MessageHandler",
-          tool_product_code: product_family.product_code,
-          tool_vendor_code: product_family.vendor_code
-        )
-      end
-
-      it "creates tool settings for associated plagiarism tools" do
-        expect { run_course_copy }.to change { Lti::ToolSetting.count }.from(1).to(2)
-      end
-
-      it "sets the context of the tool setting to the new course" do
-        run_course_copy
-        expect(Lti::ToolSetting.last.context).to eq @copy_to
-      end
-
-      it "sets the custom field of the new tool setting" do
-        run_course_copy
-        expect(Lti::ToolSetting.last.custom).to eq custom_data
-      end
-
-      it "sets the custom parameters of the new tool setting" do
-        run_course_copy
-        expect(Lti::ToolSetting.last.custom_parameters).to eq custom_parameters
       end
     end
 

@@ -31,8 +31,6 @@ class AssignmentsController < ApplicationController
   include Api::V1::Rubric
   include Api::V1::RubricAssociation
 
-  include KalturaHelper
-  include ObserverEnrollmentsHelper
   include SyllabusHelper
 
   before_action :require_context
@@ -129,21 +127,6 @@ class AssignmentsController < ApplicationController
         ).any?
   end
 
-  def a2_active_student_and_enrollment
-    return [@current_user, @context_enrollment] unless @context_enrollment&.observer?
-
-    # sets @selected_observed_user
-    observed_users(@current_user, session, @context.id)
-
-    active_enrollment = ObserverEnrollment.active_or_pending
-                                          .where(course: @context,
-                                                 user: @current_user,
-                                                 associated_user: @selected_observed_user)
-                                          .first
-
-    [active_enrollment&.associated_user, active_enrollment]
-  end
-
   def render_a2_student_view(student:)
     current_user_submission = @assignment.submissions.find_by(user: student)
     submission = if @context.feature_enabled?(:assignments_2_student)
@@ -166,7 +149,6 @@ class AssignmentsController < ApplicationController
              peer_review_mode_enabled: submission.present? && peer_review_mode_enabled,
              peer_review_available:,
              peer_display_name: @assignment.anonymous_peer_reviews? ? I18n.t("Anonymous student") : submission&.user&.name,
-             originality_reports_for_a2_enabled: Account.site_admin.feature_enabled?(:originality_reports_for_a2),
              restrict_quantitative_data: @assignment.restrict_quantitative_data?(@current_user),
              grading_scheme: grading_standard.data,
              points_based: grading_standard.points_based?,
@@ -224,24 +206,12 @@ class AssignmentsController < ApplicationController
              })
     end
 
-    if @assignment.turnitin_enabled? || @assignment.vericite_enabled? || @assignment.tool_settings_tool.present?
-      similarity_pledge = {
-        EULA_URL: tool_eula_url,
-        COMMENTS: plagiarism_comments,
-        PLEDGE_TEXT: pledge_text,
-      }
-
-      js_env({ SIMILARITY_PLEDGE: similarity_pledge })
-    end
-
     js_env({
              ASSIGNMENT_ID: params[:id],
              CONFETTI_ENABLED: @domain_root_account&.feature_enabled?(:confetti_for_assignments),
              EMOJIS_ENABLED: @context.feature_enabled?(:submission_comment_emojis),
              EMOJI_DENY_LIST: @context.root_account.settings[:emoji_deny_list],
              COURSE_ID: @context.id,
-             ISOBSERVER: @context_enrollment&.observer?,
-             ORIGINALITY_REPORTS_FOR_A2: Account.site_admin.feature_enabled?(:originality_reports_for_a2),
              PREREQS: assignment_prereqs,
              SUBMISSION_ID: graphql_submission_id,
            })
@@ -251,13 +221,6 @@ class AssignmentsController < ApplicationController
   end
 
   def render_a2_peer_review_student_view
-    student_to_view, = a2_active_student_and_enrollment
-    unless student_to_view.present?
-      flash[:notice] = t "No student is being observed."
-      redirect_to named_context_url(@context, :context_assignment_url, @assignment.id)
-      return
-    end
-
     js_env({
              ASSIGNMENT_ID: @assignment.id,
              EMOJIS_ENABLED: @context.feature_enabled?(:submission_comment_emojis),
@@ -357,38 +320,22 @@ class AssignmentsController < ApplicationController
         end
 
         log_asset_access(@assignment, "assignments", @assignment.assignment_group)
-        asset_processor_eula_js_env
 
         add_crumb(@assignment.title, polymorphic_url([@context, @assignment]))
 
         if render_a2_student_view? && params[:display] != "borderless"
-          js_env({ OBSERVER_OPTIONS: {
-                   OBSERVED_USERS_LIST: observed_users(@current_user, session, @context.id),
-                   CAN_ADD_OBSERVEE: @current_user
-                                     .profile
-                                     .tabs_available(@current_user, root_account: @domain_root_account)
-                                     .any? { |t| t[:id] == UserProfile::TAB_OBSERVEES }
-                 } })
+          js_env({
+                   enrollment_state: @context_enrollment&.state_based_on_date,
+                   can_submit_assignment_from_section: @assignment.enrollment_active_for_assignment?(@current_user),
+                   stickers_enabled: @context.feature_enabled?(:submission_stickers)
+                 })
+          rce_js_env
 
-          student_to_view, active_enrollment = a2_active_student_and_enrollment
-          if student_to_view.present?
-            js_env({
-                     enrollment_state: active_enrollment&.state_based_on_date,
-                     can_submit_assignment_from_section: @assignment.enrollment_active_for_assignment?(student_to_view),
-                     stickers_enabled: @context.feature_enabled?(:submission_stickers)
-                   })
-            rce_js_env
-
-            render_a2_student_view(student: student_to_view)
-            return
-          else
-            # This should not be reachable but leaving in place until we remove the old view
-            flash[:notice] = t "No student is being observed."
-          end
+          render_a2_student_view(student: @current_user)
+          return
         end
 
         assign_to_tags = @context.account.allow_assign_to_differentiation_tags?
-
         env = js_env({
                        COURSE_ID: @context.id,
                        MODULE_ITEM_ID: params[:module_item_id],
@@ -437,9 +384,6 @@ class AssignmentsController < ApplicationController
 
         if @assignment.quiz?
           return redirect_to named_context_url(@context, :context_quiz_url, @assignment.quiz.id)
-        elsif @assignment.discussion_topic? &&
-              @assignment.discussion_topic.grants_right?(@current_user, session, :read)
-          return redirect_to named_context_url(@context, :context_discussion_topic_url, @assignment.discussion_topic.id)
         elsif @context.conditional_release? && @assignment.wiki_page? &&
               @assignment.wiki_page.grants_right?(@current_user, session, :read)
           return redirect_to named_context_url(@context, :context_wiki_page_url, @assignment.wiki_page.id)
@@ -511,13 +455,9 @@ class AssignmentsController < ApplicationController
           manage_rubrics: @assignment.can_manage_rubrics?(@current_user, session)
         }
 
-        @similarity_pledge = pledge_text
-
         hash = {
-          EULA_URL: tool_eula_url,
           EXTERNAL_TOOLS: external_tools_json(@external_tools, @context, @current_user, session),
           PERMISSIONS: permissions,
-          SIMILARITY_PLEDGE: @similarity_pledge,
           CONFETTI_ENABLED: @domain_root_account&.feature_enabled?(:confetti_for_assignments),
           EMOJIS_ENABLED: @context.feature_enabled?(:submission_comment_emojis),
           EMOJI_DENY_LIST: @context.root_account.settings[:emoji_deny_list],
@@ -527,7 +467,6 @@ class AssignmentsController < ApplicationController
         append_default_due_time_js_env(@context, hash)
         js_env(hash)
         enhanced_rubrics_assignments_js_env(@assignment) if Rubric.enhanced_rubrics_assignments_enabled?(@context)
-        inject_ai_feedback_link
 
         set_master_course_js_env_data(@assignment, @context)
         conditional_release_js_env(@assignment, includes: :rule)
@@ -556,7 +495,6 @@ class AssignmentsController < ApplicationController
         end
 
         render locals: {
-                 eula_url: tool_eula_url,
                  show_moderation_link: @assignment.moderated_grading? && @assignment.permits_moderation?(@current_user),
                  show_confetti: params[:confetti] == "true" && @domain_root_account&.feature_enabled?(:confetti_for_assignments)
                },
@@ -808,7 +746,6 @@ class AssignmentsController < ApplicationController
       hash = {
         CONTEXT_ACTION_SOURCE: :syllabus,
       }
-      append_sis_data(hash)
       js_env(hash)
       set_tutorial_js_env
 
@@ -842,6 +779,7 @@ class AssignmentsController < ApplicationController
     defaults[:time_zone_edited] = Time.zone.name if params[:assignment]
     group = get_assignment_group(params[:assignment])
     @assignment ||= @context.assignments.build(strong_assignment_params.merge(defaults))
+    return render json: @assignment.errors, status: :bad_request unless submission_types_valid?(@assignment, params.require(:assignment))
 
     if params[:assignment][:secure_params]
       secure_params = Canvas::Security.decode_jwt params[:assignment][:secure_params]
@@ -878,9 +816,7 @@ class AssignmentsController < ApplicationController
     @assignment.workflow_state = "unpublished"
     add_crumb_on_new_quizzes(true)
 
-    if params[:submission_types] == "discussion_topic"
-      redirect_to new_polymorphic_url([@context, :discussion_topic], index_edit_params)
-    elsif @context.conditional_release? && params[:submission_types] == "wiki_page"
+    if @context.conditional_release? && params[:submission_types] == "wiki_page"
       redirect_to new_polymorphic_url([@context, :wiki_page], index_edit_params)
     else
       @assignment.quiz_lti! if params.key?(:quiz_lti)
@@ -914,8 +850,6 @@ class AssignmentsController < ApplicationController
 
       if @assignment.submission_types == "online_quiz" && @assignment.quiz
         return redirect_to edit_course_quiz_url(@context, @assignment.quiz, index_edit_params)
-      elsif @assignment.submission_types == "discussion_topic" && @assignment.discussion_topic
-        return redirect_to edit_polymorphic_url([@context, @assignment.discussion_topic], index_edit_params)
       elsif @context.conditional_release? &&
             @assignment.submission_types == "wiki_page" && @assignment.wiki_page
         return redirect_to edit_polymorphic_url([@context, @assignment.wiki_page], index_edit_params)
@@ -955,7 +889,6 @@ class AssignmentsController < ApplicationController
         COURSE_ID: @context.id,
         GROUP_CATEGORIES: group_categories,
         HAS_GRADED_SUBMISSIONS: @assignment.graded_submissions_exist?,
-        KALTURA_ENABLED: !!feature_enabled?(:kaltura),
         HAS_GRADING_PERIODS: @context.grading_periods?,
         MODERATED_GRADING_MAX_GRADER_COUNT: @assignment.moderated_grading_max_grader_count,
         PERMISSIONS: {
@@ -965,10 +898,6 @@ class AssignmentsController < ApplicationController
           set_grading_scheme: can_do(@context, @current_user, :set_grading_scheme),
           manage_rubrics: @assignment.can_manage_rubrics?(@current_user, session)
         },
-        PLAGIARISM_DETECTION_PLATFORM: Lti::ToolProxy.capability_enabled_in_context?(
-          @assignment.course,
-          Lti::ResourcePlacement::SIMILARITY_DETECTION_LTI2
-        ),
         VALID_DATE_RANGE: CourseDateRange.new(@context),
         NEW_QUIZZES_ASSIGNMENT_BUILD_BUTTON_ENABLED:
           Account.site_admin.feature_enabled?(:new_quizzes_assignment_build_button),
@@ -1000,10 +929,6 @@ class AssignmentsController < ApplicationController
       hash[:MODERATED_GRADING_GRADER_LIMIT] = Course::MODERATED_GRADING_GRADER_LIMIT
       hash[:IS_MODULE_ITEM] = !@assignment.context_module_tags.empty?
 
-      selected_tool = @assignment.tool_settings_tool
-      hash[:SELECTED_CONFIG_TOOL_ID] = selected_tool&.id
-      hash[:SELECTED_CONFIG_TOOL_TYPE] = selected_tool ? selected_tool.class.to_s : nil
-      hash[:REPORT_VISIBILITY_SETTING] = @assignment.turnitin_settings[:originality_report_visibility]
       hash[:SHOW_SPEED_GRADER_LINK] = Account.site_admin.feature_enabled?(:additional_speedgrader_links) && @assignment.published? && @assignment.can_view_speed_grader?(@current_user)
 
       if @context.grading_periods?
@@ -1016,13 +941,11 @@ class AssignmentsController < ApplicationController
       hash[:ANONYMOUS_GRADING_ENABLED] = @context.feature_enabled?(:anonymous_marking)
       hash[:MODERATED_GRADING_ENABLED] = @context.feature_enabled?(:moderated_grading)
       hash[:NEW_QUIZZES_ANONYMOUS_GRADING_ENABLED] = Account.site_admin.feature_enabled?(:anonymous_grading_with_new_quizzes)
-      hash[:ASSET_PROCESSORS] = @assignment.lti_asset_processors.info_for_display
       hash[:SUBMISSION_TYPE_SELECTION_TOOLS] = external_tools_display_hashes(
         :submission_type_selection,
         @context,
         %i[base_title external_url selection_width selection_height]
       )
-      append_sis_data(hash)
       if context.is_a?(Course)
         hash[:allow_self_signup] = true # for group creation
         hash[:group_user_type] = "student"
@@ -1186,11 +1109,6 @@ class AssignmentsController < ApplicationController
     }
   end
 
-  # LTI 2.0 EULA URL
-  def tool_eula_url
-    @assignment.tool_settings_tool.try(:tool_proxy)&.find_service(Assignment::LTI_EULA_SERVICE, "GET")&.endpoint
-  end
-
   def strong_assignment_params
     params.require(:assignment)
           .permit(:title,
@@ -1215,8 +1133,6 @@ class AssignmentsController < ApplicationController
                   :grade_group_students_individually,
                   :notify_of_update,
                   :time_zone_edited,
-                  :turnitin_enabled,
-                  :vericite_enabled,
                   :context,
                   :position,
                   :external_tool_tag_attributes,
@@ -1231,7 +1147,6 @@ class AssignmentsController < ApplicationController
                   :intra_group_peer_reviews,
                   :important_dates,
                   allowed_extensions: strong_anything,
-                  turnitin_settings: strong_anything,
                   integration_data: strong_anything)
   end
 
@@ -1249,22 +1164,6 @@ class AssignmentsController < ApplicationController
 
   def index_edit_params
     params.permit(:title, :due_at, :points_possible, :assignment_group_id, :return_to)
-  end
-
-  def pledge_text
-    closest_pledge = @assignment.course.account.closest_turnitin_pledge
-    pledge = @context.turnitin_pledge.presence || closest_pledge if @assignment.turnitin_enabled?
-    pledge ||= @context.vericite_pledge.presence || closest_pledge if @assignment.vericite_enabled?
-
-    pledge || (@assignment.course.account.closest_turnitin_pledge if @assignment.tool_settings_tool.present?)
-  end
-
-  def plagiarism_comments
-    if @assignment.turnitin_enabled?
-      @context.all_turnitin_comments
-    elsif @assignment.vericite_enabled?
-      @context.vericite_comments
-    end
   end
 
   def quiz_lti_tool_enabled?
@@ -1328,14 +1227,6 @@ class AssignmentsController < ApplicationController
                }
              end
            })
-  end
-
-  # LTI 1.3 Asset Processor Eula Service
-  def asset_processor_eula_js_env
-    return unless @current_user
-    return unless @context_enrollment&.student?
-
-    js_env({ ASSET_PROCESSOR_EULA_LAUNCH_URLS: Lti::EulaUiService.eula_launch_urls(user: @current_user, assignment: @assignment) })
   end
 
   def redirect_peer_review_sub_assignment

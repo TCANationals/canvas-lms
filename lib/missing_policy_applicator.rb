@@ -25,7 +25,7 @@ class MissingPolicyApplicator
   def apply_missing_deductions
     GuardRail.activate(:secondary) do
       recently_missing_submissions.find_in_batches do |submissions|
-        filtered_submissions = submissions.reject { |s| s.grading_period&.closed? || s.assignment&.has_sub_assignments? }
+        filtered_submissions = submissions.reject { |s| s.grading_period&.closed? }
 
         filtered_submissions.group_by(&:assignment).each { |k, v| apply_missing_deduction(k, v) }
       end
@@ -75,10 +75,6 @@ class MissingPolicyApplicator
       # For items where we need to use the missing values right away to trigger a conditional release rule
       if !assignment.post_manually? && assignment.queue_conditional_release_grade_change_handler?
         submissions.each(&:queue_conditional_release_grade_change_handler)
-      end
-
-      if assignment.checkpoint?
-        submissions.each(&:aggregate_checkpoint_submissions)
       end
 
       if Account.site_admin.feature_enabled?(:fix_missing_policy_applicator_gradebook_history)

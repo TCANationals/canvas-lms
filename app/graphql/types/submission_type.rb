@@ -124,32 +124,6 @@ module Types
       end
     end
 
-    field :lti_asset_reports_connection,
-          LtiAssetReportType.connection_type,
-          "Lti Asset Reports with active processors, with assets preloaded",
-          null: true do
-      argument :latest, Boolean, required: false, default_value: false, description: "When true, returns only the asset reports of the latest submission attempt (as students would see them)"
-    end
-    def lti_asset_reports_connection(latest: false)
-      load_association(:root_account).then do |root_account|
-        next unless root_account.feature_enabled?(:lti_asset_processor)
-        next if object.submission_type == "discussion_topic" && !root_account.feature_enabled?(:lti_asset_processor_discussions)
-
-        if object.assignment.context.grants_any_right?(current_user, :manage_grades, :view_all_grades)
-          Loaders::SubmissionLtiAssetReportsLoader.for(for_student: false, latest:).load(object.id)
-        else
-          Loaders::SubmissionLtiAssetReportsLoader.for(for_student: true, latest:).load(object.id)
-        end
-      end
-    end
-
-    field :sub_assignment_tag, String, null: true
-    def sub_assignment_tag
-      return object.assignment.sub_assignment_tag if object.assignment.is_a?(SubAssignment)
-
-      nil
-    end
-
     field :audit_events_connection, AuditEventType.connection_type, null: true
     def audit_events_connection
       return unless object.assignment.context.grants_right?(current_user, :view_audit_trail)
@@ -163,33 +137,6 @@ module Types
         # > Role field relies on the current submission to determine the correct role.
         scoped_ctx.set!(:parent_submission, object)
         audit_events
-      end
-    end
-
-    field :auto_grade_submission_issues, Types::EligibilityIssueType, null: true, description: "Issues related to the submission", deprecation_reason: "Use autoGradeEligibility instead"
-    def auto_grade_submission_issues
-      load_association(:course).then do |course|
-        next nil unless course.feature_enabled?(:project_lhotse)
-
-        GraphQLHelpers::AutoGradeEligibilityHelper.validate_submission(submission:).first
-      end
-    end
-
-    field :auto_grade_submission_errors, [String], null: false, description: "Errors related to the submission", deprecation_reason: "Use autoGradeEligibility instead"
-    def auto_grade_submission_errors
-      load_association(:course).then do |course|
-        next [] unless course.feature_enabled?(:project_lhotse)
-
-        GraphQLHelpers::AutoGradeEligibilityHelper.validate_submission(submission:).pluck(:message)
-      end
-    end
-
-    field :auto_grade_eligibility, Types::AutoGradeEligibilityType, null: true, description: "Eligibility for auto-grading"
-    def auto_grade_eligibility
-      load_association(:course).then do |course|
-        next nil unless course.feature_enabled?(:project_lhotse)
-
-        { issues: GraphQLHelpers::AutoGradeEligibilityHelper.validate_submission(submission:) }
       end
     end
 

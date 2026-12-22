@@ -125,9 +125,7 @@ module Submittable
       @old_assignment_id = assignment_id_was
     end
     if assignment_id
-      self.assignment_id = nil unless (assignment &&
-                                      assignment.context == context) ||
-                                      try(:root_topic).try(:assignment_id) == assignment_id
+      self.assignment_id = nil unless assignment && assignment.context == context
       self.old_assignment_id = assignment_id if assignment_id
     end
   end

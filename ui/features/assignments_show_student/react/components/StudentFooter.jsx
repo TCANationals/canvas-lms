@@ -40,10 +40,6 @@ function buildFooterStyle() {
     borderColor: theme.colors.contrasts.grey1214,
   }
 
-  if (document.querySelector('.with-embedded-chat')) {
-    footerStyle.bottom = '20px'
-  }
-
   return footerStyle
 }
 

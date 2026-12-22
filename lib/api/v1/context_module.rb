@@ -34,7 +34,6 @@ module Api::V1::ContextModule
   ITEM_TYPE = {
     Assignment: "assignment",
     Attachment: "file",
-    DiscussionTopic: "topic",
     Quiz: "quiz",
     "Quizzes::Quiz": "quiz",
     WikiPage: "page"
@@ -55,11 +54,10 @@ module Api::V1::ContextModule
     end
     can_view_published = context_module.grants_right?(current_user, :update) || opts[:can_view_published]
     hash["published"] = context_module.active? if can_view_published
-    tags = context_module.content_tags_visible_to(current_user, opts.slice(:observed_student_ids))
+    tags = context_module.content_tags_visible_to(current_user)
     count = tags.count
     hash["items_count"] = count
     hash["items_url"] = polymorphic_url([:api_v1, context_module.context, context_module, :items])
-
     if includes.include?("estimated_durations") && opts.fetch(:can_have_estimated_time, false)
       ests = tags.filter_map { |t| estimated_duration_num(t) }.sum
       hash["estimated_duration"] = (ests == 0) ? nil : ests.iso8601
@@ -124,8 +122,6 @@ module Api::V1::ContextModule
       # course context
     when *Quizzes::Quiz.class_names
       api_url = api_v1_course_quiz_url(context_module.context, content_tag.content)
-    when "DiscussionTopic"
-      api_url = api_v1_course_discussion_topic_url(context_module.context, content_tag.content)
     when "Assignment", "WikiPage", "Attachment"
       api_url = polymorphic_url([:api_v1, context_module.context, content_tag.content])
     when "ContextExternalTool"
@@ -202,7 +198,6 @@ module Api::V1::ContextModule
     details = {}
     item = content_tag.content
 
-    item = item.assignment if item.is_a?(DiscussionTopic) && item.assignment
     item = item.overridden_for(current_user) if item.respond_to?(:overridden_for)
 
     attrs = %i[usage_rights locked hidden lock_explanation display_name due_at unlock_at lock_at points_possible]

@@ -55,13 +55,6 @@ enhanced_course_creation_account_fetching:
   display_name: 'Use a new endpoint for fetching course creation accounts'
   description: Use new improved logic to fetch all accounts a user can create courses in.
 
-account_level_blackout_dates:
-  applies_to: SiteAdmin
-  state: hidden
-  display_name: Account-level course pacing blackout dates
-  description: |-
-    Allow course pacing blackout dates to be set for accounts instead of just courses.
-
 render_both_to_do_lists:
   applies_to: SiteAdmin
   state: hidden
@@ -94,19 +87,6 @@ differentiated_files:
     If enabled, files become assignable to specific individuals and groups using the
     same interface that other learning object use.
   applies_to: SiteAdmin
-
-observer_appointment_groups:
-  applies_to: SiteAdmin
-  state: hidden
-  display_name: Allow observers to schedule appointments in the calendar
-  description: |-
-    When enabled, teachers can choose to allow observers to schedule appointments
-    when creating appointment groups in the calendar.
-  environments:
-    ci:
-      state: allowed_on
-    development:
-      state: allowed_on
 
 instui_header:
   state: hidden
@@ -150,13 +130,6 @@ modules_requirements_allow_percentage:
   applies_to: RootAccount
   display_name: Module Requirements Allow Set By Percentage
   description: Allows for Module Requirements to be set by percentage.
-
-calendar_events_api_pagination_enhancements:
-  state: hidden
-  display_name: Calendar Events API Pagination Enhancements
-  description: |-
-    Improves API pagination handling for assignment events on user calendar.
-  applies_to: RootAccount
 
 modules_page_rewrite:
   state: hidden
@@ -300,49 +273,3 @@ platform_ui_unified_widgets_dashboard:
   description: Use dashboard imported from Platform UI.
   applies_to: SiteAdmin
 
-study_assist:
-  state: hidden
-  root_opt_in: true
-  applies_to: Course
-  visible_on: tier_1_visible_on_hook
-  display_name: IgniteAI Study Tools
-  description: |-
-    Enables IgniteAI Study Tools for courses. When enabled, students can
-    access AI-powered study tools within their course. Root account
-    administrators must enable this feature before subaccounts or courses
-    can use it.
-
-study_assist_summarize:
-  state: allowed_on
-  applies_to: Course
-  visible_on: study_assist_visible_on_hook
-  display_name: IgniteAI Study Tools - Summarize
-  description: |-
-    Enables the Summarize tool in IgniteAI Study Tools.
-    When disabled, students will not see the Summarize option.
-
-study_assist_quiz_me:
-  state: allowed_on
-  applies_to: Course
-  visible_on: study_assist_visible_on_hook
-  display_name: IgniteAI Study Tools - Quiz Me
-  description: |-
-    Enables the Quiz Me tool in IgniteAI Study Tools.
-    When disabled, students will not see the Quiz Me option.
-
-study_assist_flashcards:
-  state: allowed_on
-  applies_to: Course
-  visible_on: study_assist_visible_on_hook
-  display_name: IgniteAI Study Tools - Flashcards
-  description: |-
-    Enables the Flashcards tool in IgniteAI Study Tools.
-    When disabled, students will not see the Flashcards option.
-
-notebook:
-  state: hidden
-  applies_to: Account
-  display_name: Notebook
-  description: |-
-    Enables the Notebook feature. When enabled, students can
-    highlight text on wiki pages and take notes.

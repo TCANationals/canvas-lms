@@ -50,7 +50,7 @@ const profileNavLink = document.querySelector(`#global_nav_profile_link`)
 
 const EXTERNAL_TOOLS_REGEX = /^\/accounts\/[^\/]*\/(external_tools)/
 const ACTIVE_ROUTE_REGEX =
-  /^\/(courses|groups|accounts|grades|calendar|conversations|profile)|^#history/
+  /^\/(courses|groups|accounts|grades|profile)|^#history/
 // learning_passport is a temporary flag for a prototpye
 const ACTIVE_CLASS = 'ic-app-header__menu-list-item--active'
 

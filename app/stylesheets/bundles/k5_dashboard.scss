@@ -28,8 +28,7 @@
 }
 
 // Add some margin to dashboard notifications since we remove the padding around the whole app
-#dashboard > .ic-notification,
-#announcementWrapper > div:not(:empty) {
+#dashboard > .ic-notification {
   margin: $ic-sp;
 }
 

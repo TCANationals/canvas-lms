@@ -156,8 +156,6 @@ describe Course do
       expect(file).not_to be_nil
       expect(assignment.description).to match(Regexp.new("/files/#{file.id}/download"))
 
-      # calendar events
-      expect(@course.calendar_events).to be_empty
 
       # rubrics
       expect(@course.rubrics.length).to eq(1)
@@ -702,7 +700,6 @@ describe Course do
 
       context "when the FF is disabled" do
         before do
-          allow(migration).to receive(:imported_migration_items_by_class).with(CalendarEvent).and_call_original
           allow(migration).to receive(:imported_migration_items_by_class).with(AssignmentOverride).and_call_original
           allow(migration).to receive(:imported_migration_items_by_class).with(ContextModule).and_call_original
           allow(migration).to receive(:imported_migration_items_by_class).with(WikiPage).and_call_original
@@ -773,27 +770,6 @@ describe Course do
             .exactly(:once)
         end
       end
-    end
-  end
-
-  describe "import_media_objects" do
-    before do
-      @kmh = instance_double(KalturaMediaFileHandler)
-      allow(KalturaMediaFileHandler).to receive(:new).and_return(@kmh)
-      MediaObject.create!(media_id: "maybe")
-      attachment_model(uploaded_data: stub_file_data("test.m4v", "asdf", "video/mp4"), media_entry_id: "maybe")
-    end
-
-    it "waits for media objects on canvas cartridge import" do
-      migration = instance_double(ContentMigration, canvas_import?: true)
-      expect(@kmh).to receive(:add_media_files).with([@attachment], true)
-      Importers::CourseContentImporter.import_media_objects([@attachment], migration)
-    end
-
-    it "does not wait for media objects on other import" do
-      migration = instance_double(ContentMigration, canvas_import?: false)
-      expect(@kmh).to receive(:add_media_files).with([@attachment], false)
-      Importers::CourseContentImporter.import_media_objects([@attachment], migration)
     end
   end
 

@@ -58,14 +58,14 @@ describe Extensions::ActiveRecord::PolymorphicAssociations do
     it "returns nil for the specific type if it's not that type" do
       si = StreamItem.new
       si.discussion_topic = DiscussionTopic.new
-      expect(si.conversation).to be_nil
+      expect(si.submission).to be_nil
     end
 
     it "doesn't ignores specific type if we're setting nil" do
       si = StreamItem.new
       dt = DiscussionTopic.new
       si.discussion_topic = dt
-      si.conversation = nil
+      si.submission = nil
       expect(si.asset).to eq dt
       si.discussion_topic = nil
       expect(si.asset).to be_nil

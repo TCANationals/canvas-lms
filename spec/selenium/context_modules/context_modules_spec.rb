@@ -19,7 +19,6 @@
 
 require_relative "../helpers/context_modules_common"
 require_relative "../helpers/public_courses_context"
-require_relative "../helpers/announcements_common"
 require_relative "page_objects/modules_index_page"
 require_relative "page_objects/modules_settings_tray"
 
@@ -28,7 +27,6 @@ describe "context modules" do
   include ContextModulesCommon
   include ModulesIndexPage
   include ModulesSettingsTray
-  include AnnouncementsCommon
 
   context "adds existing items to modules" do
     before(:once) do
@@ -57,22 +55,18 @@ describe "context modules" do
         Account.default.reload
         course_with_student_logged_in(course: @course, active_enrollment: true)
         a = @course.assignments.create!(title: "some assignment", points_possible: 10)
-        @pub_graded_discussion = @course.discussion_topics.build(assignment: a, title: "Graded Published Discussion")
-        @pub_graded_discussion.save!
-        @mod.add_item(type: "discussion_topic", id: @pub_graded_discussion.id)
+        @mod.add_item(type: "assignment", id: a.id)
         go_to_modules
-        verify_module_title("Graded Published Discussion")
+        verify_module_title(a.title)
         expect(f("body")).not_to contain_jqcss(".points_possible_display")
       end
 
       it "does not hide points possible for teacher", priority: "1" do
         Account.default.reload
         a = @course.assignments.create!(title: "some assignment", points_possible: 10)
-        @pub_graded_discussion = @course.discussion_topics.build(assignment: a, title: "Graded Published Discussion")
-        @pub_graded_discussion.save!
-        @mod.add_item(type: "discussion_topic", id: @pub_graded_discussion.id)
+        @mod.add_item(type: "assignment", id: a.id)
         go_to_modules
-        verify_module_title("Graded Published Discussion")
+        verify_module_title(a.title)
         expect(f("span.publish-icon.published.publish-icon-published")).to be_displayed
         expect(f(".points_possible_display")).to include_text "10 pts"
       end
@@ -143,105 +137,6 @@ describe "context modules" do
       expect(f(".speed-grader-link-container")).to be_present
     end
 
-    it "adds an non-graded unpublished discussion to a module", priority: "1" do
-      @unpub_ungraded_discussion = @course.discussion_topics.create!(title: "Non-graded Unpublished Discussion")
-      @unpub_ungraded_discussion.workflow_state = "unpublished"
-      @unpub_ungraded_discussion.save!
-      @mod.add_item(type: "discussion_topic", id: @unpub_ungraded_discussion.id)
-      go_to_modules
-      verify_module_title("Non-graded Unpublished Discussion")
-      expect(f("span.publish-icon.unpublished.publish-icon-publish > i.icon-unpublish")).to be_displayed
-    end
-
-    it "adds a non-graded published discussion to a module", priority: "1" do
-      @pub_ungraded_discussion = @course.discussion_topics.create!(title: "Non-graded Published Discussion")
-      @mod.add_item(type: "discussion_topic", id: @pub_ungraded_discussion.id)
-      go_to_modules
-      verify_module_title("Non-graded Published Discussion")
-      expect(f("span.publish-icon.published.publish-icon-published")).to be_displayed
-    end
-
-    it "adds an graded unpublished discussion to a module", priority: "1" do
-      a = @course.assignments.create!(title: "some assignment", points_possible: 10)
-      @unpub_graded_discussion = @course.discussion_topics.build(assignment: a, title: "Graded Unpublished Discussion")
-      @unpub_graded_discussion.workflow_state = "unpublished"
-      @unpub_graded_discussion.save!
-      @mod.add_item(type: "discussion_topic", id: @unpub_graded_discussion.id)
-      go_to_modules
-      verify_module_title("Graded Unpublished Discussion")
-      expect(f("span.publish-icon.unpublished.publish-icon-publish > i.icon-unpublish")).to be_displayed
-      expect(f(".points_possible_display")).to include_text "10 pts"
-    end
-
-    it "adds a graded published discussion to a module", priority: "1" do
-      a = @course.assignments.create!(title: "some assignment", points_possible: 10)
-      @pub_graded_discussion = @course.discussion_topics.build(assignment: a, title: "Graded Published Discussion")
-      @pub_graded_discussion.save!
-      @mod.add_item(type: "discussion_topic", id: @pub_graded_discussion.id)
-      go_to_modules
-      verify_module_title("Graded Published Discussion")
-      expect(f("span.publish-icon.published.publish-icon-published")).to be_displayed
-      expect(f(".points_possible_display")).to include_text "10 pts"
-    end
-
-    it "adds a graded published discussion with a due date to a module", priority: "1" do
-      @due_at = 3.days.from_now
-      a = @course.assignments.create!(title: "some assignment", points_possible: 10, due_at: @due_at)
-      @pub_graded_discussion_due = @course.discussion_topics.build(assignment: a, title: "Graded Published Discussion with Due Date")
-      @pub_graded_discussion_due.save!
-      @mod.add_item(type: "discussion_topic", id: @pub_graded_discussion_due.id)
-      go_to_modules
-      verify_module_title("Graded Published Discussion with Due Date")
-      expect(f("span.publish-icon.published.publish-icon-published")).to be_displayed
-      expect(f(".due_date_display").text).not_to be_blank
-      expect(f(".due_date_display").text).to eq date_string(@due_at, :no_words)
-      expect(f(".points_possible_display")).to include_text "10 pts"
-    end
-
-    it "shows the due date on an graded discussion in a module", priority: "2" do
-      due_at = 3.days.from_now
-      @assignment = @course.assignments.create!(name: "assignemnt", due_at:)
-      @discussion = @course.discussion_topics.create!(title: "Graded Discussion", assignment: @assignment)
-      @mod.add_item(type: "discussion_topic", id: @discussion.id)
-      go_to_modules
-      expect(f(".due_date_display").text).to eq date_string(due_at, :no_words)
-    end
-
-    it "shows the todo date on an ungraded discussion in a module", priority: "1" do
-      todo_date = 1.day.from_now
-      @pub_ungraded_discussion = @course.discussion_topics.create!(title: "Non-graded Published Discussion", todo_date:)
-      @mod.add_item(type: "discussion_topic", id: @pub_ungraded_discussion.id)
-      go_to_modules
-      verify_module_title("Non-graded Published Discussion")
-      expect(f(".due_date_display").text).to eq date_string(todo_date, :no_words)
-    end
-
-    it "does not show the todo date on an graded discussion in a module", priority: "2" do
-      due_at = 3.days.from_now
-      todo_date = 3.days.from_now
-      @assignment = @course.assignments.create!(name: "assignemnt", due_at:)
-      @discussion = @course.discussion_topics.create!(title: "Graded Discussion", assignment: @assignment, todo_date:)
-      @mod.add_item(type: "discussion_topic", id: @discussion.id)
-      go_to_modules
-      expect(f(".due_date_display").text).to eq date_string(due_at, :no_words)
-    end
-
-    it "edits available/until dates on a ungraded discussion in a module", priority: "2" do
-      skip "Will be fixed in VICE-5634 2025-11-11"
-      available_from = 2.days.from_now
-      available_until = 4.days.from_now
-      @discussion = @course.discussion_topics.create!(title: "Non-graded Published Discussion")
-      @mod.add_item(type: "discussion_topic", id: @discussion.id)
-      go_to_modules
-      fln("Non-graded Published Discussion").click
-      click_edit_btn
-      replace_content(f('input[type=text][name="delayed_post_at"]'), format_date_for_view(available_from), tab_out: true)
-      replace_content(f('input[type=text][name="lock_at"]'), format_date_for_view(available_until), tab_out: true)
-      expect_new_page_load { f(".form-actions button[type=submit]").click }
-      go_to_modules
-      expect(f(".context_module_item")).not_to include_text(available_from.to_s)
-    end
-
     it "publishes assignment on publish module", priority: "2" do
       @unpub_assignment = Assignment.create!(context: @course, title: "some assignment in a module")
       @unpub_assignment.workflow_state = "unpublished"
@@ -309,13 +204,6 @@ describe "context modules" do
     it "edit content page module item inline", priority: "2" do
       @edit_page = @course.wiki_pages.create!(title: "EditMe Page")
       @mod.add_item(type: "wiki_page", id: @edit_page.id)
-      go_to_modules
-      verify_edit_item_form
-    end
-
-    it "edit discussion module item inline", priority: "2" do
-      @edit_discussion = @course.discussion_topics.create!(title: "EditMe Discussion")
-      @mod.add_item(type: "discussion_topic", id: @edit_discussion.id)
       go_to_modules
       verify_edit_item_form
     end
@@ -711,29 +599,5 @@ describe "context modules" do
       validate_selector_displayed(".item-group-container")
     end
 
-    context "when visiting a graded discussion in a module" do
-      before do
-        @module = public_course.context_modules.create!(name: "module 1")
-        @assignment = @course.assignments.create!(name: "assignemnt")
-        @discussion = @course.discussion_topics.create!(title: "Graded Discussion", assignment: @assignment)
-        @module.add_item(type: "discussion_topic", id: @discussion.id)
-      end
-
-      it "redirects unauthenticated users to login page" do
-        get "/courses/#{public_course.id}/modules"
-        f("a[title='Graded Discussion']").click
-        expect(f("#pseudonym_session_unique_id")).to be_present
-      end
-
-      it "lets users with access see the discussion" do
-        student = user_factory(active_all: true, active_state: "active")
-        public_course.enroll_user(student, "StudentEnrollment", enrollment_state: "active")
-        user_session student
-        get "/courses/#{public_course.id}/modules"
-        f("a[title='Graded Discussion']").click
-        wait_for_ajaximations
-        expect(fj("[data-testid='discussion-topic-container']:contains('Graded Discussion')")).to be_present
-      end
-    end
   end
 end

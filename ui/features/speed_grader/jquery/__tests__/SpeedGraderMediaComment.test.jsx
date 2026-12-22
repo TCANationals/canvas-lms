@@ -64,13 +64,6 @@ describe('SpeedGrader Media Comments', () => {
     document.body.appendChild(fixtures)
     fixtures.innerHTML = `${requiredDOMFixtures}${commentBlankHtml}`
 
-    window.INST = {
-      kalturaSettings: {
-        resource_domain: 'example.com',
-        partner_id: 'asdf',
-      },
-    }
-
     window.jsonData = {
       id: 27,
       GROUP_GRADING_MODE: false,

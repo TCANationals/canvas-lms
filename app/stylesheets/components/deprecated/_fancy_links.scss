@@ -48,24 +48,9 @@ a.add-small {
   background-image: url(/images/add-small.png);
 }
 
-a.add-feed {
-  @include icon_link;
-  background-image: url(/images/add_feed.png);
-}
-
 a.add-file {
   @include icon_link;
   background-image: url(/images/file.png);
-}
-
-a.announcement-icon-small {
-  @include icon_link;
-  background-image: url(/images/announcement_icon_small.png);
-}
-
-a.atom {
-  @include icon_link;
-  background-image: url(/images/atom.png);
 }
 
 a.media-comment {
@@ -98,11 +83,6 @@ a.delete-circle {
   background-image: url(/images/delete_circle.png);
 }
 
-a.discussion-icon-small {
-  @include icon_link;
-  background-image: url(/images/discussion_icon_small.png);
-}
-
 a.download {
   @include icon_link;
   background-image: url(/images/download.png);
@@ -121,11 +101,6 @@ a.email {
 a.expand {
   @include icon_link;
   background-image: url(/images/expand.png);
-}
-
-a.feed {
-  @include icon_link;
-  background-image: url(/images/atom.png);
 }
 
 a.file-multiple {
@@ -232,11 +207,6 @@ a.reply {
 a.rubric {
   @include icon_link;
   background-image: url(/images/rubric.png);
-}
-
-a.small-calendar {
-  @include icon_link;
-  background-image: url(/images/ical.png);
 }
 
 a.speedgrader {

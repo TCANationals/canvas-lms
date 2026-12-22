@@ -78,7 +78,6 @@
         <xs:element name="open_enrollment" type="xs:boolean" minOccurs="0"/>
         <xs:element name="allow_wiki_comments" type="xs:boolean" minOccurs="0"/>
         <xs:element name="self_enrollment" type="xs:boolean" minOccurs="0"/>
-        <xs:element name="turnitin_comments" type="xs:string" minOccurs="0"/>
         <xs:element name="locale" type="xs:string" minOccurs="0"/>
         <xs:element name="hide_final_grade" type="xs:boolean" minOccurs="0"/>
         <xs:element name="grading_standard_enabled" type="xs:boolean" minOccurs="0"/>
@@ -188,9 +187,6 @@
       <xs:element name="all_day" type="xs:boolean" minOccurs="0"/>
       <xs:element name="submission_types" type="xs:string" minOccurs="0"/>
       <xs:element name="position" type="optional_integer" minOccurs="0"/>
-      <xs:element name="turnitin_enabled" type="xs:boolean" minOccurs="0"/>
-      <xs:element name="turnitin_settings" type="xs:string" minOccurs="0"/>
-      <xs:element name="vericite_enabled" type="xs:boolean" minOccurs="0"/>
       <xs:element name="peer_review_count" type="optional_integer" minOccurs="0"/>
       <xs:element name="peer_reviews_assigned" type="xs:boolean" minOccurs="0"/>
       <xs:element name="peer_reviews" type="xs:boolean" minOccurs="0"/>
@@ -221,14 +217,6 @@
       <xs:element name="only_visible_to_overrides" type="xs:boolean" minOccurs="0"/>
       <xs:element name="post_to_sis" type="xs:boolean" minOccurs="0"/>
       <xs:element name="allowed_attempts" type="optional_integer" minOccurs="0"/>
-      <xs:element name="similarity_detection_tool" minOccurs="0">
-        <xs:complexType>
-          <xs:attribute  name="resource_type_code" type="xs:string" use="required"/>
-          <xs:attribute  name="vendor_code" type="xs:string" use="required"/>
-          <xs:attribute  name="product_code" type="xs:string" use="required"/>
-          <xs:attribute  name="visibility" type="xs:string" />
-        </xs:complexType>
-      </xs:element>
       <xs:element name="saved_rubric_comments" minOccurs="0">
         <xs:complexType>
           <xs:sequence minOccurs="0" maxOccurs="unbounded">
@@ -290,30 +278,6 @@
           </xs:choice>
         </xs:complexType>
       </xs:element>
-      <xs:element name="lti_context_id" type="xs:string" minOccurs="0"/>
-      <xs:element name="asset_processors" minOccurs="0">
-        <xs:complexType>
-          <xs:sequence>
-            <xs:element name="asset_processor" maxOccurs="unbounded">
-              <xs:complexType>
-                <xs:all>
-                  <xs:element name="url" type="xs:string"/>
-                  <xs:element name="title" type="xs:string" minOccurs="0"/>
-                  <xs:element name="text" type="xs:string" minOccurs="0"/>
-                  <xs:element name="custom" type="xs:string" minOccurs="0"/>
-                  <xs:element name="icon" type="xs:string" minOccurs="0"/>
-                  <xs:element name="window" type="xs:string" minOccurs="0"/>
-                  <xs:element name="iframe" type="xs:string" minOccurs="0"/>
-                  <xs:element name="report" type="xs:string" minOccurs="0"/>
-                  <xs:element name="context_external_tool_global_id" type="xs:integer"/>
-                  <xs:element name="context_external_tool_url" type="xs:string" />
-                </xs:all>
-                <xs:attribute name="identifier" type="xs:ID" use="required"/>
-              </xs:complexType>
-            </xs:element>
-          </xs:sequence>
-        </xs:complexType>
-      </xs:element>
     </xs:all>
     <xs:attribute name="identifier" type="xs:ID" use="required"/>
   </xs:complexType>
@@ -345,7 +309,6 @@
         <xs:element name="position" type="optional_integer" minOccurs="0"/>
         <xs:element name="pinned" type="xs:boolean" minOccurs="0"/>
         <xs:element name="require_initial_post" type="xs:boolean" minOccurs="0"/>
-        <xs:element name="external_feed_identifierref" type="xs:string" minOccurs="0"/>
         <xs:element name="attachment_identifierref" type="xs:string" minOccurs="0"/>
         <xs:element name="workflow_state" type="xs:string" minOccurs="0"/>
         <xs:element name="has_group_category" type="xs:boolean" minOccurs="0"/>
@@ -512,48 +475,6 @@
                     </xs:element>
                   </xs:sequence>
                 </xs:complexType>
-              </xs:element>
-            </xs:all>
-            <xs:attribute name="identifier" type="xs:ID" use="required"/>
-          </xs:complexType>
-        </xs:element>
-      </xs:sequence>
-    </xs:complexType>
-  </xs:element>
-
-  <xs:element name="externalFeeds">
-    <xs:complexType>
-      <xs:sequence>
-        <xs:element name="externalFeed" minOccurs="0" maxOccurs="unbounded">
-          <xs:complexType>
-            <xs:all minOccurs="0">
-              <xs:element name="url" type="xs:anyURI" minOccurs="1"/>
-              <xs:element name="title" type="xs:string" minOccurs="0"/>
-              <xs:element name="header_match" type="xs:string" minOccurs="0"/>
-              <xs:element name="purpose" minOccurs="0" default="announcements">
-                <xs:simpleType>
-                  <xs:restriction base="xs:string">
-                    <xs:enumeration value="announcements"/>
-                    <!--<xs:enumeration value="calendar"/>-->
-                  </xs:restriction>
-                </xs:simpleType>
-              </xs:element>
-              <xs:element name="feed_type" minOccurs="0">
-                <xs:simpleType>
-                  <xs:restriction base="xs:string">
-                    <xs:enumeration value="rss/atom"/>
-                    <!--<xs:enumeration value="ical"/>-->
-                  </xs:restriction>
-                </xs:simpleType>
-              </xs:element>
-              <xs:element name="verbosity" minOccurs="1" default="full">
-                <xs:simpleType>
-                  <xs:restriction base="xs:string">
-                    <xs:enumeration value="full"/>
-                    <xs:enumeration value="truncate"/>
-                    <xs:enumeration value="link_only"/>
-                  </xs:restriction>
-                </xs:simpleType>
               </xs:element>
             </xs:all>
             <xs:attribute name="identifier" type="xs:ID" use="required"/>
@@ -896,30 +817,6 @@
 
       </xs:all>
       <xs:attribute name="identifier" type="xs:ID" use="required"/>
-    </xs:complexType>
-  </xs:element>
-
-  <xs:element name="events">
-    <xs:complexType>
-      <xs:sequence>
-        <xs:element name="event" minOccurs="0" maxOccurs="unbounded">
-          <xs:complexType>
-            <xs:all minOccurs="0">
-              <xs:element name="title" type="xs:string" minOccurs="0"/>
-              <xs:element name="description" type="xs:string" minOccurs="0"/>
-              <xs:element name="start_at" type="optional_dateTime" minOccurs="0"/>
-              <xs:element name="end_at" type="optional_dateTime" minOccurs="0"/>
-              <xs:element name="all_day_date" type="xs:date" minOccurs="0"/>
-              <xs:element name="all_day" type="xs:boolean" minOccurs="0"/>
-              <xs:element name="rrule" type="xs:string" minOccurs="0"/>
-              <xs:element name="series_uuid" type="xs:string" minOccurs="0"/>
-              <xs:element name="series_head" type="xs:boolean" minOccurs="0"/>
-              <xs:element name="blackout_date" type="xs:boolean" minOccurs="0"/>
-            </xs:all>
-            <xs:attribute name="identifier" type="xs:ID" use="required"/>
-          </xs:complexType>
-        </xs:element>
-      </xs:sequence>
     </xs:complexType>
   </xs:element>
 

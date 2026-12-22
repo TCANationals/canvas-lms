@@ -135,7 +135,7 @@ class ContentExportsApiController < ApplicationController
   # @argument skip_notifications [Optional, Boolean]
   #   Don't send the notifications about the export to the user. Default: false
   #
-  # @argument select [Optional, Hash, "folders"|"files"|"attachments"|"quizzes"|"assignments"|"announcements"|"calendar_events"|"discussion_topics"|"modules"|"module_items"|"pages"|"rubrics"]
+  # @argument select [Optional, Hash, "folders"|"files"|"attachments"|"quizzes"|"assignments"|"announcements"|"discussion_topics"|"modules"|"module_items"|"pages"|"rubrics"]
   #   The select parameter allows exporting specific data. The keys are object types like 'files',
   #   'folders', 'pages', etc. The value for each key is a list of object ids. An id can be an
   #   integer or a string.

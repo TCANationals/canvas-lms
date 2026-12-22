@@ -75,16 +75,7 @@ ready(() => {
     return markedCourses.concat(markedAccounts)
   }
 
-  function isAlert(element) {
-    return element.permission_name === 'manage_interaction_alerts'
-  }
-
-  // Don't display the alert permission if the alert feature isn't enabled
   const permissions = flattenPermissions(ENV.COURSE_PERMISSIONS)
-  if (!ENV.ACCOUNT_ENABLE_ALERTS) {
-    permissions.splice(permissions.findIndex(isAlert), 1)
-  }
-
   // Find the account admin role, give it permission-related properties
   const accountAdmin = ENV.ACCOUNT_ROLES.find(element => element.role === 'AccountAdmin')
   accountAdmin.displayed = false

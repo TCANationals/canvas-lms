@@ -54,18 +54,6 @@ class Loaders::ActivityStreamSummaryLoader < GraphQL::Batch::Loader
                                                       "stream_item_instances.workflow_state",
                                                       "stream_item_instances.context_id").count
         # as far as I can tell, the 'type' column previously extracted by stream_item_json is identical to asset_type
-        # oh wait, except for Announcements -_-
-        if full_counts.keys.any? { |k| k[0] == "DiscussionTopic" }
-          ann_counts = base_scope.where(stream_items: { asset_type: "DiscussionTopic" })
-                                 .joins("INNER JOIN #{DiscussionTopic.quoted_table_name} ON discussion_topics.id=stream_items.asset_id")
-                                 .where(discussion_topics: { type: "Announcement" }).except(:order).group("stream_item_instances.workflow_state", "stream_item_instances.context_id").count
-
-          ann_counts.each do |(wf_state, context_id), ann_count|
-            full_counts[["Announcement", nil, wf_state, context_id]] = ann_count
-            full_counts[["DiscussionTopic", nil, wf_state, context_id]] -= ann_count # subtract the announcement count from the "true" discussion topics
-          end
-        end
-
         # Aggregate counts by context_id and type
         total_counts = {}
         unread_counts = {}
@@ -144,25 +132,6 @@ class Loaders::ActivityStreamSummaryLoader < GraphQL::Batch::Loader
           unread_item_ids = grouped_unread_stream_item_ids[context_id].map(&:first)
           context_unread_counts = StreamItem.where(id: unread_item_ids).except(:order).group(:asset_type).count
           unread_counts[context_id] = context_unread_counts
-        end
-
-        next unless context_total_counts.keys.any? { |k| k[0] == "DiscussionTopic" }
-
-        ann_scope = StreamItem.where(stream_items: { asset_type: "DiscussionTopic" })
-                              .joins(:discussion_topic)
-                              .where(discussion_topics: { type: "Announcement" })
-        ann_total = ann_scope.where(id: item_ids).count
-        next unless ann_total > 0
-
-        total_counts[context_id]["Announcement"] = { count: ann_total, category: nil }
-        total_counts[context_id]["DiscussionTopic"][:count] -= ann_total
-
-        next unless grouped_unread_stream_item_ids[context_id]
-
-        ann_unread = ann_scope.where(id: unread_item_ids).count
-        if ann_unread > 0
-          unread_counts[context_id]["Announcement"] = ann_unread
-          unread_counts[context_id]["DiscussionTopic"] -= ann_unread
         end
       end
     end

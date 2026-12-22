@@ -37,11 +37,11 @@ describe('DashboardCard (Legacy Tests)', () => {
     id: '1',
     links: [
       {
-        css_class: 'discussions',
+        css_class: 'pages',
         hidden: false,
-        icon: 'icon-discussion',
-        label: 'Discussions',
-        path: '/courses/1/discussion_topics',
+        icon: 'icon-page',
+        label: 'Pages',
+        path: '/courses/1/wiki_pages',
       },
     ],
     backgroundColor: '#EF4437',
@@ -62,7 +62,7 @@ describe('DashboardCard (Legacy Tests)', () => {
 
   it('obtains new course activity when course activity is updated', async () => {
     const stream = {
-      type: 'DiscussionTopic',
+      type: 'Page',
       unread_count: 1,
       count: 2,
     }

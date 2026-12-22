@@ -109,7 +109,7 @@ class PrivateDocumentsController < ApplicationController
 
     @attachment = Attachment.not_deleted.find(params[:id])
     return head :not_found unless @attachment.available? || @attachment.just_hide
-    return head :not_found if @attachment.instfs_hosted? || @attachment.kaltura_media? || @attachment.pending_upload? || @attachment.processing?
+    return head :not_found if @attachment.instfs_hosted? || @attachment.pending_upload? || @attachment.processing?
 
     @navigation = { page: @number }
     unless params[:submission_id]

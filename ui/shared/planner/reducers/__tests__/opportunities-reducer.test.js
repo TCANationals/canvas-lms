@@ -24,7 +24,7 @@ function basicOpportunity() {
     name: 'always something',
     planner_override: {
       id: '7',
-      plannable_type: 'discussion_topic',
+      plannable_type: 'online_upload',
       plannable_id: '5',
       assignment_id: '6',
       user_id: '3',

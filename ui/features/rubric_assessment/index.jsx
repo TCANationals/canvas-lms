@@ -56,7 +56,6 @@ ready(() => {
         rubricAssessment={fillAssessment(rubric, assessment || {})}
         rubricAssociation={assessment.rubric_association}
         flexWidth={ENV.gradebook_non_scoring_rubrics_enabled}
-        isAiEvaluated={submission ? submission.auto_grade_result_present : false}
       />,
       rubricElement,
     )

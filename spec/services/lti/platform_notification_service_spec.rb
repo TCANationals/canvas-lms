@@ -36,7 +36,7 @@ describe Lti::PlatformNotificationService do
   before do
     # A valid type besides LtiHelloWorldNotice (subscribing to that will try to
     # send a test notice, require public keys/lti_1_3_spec_helper, etc.)
-    @valid_notice_type = "LtiAssetProcessorSubmissionNotice"
+    @valid_notice_type = Lti::Pns::NoticeTypes::CONTEXT_COPY
     @invalid_notice_type = "InvalidNoticeType"
     @valid_handler_url = tool.url + "/handler"
     @invalid_handler_url = "invalid_url"

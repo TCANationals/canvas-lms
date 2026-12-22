@@ -87,17 +87,6 @@ function setup(EG, $iframe_holder, registerCb, refreshGradesCb, speedGraderWindo
     const message = e.data
     const prevButton = document.getElementById('prev-student-button')
 
-    if (
-      message &&
-      message.subject &&
-      message.subject.startsWith('SG.switchToFullContext&entryId=')
-    ) {
-      return EG.renderSubmissionPreview(
-        'iframe',
-        'discussion_view_with_context',
-        message.subject.split('=')[1],
-      )
-    }
     switch (message.subject) {
       case 'quizzesNext.register':
         EG.setGradeReadOnly(true)
@@ -114,16 +103,6 @@ function setup(EG, $iframe_holder, registerCb, refreshGradesCb, speedGraderWindo
         if (prevButton) {
           return prevButton.focus()
         }
-      /* falls through */
-      case 'SG.switchToIndividualPosts':
-        EG.renderSubmissionPreview('iframe', 'discussion_view_no_context')
-        EG.clearDiscussionsNavigation()
-        return
-      /* falls through */
-      case 'SG.switchToFullContext':
-        EG.renderSubmissionPreview('iframe', 'discussion_view_with_context')
-        EG.renderDiscussionsNavigation('discussion_view_with_context')
-        return
       /* falls through */
       case 'SG.commentKeyPress':
         EG.addCommentTextAreaFocus()

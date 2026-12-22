@@ -112,7 +112,7 @@ export default class CoursesListRow extends React.Component {
     if (this.props.blueprint) {
       roles = roles.filter(
         role =>
-          role.base_role_name != 'StudentEnrollment' && role.base_role_name != 'ObserverEnrollment',
+          role.base_role_name != 'StudentEnrollment',
       )
     }
     return roles

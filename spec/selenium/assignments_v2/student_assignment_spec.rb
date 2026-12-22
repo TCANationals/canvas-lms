@@ -720,7 +720,6 @@ describe "as a student" do
       end
 
       before do
-        stub_kaltura
         user_session(@student)
         StudentAssignmentPageV2.visit(@course, @assignment)
         wait_for_ajaximations
@@ -835,35 +834,6 @@ describe "as a student" do
         expect(StudentAssignmentPageV2.mark_as_done_toggle).to include_text("Done")
         StudentAssignmentPageV2.mark_as_done_toggle.click
         expect(StudentAssignmentPageV2.mark_as_done_toggle).to include_text("Mark as done")
-      end
-    end
-
-    context "turnitin" do
-      before(:once) do
-        @turnitin_assignment = @course.assignments.create!(
-          submission_types: "online_url",
-          turnitin_enabled: true
-        )
-      end
-
-      before do
-        user_session(@student)
-        StudentAssignmentPageV2.visit(@course, @turnitin_assignment)
-        wait_for_ajaximations
-      end
-
-      it "displays similarity pledge checkbox and shows error message if student submits with it un-checked" do
-        StudentAssignmentPageV2.create_url_draft("www.google.com")
-
-        expect(StudentAssignmentPageV2.similarity_pledge).to include_text("This assignment submission is my own, original work")
-        StudentAssignmentPageV2.submit_button.click
-        expect(StudentAssignmentPageV2.similarity_pledge).to include_text("You must agree to the submission pledge before you can submit the assignment")
-
-        scroll_to(StudentAssignmentPageV2.similarity_pledge)
-        StudentAssignmentPageV2.similarity_pledge.click
-        expect(StudentAssignmentPageV2.similarity_pledge).not_to include_text("You must agree to the submission pledge before you can submit the assignment")
-
-        expect(StudentAssignmentPageV2.submit_button).not_to be_disabled
       end
     end
 

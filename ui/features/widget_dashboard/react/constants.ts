@@ -33,13 +33,10 @@ export const WIDGET_TYPES = {
   COURSE_WORK: 'course_work',
   COURSE_WORK_COMBINED: 'course_work_combined',
   COURSE_GRADES: 'course_grades',
-  ANNOUNCEMENTS: 'announcements',
   PEOPLE: 'people',
   TODO_LIST: 'todo_list',
   RECENT_GRADES: 'recent_grades',
   PROGRESS_OVERVIEW: 'progress_overview',
-  INBOX: 'inbox',
-  EDUCATOR_ANNOUNCEMENT_CREATION: 'educator_announcement_creation',
   EDUCATOR_TODO_LIST: 'educator_todo_list',
   EDUCATOR_CONTENT_QUALITY: 'educator_content_quality',
 } as const
@@ -68,21 +65,15 @@ export const DEFAULT_WIDGET_CONFIG = {
     //   title: I18n.t('To-do list'),
     // },
     {
-      id: 'announcements-widget',
-      type: WIDGET_TYPES.ANNOUNCEMENTS,
-      position: {col: 2, row: 2, relative: 3},
-      title: I18n.t('Announcements'),
-    },
-    {
       id: 'course-grades-widget',
       type: WIDGET_TYPES.COURSE_GRADES,
-      position: {col: 1, row: 2, relative: 4},
+      position: {col: 1, row: 2, relative: 2},
       title: I18n.t('Course grades'),
     },
     {
       id: 'people-widget',
       type: WIDGET_TYPES.PEOPLE,
-      position: {col: 2, row: 3, relative: 5},
+      position: {col: 2, row: 1, relative: 3},
       title: I18n.t('People'),
     },
   ],
@@ -117,13 +108,10 @@ export const QUERY_CONFIG = {
 } as const
 
 // Query keys
-export const ANNOUNCEMENTS_PAGINATED_KEY = 'announcementsPaginated'
-export const DASHBOARD_NOTIFICATIONS_KEY = 'dashboardNotifications'
 export const COURSE_WORK_KEY = 'courseWork'
 export const COURSE_STATISTICS_KEY = 'courseStatistics'
 export const COURSE_INSTRUCTORS_PAGINATED_KEY = 'courseInstructorsPaginated'
 export const PROGRESS_OVERVIEW_KEY = 'progressOverview'
-export const INBOX_MESSAGES_KEY = 'inboxMessages'
 
 // URL patterns
 export const URL_PATTERNS = {

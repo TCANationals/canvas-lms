@@ -50,13 +50,9 @@ describe('contentUtils::convertApiUserContent', () => {
 describe('contentUtils::assignmentType', () => {
   it('converts properly assignment types', () => {
     expect(assignmentType('Quiz')).toBe('Quiz')
-    expect(assignmentType('Discussion')).toBe('Discussion')
-    expect(assignmentType('Discussion Checkpoint')).toBe('Discussion')
     expect(assignmentType('Assignment')).toBe('Assignment')
     expect(assignmentType('Page')).toBe('Page')
-    expect(assignmentType('Announcement')).toBe('Announcement')
     expect(assignmentType('To Do')).toBe('To Do')
-    expect(assignmentType('Calendar Event')).toBe('Calendar Event')
     expect(assignmentType('Peer Review')).toBe('Peer Review')
     expect(assignmentType('')).toBe('Task')
   })

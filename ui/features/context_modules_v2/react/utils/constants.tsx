@@ -53,7 +53,6 @@ export const ITEM_TYPE = {
   QUIZ: 'quiz',
   FILE: 'file',
   PAGE: 'page',
-  DISCUSSION: 'discussion',
   CONTEXT_MODULE_SUB_HEADER: 'context_module_sub_header',
   EXTERNAL_URL: 'external_url',
   EXTERNAL_TOOL: 'external_tool',
@@ -65,7 +64,6 @@ export const TYPES_WITH_CREATE_NAME: readonly ItemType[] = [
   ITEM_TYPE.ASSIGNMENT,
   ITEM_TYPE.QUIZ,
   ITEM_TYPE.PAGE,
-  ITEM_TYPE.DISCUSSION,
 ] as const
 
 export const TYPES_WITH_URL: readonly ItemType[] = [ITEM_TYPE.EXTERNAL_URL, ITEM_TYPE.EXTERNAL_TOOL]
@@ -75,7 +73,6 @@ export const TYPES_WITH_TABS: ModuleItemContentType[] = [
   ITEM_TYPE.QUIZ,
   ITEM_TYPE.FILE,
   ITEM_TYPE.PAGE,
-  ITEM_TYPE.DISCUSSION,
 ]
 export const NAMELESS_TYPES = ['file', 'context_module_sub_header', 'external_url', 'external_tool']
 export const NEW_ITEM_FIELDS = ['name', 'assignmentGroup', 'file', 'folder'] as const

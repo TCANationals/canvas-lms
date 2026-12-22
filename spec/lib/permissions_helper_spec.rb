@@ -28,16 +28,16 @@ describe PermissionsHelper do
     it "returns enrollments that have permission by default" do
       course_with_student(active_all: true)
       teacher_enrollment = course_with_teacher(user: @user, active_all: true)
-      enrollments = @user.manageable_enrollments_by_permission(:manage_calendar)
+      enrollments = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments).to match_array([teacher_enrollment])
     end
 
     it "returns enrollments that have permission from a direct account override" do
       student_enrollment = course_with_student(active_all: true)
       course_with_teacher(user: @user, active_all: true)
-      RoleOverride.create!(permission: "manage_calendar", enabled: true, role: @student_role, account: Account.default)
-      RoleOverride.create!(permission: "manage_calendar", enabled: false, role: @teacher_role, account: Account.default)
-      enrollments = @user.manageable_enrollments_by_permission(:manage_calendar)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: true, role: @student_role, account: Account.default)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: false, role: @teacher_role, account: Account.default)
+      enrollments = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments).to match_array([student_enrollment])
     end
 
@@ -47,8 +47,8 @@ describe PermissionsHelper do
       sub_account2 = Account.create!(name: "Sub-account 2", parent_account: sub_account1)
       course_with_student(account: Account.default, active_all: true)
       student_enrollment2 = course_with_student(user: @user, account: sub_account2, active_all: true)
-      RoleOverride.create!(permission: "manage_calendar", enabled: true, role: @student_role, account: sub_account1)
-      enrollments = @user.manageable_enrollments_by_permission(:manage_calendar)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: true, role: @student_role, account: sub_account1)
+      enrollments = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments).to match_array([student_enrollment2])
     end
 
@@ -57,7 +57,7 @@ describe PermissionsHelper do
       teacher_enrollment = course_with_teacher(user: @user, active_all: true)
       RoleOverride.create!(permission: "manage_grades", enabled: true, role: @student_role, account: Account.default)
       RoleOverride.create!(permission: "manage_grades", enabled: false, role: @teacher_role, account: Account.default)
-      enrollments = @user.manageable_enrollments_by_permission(:manage_calendar)
+      enrollments = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments).to match_array([teacher_enrollment])
     end
 
@@ -66,10 +66,10 @@ describe PermissionsHelper do
       teacher_enrollment = course_with_teacher(user: @user, active_all: true)
       custom_role = custom_account_role("OverrideTest", account: Account.default)
       @user.account_users.create!(account: Account.default, role: custom_role)
-      enrollments = @user.manageable_enrollments_by_permission(:manage_calendar)
+      enrollments = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments).to eq([teacher_enrollment])
-      RoleOverride.create!(permission: "manage_calendar", enabled: true, role: custom_role, account: Account.default)
-      enrollments2 = @user.manageable_enrollments_by_permission(:manage_calendar)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: true, role: custom_role, account: Account.default)
+      enrollments2 = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments2).to match_array([student_enrollment, teacher_enrollment])
     end
 
@@ -77,10 +77,10 @@ describe PermissionsHelper do
       student_enrollment = course_with_student(active_all: true)
       teacher_enrollment = course_with_teacher(user: @user, active_all: true)
       @user.account_users.create!(account: Account.default, role: admin_role)
-      enrollments = @user.manageable_enrollments_by_permission(:manage_calendar)
+      enrollments = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments).to match_array([student_enrollment, teacher_enrollment])
-      RoleOverride.create!(permission: "manage_calendar", enabled: false, role: admin_role, account: Account.default)
-      enrollments2 = @user.manageable_enrollments_by_permission(:manage_calendar)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: false, role: admin_role, account: Account.default)
+      enrollments2 = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments2).to match_array([teacher_enrollment])
     end
 
@@ -89,20 +89,20 @@ describe PermissionsHelper do
       student_enrollment = course_with_student(active_all: true, account: subaccount)
       teacher_enrollment = course_with_teacher(user: @user, active_all: true, account: subaccount)
       @user.account_users.create!(account: Account.default, role: admin_role)
-      enrollments = @user.manageable_enrollments_by_permission(:manage_calendar)
+      enrollments = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments).to match_array([student_enrollment, teacher_enrollment])
-      RoleOverride.create!(permission: "manage_calendar", enabled: false, role: admin_role, account: Account.default)
-      enrollments2 = @user.manageable_enrollments_by_permission(:manage_calendar)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: false, role: admin_role, account: Account.default)
+      enrollments2 = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments2).to match_array([teacher_enrollment])
     end
 
     it "uses AccountAdmin permissions when another role disables the permission" do
       student_enrollment = course_with_student(active_all: true)
       custom_role = custom_account_role("OverrideTest", account: Account.default)
-      RoleOverride.create!(permission: "manage_calendar", enabled: false, role: custom_role, account: Account.default)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: false, role: custom_role, account: Account.default)
       @user.account_users.create!(account: Account.default, role: custom_role)
       @user.account_users.create!(account: Account.default, role: admin_role)
-      enrollments = @user.manageable_enrollments_by_permission(:manage_calendar)
+      enrollments = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments).to match_array([student_enrollment])
     end
 
@@ -111,11 +111,11 @@ describe PermissionsHelper do
       teacher_enrollment = course_with_teacher(user: @user, active_all: true)
       custom_role = custom_account_role("OverrideTest", account: Account.default)
       @user.account_users.create!(account: Account.default, role: custom_role)
-      RoleOverride.create!(permission: "manage_calendar", enabled: false, role: @teacher_role, account: Account.default)
-      enrollments = @user.manageable_enrollments_by_permission(:manage_calendar)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: false, role: @teacher_role, account: Account.default)
+      enrollments = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments).to eq([])
-      RoleOverride.create!(permission: "manage_calendar", enabled: true, role: custom_role, account: Account.default)
-      enrollments2 = @user.manageable_enrollments_by_permission(:manage_calendar)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: true, role: custom_role, account: Account.default)
+      enrollments2 = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments2).to match_array([student_enrollment, teacher_enrollment])
     end
 
@@ -127,11 +127,11 @@ describe PermissionsHelper do
       teacher_enrollment2 = course_with_teacher(user: @user, account: sub_account2, active_all: true)
       custom_role = custom_account_role("OverrideTest", account: Account.default)
       @user.account_users.create!(account: Account.default, role: custom_role)
-      RoleOverride.create!(permission: "manage_calendar", enabled: false, role: @teacher_role, account: sub_account2)
-      enrollments = @user.manageable_enrollments_by_permission(:manage_calendar)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: false, role: @teacher_role, account: sub_account2)
+      enrollments = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments).to match_array([teacher_enrollment1])
-      RoleOverride.create!(permission: "manage_calendar", enabled: true, role: custom_role, account: Account.default)
-      enrollments2 = @user.manageable_enrollments_by_permission(:manage_calendar)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: true, role: custom_role, account: Account.default)
+      enrollments2 = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments2).to match_array([teacher_enrollment1, teacher_enrollment2])
     end
 
@@ -143,11 +143,11 @@ describe PermissionsHelper do
       teacher_enrollment2 = course_with_teacher(user: @user, account: sub_account2, active_all: true)
       custom_role = custom_account_role("OverrideTest", account: sub_account2)
       @user.account_users.create!(account: sub_account2, role: custom_role)
-      RoleOverride.create!(permission: "manage_calendar", enabled: false, role: @teacher_role, account: Account.default)
-      enrollments = @user.manageable_enrollments_by_permission(:manage_calendar)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: false, role: @teacher_role, account: Account.default)
+      enrollments = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments).to be_empty
-      RoleOverride.create!(permission: "manage_calendar", enabled: true, role: custom_role, account: sub_account2)
-      enrollments2 = @user.manageable_enrollments_by_permission(:manage_calendar)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: true, role: custom_role, account: sub_account2)
+      enrollments2 = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments2).to match_array([teacher_enrollment2])
     end
 
@@ -159,11 +159,11 @@ describe PermissionsHelper do
       student_enrollment2 = course_with_student(user: @user, account: sub_account2, active_all: true)
       custom_role = custom_account_role("OverrideTest", account: sub_account1)
       @user.account_users.create!(account: sub_account2, role: custom_role)
-      RoleOverride.create!(permission: "manage_calendar", enabled: true, role: custom_role, account: sub_account1)
-      enrollments = @user.manageable_enrollments_by_permission(:manage_calendar)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: true, role: custom_role, account: sub_account1)
+      enrollments = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments).to match_array([student_enrollment2])
-      RoleOverride.create!(permission: "manage_calendar", enabled: false, role: custom_role, account: sub_account2)
-      enrollments2 = @user.manageable_enrollments_by_permission(:manage_calendar)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: false, role: custom_role, account: sub_account2)
+      enrollments2 = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments2).to be_empty
     end
 
@@ -174,8 +174,8 @@ describe PermissionsHelper do
       student_enrollment = course_with_student(user: @user, account: sub_account2, active_all: true)
       custom_role = custom_account_role("OverrideTest", account: Account.default)
       @user.account_users.create!(account: Account.default, role: custom_role)
-      RoleOverride.create!(permission: "manage_calendar", enabled: true, role: custom_role, account: sub_account2)
-      enrollments = @user.manageable_enrollments_by_permission(:manage_calendar)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: true, role: custom_role, account: sub_account2)
+      enrollments = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments).to match_array([student_enrollment])
     end
 
@@ -186,19 +186,19 @@ describe PermissionsHelper do
       course_with_student(user: @user, account: sub_account1, active_all: true)
       custom_role = custom_account_role("OverrideTest", account: Account.default)
       @user.account_users.create!(account: Account.default, role: custom_role)
-      RoleOverride.create!(permission: "manage_calendar", enabled: true, role: custom_role, account: sub_account2)
-      enrollments = @user.manageable_enrollments_by_permission(:manage_calendar)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: true, role: custom_role, account: sub_account2)
+      enrollments = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments).to be_empty
     end
 
     it "handles conflicting course enrollments" do
       teacher_enrollment = course_with_teacher(active_all: true)
       student_enrollment = course_with_student(user: @user, account: Account.default, course: @course, active_all: true)
-      enrollments = @user.manageable_enrollments_by_permission(:manage_calendar)
+      enrollments = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments).to eq([teacher_enrollment])
-      RoleOverride.create!(permission: "manage_calendar", enabled: true, role: @student_role, account: Account.default)
-      RoleOverride.create!(permission: "manage_calendar", enabled: false, role: @teacher_role, account: Account.default)
-      enrollments2 = @user.manageable_enrollments_by_permission(:manage_calendar)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: true, role: @student_role, account: Account.default)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: false, role: @teacher_role, account: Account.default)
+      enrollments2 = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments2).to match_array([student_enrollment])
     end
 
@@ -209,10 +209,10 @@ describe PermissionsHelper do
       course_with_teacher(account: Account.default, active_all: true)
       teacher_enrollment_account1 = course_with_teacher(user: @user, account: sub_account1, active_all: true)
       course_with_teacher(user: @user, account: sub_account2, active_all: true)
-      RoleOverride.create!(permission: "manage_calendar", enabled: false, role: @teacher_role, account: Account.default)
-      RoleOverride.create!(permission: "manage_calendar", enabled: true, role: @teacher_role, account: sub_account1)
-      RoleOverride.create!(permission: "manage_calendar", enabled: false, role: @teacher_role, account: sub_account2)
-      enrollments = @user.manageable_enrollments_by_permission(:manage_calendar)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: false, role: @teacher_role, account: Account.default)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: true, role: @teacher_role, account: sub_account1)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: false, role: @teacher_role, account: sub_account2)
+      enrollments = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments).to match_array([teacher_enrollment_account1])
     end
 
@@ -221,9 +221,9 @@ describe PermissionsHelper do
       sub_account1 = Account.create!(name: "Sub-account 1", parent_account: root_account)
       course_with_teacher(account: Account.default, active_all: true)
       course_with_teacher(user: @user, account: sub_account1, active_all: true)
-      RoleOverride.create!(permission: "manage_calendar", enabled: false, role: @teacher_role, locked: true, account: Account.default)
-      RoleOverride.create!(permission: "manage_calendar", enabled: true, role: @teacher_role, account: sub_account1)
-      enrollments = @user.manageable_enrollments_by_permission(:manage_calendar)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: false, role: @teacher_role, locked: true, account: Account.default)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: true, role: @teacher_role, account: sub_account1)
+      enrollments = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments).to be_empty
     end
 
@@ -232,13 +232,13 @@ describe PermissionsHelper do
       sub_account1 = Account.create!(name: "Sub-account 1", parent_account: root_account)
       course_with_teacher(account: Account.default, active_all: true)
       teacher_enrollment_account1 = course_with_teacher(user: @user, account: sub_account1, active_all: true)
-      RoleOverride.create!(permission: "manage_calendar",
+      RoleOverride.create!(permission: "manage_assignments_edit",
                            enabled: true,
                            role: @teacher_role,
                            applies_to_self: false,
                            applies_to_descendants: true,
                            account: Account.default)
-      enrollments = @user.manageable_enrollments_by_permission(:manage_calendar)
+      enrollments = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments).to match_array([teacher_enrollment_account1])
     end
 
@@ -247,13 +247,13 @@ describe PermissionsHelper do
       sub_account1 = Account.create!(name: "Sub-account 1", parent_account: root_account)
       student_enrollment_root = course_with_student(account: Account.default, active_all: true)
       course_with_student(user: @user, account: sub_account1, active_all: true)
-      RoleOverride.create!(permission: "manage_calendar",
+      RoleOverride.create!(permission: "manage_assignments_edit",
                            enabled: true,
                            role: @student_role,
                            applies_to_self: true,
                            applies_to_descendants: false,
                            account: Account.default)
-      enrollments = @user.manageable_enrollments_by_permission(:manage_calendar)
+      enrollments = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments).to match_array([student_enrollment_root])
     end
 
@@ -262,20 +262,20 @@ describe PermissionsHelper do
       sub_account1 = Account.create!(name: "Sub-account 1", parent_account: root_account)
       student_enrollment_root = course_with_student(account: root_account, active_all: true)
       course_with_student(user: @user, account: sub_account1, active_all: true)
-      RoleOverride.create!(permission: "manage_calendar",
+      RoleOverride.create!(permission: "manage_assignments_edit",
                            enabled: true,
                            role: @student_role,
                            applies_to_self: true,
                            applies_to_descendants: false,
                            locked: true,
                            account: root_account)
-      RoleOverride.create!(permission: "manage_calendar",
+      RoleOverride.create!(permission: "manage_assignments_edit",
                            enabled: true,
                            role: @student_role,
                            applies_to_self: true,
                            applies_to_descendants: true,
                            account: sub_account1)
-      enrollments = @user.manageable_enrollments_by_permission(:manage_calendar)
+      enrollments = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments).to match_array([student_enrollment_root])
     end
 
@@ -294,25 +294,25 @@ describe PermissionsHelper do
       custom_role = custom_account_role("OverrideTest", account: Account.default)
       @user.account_users.create!(account: Account.default, role: custom_role)
       @user.account_users.create!(account: Account.default, role: admin_role)
-      RoleOverride.create!(permission: "manage_calendar", enabled: false, role: admin_role, account: Account.default)
-      RoleOverride.create!(permission: "manage_calendar", enabled: true, role: custom_role, account: Account.default)
-      enrollments = @user.manageable_enrollments_by_permission(:manage_calendar)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: false, role: admin_role, account: Account.default)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: true, role: custom_role, account: Account.default)
+      enrollments = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments).to match_array([student_enrollment])
     end
 
     it "handles role overrides that turn off the permission for AccountAdmin and a course role that has it on by default" do
       teacher_enrollment = course_with_teacher(active_all: true)
       @user.account_users.create!(account: Account.default, role: admin_role)
-      RoleOverride.create!(permission: "manage_calendar", enabled: false, role: admin_role, account: Account.default)
-      enrollments = @user.manageable_enrollments_by_permission(:manage_calendar)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: false, role: admin_role, account: Account.default)
+      enrollments = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments).to match_array([teacher_enrollment])
     end
 
     it "handles AccountAdmin with the permission on when another override turns it off" do
       teacher_enrollment = course_with_teacher(active_all: true)
       @user.account_users.create!(account: Account.default, role: admin_role)
-      RoleOverride.create!(permission: "manage_calendar", enabled: false, role: @teacher_role, account: Account.default)
-      enrollments = @user.manageable_enrollments_by_permission(:manage_calendar)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: false, role: @teacher_role, account: Account.default)
+      enrollments = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments).to match_array([teacher_enrollment])
     end
 
@@ -322,9 +322,9 @@ describe PermissionsHelper do
       custom_role2 = custom_account_role("OverrideTest2", account: Account.default)
       @user.account_users.create!(account: Account.default, role: custom_role1)
       @user.account_users.create!(account: Account.default, role: custom_role2)
-      RoleOverride.create!(permission: "manage_calendar", enabled: false, role: custom_role1, account: Account.default)
-      RoleOverride.create!(permission: "manage_calendar", enabled: true, role: custom_role2, account: Account.default)
-      enrollments = @user.manageable_enrollments_by_permission(:manage_calendar)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: false, role: custom_role1, account: Account.default)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: true, role: custom_role2, account: Account.default)
+      enrollments = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
       expect(enrollments).to match_array([student_enrollment])
     end
 
@@ -339,7 +339,7 @@ describe PermissionsHelper do
         end
         course_with_student(user: @user, active_all: true)
         teacher_enrollment2 = course_with_teacher(user: @user, active_all: true)
-        enrollments = @user.manageable_enrollments_by_permission(:manage_calendar)
+        enrollments = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
         expect(enrollments).to match_array([teacher_enrollment2, @teacher_enrollment1])
       end
 
@@ -349,7 +349,7 @@ describe PermissionsHelper do
           @student_enrollment1 = course_with_student(active_all: true, account: @another_account)
           @teacher_enrollment1 = course_with_teacher(user: @user, active_all: true, account: @another_account)
           @user.account_users.create!(account: @another_account, role: admin_role(root_account_id: @another_account.id))
-          RoleOverride.create!(permission: "manage_calendar",
+          RoleOverride.create!(permission: "manage_assignments_edit",
                                enabled: false,
                                role: teacher_role(root_account_id: @another_account.id),
                                account: @another_account)
@@ -357,8 +357,8 @@ describe PermissionsHelper do
         student_enrollment2 = course_with_student(user: @user, active_all: true)
         teacher_enrollment2 = course_with_teacher(user: @user, active_all: true)
         AccountUser.create!(user: @user, account: Account.default, role: admin_role)
-        RoleOverride.create!(permission: "manage_calendar", enabled: false, role: teacher_role, account: Account.default)
-        enrollments = @user.manageable_enrollments_by_permission(:manage_calendar)
+        RoleOverride.create!(permission: "manage_assignments_edit", enabled: false, role: teacher_role, account: Account.default)
+        enrollments = @user.manageable_enrollments_by_permission(:manage_assignments_edit)
         expect(enrollments).to match_array([student_enrollment2, teacher_enrollment2, @student_enrollment1, @teacher_enrollment1])
       end
     end
@@ -374,10 +374,10 @@ describe PermissionsHelper do
       active_student_enrollment = course_with_student(user: @user, active_all: true)
       teacher_enrollment = course_with_teacher(user: @user, active_all: true)
       courses = [invited_student_enrollment.course, active_student_enrollment.course, teacher_enrollment.course]
-      expect(@user.precalculate_permissions_for_courses(courses, [:manage_calendar])).to eq({
-                                                                                              invited_student_enrollment.global_course_id => { manage_calendar: false, read_as_admin: false },
-                                                                                              active_student_enrollment.global_course_id => { manage_calendar: false, read: true, read_grades: true, participate_as_student: true, read_as_admin: false },
-                                                                                              teacher_enrollment.global_course_id => { manage_calendar: true, read: true, read_as_admin: true }
+      expect(@user.precalculate_permissions_for_courses(courses, [:manage_assignments_edit])).to eq({
+                                                                                              invited_student_enrollment.global_course_id => { manage_assignments_edit: false, read_as_admin: false },
+                                                                                              active_student_enrollment.global_course_id => { manage_assignments_edit: false, read: true, read_grades: true, participate_as_student: true, read_as_admin: false },
+                                                                                              teacher_enrollment.global_course_id => { manage_assignments_edit: true, read: true, read_as_admin: true }
                                                                                             })
     end
 
@@ -387,21 +387,21 @@ describe PermissionsHelper do
       concluded_teacher_enrollment = course_with_teacher(user: @user, active_all: true)
       @course.update(enrollment_term: concluded_teacher_term)
 
-      expect(@user.precalculate_permissions_for_courses([@course], [:manage_calendar])).to eq({
-                                                                                                concluded_teacher_enrollment.global_course_id => { manage_calendar: false, read: true, read_as_admin: true }
+      expect(@user.precalculate_permissions_for_courses([@course], [:manage_assignments_edit])).to eq({
+                                                                                                concluded_teacher_enrollment.global_course_id => { manage_assignments_edit: false, read: true, read_as_admin: true }
                                                                                               })
     end
 
     it "returns true for enrollments that have permission from a direct account override" do
       student_enrollment = course_with_student(active_all: true)
       teacher_enrollment = course_with_teacher(user: @user, active_all: true)
-      RoleOverride.create!(permission: "manage_calendar", enabled: true, role: student_role, account: Account.default)
-      RoleOverride.create!(permission: "manage_calendar", enabled: false, role: teacher_role, account: Account.default)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: true, role: student_role, account: Account.default)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: false, role: teacher_role, account: Account.default)
 
       courses = [student_enrollment.course, teacher_enrollment.course]
-      expect(exclude_reads(@user.precalculate_permissions_for_courses(courses, [:manage_calendar]))).to eq({
-                                                                                                             student_enrollment.global_course_id => { manage_calendar: true },
-                                                                                                             teacher_enrollment.global_course_id => { manage_calendar: false }
+      expect(exclude_reads(@user.precalculate_permissions_for_courses(courses, [:manage_assignments_edit]))).to eq({
+                                                                                                             student_enrollment.global_course_id => { manage_assignments_edit: true },
+                                                                                                             teacher_enrollment.global_course_id => { manage_assignments_edit: false }
                                                                                                            })
     end
 
@@ -411,12 +411,12 @@ describe PermissionsHelper do
       sub_account2 = Account.create!(name: "Sub-account 2", parent_account: sub_account1)
       student_enrollment1 = course_with_student(account: Account.default, active_all: true)
       student_enrollment2 = course_with_student(user: @user, account: sub_account2, active_all: true)
-      RoleOverride.create!(permission: "manage_calendar", enabled: true, role: student_role, account: sub_account1)
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: true, role: student_role, account: sub_account1)
 
       courses = [student_enrollment1.course, student_enrollment2.course]
-      expect(exclude_reads(@user.precalculate_permissions_for_courses(courses, [:manage_calendar]))).to eq({
-                                                                                                             student_enrollment1.global_course_id => { manage_calendar: false },
-                                                                                                             student_enrollment2.global_course_id => { manage_calendar: true }
+      expect(exclude_reads(@user.precalculate_permissions_for_courses(courses, [:manage_assignments_edit]))).to eq({
+                                                                                                             student_enrollment1.global_course_id => { manage_assignments_edit: false },
+                                                                                                             student_enrollment2.global_course_id => { manage_assignments_edit: true }
                                                                                                            })
     end
 
@@ -427,9 +427,9 @@ describe PermissionsHelper do
       RoleOverride.create!(permission: "manage_grades", enabled: false, role: teacher_role, account: Account.default)
 
       courses = [student_enrollment.course, teacher_enrollment.course]
-      expect(exclude_reads(@user.precalculate_permissions_for_courses(courses, [:manage_calendar, :manage_grades]))).to eq({
-                                                                                                                             student_enrollment.global_course_id => { manage_calendar: false, manage_grades: false },
-                                                                                                                             teacher_enrollment.global_course_id => { manage_calendar: true, manage_grades: false }
+      expect(exclude_reads(@user.precalculate_permissions_for_courses(courses, [:manage_assignments_edit, :manage_grades]))).to eq({
+                                                                                                                             student_enrollment.global_course_id => { manage_assignments_edit: false, manage_grades: false },
+                                                                                                                             teacher_enrollment.global_course_id => { manage_assignments_edit: true, manage_grades: false }
                                                                                                                            })
     end
 
@@ -440,15 +440,15 @@ describe PermissionsHelper do
       @user.account_users.create!(account: Account.default, role: custom_role)
 
       courses = [student_enrollment.course, teacher_enrollment.course]
-      expect(exclude_reads(@user.precalculate_permissions_for_courses(courses, [:manage_calendar, :manage_grades]))).to eq({
-                                                                                                                             student_enrollment.global_course_id => { manage_calendar: false, manage_grades: false },
-                                                                                                                             teacher_enrollment.global_course_id => { manage_calendar: true, manage_grades: true }
+      expect(exclude_reads(@user.precalculate_permissions_for_courses(courses, [:manage_assignments_edit, :manage_grades]))).to eq({
+                                                                                                                             student_enrollment.global_course_id => { manage_assignments_edit: false, manage_grades: false },
+                                                                                                                             teacher_enrollment.global_course_id => { manage_assignments_edit: true, manage_grades: true }
                                                                                                                            })
 
-      RoleOverride.create!(permission: "manage_calendar", enabled: true, role: custom_role, account: Account.default)
-      expect(exclude_reads(@user.precalculate_permissions_for_courses(courses, [:manage_calendar, :manage_grades]))).to eq({
-                                                                                                                             student_enrollment.global_course_id => { manage_calendar: true, manage_grades: false },
-                                                                                                                             teacher_enrollment.global_course_id => { manage_calendar: true, manage_grades: true }
+      RoleOverride.create!(permission: "manage_assignments_edit", enabled: true, role: custom_role, account: Account.default)
+      expect(exclude_reads(@user.precalculate_permissions_for_courses(courses, [:manage_assignments_edit, :manage_grades]))).to eq({
+                                                                                                                             student_enrollment.global_course_id => { manage_assignments_edit: true, manage_grades: false },
+                                                                                                                             teacher_enrollment.global_course_id => { manage_assignments_edit: true, manage_grades: true }
                                                                                                                            })
     end
 
@@ -506,7 +506,7 @@ describe PermissionsHelper do
           @student_enrollment1 = course_with_student(active_all: true, account: @another_account)
           @teacher_enrollment1 = course_with_teacher(user: @user, active_all: true, account: @another_account)
           @user.account_users.create!(account: @another_account, role: admin_role(root_account_id: @another_account.id))
-          RoleOverride.create!(permission: "manage_calendar",
+          RoleOverride.create!(permission: "manage_assignments_edit",
                                enabled: false,
                                role: teacher_role(root_account_id: @another_account.id),
                                account: @another_account)
@@ -518,10 +518,10 @@ describe PermissionsHelper do
         course_with_student(user: @user, active_all: true)
         course_with_teacher(user: @user, active_all: true)
         AccountUser.create!(user: @user, account: Account.default, role: admin_role)
-        RoleOverride.create!(permission: "manage_calendar", enabled: false, role: teacher_role, account: Account.default)
+        RoleOverride.create!(permission: "manage_assignments_edit", enabled: false, role: teacher_role, account: Account.default)
 
         courses = @user.enrollments.shard(@user).to_a.map(&:course)
-        permissions = %i[manage_calendar moderate_forum manage_grades]
+        permissions = %i[manage_assignments_edit moderate_forum manage_grades]
         all_data = @user.precalculate_permissions_for_courses(courses, permissions)
         courses.each do |course|
           permissions.each do |permission|

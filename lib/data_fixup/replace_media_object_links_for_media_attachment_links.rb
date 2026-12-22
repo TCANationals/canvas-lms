@@ -24,8 +24,6 @@ module DataFixup::ReplaceMediaObjectLinksForMediaAttachmentLinks
     { AssessmentQuestion => :question_data },
     { Assignment => :description },
     { Course => :syllabus_body },
-    { DiscussionTopic => :message },
-    { DiscussionEntry => :message },
     { Quizzes::Quiz => nil },
     { Quizzes::QuizQuestion => :question_data },
     { Submission => :body },
@@ -152,8 +150,7 @@ module DataFixup::ReplaceMediaObjectLinksForMediaAttachmentLinks
 
   def self.get_preferred_contexts(active_record)
     return [active_record, active_record.assessment_question_bank] if active_record.is_a?(AssessmentQuestion)
-    return [active_record.user, active_record.discussion_topic] if active_record.is_a?(DiscussionEntry)
-    return [active_record.context] if active_record.is_a?(Assignment) || active_record.is_a?(DiscussionTopic) || active_record.is_a?(Quizzes::Quiz)
+    return [active_record.context] if active_record.is_a?(Assignment) || active_record.is_a?(Quizzes::Quiz)
     return [active_record] if active_record.is_a?(Course)
     return [active_record.user] if active_record.is_a?(Submission)
     return [active_record.quiz.context, active_record.quiz] if active_record.is_a?(Quizzes::QuizQuestion)

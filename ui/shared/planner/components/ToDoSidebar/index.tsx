@@ -29,7 +29,6 @@ import {Link} from '@instructure/ui-link'
 import {IconWarningLine} from '@instructure/ui-icons'
 import {Flex} from '@instructure/ui-flex'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {observedUserId} from '../../utilities/apiUtils'
 
 import {sidebarLoadInitialItems, sidebarCompleteItem} from '../../actions'
 import ToDoItem from './ToDoItem'
@@ -47,7 +46,6 @@ export class ToDoSidebar extends Component {
     locale: string,
     changeDashboardView: func,
     forCourse: string,
-    isObserving: bool,
     loadingError: string,
     additionalTitleContext: bool,
   }
@@ -176,8 +174,6 @@ export class ToDoSidebar extends Component {
               locale={this.props.locale}
               // @ts-expect-error TS2339 (typescriptify)
               timeZone={this.props.timeZone}
-              // @ts-expect-error TS2339 (typescriptify)
-              isObserving={this.props.isObserving}
             />
           </List.Item>
         ))}
@@ -248,9 +244,7 @@ const mapStateToProps = state => ({
   courses: state.courses,
   items: state.sidebar.items,
   loaded: state.sidebar.loaded,
-  isObserving: !!observedUserId(state),
   loadingError: state.sidebar.loadingError,
 })
 const mapDispatchToProps = {sidebarLoadInitialItems, sidebarCompleteItem}
-
 export default connect(mapStateToProps, mapDispatchToProps)(ToDoSidebar)

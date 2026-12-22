@@ -65,7 +65,6 @@ const mockSubmission: RecentGradeSubmission = {
     gradingType: 'letter_grade',
     submissionTypes: ['online_text_entry'],
     quiz: null,
-    discussion: null,
     course: {
       _id: '1',
       name: 'Test Course',
@@ -358,13 +357,6 @@ describe('ExpandedGradeView', () => {
     const link = screen.getByTestId('open-whatif-link-sub1')
     expect(link).toHaveTextContent('View Test Assignment what-if grading tool')
     expect(link).toHaveAttribute('href', '/courses/1/grades')
-  })
-
-  it('renders the message instructor link with course name', () => {
-    renderWithContext(<ExpandedGradeView submission={mockSubmission} />)
-    const link = screen.getByTestId('message-instructor-link-sub1')
-    expect(link).toHaveTextContent('Message Test Course Instructor')
-    expect(link).toHaveAttribute('href', '/conversations?context_id=course_1&compose=true')
   })
 
   it('displays course grade when no course data available', () => {

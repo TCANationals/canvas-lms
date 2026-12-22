@@ -89,13 +89,6 @@ module Lti
         expect(reg_srv.action).to include("POST")
       end
 
-      it "does not include restricted services when developer_credentials is set to false" do
-        restricted_service_id = "vnd.Canvas.OriginalityReport"
-        profile = tcp_creator.create
-        reg_srv = profile.service_offered.find { |srv| srv.id.include? restricted_service_id }
-        expect(reg_srv).to be_nil
-      end
-
       it "excludes port from service endpoint if uri port is 80" do
         profile = tcp_creator.create
         reg_srv = profile.service_offered.find { |srv| srv.id.include? "ToolProxy.collection" }
@@ -182,10 +175,6 @@ module Lti
           expect(tcp_creator.create.capability_offered).to include "Canvas.placements.assignmentEdit"
         end
 
-        it "does not add the Canvas.placements.similarityDetection if developer key is false" do
-          expect(tcp_creator.create.capability_offered).not_to include "Canvas.placements.similarityDetection"
-        end
-
         it "adds the ToolProxyUpdateRequest capability if the feature flag is on" do
           allow(root_account).to receive(:feature_enabled?).and_return(true)
 
@@ -231,7 +220,6 @@ module Lti
           let(:tcp) do
             dev_key.create_tool_consumer_profile!(
               services: Lti::ToolConsumerProfile::RESTRICTED_SERVICES,
-              capabilities: Lti::ToolConsumerProfile::RESTRICTED_CAPABILITIES,
               uuid: SecureRandom.uuid,
               developer_key: dev_key
             )
@@ -243,15 +231,10 @@ module Lti
 
           it "includes services from a custom TCP" do
             tcp_creator
-            restricted_service_id = "vnd.Canvas.OriginalityReport"
+            restricted_service_id = "vnd.Canvas.GroupIndex"
             profile = tcp_creator.create
             reg_srv = profile.service_offered.find { |srv| srv.id.include? restricted_service_id }
             expect(reg_srv.id).to eq "#{tcp_url}##{restricted_service_id}"
-          end
-
-          it "includes capabilities from a custom TCP" do
-            expect(tcp_creator.create.capability_offered).to include "vnd.Canvas.OriginalityReport.url"
-            expect(tcp_creator.create.capability_offered).to include "Canvas.placements.similarityDetection"
           end
 
           it "looks up the custom TCP from the TCP url" do

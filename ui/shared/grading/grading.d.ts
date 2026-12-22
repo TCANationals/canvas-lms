@@ -16,7 +16,6 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {z} from 'zod'
 import type {
   Assignment,
   AssignmentGroup,
@@ -28,13 +27,6 @@ import type {
   WorkflowState,
 } from '../../api.d'
 import {GradingStandard} from '@instructure/grading-utils'
-
-export type OriginalityData = {
-  reportUrl: string
-  score: number
-  status: string
-  state: string
-}
 
 export type PartialStudent = {
   id: string
@@ -128,7 +120,6 @@ export type CamelizedSubmission = {
   url: null | string
   userId: string
   workflowState: WorkflowState
-  subAssignmentTag?: string
 }
 
 export type CamelizedGradingPeriod = {
@@ -190,66 +181,6 @@ export type CamelizedAssignment = {
   published: boolean
   hasRubric: boolean | null
   submissionTypes: string[]
-  checkpoints?: {
-    tag: string
-    points_possible: number
-  }[]
-}
-
-export const ZSubmissionOriginalityData = z
-  .object({
-    error_message: z.string().optional(),
-    status: z.string().optional(),
-    provider: z.string().optional(),
-    similarity_score: z.number().optional(),
-    state: z.string().optional(),
-    public_error_message: z.string().optional(),
-    report_url: z.string().optional(),
-  })
-  .extend(z.record(z.unknown()).shape) // TODO: expand
-
-export type SubmissionOriginalityData = z.infer<typeof ZSubmissionOriginalityData>
-
-export const ZVericiteOriginalityData = ZSubmissionOriginalityData.extend(
-  z.object({
-    provider: z.literal('vericite'),
-  }).shape,
-)
-
-export type VericiteOriginalityData = z.infer<typeof ZVericiteOriginalityData>
-
-export type SimilarityEntry = {
-  id: string
-  data: SubmissionOriginalityData
-}
-
-export type SubmissionWithOriginalityReport = Submission & {
-  attachments: Array<{
-    id: string
-    attachment: {
-      id: string
-    }
-  }>
-  has_originality_report: boolean
-  turnitin_data?: {
-    [key: string]: SubmissionOriginalityData
-  }
-  vericite_data?: {provider: 'vericite'} & {
-    [key: string]: SubmissionOriginalityData
-  }
-}
-
-export type SubmissionOriginalityDataMap = {
-  [key: string]: SubmissionOriginalityData
-}
-
-export type SimilarityType = 'vericite' | 'turnitin' | 'originality_report'
-
-export type CamelizedSubmissionWithOriginalityReport = CamelizedSubmission & {
-  attachments: Array<{id: string}>
-  hasOriginalityReport: boolean
-  turnitinData?: SubmissionOriginalityDataMap
-  vericiteData?: {provider: 'vericite'} & SubmissionOriginalityDataMap
 }
 
 export type FinalGradeOverride = {
@@ -289,9 +220,7 @@ export type GradeResult = {
   late_policy_status: null | LatePolicyStatus
   score: null | number
   valid: boolean
-  subAssignmentTag?: string
 }
-
 export type AssignmentGroupGradeMap = {
   [assignmentGroupId: string]: AssignmentGroupGrade
 }

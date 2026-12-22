@@ -21,7 +21,6 @@ import {gql} from 'graphql-tag'
 import type {CourseWorkSummary} from '../types'
 import {getCurrentUserId, executeGraphQLQuery, createUserQueryConfig} from '../utils/graphql'
 import {COURSE_STATISTICS_KEY, QUERY_CONFIG} from '../constants'
-import {useWidgetDashboard} from './useWidgetDashboardContext'
 import {widgetDashboardPersister} from '../utils/persister'
 import {useBroadcastQuery} from '@instructure/platform-query/broadcast'
 
@@ -55,7 +54,7 @@ interface CourseWorkStatisticsParams {
 }
 
 const USER_COURSE_STATISTICS_QUERY = gql`
-  query GetUserCourseStatistics($userId: ID!, $startDate: ISO8601DateTime!, $endDate: ISO8601DateTime!, $observedUserId: ID) {
+  query GetUserCourseStatistics($userId: ID!, $startDate: ISO8601DateTime!, $endDate: ISO8601DateTime!) {
     legacyNode(_id: $userId, type: User) {
       ... on User {
         _id
@@ -63,7 +62,7 @@ const USER_COURSE_STATISTICS_QUERY = gql`
           course {
             _id
             name
-            submissionStatistics(observedUserId: $observedUserId) {
+            submissionStatistics {
               submissionsDueCount(startDate: $startDate, endDate: $endDate)
               missingSubmissionsCount
               submissionsSubmittedCount
@@ -78,8 +77,7 @@ const USER_COURSE_STATISTICS_QUERY = gql`
 async function fetchAllCourseStatistics({
   startDate,
   endDate,
-  observedUserId,
-}: Omit<CourseWorkStatisticsParams, 'courseId'> & {observedUserId?: string | null}): Promise<
+}: Omit<CourseWorkStatisticsParams, 'courseId'>): Promise<
   UserEnrollment[]
 > {
   const currentUserId = getCurrentUserId()
@@ -88,7 +86,6 @@ async function fetchAllCourseStatistics({
     userId: currentUserId,
     startDate: startDate.toISOString(),
     endDate: endDate.toISOString(),
-    observedUserId,
   })
 
   if (!result.legacyNode?.enrollments) {
@@ -135,14 +132,12 @@ function calculateSummaryFromEnrollments(
 }
 
 export function useCourseWorkStatistics(params: CourseWorkStatisticsParams) {
-  const {observedUserId} = useWidgetDashboard()
 
   // Not including courseId in queryKey
   const queryKey = [
     COURSE_STATISTICS_KEY,
     params.startDate.toISOString(),
     params.endDate.toISOString(),
-    observedUserId ?? undefined,
   ]
 
   const query = useQuery({
@@ -151,7 +146,6 @@ export function useCourseWorkStatistics(params: CourseWorkStatisticsParams) {
       fetchAllCourseStatistics({
         startDate: params.startDate,
         endDate: params.endDate,
-        observedUserId,
       }),
     retry: QUERY_CONFIG.RETRY.DISABLED, // Disable retry for tests
     select: (enrollments: UserEnrollment[]) => {

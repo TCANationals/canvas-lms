@@ -109,16 +109,6 @@ export default function ThemeCard(props: ThemeCardProps) {
             </div>
             <div className="ic-ThemeCard-thumbnail__icon">
               <SVGWrapper
-                url="/images/svg-icons/svg_icon_calendar_new_styles.svg"
-                fillColor={getVar('ic-brand-global-nav-ic-icon-svg-fill')}
-              />
-              <div
-                className="ic-ThemeCard-thumbnail__icon-text"
-                style={{backgroundColor: getVar('ic-brand-global-nav-menu-item__text-color')}}
-              />
-            </div>
-            <div className="ic-ThemeCard-thumbnail__icon">
-              <SVGWrapper
                 url="/images/svg-icons/svg_icon_inbox.svg"
                 fillColor={getVar('ic-brand-global-nav-ic-icon-svg-fill')}
               />

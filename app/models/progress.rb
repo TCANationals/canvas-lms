@@ -28,7 +28,6 @@ class Progress < ApplicationRecord
     :assignment,
     :submission,
     :attachment,
-    :epub_export,
     :course_pace,
     :context_external_tool,
     :course_report,

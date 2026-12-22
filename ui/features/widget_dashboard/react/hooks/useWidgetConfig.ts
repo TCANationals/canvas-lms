@@ -47,7 +47,7 @@ export function useWidgetConfig<T>(
   defaultValue: T,
   validator?: (value: unknown) => value is T,
 ): [T, (value: T) => void] {
-  const {widgetConfig, updateWidgetConfig, observedUserId} = useWidgetDashboard()
+  const {widgetConfig, updateWidgetConfig} = useWidgetDashboard()
 
   const transformFromBackend = useCallback(
     (value: unknown): T => {
@@ -149,11 +149,9 @@ export function useWidgetConfig<T>(
 
       updateWidgetConfig(widgetId, updatedConfig)
 
-      if (!observedUserId) {
-        updateConfigMutation.mutate(updatedConfig)
-      }
+      updateConfigMutation.mutate(updatedConfig)
     },
-    [configKey, widgetConfig, widgetId, updateWidgetConfig, updateConfigMutation, observedUserId],
+    [configKey, widgetConfig, widgetId, updateWidgetConfig, updateConfigMutation],
   )
 
   return [configValue, handleConfigChange]

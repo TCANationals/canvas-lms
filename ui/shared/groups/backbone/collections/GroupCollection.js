@@ -84,7 +84,6 @@ GroupCollection.prototype.fetchAllDriver = function (options) {
   options.data = Object.assign(
     {
       per_page: 20,
-      include: 'can_message',
     },
     options.data || {},
   )

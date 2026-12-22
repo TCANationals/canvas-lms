@@ -17,7 +17,6 @@
  */
 
 import ClosedCaptionCreator from './ClosedCaptionCreator'
-import ClosedCaptionCreatorV2 from './ClosedCaptionCreatorV2'
 import closedCaptionLanguages, {
   captionLanguageForLocale,
   sortedClosedCaptionLanguageList,
@@ -37,7 +36,6 @@ import useComputerPanelFocus from './useComputerPanelFocus'
 export {
   UploadMedia as default,
   ClosedCaptionCreator as ClosedCaptionPanel,
-  ClosedCaptionCreatorV2 as ClosedCaptionPanelV2,
   RocketSVG,
   useComputerPanelFocus,
   isAudio,

@@ -24,9 +24,6 @@ require_relative "../pages/k5_grades_tab_page"
 require_relative "../pages/k5_resource_tab_page"
 require_relative "../../../helpers/k5_common"
 require_relative "../../grades/setup/gradebook_setup"
-require_relative "../pages/k5_important_dates_section_page"
-require_relative "../shared_examples/k5_important_dates_shared_examples"
-require_relative "../shared_examples/k5_announcements_shared_examples"
 
 describe "student k5 dashboard" do
   include_context "in-process server selenium tests"
@@ -36,7 +33,6 @@ describe "student k5 dashboard" do
   include K5ResourceTabPageObject
   include K5Common
   include GradebookSetup
-  include K5ImportantDatesSectionPageObject
 
   before :once do
     student_setup
@@ -71,17 +67,6 @@ describe "student k5 dashboard" do
     end
   end
 
-  context "homeroom section" do
-    it "shows no announcement creation button when there are no announcements" do
-      get "/"
-
-      expect(announcement_button_exists?).to be_falsey
-    end
-
-    it_behaves_like "k5 homeroom announcements"
-
-    it_behaves_like "k5 homeroom announcements with multiple homerooms", :student
-  end
 
   context "dashboard cards" do
     it "shows 1 assignment due today" do
@@ -127,15 +112,6 @@ describe "student k5 dashboard" do
 
       expect(element_exists?(course_card_selector(@course_name))).to be(false)
       expect(element_exists?(course_card_selector(@subject_course_title))).to be(true)
-    end
-
-    it "shows latest announcement on subject course card" do
-      new_announcement(@subject_course, "K5 Let's do this", "So happy to see all of you.")
-      announcement2 = new_announcement(@subject_course, "K5 Latest", "Let's get to work!")
-
-      get "/"
-
-      expect(course_card_announcement(announcement2.title)).to be_displayed
     end
 
     it "navigates to subject when subject card title is clicked" do
@@ -266,46 +242,6 @@ describe "student k5 dashboard" do
       get "/#resources"
 
       expect(instructor_bio(bio)).to be_displayed
-    end
-
-    it "allows student to send message to teacher", custom_timeout: 30 do
-      get "/#resources"
-
-      click_message_button
-
-      expect(message_modal_displayed?(@homeroom_teacher.name)).to be_truthy
-
-      expect(is_send_available?).to be_falsey
-
-      replace_content(subject_input, "need help")
-      replace_content(message_input, "hey teach, I really need help with these fractions.")
-
-      expect(is_send_available?).to be_truthy
-
-      click_send_button
-
-      wait_for_ajaximations
-
-      expect(is_modal_gone?(@homeroom_teacher.name)).to be_truthy
-      expect(Conversation.count).to eq(1)
-    end
-
-    it "allows student to cancel message to teacher" do
-      get "/#resources"
-
-      click_message_button
-
-      expect(is_cancel_available?).to be_truthy
-
-      replace_content(subject_input, "need help")
-      replace_content(message_input, "hey teach, I really need help with these fractions.")
-
-      click_cancel_button
-
-      wait_for_ajaximations
-
-      expect(is_modal_gone?(@homeroom_teacher.name)).to be_truthy
-      expect(Conversation.count).to eq(0)
     end
 
     it "shows the Important Info for the main resources tab" do

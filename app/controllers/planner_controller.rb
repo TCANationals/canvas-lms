@@ -20,7 +20,7 @@
 
 # @API Planner
 #
-# API for listing learning objects to display on the student planner and calendar
+# API for listing learning objects to display on the student planner
 
 class PlannerController < ApplicationController
   include Api::V1::PlannerItem
@@ -43,9 +43,6 @@ class PlannerController < ApplicationController
   # current user with the associated planner override to override an item's
   # visibility if set.
   #
-  # Planner items for a student may also be retrieved by a linked observer. Use
-  # the path that accepts a user_id and supply the student's id.
-  #
   # @argument start_date [Date]
   #   Only return items starting from the given date.
   #   The value should be formatted as: yyyy-mm-dd or ISO 8601 YYYY-MM-DDTHH:MM:SSZ.
@@ -61,11 +58,6 @@ class PlannerController < ApplicationController
   #   parameter. The format of this field is the context type, followed by an underscore,
   #   followed by the context id. For example: course_42, group_123
   #
-  # @argument observed_user_id [String]
-  #   Return planner items for the given observed user. Must be accompanied by context_codes[].
-  #   The user making the request must be observing the observed user in all the courses specified by
-  #   context_codes[].
-  #
   # @argument filter [String, "new_activity"]
   #   Only return items that have new or unread activity
   #
@@ -77,16 +69,6 @@ class PlannerController < ApplicationController
   #
   # @example_response
   #  [
-  #   {
-  #     "context_type": "Course",
-  #     "course_id": 1,
-  #     "planner_override": { ... planner override object ... }, // Associated PlannerOverride object if user has toggled visibility for the object on the planner
-  #     "submissions": false, // The statuses of the user's submissions for this object
-  #     "plannable_id": "123",
-  #     "plannable_type": "discussion_topic",
-  #     "plannable": { ... discussion topic object },
-  #     "html_url": "/courses/1/discussion_topics/8"
-  #   },
   #   {
   #     "context_type": "Course",
   #     "course_id": 1,
@@ -135,7 +117,6 @@ class PlannerController < ApplicationController
   #   }
   #  ]
   def index
-    @user&.clear_checkpoint_data_cache!
     GuardRail.activate(:secondary) do
       # fetch a meta key so we can invalidate just this info and not the whole of the user's cache
       planner_overrides_meta_key = get_planner_cache_id(@current_user)
@@ -178,25 +159,9 @@ class PlannerController < ApplicationController
   end
 
   def set_user
-    include_visible_courses = params[:include]&.include?("all_courses")
-
     if params.key?(:user_id)
       @user = api_find(User, params[:user_id])
-      @user == @current_user || authorized_action(@user, @current_user, :read_as_parent)
-    elsif params.key?(:observed_user_id)
-      if (!params.key?(:context_codes) || params[:context_codes].empty?) && !include_visible_courses
-        return render_unauthorized_action
-      end
-
-      @user = api_find(User, params[:observed_user_id])
-      unless include_visible_courses
-        valid_course_ids = @current_user.observer_enrollments.active.where(associated_user_id: params[:observed_user_id]).shard(@current_user).pluck(:course_id)
-        params[:context_codes] = params[:context_codes].select do |code|
-          type, id = code.split("_", 2)
-          type == "course" && valid_course_ids.include?(id.to_i)
-        end
-        render_unauthorized_action if params[:context_codes].empty?
-      end
+      render_unauthorized_action unless @user == @current_user
     else
       @user = @current_user
     end
@@ -229,58 +194,37 @@ class PlannerController < ApplicationController
                    ungraded_quiz_collection(completion_filter:),
                    planner_note_collection(completion_filter:),
                    page_collection(completion_filter:),
-                   ungraded_discussion_collection(completion_filter:),
                    calendar_events_collection(completion_filter:),
                    peer_reviews_collection(completion_filter:),
-                   sub_assignment_collection(completion_filter:),
                    peer_review_sub_assignment_collection(completion_filter:)]
     BookmarkedCollection.merge(*collections)
   end
 
   def unread_items
-    collections = [unread_discussion_topic_collection,
-                   unread_assignment_collection]
-    collections << unread_sub_assignment_collection if unread_sub_assignment_collection.present?
-
-    BookmarkedCollection.merge(*collections)
+    BookmarkedCollection.merge(unread_assignment_collection)
   end
 
   def ungraded_todo_items
-    collections = [page_collection,
-                   ungraded_discussion_collection]
-    BookmarkedCollection.merge(*collections)
+    BookmarkedCollection.merge(page_collection)
   end
 
-  # returns all pages and ungraded discussions in supplied contexts with todo dates (no needing-viewing filter)
+  # returns all pages in supplied contexts with todo dates (no needing-viewing filter)
   def all_ungraded_todo_items
     @unpub_contexts, @pub_contexts = @contexts.partition { |c| c.grants_right?(@user, :view_unpublished_items) }
     collections = []
     wiki_page_todo_scopes.each_with_index do |scope, i|
       collections << item_collection("pages_#{i}", scope, WikiPage, [:todo_date, :created_at], :id)
     end
-    discussion_topic_todo_scopes.each_with_index do |scope, i|
-      collections << item_collection("discussions_#{i}", scope, DiscussionTopic, %i[todo_date posted_at created_at], :id)
-    end
     BookmarkedCollection.merge(*collections)
   end
 
   def assignment_collection(completion_filter: nil)
     viewing = @user.assignments_for_student("viewing", **default_opts)
-                   .preload(:quiz, :discussion_topic, :wiki_page)
+                   .preload(:quiz, :wiki_page)
     viewing = apply_completion_filter(viewing, @user, completion_filter)
     item_collection("viewing",
                     viewing,
                     Assignment,
-                    [{ submissions: :cached_due_date }, :due_at, :created_at],
-                    :id)
-  end
-
-  def sub_assignment_collection(completion_filter: nil)
-    scope = @user.assignments_for_student("viewing", is_sub_assignment: true, **default_opts).preload(:discussion_topic)
-    scope = apply_completion_filter(scope, @user, completion_filter)
-    item_collection("sub_assignment_viewing",
-                    scope,
-                    SubAssignment,
                     [{ submissions: :cached_due_date }, :due_at, :created_at],
                     :id)
   end
@@ -306,47 +250,18 @@ class PlannerController < ApplicationController
                     :id)
   end
 
-  def unread_discussion_topic_collection
-    item_collection("unread_discussion_topics",
-                    @user.discussion_topics_needing_viewing(**default_opts.except(:include_locked))
-                    .unread_for(@user),
-                    DiscussionTopic,
-                    %i[todo_date posted_at delayed_post_at created_at],
-                    :id)
-  end
-
   def unread_assignment_collection
     assign_scope = Assignment.active.where(context_type: "Course", context_id: @local_course_ids)
-    disc_assign_ids = DiscussionTopic.active.published.where(context_type: "Course", context_id: @local_course_ids)
-                                     .where.not(assignment_id: nil).unread_for(@user).pluck(:assignment_id)
     # we can assume content participations because they're automatically created when comments
     # are made - see SubmissionComment#update_participation
     scope = assign_scope.where("assignments.muted IS NULL OR NOT assignments.muted")
                         .joins(submissions: :content_participations)
-                        .where(content_participations: { user_id: @user, workflow_state: "unread" }).union(
-                          assign_scope.where(id: disc_assign_ids)
-                        ).due_between_for_user(start_date, end_date, @user)
+                        .where(content_participations: { user_id: @user, workflow_state: "unread" })
+                        .due_between_for_user(start_date, end_date, @user)
 
     item_collection("unread_assignment_submissions",
                     scope,
                     Assignment,
-                    [{ submissions: :cached_due_date }, :due_at, :created_at],
-                    :id)
-  end
-
-  def unread_sub_assignment_collection
-    assign_scope = SubAssignment.active.where(context_type: "Course", context_id: @local_course_ids)
-    disc_sub_assign_ids = DiscussionTopic.active.published.where(context_type: "Course", context_id: @local_course_ids)
-                                         .where.not(assignment_id: nil).unread_for(@user).select(:assignment_id)
-    scope = assign_scope.where("assignments.muted IS NULL OR NOT assignments.muted")
-                        .joins(submissions: :content_participations)
-                        .where(content_participations: { user_id: @user, workflow_state: "unread" }).union(
-                          assign_scope.where(parent_assignment_id: disc_sub_assign_ids)
-                        ).due_between_for_user(start_date, end_date, @user)
-
-    item_collection("unread_sub_assignment_submissions",
-                    scope,
-                    SubAssignment,
                     [{ submissions: :cached_due_date }, :due_at, :created_at],
                     :id)
   end
@@ -372,28 +287,6 @@ class PlannerController < ApplicationController
                     scope,
                     WikiPage,
                     [:todo_date, :created_at],
-                    :id)
-  end
-
-  def ungraded_discussion_collection(completion_filter: nil)
-    scope = @user.discussion_topics_needing_viewing(**default_opts.except(:include_locked))
-    scope = apply_completion_filter(scope, @user, completion_filter)
-    item_collection("ungraded_discussions",
-                    scope,
-                    DiscussionTopic,
-                    %i[todo_date posted_at created_at],
-                    :id)
-  end
-
-  def calendar_events_collection(completion_filter: nil)
-    section_codes = @user.section_context_codes(@context_codes, skip_visibility_filter: false, include_concluded: false)
-    scope = CalendarEvent.active.not_hidden.for_user_and_context_codes(@user, @context_codes, section_codes)
-                         .between(@start_date, @end_date)
-    scope = apply_completion_filter(scope, @user, completion_filter)
-    item_collection("calendar_events",
-                    scope,
-                    CalendarEvent,
-                    [:start_at, :created_at],
                     :id)
   end
 
@@ -448,25 +341,20 @@ class PlannerController < ApplicationController
   end
 
   def set_params
-    includes = Array.wrap(params[:include]) & %w[concluded account_calendars all_courses]
+    includes = Array.wrap(params[:include]) & %w[concluded all_courses]
     @per_page = params[:per_page] || 50
     @page = params[:page] || "first"
     @include_concluded = includes.include? "concluded"
-    @include_account_calendars = includes.include? "account_calendars"
     @include_all_courses = includes.include? "all_courses"
     @include_context_codes = params[:context_codes].present? && !params[:context_codes].nil?
 
     # for specs, that do multiple requests in a single spec, we have to reset these ivars
-    @course_ids = @group_ids = @user_ids = @account_ids = nil
+    @course_ids = @group_ids = @user_ids = nil
     if @include_context_codes || @include_all_courses
       context_codes = Array(params[:context_codes])
       if !@include_context_codes && @include_all_courses
         @user.shard.activate do
           course_ids = @user.course_ids_for_todo_lists(:student, include_concluded:)
-          if params.key?(:observed_user_id)
-            observer_course_ids = @current_user.observer_enrollments.active.where(associated_user: @user).shard(@current_user).pluck(:course_id).map { |id| Shard.relative_id_for(id, @current_user.shard, @user.shard) }
-            course_ids &= observer_course_ids
-          end
           context_codes = course_ids.map { |id| "course_#{id}" }
           context_codes << @user.asset_string
           group_ids = @user.group_ids_for_todo_lists
@@ -477,57 +365,26 @@ class PlannerController < ApplicationController
       @course_ids = context_ids["Course"] || []
       @group_ids = context_ids["Group"] || []
       @user_ids = context_ids["User"] || []
-      @account_ids = context_ids["Account"] || []
       # needed for all_ungraded_todo_items, but otherwise we don't need to load the actual
       # objects
       @contexts = Context.find_all_by_asset_string(context_ids) if public_access?
 
-      # so we get user notes too if a superobserver
-      @user_ids = [@user.id] if params.key?(:observed_user_id) && @user.grants_right?(@current_user, session, :read_as_parent)
-    end
-
-    # Lazily evaluate account calendars to avoid expensive queries when not needed
-    lazy_allowed = nil
-    lazy_enabled = nil
-    allowed_account_calendars_proc = -> { lazy_allowed ||= @user&.all_account_calendars&.map(&:id) || [] }
-    enabled_account_calendars_proc = -> { lazy_enabled ||= @user&.enabled_account_calendars&.map(&:id) || [] }
-    if @include_account_calendars && !context_ids.nil? && context_ids["Account"].nil?
-      @account_ids = enabled_account_calendars_proc.call
     end
 
     # make IDs relative to the user's shard
-    @course_ids, @group_ids, @user_ids, @account_ids = transpose_ids(Shard.current, @user.shard) if @user
-
-    # Transpose allowed/enabled account calendars to match @user.shard format (lazily evaluated)
-    if @user
-      transposed_allowed = -> { allowed_account_calendars_proc.call.map { |id| Shard.relative_id_for(id, Shard.current, @user.shard) } }
-      transposed_enabled = -> { enabled_account_calendars_proc.call.map { |id| Shard.relative_id_for(id, Shard.current, @user.shard) } }
-    else
-      transposed_allowed = -> { [] }
-      transposed_enabled = -> { [] }
-    end
+    @course_ids, @group_ids, @user_ids = transpose_ids(Shard.current, @user.shard) if @user
 
     (@user&.shard || Shard.current).activate do
       original_course_ids = @course_ids || []
       original_group_ids = @group_ids || []
       original_user_ids = @user_ids || []
-      original_account_ids = @account_ids || []
       if @user
         @course_ids = @user.course_ids_for_todo_lists(:student, course_ids: @course_ids, include_concluded:)
         @group_ids = @user.group_ids_for_todo_lists(group_ids: @group_ids)
-        @account_ids ||= transposed_enabled.call
-        @account_ids &= transposed_allowed.call
         @user_ids ||= [@user.id]
         @user_ids &= [@user.id]
       else
-        @course_ids = @group_ids = @user_ids = @account_ids = []
-      end
-
-      # allow observers additional access to courses where they're enrolled as an observer
-      if @user != @current_user && params.key?(:observed_user_id)
-        observer_course_ids = @current_user.observer_enrollments.active.where(associated_user: @user).shard(@current_user).pluck(:course_id).map { |id| Shard.relative_id_for(id, @current_user.shard, @user.shard) }
-        valid_observer_course_ids = @user.course_ids_for_todo_lists(:student, course_ids: observer_course_ids, include_concluded:)
-        @course_ids |= valid_observer_course_ids
+        @course_ids = @group_ids = @user_ids = []
       end
 
       # fetch all the objects they requested that weren't immediately available;
@@ -536,7 +393,6 @@ class PlannerController < ApplicationController
         "Course" => original_course_ids - @course_ids,
         "Group" => original_group_ids - @group_ids,
         "User" => original_user_ids - @user_ids,
-        "Account" => original_account_ids - @account_ids
       )
 
       perms = public_access? ? [:read, :read_syllabus] : [:read]
@@ -544,48 +400,38 @@ class PlannerController < ApplicationController
       return render_json_unauthorized unless contexts_to_check_permissions.all? do |context|
         next unless context.grants_any_right?(@user, session, *perms)
 
-        if params.key?(:observed_user_id) && context.is_a?(Course)
-          student_valid_course_ids = @user.course_ids_for_todo_lists(:student, course_ids: [context.id], include_concluded:)
-          next true if student_valid_course_ids.empty?
-        end
-
         # as we verify access to the missing requested objects, we add them back in to
         # the valid array
         array = case context
                 when Course then @course_ids
                 when Group then @group_ids
                 when User then @user_ids
-                when Account then @account_ids
                 end
         array << context.id
       end
     end
 
-    @local_course_ids, @local_group_ids, @local_user_ids, @local_account_ids = transpose_ids(@user&.shard || Shard.current, Shard.current)
+    @local_course_ids, @local_group_ids, @local_user_ids = transpose_ids(@user&.shard || Shard.current, Shard.current)
 
     @context_codes = @local_course_ids.map { |id| "course_#{id}" }
     @context_codes.concat(@local_group_ids.map { |id| "group_#{id}" })
     @context_codes.concat(@local_user_ids.map { |id| "user_#{id}" })
-    @context_codes.concat(@local_account_ids.map { |id| "account_#{id}" })
   end
 
   def contexts_cache_key
     (Context.last_updated_at(Course => @local_course_ids,
                              User => @local_user_ids,
-                             Group => @local_group_ids,
-                             Account => @local_account_ids) ||
+                             Group => @local_group_ids) ||
       Time.zone.now.beginning_of_day).to_i
   end
 
   def transpose_ids(source, target)
-    return [@course_ids, @group_ids, @user_ids, @account_ids] if source == target
+    return [@course_ids, @group_ids, @user_ids] if source == target
 
     [@course_ids&.map { |id| Shard.relative_id_for(id, source, target) },
      @group_ids&.map { |id| Shard.relative_id_for(id, source, target) },
-     @user_ids&.map { |id| Shard.relative_id_for(id, source, target) },
-     @account_ids&.map { |id| Shard.relative_id_for(id, source, target) }]
+     @user_ids&.map { |id| Shard.relative_id_for(id, source, target) }]
   end
-
   def default_opts
     {
       include_ignored: true,
@@ -609,18 +455,6 @@ class PlannerController < ApplicationController
     end
     Shard.partition_by_shard(@unpub_contexts) do |contexts|
       scopes << WikiPage.where(todo_date: @start_date..@end_date, context: contexts).not_deleted
-    end
-    scopes
-  end
-
-  # return discussions of the proper state in @pub_/@unpub_contexts, with todo_date: @start_date..@end_date
-  def discussion_topic_todo_scopes
-    scopes = []
-    Shard.partition_by_shard(@pub_contexts) do |contexts|
-      scopes << DiscussionTopic.where(todo_date: @start_date..@end_date, context: contexts, assignment_id: nil).published_or_post_delayed
-    end
-    Shard.partition_by_shard(@unpub_contexts) do |contexts|
-      scopes << DiscussionTopic.where(todo_date: @start_date..@end_date, context: contexts, assignment_id: nil).active
     end
     scopes
   end

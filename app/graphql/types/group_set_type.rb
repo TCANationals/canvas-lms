@@ -80,7 +80,6 @@ module Types
       end
     end
 
-    # this is a temporary fix for discussion, it should be efficiently paginated asap
     field :groups, [GroupType], null: true
 
     def groups

@@ -20,18 +20,14 @@ import type {WidgetRegistry, WidgetRenderer} from '../types'
 import {WIDGET_TYPES, EDUCATOR_WIDGET_ROLE} from '../constants'
 import CourseWorkCombinedWidget from './widgets/CourseWorkCombinedWidget/CourseWorkCombinedWidget'
 import CourseGradesWidget from './widgets/CourseGradesWidget/CourseGradesWidget'
-import AnnouncementsWidget from './widgets/AnnouncementsWidget/AnnouncementsWidget'
 import PeopleWidget from './widgets/PeopleWidget/PeopleWidget'
 import TodoListWidget from './widgets/TodoListWidget/TodoListWidget'
 import RecentGradesWidget from './widgets/RecentGradesWidget/RecentGradesWidget'
 import {
   ProgressOverviewWidget,
-  EducatorAnnouncementCreationWidget,
   EducatorTodoListWidget,
   EducatorContentQualityWidget,
 } from '@instructure/platform-widget-dashboard'
-import {renderAnnouncementMessageEditor} from './widgets/EducatorAnnouncementCreationWidget/AnnouncementMessageEditor'
-import InboxWidget from './widgets/InboxWidget/InboxWidget'
 
 const widgetRegistry: WidgetRegistry = {
   [WIDGET_TYPES.COURSE_WORK_COMBINED]: {
@@ -43,11 +39,6 @@ const widgetRegistry: WidgetRegistry = {
     component: CourseGradesWidget,
     displayName: 'Course grades',
     description: 'Track your grades and academic progress across all courses',
-  },
-  [WIDGET_TYPES.ANNOUNCEMENTS]: {
-    component: AnnouncementsWidget,
-    displayName: 'Announcements',
-    description: 'Stay updated with the latest announcements from your courses',
   },
   [WIDGET_TYPES.PEOPLE]: {
     component: PeopleWidget,
@@ -68,20 +59,6 @@ const widgetRegistry: WidgetRegistry = {
     component: ProgressOverviewWidget,
     displayName: 'Progress overview',
     description: 'Track your progress across courses with module and assignment statistics',
-  },
-  [WIDGET_TYPES.INBOX]: {
-    component: InboxWidget,
-    displayName: 'Inbox',
-    description: 'View recent messages from your Canvas conversations',
-  },
-  [WIDGET_TYPES.EDUCATOR_ANNOUNCEMENT_CREATION]: {
-    component: EducatorAnnouncementCreationWidget,
-    displayName: 'Announcement creation',
-    description: 'Create and post announcements to your courses',
-    roles: [EDUCATOR_WIDGET_ROLE],
-    props: {
-      renderMessageEditor: renderAnnouncementMessageEditor,
-    },
   },
   [WIDGET_TYPES.EDUCATOR_TODO_LIST]: {
     component: EducatorTodoListWidget,

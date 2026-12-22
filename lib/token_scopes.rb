@@ -45,12 +45,8 @@ class TokenScopes
   LTI_AGS_SHOW_PROGRESS_SCOPE = "https://canvas.instructure.com/lti-ags/progress/scope/show"
   LTI_NRPS_V2_SCOPE = "https://purl.imsglobal.org/spec/lti-nrps/scope/contextmembership.readonly"
 
-  # LTI: 1EdTech Platform Notification Service & Asset Processor-related services
+  # LTI: 1EdTech Platform Notification Service
   LTI_PNS_SCOPE = "https://purl.imsglobal.org/spec/lti/scope/noticehandlers"
-  LTI_ASSET_READ_ONLY_SCOPE = "https://purl.imsglobal.org/spec/lti/scope/asset.readonly"
-  LTI_ASSET_REPORT_SCOPE = "https://purl.imsglobal.org/spec/lti/scope/report"
-  LTI_EULA_USER_SCOPE = "https://purl.imsglobal.org/spec/lti/scope/eula/user"
-  LTI_EULA_DEPLOYMENT_SCOPE = "https://purl.imsglobal.org/spec/lti/scope/eula/deployment"
 
   # LTI: Canvas (non-1EdTech standard) Extensions
   LTI_UPDATE_PUBLIC_JWK_SCOPE = "https://canvas.instructure.com/lti/public_jwk/scope/update"
@@ -77,12 +73,8 @@ class TokenScopes
     LTI_AGS_SCORE_SCOPE => I18n.t("Can create and update submission results for assignments associated with the tool."),
     LTI_NRPS_V2_SCOPE => I18n.t("Can retrieve user data associated with the context the tool is installed in."),
 
-    # PNS + Asset Processor
+    # PNS
     LTI_PNS_SCOPE => I18n.t("Can register to receive asynchronous notifications from Canvas."),
-    LTI_ASSET_READ_ONLY_SCOPE => I18n.t("Can retrieve submissions from Document Processor Assignments."),
-    LTI_ASSET_REPORT_SCOPE => I18n.t("Can send reports for Document Processor Assignments."),
-    LTI_EULA_DEPLOYMENT_SCOPE => I18n.t("Can reset EULA acceptance status."),
-    LTI_EULA_USER_SCOPE => I18n.t("Can track if EULA has been accepted."),
 
     # Canvas Extensions
     LTI_UPDATE_PUBLIC_JWK_SCOPE => I18n.t("Can update public jwk for LTI services."),
@@ -98,7 +90,6 @@ class TokenScopes
     LTI_LIST_ACCOUNT_EXTERNAL_TOOLS_SCOPE => I18n.t("Can list external tools."),
     LTI_SHOW_ACCOUNT_EXTERNAL_TOOLS_SCOPE => I18n.t("Can show external tools."),
     LTI_UPDATE_ACCOUNT_EXTERNAL_TOOLS_SCOPE => I18n.t("Can update external tools."),
-    LTI_SHOW_FEATURE_FLAG_SCOPE => I18n.t("Can view feature flags."),
     LTI_REPLACE_EDITOR_CONTENT_SCOPE => I18n.t("Can replace the entire contents of the RCE.")
   }.freeze
 
@@ -119,15 +110,6 @@ class TokenScopes
   ].freeze
 
   ALL_LTI_SCOPES = [*LTI_SCOPES.keys, *LTI_HIDDEN_SCOPES.keys].uniq.freeze
-
-  SCOPES_MADE_VISIBLE_BY_FEATURE_FLAG = {
-    lti_asset_processor: [
-      LTI_ASSET_READ_ONLY_SCOPE,
-      LTI_ASSET_REPORT_SCOPE,
-      LTI_EULA_DEPLOYMENT_SCOPE,
-      LTI_EULA_USER_SCOPE
-    ]
-  }.freeze
 
   ###
 
@@ -156,7 +138,7 @@ class TokenScopes
   def self.api_routes
     return @_api_routes if @_api_routes
 
-    regex = %r{^/(api/(v1|sis|quiz/v1).+|.*files/:(file_)?id/download)(\(\.:format\))?$}
+    regex = %r{^/(api/v1/.+|.*files/:(file_)?id/download)(\(\.:format\))?$}
     routes = Rails.application.routes.routes.filter_map do |route|
       next unless regex.match?(route.path.spec.to_s)
 
@@ -183,20 +165,6 @@ class TokenScopes
     end
 
     api_routes_with_action.group_by { |route| route[:name] }
-  end
-
-  def self.hidden_scopes_for_account(root_account)
-    SCOPES_MADE_VISIBLE_BY_FEATURE_FLAG.reject do |feature_flag, _scopes|
-      root_account&.feature_enabled?(feature_flag)
-    end.values.flatten
-  end
-
-  def self.public_lti_scopes_hash_for_account(root_account)
-    LTI_SCOPES.except(*hidden_scopes_for_account(root_account))
-  end
-
-  def self.public_lti_scopes_urls_for_account(root_account)
-    public_lti_scopes_hash_for_account(root_account).keys
   end
 
   def self.reset!

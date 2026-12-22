@@ -88,7 +88,6 @@ module MasterCourses::Restrictor
     def mark_as_importing!(cm)
       self.importing = true if respond_to?(:importing=)
       @importing_migration = cm if cm&.master_course_subscription
-      self.skip_embeddings = true if cm&.for_course_copy? && respond_to?(:skip_embeddings=)
     end
 
     def skip_downstream_changes!

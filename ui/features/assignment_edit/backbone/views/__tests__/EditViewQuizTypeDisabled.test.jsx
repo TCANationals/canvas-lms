@@ -252,7 +252,6 @@ describe('EditView - Quiz Type Disabled State', () => {
   test('quiz type selector is not disabled for new assignments', async () => {
     const assignment = new Assignment({
       name: 'New Assignment',
-      secure_params: 'secure',
       assignment_overrides: [],
       submission_types: ['external_tool'],
       is_quiz_lti_assignment: true,
@@ -281,7 +280,6 @@ describe('EditView - Quiz Type Disabled State', () => {
     const assignment = new Assignment({
       id: '123', // Use string to avoid prop type warning
       name: 'Existing Assignment',
-      secure_params: 'secure',
       assignment_overrides: [],
       submission_types: ['external_tool'],
       is_quiz_lti_assignment: true,

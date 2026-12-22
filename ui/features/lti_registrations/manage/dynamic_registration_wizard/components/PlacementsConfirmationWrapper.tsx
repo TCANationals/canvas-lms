@@ -20,7 +20,6 @@ import type {DynamicRegistrationOverlayStore} from '../DynamicRegistrationOverla
 import {PlacementsConfirmation} from '../../registration_wizard_forms/PlacementsConfirmation'
 import {useOverlayStore} from '../hooks/useOverlayStore'
 import type {LtiRegistrationWithConfiguration} from '../../model/LtiRegistration'
-import {isInternalOnlyLtiPlacement} from '../../model/LtiPlacement'
 import {isPlacementEnabledByFeatureFlag} from '@canvas/lti/model/LtiPlacementFilter'
 import {LtiRegistrationUpdateRequest} from '../../model/lti_ims_registration/LtiRegistrationUpdateRequest'
 
@@ -37,11 +36,9 @@ export const PlacementsConfirmationWrapper = ({
 }: PlacementsConfirmationProps) => {
   const [overlayState, actions] = useOverlayStore(overlayStore)
   const addedPlacements = Object.keys(overlayState.overlay.placements ?? {})
-  const requestedPlacements = Object.keys(overlayState.overlay.placements ?? {})
   const placements = registration.configuration.placements
     .map(p => p.placement)
     .filter(isPlacementEnabledByFeatureFlag)
-    .filter(p => !isInternalOnlyLtiPlacement(p) || requestedPlacements.includes(p))
     .filter(p => addedPlacements.includes(p))
 
   const newPlacements = (

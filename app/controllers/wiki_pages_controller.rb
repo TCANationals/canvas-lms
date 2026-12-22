@@ -19,7 +19,6 @@
 #
 class WikiPagesController < ApplicationController
   include Api::V1::WikiPage
-  include KalturaHelper
   include SubmittableHelper
 
   before_action :require_context
@@ -127,25 +126,6 @@ class WikiPagesController < ApplicationController
         set_master_course_js_env_data(@page, @context)
         @mark_done = MarkDonePresenter.new(self, @context, params["module_item_id"], @current_user, @page)
         @padless = true
-        if @context.is_a?(Course) && @context.feature_enabled?(:study_assist) && @context.user_is_student?(@current_user)
-          @show_study_assist = true
-          js_env[:FEATURES][:study_assist] = true
-          js_env({
-                   WIKI_PAGE_ID: @page.url,
-                   STUDY_ASSIST_TOOLS: study_assist_enabled_tools
-                 })
-          js_bundle :study_assist
-        end
-        if @context.is_a?(Course) && @context.account.feature_enabled?(:notebook) && @context.user_is_student?(@current_user)
-          @show_notebook = true
-          js_env[:FEATURES][:notebook] = true
-          js_env({
-                   WIKI_PAGE_ID: @page.url,
-                   WIKI_PAGE_UPDATED_AT: @page.updated_at.iso8601,
-                   JOURNEY_URL: CanvasCareer::Config.new(@domain_root_account).public_app_config(request).dig("hosts", "journey"),
-                 })
-          js_bundle :notebook
-        end
       end
 
       js_bundle :wiki_page_show
@@ -256,28 +236,8 @@ class WikiPagesController < ApplicationController
       @wiki_pages_env[:TITLE_AVAILABILITY_PATH] = title_availability_path
     end
     js_env(@wiki_pages_env)
-    set_block_content_editor_ai_alt_text_js_env
     @wiki_pages_env
   end
 
-  def set_block_content_editor_ai_alt_text_js_env
-    ai_enabled = Account.site_admin.feature_enabled?(:block_content_editor_ai_alt_text) &&
-                 !!@context.try(:block_content_editor_enabled?) &&
-                 !!CedarClient.try(:enabled?)
 
-    ai_alt_text_generation_url = ai_enabled ? ai_alt_text_generation_url_for_context(@context) : nil
-
-    js_env({ ai_alt_text_generation_url: })
-  end
-
-  def ai_alt_text_generation_url_for_context(context)
-    case context
-    when Course
-      "/api/v1/courses/#{context.id}/pages_ai/alt_text"
-    when Group
-      "/api/v1/groups/#{context.id}/pages_ai/alt_text"
-    else
-      nil
-    end
-  end
 end

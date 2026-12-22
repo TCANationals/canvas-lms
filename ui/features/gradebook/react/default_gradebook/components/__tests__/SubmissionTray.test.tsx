@@ -56,7 +56,6 @@ describe('SubmissionTray', () => {
       onGradeSubmission() {},
       onRequestClose() {},
       onClose() {},
-      showSimilarityScore: true,
       submissionUpdating: false,
       isOpen: true,
       courseId: '1',
@@ -701,63 +700,6 @@ describe('SubmissionTray', () => {
       }
       mountComponent({pendingGradeInfo})
       expect(findGradeInput()?.value).toEqual('15')
-    })
-  })
-
-  describe('Similarity Score', function () {
-    beforeEach(function () {
-      props.submission.turnitin_data = {submission_2501: {status: 'scored', similarity_score: 55}}
-    })
-
-    test('does not render if students are anonymized', function () {
-      props.assignment.anonymizeStudents = true
-      mountComponent()
-      expect(content.textContent).not.toContain('55.0% similarity score')
-    })
-
-    test('does not render if the submission has no originality data', function () {
-      props.submission.turnitin_data = {}
-      mountComponent()
-      expect(content.textContent).not.toContain('55.0% similarity score')
-    })
-
-    test('does not render if the showSimilarityScore prop is false', function () {
-      mountComponent({showSimilarityScore: false})
-      expect(content.textContent).not.toContain('55.0% similarity score')
-    })
-
-    describe('when originality data exists and students are not anonymized', function () {
-      test('renders the similarity score with data from the submission', function () {
-        mountComponent()
-        expect(content.textContent).toContain('55.0% similarity score')
-      })
-
-      test('includes a link to the originality report for the submission', function () {
-        mountComponent()
-        expect(
-          content.querySelector('a[href$="/submissions/27/turnitin/submission_2501"]'),
-        ).toBeInTheDocument()
-      })
-
-      test('includes a message when the submission is a file upload submission with multiple reports', function () {
-        props.submission.submissionType = 'online_upload'
-        props.submission.attachments = [{id: '1001'}, {id: '1002'}]
-        props.submission.turnitinData = {
-          attachment_1001: {status: 'pending'},
-          attachment_1002: {status: 'error'},
-        }
-        mountComponent()
-        expect(content.textContent).toContain(
-          'This submission has plagiarism data for multiple attachments.',
-        )
-      })
-
-      test('does not include a "multiple reports" when the submission only has one report', function () {
-        mountComponent()
-        expect(content.textContent).not.toContain(
-          'This submission has plagiarism data for multiple attachments.',
-        )
-      })
     })
   })
 

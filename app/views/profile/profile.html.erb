@@ -38,11 +38,6 @@
         <a href="<%= one_time_passwords_path %>" class="btn button-sidebar-wide" id="otp_backup_codes_link" target="_blank"><i class="icon-lock" aria-hidden="true"></i> <%= t('links.otp_backup_codes', "Multi-Factor Authentication Backup Codes") %></a>
     <% end %>
     <a href="<%= dashboard_content_exports_path %>" class="btn button-sidebar-wide"><i class="icon-download" aria-hidden="true"></i> <%= t("Download Submissions") %></a>
-    <% if @domain_root_account.feature_allowed?(:epub_export) && !@domain_root_account.enable_offline_web_export? %>
-        <%= link_to  epub_exports_path, class: 'btn button-sidebar-wide' do %>
-          <i class="icon-download" aria-hidden="true"></i> <%= t("Download Course Content") %>
-        <% end %>
-    <% end %>
   </div>
   <% end %>
 <% end %>
@@ -55,7 +50,7 @@
    })
 %>
 <% deferred_js_bundle :profile %>
-<% css_bundle :profile_edit, :pairing_code %>
+<% css_bundle :profile_edit %>
 
 <% if service_enabled?(:avatars) %>
   <% if @user_data[:can_edit_avatar] %>
@@ -83,7 +78,7 @@
     <td><span <% unless editable_name %>id="short_name"<% end %>
               class="short_name <%= editable_name ? 'display_data' : 'edit_or_show_data' %>"><%=h @user.short_name %></span>
       <%= f.text_field :short_name, :class => "edit_data", :maxlength => 255, :size => 30, "aria-describedby" => "hints_short_name" if editable_name %>
-      <span id="hints_short_name" class="edit_or_show_data data_description"><br/><%= t('hints.short_name', "People will see this name in discussions, messages and comments.") %></span>
+      <span id="hints_short_name" class="edit_or_show_data data_description"><br/><%= t('hints.short_name', "People will see this name in comments.") %></span>
     </td>
   </tr>
   <tr>
@@ -295,74 +290,6 @@
 </div>
 </div>
 
-<% if @user.associated_root_accounts.any? { |a| a.feature_enabled?(:allow_opt_out_of_inbox) } %>
-<h2><%= t('headers.inbox_opt_out', "Conversations Inbox Opt-out" ) %></h2>
-<p>
-  <label for="disable_inbox"><input type="checkbox" id="disable_inbox" <%= 'checked' if @user.disabled_inbox? %>/>
-  <%= t("Hide the Conversations Inbox unread messages badge.") %></label>
-</p>
-<% end %>
-
-<% unless (@domain_root_account && @domain_root_account.service_enabled?(:none)) %>
-<a name="registered_web_services"></a>
-<h2><%= t('headers.web_services', "Web Services") %></h2>
-<p><%= t(:web_services, <<~TEXT)
-Canvas can make your life a lot easier by tying itself in with the web tools
-you already use.  Click any of the services in "Other Services" to see what we mean.
-TEXT
-%></p>
-<p>
-<input type="checkbox" id="show_user_services" <%= 'checked' if @user.show_user_services %>/> <label for="show_user_services"><%= t('labels.show_user_services', "Let fellow course/group members see which services I've linked to my profile") %></label>
-</p>
-<table role="presentation" style="width: 100%;"><tr>
-  <td class="services-cell">
-    <div>
-      <h3><%= t('headers.registered_services', "Registered Services") %></h3>
-      <div style="margin-<%= direction('left') %>: 20px; margin-bottom: 20px;">
-      <ul id="registered_services" class="unstyled_list">
-        <% @user.user_services.select{|s| feature_and_service_enabled?(s.service) }.each do |service| %>
-          <li class="service clearfix" id="service_<%= service.service %>">
-            <a href="<%= profile_user_service_url(service.id) %>" class="delete_service_link no-hover" style="float: <%= direction('right') %>; padding-top: 0.5em; padding-<%= direction('right') %>: 10px;" title="<%= t('titles.unregister_service', "Unregister Service") %>"><%= image_tag "delete_circle.png", :alt => t('Unregister Service') %></a>
-            <a href="<%= service.service_user_link %>">
-              <%= image_tag "#{service.service}.png", :style => "vertical-align: middle; float: #{ direction('left') };", :alt => '' %>
-            </a>
-            <div style="float: <%= direction('left') %>; padding-<%= direction('left') %>: 5px;">
-              <%= service.service.titleize rescue t(:unknown_service, "Unknown") %>
-              <div style="font-size: 0.6em; line-height: 0.5em;">
-                <% if service.has_profile_link? %>
-                  <a href="<%= service.service_user_link %>">
-                    <%= t('links.view_your_profile', "view your profile") %>
-                  </a>
-                <% end %>
-              </div>
-            </div>
-            <div class="clear"></div>
-          </li>
-        <% end %>
-        <li id="service_blank" class="service clearfix" style="display: none;">
-          <a href="<%= profile_user_service_url("{{ id }}") %>" class="delete_service_link no-hover" style="float: <%= direction('right') %>;" title="<%= t('titles.unregister_service', "Unregister Service") %>"><%= image_tag "delete_circle.png", :alt => t('Unregister Service') %></a>
-          <span class="service">&nbsp;</span>
-        </li>
-      </ul>
-      <%= t(:no_registered_services, "No Registered Services") if @user.user_services.empty? %>
-      </div>
-    </div>
-  </td>
-  <td class="services-cell">
-    <h3><%= t('headers.other_services', "Other Services") %></h3>
-    <div style="margin-<%= direction('left') %>: 20px;">
-    <%= before_label(:other_services, "Click any service below to register") %>
-    <% services = @user.user_services.map{|s| s.service} %>
-    <ul id="unregistered_services" class="unstyled_list">
-      <li id="unregistered_service_diigo" class="service" style="<%= hidden if services.include?("diigo") || !feature_and_service_enabled?(:diigo) %>">
-        <a href="#" class="btn btn-small"><%= image_tag "diigo_icon.png", :alt => '' %> <%= t('links.diigo', "Diigo") %></a>
-      </li>
-    </ul>
-    <div id="register_service_mount_point"></div>
-    </div>
-  </td>
-</tr></table>
-<% end %>
 <h2><%= before_label(:'headers.approved_integrations', "Approved Integrations") %></h2>
 <div style="margin-<%= direction('left') %>: 20px;">
   <% if AccessToken.visible_tokens(@user.access_tokens).empty? %>

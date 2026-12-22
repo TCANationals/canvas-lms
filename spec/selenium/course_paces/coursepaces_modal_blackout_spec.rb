@@ -21,7 +21,6 @@ require_relative "../common"
 require_relative "pages/coursepaces_common_page"
 require_relative "pages/coursepaces_page"
 require_relative "../courses/pages/courses_home_page"
-require_relative "../helpers/calendar2_common"
 require_relative "pages/coursepaces_landing_page"
 
 describe "course pace modal" do
@@ -29,7 +28,6 @@ describe "course pace modal" do
   include CoursePacesCommonPageObject
   include CoursePacesPageObject
   include CoursesHomePage
-  include Calendar2Common
   include CoursePacesLandingPageObject
 
   before :once do
@@ -103,48 +101,6 @@ describe "course pace modal" do
 
       blackout_date_delete(blackout_dates_table_items[1]).click
       expect(blackout_dates_table_items[1].text).to eq("No blackout dates")
-    end
-
-    it "displays and deletes calendar event blackout dates" do
-      Account.site_admin.enable_feature! :account_level_blackout_dates
-      CalendarEvent.create!({
-                              title: "calendar event blackout event",
-                              start_at: Time.zone.now.beginning_of_day,
-                              end_at: Time.zone.now.beginning_of_day,
-                              context: @course,
-                              blackout_date: true
-                            })
-      expect(CalendarEvent.last.deleted_at).to be_nil
-      visit_course_paces_page
-      click_create_default_pace_button
-      click_course_pace_settings_button
-      click_manage_blackout_dates
-      table_text = blackout_dates_table_items[1].text
-      expect(table_text).to include("calendar event blackout event")
-      blackout_date_delete(blackout_dates_table_items[1]).click
-      expect(blackout_dates_table_items[1].text).to eq("No blackout dates")
-      click_blackout_dates_save_button
-      click_apply_or_create_pace_button
-      wait_for_ajaximations
-      expect(CalendarEvent.last.deleted_at).not_to be_nil
-    end
-
-    it "shows the blackout dates in the calendar" do
-      Account.site_admin.enable_feature! :account_level_blackout_dates
-      visit_course_paces_page
-      click_create_default_pace_button
-      click_course_pace_settings_button
-      click_manage_blackout_dates
-
-      blackout_date_title_input.send_keys("Course Time Off")
-      blackout_date_start_date_input.send_keys(Time.zone.now.beginning_of_day)
-      blackout_date_end_date_input.send_keys(Time.zone.now.beginning_of_day + 5.days)
-      click_blackout_dates_add_button
-      click_blackout_dates_save_button
-      click_apply_or_create_pace_button
-      user_session(@student)
-      get "/calendar2"
-      assert_title("Course Time Off", false)
     end
   end
 

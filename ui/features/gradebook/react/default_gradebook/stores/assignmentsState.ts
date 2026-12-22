@@ -183,7 +183,6 @@ export default (
       'assignments',
       'grades_published',
       'post_manually',
-      'checkpoints',
       'has_rubric',
       'peer_review',
     ]

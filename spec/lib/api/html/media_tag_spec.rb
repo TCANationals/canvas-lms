@@ -80,7 +80,6 @@ module Api
       describe "#as_html5_node" do
         let(:url_helper) do
           instance_double(Api::Html::UrlProxy,
-                          media_object_thumbnail_url: "/media/object/thumbnail",
                           media_redirect_url: "/media/redirect",
                           show_media_tracks_url: "media/track/vtt")
         end
@@ -107,7 +106,7 @@ module Api
           specify { expect(html5_node["data-media_comment_id"]).to eq("42") }
           specify { expect(html5_node["data-media_comment_type"]).to eq("video") }
           specify { expect(html5_node["controls"]).to eq("controls") }
-          specify { expect(html5_node["poster"]).to eq("/media/object/thumbnail") }
+          specify { expect(html5_node["poster"]).to be_nil }
           specify { expect(html5_node["src"]).to eq("/media/redirect") }
           specify { expect(html5_node.inner_html).to eq(base_tag.inner_html) }
           specify { expect(html5_node.tag_name).to eq("video") }

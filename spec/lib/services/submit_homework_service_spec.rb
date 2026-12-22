@@ -34,7 +34,6 @@ module Services
       )
     end
     let(:submit_assignment) { true }
-    let(:eula_agreement_timestamp) { "1522419910" }
     let(:comment) { "what a comment" }
     let(:url) { "url" }
     let(:dup_handling) { false }
@@ -65,7 +64,7 @@ module Services
     describe ".submit_job" do
       let(:service) { described_class.new(attachment, progress) }
       let(:worker) do
-        described_class.submit_job(attachment, progress, eula_agreement_timestamp, comment, executor, submit_assignment)
+        described_class.submit_job(attachment, progress, comment, executor, submit_assignment)
       end
 
       before do
@@ -74,14 +73,14 @@ module Services
 
       it "clones and submit the url when submit_assignment is true" do
         expect(attachment).to receive(:clone_url).with(url, dup_handling, check_quota, opts)
-        expect(service).to receive(:submit).with(eula_agreement_timestamp, comment)
+        expect(service).to receive(:submit).with(comment)
         worker.perform
 
         expect(progress.reload.workflow_state).to eq "completed"
       end
 
       it "clones and not submit the url when submit_assignment is false" do
-        worker = described_class.submit_job(attachment, progress, eula_agreement_timestamp, comment, executor, false)
+        worker = described_class.submit_job(attachment, progress, comment, executor, false)
         allow(worker).to receive_messages(homework_service: service, attachment:)
         expect(attachment).to receive(:clone_url).with(url, dup_handling, check_quota, opts)
         expect(service).not_to receive(:submit)
@@ -117,7 +116,7 @@ module Services
     end
 
     describe "#submit" do
-      let(:submitted) { subject.submit(eula_agreement_timestamp, comment) }
+      let(:submitted) { subject.submit(comment) }
       let(:recent_assignment) { assignment.reload }
 
       it "sets submitted_at to the Progress#created_at" do

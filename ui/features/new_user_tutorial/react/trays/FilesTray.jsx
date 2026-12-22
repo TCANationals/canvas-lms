@@ -52,7 +52,7 @@ const FilesTray = () => (
   >
     {I18n.t(`Upload and store course files, or any other files you need to keep
       on hand. When you save assets in Files, they're easy to insert directly into
-      modules, assignments, discussions, or pages! Distribute files to students
+      modules, assignments, or pages! Distribute files to students
       from your course folder, or lock files until you're ready for the class
       to download them.`)}
   </TutorialTrayContent>

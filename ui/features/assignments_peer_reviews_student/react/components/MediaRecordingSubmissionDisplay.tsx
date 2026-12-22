@@ -19,7 +19,7 @@
 import React from 'react'
 import {Flex} from '@instructure/ui-flex'
 import {ScreenReaderContent} from '@instructure/ui-a11y-content'
-import CanvasStudioPlayer from '@canvas/canvas-studio-player'
+import LocalMediaPlayer from '@canvas/media-comments/LocalMediaPlayer'
 import type {MediaObject} from '@canvas/assignments/react/AssignmentsPeerReviewsStudentTypes'
 
 interface MediaRecordingSubmissionDisplayProps {
@@ -37,7 +37,7 @@ export function MediaRecordingSubmissionDisplay({
       data-testid="media-recording-submission-display"
     >
       <Flex.Item data-testid="media-recording" width="100%" shouldGrow>
-        <CanvasStudioPlayer
+        <LocalMediaPlayer
           media_id={mediaObject._id}
           explicitSize={{width: '100%', height: '100%'}}
         />

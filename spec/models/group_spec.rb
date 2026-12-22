@@ -166,18 +166,6 @@ describe Group do
     end
   end
 
-  context "atom" do
-    it "has an atom name as it's own name" do
-      group_model(name: "some unique name")
-      expect(@group.to_atom[:title]).to eql("some unique name")
-    end
-
-    it "has a link to itself" do
-      link = @group.to_atom[:link]
-      expect(link).to eql("/groups/#{@group.id}")
-    end
-  end
-
   context "add_user" do
     it "is able to add a person to the group" do
       user_model
@@ -283,38 +271,6 @@ describe Group do
 
     @student.enrollments.first.conclude
     expect(group.grants_right?(@student, :participate)).to be_falsey
-  end
-
-  it "only allows me to moderate_forum if I can moderate_forum of group's context" do
-    course_with_teacher(active_course: true)
-    student_in_course
-    group = @course.groups.create
-
-    expect(group.grants_right?(@teacher, :moderate_forum)).to be_truthy
-    expect(group.grants_right?(@student, :moderate_forum)).to be_falsey
-  end
-
-  it "grants messaging rights to students if messaging permissions are enabled" do
-    course_with_teacher(active_course: true)
-    student_in_course(course: @course)
-    group = @course.groups.create
-    group.add_user(@student)
-
-    expect(group.grants_right?(@teacher, :send_messages)).to be_truthy
-    expect(group.grants_right?(@student, :send_messages)).to be_truthy # by default
-    expect(group.grants_right?(@student, :send_messages_all)).to be_truthy
-  end
-
-  it "does not grant messaging rights to students if messaging permissions are disabled" do
-    course_with_teacher(active_course: true)
-    student_in_course(course: @course)
-    group = @course.groups.create
-    group.add_user(@student)
-    @course.account.role_overrides.create!(permission: :send_messages, role: student_role, enabled: false)
-
-    expect(group.grants_right?(@teacher, :send_messages)).to be_truthy
-    expect(group.grants_right?(@student, :send_messages)).to be_falsey
-    expect(group.grants_right?(@student, :send_messages_all)).to be_falsey
   end
 
   it "grants read_roster permissions to students that can freely join or request an invitation to the group" do
@@ -514,21 +470,6 @@ describe Group do
       expect(@group.has_moderator?(@user3)).to be_truthy # false when we turn auto_join off
       expect(@group.has_moderator?(@user4)).to be_truthy # false when we turn auto_join off
       expect(@group.has_moderator?(@user5)).to be_falsey
-    end
-  end
-
-  context "user_can_manage_own_discussion_posts" do
-    it "returns true if the context is an account" do
-      account = Account.default
-      group = account.groups.create
-      expect(group.user_can_manage_own_discussion_posts?(nil)).to be_truthy
-    end
-
-    it "defers to the context if that context is a course" do
-      course_with_student
-      group = @course.groups.create
-      allow(group.context).to receive(:user_can_manage_own_discussion_posts?).and_return(false)
-      expect(group.user_can_manage_own_discussion_posts?(nil)).to be_falsey
     end
   end
 
@@ -747,10 +688,8 @@ describe Group do
     it "lets members see everything" do
       expect(@group.tabs_available(@student).pluck(:id)).to eql [
         Group::TAB_HOME,
-        Group::TAB_ANNOUNCEMENTS,
         Group::TAB_PAGES,
         Group::TAB_PEOPLE,
-        Group::TAB_DISCUSSIONS,
         Group::TAB_FILES
       ]
     end
@@ -758,10 +697,8 @@ describe Group do
     it "lets admins see everything" do
       expect(@group.tabs_available(@teacher).pluck(:id)).to eql [
         Group::TAB_HOME,
-        Group::TAB_ANNOUNCEMENTS,
         Group::TAB_PAGES,
         Group::TAB_PEOPLE,
-        Group::TAB_DISCUSSIONS,
         Group::TAB_FILES
       ]
     end
@@ -1078,8 +1015,6 @@ describe Group do
           :read,
           :read_roster,
           :read_files,
-          :send_messages,
-          :send_messages_all,
           :manage,
           :allow_course_admin_actions,
           :manage_students,
@@ -1091,18 +1026,6 @@ describe Group do
           :delete,
           :create
         )
-      end
-
-      it "checks send_messages permission correctly" do
-        allow(@course).to receive(:grants_right?).and_return(true)
-        allow(@course).to receive(:grants_right?).with(@teacher, anything, :send_messages).and_return(false)
-        expect(@group.check_policy(@teacher)).not_to include(:send_messages)
-      end
-
-      it "checks send_messages_all permission correctly" do
-        allow(@course).to receive(:grants_right?).and_return(true)
-        allow(@course).to receive(:grants_right?).with(@teacher, anything, :send_messages_all).and_return(false)
-        expect(@group.check_policy(@teacher)).not_to include(:send_messages_all)
       end
 
       it "checks update and manage permissions correctly" do

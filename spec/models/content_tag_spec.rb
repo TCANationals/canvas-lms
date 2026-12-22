@@ -124,10 +124,6 @@ describe ContentTag do
       content_tag = ContentTag.new(content_type: "WikiPage")
       expect(content_tag.sync_workflow_state_to_asset?).to be_truthy
     end
-
-    it "true when content_type is DiscussionTopic" do
-      expect(ContentTag.new(content_type: "DiscussionTopic")).to be_sync_workflow_state_to_asset
-    end
   end
 
   describe "#content_type_quiz?" do
@@ -161,7 +157,7 @@ describe ContentTag do
     end
 
     it "false when neither quiz nor gradeable" do
-      content_tag = ContentTag.new(content_type: "DiscussionTopic")
+      content_tag = ContentTag.new(content_type: "Attachment")
 
       expect(content_tag.scoreable?).to be_falsey
     end
@@ -169,8 +165,8 @@ describe ContentTag do
 
   it "allows setting a valid content_asset_string" do
     tag = ContentTag.new
-    tag.content_asset_string = "discussion_topic_5"
-    expect(tag.content_type).to eql("DiscussionTopic")
+    tag.content_asset_string = "assignment_5"
+    expect(tag.content_type).to eql("Assignment")
     expect(tag.content_id).to be(5)
   end
 
@@ -437,12 +433,6 @@ describe ContentTag do
     before :once do
       course_factory
       @module = @course.context_modules.create!(name: "module")
-    end
-
-    it "returns true for discussion_topic tags" do
-      topic = @course.discussion_topics.create! title: "topic"
-      topic_tag = @module.add_item({ type: "DiscussionTopic", id: topic.id })
-      expect(topic_tag).to be_duplicate_able
     end
 
     it "returns true for wiki_page tags" do
@@ -713,40 +703,6 @@ describe ContentTag do
       end
 
       it "does not return assignments if there is no visibility" do
-        expect(ContentTag.visible_to_students_in_course_with_da([@student.id], [@course.id])).not_to include(@tag)
-      end
-    end
-
-    context "discussions" do
-      def attach_assignment_to_discussion
-        @assignment = @course.assignments.create!(title: "some discussion assignment", only_visible_to_overrides: true)
-        @assignment.submission_types = "discussion_topic"
-        @assignment.save!
-        @topic.assignment_id = @assignment.id
-        @topic.save!
-      end
-      before do
-        discussion_topic_model(user: @course.instructors.first, context: @course)
-        @module = @course.context_modules.create!(name: "module")
-        @tag = @module.add_item({
-                                  type: "discussion_topic",
-                                  title: "some discussion",
-                                  id: @topic.id
-                                })
-      end
-
-      it "returns discussions without attached assignments" do
-        expect(ContentTag.visible_to_students_in_course_with_da([@student.id], [@course.id])).to include(@tag)
-      end
-
-      it "returns discussions with attached assignments if there is visibility" do
-        attach_assignment_to_discussion
-        create_section_override_for_assignment(@assignment, { course_section: @section })
-        expect(ContentTag.visible_to_students_in_course_with_da([@student.id], [@course.id])).to include(@tag)
-      end
-
-      it "does not return discussions with attached assignments if there is no visibility" do
-        attach_assignment_to_discussion
         expect(ContentTag.visible_to_students_in_course_with_da([@student.id], [@course.id])).not_to include(@tag)
       end
     end
@@ -1085,7 +1041,7 @@ describe ContentTag do
       course_factory
       tag = ContentTag.create!(context: @course)
       expect(ContentTag.can_have_assignment).not_to include(tag)
-      ["Assignment", "DiscussionTopic", "Quizzes::Quiz", "WikiPage"].each do |content_type|
+      ["Assignment", "Quizzes::Quiz", "WikiPage"].each do |content_type|
         tag.update(content_type:)
         expect(ContentTag.can_have_assignment).to include(tag)
       end
@@ -1097,7 +1053,7 @@ describe ContentTag do
       course_factory
       tag = ContentTag.create!(context: @course)
       expect(tag.can_have_assignment?).to be(false)
-      ["Assignment", "DiscussionTopic", "Quizzes::Quiz", "WikiPage"].each do |content_type|
+      ["Assignment", "Quizzes::Quiz", "WikiPage"].each do |content_type|
         tag.update(content_type:)
         expect(tag.can_have_assignment?).to be(true)
       end
@@ -1187,24 +1143,6 @@ describe ContentTag do
       expect(@quiz.assignment.submissions.length).to eq 1
     end
 
-    it "graded discussion topic is added to a module" do
-      adhoc_override = @context_module.assignment_overrides.create!(set_type: "ADHOC")
-      adhoc_override.assignment_override_students.create!(user: @student1)
-
-      discussion = @course.discussion_topics.create!
-      assignment = @course.assignments.create!(title: "some discussion assignment", only_visible_to_overrides: true)
-      assignment.submission_types = "discussion_topic"
-      assignment.save!
-      discussion.assignment_id = @assignment.id
-      discussion.save!
-
-      expect(discussion.assignment.submissions.length).to eq 2
-
-      @context_module.add_item(id: discussion.id, type: "discussion_topic")
-      discussion.assignment.submissions.reload
-      expect(discussion.assignment.submissions.length).to eq 1
-    end
-
     it "assignment is removed from a module" do
       adhoc_override = @context_module.assignment_overrides.create!(set_type: "ADHOC")
       adhoc_override.assignment_override_students.create!(user: @student1)
@@ -1233,29 +1171,6 @@ describe ContentTag do
       quiz_tag.destroy
       @quiz.assignment.submissions.reload
       expect(@quiz.assignment.submissions.length).to eq 2
-    end
-
-    it "discussion topic is removed from a module" do
-      discussion = @course.discussion_topics.create!
-      assignment = @course.assignments.create!
-      assignment.submission_types = "discussion_topic"
-      assignment.save!
-      discussion.assignment_id = assignment.id
-      discussion.save!
-
-      @context_module.add_item(id: discussion.id, type: "discussion_topic")
-      topic_tag = @context_module.content_tags.last
-
-      adhoc_override = @context_module.assignment_overrides.create!(set_type: "ADHOC")
-      adhoc_override.assignment_override_students.create!(user: @student1)
-
-      @context_module.update_assignment_submissions(@context_module.current_items_with_assignment)
-      discussion.assignment.submissions.reload
-      expect(discussion.assignment.submissions.length).to eq 1
-
-      topic_tag.destroy
-      discussion.assignment.submissions.reload
-      expect(discussion.assignment.submissions.length).to eq 2
     end
 
     it "assignment is moved from one module to another" do

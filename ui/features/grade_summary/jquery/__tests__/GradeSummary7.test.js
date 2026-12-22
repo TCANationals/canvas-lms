@@ -69,7 +69,6 @@ describe('GradeSummary', () => {
       selectedCourseID: '2',
       selectedGradingPeriodID: '3',
       selectedStudentID: '4',
-      students: [],
     }
 
     beforeEach(() => {
@@ -184,13 +183,6 @@ describe('GradeSummary', () => {
       expect(GradeSummary.getSelectMenuGroupProps().selectedStudentID).toBe(ENV.student_id)
     })
 
-    it('sets students to the students environment variable', () => {
-      ENV.students = [
-        {id: 42, name: 'Abel'},
-        {id: 43, name: 'Baker'},
-      ]
-      expect(GradeSummary.getSelectMenuGroupProps().students).toEqual(ENV.students)
-    })
   })
 
   describe('SubmissionCommentsTray', () => {

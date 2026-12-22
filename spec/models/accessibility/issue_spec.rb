@@ -27,8 +27,6 @@ describe Accessibility::Issue do
       allow(context_double).to receive_messages(
         wiki_pages: class_double(WikiPage, order: [page]).as_null_object,
         assignments: class_double(Assignment, order: []).as_null_object,
-        discussion_topics: class_double(DiscussionTopic, scannable: []),
-        announcements: class_double(Announcement, active: []),
         attachments: class_double(Attachment, order: []).as_null_object,
         syllabus_body: nil,
         exceeds_accessibility_scan_limit?: false
@@ -48,8 +46,6 @@ describe Accessibility::Issue do
       allow(context_double).to receive_messages(
         wiki_pages: class_double(WikiPage, order: []).as_null_object,
         assignments: class_double(Assignment, order: [assignment]).as_null_object,
-        discussion_topics: class_double(DiscussionTopic, scannable: []),
-        announcements: class_double(Announcement, active: []),
         attachments: class_double(Attachment, order: []).as_null_object,
         syllabus_body: nil,
         exceeds_accessibility_scan_limit?: false
@@ -60,48 +56,6 @@ describe Accessibility::Issue do
       result = described_class.new(context: context_double).generate
 
       expect(result[:assignments][2][:title]).to eq("Assignment 1")
-      expect(result[:accessibility_scan_disabled]).to be false
-    end
-
-    it "returns issues for discussion topics" do
-      discussion_topic = instance_double(DiscussionTopic, id: 3, message: "<div>message</div>", title: "Discussion 1", published?: true, updated_at: Time.zone.now)
-
-      allow(context_double).to receive_messages(
-        wiki_pages: class_double(WikiPage, order: []).as_null_object,
-        assignments: class_double(Assignment, order: []).as_null_object,
-        discussion_topics: class_double(DiscussionTopic, scannable: [discussion_topic]),
-        announcements: class_double(Announcement, active: []).as_null_object,
-        attachments: class_double(Attachment, order: []).as_null_object,
-        syllabus_body: nil,
-        exceeds_accessibility_scan_limit?: false
-      )
-
-      allow(Rails.application.routes.url_helpers).to receive(:polymorphic_url).and_return("https://fake.url")
-
-      result = described_class.new(context: context_double).generate
-
-      expect(result[:discussion_topics][3][:title]).to eq("Discussion 1")
-      expect(result[:accessibility_scan_disabled]).to be false
-    end
-
-    it "returns issues for announcements" do
-      announcement = instance_double(Announcement, id: 4, message: "<div>announcement message</div>", title: "Announcement 1", published?: true, updated_at: Time.zone.now)
-
-      allow(context_double).to receive_messages(
-        wiki_pages: class_double(WikiPage, order: []).as_null_object,
-        assignments: class_double(Assignment, order: []).as_null_object,
-        discussion_topics: class_double(DiscussionTopic, scannable: []),
-        announcements: class_double(Announcement, active: [announcement]),
-        attachments: class_double(Attachment, order: []).as_null_object,
-        syllabus_body: nil,
-        exceeds_accessibility_scan_limit?: false
-      )
-
-      allow(Rails.application.routes.url_helpers).to receive(:polymorphic_url).and_return("https://fake.url")
-
-      result = described_class.new(context: context_double).generate
-
-      expect(result[:announcements][4][:title]).to eq("Announcement 1")
       expect(result[:accessibility_scan_disabled]).to be false
     end
 
@@ -123,8 +77,6 @@ describe Accessibility::Issue do
       allow(context_double).to receive_messages(
         wiki_pages: class_double(WikiPage, order: []).as_null_object,
         assignments: class_double(Assignment, order: []).as_null_object,
-        discussion_topics: class_double(DiscussionTopic, scannable: []),
-        announcements: class_double(Announcement, active: []),
         attachments: class_double(Attachment, order: [attachment_pdf, attachment_other]).as_null_object,
         syllabus_body: nil,
         exceeds_accessibility_scan_limit?: false
@@ -169,8 +121,6 @@ describe Accessibility::Issue do
       allow(context_double).to receive_messages(
         wiki_pages: class_double(WikiPage, order: []).as_null_object,
         assignments: class_double(Assignment, order: []).as_null_object,
-        discussion_topics: class_double(DiscussionTopic, scannable: []).as_null_object,
-        announcements: class_double(Announcement, active: []),
         attachments: class_double(Attachment, order: []).as_null_object,
         syllabus_body: nil,
         exceeds_accessibility_scan_limit?: true
@@ -269,50 +219,6 @@ describe Accessibility::Issue do
         expect(resource.reload.description).to eq "<div><h2>Assignment Title</h2></div>"
       end
     end
-
-    context "with a discussion topic" do
-      let(:resource) { discussion_topic_model(context: course, message: "<div><h1>Discussion Title</h1></div>") }
-
-      it "updates a discussion topic successfully" do
-        issue = described_class.new(context: course)
-        response = issue.update_content(
-          Accessibility::Rules::HeadingsStartAtH2Rule.id,
-          "DiscussionTopic",
-          resource.id,
-          ".//h1",
-          "Change heading level to Heading 2"
-        )
-        expect(response).to eq(
-          {
-            json: { success: true },
-            status: :ok
-          }
-        )
-        expect(resource.reload.message).to eq "<div><h2>Discussion Title</h2></div>"
-      end
-    end
-
-    context "with an announcement" do
-      let(:resource) { announcement_model(context: course, message: "<div><h1>Announcement Title</h1></div>") }
-
-      it "updates an announcement successfully" do
-        issue = described_class.new(context: course)
-        response = issue.update_content(
-          Accessibility::Rules::HeadingsStartAtH2Rule.id,
-          "Announcement",
-          resource.id,
-          ".//h1",
-          "Change heading level to Heading 2"
-        )
-        expect(response).to eq(
-          {
-            json: { success: true },
-            status: :ok
-          }
-        )
-        expect(resource.reload.message).to eq "<div><h2>Announcement Title</h2></div>"
-      end
-    end
   end
 
   describe "#update_preview" do
@@ -384,48 +290,6 @@ describe Accessibility::Issue do
         )
       end
     end
-
-    context "with a discussion topic" do
-      let(:resource) { discussion_topic_model(context: course, message: "<div><h1>Discussion Title</h1></div>") }
-
-      it "previews the resource successfully" do
-        issue = described_class.new(context: course)
-        response = issue.update_preview(
-          Accessibility::Rules::HeadingsStartAtH2Rule.id,
-          "DiscussionTopic",
-          resource.id,
-          ".//h1",
-          "Change heading level to Heading 2"
-        )
-        expect(response).to eq(
-          {
-            json: { content: "<h2>Discussion Title</h2>", path: "./div/h2" },
-            status: :ok
-          }
-        )
-      end
-    end
-
-    context "with an announcement" do
-      let(:resource) { announcement_model(context: course, message: "<div><h1>Announcement Title</h1></div>") }
-
-      it "previews the resource successfully" do
-        issue = described_class.new(context: course)
-        response = issue.update_preview(
-          Accessibility::Rules::HeadingsStartAtH2Rule.id,
-          "Announcement",
-          resource.id,
-          ".//h1",
-          "Change heading level to Heading 2"
-        )
-        expect(response).to eq(
-          {
-            json: { content: "<h2>Announcement Title</h2>", path: "./div/h2" },
-            status: :ok
-          }
-        )
-      end
-    end
   end
 
   describe "#search" do
@@ -436,84 +300,27 @@ describe Accessibility::Issue do
       allow(context_double).to receive_messages(
         wiki_pages: class_double(WikiPage, order: []).as_null_object,
         assignments: class_double(Assignment, order: []).as_null_object,
-        discussion_topics: class_double(DiscussionTopic, scannable: []),
-        announcements: class_double(Announcement, active: []),
         attachments: class_double(Attachment, order: []).as_null_object,
         syllabus_body: nil,
         exceeds_accessibility_scan_limit?: false
       )
     end
 
-    it "filters announcements by query" do
-      announcement1 = instance_double(Announcement,
-                                      id: 1,
-                                      message: "<p>Apple announcement content</p>",
-                                      title: "Apple Announcement",
-                                      published?: true,
-                                      updated_at: Time.zone.now)
-      announcement2 = instance_double(Announcement,
-                                      id: 2,
-                                      message: "<p>Banana announcement content</p>",
-                                      title: "Banana Announcement",
-                                      published?: true,
-                                      updated_at: Time.zone.now)
-
-      allow(context_double.announcements).to receive(:active).and_return([announcement1, announcement2])
-      allow(Rails.application.routes.url_helpers).to receive(:polymorphic_url).and_return("https://fake.url")
-
-      issue = described_class.new(context: context_double)
-      result = issue.search("Apple")
-
-      filtered_announcements = result[:announcements].select { |ann| ann[:title]&.include?("Apple") }
-      expect(filtered_announcements.count).to be >= 1
-    end
-
-    it "returns all announcements when query is blank" do
-      announcement1 = instance_double(Announcement,
-                                      id: 1,
-                                      message: "<p>First announcement</p>",
-                                      title: "First Announcement",
-                                      published?: true,
-                                      updated_at: Time.zone.now)
-      announcement2 = instance_double(Announcement,
-                                      id: 2,
-                                      message: "<p>Second announcement</p>",
-                                      title: "Second Announcement",
-                                      published?: true,
-                                      updated_at: Time.zone.now)
-
-      allow(context_double.announcements).to receive(:active).and_return([announcement1, announcement2])
-      allow(Rails.application.routes.url_helpers).to receive(:polymorphic_url).and_return("https://fake.url")
-
-      issue = described_class.new(context: context_double)
-      result = issue.search("")
-
-      expect(result[:announcements].count).to eq(2)
-    end
-
-    it "filters pages, assignments, and discussion topics along with announcements" do
+    it "filters pages by query" do
       page = instance_double(WikiPage,
                              id: 1,
                              body: "<div>Apple page content</div>",
                              title: "Apple Page",
                              published?: true,
                              updated_at: Time.zone.now)
-      announcement = instance_double(Announcement,
-                                     id: 2,
-                                     message: "<p>Banana announcement</p>",
-                                     title: "Banana Announcement",
-                                     published?: true,
-                                     updated_at: Time.zone.now)
 
       allow(context_double.wiki_pages.not_deleted).to receive(:order).and_return([page])
-      allow(context_double.announcements).to receive(:active).and_return([announcement])
       allow(Rails.application.routes.url_helpers).to receive(:polymorphic_url).and_return("https://fake.url")
 
       issue = described_class.new(context: context_double)
       result = issue.search("Apple")
 
       expect(result[:pages].any? { |p| p[:title]&.include?("Apple") }).to be true
-      expect(result[:announcements].any? { |a| a[:title]&.include?("Apple") }).to be false
     end
   end
 
@@ -546,36 +353,6 @@ describe Accessibility::Issue do
       it "raises RecordNotFound for invalid id" do
         expect do
           described_class.find_resource(course, "Assignment", 99)
-        end.to raise_error(ActiveRecord::RecordNotFound)
-      end
-    end
-
-    context "with DiscussionTopic type" do
-      let(:discussion_topic) { discussion_topic_model(context: course, title: "Test Discussion") }
-
-      it "finds the discussion topic by id" do
-        result = described_class.find_resource(course, "DiscussionTopic", discussion_topic.id)
-        expect(result).to eq(discussion_topic)
-      end
-
-      it "raises RecordNotFound for invalid id" do
-        expect do
-          described_class.find_resource(course, "DiscussionTopic", 99)
-        end.to raise_error(ActiveRecord::RecordNotFound)
-      end
-    end
-
-    context "with Announcement type" do
-      let(:announcement) { announcement_model(context: course, title: "Test Announcement") }
-
-      it "finds the announcement by id" do
-        result = described_class.find_resource(course, "Announcement", announcement.id)
-        expect(result).to eq(announcement)
-      end
-
-      it "raises RecordNotFound for invalid id" do
-        expect do
-          described_class.find_resource(course, "Announcement", 99)
         end.to raise_error(ActiveRecord::RecordNotFound)
       end
     end

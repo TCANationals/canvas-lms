@@ -310,20 +310,6 @@ describe "course settings" do
       expect(f(".self_enrollment_message")).not_to be_displayed
     end
 
-    it "enables announcement limit if show announcements enabled" do
-      get "/courses/#{@course.id}/settings"
-
-      # Show announcements and limit setting elements
-      expect(course_show_announcements_on_home_page_label).to be_displayed
-      home_page_announcement_limit = f("#course_home_page_announcement_limit")
-      expect(is_checked(course_show_announcements_on_home_page)).not_to be_truthy
-      expect(home_page_announcement_limit).to be_disabled
-
-      course_show_announcements_on_home_page.location_once_scrolled_into_view
-      course_show_announcements_on_home_page.click
-      expect(home_page_announcement_limit).not_to be_disabled
-    end
-
     it "shows participation by default" do
       get "/courses/#{@course.id}/settings"
 
@@ -335,10 +321,7 @@ describe "course settings" do
       @account.enable_as_k5_account!
       get "/courses/#{@course.id}/settings"
 
-      expect(element_exists?("#course_show_announcements_on_home_page")).to be_falsey
-      expect(element_exists?("#course_allow_student_discussion_topics")).to be_falsey
       expect(element_exists?("#course_hide_distribution_graphs")).to be_falsey
-      expect(element_exists?("#course_lock_all_announcements")).to be_falsey
     end
 
     context "restrict_quantitative_data dependent settings" do
@@ -726,8 +709,7 @@ describe "course settings" do
                                                               "answers" => [{ "id" => 1 }, { "id" => 2 }] })
 
       assmnt = @course.assignments.create!(title: "assignment", description: html)
-      event = @course.calendar_events.create!(title: "event", description: html)
-      topic = @course.discussion_topics.create!(title: "discussion title", message: html)
+      another_page = @course.wiki_pages.create!(title: "Second page", body: html)
       mod = @course.context_modules.create!(name: "some module")
       mod.add_item(type: "external_url", url: bad_url, title: "pls view")
       page = @course.wiki_pages.create!(title: "wiki", body: html)
@@ -746,7 +728,7 @@ describe "course settings" do
       wait_for_ajaximations
       expect(f("#all-results")).to be_displayed
 
-      expect(f("#all-results .alert")).to include_text("Found 17 broken links")
+      expect(f("#all-results .alert")).to include_text("Found 15 broken links")
 
       result_links = ff("#all-results .result h2 a")
       expect(result_links.map { |link| link.text.strip }).to match_array([
@@ -754,8 +736,7 @@ describe "course settings" do
                                                                            aq.question_data[:question_name],
                                                                            qq.question_data[:question_name],
                                                                            assmnt.title,
-                                                                           event.title,
-                                                                           topic.title,
+                                                                           another_page.title,
                                                                            mod.name,
                                                                            quiz.title,
                                                                            page.title

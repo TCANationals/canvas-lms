@@ -68,9 +68,6 @@ volumes:
   js-utils_es: {}
   js-utils_lib: {}
   js-utils_node_modules: {}
-  k5uploader_es: {}
-  k5uploader_lib: {}
-  k5uploader_node_modules: {}
   locales: {}
   log: {}
   node_modules: {}

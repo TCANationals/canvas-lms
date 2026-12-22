@@ -24,7 +24,6 @@ import ExternalToolCollection from './collections/ExternalToolCollection'
 import ExternalContentFileSubmissionView from './views/ExternalContentFileSubmissionView'
 import ExternalContentUrlSubmissionView from './views/ExternalContentUrlSubmissionView'
 import ExternalContentLtiLinkSubmissionView from './views/ExternalContentLtiLinkSubmissionView'
-import {recordEulaAgreement} from '../jquery/helper'
 import {handleContentItem, handleDeepLinkingError} from '../deepLinking'
 import processSingleContentItem from '@canvas/deep-linking/processors/processSingleContentItem'
 import {findContentExtension} from './contentExtension'
@@ -128,10 +127,6 @@ export default class HomeworkSubmissionLtiContainer {
             $('.external-tool-submission button[type=submit]').prop('disabled', true)
             $.flashError(I18n.t('Invalid submission file type'))
           }
-
-          return $('input.turnitin_pledge').click(e =>
-            recordEulaAgreement('#eula_agreement_timestamp', e.target.checked),
-          )
         }
       })(this),
     )

@@ -24,10 +24,10 @@ describe('Sidebar reducer', () => {
   const state = {
     contextType: 'course',
     collections: {
-      announcements: {
+      assignments: {
         // has bookmark, not loading
-        links: [{href: 'announcement', title: 'Announcement'}],
-        bookmark: 'announcementsBookmark',
+        links: [{href: 'assignment', title: 'Assignment'}],
+        bookmark: 'assignmentsBookmark',
         isLoading: false,
       },
       modules: {
@@ -41,17 +41,17 @@ describe('Sidebar reducer', () => {
 
   describe('REQUEST_PAGE', () => {
     it('sets the loading flag on the appropriate collection', () => {
-      const newState = reducer(state, actions.requestPage('announcements'))
-      expect(newState.collections.announcements.isLoading).toBe(true)
+      const newState = reducer(state, actions.requestPage('assignments'))
+      expect(newState.collections.assignments.isLoading).toBe(true)
     })
 
     it('leaves the other collections alone', () => {
       const newState = reducer(state, actions.requestPage('modules'))
-      expect(newState.collections.announcements).toEqual(state.collections.announcements)
+      expect(newState.collections.assignments).toEqual(state.collections.assignments)
     })
 
     it('leaves non-collection keys alone', () => {
-      const newState = reducer(state, actions.requestPage('announcements'))
+      const newState = reducer(state, actions.requestPage('assignments'))
       expect(newState.contextType).toEqual(state.contextType)
     })
   })
@@ -79,7 +79,7 @@ describe('Sidebar reducer', () => {
     })
 
     it('leaves the other collections alone', () => {
-      const newState = reducer(state, actions.requestPage('announcements', page))
+      const newState = reducer(state, actions.requestPage('assignments', page))
       expect(newState.collections.modules).toEqual(state.collections.modules)
     })
   })
@@ -105,7 +105,7 @@ describe('Sidebar reducer', () => {
     })
 
     it('leaves the other collections alone', () => {
-      const newState = reducer(state, actions.failPage('announcements'))
+      const newState = reducer(state, actions.failPage('assignments'))
       expect(newState.collections.modules).toEqual(state.collections.modules)
     })
   })

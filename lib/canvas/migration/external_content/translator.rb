@@ -58,16 +58,13 @@ module Canvas::Migration::ExternalContent
 
     # probably not a comprehensive list
     TYPES_TO_CLASSES = {
-      "announcement" => Announcement,
       "assessment_question_bank" => AssessmentQuestionBank,
       "assignment" => Assignment,
       "assignment_group" => AssignmentGroup,
       "attachment" => Attachment,
-      "calendar_event" => CalendarEvent,
       "context_external_tool" => ContextExternalTool,
       "context_module" => ContextModule,
       "context_module_tag" => ContentTag,
-      "discussion_topic" => DiscussionTopic,
       "grading_standard" => GradingStandard,
       "quiz" => Quizzes::Quiz,
       "rubric" => Rubric,

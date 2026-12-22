@@ -66,12 +66,12 @@ RSpec.describe Mutations::UpdateWidgetDashboardConfig do
   end
 
   it "persists the preference across requests" do
-    filters = { "filter" => "unread" }
-    run_mutation(widgetId: "announcements-widget", filters:)
+    filters = { "filter" => "incomplete_items" }
+    run_mutation(widgetId: "todo-list-widget", filters:)
 
     @student.reload
     config = @student.get_preference(:widget_dashboard_config)
-    expect(config["filters"]["announcements-widget"]).to eq(filters)
+    expect(config["filters"]["todo-list-widget"]).to eq(filters)
   end
 
   it "updates an existing filter preference" do
@@ -87,15 +87,15 @@ RSpec.describe Mutations::UpdateWidgetDashboardConfig do
 
   it "allows different filters for different widgets" do
     filters1 = { "selectedCourse" => "course_123" }
-    filters2 = { "filter" => "read" }
+    filters2 = { "filter" => "complete_items" }
 
     run_mutation(widgetId: "course-work-widget", filters: filters1)
-    run_mutation(widgetId: "announcements-widget", filters: filters2)
+    run_mutation(widgetId: "todo-list-widget", filters: filters2)
 
     @student.reload
     config = @student.get_preference(:widget_dashboard_config)
     expect(config["filters"]["course-work-widget"]).to eq(filters1)
-    expect(config["filters"]["announcements-widget"]).to eq(filters2)
+    expect(config["filters"]["todo-list-widget"]).to eq(filters2)
   end
 
   it "converts strong parameters to plain hash for storage" do
@@ -133,36 +133,6 @@ RSpec.describe Mutations::UpdateWidgetDashboardConfig do
     expect(result.dig("data", "updateWidgetDashboardConfig")).to be_nil
     expect(result["errors"]).not_to be_nil
     expect(result["errors"][0]["message"]).to include("filter keys must be non-empty strings")
-  end
-
-  context "announcements widget validation" do
-    it "accepts valid announcement filter values" do
-      %w[unread read all].each do |filter_value|
-        filters = { "filter" => filter_value }
-        result = run_mutation(widgetId: "announcements-widget", filters:)
-
-        expect(result["errors"]).to be_nil, "Expected no errors for filter value '#{filter_value}', got: #{result["errors"].inspect}"
-        expect(result.dig("data", "updateWidgetDashboardConfig", "widgetId")).to eq("announcements-widget")
-      end
-    end
-
-    it "rejects invalid announcement filter values" do
-      filters = { "filter" => "invalid" }
-      result = run_mutation(widgetId: "announcements-widget", filters:)
-
-      expect(result.dig("data", "updateWidgetDashboardConfig")).to be_nil
-      expect(result["errors"]).not_to be_nil
-      expect(result["errors"][0]["message"]).to include("filter must be one of: unread, read, all")
-    end
-
-    it "rejects invalid keys for announcements widget" do
-      filters = { "filter" => "unread", "invalidKey" => "value" }
-      result = run_mutation(widgetId: "announcements-widget", filters:)
-
-      expect(result.dig("data", "updateWidgetDashboardConfig")).to be_nil
-      expect(result["errors"]).not_to be_nil
-      expect(result["errors"][0]["message"]).to include("invalid filter keys for announcements widget")
-    end
   end
 
   context "course work widget validation" do
@@ -298,28 +268,28 @@ RSpec.describe Mutations::UpdateWidgetDashboardConfig do
 
     it "writes to :educator_dashboard_config when dashboardType is educator" do
       filters = { "filter" => "all" }
-      run_mutation_with_type(widgetId: "announcements-widget", filters:, dashboardType: "educator")
+      run_mutation_with_type(widgetId: "todo-list-widget", filters:, dashboardType: "educator")
 
       @user.reload
-      expect(@user.get_preference(:educator_dashboard_config).dig("filters", "announcements-widget")).to eq(filters)
+      expect(@user.get_preference(:educator_dashboard_config).dig("filters", "todo-list-widget")).to eq(filters)
       expect(@user.get_preference(:widget_dashboard_config)).to be_nil
     end
 
     it "writes to :widget_dashboard_config when dashboardType is student" do
-      filters = { "filter" => "unread" }
-      run_mutation_with_type(widgetId: "announcements-widget", filters:, dashboardType: "student")
+      filters = { "filter" => "incomplete_items" }
+      run_mutation_with_type(widgetId: "todo-list-widget", filters:, dashboardType: "student")
 
       @user.reload
-      expect(@user.get_preference(:widget_dashboard_config).dig("filters", "announcements-widget")).to eq(filters)
+      expect(@user.get_preference(:widget_dashboard_config).dig("filters", "todo-list-widget")).to eq(filters)
       expect(@user.get_preference(:educator_dashboard_config)).to be_nil
     end
 
     it "writes to :widget_dashboard_config when dashboardType is omitted" do
-      filters = { "filter" => "read" }
-      run_mutation({ widgetId: "announcements-widget", filters: }, @user)
+      filters = { "filter" => "complete_items" }
+      run_mutation({ widgetId: "todo-list-widget", filters: }, @user)
 
       @user.reload
-      expect(@user.get_preference(:widget_dashboard_config).dig("filters", "announcements-widget")).to eq(filters)
+      expect(@user.get_preference(:widget_dashboard_config).dig("filters", "todo-list-widget")).to eq(filters)
       expect(@user.get_preference(:educator_dashboard_config)).to be_nil
     end
   end

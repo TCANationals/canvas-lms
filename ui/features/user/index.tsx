@@ -19,7 +19,6 @@
 import './jquery/index'
 import React from 'react'
 import {render} from '@canvas/react'
-import GeneratePairingCode from '@canvas/generate-pairing-code'
 import ready from '@instructure/ready'
 import ManageTempEnrollButton from '@canvas/temporary-enrollment/react/ManageTempEnrollButton'
 import {CreateDSRModal} from '@canvas/dsr'
@@ -32,7 +31,6 @@ import TerminateSessions from '@canvas/terminate-sessions/react'
 import type {UserId} from '@canvas/access-tokens/UserId'
 
 ready(() => {
-  const pairing_container = document.getElementById('pairing-code')
 
   const permissions = ENV.PERMISSIONS
 
@@ -47,18 +45,10 @@ ready(() => {
     teacher: permissions?.can_add_teacher ?? false,
     ta: permissions?.can_add_ta ?? false,
     student: permissions?.can_add_student ?? false,
-    observer: permissions?.can_add_observer ?? false,
     designer: permissions?.can_add_designer ?? false,
   }
 
   const roles = Array.prototype.slice.call(ENV.COURSE_ROLES as unknown)
-
-  if (pairing_container) {
-    render(
-      <GeneratePairingCode userId={ENV.USER_ID} name={ENV.CONTEXT_USER_DISPLAY_NAME} />,
-      pairing_container,
-    )
-  }
 
   if (modifyPermissions.canView !== undefined) {
     const temp_enrollments_container = document.getElementById(

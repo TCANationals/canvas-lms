@@ -48,10 +48,10 @@ describe "student dashboard Course work widget", :ignore_js_errors do
       expect(all_course_work_items.size).to eq(3)
       expect(course_work_summary_stats("Due").text).to eq("3\nDue")
       expect(course_work_item(@due_assignment.id)).to be_displayed
-      expect(course_work_item(@due_graded_discussion.id)).to be_displayed
+      expect(course_work_item(@due_extra_assignment.id)).to be_displayed
       expect(course_work_item(@due_quiz.id)).to be_displayed
       expect(course_work_item_pill("due_soon", @due_assignment.id)).to be_displayed
-      expect(course_work_item_pill("due_soon", @due_graded_discussion.id)).to be_displayed
+      expect(course_work_item_pill("due_soon", @due_extra_assignment.id)).to be_displayed
       expect(course_work_item_pill("due_soon", @due_quiz.id)).to be_displayed
     end
 
@@ -63,10 +63,10 @@ describe "student dashboard Course work widget", :ignore_js_errors do
       expect(all_course_work_items.size).to eq(3)
       expect(course_work_summary_stats("Missing").text).to eq("3\nMissing")
 
-      expect(course_work_item(@missing_graded_discussion.id)).to be_displayed
+      expect(course_work_item(@missing_extra_assignment.id)).to be_displayed
       expect(course_work_item(@missing_assignment.id)).to be_displayed
       expect(course_work_item(@missing_quiz.id)).to be_displayed
-      expect(course_work_item_pill("missing", @missing_graded_discussion.id)).to be_displayed
+      expect(course_work_item_pill("missing", @missing_extra_assignment.id)).to be_displayed
       expect(course_work_item_pill("missing", @missing_assignment.id)).to be_displayed
       expect(course_work_item_pill("missing", @missing_quiz.id)).to be_displayed
     end
@@ -80,14 +80,14 @@ describe "student dashboard Course work widget", :ignore_js_errors do
       expect(course_work_summary_stats("Submitted").text).to eq("5\nSubmitted")
 
       expect(course_work_item(@submitted_assignment.id)).to be_displayed
-      expect(course_work_item(@submitted_discussion.id)).to be_displayed
+      expect(course_work_item(@submitted_extra_assignment.id)).to be_displayed
       expect(course_work_item(@graded_assignment.id)).to be_displayed
-      expect(course_work_item(@graded_discussion.id)).to be_displayed
+      expect(course_work_item(@graded_extra_assignment.id)).to be_displayed
       expect(course_work_item(@graded_quiz.assignment_id)).to be_displayed
       expect(course_work_item_pill("submitted", @submitted_assignment.id)).to be_displayed
-      expect(course_work_item_pill("late", @submitted_discussion.id)).to be_displayed
+      expect(course_work_item_pill("late", @submitted_extra_assignment.id)).to be_displayed
       expect(course_work_item_pill("late", @graded_assignment.id)).to be_displayed
-      expect(course_work_item_pill("late", @graded_discussion.id)).to be_displayed
+      expect(course_work_item_pill("late", @graded_extra_assignment.id)).to be_displayed
       expect(course_work_item_pill("submitted", @graded_quiz.assignment_id)).to be_displayed
     end
 

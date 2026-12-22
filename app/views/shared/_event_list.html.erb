@@ -27,21 +27,12 @@
   upcoming ||= false
   is_recent_feedback ||= false
   partial = is_recent_feedback ? 'courses/recent_feedback' : 'courses/recent_event'
-  contexts_to_link_to ||= nil
 %>
 <div class="events_list
   <%= is_recent_feedback ? 'recent_feedback' : 'coming_up' %>"
 >
   <div class="h2 shared-space">
     <h2><%= title %></h2>
-    <% unless is_recent_feedback %>
-      <a
-        class='event-list-view-calendar icon-calendar-day standalone-icon element_toggler_inst_focus_ring'
-        href='<%= calendar_url_for(contexts_to_link_to) %>'
-      >
-        <%= t 'links.view_calendar', "View Calendar" %>
-      </a>
-    <% end %>
   </div>
   <ul class="right-side-list events">
   <% if !event_list || event_list.empty? %>

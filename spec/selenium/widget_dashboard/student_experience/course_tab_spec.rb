@@ -58,30 +58,12 @@ describe "student dashboard people widget", :ignore_js_errors do
       expect(driver.current_url).to include("/courses/#{@course3.id}/files")
     end
 
-    it "navigates to the announcements page when clicking on the announcements action link" do
-      go_to_course_tab
-
-      expect(course_card_action(@course1.name, "Announcements")).to be_displayed
-      expect(course_card_action_badge(@course1.name, "Announcements").text).to eq("4\nUnread")
-      course_card_action(@course1.name, "Announcements").click
-      expect(driver.current_url).to include("/courses/#{@course1.id}/announcements")
-    end
-
     it "navigates to the assignments page when clicking on the assignments action link" do
       go_to_course_tab
 
       expect(course_card_action(@course2.name, "Assignments")).to be_displayed
       course_card_action(@course2.name, "Assignments").click
       expect(driver.current_url).to include("/courses/#{@course2.id}/assignments")
-    end
-
-    it "navigates to the discussions page when clicking on the discussions action link" do
-      go_to_course_tab
-
-      expect(course_card_action(@course2.name, "Discussions")).to be_displayed
-      expect(course_card_action_badge(@course2.name, "Discussions").text).to eq("1\nUnread")
-      course_card_action(@course2.name, "Discussions").click
-      expect(driver.current_url).to include("/courses/#{@course2.id}/discussion_topics")
     end
 
     it "can reorder course tiles via drag and drop" do

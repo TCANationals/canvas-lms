@@ -32,7 +32,6 @@ const resourceTypeMap: Record<string, Requirement['resource']> = {
   quiz: 'quiz',
   attachment: 'file',
   wiki_page: 'page',
-  discussion_topic: 'discussion',
   external_url: 'externalUrl',
   context_external_tool: 'externalTool',
   'lti-quiz': 'quiz',
@@ -423,8 +422,7 @@ function parseModuleItemData(element: Element, isRequirement: boolean) {
 
   if (
     data.resource === 'assignment' ||
-    data.resource === 'quiz' ||
-    data.resource === 'discussion'
+    data.resource === 'quiz'
   ) {
     data.graded = element.querySelector('.graded')?.textContent === '1'
     const pointsPossibleString = element.querySelector('.points_possible_display')?.textContent

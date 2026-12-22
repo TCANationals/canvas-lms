@@ -30,14 +30,6 @@ export function datetimeString(datetime, options) {
 }
 // end batch
 
-export function discussionsDatetimeString(datetime, options) {
-  datetime = parse(datetime)
-  if (datetime == null) return ''
-  const dateValue = dateString(datetime, options)
-  const timeValue = timeString(datetime, options)
-  return I18n.t('#timeValue.event', '%{dateValue} %{timeValue}', {dateValue, timeValue})
-}
-
 export function friendlyDate(datetime, perspective) {
   if (perspective == null) {
     perspective = 'past'

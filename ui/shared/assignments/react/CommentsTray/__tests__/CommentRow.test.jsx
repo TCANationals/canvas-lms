@@ -35,22 +35,6 @@ const getMockProps = () => ({
       __typename: 'MediaObject',
       id: 'Tbg==',
       _id: 'm-2Jk1n',
-      mediaSources: [
-        {
-          __typename: 'MediaSource',
-          height: '480',
-          src: 'http://notorious-web.inseng.test/fMw.mp4',
-          type: 'video/mp4',
-          width: '1166',
-        },
-        {
-          __typename: 'MediaSource',
-          height: '360',
-          src: 'http://notorious-web.inseng.test/Q0ZA.mp4',
-          type: 'video/mp4',
-          width: '874',
-        },
-      ],
       mediaTracks: [],
       mediaType: null,
       title: 'recording.mov',
@@ -70,10 +54,10 @@ describe('CommentRow', () => {
     render(<CommentRow {...props} />)
   })
 
-  it('should use studio player', () => {
+  it('plays the comment by local media ID', () => {
     const props = getMockProps()
-    const {queryByTestId} = render(<CommentRow {...props} />)
-    expect(queryByTestId('canvas-studio-player')).toBeInTheDocument()
+    const {getByTitle} = render(<CommentRow {...props} />)
+    expect(getByTitle('Media playback')).toHaveAttribute('src', '/media_objects_iframe/m-2Jk1n')
   })
 
   it('should decode HTML entities in author shortName', () => {

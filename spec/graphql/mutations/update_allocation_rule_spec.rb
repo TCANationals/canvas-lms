@@ -151,23 +151,7 @@ RSpec.describe Mutations::UpdateAllocationRule, type: :graphql do
         expect(result["errors"].first["message"]).to eq("not found")
         expect(result["errors"].first["path"]).to eq(["updateAllocationRule"])
       end
-
-      it "denies observers access" do
-        observer = observer_in_course(course: @course, active_all: true).user
-        query = <<~GQL
-          ruleId: "#{@rule.id}"
-          assessorIds: ["#{@student1.id}"]
-          assesseeIds: ["#{@student3.id}"]
-        GQL
-
-        result = execute_with_input(query, observer)
-
-        expect(result["errors"]).not_to be_empty
-        expect(result["errors"].first["message"]).to match("not found")
-        expect(result["errors"].first["path"]).to eq(["updateAllocationRule"])
-      end
     end
-
     context "when rule doesn't exist" do
       it "raises not found error" do
         query = <<~GQL

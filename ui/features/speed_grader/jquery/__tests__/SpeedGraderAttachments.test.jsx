@@ -107,7 +107,7 @@ describe('SpeedGrader Attachments', () => {
     })
 
     it('returns an iframe for html attachments', () => {
-      const attachment = {id: 1, mime_class: 'html', submitted_to_turnitin: false}
+      const attachment = {id: 1, mime_class: 'html'}
       const contents = SpeedGrader.EG.attachmentIframeContents(attachment)
       expect(contents).toMatch(/<iframe/)
     })

@@ -43,7 +43,6 @@ interface Submission {
   hideGradeFromStudent?: boolean
   latePolicyStatus?: string | null
   mediaObject?: any
-  originalityData?: any
   resourceLinkLookupUuid?: string | null
   state: string
   sticker?: string | null
@@ -51,7 +50,6 @@ interface Submission {
   submissionStatus?: string | null
   submissionType?: string | null
   submittedAt?: string | null
-  turnitinData?: any[] | null
   feedbackForCurrentAttempt: boolean
   unreadCommentCount: number
   url?: string | null

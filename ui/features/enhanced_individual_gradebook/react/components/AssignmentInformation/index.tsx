@@ -35,12 +35,10 @@ import {
   computeAssignmentDetailText,
   isInPastGradingPeriodAndNotAdmin,
 } from '../../../utils/gradebookUtils'
-import MessageStudentsWhoModal from './MessageStudentsWhoModal'
 import DefaultGradeModal from './DefaultGradeModal'
 import {CurveGradesModal} from './CurveGradesModal'
 import SubmissionDownloadModal from './SubmissionDownloadModal'
 import {ScreenReaderContent} from '@instructure/ui-a11y-content'
-import {MSWLaunchContext} from '@canvas/message-students-dialog/react/MessageStudentsWhoDialog'
 import {disableGrading} from '../../../utils/gradeInputUtils'
 import AssignmentPostingPolicyTray from '@canvas/assignment-posting-policy-tray'
 
@@ -102,7 +100,6 @@ export default function AssignmentInformation({
   }
 
   const translatedSubmissionTypes: {[key: string]: any} = {
-    discussion_topic: I18n.t('Discussion topic'),
     online_quiz: I18n.t('Online quiz'),
     on_paper: I18n.t('On paper'),
     none: I18n.t('None'),
@@ -256,7 +253,6 @@ function AssignmentActions({
   gradebookOptions,
   handleSetGrades,
 }: AssignmentActionsProps) {
-  const [showMessageStudentsWhoModal, setShowMessageStudentsWhoModal] = useState(false)
   const [showSetDefaultGradeModal, setShowSetDefaultGradeModal] = useState(false)
   const [postManually, setPostManually] = useState(assignment.postManually)
   useEffect(() => {
@@ -293,26 +289,6 @@ function AssignmentActions({
 
   return (
     <>
-      {!gradebookOptions.customOptions.hideStudentNames && !assignment.anonymizeStudents && (
-        <View as="div" className="pad-box no-sides">
-          <Button
-            color="secondary"
-            onClick={() => setShowMessageStudentsWhoModal(true)}
-            data-testid="message-students-who-button"
-          >
-            {I18n.t('Message students who...')}
-          </Button>
-          <MessageStudentsWhoModal
-            assignment={assignment}
-            launchContext={MSWLaunchContext.ASSIGNMENT_CONTEXT}
-            gradebookOptions={gradebookOptions}
-            students={students}
-            submissions={submissions}
-            isOpen={showMessageStudentsWhoModal}
-            onClose={() => setShowMessageStudentsWhoModal(false)}
-          />
-        </View>
-      )}
       <View as="div" className="pad-box no-sides">
         <>
           <Button

@@ -17,7 +17,6 @@
  */
 
 import ProfileShow from '../ProfileShow'
-import $ from 'jquery'
 import 'jquery-migrate'
 import {destroyContainer, showFlashAlert} from '@instructure/platform-alerts'
 
@@ -41,11 +40,7 @@ describe('ProfileShow', () => {
     document.body.appendChild(container)
 
     container.innerHTML = `
-      <div class="profile-link" data-testid="profile-link"></div>
       <textarea id="profile_bio" data-testid="profile-bio"></textarea>
-      <table id="profile_link_fields">
-        <input type="text" name="link_urls[]" data-testid="link-url-input" />
-      </table>
     `
 
     view = new ProfileShow()
@@ -65,24 +60,6 @@ describe('ProfileShow', () => {
     done()
   })
 
-  describe('link management', () => {
-    it('manages focus when removing links', () => {
-      // Arrange
-      view.addLinkField()
-      const $row1 = $('#profile_link_fields tr:last-child')
-      view.addLinkField()
-      const $row2 = $('#profile_link_fields tr:last-child')
-
-      // Act & Assert - Remove second row
-      view.removeLinkRow(null, $row2.find('.remove_link_row'))
-      expect(document.activeElement).toBe($row1.find('.remove_link_row')[0])
-
-      // Act & Assert - Remove first row
-      view.removeLinkRow(null, $row1.find('.remove_link_row'))
-      expect(document.activeElement).toBe(document.querySelector('#profile_bio'))
-    })
-  })
-
   describe('form focus management', () => {
     it('focuses name input when available and edit is clicked', () => {
       // Arrange
@@ -91,7 +68,7 @@ describe('ProfileShow', () => {
       container.appendChild(nameInput)
 
       // Act
-      view.showEditForm()
+      view.editProfile()
 
       // Assert
       expect(document.activeElement).toBe(nameInput)
@@ -99,7 +76,7 @@ describe('ProfileShow', () => {
 
     it('focuses bio textarea when name input is not available and edit is clicked', () => {
       // Act
-      view.showEditForm()
+      view.editProfile()
 
       // Assert
       expect(document.activeElement).toBe(document.querySelector('#profile_bio'))
@@ -113,9 +90,6 @@ describe('ProfileShow', () => {
           <input id="user_short_name" name="user[short_name]" value="John Doe" />
           <input id="profile_title" name="user_profile[title]" />
           <textarea id="profile_bio" name="user_profile[bio]"></textarea>
-          <table id="profile_link_fields">
-            <input id="profile_link" type="text" name="link_urls[]" />
-          </table>
         </form>
       `
     })
@@ -192,23 +166,6 @@ describe('ProfileShow', () => {
 
       // Act & Assert - Invalid input
       bioInput.value = 'a'.repeat(65537)
-      view.validateForm({preventDefault, target: form})
-      expect(preventDefault).toHaveBeenCalled()
-    })
-
-    it('validates URL has no spaces', () => {
-      // Arrange
-      const form = document.querySelector('#profile_form')
-      const linkInput = document.querySelector('#profile_link')
-      const preventDefault = vi.fn()
-
-      // Act & Assert - Valid input
-      linkInput.value = 'yahoo'
-      view.validateForm({preventDefault, target: form})
-      expect(preventDefault).not.toHaveBeenCalled()
-
-      // Act & Assert - Invalid input
-      linkInput.value = 'ya hoo'
       view.validateForm({preventDefault, target: form})
       expect(preventDefault).toHaveBeenCalled()
     })

@@ -35,11 +35,6 @@ class SubmissionsBaseController < ApplicationController
 
     if @submission&.user_id == @current_user.id
       @submission&.mark_read(@current_user)
-      if @submission.assignment.checkpoints_parent?
-        @submission.assignment.sub_assignment_submissions.where(user: @current_user).find_each do |s|
-          s&.mark_read(@current_user)
-        end
-      end
     end
 
     respond_to do |format|
@@ -221,26 +216,6 @@ class SubmissionsBaseController < ApplicationController
     end
   end
 
-  def turnitin_report
-    plagiarism_report("turnitin")
-  end
-
-  def resubmit_to_turnitin
-    resubmit_to_plagiarism("turnitin")
-  end
-
-  def vericite_report
-    plagiarism_report("vericite")
-  end
-
-  def resubmit_to_vericite
-    resubmit_to_plagiarism("vericite")
-  end
-
-  def originality_report
-    plagiarism_report("originality_report")
-  end
-
   private
 
   def update_student_entered_score(score)
@@ -249,30 +224,6 @@ class SubmissionsBaseController < ApplicationController
     # intentionally skipping callbacks here to fix a bug where entering a
     # what-if grade for a quiz can put the submission back in a 'pending review' state
     @submission.update_column(:student_entered_score, new_score)
-  end
-
-  def legacy_plagiarism_report(submission, asset_string, type)
-    plag_data = (type == "vericite") ? submission.vericite_data : submission.turnitin_data
-
-    if plag_data.dig(asset_string, :report_url).present?
-      polymorphic_url(
-        [:retrieve, @context, :external_tools],
-        url: plag_data[asset_string][:report_url],
-        # Hack because turnitin supports only 1.1 here, but they have 1.3 tools
-        # with the same domain that we will find because we prefer 1.3 tools:
-        prefer_1_1: type == "turnitin",
-        display: "borderless"
-      )
-    elsif type == "vericite"
-      # VeriCite URL
-      submission.vericite_report_url(asset_string, @current_user, session)
-    else
-      # Turnitin URL
-      submission.turnitin_report_url(asset_string, @current_user)
-    end
-  rescue
-    # vericite_report_url or turnitin_report_url may throw an error
-    nil
   end
 
   protected
@@ -285,64 +236,5 @@ class SubmissionsBaseController < ApplicationController
       { submission_comment: legacy_submission_comment_json(comment, @current_user) }
     end
     json
-  end
-
-  def plagiarism_report(type)
-    return head(:bad_request) if @submission.blank?
-
-    @asset_string = params[:asset_string]
-    if authorized_action(@submission, @current_user, :read)
-      url = if type == "originality_report"
-              @submission.originality_report_url(@asset_string, @current_user, params[:attempt])
-            else
-              legacy_plagiarism_report(@submission, @asset_string, type)
-            end
-
-      if url
-        # Filter out internal URLs here, which are redirects to the LTI/message controller
-        unless url.start_with?("/")
-          Lti::LogService.new(
-            context: @context,
-            launch_type: "direct_link",
-            launch_url: url,
-            session_id: session[:session_id],
-            tool: nil,
-            user: @current_user,
-            lti2: true
-          ).call
-        end
-        redirect_to url
-      else
-        flash[:error] = t("errors.no_report", "Couldn't find a report for that submission item")
-        redirect_to default_plagiarism_redirect_url
-      end
-    end
-  end
-
-  def resubmit_to_plagiarism(type)
-    return head(:bad_request) if @submission.blank?
-
-    if authorized_action(@context, @current_user, [:manage_grades, :view_all_grades])
-      if type == "vericite"
-        # VeriCite
-        @submission.resubmit_to_vericite
-        message = t("Successfully resubmitted to VeriCite.")
-      else
-        # turnitin
-        @submission.resubmit_to_turnitin
-        message = t("Successfully resubmitted to turnitin.")
-      end
-      respond_to do |format|
-        format.html do
-          flash[:notice] = message
-          redirect_to default_plagiarism_redirect_url
-        end
-        format.json { head :no_content }
-      end
-    end
-  end
-
-  def default_plagiarism_redirect_url
-    named_context_url(@context, :context_assignment_submission_url, @assignment.id, @submission.user_id)
   end
 end

@@ -315,31 +315,6 @@ module Canvas::Migration
         end
       end
 
-      if @course[:calendar_events]
-        @overview[:calendar_events] = []
-        @course[:calendar_events].each do |e|
-          event = {}
-          dates << e[:start_timestamp] if e[:start_timestamp]
-          dates << e[:end_timestamp] if e[:end_timestamp]
-          @overview[:calendar_events] << event
-          event[:title] = e[:title]
-          event[:migration_id] = e[:migration_id]
-          event[:start_timestamp] = e[:start_timestamp]
-          event[:error_message] = e[:error_message] if e[:error_message]
-        end
-      end
-      if @course[:announcements]
-        @overview[:announcements] = []
-        @course[:announcements].each do |e|
-          announcement = {}
-          dates << e[:start_date] if e[:start_date]
-          @overview[:announcements] << announcement
-          announcement[:title] = e[:title]
-          announcement[:migration_id] = e[:migration_id]
-          announcement[:start_date] = e[:start_date]
-          announcement[:error_message] = e[:error_message] if e[:error_message]
-        end
-      end
       if @course[:rubrics]
         @overview[:rubrics] = []
         @course[:rubrics].each do |r|
@@ -369,30 +344,6 @@ module Canvas::Migration
           assign[:quiz_migration_id] = a[:quiz_migration_id] if a[:quiz_migration_id]
           assign[:assignment_group_migration_id] = a[:assignment_group_migration_id] if a[:assignment_group_migration_id]
           assign[:error_message] = a[:error_message] if a[:error_message]
-        end
-      end
-      if @course[:announcements]
-        @overview[:announcements] = []
-        @course[:announcements].each do |t|
-          ann = {}
-          @overview[:announcements] << ann
-          ann[:title] = t[:title]
-          ann[:migration_id] = t[:migration_id]
-          ann[:error_message] = t[:error_message] if t[:error_message]
-        end
-      end
-      if @course[:discussion_topics]
-        @overview[:discussion_topics] = []
-        @course[:discussion_topics].each do |t|
-          topic = {}
-          @overview[:discussion_topics] << topic
-          topic[:title] = t[:title]
-          topic[:migration_id] = t[:migration_id]
-          topic[:error_message] = t[:error_message] if t[:error_message]
-          if t[:assignment] && (a_mig_id = t[:assignment][:migration_id])
-            topic[:assignment_migration_id] = a_mig_id
-            ensure_linked_assignment(t[:assignment], topic_migration_id: t[:migration_id])
-          end
         end
       end
       if @course[:assignment_groups]
@@ -485,11 +436,11 @@ module Canvas::Migration
       mod
     end
 
-    def ensure_linked_assignment(topic_or_quiz_assignment_hash, related_object_link)
+    def ensure_linked_assignment(assignment_hash, related_object_link)
       @overview[:assignments] ||= []
-      ah = @overview[:assignments].detect { |a| a[:migration_id] == topic_or_quiz_assignment_hash[:migration_id] }
+      ah = @overview[:assignments].detect { |a| a[:migration_id] == assignment_hash[:migration_id] }
       unless ah
-        ah = topic_or_quiz_assignment_hash.slice(:title, :migration_id, :assignment_group_migration_id)
+        ah = assignment_hash.slice(:title, :migration_id, :assignment_group_migration_id)
         @overview[:assignments] << ah
       end
       ah.merge!(related_object_link)

@@ -156,7 +156,7 @@
 #         "format": "int64"
 #       },
 #       "asset_type": {
-#         "description": "The type of the learning object that was changed in the blueprint course.  One of 'assignment', 'attachment', 'discussion_topic', 'external_tool', 'quiz', 'wiki_page', 'syllabus', or 'settings'.  For 'syllabus' or 'settings', the asset_id is the course id.",
+#         "description": "The type of the learning object that was changed in the blueprint course.  One of 'assignment', 'attachment', 'external_tool', 'quiz', 'wiki_page', 'syllabus', or 'settings'.  For 'syllabus' or 'settings', the asset_id is the course id.",
 #         "example": "assignment",
 #         "type": "string"
 #       },
@@ -370,7 +370,7 @@ class MasterCourses::MasterTemplatesController < ApplicationController
   # @argument send_item_notifications [Optional, Boolean]
   #     By default, new-item notifications are suppressed in blueprint syncs.
   #     If this option is set, teachers and students may receive notifications
-  #     for items such as announcements and assignments that are created
+  #     for items such as assignments that are created
   #     in associated courses (subject to the usual notification settings).
   #     This option requires the Blueprint Item Notifications feature to be enabled.
   #
@@ -410,7 +410,7 @@ class MasterCourses::MasterTemplatesController < ApplicationController
   #
   # If a blueprint course object is restricted, editing will be limited for copies in associated courses.
   #
-  # @argument content_type [String, "assignment"|"attachment"|"discussion_topic"|"external_tool"|"lti-quiz"|"quiz"|"wiki_page"]
+  # @argument content_type [String, "assignment"|"attachment"|"external_tool"|"lti-quiz"|"quiz"|"wiki_page"]
   #   The type of the object.
   #
   # @argument content_id [Integer]
@@ -433,8 +433,8 @@ class MasterCourses::MasterTemplatesController < ApplicationController
   #
   def restrict_item
     content_type = params[:content_type]
-    unless %w[assignment attachment course_pace discussion_topic external_tool lti-quiz quiz wiki_page].include?(content_type)
-      return render json: { message: "Must be a valid content type (assignment,attachment,course_pace,discussion_topic,external_tool,lti-quiz,quiz,wiki_page). Got #{content_type}" }, status: :bad_request
+    unless %w[assignment attachment course_pace external_tool lti-quiz quiz wiki_page].include?(content_type)
+      return render json: { message: "Must be a valid content type (assignment,attachment,course_pace,external_tool,lti-quiz,quiz,wiki_page). Got #{content_type}" }, status: :bad_request
     end
     unless params.key?(:restricted)
       return render json: { message: "Must set 'restricted'" }, status: :bad_request
@@ -462,14 +462,6 @@ class MasterCourses::MasterTemplatesController < ApplicationController
     update_tag(mc_tag, item)
     all_created_tags_valid = mc_tag.valid?
     tag_errors = mc_tag.errors.to_a
-    if item.is_a?(DiscussionTopic)
-      item.sub_assignments.each do |sub_assignment|
-        sub_tag = @template.content_tag_for(sub_assignment)
-        update_tag(sub_tag, sub_assignment)
-        all_created_tags_valid &&= sub_tag.valid?
-        tag_errors += sub_tag.errors.to_a
-      end
-    end
     if all_created_tags_valid
       render json: { success: true }
     else
@@ -497,8 +489,6 @@ class MasterCourses::MasterTemplatesController < ApplicationController
                        @course.attachments
                      when "Assignment"
                        @course.assignments.include_submittables
-                     when "DiscussionTopic"
-                       @course.discussion_topics.only_discussion_topics
                      when "CoursePace"
                        @course.course_paces
                      when "MediaTrack"

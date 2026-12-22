@@ -64,11 +64,7 @@ module CoursePacesDateHelpers
 
       holidays =
         blackout_dates.map do |blackout_date|
-          if blackout_date.is_a?(CalendarEvent)
-            (blackout_date.start_at.to_date..blackout_date.end_at.to_date).to_a
-          else
-            (blackout_date.start_date..blackout_date.end_date).to_a
-          end
+          (blackout_date.start_date..blackout_date.end_date).to_a
         end.flatten
       {
         work_week:,

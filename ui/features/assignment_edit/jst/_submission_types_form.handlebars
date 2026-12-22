@@ -70,7 +70,6 @@
           disabled=submissionTypesFrozen}}
           {{#t "labels.allow_url"}}Website URL{{/t}}
         </label>
-        {{#if kalturaEnabled}}
         <label class="checkbox" for="assignment_media_recording" style="{{hiddenIf isHorizonCourse}}">
           {{checkbox "acceptsMediaRecording"
           id="assignment_media_recording"
@@ -79,7 +78,6 @@
           disabled=submissionTypesFrozen}}
           {{#t "labels.allow_media_recordings"}}Media Recordings{{/t}}
         </label>
-        {{/if}}
         <label class="checkbox" for="assignment_annotated_document" style="{{hiddenIf isHorizonCourse}}">
           {{checkbox "acceptsAnnotatedDocument"
           id="assignment_annotated_document"
@@ -146,55 +144,6 @@
               Enter a list of accepted extensions, for example: doc,xls,txt
               {{/t}}
             </div>
-          </div>
-        </div>
-
-        {{!-- Turnitin (online assignments only) --}}
-        <div style="{{hiddenUnless turnitinAvailable}}">
-          <label for="assignment_turnitin_enabled" class="checkbox">
-            {{checkbox "turnitinEnabled"
-            id="assignment_turnitin_enabled"
-            name="turnitin_enabled"
-            aria-controls="advanced_turnitin_settings_link"
-            disabled=isPlagiarismPlatformLocked}}
-            {{#t "label.turnitin_enabled"}}Enable Turnitin Submissions{{/t}}
-          </label>
-          {{#if isPlagiarismPlatformLocked}}
-            <div class="plagiarism_locked_explanation alert assignment-edit-group-alert">
-              {{#t}}
-                Students have already submitted homework on this assignment, so plagiarism platform settings cannot be changed.
-              {{/t}}
-            </div>
-          {{/if}}
-          <div class="nested">
-            <a href="#" id="advanced_turnitin_settings_link" aria-expanded="{{turnitinEnabled}}"
-              style="{{hiddenUnless turnitinEnabled}}">
-              {{#t "advanced_turnitin_settings"}}Advanced Turnitin Settings{{/t}}
-            </a>
-          </div>
-        </div>
-        {{!-- VeriCite (online assignments only) --}}
-        <div style="{{hiddenUnless vericiteAvailable}}">
-          <label for="assignment_vericite_enabled" class="checkbox">
-            {{checkbox "vericiteEnabled"
-            id="assignment_vericite_enabled"
-            name="vericite_enabled"
-            aria-controls="advanced_turnitin_settings_link"
-            disabled=isPlagiarismPlatformLocked}}
-            {{#t "label.vericite_enabled"}}Enable VeriCite Submissions{{/t}}
-          </label>
-          {{#if isPlagiarismPlatformLocked}}
-            <div class="plagiarism_locked_explanation alert assignment-edit-plagiarism-alert">
-              {{#t}}
-                Students have already submitted homework on this assignment, so plagiarism platform settings cannot be changed.
-              {{/t}}
-            </div>
-          {{/if}}
-          <div class="nested">
-            <a href="#" id="advanced_turnitin_settings_link" aria-expanded="{{vericiteEnabled}}"
-              style="{{hiddenUnless vericiteEnabled}}">
-              {{#t "advanced_vericite_settings"}}Advanced VeriCite Settings{{/t}}
-            </a>
           </div>
         </div>
 

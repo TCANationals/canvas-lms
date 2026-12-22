@@ -183,16 +183,7 @@ RSpec.describe PeerReview::Validations do
       parent_assignment.update!(submission_types: "online_upload")
       expect { service.validate_assignment_submission_types(parent_assignment) }.not_to raise_error
     end
-
-    it "raises an error for assignments with discussion_topic submission type" do
-      parent_assignment.update!(submission_types: "discussion_topic")
-      expect { service.validate_assignment_submission_types(parent_assignment) }.to raise_error(
-        PeerReview::InvalidAssignmentSubmissionTypesError,
-        "Peer reviews cannot be used with Discussion Topic assignments"
-      )
-    end
   end
-
   describe "#validate_peer_review_sub_assignment_exists" do
     it "does not raise an error when peer review sub assignment exists" do
       PeerReviewSubAssignment.create!(parent_assignment:)

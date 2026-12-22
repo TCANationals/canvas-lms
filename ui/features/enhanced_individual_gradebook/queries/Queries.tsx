@@ -71,18 +71,6 @@ export const GRADEBOOK_QUERY = gql`
           state
           gradingPeriodId
           excused
-          subAssignmentSubmissions {
-            grade
-            score
-            publishedGrade
-            publishedScore
-            assignmentId
-            gradeMatchesCurrentSubmission
-            subAssignmentTag
-            enteredGrade
-            enteredScore
-            excused
-          }
         }
       }
       assignmentGroupsConnection {
@@ -121,14 +109,6 @@ export const GRADEBOOK_QUERY = gql`
               published
               hasSubmittedSubmissions
               inClosedGradingPeriod
-              checkpoints {
-                unlockAt
-                lockAt
-                dueAt
-                name
-                pointsPossible
-                tag
-              }
               peerReviewSubAssignment {
                 anonymizeStudents
                 assignmentGroupId
@@ -224,18 +204,6 @@ export const GRADEBOOK_STUDENT_QUERY = gql`
           enteredGrade
           gradeMatchesCurrentSubmission
           customGradeStatus
-          subAssignmentSubmissions {
-            grade
-            score
-            publishedGrade
-            publishedScore
-            assignmentId
-            gradeMatchesCurrentSubmission
-            subAssignmentTag
-            enteredGrade
-            enteredScore
-            excused
-          }
         }
         pageInfo {
           hasNextPage
@@ -328,18 +296,6 @@ export const GRADEBOOK_SUBMISSIONS_QUERY = gql`
           state
           gradingPeriodId
           excused
-          subAssignmentSubmissions {
-            grade
-            score
-            publishedGrade
-            publishedScore
-            assignmentId
-            gradeMatchesCurrentSubmission
-            subAssignmentTag
-            enteredGrade
-            enteredScore
-            excused
-          }
         }
         pageInfo {
           hasNextPage
@@ -419,14 +375,6 @@ export const GRADEBOOK_ASSIGNMENTS_QUERY = gql`
           published
           hasSubmittedSubmissions
           inClosedGradingPeriod
-          checkpoints {
-            unlockAt
-            lockAt
-            dueAt
-            name
-            pointsPossible
-            tag
-          }
           peerReviewSubAssignment {
             anonymizeStudents
             assignmentGroupId

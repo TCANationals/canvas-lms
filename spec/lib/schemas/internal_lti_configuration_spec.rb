@@ -363,41 +363,6 @@ describe Schemas::InternalLtiConfiguration do
       end
     end
 
-    describe "message_settings for eula" do
-      let(:eula_settings) do
-        {
-          enabled: true,
-          target_link_uri: "https://example.com/eula",
-          custom_fields: { "foo" => "$Canvas.user.id" }
-        }
-      end
-
-      context "in message_settings" do
-        let(:json) do
-          internal_lti_configuration.tap do |c|
-            c[:placements] = [{ placement: "ActivityAssetProcessor" }]
-            c[:launch_settings][:message_settings] = [{ type: "LtiEulaRequest", **eula_settings }]
-          end
-        end
-
-        it "returns no errors" do
-          expect(subject).to be_empty
-        end
-
-        context "with invalid eula custom_fields" do
-          let(:eula_settings) { { enabled: true, custom_fields: { "abc" => false } } }
-
-          it { expect(error_message).to include "message_settings" }
-        end
-
-        context "with eula missing enabled field" do
-          let(:eula_settings) { { custom_fields: { "abc" => "def" } } }
-
-          it { expect(error_message).to include "message_settings" }
-        end
-      end
-    end
-
     context "root_account_only" do
       context "in launch_settings" do
         let(:json) do

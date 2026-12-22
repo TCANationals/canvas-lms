@@ -26,14 +26,6 @@ export interface MasteryPathsData {
   releasedLabel: string | null
 }
 
-export interface Checkpoint {
-  dueAt?: string
-  name?: string
-  tag?: string
-  assignedToDates?: StandardizedDateHash[]
-  assignmentOverrides?: AssignmentOverrideGraphQLResult
-}
-
 export interface StandardizedDateHash {
   id?: string
   dueAt?: string
@@ -99,7 +91,6 @@ export type ModuleItemContent = {
   type?:
     | 'Assignment'
     | 'Quiz'
-    | 'Discussion'
     | 'File'
     | 'Page'
     | 'ExternalUrl'
@@ -128,9 +119,6 @@ export type ModuleItemContent = {
   isLockedByMasterCourse?: boolean
   assignmentGroupId?: string
   submissionTypes?: string[]
-  discussionType?: string
-  replyToEntryRequiredCount?: number
-  checkpoints?: Checkpoint[]
   displayName?: string
   contentType?: string
   size?: string

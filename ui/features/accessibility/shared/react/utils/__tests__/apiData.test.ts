@@ -94,16 +94,6 @@ describe('apiData utils', () => {
       expect(getAsContentItemType(ResourceType.Attachment)).toBe(ContentItemType.Attachment)
     })
 
-    it('returns ContentItemType.DiscussionTopic for ResourceType.DiscussionTopic', () => {
-      expect(getAsContentItemType(ResourceType.DiscussionTopic)).toBe(
-        ContentItemType.DiscussionTopic,
-      )
-    })
-
-    it('returns ContentItemType.Announcement for ResourceType.Announcement', () => {
-      expect(getAsContentItemType(ResourceType.Announcement)).toBe(ContentItemType.Announcement)
-    })
-
     it('returns undefined when no type is provided', () => {
       expect(getAsContentItemType(undefined)).toBeUndefined()
     })
@@ -166,11 +156,11 @@ describe('apiData utils', () => {
         id: 1,
         courseId: 1,
         resourceId: 123,
-        resourceType: ResourceType.DiscussionTopic,
+        resourceType: ResourceType.Assignment,
         resourceName: null as any,
         resourceWorkflowState: ResourceWorkflowState.Published,
         resourceUpdatedAt: '2025-01-16T12:00:00Z',
-        resourceUrl: '/courses/1/discussion_topics/123',
+        resourceUrl: '/courses/1/assignments/123',
         workflowState: ScanWorkflowState.Completed,
         issueCount: 0,
         issues: [],
@@ -186,13 +176,13 @@ describe('apiData utils', () => {
     it('converts ContentItem to AccessibilityResourceScan', () => {
       const item: ContentItem = {
         id: 123,
-        type: ResourceType.DiscussionTopic,
-        title: 'Test Discussion',
+        type: ResourceType.Assignment,
+        title: 'Test Assignment',
         published: true,
         updatedAt: '2025-01-16T12:00:00Z',
         count: 3,
-        url: '/courses/1/discussion_topics/123',
-        editUrl: '/courses/1/discussion_topics/123/edit',
+        url: '/courses/1/assignments/123',
+        editUrl: '/courses/1/assignments/123/edit',
         issues: [],
         severity: 'Low',
       }
@@ -203,11 +193,11 @@ describe('apiData utils', () => {
         id: 123,
         courseId: 1,
         resourceId: 123,
-        resourceType: ResourceType.DiscussionTopic,
-        resourceName: 'Test Discussion',
+        resourceType: ResourceType.Assignment,
+        resourceName: 'Test Assignment',
         resourceWorkflowState: ResourceWorkflowState.Published,
         resourceUpdatedAt: '2025-01-16T12:00:00Z',
-        resourceUrl: '/courses/1/discussion_topics/123',
+        resourceUrl: '/courses/1/assignments/123',
         workflowState: ScanWorkflowState.Completed,
         issueCount: 3,
         issues: [],

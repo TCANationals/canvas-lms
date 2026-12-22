@@ -137,55 +137,9 @@ describe('ModuleItemActionMenu', () => {
     })
   })
 
-  it('does not show speedgrader for ungraded discussions', () => {
-    assertMenuItems({
-      itemType: 'Discussion',
-      content: {
-        canManageAssignTo: true,
-      },
-      visibleItems: [
-        'Edit',
-        'Assign To...',
-        'Duplicate',
-        'Move to...',
-        'Decrease indent',
-        'Increase indent',
-        'Send To...',
-        'Copy To...',
-        'Remove',
-      ],
-      hiddenItems: ['SpeedGrader'],
-    })
-  })
-
-  it('shows SpeedGrader for graded discussions', () => {
-    assertMenuItems({
-      itemType: 'Discussion',
-      content: {
-        canManageAssignTo: true,
-        assignment: {
-          _id: '123',
-        },
-      },
-      visibleItems: [
-        'Edit',
-        'Assign To...',
-        'Duplicate',
-        'Move to...',
-        'Decrease indent',
-        'Increase indent',
-        'Send To...',
-        'Copy To...',
-        'Remove',
-        'SpeedGrader',
-      ],
-      hiddenItems: [],
-    })
-  })
-
   it('does not show Assign to if canManageAssignTo is false', () => {
     assertMenuItems({
-      itemType: 'Discussion',
+      itemType: 'Assignment',
       content: {
         canManageAssignTo: false,
       },

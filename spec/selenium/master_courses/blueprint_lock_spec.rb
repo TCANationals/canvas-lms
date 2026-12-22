@@ -37,10 +37,6 @@ shared_context "blueprint lock context" do
     f("#assignment_#{@assignment.id}.ig-row.ig-published")
   end
 
-  def blueprint_index_discussions_icon
-    f(".discussion-content")
-  end
-
   def blueprint_index_pages_icon
     f(".master-content-lock-cell")
   end
@@ -106,7 +102,6 @@ describe "master courses - locked items" do
     @assignment2 = @master.assignments.create!(title: "Blah2", points_possible: 10, assignment_group: @ag1)
     @page = @master.wiki_pages.create!(title: "Unicorn")
     @quiz = @master.quizzes.create!(title: "TestQuiz")
-    @discussion = @master.discussion_topics.create!(title: "My discussion")
 
     run_master_course_migration(@master)
     @quiz_copy = @minion.quizzes.last
@@ -258,23 +253,6 @@ describe "master courses - locked items" do
       @tag = @template.create_content_tag_for!(@assignment)
       @tag.update(restrictions: { content: true }) # lock the item. Does not require a migration.
       get "/courses/#{@master.id}/assignments/#{@assignment.id}"
-
-      verify_show_page_locked
-      blueprint_lock_icon_button.click
-      refresh_page
-
-      verify_show_page_unlocked
-      blueprint_lock_icon_button.click
-      refresh_page
-
-      verify_show_page_locked
-    end
-
-    it "discussions show a lock icon on the show page", priority: "2" do
-      skip "Will be fixed in VICE-5431 2025-07-15"
-      @tag = @template.create_content_tag_for!(@discussion)
-      @tag.update(restrictions: { content: true }) # lock the item. Does not require a migration.
-      get "/courses/#{@master.id}/discussion_topics/#{@discussion.id}"
 
       verify_show_page_locked
       blueprint_lock_icon_button.click

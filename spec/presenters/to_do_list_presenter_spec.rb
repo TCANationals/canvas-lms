@@ -114,50 +114,6 @@ describe "ToDoListPresenter" do
       expect(presenter.needs_moderation.map(&:title)).to contain_exactly("assignment1")
     end
 
-    context "discussion checkpoints" do
-      before do
-        sub_account = Account.default.sub_accounts.create!
-        course1.account = sub_account
-        course1.save!
-        course1.account.enable_feature!(:discussion_checkpoints)
-        @reply_to_topic, _reply_to_entry = graded_discussion_topic_with_checkpoints(context: course1)
-        @reply_to_topic.submit_homework student, body: "checkpoint submission for #{student.name}"
-      end
-
-      it "returns discussion checkpoint assignments that need grading" do
-        presenter = ToDoListPresenter.new(nil, grader, nil)
-        expect(presenter.needs_grading.map(&:title)).to include(@reply_to_topic.title)
-      end
-    end
-  end
-
-  context "assignments that need submitting" do
-    context "discussion checkpoints" do
-      before do
-        course_with_student(active_all: true)
-        sub_account = Account.default.sub_accounts.create!
-        @course.account = sub_account
-        @course.save!
-        @course.account.enable_feature!(:discussion_checkpoints)
-        @reply_to_topic, @reply_to_entry = graded_discussion_topic_with_checkpoints(context: @course)
-      end
-
-      it "returns discussion checkpoints that need submitting" do
-        presenter = ToDoListPresenter.new(self, @user, nil)
-        expect(presenter.needs_submitting.map(&:title)).to include(@reply_to_topic.title)
-        expect(presenter.needs_submitting.map(&:sub_assignment_tag)).to match_array([
-                                                                                      @reply_to_topic.sub_assignment_tag,
-                                                                                      @reply_to_entry.sub_assignment_tag
-                                                                                    ])
-      end
-
-      it "returns the correct assignment_path for discussion checkpoints that need submitting" do
-        view_stub = instance_double(ApplicationController)
-        allow(view_stub).to receive(:course_assignment_path).and_return("path/to/assignment")
-        presenter = ToDoListPresenter.new(view_stub, @user, nil)
-        expect(presenter.needs_submitting.last.assignment_path).to eq "path/to/assignment"
-      end
-    end
   end
 
   context "peer reviews" do

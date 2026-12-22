@@ -24,20 +24,6 @@
 # `details` and/or `considerations`, or `account_` or `course_` prefixed versions
 # of those to display separate help text in each context.
 PERMISSION_GROUPS = {
-  manage_account_calendar: {
-    label: -> { I18n.t("Manage Account Calendars") },
-    subtitle: -> { I18n.t("add / edit / delete / change visibility") },
-    account_details: [
-      { title: -> { I18n.t("Account Calendars - add / edit / delete events") },
-        description: -> { I18n.t("Allows user to add, edit, and delete events in account calendars.") } },
-      { title: -> { I18n.t("Account Calendars - change visibility") },
-        description: -> { I18n.t("Allows user to change visibility of account calendars.") } }
-    ],
-    account_considerations: [
-      { title: -> { I18n.t("Account Calendars") },
-        description: -> { I18n.t("Even with the Account Calendars - add / edit / delete events permission enabled, events can only be created in account calendars that are visible.") } }
-    ]
-  },
   manage_assignments_and_quizzes: {
     label: -> { I18n.t("Manage Assignments and Quizzes") },
     subtitle: -> { I18n.t("add / delete / edit") },
@@ -149,7 +135,6 @@ PERMISSION_GROUPS = {
       { description: -> { I18n.t("Allows user to view course copy status.") } },
       { description: -> { I18n.t("Allows user to create content migrations.") } },
       { description: -> { I18n.t("Allows user to create blackout dates.") } },
-      { description: -> { I18n.t("Allows user to add events to Calendar List View Dashboard via the Add to Student To-Do checkbox. ") } },
       { description: -> { I18n.t("Allows user to create a course pace via Course Pacing.") } },
       { description: -> { I18n.t("Allows user to import resources from Commons into a course.") } },
       { description: -> { I18n.t("Allows user to import content using the Course Import Tool.") } },
@@ -171,7 +156,6 @@ PERMISSION_GROUPS = {
       { description: -> { I18n.t("Allows user to remove assignment blackout dates.") } },
       { title: -> { I18n.t("Course Content - add / edit / or delete") },
         description: -> { I18n.t("Allows user to have full section visibility when viewing announcements.") } },
-      { description: -> { I18n.t("Allows user to access the Attendance tool.") } },
       { description: -> { I18n.t("Allows user to view Course Status, Choose Home Page, and Course Setup Checklist buttons in the Home page.") } },
       { description: -> { I18n.t("Allows user to access the Chat tool.") } },
       { description: -> { I18n.t("Allows user to view and list content migrations.") } },
@@ -183,8 +167,6 @@ PERMISSION_GROUPS = {
       { description: -> { I18n.t("Allows user to view and initiate course link validation.") } }
     ],
     considerations: [
-      { title: -> { I18n.t("Attendance") },
-        description: -> { I18n.t("The Attendance tool must be enabled by your Canvas admin.") } },
       { title: -> { I18n.t("Chat") },
         description: -> { I18n.t("The Chat tool must be enabled by your Canvas admin.") } },
       { title: -> { I18n.t("Commons") },
@@ -229,41 +211,6 @@ PERMISSION_GROUPS = {
     course_considerations: [
       { title: -> { I18n.t("People") },
         description: -> { I18n.t("If the Open Registration account setting is enabled, users with this permission can add designers to a course from the People page via email address or login ID even if a designer does not already have a Canvas account.") } },
-      { description: -> { I18n.t("To add a user via SIS ID, SIS Data - manage must also be enabled.") } },
-      { description: -> { I18n.t("If an enrollment is created via SIS, only admins can remove the enrollment from a course.") } },
-      { description: -> { I18n.t("To remove a user via SIS ID, SIS Data - manage must also be enabled.") } }
-    ]
-  },
-  manage_course_observer_enrollments: {
-    label: -> { I18n.t("Users - Observers") },
-    subtitle: -> { I18n.t("add / remove in courses") },
-    account_details: [
-      { title: -> { I18n.t("Observers - add") },
-        description: -> { I18n.t("Allows user to add observers to a course from the account Courses page.") } },
-      { description: -> { I18n.t("Allows user to add observers to a course.") } },
-      { title: -> { I18n.t("Observers - remove") },
-        description: -> { I18n.t("Allows user to remove observers from a course.") } },
-      { description: -> { I18n.t("Allows user to deactivate observers in a course.") } }
-    ],
-    account_considerations: [
-      { title: -> { I18n.t("Courses (Account)") },
-        description: -> { I18n.t("If the Open Registration account setting is enabled, users with this permission can add observers to a course from the Courses page via email address or login ID even if an observer does not already have a Canvas account.") } },
-      { description: -> { I18n.t("To add a user via SIS ID, SIS Data - manage must also be enabled.") } },
-      { description: -> { I18n.t("To access the account Courses page, Courses - view list must be enabled.") } },
-      { title: -> { I18n.t("People (Course)") },
-        description: -> { I18n.t("If an enrollment is created via SIS, only admins can remove the enrollment from a course.") } },
-      { description: -> { I18n.t("To remove a user via SIS ID, SIS Data - manage must also be enabled.") } }
-    ],
-    course_details: [
-      { title: -> { I18n.t("Observers - add") },
-        description: -> { I18n.t("Allows user to add observers to a course.") } },
-      { title: -> { I18n.t("Observers - remove") },
-        description: -> { I18n.t("Allows user to remove observers from a course.") } },
-      { description: -> { I18n.t("Allows user to deactivate observers in a course.") } }
-    ],
-    course_considerations: [
-      { title: -> { I18n.t("People") },
-        description: -> { I18n.t("If the Open Registration account setting is enabled, users with this permission can add observers to a course from the People page via email address or login ID even if an observer does not already have a Canvas account.") } },
       { description: -> { I18n.t("To add a user via SIS ID, SIS Data - manage must also be enabled.") } },
       { description: -> { I18n.t("If an enrollment is created via SIS, only admins can remove the enrollment from a course.") } },
       { description: -> { I18n.t("To remove a user via SIS ID, SIS Data - manage must also be enabled.") } }
@@ -480,14 +427,6 @@ PERMISSION_GROUPS = {
         description: -> { I18n.t("These permissions control the ability to create, edit, and delete differentiation tags.") } },
       { title: -> { I18n.t("Warning") },
         description: -> { I18n.t("If any of these permissions are granted to a user role, that role will be able to view and access data about differentiation tags.") } }
-    ]
-  },
-  manage_institutional_tags: {
-    label: -> { I18n.t("Manage Institutional Tags") },
-    subtitle: -> { I18n.t("view / create / edit") },
-    account_details: [
-      { title: -> { I18n.t("Overview") },
-        description: -> { I18n.t("These permissions control the ability to view, create, and edit institutional tags.") } }
     ]
   },
   manage_files: {
@@ -725,7 +664,7 @@ PERMISSION_GROUPS = {
   },
   view_advanced_analytics: {
     label: -> { I18n.t("Intelligent Insights") },
-    subtitle: -> { I18n.t("ask your data / students in need / course readiness / financial aid") },
+    subtitle: -> { I18n.t("students in need / course readiness / financial aid") },
   },
   manage_rate_limiting: {
     label: -> { I18n.t("Site Admin - Rate Limiting") },

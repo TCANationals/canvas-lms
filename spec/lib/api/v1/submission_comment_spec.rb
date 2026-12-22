@@ -64,7 +64,7 @@ describe Api::V1::SubmissionComment do
     end
 
     it "media_type in submission comment json has video instead of the specific mime type" do
-      @submission_comment.media_comment_id = 1
+      @submission_comment.media_comment_id = media_object(context: @student, user: @student, media_type: "video").media_id
       @submission_comment.media_comment_type = "video/mp4"
       fake_controller.current_user = @student
       submission_comment_json = fake_controller.submission_comment_json(@submission_comment, @student)
@@ -72,7 +72,7 @@ describe Api::V1::SubmissionComment do
     end
 
     it "media_type in submission comment json has audio instead of the specific mime type" do
-      @submission_comment.media_comment_id = 1
+      @submission_comment.media_comment_id = media_object(context: @student, user: @student, media_type: "audio").media_id
       @submission_comment.media_comment_type = "audio/mp4"
       fake_controller.current_user = @student
       submission_comment_json = fake_controller.submission_comment_json(@submission_comment, @student)

@@ -21,7 +21,6 @@ import {
   outOfText,
   passFailStatusOptions,
   disableGrading,
-  assignmentHasCheckpoints,
 } from '../../../utils/gradeInputUtils'
 import {ScreenReaderContent} from '@instructure/ui-a11y-content'
 import {View} from '@instructure/ui-view'
@@ -89,7 +88,7 @@ export default function DefaultGradeInput({
   }
 
   const disabledGrading =
-    disableGrading(assignment, submitScoreStatus) || assignmentHasCheckpoints(assignment)
+    disableGrading(assignment, submitScoreStatus)
 
   const renderHeader = () => {
     return (

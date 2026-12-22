@@ -54,21 +54,12 @@ module Importers
           migration.migration_settings[:migration_ids_to_import][:copy]["assignment_groups"][group_mig_id] = true
         end
       end
-      other_objects = {
-        "discussion_topics" => data["discussion_topics"],
-        "quizzes" => data.dig("assessments", "assessments")
-      }
-      other_objects.each do |key, objects|
-        objects&.each do |obj_hash|
-          obj_hash = obj_hash.with_indifferent_access
-          a_hash = obj_hash["assignment"]
-          next unless a_hash && migration.import_object?(key, obj_hash["migration_id"]) &&
-                      (group_mig_id = a_hash["assignment_group_migration_id"])
+      data.dig("assessments", "assessments")&.each do |quiz|
+        assignment = quiz.with_indifferent_access["assignment"]
+        next unless assignment && migration.import_object?("quizzes", quiz["migration_id"]) &&
+                    (group_id = assignment["assignment_group_migration_id"])
 
-          # auto import the assignment group even if it's not actually in the top-level assignments list
-          # and just nested inside the topic or quiz
-          migration.migration_settings[:migration_ids_to_import][:copy]["assignment_groups"][group_mig_id] = true
-        end
+        migration.migration_settings[:migration_ids_to_import][:copy]["assignment_groups"][group_id] = true
       end
     end
 

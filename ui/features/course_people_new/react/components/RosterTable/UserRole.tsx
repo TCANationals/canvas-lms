@@ -19,7 +19,6 @@
 import React, {type FC} from 'react'
 import {Text} from '@instructure/ui-text'
 import {getRoleName} from '../../../util/utils'
-import {OBSERVER_ROLE} from '../../../util/constants'
 import type {Enrollment} from '../../../types'
 import {useScope as createI18nScope} from '@canvas/i18n'
 
@@ -27,20 +26,12 @@ const I18n = createI18nScope('course_people')
 
 const UserRole: FC<{enrollments: Enrollment[]}> = ({enrollments}) =>
   enrollments.map(enrollment => {
-    const {_id: id, sisRole, associatedUser, temporaryEnrollmentSourceUserId} = enrollment
+    const {_id: id, sisRole, temporaryEnrollmentSourceUserId} = enrollment
 
     let roleName = getRoleName(sisRole)
 
     if (temporaryEnrollmentSourceUserId) {
       roleName = I18n.t('Temporary: %{roleName}', {roleName})
-    }
-
-    if (sisRole === OBSERVER_ROLE) {
-      if (associatedUser) {
-        roleName = I18n.t('Observing: %{userName}', {userName: associatedUser.name})
-      } else {
-        return null
-      }
     }
 
     return (

@@ -60,18 +60,14 @@ const thunkActions = {
       const course_id = getState().coursePace.course_id
       dispatch(regularActions.blackoutDatesSyncing())
 
-      const syncResult = BlackoutDatesApi.sync(course_id)
+      const syncResult = BlackoutDatesApi.sync(course_id, blackoutDates)
       if (!syncResult) {
         dispatch(regularActions.blackoutDatesSyncFailed())
         return Promise.reject(new Error('No course_id provided'))
       }
       return syncResult
-        .then(() => {
-          const remainingCalendarEvents = BlackoutDatesApi.calendarEventsSync(
-            blackoutDates,
-            course_id,
-          )
-          dispatch(regularActions.blackoutDatesSynced(remainingCalendarEvents))
+        .then(dates => {
+          dispatch(regularActions.blackoutDatesSynced(dates))
         })
         .catch((error: Error) => {
           dispatch(regularActions.blackoutDatesSyncFailed())

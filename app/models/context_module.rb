@@ -49,8 +49,6 @@ class ContextModule < ApplicationRecord
   after_save :touch_context
   after_save :invalidate_progressions
   after_save :relock_warning_check
-  after_save :clear_discussion_stream_items
-  after_save :send_items_to_stream
   validates :workflow_state, :context_id, :context_type, presence: true
   validates :name, presence: { if: :require_presence_of_name }
   attr_accessor :require_presence_of_name
@@ -115,11 +113,6 @@ class ContextModule < ApplicationRecord
         delay_if_production(n_strand: ["evaluate_module_progressions", global_context_id],
                             singleton: "evaluate_module_progressions:#{global_id}")
           .evaluate_all_progressions
-      end
-      @discussion_topics_to_recalculate&.each do |dt|
-        dt.delay_if_production(n_strand: ["evaluate_discussion_topic_progressions", global_context_id],
-                               singleton: "evaluate_discussion_topic_progressions:#{dt.global_id}")
-          .recalculate_context_module_actions!
       end
     end
   end
@@ -210,33 +203,6 @@ class ContextModule < ApplicationRecord
     content_tags.none? do |content_tag|
       !content_tag.deleted? && content_tag.content_type_class == "quiz"
     end
-  end
-
-  def send_items_to_stream
-    return unless saved_change_to_workflow_state? && workflow_state == "active"
-
-    topics = DiscussionTopic
-             .where(id: content_tags.where(content_type: "DiscussionTopic", workflow_state: "active").select(:content_id))
-             .preload(:stream_item, :assignment_overrides, :discussion_topic_participants, :root_discussion_entries, context_module_tags: { context_module: :context }, context: { enrollments: [:user, :enrollment_state] })
-             .load
-
-    topic_ids_in_unpublished_modules = batch_load_unpublished_topic_ids(topics.map(&:id))
-
-    topics.each do |topic|
-      topic.send_items_to_stream(topic_ids_in_unpublished_modules:)
-    end
-  end
-
-  def clear_discussion_stream_items
-    return unless saved_change_to_workflow_state? &&
-                  ["active", nil].include?(workflow_state_before_last_save) &&
-                  workflow_state == "unpublished"
-
-    topics = content_tags.where(content_type: "DiscussionTopic", workflow_state: "active")
-                         .preload(content: { stream_item: [:context, :stream_item_instances] })
-                         .filter_map(&:content)
-
-    topics.each(&:clear_stream_items)
   end
 
   # This is intended for duplicating a content tag when we are duplicating a module
@@ -389,7 +355,7 @@ class ContextModule < ApplicationRecord
 
   def publish_items!(progress: nil, user: nil)
     user ||= progress&.user
-    content_tags.preload(content: %i[assignment_overrides discussion_topic_section_visibilities sub_assignments context_module_tags]).load.each do |content_tag|
+    content_tags.preload(content: %i[assignment_overrides context_module_tags]).load.each do |content_tag|
       break if progress&.reload&.failed?
 
       content_tag.trigger_publish!(user:)
@@ -451,8 +417,6 @@ class ContextModule < ApplicationRecord
       return true
     elsif !active?
       return false
-    elsif context.user_has_been_observer?(user) # rubocop:disable Lint/DuplicateBranch
-      return true
     end
 
     progression = if opts[:user_context_module_progressions]
@@ -584,19 +548,6 @@ class ContextModule < ApplicationRecord
       end
     end
 
-    unless new_record?
-      old_requirements = completion_requirements || []
-      validated_reqs.each do |req|
-        next unless req[:type] == "must_contribute" && !old_requirements.detect { |r| r[:id] == req[:id] && r[:type] == req[:type] } # new requirement
-
-        tag = tags[req[:id]]
-        if tag.content_type == "DiscussionTopic"
-          @discussion_topics_to_recalculate ||= []
-          @discussion_topics_to_recalculate << tag.content
-        end
-      end
-    end
-
     validated_reqs
   end
 
@@ -680,8 +631,6 @@ class ContextModule < ApplicationRecord
           case tag.content_type
           when "Assignment"
             :assignment
-          when "DiscussionTopic"
-            :discussion
           when "WikiPage"
             :page
           when *Quizzes::Quiz.class_names
@@ -785,8 +734,6 @@ class ContextModule < ApplicationRecord
     when "assignment"
       item = opts[:assignment] || context.assignments.active.where(id: params[:id]).first
       item = item.submittable_object if item.respond_to?(:submittable_object) && item.submittable_object
-    when "discussion_topic", "discussion"
-      item = opts[:discussion_topic] || context.discussion_topics.active.where(id: params[:id]).first
     when "quiz"
       item = opts[:quiz] || context.quizzes.active.where(id: params[:id]).first
     end
@@ -899,7 +846,7 @@ class ContextModule < ApplicationRecord
     new_tags = []
     items.each do |item|
       next unless item.is_a?(ActiveRecord::Base)
-      next unless %w[Attachment Assignment WikiPage Quizzes::Quiz DiscussionTopic ContextExternalTool].include?(item.class_name)
+      next unless %w[Attachment Assignment WikiPage Quizzes::Quiz ContextExternalTool].include?(item.class_name)
 
       item = item.submittable_object if item.is_a?(Assignment) && item.submittable_object
       next if tags.any? { |tag| tag.content_type == item.class_name && tag.content_id == item.id }
@@ -1073,26 +1020,16 @@ class ContextModule < ApplicationRecord
   end
 
   def update_assignment_submissions(module_assignments = current_items_with_assignment)
-    create_sub_assignment_submissions = false
-    if context.discussion_checkpoints_enabled? && module_assignments.has_sub_assignments.any?
-      create_sub_assignment_submissions = true
-    end
-
     module_assignments.clear_cache_keys(:availability)
-    SubmissionLifecycleManager.recompute_course(context, assignments: module_assignments, update_grades: true, create_sub_assignment_submissions:)
+    SubmissionLifecycleManager.recompute_course(context, assignments: module_assignments, update_grades: true)
   end
 
   def current_items_with_assignment
-    module_assignments = Assignment.active.where(id: content_tags.not_deleted.where(content_type: "Assignment").select(:content_id)).pluck(:id)
+    module_assignments = content_tags.not_deleted.where(content_type: "Assignment").select(:content_id)
 
-    module_discussions_assignment_ids = DiscussionTopic.active.where(id: content_tags.not_deleted.where(content_type: "DiscussionTopic").select(:content_id)).select(:assignment_id)
     module_quizzes_assignment_ids = Quizzes::Quiz.active.where(id: content_tags.not_deleted.where(content_type: "Quizzes::Quiz").select(:content_id)).select(:assignment_id)
 
-    module_quizzes_and_discussions = Assignment.active.where(id: module_discussions_assignment_ids).select(:id)
-    module_quizzes_and_discussions += Assignment.active.where(id: module_quizzes_assignment_ids).select(:id)
-
-    assignments_quizzes = module_assignments + module_quizzes_and_discussions
-    Assignment.where(id: assignments_quizzes)
+    Assignment.active.where(id: module_assignments).or(Assignment.active.where(id: module_quizzes_assignment_ids))
   end
 
   private
@@ -1107,19 +1044,5 @@ class ContextModule < ApplicationRecord
            .having("COUNT(CASE WHEN enrollment_states.state != 'completed' THEN 1 END) = 0")
            .pluck(:user_id)
            .to_set
-  end
-
-  def batch_load_unpublished_topic_ids(topic_ids)
-    unpublished_from_tags = ContentTag.where(content_type: "DiscussionTopic",
-                                             content_id: topic_ids,
-                                             workflow_state: "unpublished")
-                                      .pluck(:content_id)
-    unpublished_from_modules = ContextModule.joins(:content_tags)
-                                            .where(content_tags: { content_type: "DiscussionTopic", content_id: topic_ids })
-                                            .where(workflow_state: "unpublished")
-                                            .where.not(id:)
-                                            .pluck("content_tags.content_id")
-
-    (unpublished_from_tags + unpublished_from_modules).uniq
   end
 end

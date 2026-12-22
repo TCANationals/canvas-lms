@@ -289,20 +289,6 @@ module Lti
       end
     end
 
-    describe "#valid_resource_url?" do
-      include_context "lti2_spec_helper"
-
-      it "returns false if the domain does not match the launch path domain" do
-        invalid_url = "http://www.banana.com/launch"
-        expect(message_handler.valid_resource_url?(invalid_url)).to be false
-      end
-
-      it "returns true if the domain matches the launch path domain" do
-        valid_url = "#{message_handler.launch_path}/my-launch"
-        expect(message_handler.valid_resource_url?(valid_url)).to be true
-      end
-    end
-
     describe "#resource_codes" do
       include_context "lti2_spec_helper"
 

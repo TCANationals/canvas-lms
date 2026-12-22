@@ -58,25 +58,9 @@ module Api::V1::UserProfile
     json[:effective_locale] = I18n.locale if user == current_user
 
     if user == current_user
-      json[:calendar] = { ics: "#{feeds_calendar_url(user.feed_code)}.ics" }
       json[:lti_user_id] = user.lti_context_id if user.lti_context_id.present?
       json[:k5_user] = k5_user?
       json[:use_classic_font_in_k5] = use_classic_font?
-    end
-
-    if includes.include? "user_services"
-      services = if user == current_user
-                   user.user_services
-                 else
-                   user.user_services.visible
-                 end
-
-      services = services.select { |s| feature_and_service_enabled?(s.service) }
-      json[:user_services] = services.map { |s| user_service_json(s, current_user, session) }
-    end
-
-    if includes.include? "links"
-      json[:links] = profile.links.map { |l| user_profile_link_json(l, current_user, session) }
     end
 
     if includes.include? "uuid"
@@ -86,17 +70,5 @@ module Api::V1::UserProfile
     end
 
     json
-  end
-
-  def user_service_json(user_service, current_user, session)
-    api_json(user_service,
-             current_user,
-             session,
-             only: %w[service visible],
-             methods: %(service_user_link))
-  end
-
-  def user_profile_link_json(link, current_user, session)
-    api_json(link, current_user, session, only: %w[url title])
   end
 end

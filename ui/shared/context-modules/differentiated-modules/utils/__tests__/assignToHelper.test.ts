@@ -140,8 +140,6 @@ describe('assitnToHelper', () => {
       ]
       const expectedPayload = <DateDetailsPayload>{
         due_at: null,
-        reply_to_topic_due_at: null,
-        required_replies_due_at: null,
         unlock_at: null,
         lock_at: null,
         assignment_overrides: [] as DateDetailsOverride[],
@@ -168,8 +166,6 @@ describe('assitnToHelper', () => {
             noop_id: 1,
             unlock_at: undefined,
             title: 'Mastery Paths',
-            reply_to_topic_due_at: undefined,
-            required_replies_due_at: undefined,
             unassign_item: false,
           },
         ] as unknown as DateDetailsOverride[],
@@ -200,8 +196,6 @@ describe('assitnToHelper', () => {
             lock_at: undefined,
             course_id: 'everyone',
             unlock_at: undefined,
-            reply_to_topic_due_at: undefined,
-            required_replies_due_at: undefined,
             unassign_item: false,
           },
         ] as unknown as DateDetailsOverride[],
@@ -288,8 +282,6 @@ describe('assitnToHelper', () => {
             group_id: '1',
             unlock_at: '2021-01-01T00:00:00Z',
             non_collaborative: true,
-            reply_to_topic_due_at: undefined,
-            required_replies_due_at: undefined,
             unassign_item: false,
           },
         ] as unknown as DateDetailsOverride[],
@@ -342,8 +334,6 @@ describe('assitnToHelper', () => {
             non_collaborative: true,
             group_id: '1',
             due_at: undefined,
-            reply_to_topic_due_at: undefined,
-            required_replies_due_at: undefined,
             unassign_item: false,
             unlock_at: undefined,
           },
@@ -353,8 +343,6 @@ describe('assitnToHelper', () => {
             non_collaborative: true,
             group_id: '2',
             due_at: undefined,
-            reply_to_topic_due_at: undefined,
-            required_replies_due_at: undefined,
             unassign_item: false,
             unlock_at: undefined,
           },
@@ -384,8 +372,6 @@ describe('assitnToHelper', () => {
             due_at: '2021-01-01T00:00:00Z',
             id: undefined,
             lock_at: undefined,
-            reply_to_topic_due_at: undefined,
-            required_replies_due_at: undefined,
             course_section_id: '1',
             unlock_at: undefined,
             unassign_item: false,
@@ -394,8 +380,6 @@ describe('assitnToHelper', () => {
             due_at: null,
             id: undefined,
             lock_at: null,
-            reply_to_topic_due_at: null,
-            required_replies_due_at: null,
             student_ids: ['1'],
             unlock_at: null,
             unassign_item: true,
@@ -404,8 +388,6 @@ describe('assitnToHelper', () => {
             due_at: null,
             id: undefined,
             lock_at: null,
-            reply_to_topic_due_at: null,
-            required_replies_due_at: null,
             course_section_id: '2',
             unlock_at: null,
             unassign_item: true,
@@ -440,8 +422,6 @@ describe('assitnToHelper', () => {
           due_at: null,
           unlock_at: null,
           lock_at: null,
-          reply_to_topic_due_at: null,
-          required_replies_due_at: null,
           unassign_item: true,
         },
         {
@@ -450,8 +430,6 @@ describe('assitnToHelper', () => {
           due_at: null,
           unlock_at: null,
           lock_at: null,
-          reply_to_topic_due_at: null,
-          required_replies_due_at: null,
           unassign_item: true,
         },
       ]
@@ -462,8 +440,6 @@ describe('assitnToHelper', () => {
             due_at: '2021-01-01T00:00:00Z',
             id: undefined,
             lock_at: undefined,
-            reply_to_topic_due_at: undefined,
-            required_replies_due_at: undefined,
             course_section_id: '1',
             unlock_at: undefined,
             unassign_item: false,
@@ -472,8 +448,6 @@ describe('assitnToHelper', () => {
             due_at: null,
             id: '100',
             lock_at: null,
-            reply_to_topic_due_at: null,
-            required_replies_due_at: null,
             student_ids: ['1'],
             unlock_at: null,
             unassign_item: true,
@@ -482,8 +456,6 @@ describe('assitnToHelper', () => {
             due_at: null,
             id: '200',
             lock_at: null,
-            reply_to_topic_due_at: null,
-            required_replies_due_at: null,
             course_section_id: '2',
             unlock_at: null,
             unassign_item: true,
@@ -523,8 +495,6 @@ describe('assitnToHelper', () => {
           due_at: null,
           unlock_at: null,
           lock_at: null,
-          reply_to_topic_due_at: null,
-          required_replies_due_at: null,
           unassign_item: true,
         },
         {
@@ -533,8 +503,6 @@ describe('assitnToHelper', () => {
           due_at: null,
           unlock_at: null,
           lock_at: null,
-          reply_to_topic_due_at: null,
-          required_replies_due_at: null,
           unassign_item: true,
         },
       ]
@@ -545,8 +513,6 @@ describe('assitnToHelper', () => {
             due_at: '2021-01-01T00:00:00Z',
             id: undefined,
             lock_at: undefined,
-            reply_to_topic_due_at: undefined,
-            required_replies_due_at: undefined,
             course_section_id: '1',
             unlock_at: undefined,
             unassign_item: false,
@@ -555,8 +521,6 @@ describe('assitnToHelper', () => {
             due_at: null,
             id: undefined, // No matching override
             lock_at: null,
-            reply_to_topic_due_at: null,
-            required_replies_due_at: null,
             student_ids: ['1'],
             unlock_at: null,
             unassign_item: true,
@@ -565,8 +529,6 @@ describe('assitnToHelper', () => {
             due_at: null,
             id: undefined, // No matching override
             lock_at: null,
-            reply_to_topic_due_at: null,
-            required_replies_due_at: null,
             course_section_id: '2',
             unlock_at: null,
             unassign_item: true,
@@ -606,8 +568,6 @@ describe('assitnToHelper', () => {
           due_at: null,
           unlock_at: null,
           lock_at: null,
-          reply_to_topic_due_at: null,
-          required_replies_due_at: null,
           unassign_item: true,
         },
       ]
@@ -657,8 +617,6 @@ describe('assitnToHelper', () => {
             lock_at: '2021-01-03T00:00:00Z',
             course_section_id: '1',
             unlock_at: '2021-01-01T00:00:00Z',
-            reply_to_topic_due_at: undefined,
-            required_replies_due_at: undefined,
             unassign_item: false,
           },
         ] as unknown as DateDetailsOverride[],
@@ -695,8 +653,6 @@ describe('assitnToHelper', () => {
             lock_at: undefined,
             course_id: 'everyone',
             unlock_at: undefined,
-            reply_to_topic_due_at: undefined,
-            required_replies_due_at: undefined,
             unassign_item: false,
           },
           {
@@ -705,8 +661,6 @@ describe('assitnToHelper', () => {
             lock_at: undefined,
             course_section_id: '1',
             unlock_at: undefined,
-            reply_to_topic_due_at: undefined,
-            required_replies_due_at: undefined,
             unassign_item: false,
           },
         ] as unknown as DateDetailsOverride[],
@@ -736,8 +690,6 @@ describe('assitnToHelper', () => {
             lock_at: undefined,
             course_section_id: '1',
             unlock_at: undefined,
-            reply_to_topic_due_at: undefined,
-            required_replies_due_at: undefined,
             unassign_item: false,
           },
         ] as unknown as DateDetailsOverride[],
@@ -1086,8 +1038,6 @@ describe('assitnToHelper', () => {
           due_at: null,
           unlock_at: null,
           lock_at: null,
-          reply_to_topic_due_at: null,
-          required_replies_due_at: null,
           unassign_item: false,
         },
       ]
@@ -1104,8 +1054,6 @@ describe('assitnToHelper', () => {
         due_at: null,
         unlock_at: null,
         lock_at: null,
-        reply_to_topic_due_at: null,
-        required_replies_due_at: null,
         unassign_item: false,
       })
       expect(result[0]).not.toHaveProperty('peer_review_dates')
@@ -1121,8 +1069,6 @@ describe('assitnToHelper', () => {
           due_at: null,
           unlock_at: null,
           lock_at: null,
-          reply_to_topic_due_at: null,
-          required_replies_due_at: null,
           unassign_item: false,
         },
       ]
@@ -1148,8 +1094,6 @@ describe('assitnToHelper', () => {
           due_at: null,
           unlock_at: null,
           lock_at: null,
-          reply_to_topic_due_at: null,
-          required_replies_due_at: null,
           unassign_item: false,
         },
       ]
@@ -1169,8 +1113,6 @@ describe('assitnToHelper', () => {
           due_at: null,
           unlock_at: null,
           lock_at: null,
-          reply_to_topic_due_at: null,
-          required_replies_due_at: null,
           unassign_item: false,
         },
       ]
@@ -1189,8 +1131,6 @@ describe('assitnToHelper', () => {
           due_at: null,
           unlock_at: null,
           lock_at: null,
-          reply_to_topic_due_at: null,
-          required_replies_due_at: null,
           unassign_item: false,
         },
       ]
@@ -1209,8 +1149,6 @@ describe('assitnToHelper', () => {
           due_at: null,
           unlock_at: null,
           lock_at: null,
-          reply_to_topic_due_at: null,
-          required_replies_due_at: null,
           unassign_item: false,
         },
       ]
@@ -1229,8 +1167,6 @@ describe('assitnToHelper', () => {
           due_at: null,
           unlock_at: null,
           lock_at: null,
-          reply_to_topic_due_at: null,
-          required_replies_due_at: null,
           unassign_item: false,
         },
       ]
@@ -1250,8 +1186,6 @@ describe('assitnToHelper', () => {
           due_at: null,
           unlock_at: null,
           lock_at: null,
-          reply_to_topic_due_at: null,
-          required_replies_due_at: null,
           unassign_item: false,
         },
       ]
@@ -1275,8 +1209,6 @@ describe('assitnToHelper', () => {
         peer_review_default_dates: true,
         unlock_at: null,
         lock_at: null,
-        reply_to_topic_due_at: null,
-        required_replies_due_at: null,
         unassign_item: false,
       }
 
@@ -1288,8 +1220,6 @@ describe('assitnToHelper', () => {
         due_at: '2024-01-20T12:00:00Z',
         unlock_at: null,
         lock_at: null,
-        reply_to_topic_due_at: null,
-        required_replies_due_at: null,
         unassign_item: false,
       })
       expect(result).not.toHaveProperty('peer_review_override_id')
@@ -1309,8 +1239,6 @@ describe('assitnToHelper', () => {
         due_at: null,
         unlock_at: null,
         lock_at: null,
-        reply_to_topic_due_at: null,
-        required_replies_due_at: null,
         unassign_item: false,
       }
 
@@ -1331,8 +1259,6 @@ describe('assitnToHelper', () => {
         due_at: null,
         unlock_at: null,
         lock_at: null,
-        reply_to_topic_due_at: null,
-        required_replies_due_at: null,
         unassign_item: false,
       }
 
@@ -1353,8 +1279,6 @@ describe('assitnToHelper', () => {
         due_at: null,
         unlock_at: null,
         lock_at: null,
-        reply_to_topic_due_at: null,
-        required_replies_due_at: null,
         unassign_item: false,
       }
       expect(hasPeerReviewOverrideDates(override)).toBe(true)
@@ -1366,8 +1290,6 @@ describe('assitnToHelper', () => {
         due_at: null,
         unlock_at: null,
         lock_at: null,
-        reply_to_topic_due_at: null,
-        required_replies_due_at: null,
         unassign_item: false,
       }
       expect(hasPeerReviewOverrideDates(override)).toBe(true)
@@ -1379,8 +1301,6 @@ describe('assitnToHelper', () => {
         due_at: null,
         unlock_at: null,
         lock_at: null,
-        reply_to_topic_due_at: null,
-        required_replies_due_at: null,
         unassign_item: false,
       }
       expect(hasPeerReviewOverrideDates(override)).toBe(true)
@@ -1391,8 +1311,6 @@ describe('assitnToHelper', () => {
         due_at: '2024-01-20T12:00:00Z',
         unlock_at: null,
         lock_at: null,
-        reply_to_topic_due_at: null,
-        required_replies_due_at: null,
         unassign_item: false,
       }
       expect(hasPeerReviewOverrideDates(override)).toBe(false)
@@ -1410,8 +1328,6 @@ describe('assitnToHelper', () => {
         due_at: null,
         unlock_at: null,
         lock_at: null,
-        reply_to_topic_due_at: null,
-        required_replies_due_at: null,
         unassign_item: false,
       }
 
@@ -1439,8 +1355,6 @@ describe('assitnToHelper', () => {
         due_at: null,
         unlock_at: null,
         lock_at: null,
-        reply_to_topic_due_at: null,
-        required_replies_due_at: null,
         unassign_item: false,
       }
 
@@ -1460,8 +1374,6 @@ describe('assitnToHelper', () => {
         due_at: null,
         unlock_at: null,
         lock_at: null,
-        reply_to_topic_due_at: null,
-        required_replies_due_at: null,
         unassign_item: false,
       }
 
@@ -1481,8 +1393,6 @@ describe('assitnToHelper', () => {
         due_at: null,
         unlock_at: null,
         lock_at: null,
-        reply_to_topic_due_at: null,
-        required_replies_due_at: null,
         unassign_item: false,
       }
 
@@ -1513,8 +1423,6 @@ describe('assitnToHelper', () => {
         due_at: null,
         unlock_at: null,
         lock_at: null,
-        reply_to_topic_due_at: null,
-        required_replies_due_at: null,
         unassign_item: false,
       }
 
@@ -1543,8 +1451,6 @@ describe('assitnToHelper', () => {
         due_at: null,
         unlock_at: null,
         lock_at: '2024-01-25T12:00:00Z',
-        reply_to_topic_due_at: null,
-        required_replies_due_at: null,
         unassign_item: false,
       }
 
@@ -1570,8 +1476,6 @@ describe('assitnToHelper', () => {
           peer_review_available_to: '2024-01-25T12:00:00Z',
           unlock_at: null,
           lock_at: null,
-          reply_to_topic_due_at: null,
-          required_replies_due_at: null,
           unassign_item: false,
         },
       ]
@@ -1597,8 +1501,6 @@ describe('assitnToHelper', () => {
           due_at: null,
           unlock_at: null,
           lock_at: null,
-          reply_to_topic_due_at: null,
-          required_replies_due_at: null,
           unassign_item: false,
         },
         {
@@ -1608,8 +1510,6 @@ describe('assitnToHelper', () => {
           due_at: null,
           unlock_at: null,
           lock_at: null,
-          reply_to_topic_due_at: null,
-          required_replies_due_at: null,
           unassign_item: false,
         },
       ]
@@ -1632,8 +1532,6 @@ describe('assitnToHelper', () => {
           due_at: null,
           unlock_at: null,
           lock_at: null,
-          reply_to_topic_due_at: null,
-          required_replies_due_at: null,
           unassign_item: false,
         },
       ]
@@ -1652,8 +1550,6 @@ describe('assitnToHelper', () => {
           due_at: '2024-01-20T12:00:00Z',
           unlock_at: null,
           lock_at: null,
-          reply_to_topic_due_at: null,
-          required_replies_due_at: null,
           unassign_item: false,
         },
       ]
@@ -1677,8 +1573,6 @@ describe('assitnToHelper', () => {
           due_at: '2024-01-20T12:00:00Z',
           unlock_at: null,
           lock_at: null,
-          reply_to_topic_due_at: null,
-          required_replies_due_at: null,
           unassign_item: false,
         },
       ]
@@ -1704,8 +1598,6 @@ describe('assitnToHelper', () => {
           due_at: null,
           unlock_at: null,
           lock_at: null,
-          reply_to_topic_due_at: null,
-          required_replies_due_at: null,
           unassign_item: false,
         },
       ]
@@ -1729,8 +1621,6 @@ describe('assitnToHelper', () => {
           due_at: null,
           unlock_at: null,
           lock_at: null,
-          reply_to_topic_due_at: null,
-          required_replies_due_at: null,
           unassign_item: false,
         },
       ]
@@ -1756,8 +1646,6 @@ describe('assitnToHelper', () => {
           due_at: null,
           unlock_at: null,
           lock_at: null,
-          reply_to_topic_due_at: null,
-          required_replies_due_at: null,
           unassign_item: false,
         },
       ]
@@ -1783,8 +1671,6 @@ describe('assitnToHelper', () => {
           due_at: null,
           unlock_at: null,
           lock_at: null,
-          reply_to_topic_due_at: null,
-          required_replies_due_at: null,
           unassign_item: false,
         },
       ]
@@ -1809,8 +1695,6 @@ describe('assitnToHelper', () => {
           due_at: null,
           unlock_at: null,
           lock_at: null,
-          reply_to_topic_due_at: null,
-          required_replies_due_at: null,
           unassign_item: false,
         },
       ]
@@ -1833,8 +1717,6 @@ describe('assitnToHelper', () => {
           due_at: '2024-01-20T12:00:00Z',
           unlock_at: null,
           lock_at: null,
-          reply_to_topic_due_at: null,
-          required_replies_due_at: null,
           unassign_item: false,
         },
         {
@@ -1847,8 +1729,6 @@ describe('assitnToHelper', () => {
           due_at: '2024-01-21T12:00:00Z',
           unlock_at: null,
           lock_at: null,
-          reply_to_topic_due_at: null,
-          required_replies_due_at: null,
           unassign_item: false,
         },
       ]
@@ -1873,8 +1753,6 @@ describe('assitnToHelper', () => {
           due_at: '2024-01-20T12:00:00Z',
           unlock_at: null,
           lock_at: null,
-          reply_to_topic_due_at: null,
-          required_replies_due_at: null,
           unassign_item: false,
         },
         {
@@ -1887,8 +1765,6 @@ describe('assitnToHelper', () => {
           due_at: '2024-01-21T12:00:00Z',
           unlock_at: null,
           lock_at: null,
-          reply_to_topic_due_at: null,
-          required_replies_due_at: null,
           unassign_item: false,
         },
       ]
@@ -1915,8 +1791,6 @@ describe('assitnToHelper', () => {
           due_at: null,
           unlock_at: null,
           lock_at: '2024-01-25T12:00:00Z',
-          reply_to_topic_due_at: null,
-          required_replies_due_at: null,
           unassign_item: false,
         },
       ]

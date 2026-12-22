@@ -215,14 +215,10 @@ describe ContentSharesController do
 
       post :create, params: { user_id: @teacher_1.id, content_id: @assignment.id, receiver_ids: [@teacher_2.id] }
       expect(response).to have_http_status(:bad_request)
-
-      announcement_model(context: @course_1)
-      post :create, params: { user_id: @teacher_1.id, content_type: "announcement", content_id: @a.id, receiver_ids: [@teacher_2.id] }
-      expect(response).to have_http_status(:bad_request)
     end
 
     it "returns 400 if the associated content cannot be found" do
-      post :create, params: { user_id: @teacher_1.id, content_type: "discussion_topic", content_id: @assignment.id, receiver_ids: [@teacher_2.id] }
+      post :create, params: { user_id: @teacher_1.id, content_type: "assignment", content_id: 0, receiver_ids: [@teacher_2.id] }
       expect(response).to have_http_status(:bad_request)
     end
 

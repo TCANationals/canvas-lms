@@ -213,16 +213,6 @@
 #           "example": {"type": "ContextExternalToolPlacement"},
 #           "$ref": "ContextExternalToolPlacement"
 #         },
-#         "discussion_topic_index_menu": {
-#           "description": "Configuration for discussion topic index menu placement. Null if not configured for this placement.",
-#           "example": {"type": "ContextExternalToolPlacement"},
-#           "$ref": "ContextExternalToolPlacement"
-#         },
-#         "discussion_topic_menu": {
-#           "description": "Configuration for discussion topic menu placement. Null if not configured for this placement.",
-#           "example": {"type": "ContextExternalToolPlacement"},
-#           "$ref": "ContextExternalToolPlacement"
-#         },
 #         "editor_button": {
 #           "description": "Configuration for editor button placement. Null if not configured for this placement.",
 #           "example": {"type": "ContextExternalToolPlacement"},
@@ -303,11 +293,6 @@
 #           "example": {"type": "ContextExternalToolPlacement"},
 #           "$ref": "ContextExternalToolPlacement"
 #         },
-#         "similarity_detection": {
-#           "description": "Configuration for similarity detection placement. Null if not configured for this placement.",
-#           "example": {"type": "ContextExternalToolPlacement"},
-#           "$ref": "ContextExternalToolPlacement"
-#         },
 #         "student_context_card": {
 #           "description": "Configuration for student context card placement. Null if not configured for this placement.",
 #           "example": {"type": "ContextExternalToolPlacement"},
@@ -342,31 +327,6 @@
 #           "description": "Configuration for wiki page menu placement. Null if not configured for this placement.",
 #           "example": {"type": "ContextExternalToolPlacement"},
 #           "$ref": "ContextExternalToolPlacement"
-#         },
-#         "ActivityAssetProcessor": {
-#           "description": "Configuration for activity asset processor placement. Null if not configured for this placement.",
-#           "example": {"type": "ContextExternalToolPlacement"},
-#           "$ref": "ContextExternalToolPlacement"
-#         },
-#         "ActivityAssetProcessorContribution": {
-#           "description": "Configuration for activity asset processor contribution placement. Null if not configured for this placement.",
-#           "example": {"type": "ContextExternalToolPlacement"},
-#           "$ref": "ContextExternalToolPlacement"
-#         },
-#         "message_settings": {
-#           "description": "Configuration for placementless message types (currently only LtiEulaRequest).",
-#           "type": "array",
-#           "items": {
-#             "$ref": "ContextExternalToolMessageSettings"
-#           },
-#           "example": [
-#             {
-#               "type": "LtiEulaRequest",
-#               "enabled": true,
-#               "target_link_uri": "https://example.com/eula",
-#               "custom_fields": {"agreement_version": "2.1"}
-#             }
-#           ]
 #         }
 #       }
 #     }
@@ -520,34 +480,6 @@
 #           "description": "If true, query parameters from the launch URL will not be copied to the POST body. LTI 1.1 only.",
 #           "example": true,
 #           "type": "boolean"
-#         }
-#       }
-#     }
-#
-# @model ContextExternalToolMessageSettings
-#     {
-#       "id": "ContextExternalToolMessageSettings",
-#       "description": "Configuration for a placementless message type (message type that doesn't belong to a specific placement)",
-#       "properties": {
-#         "type": {
-#           "description": "The message type identifier (e.g., 'LtiEulaRequest')",
-#           "example": "LtiEulaRequest",
-#           "type": "string"
-#         },
-#         "enabled": {
-#           "description": "Whether this message type is enabled",
-#           "example": true,
-#           "type": "boolean"
-#         },
-#         "target_link_uri": {
-#           "description": "The target URI for launching this message type",
-#           "example": "https://example.com/eula",
-#           "type": "string"
-#         },
-#         "custom_fields": {
-#           "description": "Custom fields specific to this message type.",
-#           "example": {"key": "value"},
-#           "type": "object"
 #         }
 #       }
 #     }
@@ -944,7 +876,6 @@ class ExternalToolsController < ApplicationController
         js_env({ course_id: @context.id }) if @context.is_a?(Course)
 
         set_active_tab @tool.asset_string
-        @show_embedded_chat = false if @tool.tool_id == "chat"
 
         launch_url = params[:launch_url] if params[:launch_url] && @tool.matches_host?(params[:launch_url])
         @lti_launch = lti_launch(tool: @tool, selection_type: placement, launch_url:)
@@ -1287,8 +1218,7 @@ class ExternalToolsController < ApplicationController
       adapter.generate_post_payload_for_assignment(
         assignment,
         lti_grade_passback_api_url(tool),
-        blti_legacy_grade_passback_api_url(tool),
-        lti_turnitin_outcomes_placement_url(tool.id)
+        blti_legacy_grade_passback_api_url(tool)
       )
     else
       adapter.generate_post_payload
@@ -2004,8 +1934,7 @@ class ExternalToolsController < ApplicationController
                         adapter.generate_post_payload_for_assignment(
                           assignment,
                           lti_grade_passback_api_url(@tool),
-                          blti_legacy_grade_passback_api_url(@tool),
-                          lti_turnitin_outcomes_placement_url(@tool.id)
+                          blti_legacy_grade_passback_api_url(@tool)
                         )
                       else
                         adapter.generate_post_payload
@@ -2064,8 +1993,7 @@ class ExternalToolsController < ApplicationController
                 oauth_compliant
                 is_rce_favorite
                 is_top_nav_favorite
-                unified_tool_id
-                message_settings]
+                unified_tool_id]
     attrs += [:allow_membership_service_access] if @context.root_account.feature_enabled?(:membership_service_for_lti_tools)
     attrs += [:estimated_duration_attributes] if @context.try(:horizon_course?)
 

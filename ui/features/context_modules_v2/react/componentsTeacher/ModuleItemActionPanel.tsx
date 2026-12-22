@@ -332,7 +332,6 @@ const ModuleItemActionPanel: React.FC<ModuleItemActionPanelProps> = ({
       {[
         'assignment',
         'attachment',
-        'discussion',
         'file',
         'page',
         'quiz',

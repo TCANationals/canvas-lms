@@ -472,39 +472,6 @@ $gradebook_cell_padding_top: 8px;
   }
 }
 
-.gradebook-cell-turnitin {
-  position: absolute;
-  top: 2px;
-  #{direction(right)}: 2px;
-  z-index: 1;
-  width: 20px;
-  height: 16px;
-  &.no-score {
-    background-image: url(/images/turnitin_no_score.png);
-  }
-  &.none-score {
-    background-image: url(/images/turnitin_none_score.png);
-  }
-  &.acceptable-score {
-    background-image: url(/images/turnitin_acceptable_score.png);
-  }
-  &.warning-score {
-    background-image: url(/images/turnitin_warning_score.png);
-  }
-  &.problem-score {
-    background-image: url(/images/turnitin_problem_score.png);
-  }
-  &.failure-score {
-    background-image: url(/images/turnitin_failure_score.png);
-  }
-  &.pending-score {
-    background-image: url(/images/turnitin_submission_pending.png);
-  }
-  &.error-score {
-    background-image: url(/images/turnitin_submission_error.png);
-  }
-}
-
 .gradebook-cell-editable {
   height: $cell_height - 8px;
   padding-top: 8px;
@@ -577,14 +544,6 @@ $gradebook_cell_padding_top: 8px;
         height: $row-height - 4px;
       }
     }
-
-    // Inactive or Active Cell
-    &:not(.editable) {
-      // Inner Elements
-      .Grid__GradeCell__OriginalityScore {
-        padding-bottom: 2px; // match the icon container size from InstUI
-      }
-    }
   }
 }
 
@@ -596,34 +555,17 @@ $gradebook_cell_padding_top: 8px;
   justify-content: space-between;
 }
 
-.Grid__GradeCell__InvalidGrade,
-.Grid__GradeCell__OriginalityScore {
+.Grid__GradeCell__InvalidGrade {
   align-items: center;
   box-sizing: border-box;
   display: flex;
   justify-content: center;
   width: $cell-icon-width;
-}
-
-.Grid__GradeCell__InvalidGrade {
   i {
     padding-bottom: 2px; // match the icon container size from InstUI
 
     &.icon-warning {
       color: $ic-color-danger;
-    }
-  }
-}
-
-.Grid__GradeCell__OriginalityScore {
-  i {
-    &.icon-empty,
-    &.icon-oval-half {
-      color: $ic-color-danger;
-    }
-
-    &.icon-certified {
-      color: $ic-color-success;
     }
   }
 }

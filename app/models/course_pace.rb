@@ -42,7 +42,6 @@ class CoursePace < ApplicationRecord
   belongs_to :root_account, class_name: "Account"
 
   after_create :log_pace_counts
-  after_create :log_course_blackout_dates
   after_destroy :log_pace_deletes
   after_save :log_exclude_weekends_counts, if: :logging_for_weekends_required?
   after_save :log_average_item_duration
@@ -440,12 +439,6 @@ class CoursePace < ApplicationRecord
     else
       InstStatsd::Statsd.distributed_increment("course_pacing.deleted_course_pace")
     end
-  end
-
-  def log_course_blackout_dates
-    InstStatsd::Statsd.count("course_pacing.course_blackout_dates.count", CalendarEvent.with_blackout_date.active.where(context: course).size)
-    account_blackout_dates = Account.multi_account_chain_ids([course.account.id]).sum { |id| CalendarEvent.with_blackout_date.active.where(context: Account.find(id)).size }
-    InstStatsd::Statsd.count("course_pacing.account_blackout_dates.count", account_blackout_dates)
   end
 
   def weekends_excluded

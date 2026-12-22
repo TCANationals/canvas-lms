@@ -55,29 +55,6 @@ describe CoursePaceDueDatesCalculator do
         )
       end
 
-      it "respects calendar event blackout dates" do
-        @course.calendar_events.create! title: "Calendar Event Blackout test",
-                                        start_at: "Wed, 1 Sep 2021 06:00:00.000000000 UTC +00:00",
-                                        end_at: "Wed, 8 Sep 2021 06:00:00.000000000 UTC +00:00",
-                                        blackout_date: true
-        expect(@calculator.get_due_dates(@course_pace_module_items)).to eq(
-          { @course_pace_module_item.id => Date.parse("2021-09-09") }
-        )
-      end
-
-      it "respects calendar event blackout dates and regular blackout dates" do
-        @course.calendar_events.create! title: "Calendar Event Blackout test",
-                                        start_at: "Wed, 1 Sep 2021 06:00:00.000000000 UTC +00:00",
-                                        end_at: "Wed, 8 Sep 2021 06:00:00.000000000 UTC +00:00",
-                                        blackout_date: true
-        @course.blackout_dates.create! event_title: "Blackout test",
-                                       start_date: "2021-09-09",
-                                       end_date: "2021-09-12"
-        expect(@calculator.get_due_dates(@course_pace_module_items)).to eq(
-          { @course_pace_module_item.id => Date.parse("2021-09-14") }
-        )
-      end
-
       it "respects skipping weekends" do
         @course.blackout_dates.create! event_title: "Blackout test", start_date: "2021-09-01", end_date: "2021-09-03"
         @course_pace.update selected_days_to_skip: %w[sat sun]
@@ -118,29 +95,6 @@ describe CoursePaceDueDatesCalculator do
         )
       end
 
-      it "respects calendar event blackout dates" do
-        @course.calendar_events.create! title: "Calendar Event Blackout test",
-                                        start_at: "Wed, 1 Sep 2021 06:00:00.000000000 UTC +00:00",
-                                        end_at: "Wed, 8 Sep 2021 06:00:00.000000000 UTC +00:00",
-                                        blackout_date: true
-        expect(@calculator.get_due_dates(@course_pace_module_items)).to eq(
-          { @course_pace_module_item.id => Date.parse("2021-09-09") }
-        )
-      end
-
-      it "respects calendar event blackout dates and regular blackout dates" do
-        @course.calendar_events.create! title: "Calendar Event Blackout test",
-                                        start_at: "Wed, 1 Sep 2021 06:00:00.000000000 UTC +00:00",
-                                        end_at: "Wed, 8 Sep 2021 06:00:00.000000000 UTC +00:00",
-                                        blackout_date: true
-        @course.blackout_dates.create! event_title: "Blackout test",
-                                       start_date: "2021-09-09",
-                                       end_date: "2021-09-12"
-        expect(@calculator.get_due_dates(@course_pace_module_items)).to eq(
-          { @course_pace_module_item.id => Date.parse("2021-09-13") }
-        )
-      end
-
       it "respects skipping weekends" do
         @course.blackout_dates.create! event_title: "Blackout test", start_date: "2021-09-01", end_date: "2021-09-03"
         expect(@calculator.get_due_dates(@course_pace_module_items)).to eq(
@@ -160,22 +114,6 @@ describe CoursePaceDueDatesCalculator do
         )
       end
 
-      it "ignores calendar event blackout dates with nil start_at and end_at" do
-        @course.calendar_events.create!(
-          title: "Invalid Blackout Date",
-          blackout_date: true,
-          start_at: nil,
-          end_at: nil
-        )
-
-        expect do
-          @calculator.get_due_dates(@course_pace_module_items)
-        end.not_to raise_error
-
-        expect(@calculator.get_due_dates(@course_pace_module_items)).to eq(
-          { @course_pace_module_item.id => Date.parse("2021-09-01") }
-        )
-      end
 
       it "correctly calculates due dates when the enrollment start date is just after midnight UTC" do
         @course.update! time_zone: "Mountain Time (US & Canada)"

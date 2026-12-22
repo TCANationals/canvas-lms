@@ -178,10 +178,6 @@
 #           "example": 32,
 #           "type": "integer"
 #         },
-#         "calendar": {
-#           "description": "course calendar",
-#           "$ref": "CalendarLink"
-#         },
 #         "default_view": {
 #           "description": "the type of page that users will see when they first visit the course - 'feed': Recent Activity Dashboard - 'wiki': Wiki Front Page - 'modules': Course Modules/Sections Page - 'assignments': Course Assignments List - 'syllabus': Course Syllabus Page other types may be added in the future",
 #           "example": "feed",
@@ -221,7 +217,7 @@
 #         },
 #         "permissions": {
 #           "description": "optional: the permissions the user has for the course. returned only for a single course and include[]=permissions",
-#           "example": {"create_discussion_topic": true, "create_announcement": true},
+#           "example": {"manage_grades": true},
 #           "type": "object",
 #           "key": { "type": "string" },
 #           "value": { "type": "boolean" }
@@ -271,10 +267,6 @@
 #           "example": false,
 #           "type": "boolean"
 #         },
-#         "allow_student_forum_attachments": {
-#           "example": false,
-#           "type": "boolean"
-#         },
 #         "open_enrollment": {
 #           "example": true,
 #           "type": "boolean"
@@ -320,30 +312,13 @@
 #       }
 #     }
 #
-# @model CalendarLink
-#     {
-#       "id": "CalendarLink",
-#       "description": "",
-#       "properties": {
-#         "ics": {
-#           "description": "The URL of the calendar in ICS format",
-#           "example": "https://canvas.instructure.com/feeds/calendars/course_abcdef.ics",
-#           "type": "string"
-#          }
-#       }
-#     }
-#
 class CoursesController < ApplicationController
-  include SearchHelper
   include ContextExternalToolsHelper
   include CustomColorHelper
   include CustomSidebarLinksHelper
   include SyllabusHelper
-  include WebZipExportHelper
   include CoursesHelper
   include NewQuizzesFeaturesHelper
-  include ObserverModuleInfo
-  include ObserverEnrollmentsHelper
   include DefaultDueTimeHelper
 
   skip_before_action :require_user, only: %i[api_settings
@@ -352,9 +327,8 @@ class CoursesController < ApplicationController
                                              permissions
                                              ping
                                              preview_html
-                                             public_feed
                                              show]
-  before_action :require_user_or_observer, only: [:user_index]
+  before_action :require_course_list_access, only: [:user_index]
   before_action :require_context, only: %i[
     confirm_action
     copy
@@ -362,10 +336,8 @@ class CoursesController < ApplicationController
     effective_due_dates
     link_validator
     locks
-    offline_web_exports
     ping
     settings
-    start_offline_web_export
     statistics
     user_progress
   ]
@@ -383,7 +355,7 @@ class CoursesController < ApplicationController
   # @API List your courses
   # Returns the paginated list of active courses for the current user.
   #
-  # @argument enrollment_type [String, "teacher"|"student"|"ta"|"observer"|"designer"]
+  # @argument enrollment_type [String, "teacher"|"student"|"ta"|"designer"]
   #   When set, only return courses where the user is enrolled as this type. For
   #   example, set to "teacher" to return only courses where the user is
   #   enrolled as a Teacher.  This argument is ignored if enrollment_role is given.
@@ -392,14 +364,14 @@ class CoursesController < ApplicationController
   #   When set, only return courses where the user is enrolled with the specified
   #   course-level role.  This can be a role created with the
   #   {api:RoleOverridesController#add_role Add Role API} or a base role type of
-  #   'StudentEnrollment', 'TeacherEnrollment', 'TaEnrollment', 'ObserverEnrollment',
+  #   'StudentEnrollment', 'TeacherEnrollment', 'TaEnrollment',
   #   or 'DesignerEnrollment'.
   #
   # @argument enrollment_role_id [Integer]
   #   When set, only return courses where the user is enrolled with the specified
   #   course-level role.  This can be a role created with the
   #   {api:RoleOverridesController#add_role Add Role API} or a built_in role type of
-  #   'StudentEnrollment', 'TeacherEnrollment', 'TaEnrollment', 'ObserverEnrollment',
+  #   'StudentEnrollment', 'TeacherEnrollment', 'TaEnrollment',
   #   or 'DesignerEnrollment'.
   #
   # @argument enrollment_state [String, "active"|"invited_or_pending"|"completed"]
@@ -409,7 +381,7 @@ class CoursesController < ApplicationController
   # @argument exclude_blueprint_courses [Boolean]
   #   When set, only return courses that are not configured as blueprint courses.
   #
-  # @argument include[] [String, "needs_grading_count"|"syllabus_body"|"public_description"|"total_scores"|"current_grading_period_scores"|"grading_periods"|"term"|"account"|"course_progress"|"sections"|"storage_quota_used_mb"|"total_students"|"favorites"|"teachers"|"observed_users"|"course_image"|"banner_image"|"concluded"|"post_manually"]
+  # @argument include[] [String, "needs_grading_count"|"syllabus_body"|"public_description"|"total_scores"|"current_grading_period_scores"|"grading_periods"|"term"|"account"|"course_progress"|"sections"|"storage_quota_used_mb"|"total_students"|"favorites"|"teachers"|"course_image"|"banner_image"|"concluded"|"post_manually"]
   #   - "needs_grading_count": Optional information to include with each Course.
   #     When needs_grading_count is given, and the current user has grading
   #     rights, the total number of submissions needing grading for all
@@ -488,9 +460,6 @@ class CoursesController < ApplicationController
   #   - "teachers": Teacher information to include with each Course.
   #     Returns an array of hashes containing the {api:Users:UserDisplay UserDisplay} information
   #     for each teacher in the course.
-  #   - "observed_users": Optional information to include with each Course.
-  #     Will include data for observed users if the current user has an
-  #     observer enrollment.
   #   - "tabs": Optional information to include with each Course.
   #     Will include the list of tabs configured for each course.  See the
   #     {api:TabsController#index List available tabs API} for more information.
@@ -507,7 +476,7 @@ class CoursesController < ApplicationController
   #
   # @argument state[] [String, "unpublished"|"available"|"completed"|"deleted"]
   #   If set, only return courses that are in the given state(s).
-  #   By default, "available" is returned for students and observers, and
+  #   By default, "available" is returned for students, and
   #   anything except "deleted", for all other enrollment types
   #
   # @returns [Course]
@@ -528,10 +497,6 @@ class CoursesController < ApplicationController
                  })
 
           set_k5_mode(require_k5_theme: true)
-
-          if @current_user
-            content_for_head helpers.auto_discovery_link_tag(:atom, feeds_user_format_path(@current_user.feed_code, :atom), { title: t("titles.rss.course_announcements", "Course Announcements Atom Feed") })
-          end
 
           render stream: can_stream_template?
         end
@@ -651,9 +616,9 @@ class CoursesController < ApplicationController
   helper_method :show_favorites_col_for_index?
 
   # @API List courses for a user
-  # Returns a paginated list of active courses for this user. To view the course list for a user other than yourself, you must be either an observer of that user or an administrator.
+  # Returns a paginated list of active courses for this user. To view the course list for a user other than yourself, you must be an administrator.
   #
-  # @argument include[] [String, "needs_grading_count"|"syllabus_body"|"public_description"|"total_scores"|"current_grading_period_scores"|"grading_periods"|term"|"account"|"course_progress"|"sections"|"storage_quota_used_mb"|"total_students"|"favorites"|"teachers"|"observed_users"|"course_image"|"banner_image"|"concluded"|"post_manually"]
+  # @argument include[] [String, "needs_grading_count"|"syllabus_body"|"public_description"|"total_scores"|"current_grading_period_scores"|"grading_periods"|term"|"account"|"course_progress"|"sections"|"storage_quota_used_mb"|"total_students"|"favorites"|"teachers"|"course_image"|"banner_image"|"concluded"|"post_manually"]
   #   - "needs_grading_count": Optional information to include with each Course.
   #     When needs_grading_count is given, and the current user has grading
   #     rights, the total number of submissions needing grading for all
@@ -719,9 +684,6 @@ class CoursesController < ApplicationController
   #   - "teachers": Teacher information to include with each Course.
   #     Returns an array of hashes containing the {api:Users:UserDisplay UserDisplay} information
   #     for each teacher in the course.
-  #   - "observed_users": Optional information to include with each Course.
-  #     Will include data for observed users if the current user has an
-  #     observer enrollment.
   #   - "tabs": Optional information to include with each Course.
   #     Will include the list of tabs configured for each course.  See the
   #     {api:TabsController#index List available tabs API} for more information.
@@ -738,7 +700,7 @@ class CoursesController < ApplicationController
   #
   # @argument state[] [String, "unpublished"|"available"|"completed"|"deleted"]
   #   If set, only return courses that are in the given state(s).
-  #   By default, "available" is returned for students and observers, and
+  #   By default, "available" is returned for students, and
   #   anything except "deleted", for all other enrollment types
   #
   # @argument enrollment_state [String, "active"|"invited_or_pending"|"completed"]
@@ -762,7 +724,7 @@ class CoursesController < ApplicationController
   # Return progress information for the user and course
   #
   # You can supply +self+ as the user_id to query your own progress in a course. To query another user's progress,
-  # you must be a teacher in the course, an administrator, or a linked observer of the user.
+  # you must be a teacher in the course or an administrator.
   #
   # @returns CourseProgress
   def user_progress
@@ -813,9 +775,6 @@ class CoursesController < ApplicationController
   #
   # @argument course[allow_wiki_comments] [Boolean]
   #   If true, course members will be able to comment on wiki pages.
-  #
-  # @argument course[allow_student_forum_attachments] [Boolean]
-  #   If true, students can attach files to forum posts.
   #
   # @argument course[restrict_enrollments_to_course_dates] [Boolean]
   #   Set to true to restrict user enrollments to the start and end dates of the
@@ -1006,7 +965,6 @@ class CoursesController < ApplicationController
                :license,
                :allow_student_assignment_edits,
                :allow_wiki_comments,
-               :allow_student_forum_attachments,
                :root_account_id,
                :account_id,
                :public_description,
@@ -1081,7 +1039,7 @@ class CoursesController < ApplicationController
   # @argument sort [String, "username"|"last_login"|"email"|"sis_id"]
   #   When set, sort the results of the search based on the given field.
   #
-  # @argument enrollment_type[] [String, "teacher"|"student"|"student_view"|"ta"|"observer"|"designer"]
+  # @argument enrollment_type[] [String, "teacher"|"student"|"student_view"|"ta"|"designer"]
   #   When set, only return users where the user is enrolled as this type.
   #   "student_view" implies include[]=test_student.
   #   This argument is ignored if enrollment_role is given.
@@ -1090,13 +1048,13 @@ class CoursesController < ApplicationController
   #   When set, only return users enrolled with the specified course-level role.  This can be
   #   a role created with the {api:RoleOverridesController#add_role Add Role API} or a
   #   base role type of 'StudentEnrollment', 'TeacherEnrollment', 'TaEnrollment',
-  #   'ObserverEnrollment', or 'DesignerEnrollment'.
+  #   or 'DesignerEnrollment'.
   #
   # @argument enrollment_role_id [Integer]
   #   When set, only return courses where the user is enrolled with the specified
   #   course-level role.  This can be a role created with the
   #   {api:RoleOverridesController#add_role Add Role API} or a built_in role id with type
-  #   'StudentEnrollment', 'TeacherEnrollment', 'TaEnrollment', 'ObserverEnrollment',
+  #   'StudentEnrollment', 'TeacherEnrollment', 'TaEnrollment',
   #   or 'DesignerEnrollment'.
   #
   # @argument section_ids[] [Integer]
@@ -1424,14 +1382,14 @@ class CoursesController < ApplicationController
         bookmark = Plannable::Bookmarker.new(Assignment, false, [:due_at, :created_at], :id)
 
         grading_scope = @current_user.assignments_needing_grading(contexts: [@context], scope_only: true)
-                                     .reorder(:due_at, :id).preload(:external_tool_tag, :rubric_association, :rubric, :discussion_topic, :quiz, :duplicate_of)
+                                     .reorder(:due_at, :id).preload(:external_tool_tag, :rubric_association, :rubric, :quiz, :duplicate_of)
         submitting_scope = @current_user
                            .assignments_needing_submitting(
                              contexts: [@context],
                              include_ungraded: true,
                              scope_only: true
                            )
-                           .reorder(:due_at, :id).preload(:external_tool_tag, :rubric_association, :rubric, :discussion_topic, :quiz).eager_load(:duplicate_of)
+                           .reorder(:due_at, :id).preload(:external_tool_tag, :rubric_association, :rubric, :quiz).eager_load(:duplicate_of)
 
         grading_collection = BookmarkedCollection.wrap(bookmark, grading_scope)
         grading_collection = BookmarkedCollection.transform(grading_collection) do |a|
@@ -1547,16 +1505,12 @@ class CoursesController < ApplicationController
   #
   # @example_response
   #   {
-  #     "allow_student_discussion_topics": true,
-  #     "allow_student_forum_attachments": false,
-  #     "allow_student_discussion_editing": true,
   #     "grading_standard_enabled": true,
   #     "grading_standard_id": 137,
   #     "allow_student_organized_groups": true,
   #     "hide_final_grades": false,
   #     "hide_distribution_graphs": false,
   #     "hide_sections_on_course_users_page": false,
-  #     "lock_all_announcements": true,
   #     "usage_rights_required": false,
   #     "homeroom_course": false,
   #     "default_due_time": "23:59:59",
@@ -1571,7 +1525,6 @@ class CoursesController < ApplicationController
 
   def settings
     if authorized_action(@context, @current_user, :read_as_admin)
-      load_all_contexts(context: @context)
 
       @all_roles = Role.custom_roles_and_counts_for_course(@context, @current_user, include_inactive: true)
 
@@ -1587,7 +1540,6 @@ class CoursesController < ApplicationController
         @synced_subjects = Course.where(homeroom_course_id: @context.id).syncing_subjects.limit(100).select(&:elementary_subject_course?).sort_by { |c| Canvas::ICU.collation_key(c.name) }
       end
 
-      @alerts = @context.alerts
       add_crumb(t("#crumbs.settings", "Settings"), named_context_url(@context, :context_details_url))
 
       js_permissions = {
@@ -1615,9 +1567,7 @@ class CoursesController < ApplicationController
                USERS_URL: "/api/v1/courses/#{@context.id}/users",
                ALL_ROLES: @all_roles,
                COURSE_ROOT_URL: "/courses/#{@context.id}",
-               SEARCH_URL: search_recipients_url,
-               CONTEXTS: @contexts,
-               USER_PARAMS: { include: %w[email enrollments locked observed_users] },
+               USER_PARAMS: { include: %w[email enrollments locked] },
                PERMISSIONS: js_permissions,
                APP_CENTER: {
                  enabled: Canvas::Plugin.find(:app_center).enabled?
@@ -1645,9 +1595,6 @@ class CoursesController < ApplicationController
                COURSE_PACES_ENABLED: @context.enable_course_paces?,
                ARCHIVED_GRADING_SCHEMES_ENABLED: Account.site_admin.feature_enabled?(:archived_grading_schemes),
                COURSE_PUBLISHED: @context.published?,
-               ALERTS: {
-                 data: @alerts,
-               }
              })
       remote_env(ams:
         {
@@ -1742,23 +1689,8 @@ class CoursesController < ApplicationController
   # @argument allow_final_grade_override [Boolean]
   #   Let student final grades for a grading period or the total grades for the course be overridden
   #
-  # @argument allow_student_discussion_topics [Boolean]
-  #   Let students create discussion topics
-  #
-  # @argument allow_student_forum_attachments [Boolean]
-  #   Let students attach files to discussions
-  #
-  # @argument allow_student_discussion_editing [Boolean]
-  #   Let students edit or delete their own discussion replies
-  #
   # @argument allow_student_organized_groups [Boolean]
   #   Let students organize their own groups
-  #
-  # @argument allow_student_discussion_reporting [Boolean]
-  #   Let students report offensive discussion content
-  #
-  # @argument allow_student_anonymous_discussion_topics [Boolean]
-  #   Let students create anonymous discussion topics
   #
   # @argument filter_speed_grader_by_student_group [Boolean]
   #   Filter SpeedGrader to only the selected student group
@@ -1772,9 +1704,6 @@ class CoursesController < ApplicationController
   # @argument hide_sections_on_course_users_page [Boolean]
   #   Disallow students from viewing students in sections they do not belong to
   #
-  # @argument lock_all_announcements [Boolean]
-  #   Disable comments on announcements
-  #
   # @argument usage_rights_required [Boolean]
   #   Copyright and license information must be provided for files before they are published.
   #
@@ -1784,15 +1713,8 @@ class CoursesController < ApplicationController
   # @argument restrict_student_future_view [Boolean]
   #   Restrict students from viewing courses before start date
   #
-  # @argument show_announcements_on_home_page [Boolean]
-  #   Show the most recent announcements on the Course home page (if a Wiki, defaults to five announcements, configurable via home_page_announcement_limit).
-  #   Canvas for Elementary subjects ignore this setting.
-  #
-  # @argument home_page_announcement_limit [Integer]
-  #   Limit the number of announcements on the home page if enabled via show_announcements_on_home_page
-  #
   # @argument syllabus_course_summary [Boolean]
-  #   Show the course summary (list of assignments and calendar events) on the syllabus page. Default is true.
+  #   Show the course summary (list of assignments) on the syllabus page. Default is true.
   #
   # @argument default_due_time [String]
   #   Set the default due time for assignments. This is the time that will be pre-selected in the Canvas user interface
@@ -1806,7 +1728,7 @@ class CoursesController < ApplicationController
   #   curl https://<canvas>/api/v1/courses/<course_id>/settings \
   #     -X PUT \
   #     -H 'Authorization: Bearer <token>' \
-  #     -d 'allow_student_discussion_topics=false'
+  #     -d 'allow_student_organized_groups=false'
   def update_settings
     return unless api_request?
 
@@ -1822,45 +1744,19 @@ class CoursesController < ApplicationController
     # Remove the conditional release param if the account is locking the feature
     params[:conditional_release] = nil if params.key?(:conditional_release) && @course.account.conditional_release[:locked]
 
-    if params.key?(:default_discussion_settings) &&
-       (dds_params = params[:default_discussion_settings]).is_a?(ActionController::Parameters)
-      @course.default_discussion_settings = dds_params.permit(
-        :anonymous_state,
-        :disallow_threaded_replies,
-        :require_initial_post,
-        :podcast_enabled,
-        :podcast_has_student_posts,
-        :allow_rating,
-        :only_graders_can_rate,
-        :expanded,
-        :expanded_locked,
-        :sort_order,
-        :sort_order_locked
-      ).to_h
-    end
-
     @course.attributes = params.permit(
       :allow_final_grade_override,
-      :allow_student_discussion_topics,
-      :allow_student_forum_attachments,
-      :allow_student_discussion_editing,
-      :allow_student_discussion_reporting,
-      :allow_student_anonymous_discussion_topics,
-      :use_default_discussion_settings,
       :filter_speed_grader_by_student_group,
       :show_total_grade_as_points,
       :allow_student_organized_groups,
       :hide_final_grades,
       :hide_distribution_graphs,
       :hide_sections_on_course_users_page,
-      :lock_all_announcements,
       :usage_rights_required,
       :restrict_student_past_view,
       :restrict_student_future_view,
       :restrict_quantitative_data,
-      :show_announcements_on_home_page,
       :syllabus_course_summary,
-      :home_page_announcement_limit,
       :homeroom_course,
       :sync_enrollments_from_homeroom,
       :homeroom_course_id,
@@ -2144,10 +2040,6 @@ class CoursesController < ApplicationController
             @context.quizzes.active.include_assignment.where(id: ids).each do |quiz|
               locks[quiz.asset_string] = quiz.locked_for?(@current_user)
             end
-          when "discussion_topic"
-            @context.discussion_topics.active.where(id: ids).each do |topic|
-              locks[topic.asset_string] = topic.locked_for?(@current_user)
-            end
           end
         end
         locks
@@ -2184,10 +2076,6 @@ class CoursesController < ApplicationController
     xlist_enrollment_scope = @current_user.enrollments.active.joins(:course_section)
                                           .where(course_sections: { nonxlist_course_id: @context })
 
-    if observee_selected?
-      xlist_enrollment_scope = xlist_enrollment_scope.where(associated_user_id: @selected_observed_user)
-    end
-
     xlist_enrollment = xlist_enrollment_scope.first
 
     if xlist_enrollment.present?
@@ -2202,18 +2090,16 @@ class CoursesController < ApplicationController
 
   include Api::V1::ContextModule
   include ContextModulesController::ModuleIndexHelper
-  include AnnouncementsController::AnnouncementsIndexHelper
 
   # @API Get a single course
   # Return information on a single course.
   #
   # Accepts the same include[] parameters as the list action plus:
   #
-  # @argument include[] [String, "needs_grading_count"|"syllabus_body"|"public_description"|"total_scores"|"current_grading_period_scores"|"term"|"account"|"course_progress"|"sections"|"storage_quota_used_mb"|"total_students"|"favorites"|"teachers"|"observed_users"|"all_courses"|"permissions"|"course_image"|"banner_image"|"concluded"|"lti_context_id"|"post_manually"]
+  # @argument include[] [String, "needs_grading_count"|"syllabus_body"|"public_description"|"total_scores"|"current_grading_period_scores"|"term"|"account"|"course_progress"|"sections"|"storage_quota_used_mb"|"total_students"|"favorites"|"teachers"|"all_courses"|"permissions"|"course_image"|"banner_image"|"concluded"|"lti_context_id"|"post_manually"]
   #   - "all_courses": Also search recently deleted courses.
   #   - "permissions": Include permissions the current user has
   #     for the course.
-  #   - "observed_users": Include observed users in the enrollments
   #   - "course_image": Include course image url if a course image has been set
   #   - "banner_image": Include course banner image url if the course is a Canvas for
   #     Elementary subject and a banner image has been set
@@ -2250,11 +2136,6 @@ class CoursesController < ApplicationController
         if authorized_action(@course, @current_user, :read)
           log_asset_access(["home", @context], "home", "other", nil, @context_membership.class.to_s)
           enrollments = @course.current_enrollments.where(user_id: @current_user).to_a
-          if includes.include?("observed_users") &&
-             enrollments.any?(&:assigned_observer?)
-            enrollments.concat(ObserverEnrollment.observed_enrollments_for_courses(@course, @current_user))
-          end
-
           includes << :hide_final_grades
           render json: course_json(@course, @current_user, session, includes, enrollments)
         end
@@ -2275,20 +2156,8 @@ class CoursesController < ApplicationController
       end
 
       if @context && @current_user
-        observed_users(@current_user, session, @context.id) # sets @selected_observed_user
         context_enrollment_scope = @context.enrollments.where(user_id: @current_user)
-        if observee_selected?
-          context_enrollment_scope = context_enrollment_scope.where(associated_user_id: @selected_observed_user)
-        end
         @context_enrollment = context_enrollment_scope.first
-        js_env({ OBSERVER_OPTIONS: {
-                 OBSERVED_USERS_LIST: observed_users(@current_user, session, @context.id),
-                 CAN_ADD_OBSERVEE: @current_user
-                                   .profile
-                                   .tabs_available(@current_user, root_account: @domain_root_account)
-                                   .any? { |t| t[:id] == UserProfile::TAB_OBSERVEES }
-               } })
-
         if @context_enrollment
           @context_membership = @context_enrollment # for AUA
           @context_enrollment.course = @context
@@ -2358,8 +2227,7 @@ class CoursesController < ApplicationController
         @course_home_view = "feed" if params[:view] == "feed"
         @course_home_view ||= default_view
         @course_home_view = "k5_dashboard" if @context.elementary_subject_course?
-        @course_home_view = "announcements" if @context.elementary_homeroom_course?
-        @course_home_view = "syllabus" if @context.elementary_homeroom_course? && !@context.grants_right?(@current_user, session, :read_announcements)
+        @course_home_view = "syllabus" if @context.elementary_homeroom_course?
 
         course_env_variables = {}
         # env.COURSE variables that apply to both classic and k5 courses
@@ -2382,11 +2250,6 @@ class CoursesController < ApplicationController
         if @course_home_view == "wiki" && @context.wiki.front_page.nil?
           @course_home_view = @context.default_home_page
         end
-
-        if @context.show_announcements_on_home_page? && @context.grants_right?(@current_user, session, :read_announcements)
-          js_env({ SHOW_ANNOUNCEMENTS: true, ANNOUNCEMENT_LIMIT: @context.home_page_announcement_limit })
-        end
-
 
         # Differentiation Tag Converter Message
         if @context.is_a?(Course) && !@context.account.allow_assign_to_differentiation_tags? && @context.grants_any_right?(@current_user, session, *RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS)
@@ -2441,10 +2304,6 @@ class CoursesController < ApplicationController
           @syllabus_body = syllabus_user_content
         when "k5_dashboard"
           load_modules # hidden until the modules tab of the k5 course is active
-        when "announcements"
-          add_crumb(t("Announcements"))
-          set_active_tab "announcements"
-          load_announcements
         else
           set_active_tab "home"
           if @context.grants_any_right?(@current_user, session, *RoleOverride::GRANULAR_MANAGE_GROUPS_PERMISSIONS)
@@ -2502,17 +2361,6 @@ class CoursesController < ApplicationController
                   items: external_tools_menu_items_raw_with_modules(@menu_tools, %i[module_index_menu module_index_menu_modal]),
                   visible: @allow_menu_tools,
                 },
-                exportCourseContent: {
-                  label: t("Export Course Content"),
-                  url: context_url(@context, :context_start_offline_web_export_url),
-                  visible: @allow_web_export_download,
-                },
-              },
-              lastExport: {
-                label: t("#context_modules.last_export", "Last Export: "),
-                url: context_url(@context, :context_offline_web_exports_url),
-                date: @last_web_export.nil? ? nil : datetime_string(force_zone(@last_web_export.created_at)),
-                visible: !@last_web_export.nil?
               },
             }
             js_env({ CONTEXT_MODULES_HEADER_PROPS: context_modules_header_props })
@@ -2528,11 +2376,8 @@ class CoursesController < ApplicationController
               canManageSpeedGrader: @context.allows_speed_grader? && @context.grants_any_right?(@current_user, :manage_grades, :view_all_grades)
             }
 
-            modules_observer_info = observer_module_info
-
             js_env({
-                     MODULES_PERMISSIONS: modules_permissions,
-                     MODULES_OBSERVER_INFO: modules_observer_info
+                     MODULES_PERMISSIONS: modules_permissions
                    })
 
             js_bundle :context_modules_v2
@@ -2563,17 +2408,6 @@ class CoursesController < ApplicationController
           embed_mode = value_to_boolean(params[:embed])
           @headers = false if embed_mode
 
-          if @context.grants_right?(@current_user, session, :read_announcements)
-            start_date = 14.days.ago.beginning_of_day
-            end_date = start_date + 28.days
-            scope = Announcement.where(context_type: "Course", context_id: @context.id, workflow_state: "active")
-                                .ordered_between(start_date, end_date)
-            unless @context.grants_any_right?(@current_user, session, :read_as_admin, *RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS) || User.observing_full_course(@context).where(id: @current_user).any?
-              scope = scope.visible_to_ungraded_discussion_student_visibilities(@current_user, @context)
-            end
-            latest_announcement = scope.limit(1).first
-          end
-
           # env variables that apply only to k5 subjects
           grading_standard = @context.grading_standard_or_default
           js_env({
@@ -2585,11 +2419,9 @@ class CoursesController < ApplicationController
                                                                session,
                                                                *RoleOverride::GRANULAR_MANAGE_GROUPS_PERMISSIONS),
                      read_as_admin: @context.grants_right?(@current_user, session, :read_as_admin),
-                     read_announcements: @context.grants_right?(@current_user, session, :read_announcements)
                    },
                    STUDENT_PLANNER_ENABLED: planner_enabled?,
                    TABS: @context.tabs_available(@current_user, course_subject_tabs: true, session:),
-                   OBSERVED_USERS_LIST: observed_users(@current_user, session, @context.id),
                    TAB_CONTENT_ONLY: embed_mode,
                    SHOW_IMMERSIVE_READER: show_immersive_reader?,
                    GRADING_SCHEME: grading_standard.data,
@@ -2614,7 +2446,6 @@ class CoursesController < ApplicationController
                                         student_view_path: course_student_view_path(course_id: @context, redirect_to_referer: 1),
                                         settings_path: course_settings_path(@context.id),
                                         groups_path: course_groups_path(@context.id),
-                                        latest_announcement: latest_announcement && discussion_topic_api_json(latest_announcement, @context, @current_user, session),
                                         has_wiki_pages: @context.wiki_pages.not_deleted.exists?,
                                         has_syllabus_body: @context.syllabus_body.present?,
                                         is_student_or_fake_student: @context.user_is_student?(@current_user, include_fake_student: true)
@@ -2623,21 +2454,12 @@ class CoursesController < ApplicationController
           js_env({ COURSE: course_env_variables }, overwrite: true)
           js_bundle :k5_course, :context_modules
           css_bundle :k5_common, :k5_course, :content_next, :context_modules2, :grade_summary
-        when "announcements"
-          js_bundle :announcements
-          css_bundle :announcements_index
         else
           js_bundle :dashboard
         end
 
         js_bundle :course, :course_show
         css_bundle :course_show
-
-        if @context_enrollment
-          content_for_head helpers.auto_discovery_link_tag(:atom, feeds_course_format_path(@context_enrollment.feed_code, :atom), { title: t("Course Atom Feed") })
-        elsif @context.available?
-          content_for_head helpers.auto_discovery_link_tag(:atom, feeds_course_format_path(@context.feed_code, :atom), { title: t("Course Atom Feed") })
-        end
 
         set_active_tab "home" unless get_active_tab
         render stream: can_stream_template?
@@ -2722,12 +2544,17 @@ class CoursesController < ApplicationController
 
   def enroll_users
     get_context
+    if Enrollment.retired_role_requested?(params)
+      return render json: t("errors.role_not_found", "Could not find role"), status: :bad_request
+    end
     params[:enrollment_type] ||= "StudentEnrollment"
-
     custom_role = nil
     if params[:role_id].present? || !Role.get_built_in_role(params[:enrollment_type], root_account_id: @context.root_account_id)
-      custom_role = @context.account.get_role_by_id(params[:role_id]) if params[:role_id].present?
-      custom_role ||= @context.account.get_role_by_name(params[:enrollment_type]) # backwards compatibility
+      custom_role = if params[:role_id].present?
+                      @context.account.get_role_by_id(params[:role_id])
+                    else
+                      @context.account.get_role_by_name(params[:enrollment_type])
+                    end
       if custom_role&.course_role?
         if custom_role.inactive?
           render json: t("errors.role_not_active", "Can't add users for non-active role: '%{role}'", role: custom_role.name), status: :bad_request
@@ -2768,8 +2595,7 @@ class CoursesController < ApplicationController
         InstStatsd::Statsd.count("course.#{@context.enable_course_paces ? "paced" : "unpaced"}.student_enrollment_count", @context.student_enrollments.count)
         json = @enrollments.map do |e|
           { "enrollment" =>
-            { "associated_user_id" => e.associated_user_id,
-              "communication_channel_id" => e.user.communication_channel.try(:id),
+            { "communication_channel_id" => e.user.communication_channel.try(:id),
               "email" => e.email,
               "id" => e.id,
               "name" => e.user.last_name_first || e.user.name,
@@ -2791,36 +2617,17 @@ class CoursesController < ApplicationController
     end
   end
 
-  def link_enrollment
-    get_context
-    if authorized_action(@context, @current_user, :allow_course_admin_actions)
-      enrollment = @context.observer_enrollments.find(params[:enrollment_id])
-      student = nil
-      student = @context.students.find(params[:student_id]) if params[:student_id] != "none"
-      # this is used for linking and un-linking enrollments
-      enrollment.associated_user_id = student&.id
-      enrollment.save!
-      render json: enrollment.as_json(methods: :associated_user_name)
-    end
-  end
-
   def move_enrollment
     get_context
     @enrollment = @context.enrollments.find(params[:id])
-    can_move = [StudentEnrollment, ObserverEnrollment].include?(@enrollment.class) && @context.grants_right?(@current_user, session, :manage_students)
+    can_move = @enrollment.instance_of?(StudentEnrollment) && @context.grants_right?(@current_user, session, :manage_students)
     can_move ||= @context.grants_right?(@current_user, session, :allow_course_admin_actions)
     if can_move
       respond_to do |format|
-        # ensure user_id,section_id,type,associated_user_id is unique (this
-        # will become a DB constraint eventually)
-        @possible_dup = @context.enrollments.where(
-          "id<>? AND user_id=? AND course_section_id=? AND type=? AND (associated_user_id IS NULL OR associated_user_id=?)",
-          @enrollment,
-          @enrollment.user_id,
-          params[:course_section_id],
-          @enrollment.type,
-          @enrollment.associated_user_id
-        ).first
+        @possible_dup = @context.enrollments.where.not(id: @enrollment.id).find_by(
+          user_id: @enrollment.user_id, course_section_id: params[:course_section_id],
+          type: @enrollment.type, role_id: @enrollment.role_id
+        )
         if @possible_dup.present?
           format.json { render json: @enrollment, status: :forbidden }
         else
@@ -2993,9 +2800,6 @@ class CoursesController < ApplicationController
   # @argument course[allow_wiki_comments] [Boolean]
   #   If true, course members will be able to comment on wiki pages.
   #
-  # @argument course[allow_student_forum_attachments] [Boolean]
-  #   If true, students can attach files to forum posts.
-  #
   # @argument course[restrict_enrollments_to_course_dates] [Boolean]
   #   Set to true to restrict user enrollments to the start and end dates of the
   #   course. Setting this value to false will
@@ -3057,7 +2861,7 @@ class CoursesController < ApplicationController
   #   The syllabus body for the course
   #
   # @argument course[syllabus_course_summary] [Boolean]
-  #   Optional. Indicates whether the Course Summary (consisting of the course's assignments and calendar events) is displayed on the syllabus page. Defaults to +true+.
+  #   Optional. Indicates whether the Course Summary (consisting of the course's assignments) is displayed on the syllabus page. Defaults to +true+.
   #
   # @argument course[grading_standard_id] [Integer]
   #   The grading standard id to set for the course.  If no value is provided for this argument the current grading_standard will be un-set from this course.
@@ -3099,7 +2903,7 @@ class CoursesController < ApplicationController
   # @argument course[blueprint_restrictions_by_object_type] [multiple BlueprintRestrictions]
   #   Allows setting multiple {api:Blueprint_Courses:BlueprintRestriction Blueprint Restriction}
   #   to apply to blueprint course objects of the matching type when restricted.
-  #   The possible object types are "assignment", "attachment", "discussion_topic", "quiz" and "wiki_page".
+  #   The possible object types are "assignment", "attachment", "quiz" and "wiki_page".
   #   Example usage:
   #     course[blueprint_restrictions_by_object_type][assignment][content]=1
   #
@@ -3281,16 +3085,6 @@ class CoursesController < ApplicationController
          sis_id != @course.sis_source_id &&
          @course.root_account.grants_right?(@current_user, session, :manage_sis)
         @course.sis_source_id = sis_id.presence
-      end
-
-      lock_announcements = params[:course].delete(:lock_all_announcements)
-      unless lock_announcements.nil?
-        if value_to_boolean(lock_announcements)
-          @course.lock_all_announcements = true
-          Announcement.lock_from_course(@course)
-        elsif @course.lock_all_announcements
-          @course.lock_all_announcements = false
-        end
       end
 
       if params[:course].key?(:usage_rights_required)
@@ -3660,26 +3454,6 @@ class CoursesController < ApplicationController
     end
   end
 
-  def public_feed
-    return unless get_feed_context(only: [:course])
-
-    title = t("titles.rss_feed", "%{course} Feed", course: @context.name)
-    link = course_url(@context)
-
-    @entries = []
-    @entries.concat Assignments::ScopedToUser.new(@context, @current_user, @context.assignments.published).scope
-    @entries.concat @context.calendar_events.active
-    @entries.concat(DiscussionTopic::ScopedToUser.new(@context, @current_user, @context.discussion_topics.published).scope.reject do |dt|
-      dt.locked_for?(@current_user, check_policies: true)
-    end)
-    @entries.concat WikiPages::ScopedToUser.new(@context, @current_user, @context.wiki_pages.published).scope
-    @entries = @entries.sort_by(&:updated_at)
-
-    respond_to do |format|
-      format.atom { render plain: AtomFeedHelper.render_xml(title:, link:, entries: @entries, context: @context) }
-    end
-  end
-
   # @API Reset a course
   # Deletes the current course, and creates a new equivalent course with
   # no content, but all sections and users moved over.
@@ -3764,10 +3538,10 @@ class CoursesController < ApplicationController
   #     curl https://<canvas>/api/v1/courses/<course_id>/permissions \
   #       -H 'Authorization: Bearer <token>' \
   #       -d 'permissions[]=manage_grades'
-  #       -d 'permissions[]=send_messages'
+  #       -d 'permissions[]=read_roster'
   #
   # @example_response
-  #   {'manage_grades': 'false', 'send_messages': 'true'}
+  #   {'manage_grades': 'false', 'read_roster': 'true'}
   def permissions
     get_context
     return unless authorized_action(@context, @current_user, :read)
@@ -3861,7 +3635,6 @@ class CoursesController < ApplicationController
       # destroy the exising student
       @fake_student = @context.student_view_student
       # but first, remove all existing quiz submissions / submissions
-      AutoGradeResult.where(submission_id: @fake_student.all_submissions).delete_all
       AssessmentRequest.for_assessee(@fake_student).destroy_all
 
       @fake_student.destroy
@@ -3872,7 +3645,6 @@ class CoursesController < ApplicationController
       pg_scope = ModeratedGrading::ProvisionalGrade.where(submission_id: @fake_student.all_submissions)
       SubmissionComment.where(provisional_grade_id: pg_scope).delete_all
       pg_scope.delete_all
-      OriginalityReport.where(submission_id: @fake_student.all_submissions).delete_all
       AnonymousOrModerationEvent.where(submission: @fake_student.all_submissions).destroy_all
       @fake_student.all_submissions.preload(:all_submission_comments, :submission_drafts, :lti_result, :versions).destroy_all
       @fake_student.quiz_submissions.each { |qs| qs.events.destroy_all }
@@ -3991,17 +3763,7 @@ class CoursesController < ApplicationController
     # render view
   end
 
-  def retrieve_observed_enrollments(enrollments, active_by_date: false, observed_user_id: nil)
-    observer_enrolls = enrollments.select(&:assigned_observer?)
-    unless observed_user_id.nil?
-      observer_enrolls = observer_enrolls.select { |e| e.associated_user_id == observed_user_id.to_i }
-    end
-    ObserverEnrollment.observed_enrollments_for_enrollments(observer_enrolls, active_by_date:)
-  end
-
   def courses_for_user(user, paginate_url: api_v1_courses_url)
-    include_observed = params.fetch(:include, []).include?("observed_users")
-
     if params[:state]
       states = Array.wrap(params[:state])
       states = states.flat_map { |s| Course::API_STATE_EXPANSIONS[s] || s }.uniq
@@ -4057,19 +3819,10 @@ class CoursesController < ApplicationController
       enrollments = user.cached_currentish_enrollments(preload_courses: true)
     end
 
-    if include_observed
-      enrollments.concat(
-        retrieve_observed_enrollments(enrollments, active_by_date: (params[:enrollment_state] == "active"), observed_user_id: params[:observed_user_id])
-      )
-    end
-
     # we always output the role in the JSON, but we need it now in case we're
     # running the condition below
     ActiveRecord::Associations.preload(enrollments, :role)
-    # these are all duplicated in the params[:state] block above in SQL. but if
-    # used the cached ones, or we added include_observed, we have to re-run them
-    # in pure ruby
-    if include_observed || !params[:state]
+    unless params[:state]
       if params[:enrollment_role]
         enrollments.select! { |e| e.role.name == params[:enrollment_role] }
       elsif params[:enrollment_role_id]
@@ -4171,7 +3924,7 @@ class CoursesController < ApplicationController
     hash
   end
 
-  def require_user_or_observer
+  def require_course_list_access
     return render_unauthorized_action unless @current_user.present?
 
     @user = (params[:user_id] == "self") ? @current_user : api_find(User, params[:user_id])
@@ -4186,30 +3939,6 @@ class CoursesController < ApplicationController
     return true if @course.account_membership_allows(@current_user)
 
     !@course.any_assignment_in_closed_grading_period?
-  end
-
-  def offline_web_exports
-    return render status: :not_found, template: "shared/errors/404_message" unless allow_web_export_download?
-
-    if authorized_action(WebZipExport.new(course: @context), @current_user, :create)
-      title = t("Exported Package History")
-      @page_title = title
-      add_crumb(title)
-      page_has_instui_topnav
-      js_bundle :webzip_export
-      css_bundle :webzip_export
-      render html: '<div id="course-webzip-export-app"></div>'.html_safe, layout: true
-    end
-  end
-
-  def start_offline_web_export
-    return render status: :not_found, template: "shared/errors/404_message" unless allow_web_export_download?
-
-    if authorized_action(WebZipExport.new(course: @context), @current_user, :create)
-      @service = EpubExports::CreateService.new(@context, @current_user, :web_zip_export)
-      @service.save
-      redirect_to context_url(@context, :context_offline_web_exports_url)
-    end
   end
 
   def accessibility_issues_count(course)
@@ -4269,14 +3998,9 @@ class CoursesController < ApplicationController
     assignment_ids.nil? || assignment_ids.all?(/\A\d+\z/)
   end
 
-  def observee_selected?
-    @selected_observed_user.present? && @selected_observed_user != @current_user
-  end
-
   def active_group_memberships(users)
     @active_group_memberships ||= GroupMembership.active_for_context_and_users(@context, users).group_by(&:user_id)
   end
-
   def effective_due_dates_params
     params.permit(assignment_ids: [])
   end
@@ -4291,20 +4015,15 @@ class CoursesController < ApplicationController
       :conclude_at,
       :grading_standard_id,
       :allow_student_wiki_edits,
-      :show_public_context_messages,
       :syllabus_body,
       :syllabus_course_summary,
       :public_description,
-      :allow_student_forum_attachments,
-      :allow_student_discussion_topics,
-      :allow_student_discussion_editing,
       :show_total_grade_as_points,
       :default_wiki_editing_roles,
       :allow_student_organized_groups,
       :course_code,
       :default_view,
       :allow_wiki_comments,
-      :turnitin_comments,
       :license,
       :abstract_course,
       :storage_quota,
@@ -4322,14 +4041,9 @@ class CoursesController < ApplicationController
       :hide_final_grades,
       :hide_distribution_graphs,
       :hide_sections_on_course_users_page,
-      :lock_all_announcements,
       :quiz_engine_selected,
       :course_format,
       :time_zone,
-      :organize_epub_by_content_type,
-      :enable_offline_web_export,
-      :show_announcements_on_home_page,
-      :home_page_announcement_limit,
       :allow_final_grade_override,
       :filter_speed_grader_by_student_group,
       :homeroom_course,

@@ -22,12 +22,9 @@ const DEFAULT_CONTEXT = {
   assignmentsDueToday: {},
   assignmentsMissing: {},
   assignmentsCompletedForToday: {},
-  loadingAnnouncements: false,
   loadingOpportunities: false,
   isStudent: false,
   responsiveSize: 'large',
-  subjectAnnouncements: [],
 }
-
 const K5DashboardContext = createContext(DEFAULT_CONTEXT)
 export default K5DashboardContext

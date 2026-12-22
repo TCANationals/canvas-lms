@@ -30,14 +30,12 @@ module Lti
       "teacher" => LtiOutbound::LTIRoles::Institution::INSTRUCTOR,
       "student" => LtiOutbound::LTIRoles::Institution::STUDENT,
       "admin" => LtiOutbound::LTIRoles::Institution::ADMIN,
-      "observer" => LtiOutbound::LTIRoles::Context::OBSERVER,
       AccountUser => LtiOutbound::LTIRoles::Institution::ADMIN,
 
       StudentEnrollment => LtiOutbound::LTIRoles::Context::LEARNER,
       TeacherEnrollment => LtiOutbound::LTIRoles::Context::INSTRUCTOR,
       TaEnrollment => LtiOutbound::LTIRoles::Context::TEACHING_ASSISTANT,
       DesignerEnrollment => LtiOutbound::LTIRoles::Context::CONTENT_DEVELOPER,
-      ObserverEnrollment => LtiOutbound::LTIRoles::Context::OBSERVER,
       StudentViewEnrollment => LtiOutbound::LTIRoles::Context::LEARNER
     }.freeze
 
@@ -53,7 +51,6 @@ module Lti
       StudentEnrollment => "http://purl.imsglobal.org/vocab/lis/v2/membership#Learner",
       TeacherEnrollment => "http://purl.imsglobal.org/vocab/lis/v2/membership#Instructor",
       DesignerEnrollment => "http://purl.imsglobal.org/vocab/lis/v2/membership#ContentDeveloper",
-      ObserverEnrollment => "http://purl.imsglobal.org/vocab/lis/v2/membership#Mentor",
       StudentViewEnrollment => "http://purl.imsglobal.org/vocab/lis/v2/membership#Learner",
       Course => "http://purl.imsglobal.org/vocab/lis/v2/course#CourseOffering",
       Group => "http://purl.imsglobal.org/vocab/lis/v2/course#Group"
@@ -82,7 +79,6 @@ module Lti
       StudentEnrollment => ["http://purl.imsglobal.org/vocab/lis/v2/membership#Learner"].freeze,
       TeacherEnrollment => ["http://purl.imsglobal.org/vocab/lis/v2/membership#Instructor"].freeze,
       DesignerEnrollment => ["http://purl.imsglobal.org/vocab/lis/v2/membership#ContentDeveloper"].freeze,
-      ObserverEnrollment => ["http://purl.imsglobal.org/vocab/lis/v2/membership#Mentor"].freeze,
       StudentViewEnrollment => [
         "http://purl.imsglobal.org/vocab/lis/v2/membership#Learner",
         "http://purl.imsglobal.org/vocab/lti/system/person#TestUser",

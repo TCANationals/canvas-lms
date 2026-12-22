@@ -33,15 +33,12 @@ describe('SetDefaultGradeDialog', () => {
       id: '2',
       name: 'an Assignment',
       points_possible: 10,
-      checkpoints: [],
     }
 
     // Set up DOM elements
     document.body.innerHTML = `
       <div>
         <input type="checkbox" name="overwrite_existing_grades" />
-        <div id="default_grade_with_checkpoints_mount_point"></div>
-        <div id="default_grade_with_checkpoints_info_mount_point"></div>
       </div>
     `
 

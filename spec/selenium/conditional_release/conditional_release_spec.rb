@@ -91,20 +91,6 @@ describe "native canvas conditional release" do
     end
   end
 
-  context "Discussions as part of Mastery Paths" do
-    it "displays Mastery paths tab from (graded) Discussions edit page" do
-      skip "Will be fixed in VICE-5634 2025-11-11"
-      discussion_topic_model(context: @course)
-
-      get "/courses/#{@course.id}/discussion_topics/#{@topic.id}/edit"
-
-      expect(ConditionalReleaseObjects.conditional_release_link.text).to eq("Mastery Paths")
-
-      ConditionalReleaseObjects.conditional_release_link.click
-      expect(ConditionalReleaseObjects.conditional_release_editor_exists?).to be(true)
-    end
-  end
-
   context "Assignment Mastery Paths" do
     it "displays Mastery Paths tab in assignments edit page" do
       assignment = assignment_model(course: @course)
@@ -248,16 +234,7 @@ describe "native canvas conditional release" do
       expect(ConditionalReleaseObjects.breakdown_graph_exists?).to be(true)
     end
 
-    it "shows Mastery Path Breakdown for a Discussion" do
-      skip "Will be fixed in VICE-5400 2025-07-11"
-      graded_discussion = @course.discussion_topics.build(assignment: @trigger_assmt, title: "graded discussion")
-      graded_discussion.save!
-      get "/courses/#{@course.id}/discussion_topics/#{graded_discussion.id}"
-
-      expect(ConditionalReleaseObjects.breakdown_graph_exists?).to be(true)
-    end
   end
-
   context "Blueprint courses with Mastery Paths" do
     before(:once) do
       @copy_from = course_factory(active_all: true)

@@ -127,16 +127,6 @@ module PlannerPageObject
     f(todo_sidebar_modal_selector(title))
   end
 
-  def discussion_index_page_detail
-    # might need to change when implementing
-    f(".todo-date")
-  end
-
-  def discussion_show_page_detail
-    # might need to change when implementing
-    f(".discussion-tododate")
-  end
-
   def pages_detail
     # Complete this while fixing ADMIN-1161
   end
@@ -226,14 +216,6 @@ module PlannerPageObject
     f("ul.recent_activity")
   end
 
-  def recent_activity_show_more_link
-    fj(".stream-announcement a:contains('Show More')")
-  end
-
-  def recent_activity_close_announcement(title)
-    f("a[title='Ignore #{title}']")
-  end
-
   def recent_activity_dashboard_activity
     f("#dashboard-activity")
   end
@@ -268,10 +250,6 @@ module PlannerPageObject
     dismiss_todo_item_button(todo_title).click
   end
 
-  def dismiss_announcement
-    f(".ToDoSidebarItem__Close button").click
-  end
-
   def expand_planner_item_open_arrow
     if planner_item_open_arrow.displayed?
       planner_item_open_arrow.click
@@ -293,13 +271,6 @@ module PlannerPageObject
     end
   end
 
-  def navigate_to_calendar_event(object)
-    expect_new_page_load do
-      click_item_button(object.title)
-      flnpt(object.title).click
-    end
-  end
-
   def validate_url(object_type, object)
     url = driver.current_url
     domain = url.split("courses")[0]
@@ -312,14 +283,6 @@ module PlannerPageObject
     url = driver.current_url
     domain = url.split("courses")[0]
     expected_url = domain + "courses/#{@course.id}/#{object_type}/#{object.id}/submissions/#{user.id}"
-    expect(url).to eq(expected_url)
-  end
-
-  def validate_calendar_url(object)
-    url = driver.current_url
-    domain = url.split("calendar")[0]
-    expected_url = domain + "calendar?event_id=#{object.id}&include_contexts=#{object.context_code}"
-    expected_url += "#view_start=#{object.start_at.to_date}&view_name=month"
     expect(url).to eq(expected_url)
   end
 
@@ -381,13 +344,9 @@ module PlannerPageObject
   # should pass the type of object as a string
   def validate_link_to_url(object, url_type)
     navigate_to_course_object(object)
-    object.is_a?(CalendarEvent) ? validate_calendar_url(object) : validate_url(url_type, object)
+    validate_url(url_type, object)
   end
 
-  def validate_link_to_calendar(object)
-    navigate_to_calendar_event(object)
-    validate_calendar_url(object)
-  end
 
   def validate_link_to_submissions(object, user, url_type)
     navigate_to_course_object(object)
@@ -402,28 +361,6 @@ module PlannerPageObject
     click_item_button(@student_to_do.title)
     @modal = todo_sidebar_modal(@student_to_do.title)
     wait_for(method: nil, timeout: 1) { todo_tray_course_selector.displayed? }
-  end
-
-  def graded_discussion_in_the_past(due = 2.days.ago, title = "Graded discussion past")
-    assignment = @course.assignments.create!(name: "assignment 1",
-                                             due_at: due)
-    discussion = @course.discussion_topics.create!(user: @teacher,
-                                                   title:,
-                                                   message: "Discussion topic message",
-                                                   assignment:)
-    discussion.discussion_entries.create!(user: @teacher,
-                                          message: "new reply from teacher")
-  end
-
-  def graded_discussion_in_the_future
-    assignment = @course.assignments.create!(name: "assignment 2",
-                                             due_at: 2.days.from_now)
-    discussion = @course.discussion_topics.create!(user: @teacher,
-                                                   title: "Graded discussion future",
-                                                   message: "Discussion topic message",
-                                                   assignment:)
-    discussion.discussion_entries.create!(user: @teacher,
-                                          message: "new reply from teacher")
   end
 
   def wait_for_planner_load
@@ -441,14 +378,6 @@ module PlannerPageObject
 
   def first_item_on_page
     items_displayed[0]
-  end
-
-  def new_activities_in_the_past
-    old = graded_discussion_in_the_past
-    older = graded_discussion_in_the_past(4.days.ago, "older")
-    oldest = graded_discussion_in_the_past(6.days.ago, "oldest")
-    ancient = graded_discussion_in_the_past(8.days.ago, "ancient")
-    [old, older, oldest, ancient]
   end
 
   def create_new_todo

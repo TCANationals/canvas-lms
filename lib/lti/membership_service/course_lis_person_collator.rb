@@ -25,7 +25,7 @@ module Lti
 
       def scope
         options = {
-          enrollment_type: %w[teacher ta designer observer student],
+          enrollment_type: %w[teacher ta designer student],
           include_inactive_enrollments: false
         }
 
@@ -48,8 +48,6 @@ module Lti
             ::IMS::LIS::Roles::Context::URNs::ContentDeveloper
           when "StudentEnrollment"
             ::IMS::LIS::Roles::Context::URNs::Learner
-          when "ObserverEnrollment"
-            ::IMS::LIS::Roles::Context::URNs::Learner_NonCreditLearner
           end
         end.uniq
       end

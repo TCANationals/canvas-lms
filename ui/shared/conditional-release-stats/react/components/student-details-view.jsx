@@ -83,11 +83,9 @@ export default class StudentDetailsView extends React.Component {
   }
 
   renderStudentProfile() {
-    const {student, triggerAssignment} = this.props
-    const {assignment} = triggerAssignment
+    const {student} = this.props
 
     const studentAvatar = student.avatar_image_url || '/images/messages/avatar-50.png'
-    const conversationUrl = `/conversations?context_id=course_${assignment.course_id}&user_id=${student.id}&user_name=${student.name}`
 
     return (
       <section
@@ -111,15 +109,6 @@ export default class StudentDetailsView extends React.Component {
             alt=""
           />
           <h3 className="crs-student-details__name">{student.name}</h3>
-          <a
-            target="_blank"
-            rel="noopener noreferrer"
-            href={conversationUrl}
-            className="crs-breakdown__link"
-          >
-            <i aria-hidden={true} className="icon-email crs-icon-email" />
-            {I18n.t('Send Message')}
-          </a>
         </div>
         <button
           className="Button Button--icon-action student-details__next-student"

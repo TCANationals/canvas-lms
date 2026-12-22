@@ -37,7 +37,6 @@ class User < ApplicationRecord
                                workflow_state].freeze
 
   include ManyRootAccounts
-  include TurnitinID
   include Pronouns
 
   # this has to be before include Context to prevent a circular dependency in Course
@@ -87,52 +86,6 @@ class User < ApplicationRecord
 
   has_many :not_ended_enrollments, -> { where("enrollments.workflow_state NOT IN ('rejected', 'completed', 'deleted', 'inactive')") }, class_name: "Enrollment", multishard: true
   has_many :not_removed_enrollments, -> { where.not(workflow_state: %w[rejected deleted inactive]) }, class_name: "Enrollment", multishard: true
-  has_many :observer_enrollments
-  has_many :observee_enrollments, foreign_key: :associated_user_id, class_name: "ObserverEnrollment", inverse_of: :associated_user
-
-  has_many :observer_pairing_codes, -> { where("workflow_state<>'deleted' AND expires_at > ?", Time.zone.now) }, dependent: :destroy, inverse_of: :user
-
-  has_many :as_student_observation_links,
-           -> { where.not(workflow_state: "deleted") },
-           class_name: "UserObservationLink",
-           foreign_key: :user_id,
-           dependent: :destroy,
-           inverse_of: :student
-  has_many :as_observer_observation_links,
-           -> { where.not(workflow_state: "deleted") },
-           class_name: "UserObservationLink",
-           foreign_key: :observer_id,
-           dependent: :destroy,
-           inverse_of: :observer
-
-  has_many :as_student_observer_alert_thresholds,
-           -> { where.not(workflow_state: "deleted") },
-           class_name: "ObserverAlertThreshold",
-           foreign_key: :user_id,
-           dependent: :destroy,
-           inverse_of: :student
-  has_many :as_student_observer_alerts,
-           -> { where.not(workflow_state: "deleted") },
-           class_name: "ObserverAlert",
-           foreign_key: :user_id,
-           dependent: :destroy,
-           inverse_of: :student
-
-  has_many :as_observer_observer_alert_thresholds,
-           -> { where.not(workflow_state: "deleted") },
-           class_name: "ObserverAlertThreshold",
-           foreign_key: :observer_id,
-           dependent: :destroy,
-           inverse_of: :observer
-  has_many :as_observer_observer_alerts,
-           -> { where.not(workflow_state: "deleted") },
-           class_name: "ObserverAlert",
-           foreign_key: :observer_id,
-           dependent: :destroy,
-           inverse_of: :observer
-
-  has_many :linked_observers, -> { distinct }, through: :as_student_observation_links, source: :observer, class_name: "User"
-  has_many :linked_students, -> { distinct }, through: :as_observer_observation_links, source: :student, class_name: "User"
 
   has_many :all_courses, source: :course, through: :enrollments
   has_many :all_courses_for_active_enrollments, -> { Enrollment.active }, source: :course, through: :enrollments
@@ -171,18 +124,12 @@ class User < ApplicationRecord
   has_many :attachments, as: "context", dependent: :destroy
   has_many :active_images, -> { where("attachments.file_state != ? AND attachments.content_type LIKE 'image%'", "deleted").order(:display_name).preload(:thumbnail) }, as: :context, inverse_of: :context, class_name: "Attachment"
   has_many :active_assignments, -> { where("assignments.workflow_state<>'deleted'") }, as: :context, inverse_of: :context, class_name: "Assignment"
-  has_many :mentions, inverse_of: :user
-  has_many :discussion_entries
-  has_many :discussion_entry_versions, inverse_of: :user
-  has_many :discussion_topic_participants, dependent: :destroy
   has_many :all_attachments, as: "context", class_name: "Attachment"
   has_many :folders, -> { order("folders.name") }, as: :context, inverse_of: :context
   has_many :submissions_folders, -> { where.not(folders: { submission_context_code: nil }) }, as: :context, inverse_of: :context, class_name: "Folder"
   has_many :active_folders, -> { where("folders.workflow_state<>'deleted'").order(:name) }, class_name: "Folder", as: :context, inverse_of: :context
-  has_many :calendar_events, -> { preload(:parent_event) }, as: :context, inverse_of: :context, dependent: :destroy
   has_many :quiz_submissions, dependent: :destroy, class_name: "Quizzes::QuizSubmission"
   has_many :dashboard_messages, -> { where(to: "dashboard", workflow_state: "dashboard").order(created_at: :desc) }, class_name: "Message", dependent: :destroy
-  has_many :user_services, -> { order(:created_at) }, dependent: :destroy
   has_many :rubric_associations, -> { preload(:rubric).order(created_at: :desc) }, as: :context, inverse_of: :context
   has_many :rubrics
   has_many :context_rubrics, as: :context, inverse_of: :context, class_name: "Rubric"
@@ -199,9 +146,6 @@ class User < ApplicationRecord
   has_many :received_content_shares
   has_many :sent_content_shares
   has_many :stream_item_instances, dependent: :delete_all
-  has_many :all_conversations, -> { preload(:conversation) }, class_name: "ConversationParticipant"
-  has_many :conversation_batches, -> { preload(:root_conversation_message) }
-  has_many :authored_conversation_messages, foreign_key: :author_id, class_name: "ConversationMessage", inverse_of: :author
   has_many :favorites
   has_many :messages
   has_many :content_migrations, as: :context, inverse_of: :context
@@ -217,15 +161,12 @@ class User < ApplicationRecord
   # added for dsr
   has_many :asset_user_accesses
   has_many :wiki_pages
-  has_many :announcements
-  has_many :discussion_topics, -> { where(type: nil) }
   has_many :submission_comments, foreign_key: "author_id", inverse_of: :author
   has_many :all_comment_bank_items, class_name: "CommentBankItem"
   has_many :bookmarks, class_name: "Bookmarks::Bookmark"
   has_many :all_group_memberships, class_name: "GroupMembership"
 
   has_one :profile, class_name: "UserProfile"
-  has_many :profile_links, through: :profile, source: :links
 
   has_many :progresses, as: :context, inverse_of: :context
   has_many :one_time_passwords, -> { order(:id) }, inverse_of: :user
@@ -271,7 +212,6 @@ class User < ApplicationRecord
            inverse_of: :updated_by
   has_many :lti_overlays, class_name: "Lti::Overlay", foreign_key: :updated_by_id, inverse_of: :updated_by
   has_many :lti_overlay_versions, class_name: "Lti::OverlayVersion", inverse_of: :created_by, dependent: :destroy
-  has_many :lti_asset_processor_eula_acceptances, class_name: "Lti::AssetProcessorEulaAcceptance", inverse_of: :user, dependent: :destroy
 
   has_many :comment_bank_items, -> { where("workflow_state<>'deleted'") }, multishard: true
   has_many :microsoft_sync_partial_sync_changes, class_name: "MicrosoftSync::PartialSyncChange", dependent: :destroy, inverse_of: :user
@@ -279,8 +219,6 @@ class User < ApplicationRecord
   has_many :gradebook_filters, inverse_of: :user, dependent: :destroy
   has_many :quiz_migration_alerts, dependent: :destroy
   has_many :custom_data, class_name: "CustomData"
-  has_many :institutional_tag_associations
-  has_many :institutional_tags, through: :institutional_tag_associations
 
   has_many :assessor_allocation_rules,
            class_name: "AllocationRule",
@@ -303,15 +241,6 @@ class User < ApplicationRecord
   are_sis_sticky :name, :sortable_name, :short_name, :pronouns
 
   include FeatureFlags
-
-  def conversations
-    # i.e. exclude any where the user has deleted all the messages
-    all_conversations.visible.order(last_message_at: :desc, conversation_id: :desc)
-  end
-
-  def starred_conversations
-    all_conversations.order(updated_at: :desc, conversation_id: :desc).starred
-  end
 
   def page_views(options = {})
     PageView.for_user(self, options)
@@ -386,27 +315,6 @@ class User < ApplicationRecord
     where(id: visible_user_ids)
   }
 
-  scope :observing_students_in_course, lambda { |observee_ids, course_ids|
-    joins(:enrollments).where(enrollments: { type: "ObserverEnrollment", associated_user_id: observee_ids, course_id: course_ids, workflow_state: "active" })
-  }
-
-  # when an observer is added to a course they get an enrollment where associated_user_id is nil. when they are linked to
-  # a student, this first enrollment stays the same, but a new one with an associated_user_id is added. thusly to find
-  # course observers, you take the difference between all active observers and active observers with associated users
-  scope :observing_full_course, lambda { |course_ids|
-    joins(:observer_enrollments)
-      .where(observer_enrollments: { course_id: course_ids, workflow_state: ["active", "invited"] })
-      .where.not(
-        ObserverEnrollment.where("enrollments.user_id=users.id and observer_enrollments.course_id=enrollments.course_id")
-                          .where(workflow_state: ["active", "invited"])
-                          .where.not(associated_user_id: nil).arel.exists
-      )
-  }
-
-  scope :linked_through_root_account, lambda { |root_account|
-    where(UserObservationLink.table_name => { root_account_id: [root_account.id, nil] + root_account.trusted_account_ids })
-  }
-
   def reload(*)
     @all_pseudonyms = nil
     @all_active_pseudonyms = nil
@@ -419,7 +327,6 @@ class User < ApplicationRecord
         visibilities = { assignment_ids: DifferentiableAssignment.scope_filter(context.assignments, self, context).pluck(:id),
                          quiz_ids: DifferentiableAssignment.scope_filter(context.quizzes, self, context).pluck(:id) }
         visibilities[:context_module_ids] = DifferentiableAssignment.scope_filter(context.context_modules, self, context).pluck(:id)
-        visibilities[:discussion_topic_ids] = DifferentiableAssignment.scope_filter(context.discussion_topics, self, context).pluck(:id)
         visibilities[:wiki_page_ids] = DifferentiableAssignment.scope_filter(context.wiki_pages, self, context).pluck(:id)
         visibilities
       end
@@ -523,19 +430,11 @@ class User < ApplicationRecord
   before_save :record_acceptance_of_terms
   after_save :update_account_associations_if_necessary
 
-  def courses_for_enrollments(enrollment_scope, associated_user = nil, include_completed_courses: true)
-    if associated_user && associated_user != self
-      join = :observer_enrollments
-      scope = Course.active.joins(join)
-                    .merge(enrollment_scope.except(:joins))
-                    .where(enrollments: { associated_user_id: associated_user.id })
-    else
-      join = (associated_user == self) ? :enrollments_excluding_linked_observers : :all_enrollments
-      scope = Course.active.joins(join).merge(enrollment_scope.except(:joins)).distinct
-    end
+  def courses_for_enrollments(enrollment_scope, include_completed_courses: true)
+    scope = Course.active.joins(:all_enrollments).merge(enrollment_scope.except(:joins)).distinct
 
     unless include_completed_courses
-      scope = scope.joins(join => :enrollment_state)
+      scope = scope.joins(all_enrollments: :enrollment_state)
                    .where(enrollment_states: { restricted_access: false })
                    .where("enrollment_states.state IN ('active', 'invited', 'pending_invited', 'pending_active')")
     end
@@ -546,8 +445,8 @@ class User < ApplicationRecord
     courses_for_enrollments(enrollments.current)
   end
 
-  def current_and_invited_courses(associated_user = nil)
-    courses_for_enrollments(enrollments.current_and_invited, associated_user)
+  def current_and_invited_courses
+    courses_for_enrollments(enrollments.current_and_invited)
   end
 
   def concluded_courses
@@ -924,10 +823,6 @@ class User < ApplicationRecord
   end
   protected :assign_uuid
 
-  scope :with_service, lambda { |service|
-    service = service.service if service.is_a?(UserService)
-    eager_load(:user_services).where(user_services: { service: service.to_s })
-  }
   scope :enrolled_before, ->(date) { where("enrollments.created_at<?", date) }
 
   def group_memberships_for(context)
@@ -1048,7 +943,7 @@ class User < ApplicationRecord
     end
     self.reminder_time_for_due_dates ||= 48.hours.to_i
     self.reminder_time_for_grading ||= 0
-    self.initial_enrollment_type = nil unless %w[student teacher ta observer].include?(initial_enrollment_type)
+    self.initial_enrollment_type = nil unless %w[student teacher ta].include?(initial_enrollment_type)
     self.lti_id ||= SecureRandom.uuid
     true
   end
@@ -1212,8 +1107,6 @@ class User < ApplicationRecord
       if root_account == :all
         # make sure to hit all shards
         enrollment_scope = enrollments.shard(self)
-        user_observer_scope = as_student_observation_links.shard(self)
-        user_observee_scope = as_observer_observation_links.shard(self)
         pseudonym_scope = pseudonyms.active.shard(self)
         account_users = self.account_users.active.shard(self)
         has_other_root_accounts = false
@@ -1225,8 +1118,6 @@ class User < ApplicationRecord
         # student view user won't be cross shard, so that will still be the
         # right shard
         enrollment_scope = fake_student? ? enrollments : root_account.enrollments.where(user_id: self)
-        user_observer_scope = as_student_observation_links.shard(self)
-        user_observee_scope = as_observer_observation_links.shard(self)
 
         pseudonym_scope = root_account.pseudonyms.active.where(user_id: self)
 
@@ -1238,8 +1129,6 @@ class User < ApplicationRecord
 
       delete_enrollments(enrollment_scope, updating_user:)
       group_memberships_scope.destroy_all
-      user_observer_scope.destroy_all
-      user_observee_scope.destroy_all
       pseudonym_scope.each(&:destroy)
       account_users.each do |account_user|
         account_user.current_user = updating_user
@@ -1273,15 +1162,6 @@ class User < ApplicationRecord
       save!
     end
     self
-  end
-
-  def to_atom
-    {
-      title: self.name,
-      updated: updated_at,
-      published: created_at,
-      link: "/users/#{id}"
-    }
   end
 
   def admins
@@ -1399,8 +1279,6 @@ class User < ApplicationRecord
       manage_files_add
       manage_files_edit
       manage_files_delete
-      manage_calendar
-      send_messages
       update_avatar
       update_profile
       view_feature_flags
@@ -1409,9 +1287,7 @@ class User < ApplicationRecord
       read_email_addresses
       view_user_logins
       view_user_generated_access_tokens
-      generate_observer_pairing_code
       update_speed_grader_settings
-      read_observer_alerts
     ]
 
     given { |user| user == self && user.user_can_edit_name? }
@@ -1433,9 +1309,6 @@ class User < ApplicationRecord
       given { |user| check_courses_right?(user, permission) }
       can permission
     end
-
-    given { |user| check_courses_right?(user, :generate_observer_pairing_code, enrollments.not_deleted) }
-    can :generate_observer_pairing_code
 
     given { |user| check_accounts_right?(user, :view_statistics) }
     can :view_statistics
@@ -1487,9 +1360,6 @@ class User < ApplicationRecord
         end)
     end
     can :reset_mfa
-
-    given { |user| user && user.as_observer_observation_links.where(user_id: id).exists? }
-    can %i[read read_as_parent read_files]
 
     given { |user| check_accounts_right?(user, :moderate_user_content) }
     can :moderate_user_content
@@ -1994,23 +1864,6 @@ class User < ApplicationRecord
     !!pref
   end
 
-  def send_observed_names_in_notifications?
-    preferences[:send_observed_names_in_notifications] == true
-  end
-
-  def discussions_splitscreen_view?
-    !!preferences[:discussions_splitscreen_view]
-  end
-
-  def close_announcement(announcement)
-    closed = get_preference(:closed_notifications).dup || []
-    # serialize ids relative to the user
-    shard.activate do
-      closed << announcement.id
-    end
-    set_preference(:closed_notifications, closed.uniq)
-  end
-
   def unread_rubric_assessments?(submission)
     !!get_preference(:unread_rubric_comments, submission.global_id)
   end
@@ -2022,11 +1875,6 @@ class User < ApplicationRecord
   def mark_rubric_assessments_read!(submission)
     # this will delete the user_preference_value
     set_preference(:unread_rubric_comments, submission.global_id, nil)
-  end
-
-  def add_to_visited_tabs(tab_class)
-    visited_tabs = get_preference(:visited_tabs) || []
-    set_preference(:visited_tabs, [*visited_tabs, tab_class]) unless visited_tabs.include? tab_class
   end
 
   def prefers_high_contrast?
@@ -2089,20 +1937,8 @@ class User < ApplicationRecord
     !!preferences[:collapse_global_nav]
   end
 
-  def disabled_inbox?
-    !!preferences[:disable_inbox]
-  end
-
   def elementary_dashboard_disabled?
     !!preferences[:elementary_dashboard_disabled]
-  end
-
-  def create_announcements_unlocked?
-    preferences.fetch(:create_announcements_unlocked, false)
-  end
-
-  def create_announcements_unlocked(bool)
-    preferences[:create_announcements_unlocked] = bool
   end
 
   def last_seen_release_note=(val)
@@ -2200,7 +2036,7 @@ class User < ApplicationRecord
       Shard.with_each_shard(in_region_associated_shards) do
         Account.where(id: Course.where(id: enrollments.active.shard(Shard.current)
                                            .select(:course_id)
-                                           .where(type: %w[StudentEnrollment ObserverEnrollment])
+                                           .where(type: %w[StudentEnrollment])
                                            .joins(:root_account)
                                            .where("accounts.settings LIKE ?", "%students_can_create_courses: true%"))
                           .select(:account_id))
@@ -2214,7 +2050,7 @@ class User < ApplicationRecord
     @courses_with_primary_enrollment.fetch(cache_key) do
       res = shard.activate do
         result = Rails.cache.fetch([self, "courses_with_primary_enrollment2", association, options, ApplicationController.region].cache_key, expires_in: 15.minutes) do
-          scope = courses_for_enrollments(enrollments.current_and_invited, options[:observee_user], include_completed_courses: !!options[:include_completed_courses])
+          scope = courses_for_enrollments(enrollments.current_and_invited, include_completed_courses: !!options[:include_completed_courses])
           shards = in_region_associated_shards
           # Limit favorite courses based on current shard.
           if association == :favorite_courses
@@ -2424,7 +2260,7 @@ class User < ApplicationRecord
     return @_non_student_enrollment if defined?(@_non_student_enrollment)
 
     @_non_student_enrollment = Rails.cache.fetch_with_batched_keys(["has_non_student_enrollment", ApplicationController.region].cache_key, batch_object: self, batched_keys: :enrollments) do
-      enrollments.shard(in_region_associated_shards).where.not(type: %w[StudentEnrollment StudentViewEnrollment ObserverEnrollment])
+      enrollments.shard(in_region_associated_shards).where.not(type: %w[StudentEnrollment StudentViewEnrollment])
                  .where.not(workflow_state: %w[rejected inactive deleted]).exists?
     end
   end
@@ -2450,7 +2286,7 @@ class User < ApplicationRecord
     return @_active_non_student_enrollment if defined?(@_active_non_student_enrollment)
 
     @_active_non_student_enrollment = Rails.cache.fetch_with_batched_keys(["has_active_non_student_enrollment", ApplicationController.region].cache_key, batch_object: self, batched_keys: :enrollments) do
-      enrollments.shard(in_region_associated_shards).where.not(type: %w[StudentEnrollment StudentViewEnrollment ObserverEnrollment])
+      enrollments.shard(in_region_associated_shards).where.not(type: %w[StudentEnrollment StudentViewEnrollment])
                  .where.not(workflow_state: %w[rejected inactive deleted completed]).exists?
     end
   end
@@ -2616,22 +2452,7 @@ class User < ApplicationRecord
           submissions.first(limit)
 
           ActiveRecord::Associations.preload(submissions, [{ assignment: :context }, :user, :submission_comments])
-
-          # when discussion_checkpoints FF is enabled, we filter out parent assignment submissions
-          # when that FF is disabled, we filter out sub_assignment submissions
-          course_ids_by_account_id = Course.where(id: course_ids)
-                                           .group(:account_id).pluck(Arel.sql("account_id, ARRAY_AGG(id)")).to_h
-          course_ids_with_active_checkpoints = if course_ids_by_account_id.any?
-                                                 Account.where(id: course_ids_by_account_id.keys)
-                                                        .select(&:discussion_checkpoints_enabled?)
-                                                        .flat_map { |a| course_ids_by_account_id[a.id] }
-                                               else
-                                                 []
-                                               end
-          submissions.delete_if do |sub|
-            (sub.assignment.has_sub_assignments? && course_ids_with_active_checkpoints.include?(sub.course_id)) ||
-              (sub.assignment.is_a?(SubAssignment) && !course_ids_with_active_checkpoints.include?(sub.course_id))
-          end
+          submissions
         end
       end
     end
@@ -2684,12 +2505,7 @@ class User < ApplicationRecord
     # Check if the user has enrollments in this course (to prevent viewing users from other courses)
     has_enrollment = user.enrollments.where(course_id: course.id).exists?
 
-    # Observer permissions - can view students they're observing
-    observer_permissions = ObserverEnrollment.observed_students(course, self, include_restricted_access: false)
-                                             .keys.any? { |observed_user| observed_user.id == user.id }
-
-    # Allow if admin with user enrolled in course, or has masquerade permission, or is an observer
-    (has_admin_rights && has_enrollment) || can_masquerade || observer_permissions
+    (has_admin_rights && has_enrollment) || can_masquerade
   end
 
   # NOTE: excludes submission stream items
@@ -2748,34 +2564,7 @@ class User < ApplicationRecord
     opts[:end_at] ||= 1.week.from_now
     opts[:limit] ||= 20
 
-    # if we're looking through a lot of courses, we should probably not spend a lot of time
-    # computing which sections are visible or not before we make the db call;
-    # instead, i think we should pull for all the sections and filter after the fact
-    filter_after_db = !opts[:use_db_filter] &&
-                      (context_codes.grep(/\Acourse_\d+\z/).count > Setting.get("filter_events_by_section_code_threshold", "25").to_i)
-
-    section_codes = section_context_codes(context_codes, skip_visibility_filter: filter_after_db, include_concluded: false)
-    limit = filter_after_db ? opts[:limit] * 2 : opts[:limit] # pull extra events just in case
-    events = CalendarEvent.active.for_user_and_context_codes(self, context_codes, section_codes)
-                          .between(now, opts[:end_at]).limit(limit).order(:start_at).to_a.reject(&:hidden?)
-
-    if filter_after_db
-      original_count = events.count
-      if events.any? { |e| e.context_code.start_with?("course_section_") }
-        section_ids = events.map(&:context_code).grep(/\Acourse_section_\d+\z/).map { |s| s.delete_prefix("course_section_").to_i }
-        section_course_codes = Course.joins(:course_sections).where(course_sections: { id: section_ids })
-                                     .pluck(:id).map { |id| "course_#{id}" }
-        visible_section_codes = section_context_codes(section_course_codes, skip_visibility_filter: false, include_concluded: false)
-        events.reject! { |e| e.context_code.start_with?("course_section_") && !visible_section_codes.include?(e.context_code) }
-        events = events.first(opts[:limit]) # strip down to the original limit
-      end
-
-      # if we've filtered too many (which should be unlikely), just fallback on the old behavior
-      if original_count >= opts[:limit] && events.count < opts[:limit]
-        return upcoming_events(opts.merge(use_db_filter: true))
-      end
-    end
-
+    events = []
     assignments = Assignment.published
                             .for_context_codes(context_codes)
                             .due_between_with_overrides(now, opts[:end_at])
@@ -2789,29 +2578,6 @@ class User < ApplicationRecord
       events += select_available_assignments(
         select_upcoming_assignments(assignments.map { |a| a.overridden_for(self) }, opts.merge(time: now))
       )
-    end
-
-    # Filter context_codes to only checkpoint-enabled courses (consistent with regular assignment filtering)
-    checkpoint_context_codes = context_codes.select do |code|
-      type, id = ActiveRecord::Base.parse_asset_string(code)
-      type == "Course" && course_ids_with_checkpoints_enabled.include?(id)
-    end
-
-    if checkpoint_context_codes.any?
-      sub_assignments = SubAssignment.published
-                                     .for_context_codes(checkpoint_context_codes)
-                                     .due_between_with_overrides(now, opts[:end_at])
-                                     .include_submitted_count.to_a
-
-      if sub_assignments.any?
-        if AssignmentOverrideApplicator.should_preload_override_students?(sub_assignments, self, "upcoming_events")
-          AssignmentOverrideApplicator.preload_assignment_override_students(sub_assignments, self)
-        end
-
-        events += select_available_assignments(
-          select_upcoming_assignments(sub_assignments.map { |a| a.overridden_for(self) }, opts.merge(time: now))
-        )
-      end
     end
 
     course_code_by_id = context_codes.each_with_object({}) do |code, map|
@@ -2850,17 +2616,6 @@ class User < ApplicationRecord
 
     sorted_events.uniq.first(opts[:limit])
   end
-
-  def course_ids_with_checkpoints_enabled
-    course_ids_by_account_id = courses.group("courses.account_id")
-                                      .pluck(Arel.sql("courses.account_id, ARRAY_AGG(courses.id)")).to_h
-    return [] if course_ids_by_account_id.empty?
-
-    Account.where(id: course_ids_by_account_id.keys)
-           .select(&:discussion_checkpoints_enabled?)
-           .flat_map { |a| course_ids_by_account_id[a.id] }
-  end
-
   def course_ids_with_peer_review_enabled(course_ids: nil)
     courses_to_check = course_ids ? courses.where(id: course_ids) : courses
     courses_to_check.select { |c| c.feature_enabled?(:peer_review_allocation_and_grading) }.map(&:id)
@@ -2893,24 +2648,12 @@ class User < ApplicationRecord
     end
   end
 
-  def undated_events(opts = {})
-    opts = opts.dup
-    context_codes = opts[:context_codes] || (opts[:contexts] ? setup_context_lookups(opts[:contexts]) : cached_context_codes)
-    return [] if context_codes.blank?
-
-    undated_events = []
-    undated_events += CalendarEvent.active.for_user_and_context_codes(self, context_codes, []).undated.updated_after(opts[:updated_at])
-    undated_events += Assignment.published.for_context_codes(context_codes).undated.updated_after(opts[:updated_at]).with_just_calendar_attributes
-    Canvas::ICU.collate_by(undated_events, &:title)
-  end
-
   def setup_context_lookups(contexts)
     # TODO: All the event methods use this and it's really slow.
     Array(contexts).map(&:asset_string)
   end
 
   def cached_context_codes
-    # (hopefully) don't need to include cross-shard because calendar events/assignments/etc are only seached for on current shard anyway
     @cached_context_codes ||=
       Rails.cache.fetch([self, "cached_context_codes", Shard.current].cache_key, expires_in: 15.minutes) do
         group_ids = groups.active.pluck(:id)
@@ -2921,178 +2664,6 @@ class User < ApplicationRecord
 
         cached_current_course_ids.map { |id| "course_#{id}" } + group_ids.map { |id| "group_#{id}" }
       end
-  end
-
-  def cached_course_ids_for_observed_user(observed_user)
-    Rails.cache.fetch_with_batched_keys(["course_ids_for_observed_user", self, observed_user].cache_key, batch_object: self, batched_keys: :enrollments, expires_in: 1.day) do
-      enrollments
-        .shard(in_region_associated_shards)
-        .active_or_pending_by_date
-        .of_observer_type
-        .where(associated_user_id: observed_user)
-        .pluck(:course_id)
-    end
-  end
-
-  # context codes of things that might have a schedulable appointment for the
-  # given user, i.e. courses and sections
-  def appointment_context_codes(include_observers: false)
-    @appointment_context_codes ||= {}
-    @appointment_context_codes[[Shard.current, include_observers]] ||= Rails.cache.fetch([self, "cached_appointment_codes", ApplicationController.region, Shard.current, include_observers].cache_key, expires_in: 1.day) do
-      ret = { primary: [], secondary: [] }
-      cached_currentish_enrollments(preload_dates: true).each do |e|
-        next unless (e.student? || (include_observers && e.observer?)) && e.active?
-        next unless e.shard == Shard.current
-
-        ret[:primary] << "course_#{e.course_id}"
-        ret[:secondary] << "course_section_#{e.course_section_id}"
-      end
-      ret[:secondary].concat(groups.shard(Shard.current).map { |g| "group_category_#{g.group_category_id}" })
-      ret
-    end
-  end
-
-  def manageable_appointment_context_codes
-    @manageable_appointment_context_codes ||= {}
-    cache_key = [self, "cached_manageable_appointment_codes", ApplicationController.region, Shard.current].cache_key
-    @manageable_appointment_context_codes[Shard.current] ||= Rails.cache.fetch(cache_key, expires_in: 1.day) do
-      ret = { full: [], limited: [], secondary: [] }
-      limited_sections = {}
-      manageable_enrollments_by_permission(:manage_calendar, cached_currentish_enrollments).each do |e|
-        next unless e.shard == Shard.current
-        next if ret[:full].include?("course_#{e.course_id}")
-
-        if e.limit_privileges_to_course_section
-          ret[:limited] << "course_#{e.course_id}"
-          limited_sections[e.course_id] ||= []
-          limited_sections[e.course_id] << "course_section_#{e.course_section_id}"
-        else
-          ret[:limited].delete("course_#{e.course_id}")
-          limited_sections.delete(e.course_id)
-          ret[:full] << "course_#{e.course_id}"
-        end
-      end
-      ret[:secondary] = limited_sections.values.flatten
-      ret
-    end
-  end
-
-  # Public: Return an array of context codes this user belongs to.
-  #
-  # include_concluded_codes - If true, include concluded courses (default: true).
-  #
-  # Returns an array of context code strings.
-  def conversation_context_codes(include_concluded_codes: true)
-    return @conversation_context_codes[include_concluded_codes] if @conversation_context_codes
-
-    Rails.cache.fetch([self, include_concluded_codes, "conversation_context_codes4"].cache_key, expires_in: 1.day) do
-      Shard.birth.activate do
-        associations = %w[courses concluded_courses current_groups]
-        associations.slice!(1) unless include_concluded_codes
-
-        associations.inject([]) do |result, association|
-          association_type = association.split("_")[-1].slice(0..-2)
-          result.concat(send(association).shard(self).pluck(:id).map { |id| "#{association_type}_#{id}" })
-        end.uniq
-      end
-    end
-  end
-
-  def self.convert_global_id_rows(rows)
-    rows.map do |row|
-      row.map do |id|
-        Shard.relative_id_for(id, Shard.current, Shard.birth)
-      end
-    end
-  end
-
-  def self.preload_conversation_context_codes(users)
-    users = users.reject { |u| u.instance_variable_get(:@conversation_context_codes) }
-    return if users.length < Setting.get("min_users_for_conversation_context_codes_preload", 5).to_i
-
-    preload_shard_associations(users)
-    shards = Set.new
-    users.each do |user|
-      shards.merge(user.associated_shards)
-    end
-
-    active_contexts = {}
-    concluded_contexts = {}
-
-    Shard.with_each_shard(shards.to_a) do
-      course_rows = convert_global_id_rows(
-        Enrollment.joins(:course)
-            .where(User.enrollment_conditions(:active))
-            .where(user_id: users)
-            .distinct.pluck(:user_id, :course_id)
-      )
-      course_rows.each do |user_id, course_id|
-        active_contexts[user_id] ||= []
-        active_contexts[user_id] << "course_#{course_id}"
-      end
-
-      cc_rows = convert_global_id_rows(
-        Enrollment.joins(:course)
-            .where(User.enrollment_conditions(:completed))
-            .where(user_id: users)
-            .distinct.pluck(:user_id, :course_id)
-      )
-      cc_rows.each do |user_id, course_id|
-        concluded_contexts[user_id] ||= []
-        concluded_contexts[user_id] << "course_#{course_id}"
-      end
-
-      group_rows = convert_global_id_rows(
-        GroupMembership.joins(:group)
-            .merge(User.instance_exec(&User.reflections["current_group_memberships"].scope).only(:where))
-            .where(user_id: users)
-            .distinct.pluck(:user_id, :group_id)
-      )
-      group_rows.each do |user_id, group_id|
-        active_contexts[user_id] ||= []
-        active_contexts[user_id] << "group_#{group_id}"
-      end
-    end
-    Shard.birth.activate do
-      users.each do |user|
-        active = active_contexts[user.id] || []
-        concluded = concluded_contexts[user.id] || []
-        user.instance_variable_set(:@conversation_context_codes, {
-                                     true => (active + concluded).uniq,
-                                     false => active
-                                   })
-      end
-    end
-  end
-
-  def section_context_codes(context_codes, skip_visibility_filter: false, include_concluded: true)
-    course_ids = context_codes.grep(/\Acourse_\d+\z/).map { |s| s.delete_prefix("course_").to_i }
-    return [] unless course_ids.present?
-
-    section_ids = []
-    if skip_visibility_filter
-      full_course_ids = course_ids
-    else
-      full_course_ids = []
-      Course.where(id: course_ids).each do |course|
-        result = course.course_section_visibility(self, include_concluded:)
-        case result
-        when Array
-          section_ids.concat(result)
-        when :all
-          full_course_ids << course.id
-        end
-      end
-    end
-
-    if full_course_ids.any?
-      current_shard = Shard.current
-      Shard.partition_by_shard(full_course_ids) do |shard_course_ids|
-        section_ids.concat(CourseSection.active.where(course_id: shard_course_ids).pluck(:id)
-            .map { |id| Shard.relative_id_for(id, Shard.current, current_shard) })
-      end
-    end
-    section_ids.map { |id| "course_section_#{id}" }
   end
 
   def manageable_courses(include_concluded: false)
@@ -3113,10 +2684,6 @@ class User < ApplicationRecord
 
   def profile_pics_folder
     initialize_default_folder(Folder::PROFILE_PICS_FOLDER_NAME)
-  end
-
-  def conversation_attachments_folder
-    initialize_default_folder(Folder::CONVERSATION_ATTACHMENTS_FOLDER_NAME)
   end
 
   def flamegraphs_folder
@@ -3172,56 +2739,6 @@ class User < ApplicationRecord
     root_ids = [root_account.id, Account.site_admin.id]
     aus = cached_account_users || account_users.active
     aus.any? { |au| root_ids.include?(au.account_id) }
-  end
-
-  def initiate_conversation(users, private = nil, options = {})
-    users = ([self] + users).uniq(&:id)
-    private = users.size <= 2 if private.nil?
-    Conversation.initiate(users, private, options).conversation_participants.where(user_id: self).first
-  end
-
-  def address_book
-    @address_book ||= AddressBook.for(self)
-  end
-
-  def messageable_user_calculator
-    @messageable_user_calculator ||= MessageableUser::Calculator.new(self)
-  end
-
-  delegate :load_messageable_user,
-           :load_messageable_users,
-           :messageable_users_in_context,
-           :count_messageable_users_in_context,
-           :messageable_users_in_course,
-           :count_messageable_users_in_course,
-           :messageable_users_in_section,
-           :count_messageable_users_in_section,
-           :messageable_users_in_group,
-           :count_messageable_users_in_group,
-           :search_messageable_users,
-           :messageable_sections,
-           :messageable_groups,
-           to: :messageable_user_calculator
-
-  def mark_all_conversations_as_read!
-    updated = conversations.unread.update_all(workflow_state: "read")
-    if updated > 0
-      User.where(id:).update_all(unread_conversations_count: 0)
-    end
-  end
-
-  def conversation_participant(conversation_id)
-    all_conversations.where(conversation_id:).first
-  end
-
-  # Public: Reset the user's cached unread conversations count.
-  #
-  # Returns nothing.
-  def reset_unread_conversations_counter(unread_count = nil)
-    unread_count ||= conversations.unread.count
-    if unread_conversations_count != unread_count
-      self.class.where(id:).update_all(unread_conversations_count: unread_count)
-    end
   end
 
   # Public: Returns a unique list of favorite context type ids relative to the active shard.
@@ -3286,7 +2803,6 @@ class User < ApplicationRecord
       can_edit_name: user_can_edit_name?(accounts),
       can_edit_bio: user_can_edit_bio?(accounts),
       can_edit_title: user_can_edit_title?(accounts),
-      can_edit_profile_links: user_can_edit_profile_links?(accounts),
       can_edit: user_can_edit_profile?(accounts),
       can_edit_channels: user_can_edit_comm_channels?(accounts)
     }
@@ -3315,12 +2831,6 @@ class User < ApplicationRecord
     end
   end
 
-  def user_can_edit_profile_links?(accounts = nil)
-    check_account_user_can_edit_permissions?(accounts) do |account|
-      account.users_can_edit_profile_links? && account.users_can_edit_profile?
-    end
-  end
-
   def user_can_edit_profile?(accounts = nil)
     check_account_user_can_edit_permissions?(accounts, &:users_can_edit_profile?)
   end
@@ -3342,14 +2852,13 @@ class User < ApplicationRecord
   end
 
   def can_create_enrollment_for?(course, session, type)
-    return false if %w[StudentEnrollment ObserverEnrollment].include?(type) && MasterCourses::MasterTemplate.is_master_course?(course)
+    return false if type == "StudentEnrollment" && MasterCourses::MasterTemplate.is_master_course?(course)
     return false if course.template?
 
     return true if type == "TeacherEnrollment" && course.grants_right?(self, session, :add_teacher_to_course)
     return true if type == "TaEnrollment" && course.grants_right?(self, session, :add_ta_to_course)
     return true if type == "DesignerEnrollment" && course.grants_right?(self, session, :add_designer_to_course)
     return true if type == "StudentEnrollment" && course.grants_right?(self, session, :add_student_to_course)
-    return true if type == "ObserverEnrollment" && course.grants_right?(self, session, :add_observer_to_course)
 
     false
   end
@@ -3497,14 +3006,14 @@ class User < ApplicationRecord
 
   # Given a text string, return a value suitable for the user's initial_enrollment_type.
   # It supports strings formatted as enrollment types like "StudentEnrollment" and
-  # it also supports text like "student", "teacher", "observer" and "ta".
+  # it also supports text like "student", "teacher" and "ta".
   #
   # Any unsupported types have +nil+ returned.
   def self.initial_enrollment_type_from_text(type)
     # Convert the string "StudentEnrollment" to "student".
     # Return only valid matching types. Otherwise, nil.
     type = type.to_s.downcase.sub(/(view)?enrollment/, "")
-    %w[student teacher ta observer].include?(type) ? type : nil
+    %w[student teacher ta].include?(type) ? type : nil
   end
 
   def self.preload_shard_associations(users); end
@@ -3731,7 +3240,6 @@ class User < ApplicationRecord
     end
     roles << "student" if enrollment_types.intersect?(%w[StudentEnrollment StudentViewEnrollment])
     roles << "fake_student" if fake_student?
-    roles << "observer" if enrollment_types.include?("ObserverEnrollment")
     roles << "teacher" if enrollment_types.intersect?(%w[TeacherEnrollment TaEnrollment DesignerEnrollment])
     account_users = GuardRail.activate(:secondary) do
       root_account.cached_all_account_users_for(self)
@@ -3767,15 +3275,6 @@ class User < ApplicationRecord
     User.where(id: id_token_map.keys).to_a.select { |u| u.token == id_token_map[u.id] }
   end
 
-  def generate_observer_pairing_code
-    code = nil
-    loop do
-      code = SecureRandom.base64.gsub(/\W/, "")[0..5]
-      break unless ObserverPairingCode.active.where(code:).exists?
-    end
-    observer_pairing_codes.create(expires_at: 7.days.from_now, code:)
-  end
-
   def pronouns
     # For jobs/rails consoles/specs where domain root account is not set
     acc = Account.current_domain_root_account || account
@@ -3809,11 +3308,10 @@ class User < ApplicationRecord
     return :teacher if teacher_right && teacher_scope.exists? && account == mcc
 
     student_right = account.root_account.students_can_create_courses?
-    student_scope = scope.where(type: %w[StudentEnrollment ObserverEnrollment])
+    student_scope = scope.where(type: %w[StudentEnrollment])
     return :student if student_right && student_scope.merge(course_scope).exists? && (account.root_account.students_can_create_courses_anywhere? || active_k5_enrollments?)
     return :student if student_right && student_scope.exists? && account == mcc
     return :no_enrollments if account.root_account.no_enrollments_can_create_courses? && !scope.exists? && account == mcc
-
     nil
   end
 
@@ -3846,27 +3344,6 @@ class User < ApplicationRecord
     { can_create:, restrict_to_mcc: mcc_only, viewable_account_ids: }
   end
 
-  def all_account_calendars
-    account_user_account_ids = []
-    active_account_users = account_users.active
-    if active_account_users.any?
-      active_accounts = Account.active.where(id: active_account_users.select(:account_id), account_calendar_visible: true)
-      account_user_account_ids = active_accounts.reduce([]) do |descendants, account|
-        descendants.concat(Account.sub_account_ids_recursive(account.id))
-      end
-    end
-    associated_accounts_ids = unordered_associated_accounts.shard(in_region_associated_shards).select(:id)
-    Account.active.where(id: [associated_accounts_ids + account_user_account_ids], account_calendar_visible: true)
-  end
-
-  def enabled_account_calendars
-    acct_cals = all_account_calendars
-    acct_cals.where(id: get_preference(:enabled_account_calendars) || []).or(acct_cals.where(account_calendar_subscription_type: "auto"))
-  end
-
-  def inbox_labels
-    preferences[:inbox_labels] || []
-  end
 
   # Returns all sub accounts that the user can administer
   # On the shard the starting_root_account resides on.
@@ -3927,7 +3404,4 @@ class User < ApplicationRecord
     Attachment.where(user: self).or(Attachment.where(context: self))
   end
 
-  def all_calendar_events
-    CalendarEvent.where(user: self).or(CalendarEvent.where(context: self))
-  end
 end

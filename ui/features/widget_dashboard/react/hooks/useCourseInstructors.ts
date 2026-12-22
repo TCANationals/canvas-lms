@@ -21,7 +21,6 @@ import {useInfiniteQuery, useQuery, useQueryClient, keepPreviousData} from '@tan
 import {createUserQueryConfig} from '../utils/graphql'
 import {COURSE_INSTRUCTORS_PAGINATED_KEY, QUERY_CONFIG} from '../constants'
 import {fetchPaginatedCourseInstructors} from '../graphql/coursePeople'
-import {useWidgetDashboard} from './useWidgetDashboardContext'
 import {widgetDashboardPersister} from '../utils/persister'
 import {useBroadcastQuery} from '@instructure/platform-query/broadcast'
 
@@ -58,15 +57,12 @@ interface UseCourseInstructorsOptions {
 export function useCourseInstructors(options: UseCourseInstructorsOptions = {}) {
   const {courseIds = [], limit = 5, enabled = true, enrollmentTypes} = options
 
-  const {observedUserId} = useWidgetDashboard()
-
   return useInfiniteQuery({
     ...createUserQueryConfig(
       [
         COURSE_INSTRUCTORS_PAGINATED_KEY,
         courseIds.join(','),
         limit,
-        observedUserId ?? undefined,
         enrollmentTypes?.join(','),
       ],
       QUERY_CONFIG.STALE_TIME.USERS,
@@ -85,7 +81,6 @@ export function useCourseInstructors(options: UseCourseInstructorsOptions = {}) 
         courseIds,
         limit,
         pageParam,
-        observedUserId ?? undefined,
         enrollmentTypes,
       )
     },
@@ -123,7 +118,6 @@ async function fetchInstructorsPage(
   pageIndex: number,
   courseIds: string[],
   limit: number,
-  observedUserId?: string,
   enrollmentTypes?: string[],
 ): Promise<InstructorResult> {
   const cursor = calculateCursorForPage(pageIndex, limit)
@@ -132,7 +126,6 @@ async function fetchInstructorsPage(
     courseIds,
     limit,
     cursor,
-    observedUserId,
     enrollmentTypes,
   )
 
@@ -152,7 +145,6 @@ export function useCourseInstructorsPaginated(options: UseCourseInstructorsOptio
   const {courseIds = [], limit = 5, enrollmentTypes} = options
   const queryClient = useQueryClient()
   const [currentPageIndex, setCurrentPageIndex] = useState<number>(0)
-  const {observedUserId} = useWidgetDashboard()
   const pageSize = limit
 
   // Generate unique query key for current page
@@ -162,7 +154,6 @@ export function useCourseInstructorsPaginated(options: UseCourseInstructorsOptio
     currentPageIndex,
     courseIds.join(','),
     limit,
-    observedUserId ?? undefined,
     enrollmentTypes?.join(','),
   ]
 
@@ -180,7 +171,6 @@ export function useCourseInstructorsPaginated(options: UseCourseInstructorsOptio
         currentPageIndex,
         courseIds,
         limit,
-        observedUserId ?? undefined,
         enrollmentTypes,
       ),
     staleTime: QUERY_CONFIG.STALE_TIME.USERS * 60 * 1000, // Convert minutes to ms
@@ -206,7 +196,6 @@ export function useCourseInstructorsPaginated(options: UseCourseInstructorsOptio
           nextPageIndex,
           courseIds.join(','),
           limit,
-          observedUserId ?? undefined,
           enrollmentTypes?.join(','),
         ],
         queryFn: () =>
@@ -214,7 +203,6 @@ export function useCourseInstructorsPaginated(options: UseCourseInstructorsOptio
             nextPageIndex,
             courseIds,
             limit,
-            observedUserId ?? undefined,
             enrollmentTypes,
           ),
         staleTime: QUERY_CONFIG.STALE_TIME.USERS * 60 * 1000,
@@ -225,11 +213,9 @@ export function useCourseInstructorsPaginated(options: UseCourseInstructorsOptio
     currentPageIndex,
     courseIds,
     limit,
-    observedUserId,
     enrollmentTypes,
     queryClient,
   ])
-
   // Reset to page 0 when course filters or enrollment types change
   const courseIdString = courseIds.join(',')
   const enrollmentTypesString = enrollmentTypes?.join(',')

@@ -93,9 +93,6 @@ export function requirementTypesForResource(requirement: Requirement): Requireme
       return ['view']
     case 'page':
       return ['view', 'mark', 'contribute']
-    case 'discussion': {
-      return requirement.graded ? ['view', 'contribute', 'submit', 'score'] : ['view', 'contribute']
-    }
     case 'externalUrl':
       return ['view']
     case 'externalTool':

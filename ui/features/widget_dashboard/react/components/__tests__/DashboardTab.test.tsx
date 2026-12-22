@@ -63,15 +63,6 @@ const mockStatisticsData = {
 
 let queryClient: QueryClient
 
-const mockAnnouncementsData = {
-  data: {
-    legacyNode: {
-      _id: '123',
-      enrollments: [],
-    },
-  },
-}
-
 const server = setupServer(
   // Handle GetUserCoursesWithGradesConnection query (used by useUserCourses)
   graphql.query('GetUserCoursesWithGradesConnection', () => {
@@ -129,10 +120,6 @@ const server = setupServer(
   graphql.query('GetUserCourseStatistics', () => {
     return HttpResponse.json(mockStatisticsData)
   }),
-  // Mock GraphQL queries used by AnnouncementsWidget
-  graphql.query('GetUserAnnouncements', () => {
-    return HttpResponse.json(mockAnnouncementsData)
-  }),
   // Handle GetUserCourseWork query
   graphql.query('GetUserCourseWork', () => {
     return HttpResponse.json({
@@ -145,13 +132,6 @@ const server = setupServer(
     })
   }),
   // Handle any other common queries that might be used
-  graphql.query('GetAnnouncements', () => {
-    return HttpResponse.json({
-      data: {
-        announcements: [],
-      },
-    })
-  }),
   // Handle GetCourseInstructorsPaginated query
   graphql.query('GetCourseInstructorsPaginated', () => {
     return HttpResponse.json({

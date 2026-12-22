@@ -33,23 +33,6 @@ vi.mock('@instructure/platform-query/broadcast', () => ({
   useBroadcastQuery: vi.fn(),
 }))
 
-vi.mock('@canvas/message-students-modal/react', () => ({
-  default: function MockMessageStudents({onRequestClose, title, recipients, contextCode}: any) {
-    return (
-      <div data-testid="message-students-modal">
-        <h2>{title}</h2>
-        <div data-testid="modal-context-code">{contextCode}</div>
-        <div data-testid="modal-recipients">
-          {recipients.map((r: any) => r.displayName).join(', ')}
-        </div>
-        <button onClick={onRequestClose} data-testid="close-modal">
-          Close
-        </button>
-      </div>
-    )
-  },
-}))
-
 const server = setupServer(
   // Mock useSharedCourses query
   graphql.query('GetUserCoursesWithGradesConnection', () => {
@@ -209,58 +192,6 @@ describe('PeopleWidget', () => {
     expect(screen.getByTestId('widget-test-people-widget')).toBeInTheDocument()
   })
 
-  describe('Message Students Modal Integration', () => {
-    it('opens message modal when message button is clicked', async () => {
-      const user = userEvent.setup()
-      renderWithQueryClient(<PeopleWidget {...buildDefaultProps()} />)
-
-      await screen.findByText('John Doe')
-
-      const messageButton = screen.getByRole('button', {name: /send a message to john doe/i})
-      await user.click(messageButton)
-
-      expect(screen.getByTestId('message-students-modal')).toBeInTheDocument()
-      expect(screen.getByText('Send Message to John Doe')).toBeInTheDocument()
-      expect(screen.getByTestId('modal-context-code')).toHaveTextContent('course_789')
-      expect(screen.getByTestId('modal-recipients')).toHaveTextContent('John Doe')
-    })
-
-    it('closes message modal when close button is clicked', async () => {
-      const user = userEvent.setup()
-      renderWithQueryClient(<PeopleWidget {...buildDefaultProps()} />)
-
-      await screen.findByText('John Doe')
-      const messageButton = screen.getByRole('button', {name: /send a message to john doe/i})
-      await user.click(messageButton)
-
-      expect(screen.getByTestId('message-students-modal')).toBeInTheDocument()
-
-      const closeButton = screen.getByTestId('close-modal')
-      await user.click(closeButton)
-
-      expect(screen.queryByTestId('message-students-modal')).not.toBeInTheDocument()
-    })
-
-    it('passes correct recipient data to modal', async () => {
-      const user = userEvent.setup()
-      renderWithQueryClient(<PeopleWidget {...buildDefaultProps()} />)
-
-      await screen.findByText('John Doe')
-
-      const messageButton = screen.getByRole('button', {name: /send a message to john doe/i})
-      await user.click(messageButton)
-
-      expect(screen.getByTestId('modal-context-code')).toHaveTextContent('course_789')
-      expect(screen.getByTestId('modal-recipients')).toHaveTextContent('John Doe')
-      expect(screen.getByText('Send Message to John Doe')).toBeInTheDocument()
-    })
-
-    it('does not render modal when closed', () => {
-      renderWithQueryClient(<PeopleWidget {...buildDefaultProps()} />)
-      expect(screen.queryByTestId('message-students-modal')).not.toBeInTheDocument()
-    })
-  })
-
   describe('Multiple Instructors', () => {
     beforeEach(() => {
       server.use(
@@ -324,7 +255,6 @@ describe('PeopleWidget', () => {
 
       await screen.findByText('Alice Teacher')
       expect(screen.getByText('Bob TA')).toBeInTheDocument()
-      expect(screen.getAllByRole('button', {name: /send a message to/i})).toHaveLength(2)
     })
 
     it('displays TA role correctly', async () => {
@@ -503,7 +433,6 @@ describe('PeopleWidget', () => {
       renderWithQueryClient(<PeopleWidget {...buildDefaultProps()} />)
 
       await screen.findByText('No Email Instructor')
-      expect(screen.getByRole('button', {name: /send a message to/i})).toBeInTheDocument()
     })
   })
 })

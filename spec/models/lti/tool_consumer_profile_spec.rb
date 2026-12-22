@@ -73,18 +73,10 @@ module Lti
     end
 
     describe "restricted services" do
-      it "includes 'vnd.Canvas.OriginalityReport'" do
-        service = Lti::ToolConsumerProfile::RESTRICTED_SERVICES.find do |s|
-          s[:id].include? "vnd.Canvas.submission"
-        end
-
-        expect(service).not_to be_nil
-      end
-
-      it "includes 'vnd.Canvas.User'" do
+      it "includes 'vnd.Canvas.GroupIndex'" do
         expect(
           Lti::ToolConsumerProfile::RESTRICTED_SERVICES.any? do |s|
-            s[:id].include? "vnd.Canvas.User"
+            s[:id].include? "vnd.Canvas.GroupIndex"
           end
         ).to be_truthy
       end

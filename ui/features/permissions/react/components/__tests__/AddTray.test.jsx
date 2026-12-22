@@ -136,31 +136,6 @@ const defaultProps = () => ({
       },
     },
     {
-      id: '7',
-      role: 'ObserverEnrollment',
-      label: 'Observer',
-      base_role_type: 'ObserverEnrollment',
-      workflow_state: 'built_in',
-      permissions: {
-        account_permission: {
-          applies_to_descendants: true,
-          applies_to_self: true,
-          enabled: ENABLED_FOR_ALL,
-          explicit: false,
-          locked: false,
-          readonly: false,
-        },
-        course_permission: {
-          applies_to_descendants: true,
-          applies_to_self: true,
-          enabled: ENABLED_FOR_NONE,
-          explicit: false,
-          locked: false,
-          readonly: false,
-        },
-      },
-    },
-    {
       id: '1',
       role: 'AccountAdmin',
       label: 'Account admin',

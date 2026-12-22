@@ -179,12 +179,6 @@ function warnAboutRolesBeingSwitched() {
           'You have switched roles temporarily for this course, and are now viewing the course as a TA.  You can restore your role and permissions from the course home page.',
         )
         break
-      case 'ObserverEnrollment':
-        switched_roles_message = I18n.t(
-          'switched_roles_message.observer',
-          'You have switched roles temporarily for this course, and are now viewing the course as an observer.  You can restore your role and permissions from the course home page.',
-        )
-        break
       case 'DesignerEnrollment':
         switched_roles_message = I18n.t(
           'switched_roles_message.designer',
@@ -231,11 +225,9 @@ function enhanceUserContentWhenAsked() {
       enhanceUserContent(document, {
         customEnhance: enhanceUserJQueryWidgetContent,
         canvasOrigin: ENV?.DEEP_LINKING_POST_MESSAGE_ORIGIN || window.location?.origin,
-        kalturaSettings: INST.kalturaSettings,
         new_math_equation_handling: !!ENV?.FEATURES?.new_math_equation_handling,
         explicit_latex_typesetting: !!ENV?.FEATURES?.explicit_latex_typesetting,
         locale: ENV?.LOCALE ?? 'en',
-        showYoutubeAdOverlay: ENV?.FEATURES?.youtube_overlay,
       }),
     50,
   )
@@ -256,8 +248,7 @@ function enhanceUserContentRepeatedly() {
   }
 }
 
-// app/views/discussion_topics/_entry.html.erb
-function showDiscussionTopicSubMessagesWhenClicked() {
+function showHiddenComments() {
   $('.show_sub_messages_link').click(function (event) {
     event.preventDefault()
     $(this)
@@ -268,8 +259,7 @@ function showDiscussionTopicSubMessagesWhenClicked() {
   })
 }
 
-// app/views/discussion_topics/_entry.html.erb
-function addDiscussionTopicEntryWhenClicked() {
+function addSubmissionComment() {
   document.querySelectorAll('.communication_message').forEach(message => {
     message.addEventListener('click', e => {
       const entry = e.target.closest('.add_entry_link')
@@ -341,8 +331,8 @@ function showAndHideRCEWhenAsked() {
   })
 }
 
-function doThingsWhenDiscussionTopicSubMessageIsPosted() {
-  $('.communication_sub_message .add_sub_message_form').formSubmit({
+function postSubmissionComment() {
+  $('.communication_sub_message .submission_comment_form').formSubmit({
     beforeSubmit(_data) {
       $(this).find('button').prop('disabled', true)
       $(this).find('.submit_button').text(I18n.t('status.posting_message', 'Posting Message...'))
@@ -351,7 +341,6 @@ function doThingsWhenDiscussionTopicSubMessageIsPosted() {
     success(data) {
       $(this).loadingImage('remove')
       const $message = $(this).parents('.communication_sub_message')
-      if ($(this).hasClass('submission_comment_form')) {
         const user_id = $(this).getTemplateData({
           textValues: ['submission_user_id'],
         }).submission_user_id
@@ -374,15 +363,6 @@ function doThingsWhenDiscussionTopicSubMessageIsPosted() {
             htmlValues: ['message'],
           })
         }
-      } else {
-        const entry = data.discussion_entry
-        entry.post_date = datetimeString(entry.created_at)
-        $message.find('.content > .message_html').val(entry.message)
-        $message.fillTemplateData({
-          data: entry,
-          htmlValues: ['message'],
-        })
-      }
       $message.find('.message').show()
       $message.find('.user_content').removeClass('enhanced')
       $message
@@ -405,7 +385,7 @@ function doThingsWhenDiscussionTopicSubMessageIsPosted() {
   })
 }
 
-function cancelDiscussionTopicSubMessageWhenClicked() {
+function cancelSubmissionComment() {
   $('.communication_sub_message form .cancel_button').click(function () {
     const $form = $(this).parents('.communication_sub_message')
     const $message = $(this).parents('.communication_message')
@@ -415,7 +395,7 @@ function cancelDiscussionTopicSubMessageWhenClicked() {
   })
 }
 
-function highlightDiscussionTopicMessagesOnHover() {
+function highlightCommentsOnHover() {
   $('.communication_message,.communication_sub_message')
     .bind('focusin mouseenter', function () {
       $(this).addClass('communication_message_hover')
@@ -672,12 +652,12 @@ export function enhanceTheEntireUniverse() {
     expandQuotedTextWhenClicked,
     enhanceUserContentWhenAsked,
     enhanceUserContentRepeatedly,
-    showDiscussionTopicSubMessagesWhenClicked,
-    addDiscussionTopicEntryWhenClicked,
+    showHiddenComments,
+    addSubmissionComment,
     showAndHideRCEWhenAsked,
-    doThingsWhenDiscussionTopicSubMessageIsPosted,
-    cancelDiscussionTopicSubMessageWhenClicked,
-    highlightDiscussionTopicMessagesOnHover,
+    postSubmissionComment,
+    cancelSubmissionComment,
+    highlightCommentsOnHover,
     makeDatesPretty,
     doThingsToModuleSequenceFooter,
     showRightSideHiddenItemsWhenClicked,

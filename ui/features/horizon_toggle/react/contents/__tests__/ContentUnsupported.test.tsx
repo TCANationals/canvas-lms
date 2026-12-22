@@ -24,20 +24,6 @@ import {HorizonToggleContext} from '../../HorizonToggleContext'
 describe('ContentUnsupported', () => {
   const mockData = {
     errors: {
-      discussions: [
-        {
-          id: 1,
-          name: 'Discussion 1',
-          link: '/discussion1',
-          errors: {
-            discussion_type: {
-              attribute: 'type',
-              type: 'unsupported',
-              message: 'Discussion type not supported',
-            },
-          },
-        },
-      ],
       outcomes: [
         {
           id: 1,
@@ -75,39 +61,8 @@ describe('ContentUnsupported', () => {
         <ContentUnsupported />
       </HorizonToggleContext.Provider>,
     )
-    expect(screen.getByText('Discussions (1 item)')).toBeInTheDocument()
     expect(screen.getByText('Outcomes (1 item)')).toBeInTheDocument()
     expect(screen.getByText('Groups (1 item)')).toBeInTheDocument()
   })
 
-  it('inlcudes only Discussions when there are no other errors', () => {
-    render(
-      <HorizonToggleContext.Provider
-        value={{
-          errors: {
-            discussions: [
-              {
-                id: 1,
-                name: 'Discussion 1',
-                link: '/discussion1',
-                errors: {
-                  discussion_type: {
-                    attribute: 'type',
-                    type: 'unsupported',
-                    message: 'Discussion type not supported',
-                  },
-                },
-              },
-            ],
-          },
-        }}
-      >
-        <ContentUnsupported />
-      </HorizonToggleContext.Provider>,
-    )
-
-    expect(screen.getByText('Discussions (1 item)')).toBeInTheDocument()
-    expect(screen.queryByText('Outcomes')).not.toBeInTheDocument()
-    expect(screen.queryByText('Groups')).not.toBeInTheDocument()
-  })
 })

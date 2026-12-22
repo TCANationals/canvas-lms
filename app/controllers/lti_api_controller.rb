@@ -161,17 +161,6 @@ class LtiApiController < ApplicationController
     head :ok
   end
 
-  def turnitin_outcomes_placement
-    verify_oauth
-    assignment, user = BasicLTI::BasicOutcomes.decode_source_id(@tool, params["lis_result_sourcedid"])
-    assignment.update_attribute(:turnitin_enabled, false) if assignment.turnitin_enabled?
-    request.body.rewind
-    turnitin_processor = Turnitin::OutcomeResponseProcessor.new(@tool, assignment, user, JSON.parse(request.body.read))
-    turnitin_processor.delay(max_attempts: Turnitin::OutcomeResponseProcessor.max_attempts,
-                             priority: Delayed::LOW_PRIORITY).process
-    render json: {}, status: :ok
-  end
-
   protected
 
   def verify_oauth(tool = nil)

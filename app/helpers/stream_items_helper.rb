@@ -34,18 +34,8 @@ module StreamItemsHelper
     categorized_items = {}
     return categorized_items unless stream_items.present? # if we have no items (possibly because we have no user), don't try to activate the user's shard
 
-    supported_categories = %w[Announcement Conversation Assignment DiscussionTopic DiscussionEntry AssessmentRequest]
+    supported_categories = %w[Assignment AssessmentRequest]
     supported_categories.each { |category| categorized_items[category] = [] }
-
-    topic_types = %w[DiscussionTopic Announcement]
-    ActiveRecord::Associations.preload(
-      stream_items.select { |i| topic_types.include?(i.asset_type) }.map(&:data), :context
-    )
-
-    ActiveRecord::Associations.preload(
-      stream_items.select { |i| i.asset_type == "DiscussionEntry" }.map(&:data), discussion_topic: :context
-    )
-    topic_types << "DiscussionEntry"
 
     stream_items.each do |item|
       category = item.data.class.name
@@ -54,22 +44,9 @@ module StreamItemsHelper
       next unless supported_categories.include?(category)
 
       case category
-      when "Conversation"
-        participant = user.conversation_participant(item.asset_id)
-
-        next if participant.nil? || participant.last_message.nil? || participant.last_author?
-
-        item.participant = participant
-
-        # because we're cheating and just checking unread here instead of using
-        # the workflow_state on the stream_item_instance, that workflow_state
-        # may be out of sync with the underlying conversation.
-        item.unread = participant.unread?
       when "AssessmentRequest"
         next unless item.data.asset.grants_right?(user, :read)
       end
-
-      next if topic_types.include?(category) && item.data.try(:visible_for?, user) == false
 
       categorized_items[category] << generate_presenter(category, item, user)
     end
@@ -81,8 +58,7 @@ module StreamItemsHelper
     # need to store stream item id relative to the user's shard, since we'll
     # use it later to look up the user's StreamItemInstances for deletion
     presenter.stream_item_id = user.shard.activate { item.id }
-    presenter.updated_at = extract_updated_at(category, item, user)
-    presenter.updated_at ||= item.updated_at
+    presenter.updated_at = item.data.try(:updated_at) || item.updated_at
     presenter.unread = item.unread
     presenter.path = extract_path(category, item, user)
     presenter.context = extract_context(category, item)
@@ -90,28 +66,8 @@ module StreamItemsHelper
     presenter
   end
 
-  def extract_updated_at(category, item, user)
-    case category
-    when "Conversation"
-      item.data.conversation_participants.find_by(user:)&.last_message_at
-    else
-      item.data.respond_to?(:updated_at) ? item.data.updated_at : nil
-    end
-  end
-
   def extract_path(category, item, user)
     case category
-    when "Announcement", "DiscussionTopic"
-      polymorphic_path([item.context_type.underscore.to_sym, category.underscore.to_sym],
-                       "#{item.context_type.underscore}_id": Shard.short_id_for(item.context_id),
-                       id: Shard.short_id_for(item.asset_id))
-    when "DiscussionEntry"
-      polymorphic_path([item.context_type.underscore.to_sym, :discussion_topic],
-                       "#{item.context_type.underscore}_id": Shard.short_id_for(item.context_id),
-                       id: Shard.short_id_for(item.data["discussion_topic_id"]),
-                       entry_id: Shard.short_id_for(item.data["id"]))
-    when "Conversation"
-      conversation_path(Shard.short_id_for(item.asset_id))
     when "Assignment"
       polymorphic_path([item.context_type.underscore.to_sym, category.underscore.to_sym],
                        "#{item.context_type.underscore}_id": Shard.short_id_for(item.context_id),
@@ -126,17 +82,11 @@ module StreamItemsHelper
     context = ContextPresenter.new
     asset = item.data
     case category
-    when "Announcement", "DiscussionEntry", "DiscussionTopic", "Assignment"
+    when "Assignment"
       context.type = item.context_type
       context.id = item.context_id
       context.name = asset.context_short_name
       context.linked_to = polymorphic_path([context.type.underscore.to_sym, category.underscore.pluralize.to_sym], "#{context.type.underscore}_id": Shard.short_id_for(context.id))
-    when "Conversation"
-      context.type = "User"
-      last_author = item.participant.last_message.author
-      context.id = last_author.id
-      context.name = last_author.short_name
-      context.linked_to = user_path(last_author)
     when "AssessmentRequest"
       context.type = item.context_type
       context.id = item.context_id
@@ -149,17 +99,11 @@ module StreamItemsHelper
   def extract_summary(category, item, user = @current_user)
     asset = item.data
     case category
-    when "Announcement", "DiscussionTopic"
-      asset.title
-    when "Conversation"
-      CanvasTextHelper.truncate_text(item.participant.last_message.body, max_length: 250)
     when "Assignment"
       asset.subject
     when "AssessmentRequest"
       # TODO: I18N should use placeholders, not concatenation
       asset.asset.assignment.title + " " + I18n.t("for", "for") + " " + assessment_author_name(asset, user)
-    when "DiscussionEntry"
-      I18n.t("%{user_name} mentioned you in %{title}.", { user_name: asset.user.short_name, title: item.data["title"] })
     else
       nil
     end

@@ -17,10 +17,8 @@
  */
 
 import React from 'react'
-import {useParams} from 'react-router-dom'
 import {Portal} from '@instructure/ui-portal'
 import FeatureFlags from '@canvas/feature-flags'
-import AlertList, {calculateUIMetadata} from '@canvas/student-alerts/react/AlertList'
 import {AmsLoader} from '../../../shared/ams'
 
 type PortalMount = {
@@ -39,29 +37,6 @@ function featureFlagsTab(portals: PortalMount[]): void {
   portals.push({
     mountPoint,
     component: <FeatureFlags disableDefaults={undefined} hiddenFlags={undefined} />,
-  })
-}
-
-// Alerts tab
-function alertsTab(portals: PortalMount[], courseId?: string): void {
-  const mountPoint = document.getElementById('alerts_mount_point')
-  if (!mountPoint || !courseId) return
-
-  const alerts = ENV.ALERTS?.data
-  if (typeof alerts === 'undefined') return
-  const accountRoles = ENV.ALERTS?.account_roles ?? []
-  const uiMetadata = calculateUIMetadata(accountRoles)
-
-  portals.push({
-    mountPoint,
-    component: (
-      <AlertList
-        alerts={alerts}
-        contextType="Course"
-        contextId={courseId}
-        uiMetadata={uiMetadata}
-      />
-    ),
   })
 }
 
@@ -84,11 +59,9 @@ function quizSettingsTab(portals: PortalMount[]): void {
 }
 
 export function Component(): JSX.Element | null {
-  const params = useParams()
   const portals: Array<PortalMount> = []
 
   featureFlagsTab(portals)
-  alertsTab(portals, params.courseId)
   quizSettingsTab(portals)
 
   return (

@@ -77,7 +77,7 @@ const WhatWeLookForPopover = () => {
         <Flex.Item>
           <Text>
             {I18n.t(
-              'The Course Accessibility Checker scans Pages, Assignments, Discussions, Announcements, and Syllabi for common accessibility errors typically occurring in content created with he Rich Text Editor or other text editors.',
+              'The Course Accessibility Checker scans Pages, Assignments, and Syllabi for common accessibility errors typically occurring in content created with he Rich Text Editor or other text editors.',
             )}
           </Text>
         </Flex.Item>

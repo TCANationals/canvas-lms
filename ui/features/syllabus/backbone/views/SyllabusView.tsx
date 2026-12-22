@@ -48,7 +48,6 @@ interface SyllabusViewOverride {
 export interface SyllabusViewEvent {
   date?: Date | null
   due_at?: Date
-  end_at?: Date
   eventCount?: number
   html_url?: string
   json: SyllabusEventApi
@@ -57,8 +56,6 @@ export interface SyllabusViewEvent {
   override: SyllabusViewOverride | null
   passed?: boolean
   related_id: string
-  same_day: boolean
-  same_time: boolean
   start_at?: Date
   subtype?: string
   title: string
@@ -86,7 +83,6 @@ interface SyllabusViewInit {
 
 function assignmentSubType(json: SyllabusEventApi) {
   const submissionTypes = json.submission_types ?? ''
-  if (/discussion/.test(submissionTypes)) return 'discussion_topic'
   if (/quiz/.test(submissionTypes)) return 'quiz'
   return undefined
 }
@@ -125,84 +121,23 @@ class SyllabusView extends Backbone.View {
 
   // Normalizes the JSON for all of the aggregated event types
   // into something simpler for the template to consume
-  //
-  // Example output:
-  // {
-  //    // Array of the date objects
-  //    "dates": [ ... ]
-  // }
-  //
-  // Example date object:
-  // {
-  //   // Date object for the date at midnight (null for undated events)
-  //   "date": new Date(),
-  //
-  //   // Indicates whether the date is in the past
-  //   "passed": true,
-  //
-  //   // Array of event objects that start on this day
-  //   "events": [ ... ]
-  // }
-  //
-  // Example event object:
-  // {
-  //    // Identifier to associate related events
-  //    "related_id": "assignment_1",
-  //
-  //    // Assignment or other type of event
-  //    "type": "assignment|sub_assignment|event",
-  //
-  //    // Title of the event
-  //    "title": "Event title",
-  //
-  //    // URL for the user to access details on the assignment/sub_assignment/event
-  //    "html_url": "http://...",
-  //
-  //    // Date the event begins (this is the due_at date for assignments and sub_assignments)
-  //    "start_at": "2012-01-01T23:59:00-07:00",
-  //
-  //    // Date the event ends (this is the due_at date for assignments and sub_assignments)
-  //    "end_at": "2012-01-01T23:59:00-07:00",
-  //
-  //    // Date the event is due (null for non-assignment events)
-  //    "due_at": "2012-01-01T23:59:00-07:00",
-  //
-  //    // Indicates that the start and end times are on the same day
-  //    "same_day": true,
-  //
-  //    // Indicates that the start and end times are the same time
-  //    "same_time": true,
-  //
-  //    // Indicates that this event is the last on the same day
-  //    "last": false,
-  //
-  //    // Override information associated with this event (null for non-overwritten)
-  //    "override": {
-  //        // Title for the override
-  //        "title": "Overridden for James"
-  //    }
-  //
-  //    // The original JSON from the model
-  //    "json": { ... }
-  // }
   toJSON(): SyllabusViewJson {
     const now = new Date()
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
     const html_url_for_assignment = this.can_read
-    const html_url_for_event = this.can_read && this.is_valid_user // since the calendar page doesn't support anonymous access yet
+    const html_url_for_event = this.can_read && this.is_valid_user
 
     const relatedEvents: Record<string, SyllabusViewEvent[]> = {}
     let lastDate: SyllabusViewDate | null = null
     let lastEvent: SyllabusViewEvent | null = null
     const dateCollator = (memo: SyllabusViewDate[], json: SyllabusEventApi) => {
       let due_at: Date | undefined
-      let end_at: Date | undefined
       let html_url: string | undefined
       let start_at: Date | undefined
       let todo_at: Date | undefined
 
       const related_id = String(json.related_id ?? json.id)
-      if (json.type === 'assignment' || json.type === 'sub_assignment') {
+      if (json.type === 'assignment') {
         if (html_url_for_assignment) {
           html_url = json.html_url
         }
@@ -215,20 +150,14 @@ class SyllabusView extends Backbone.View {
       if (json.start_at) {
         start_at = fudgeDateForProfileTimezone(json.start_at) ?? undefined
       }
-      if (json.end_at) {
-        end_at = fudgeDateForProfileTimezone(json.end_at) ?? undefined
-      }
-      if (json.type === 'assignment' || json.type === 'sub_assignment') {
+      if (json.type === 'assignment') {
         due_at = start_at
-      } else if ((json.type === 'wiki_page' || json.type === 'discussion_topic') && json.todo_at) {
+      } else if (json.type === 'wiki_page' && json.todo_at) {
         todo_at = fudgeDateForProfileTimezone(json.todo_at) ?? undefined
       }
 
       let override: SyllabusViewOverride | null = null
-      let overrides = json.assignment_overrides
-      if (json.type === 'sub_assignment') {
-        overrides = json.sub_assignment_overrides
-      }
+      const overrides = json.assignment_overrides
 
       each(overrides ?? [], ov => {
         if (override == null) {
@@ -242,11 +171,6 @@ class SyllabusView extends Backbone.View {
       if (start_at && json.start_at) {
         start_date = new Date(start_at.getFullYear(), start_at.getMonth(), start_at.getDate())
         orig_start_date = Date.parse(json.start_at)
-      }
-
-      let end_date: Date | null = null
-      if (end_at) {
-        end_date = new Date(end_at.getFullYear(), end_at.getMonth(), end_at.getDate())
       }
 
       if (
@@ -274,16 +198,9 @@ class SyllabusView extends Backbone.View {
         title,
         html_url,
         start_at,
-        end_at,
         due_at,
         orig_date: orig_start_date,
         todo_at,
-        same_day:
-          (start_date != null ? start_date.getTime() : undefined) ===
-          (end_date != null ? end_date.getTime() : undefined),
-        same_time:
-          (start_at != null ? start_at.getTime() : undefined) ===
-          (end_at != null ? end_at.getTime() : undefined),
         last: true,
         override,
         json,

@@ -184,7 +184,6 @@ describe.skip('EditView - Quiz Type Handling', () => {
 
     const assignment = new Assignment({
       name: 'Test Assignment',
-      secure_params: 'secure',
       assignment_overrides: [],
       submission_types: ['external_tool'],
       is_quiz_lti_assignment: true,

@@ -1567,23 +1567,6 @@ describe Quizzes::QuizzesController do
       expect(submission.submission.read?(@student)).to be_falsey
     end
 
-    it "finds the observed submissions" do
-      @submission = @quiz.generate_submission(@student)
-      @observer = user_factory
-      @enrollment = @course.enroll_user(@observer, "ObserverEnrollment", enrollment_state: "active")
-      @enrollment.update_attribute(:associated_user, @student)
-      user_session(@observer)
-      get "history", params: { course_id: @course.id, quiz_id: @quiz.id, user_id: @student.id }
-
-      expect(response).to be_successful
-      expect(assigns[:user]).not_to be_nil
-      expect(assigns[:user]).to eql(@student)
-      expect(assigns[:quiz]).not_to be_nil
-      expect(assigns[:quiz]).to eql(@quiz)
-      expect(assigns[:submission]).not_to be_nil
-      expect(assigns[:submission]).to eql(@submission)
-    end
-
     it "does not allow viewing other submissions if not a teacher" do
       user_session(@student)
       @quiz.generate_submission(@student2)
@@ -2339,11 +2322,9 @@ describe Quizzes::QuizzesController do
         @course.quizzes.create!({ title: "Example Quiz", quiz_type: "assignment" }.merge(attr))
       end
 
-
       def call_update(params)
         post("update", params: { course_id: @course.id, id: @quiz.id, quiz: params })
       end
-
       let(:section_id) { @course.course_sections.first.id }
 
       before :once do

@@ -689,7 +689,6 @@ class FilesController < ApplicationController
       @attachment_authorization[:permission] = @access_allowed
       if access_allowed(attachment: @attachment, user: @current_user, access_type: :read)
         @access_allowed << :read
-        @attachment.ensure_media_object
 
         if params[:download]
           if access_allowed(attachment: @attachment, user: @current_user, access_type: :download, no_error_on_failure: true)
@@ -739,16 +738,6 @@ class FilesController < ApplicationController
           attachment.context_module_action(@current_user, :read)
         end
         format.html do
-          if @context.is_a?(Course) && @context.feature_enabled?(:study_assist) && @context.user_is_student?(@current_user)
-            @show_study_assist = true
-            js_env[:FEATURES][:study_assist] = true
-            js_env({
-                     COURSE_ID: @context.id.to_s,
-                     FILE_ID: attachment.id.to_s,
-                     STUDY_ASSIST_TOOLS: study_assist_enabled_tools
-                   })
-            js_bundle :study_assist
-          end
           if attachment.locked_for?(@current_user, check_policies: true)
             render :show, status: :forbidden
           elsif attachment.inline_content? && !attachment.document_previewable? && safer_domain_available? && !params[:fd_cookie_set]
@@ -895,20 +884,11 @@ class FilesController < ApplicationController
     if asset.is_a?(Assignment) && intent == "comment"
       authorized_action(asset, @current_user, :attach_submission_comment_files)
     elsif asset.is_a?(Assignment) && intent == "submit"
-      # The discussion_topic check is to allow attachments to graded discussions to not count against the user's quota.
-      if asset.submission_types == "discussion_topic"
-        any_entry = asset.discussion_topic.discussion_entries.temp_record
-        authorized_action(any_entry, @current_user, :attach)
-      elsif asset.submission_types&.include?("online_upload")
+      if asset.submission_types&.include?("online_upload")
         authorized_action(asset, @current_user, :submit)
       else
         authorized_action(asset, @current_user, :nothing)
       end
-    elsif intent == "attach_discussion_file"
-      any_topic = context.discussion_topics.temp_record
-      authorized_action(any_topic, @current_user, :attach)
-    elsif intent == "message"
-      authorized_action(context, @current_user, :send_messages)
     else
       any_attachment = context.attachments.temp_record
       authorized_action(any_attachment, @current_user, :create)
@@ -919,8 +899,8 @@ class FilesController < ApplicationController
   # Do we need to check quota for an upload to the context with the given
   # intent?
   def check_quota?(context, intent)
-    if ["upload", "attach_discussion_file"].include?(intent) || !intent
-      # uploads and discussion attachments count against quota if the context
+    if intent == "upload" || !intent
+      # Uploads count against quota if the context
       # has one. no explicit intent is assumed to be upload intent
       context.respond_to?(:is_a_context?)
     else
@@ -947,7 +927,7 @@ class FilesController < ApplicationController
   # listings.)
   def temporary_file?(asset, intent)
     intent &&
-      !%w[message attach_discussion_file upload].include?(intent) &&
+      !%w[message upload].include?(intent) &&
       !(asset.is_a?(Assignment) && ["comment", "submit"].include?(intent))
   end
   protected :temporary_file?
@@ -956,27 +936,19 @@ class FilesController < ApplicationController
     # to what entity should the attachment "belong"?
     # regarding which entity is the attachment being created?
     # with what intent is the attachment being created?
+    intent = params[:attachment][:intent]
+    return head :bad_request if intent == "attach_discussion_file"
+
     @context = Context.find_by_asset_string(params[:attachment][:context_code])
     @asset = Context.find_asset_by_asset_string(params[:attachment][:asset_string], @context) if params[:attachment][:asset_string]
-    intent = params[:attachment][:intent]
-
-    # Discussions Redesign is now using this endpoint and this is how we make it work for them.
-    # We need to find the asset if it's a discussion topic and the asset_string is provided.
-    # This only applies when the intent is "submit" and the asset.submission_types is a "discussion_topic".
-    if params[:attachment][:asset_string] && @asset.nil? && intent == "submit"
-      asset = Context.find_asset_by_asset_string(params[:attachment][:asset_string])
-
-      if asset.is_a?(Assignment) && asset.submission_types == "discussion_topic"
-        @asset = asset
-      end
-    end
+    return head :bad_request if %w[submit comment].include?(intent) && !@asset.is_a?(Assignment)
 
     # correct context for assignment-related attachments
     if @asset.is_a?(Assignment) && intent == "comment"
       # attachments that are comments on an assignment "belong" to the
       # assignment, even if another context was nominally provided
       @context = @asset
-    elsif @asset.is_a?(Assignment) && intent == "submit" && @asset.submission_types != "discussion_topic"
+    elsif @asset.is_a?(Assignment) && intent == "submit"
       # assignment submissions belong to either the group (if it's a group
       # assignment) or the user, even if another context was nominally provided
       group = @asset.group_category.group_for(@current_user) if @asset.has_group_category?
@@ -1150,7 +1122,7 @@ class FilesController < ApplicationController
         homework_service = Services::SubmitHomeworkService.new(@attachment, progress)
 
         begin
-          homework_service.submit(params[:eula_agreement_timestamp], params[:comment])
+          homework_service.submit(params[:comment])
           homework_service.success!
         rescue => e
           error_id = Canvas::Errors.capture_exception(self.class.name, e)[:error_report]

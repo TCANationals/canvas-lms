@@ -364,12 +364,8 @@ describe ContextModule do
       @student1 = student_in_course(active_all: true, name: "Student 1").user
       @assignment = @course.assignments.create!(title: "some assignment")
       @quiz = @course.quizzes.create!(title: "some quiz", quiz_type: "assignment")
-      @discussion = @course.discussion_topics.create!(title: "some discussion")
-      @discussion.assignment = @course.assignments.create!
-      @discussion.save!
       @module.add_item({ id: @assignment.id, type: "assignment" })
       @module.add_item({ id: @quiz.id, type: "quiz" })
-      @module.add_item({ id: @discussion.id, type: "discussion_topic" })
     end
 
     it "correctly updates submissions after delete for all items with assignments" do
@@ -379,18 +375,14 @@ describe ContextModule do
       @module.update_assignment_submissions(@module.current_items_with_assignment)
       @assignment.submissions.reload
       @quiz.assignment.submissions.reload
-      @discussion.assignment.submissions.reload
       expect(@assignment.submissions.length).to eq 1
       expect(@quiz.assignment.submissions.length).to eq 1
-      expect(@discussion.assignment.submissions.length).to eq 1
 
       @module.destroy!
       @assignment.submissions.reload
       @quiz.assignment.submissions.reload
-      @discussion.assignment.submissions.reload
       expect(@assignment.submissions.length).to eq 2
       expect(@quiz.assignment.submissions.length).to eq 2
-      expect(@discussion.assignment.submissions.length).to eq 2
     end
   end
 
@@ -503,12 +495,6 @@ describe ContextModule do
     it "does not add an invalid assignment" do
       @tag = @module.add_item({ id: 21, type: "assignment" })
       expect(@tag).to be_nil
-    end
-
-    it "prefers the linked discussion topic when a graded topic's assignment is added" do
-      topic = graded_discussion_topic(context: @course)
-      tag = @module.add_item({ id: topic.assignment.id, type: "assignment" })
-      expect(tag.content).to eql topic
     end
 
     it "prefers the linked quiz when a quiz's assignment is added" do
@@ -666,7 +652,6 @@ describe ContextModule do
       @assign = @course.assignments.create! title: "assign"
       @page = @course.wiki_pages.create! title: "page"
       @quiz = @course.quizzes.create! title: "quiz", quiz_type: "assignment"
-      @topic = graded_discussion_topic context: @course, title: "topic"
       @tool = @course.context_external_tools.create! name: "tool", consumer_key: "1", shared_secret: "1", url: "http://example.com/"
       @module.add_item(type: "context_module_sub_header", title: "one")
       @module.add_item(type: "context_module_sub_header", title: "two")
@@ -674,21 +659,21 @@ describe ContextModule do
     end
 
     it "appends items to the end of a module" do
-      @module.insert_items([@attach, @assign, @page, @quiz, @topic, @tool])
+      @module.insert_items([@attach, @assign, @page, @quiz, @tool])
       expect(@module.content_tags.ordered.pluck(:title)).to eq(
-        %w[one two three attach assign page quiz topic tool]
+        %w[one two three attach assign page quiz tool]
       )
     end
 
     it "appends items to the beginning of a module" do
-      @module.insert_items([@attach, @assign, @page, @quiz, @topic, @tool], 1)
-      expect(@module.content_tags.pluck(:title)).to eq(%w[attach assign page quiz topic tool one two three])
+      @module.insert_items([@attach, @assign, @page, @quiz, @tool], 1)
+      expect(@module.content_tags.pluck(:title)).to eq(%w[attach assign page quiz tool one two three])
     end
 
     it "inserts items into a module" do
-      @module.insert_items([@attach, @assign, @page, @quiz, @topic, @tool], 2)
+      @module.insert_items([@attach, @assign, @page, @quiz, @tool], 2)
       expect(@module.content_tags.ordered.pluck(:title)).to eq(
-        %w[one attach assign page quiz topic tool two three]
+        %w[one attach assign page quiz tool two three]
       )
     end
 
@@ -1250,34 +1235,6 @@ describe ContextModule do
       expect(@module2.available_for?(@user, tag: @tag2, deep_check_if_needed: true)).to be_falsey
     end
 
-    it "is available to observers" do
-      course_module
-      @assignment = @course.assignments.create!(title: "some assignment")
-      @tag = @module.add_item({ id: @assignment.id, type: "assignment" })
-      @module.completion_requirements = { @tag.id => { type: "must_view" } }
-      @module.save!
-      @student = User.create!(name: "some name")
-      @course.enroll_student(@student).accept!
-
-      @module2 = @course.context_modules.create!(name: "another module")
-      @module2.prerequisites = "module_#{@module.id}"
-      @assignment2 = @course.assignments.create!(title: "a2")
-      @tag2 = @module2.add_item({ id: @assignment2.id, type: "assignment" })
-      @module2.completion_requirements = { @tag2.id => { type: "must_view" } }
-      @module2.save!
-
-      expect(@module2.prerequisites).not_to be_empty
-      expect(@module2.available_for?(@student, tag: @tag2, deep_check_if_needed: true)).to be_falsey
-
-      @course.enroll_user(user_factory, "ObserverEnrollment", enrollment_state: "active", associated_user_id: @student.id)
-      user_session(@user)
-
-      expect(@module2.available_for?(@user, tag: @tag2, deep_check_if_needed: true)).to be_truthy
-
-      @module2.update_attribute(:require_sequential_progress, true)
-      expect(@module2.available_for?(@user, tag: @tag2)).to be_truthy
-    end
-
     it "creates an unlocked progression if there are prerequisites that are met" do
       course_module
       @user = User.create!(name: "some name")
@@ -1553,58 +1510,6 @@ describe ContextModule do
         expect(@sub.score).to eq 0
         expect(@module.evaluate_for(@student)).to be_completed
       end
-    end
-
-    it "marks progression completed for min_score on discussion topic assignment" do
-      asmnt = assignment_model(submission_types: "discussion_topic", points_possible: 10)
-      asmnt.ensure_post_policy(post_manually: false)
-      topic = asmnt.discussion_topic
-      @course.offer
-      course_with_student(active_all: true, course: @course)
-      mod = @course.context_modules.create!(name: "some module")
-
-      tag = mod.add_item({ id: topic.id, type: "discussion_topic" })
-      mod.completion_requirements = { tag.id => { type: "min_score", min_score: 5 } }
-      mod.save!
-
-      p = mod.evaluate_for(@student)
-      expect(p.requirements_met).to be_empty
-      expect(p).to be_unlocked
-
-      topic.discussion_entries.create!(message: "hi", user: @student)
-
-      asmnt.reload.submissions.first
-      asmnt.grade_student(@student, grader: @teacher, score: 5)
-
-      p = mod.evaluate_for(@student)
-      expect(p.requirements_met).to eq [{ type: "min_score", min_score: 5, id: tag.id }]
-      expect(p).to be_completed
-    end
-
-    it "marks progression completed for min_percentage on discussion topic assignment" do
-      asmnt = assignment_model(submission_types: "discussion_topic", points_possible: 100)
-      asmnt.ensure_post_policy(post_manually: false)
-      topic = asmnt.discussion_topic
-      @course.offer
-      course_with_student(active_all: true, course: @course)
-      mod = @course.context_modules.create!(name: "some module")
-
-      tag = mod.add_item({ id: topic.id, type: "discussion_topic" })
-      mod.completion_requirements = { tag.id => { type: "min_percentage", min_percentage: 50 } }
-      mod.save!
-
-      p = mod.evaluate_for(@student)
-      expect(p.requirements_met).to be_empty
-      expect(p).to be_unlocked
-
-      topic.discussion_entries.create!(message: "hi", user: @student)
-
-      asmnt.reload.submissions.first
-      asmnt.grade_student(@student, grader: @teacher, score: 50)
-
-      p = mod.evaluate_for(@student)
-      expect(p.requirements_met).to eq [{ type: "min_percentage", min_percentage: 50, id: tag.id }]
-      expect(p).to be_completed
     end
 
     it "does not fulfill 'must_submit' requirement with 'untaken' quiz submission" do
@@ -1999,20 +1904,6 @@ describe ContextModule do
         @module.content_tags_visible_to(@student_1)
       end
 
-      it "filters differentiated discussions" do
-        discussion_topic_model(user: @teacher, context: @course)
-        @discussion_assignment = @course.assignments.create!(title: "some discussion assignment", only_visible_to_overrides: true)
-        @discussion_assignment.submission_types = "discussion_topic"
-        @discussion_assignment.save!
-        @topic.assignment_id = @discussion_assignment.id
-        @topic.save!
-        create_section_override_for_assignment(@discussion_assignment, { course_section: @overriden_section })
-        @module.add_item({ id: @topic.id, type: "discussion_topic" })
-        expect(@module.content_tags_visible_to(@teacher).map(&:content).include?(@topic)).to be_truthy
-        expect(@module.content_tags_visible_to(@student_1).map(&:content).include?(@topic)).to be_truthy
-        expect(@module.content_tags_visible_to(@student_2).map(&:content).include?(@topic)).to be_falsey
-      end
-
       it "filters differentiated pages" do
         @page_assignment = wiki_page_assignment_model(course: @course, only_visible_to_overrides: true)
         create_section_override_for_assignment(@page_assignment, { course_section: @overriden_section })
@@ -2037,16 +1928,6 @@ describe ContextModule do
         expect(@module.content_tags_visible_to(@teacher).map(&:content).include?(@quiz)).to be_truthy
         expect(@module.content_tags_visible_to(@student_1).map(&:content).include?(@quiz)).to be_truthy
         expect(@module.content_tags_visible_to(@student_2).map(&:content).include?(@quiz)).to be_falsey
-      end
-
-      it "works for observers" do
-        @observer = User.create
-        @observer_enrollment = @course.enroll_user(@observer, "ObserverEnrollment", section: @overriden_section, enrollment_state: "active")
-        @observer_enrollment.update_attribute(:associated_user_id, @student_2.id)
-        expect(@module.content_tags_visible_to(@observer).map(&:content).include?(@assignment)).to be_falsey
-        @observer_enrollment.update_attribute(:associated_user_id, @student_1.id)
-        @module.reload
-        expect(@module.content_tags_visible_to(@observer).map(&:content).include?(@assignment)).to be_truthy
       end
     end
   end

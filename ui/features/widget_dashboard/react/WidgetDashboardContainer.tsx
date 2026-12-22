@@ -16,7 +16,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import React, {useEffect, useMemo, useRef, useState} from 'react'
+import React, {useEffect, useRef, useState} from 'react'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {Heading} from '@instructure/ui-heading'
 import {View} from '@instructure/ui-view'
@@ -25,13 +25,6 @@ import {Button} from '@instructure/ui-buttons'
 import {IconConfigureLine} from '@instructure/ui-icons'
 import {Alert} from '@instructure/ui-alerts'
 import DashboardTabs from './components/DashboardTabs'
-import DashboardNotifications from './components/DashboardNotifications'
-import ObserverOptions from '@canvas/observer-picker'
-import {
-  getHandleChangeObservedUser,
-  autoFocusObserverPicker,
-} from '@canvas/observer-picker/util/pageReloadHelper'
-import {useWidgetDashboard} from './hooks/useWidgetDashboardContext'
 import FeedbackQuestionTile from './components/FeedbackQuestionTile'
 import {useResponsiveContext} from './hooks/useResponsiveContext'
 import {useWidgetDashboardEdit} from './hooks/useWidgetDashboardEdit'
@@ -43,7 +36,6 @@ import {useWidgetTheme} from './theme/WidgetThemeContext'
 const I18n = createI18nScope('widget_dashboard')
 
 const WidgetDashboardContainer: React.FC = () => {
-  const {observedUsersList, canAddObservee, currentUser, currentUserRoles} = useWidgetDashboard()
   const {isDark} = useWidgetTheme()
   const {isMobile} = useResponsiveContext()
   const {isEditMode, isDirty, isSaving, saveError, enterEditMode, exitEditMode, clearError} =
@@ -52,8 +44,6 @@ const WidgetDashboardContainer: React.FC = () => {
   const [switchingDashboard, setSwitchingDashboard] = useState(false)
   const customizeButtonRef = useRef<Element | null>(null)
   const wasEditModeRef = useRef(isEditMode)
-
-  const handleChangeObservedUser = useMemo(() => getHandleChangeObservedUser(), [])
 
   // Focus customize button when exiting edit mode
   useEffect(() => {
@@ -95,7 +85,6 @@ const WidgetDashboardContainer: React.FC = () => {
 
   return (
     <View as="div" background={isDark ? undefined : 'primary'}>
-      <DashboardNotifications />
       {saveError && (
         <Alert
           variant="error"
@@ -169,30 +158,8 @@ const WidgetDashboardContainer: React.FC = () => {
                 </Button>
               </Flex.Item>
             )}
-            {ENV.add_oak_mount_point && (
-              <Flex.Item>
-                <div id="oak-mount-point"></div>
-              </Flex.Item>
-            )}
           </Flex>
         </Flex.Item>
-        {observedUsersList.length > 0 && currentUser && (
-          <Flex.Item>
-            <View as="div">
-              <ObserverOptions
-                autoFocus={autoFocusObserverPicker()}
-                canAddObservee={canAddObservee}
-                currentUserRoles={currentUserRoles}
-                currentUser={currentUser}
-                handleChangeObservedUser={handleChangeObservedUser}
-                observedUsersList={observedUsersList}
-                renderLabel={I18n.t(
-                  'Select a student to view. The page will refresh automatically.',
-                )}
-              />
-            </View>
-          </Flex.Item>
-        )}
         <Flex.Item>
           <FeedbackQuestionTile />
         </Flex.Item>

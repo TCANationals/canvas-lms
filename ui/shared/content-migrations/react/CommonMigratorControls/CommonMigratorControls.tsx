@@ -276,7 +276,7 @@ export const CommonMigratorControls = ({
         <Flex.Item margin="none">
           <Text size="small" color="primary">
             {I18n.t(
-              'The following content types will be imported: Course Settings, Syllabus Body, Modules, Assignments, Quizzes, Question Banks, Discussion Topics, Pages, Announcements, Rubrics, Files, and Calendar Events.',
+              'The following content types will be imported: Course Settings, Syllabus Body, Modules, Assignments, Quizzes, Question Banks, Pages, Rubrics, Files, and Calendar Events.',
             )}
           </Text>
         </Flex.Item>

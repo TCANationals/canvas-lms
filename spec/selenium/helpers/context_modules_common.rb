@@ -45,16 +45,13 @@ module ContextModulesCommon
     @quiz = course.quizzes.create!(title: "quiz assignment")
     @quiz.publish!
     @wiki = course.wiki_pages.create!(title: "wiki", body: "hi")
-    @discussion = course.discussion_topics.create!(title: "discussion")
 
     # add items to module
     @module.add_item type: "assignment", id: @assignment1.id
     @module.add_item type: "assignment", id: @assignment2.id
     @module.add_item type: "quiz", id: @quiz.id
     @module.add_item type: "wiki_page", id: @wiki.id
-    @module.add_item type: "discussion_topic", id: @discussion.id
     @module.add_item type: "assignment", id: @assignment3.id
-
     # add external tool
     @tool = course.context_external_tools.create!(name: "new tool",
                                                   consumer_key: "key",

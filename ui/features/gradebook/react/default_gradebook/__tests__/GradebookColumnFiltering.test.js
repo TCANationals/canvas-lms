@@ -81,7 +81,7 @@ vi.mock('../Gradebook', () => {
       module_positions: [1],
       assignment_group_id: '2201',
       published: true,
-      submission_types: ['attendance'],
+      submission_types: ['on_paper'],
     },
     2302: {
       id: '2302',
@@ -99,7 +99,7 @@ vi.mock('../Gradebook', () => {
       module_positions: [2],
       assignment_group_id: '2201',
       published: false,
-      submission_types: ['attendance'],
+      submission_types: ['on_paper'],
     },
     2304: {
       id: '2304',
@@ -165,19 +165,6 @@ vi.mock('../Gradebook', () => {
               })
           instance.gradebookGrid.grid.setColumns(filteredColumns)
         }),
-        toggleOnlyAttendanceAssignments: vi.fn().mockImplementation(function (show) {
-          const columns = instance.gradebookGrid.grid.getColumns()
-          const filteredColumns = show
-            ? columns.filter(column => {
-                const assignment = assignments[column.id.replace('assignment_', '')]
-                return assignment.submission_types[0] === 'attendance'
-              })
-            : columns.filter(column => {
-                const assignment = assignments[column.id.replace('assignment_', '')]
-                return assignment.submission_types[0] !== 'attendance'
-              })
-          instance.gradebookGrid.grid.setColumns(filteredColumns)
-        }),
         updateCurrentAssignmentGroup: vi.fn().mockImplementation(function (groupIds) {
           const columns = instance.gradebookGrid.grid.getColumns()
           const filteredColumns = groupIds
@@ -212,7 +199,6 @@ vi.mock('../Gradebook', () => {
         }),
         options: {
           custom_grade_statuses_enabled: false,
-          show_similarity_score: false,
           show_total_grade_as_points: false,
         },
         props,
@@ -271,32 +257,6 @@ describe.skip('Gradebook Grid Column Filtering', () => {
       const columnIds = columns.map(column => column.id)
       expect(columnIds).not.toContain('assignment_2303')
       expect(columnIds).not.toContain('assignment_2304')
-    })
-  })
-
-  describe('when filtering by attendance assignments', () => {
-    beforeEach(() => {
-      createGradebookAndAddData()
-    })
-
-    it('shows only attendance assignments when filter is on', () => {
-      gradebook.toggleOnlyAttendanceAssignments(true)
-      const columns = gradebook.gradebookGrid.grid.getColumns()
-      const columnIds = columns.map(column => column.id)
-      expect(columnIds).toContain('assignment_2301')
-      expect(columnIds).toContain('assignment_2303')
-      expect(columnIds).not.toContain('assignment_2302')
-      expect(columnIds).not.toContain('assignment_2304')
-    })
-
-    it('shows only non-attendance assignments when filter is off', () => {
-      gradebook.toggleOnlyAttendanceAssignments(false)
-      const columns = gradebook.gradebookGrid.grid.getColumns()
-      const columnIds = columns.map(column => column.id)
-      expect(columnIds).not.toContain('assignment_2301')
-      expect(columnIds).not.toContain('assignment_2303')
-      expect(columnIds).toContain('assignment_2302')
-      expect(columnIds).toContain('assignment_2304')
     })
   })
 

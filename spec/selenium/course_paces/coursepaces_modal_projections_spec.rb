@@ -76,8 +76,8 @@ describe "course pacing page" do
       @course_module = create_course_module("New Module", "active")
       @assignment = create_assignment(@course, "Module Assignment", "Module Assignment Description", 10, "published")
       @module_item = @course_module.add_item(id: @assignment.id, type: "assignment")
-      discussion_assignment = create_graded_discussion(@course, "Module Discussion", "published")
-      @course_module.add_item(id: discussion_assignment.id, type: "discussion_topic")
+      second_assignment = create_assignment(@course, "Second Assignment", "Second item", 10, "published")
+      @course_module.add_item(id: second_assignment.id, type: "assignment")
       Timecop.freeze(Time.zone.local(2022, 3, 23, 13, 0, 0)) do # a wednesday
         visit_course_paces_page
         click_create_default_pace_button

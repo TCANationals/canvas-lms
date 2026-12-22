@@ -16,12 +16,9 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 import {http, HttpResponse} from 'msw'
-import moment from 'moment-timezone'
 import {
   MOCK_CARDS,
   MOCK_PLANNER_ITEM,
-  MOCK_ASSIGNMENTS,
-  MOCK_EVENTS,
 } from '@canvas/k5/react/__tests__/fixtures'
 
 export const MOCK_TODOS = [
@@ -148,48 +145,12 @@ export function createPlannerMocks() {
       if (startDate && perPage === '1') {
         return HttpResponse.json(
           [
-            {
-              context_name: 'Course2',
-              context_type: 'Course',
-              course_id: '1',
-              html_url: '/courses/2/announcements/12',
-              new_activity: false,
-              plannable: {
-                created_at: '2020-03-16T17:17:17Z',
-                id: '12',
-                title: 'Announcement 12',
-                updated_at: '2020-03-16T17:31:52Z',
-              },
-              plannable_date: moment().subtract(6, 'months').toISOString(),
-              plannable_id: '12',
-              plannable_type: 'announcement',
-              planner_override: null,
-              submissions: {},
-            },
           ],
           {headers: {link: 'url; rel="current"'}},
         )
       } else if (endDate && perPage === '1') {
         return HttpResponse.json(
           [
-            {
-              context_name: 'Course2',
-              context_type: 'Course',
-              course_id: '1',
-              html_url: '/courses/2/discussion_topics/8',
-              new_activity: false,
-              plannable: {
-                created_at: '2022-03-16T17:17:17Z',
-                id: '8',
-                title: 'Discussion 8',
-                updated_at: '2022-03-16T17:31:52Z',
-              },
-              plannable_date: moment().add(6, 'months').toISOString(),
-              plannable_id: '8',
-              plannable_type: 'discussion',
-              planner_override: null,
-              submissions: {},
-            },
           ],
           {headers: {link: 'url; rel="current"'}},
         )
@@ -205,32 +166,6 @@ export function createPlannerMocks() {
 }
 
 // Common test data for K5 Dashboard tests
-export const k5DashboardAnnouncements = [
-  {
-    id: '20',
-    context_code: 'course_2',
-    title: 'Announcement here',
-    message: '<p>This is the announcement</p>',
-    html_url: 'http://google.com/announcement',
-    permissions: {
-      update: true,
-    },
-    attachments: [
-      {
-        display_name: 'exam1.pdf',
-        url: 'http://google.com/download',
-        filename: '1608134586_366__exam1.pdf',
-      },
-    ],
-  },
-  {
-    id: '21',
-    context_code: 'course_1',
-    title: "This sure isn't a homeroom",
-    message: '<p>Definitely not!</p>',
-    html_url: '/courses/1/announcements/21',
-  },
-]
 
 export const k5DashboardGradeCourses = [
   {
@@ -340,18 +275,14 @@ export function createRequestTracker() {
  */
 export function createK5DashboardMocks(overrides = {}) {
   const {
-    announcements = k5DashboardAnnouncements,
     gradeCourses = k5DashboardGradeCourses,
     syllabus = k5DashboardSyllabus,
     apps = k5DashboardApps,
     staff = k5DashboardStaff,
     todos = MOCK_TODOS,
-    assignments = MOCK_ASSIGNMENTS,
-    events = MOCK_EVENTS,
   } = overrides
 
   return [
-    http.get(/\/api\/v1\/announcements.*/, () => HttpResponse.json(announcements)),
     http.get(/\/api\/v1\/users\/self\/courses.*/, () => HttpResponse.json(gradeCourses)),
     http.get('api/v1/courses/2', ({request}) => {
       const url = new URL(request.url, 'http://localhost')
@@ -366,15 +297,6 @@ export function createK5DashboardMocks(overrides = {}) {
     http.get(/\/api\/v1\/courses\/2\/users.*/, () => HttpResponse.json(staff)),
     http.get(/\/api\/v1\/users\/self\/todo.*/, () => HttpResponse.json(todos)),
     http.put('/api/v1/users/self/settings', () => HttpResponse.json({})),
-    http.get(/\/api\/v1\/calendar_events\?type=assignment&important_dates=true.*/, () =>
-      HttpResponse.json(assignments),
-    ),
-    http.get(/\/api\/v1\/calendar_events\?type=event&important_dates=true.*/, () =>
-      HttpResponse.json(events),
-    ),
-    http.post(/\/api\/v1\/calendar_events\/save_selected_contexts.*/, () =>
-      HttpResponse.json({status: 'ok'}),
-    ),
     http.put(/\/api\/v1\/users\/\d+\/colors.*/, () => HttpResponse.json([])),
   ]
 }
@@ -398,11 +320,6 @@ export const defaultEnv = {
   USE_CLASSIC_FONT: false,
 }
 
-const accountCalendarContexts = [
-  {asset_string: 'account_1', name: 'CSU'},
-  {asset_string: 'account_2', name: 'Math Dept'},
-]
-
 export const defaultK5DashboardProps = {
   canDisableElementaryDashboard: false,
   currentUser,
@@ -414,10 +331,5 @@ export const defaultK5DashboardProps = {
   loadAllOpportunities: () => {},
   timeZone: defaultEnv.TIMEZONE,
   hideGradesTabForStudents: false,
-  selectedContextCodes: ['course_1', 'course_3'],
-  selectedContextsLimit: 2,
-  canAddObservee: false,
-  observedUsersList: [{id: currentUser.id, name: currentUser.display_name}],
   openTodosInNewTab: true,
-  accountCalendarContexts,
 }

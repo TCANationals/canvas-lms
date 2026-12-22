@@ -52,17 +52,6 @@ describe ContextExternalTool do
     it "belongs to an lti registration" do
       expect(tool.lti_registration).to eq lti_registration
     end
-
-    describe "asset_processor_eula_required" do
-      it "defaults null for new tools" do
-        expect(tool.asset_processor_eula_required).to be_nil
-      end
-
-      it "can be updated" do
-        tool.update!(asset_processor_eula_required: false)
-        expect(tool.reload.asset_processor_eula_required).to be false
-      end
-    end
   end
 
   describe "available_in_context?" do
@@ -289,7 +278,7 @@ describe ContextExternalTool do
       let(:global_nav_context) { @course }
 
       context "when the current user has the required permission" do
-        let(:required_permission) { "send_messages_all" }
+        let(:required_permission) { "manage_grades" }
 
         before { @course.update!(workflow_state: "created") }
 
@@ -3319,18 +3308,6 @@ describe ContextExternalTool do
         .to all(eq("deleted"))
     end
 
-    context "when the tool has lti_asset_processor_eula_acceptances" do
-      before(:once) do
-        lti_asset_processor_eula_model(context_external_tool: deployment)
-      end
-
-      it "soft-deletes the tool and its lti_asset_processor_eula_acceptances" do
-        expect { subject }.to change { deployment.reload.workflow_state }.to("deleted")
-        expect(deployment.lti_asset_processor_eula_acceptances.reload.pluck(:workflow_state))
-          .to all(eq("deleted"))
-      end
-    end
-
     context "when the tool has lti_notice_handlers" do
       before(:once) do
         lti_notice_handler_model(context_external_tool: deployment)
@@ -3339,19 +3316,6 @@ describe ContextExternalTool do
       it "soft-deletes the tool and its lti_notice_handlers" do
         expect { subject }.to change { deployment.reload.workflow_state }.to("deleted")
         expect(deployment.lti_notice_handlers.reload.pluck(:workflow_state))
-          .to all(eq("deleted"))
-      end
-    end
-
-    context "when the tool has lti_asset_processors" do
-      before(:once) do
-        course = course_model(account:)
-        lti_asset_processor_model(context_external_tool: deployment, assignment_opts: { context: course })
-      end
-
-      it "soft-deletes the tool and its lti_asset_processors" do
-        expect { subject }.to change { deployment.reload.workflow_state }.to("deleted")
-        expect(deployment.lti_asset_processors.reload.pluck(:workflow_state))
           .to all(eq("deleted"))
       end
     end
@@ -3440,53 +3404,6 @@ describe ContextExternalTool do
         expect(Lti::ToolFinder).to receive(:from_content_tag).with(content_tag, content_tag.context).and_return(new_tool1)
         expect(new_tool2.can_access_content_tag?(content_tag)).to be false
       end
-    end
-  end
-
-  describe "#asset_processor_eula_url" do
-    let(:tool) { external_tool_model }
-
-    it "returns the correct EULA URL for the tool" do
-      expected_url = "http://#{tool.context.root_account.environment_specific_domain}/api/lti/asset_processor_eulas/#{tool.id}"
-      expect(tool.asset_processor_eula_url).to eq(expected_url)
-    end
-  end
-
-  describe "eula fields" do
-    let(:tool) do
-      ContextExternalTool.create!(
-        context: @root_account,
-        name: "EULA Tool",
-        consumer_key: "key",
-        shared_secret: "secret",
-        url: "http://www.tool.com/main_launch",
-        settings: {
-          ActivityAssetProcessor: { enabled: true },
-          message_settings: eula ? [eula] : []
-        }
-      )
-    end
-    let(:eula) { nil }
-
-    context "when the eula object is not present" do
-      it { expect(tool.eula_enabled?).to be false }
-      it { expect(tool.eula_launch_url).to eq "http://www.tool.com/main_launch" }
-      it { expect(tool.eula_custom_fields).to eq({}) }
-    end
-
-    context "when eula fields are present" do
-      let(:eula) do
-        {
-          type: "LtiEulaRequest",
-          enabled: true,
-          target_link_uri: "http://www.tool.com/eula_launch",
-          custom_fields: { "field1" => "value1" }
-        }
-      end
-
-      it { expect(tool.eula_enabled?).to be true }
-      it { expect(tool.eula_launch_url).to eq "http://www.tool.com/eula_launch" }
-      it { expect(tool.eula_custom_fields).to eq({ "field1" => "value1" }) }
     end
   end
 

@@ -16,11 +16,6 @@
   notifications:
     - name: Account Notification
 
-- category: Added To Conversation
-  notifications:
-    - name: Added To Conversation
-      delay_for: 0
-
 - category: Alert
   notifications:
     - name: Alert
@@ -47,25 +42,6 @@
     - name: Announcement Reply
       delay_for: 0
 
-- category: Appointment Availability
-  notifications:
-    - name: Appointment Group Published
-      delay_for: 0
-    - name: Appointment Group Updated
-      delay_for: 0
-
-- category: Appointment Cancelations
-  notifications:
-    - name: Appointment Deleted For User
-      delay_for: 0
-    - name: Appointment Group Deleted
-      delay_for: 0
-
-- category: Appointment Signups
-  notifications:
-    - name: Appointment Reserved For User
-      delay_for: 0
-
 - category: Blueprint
   notifications:
     - name: Blueprint Content Added
@@ -73,26 +49,9 @@
     - name: Blueprint Sync Complete
       delay_for: 0
 
-- category: Calendar
-  notifications:
-    - name: New Event Created
-      delay_for: 0
-    - name: Event Date Changed
-      delay_for: <%= 15*60 %>
-
 - category: Content Link Error
   notifications:
     - name: Content Link Error
-
-- category: Conversation Created
-  notifications:
-    - name: Conversation Created
-      delay_for: 0
-
-- category: Conversation Message
-  notifications:
-    - name: Conversation Message
-      delay_for: 0
 
 - category: Course Content
   notifications:
@@ -260,13 +219,6 @@
     - name: Access Token Deleted
       delay_for: 0
     - name: Access Token Expiring Soon
-      delay_for: 0
-
-- category: Student Appointment Signups
-  notifications:
-    - name: Appointment Canceled By User
-      delay_for: 0
-    - name: Appointment Reserved By User
       delay_for: 0
 
 - category: Submission Comment

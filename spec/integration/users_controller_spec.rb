@@ -36,31 +36,6 @@ describe UsersController do
       @e2.update_attribute(:course_section, @s2)
     end
 
-    it "counts conversations as interaction" do
-      get user_student_teacher_activity_url(@teacher, @e1.user)
-      expect(Nokogiri::HTML5(response.body).at_css("table.report tbody tr:first td:nth(2)").text).to match(/never/)
-
-      @conversation = Conversation.initiate([@e1.user, @teacher], false)
-      @conversation.add_message(@teacher, "hello")
-
-      get user_student_teacher_activity_url(@teacher, @e1.user)
-      expect(Nokogiri::HTML5(response.body).at_css("table.report tbody tr:first td:nth(2)").text).to match(/less than 1 day/)
-    end
-
-    it "uses conversation message participants when calculating interaction" do
-      other_student = user_factory(active_all: true)
-      @e1.course.enroll_student(other_student, enrollment_state: "active")
-
-      @conversation = Conversation.initiate([@e1.user, other_student, @teacher], false)
-      @conversation.add_message(@teacher, "hello", only_users: [@e1.user]) # only send to one user
-
-      get user_student_teacher_activity_url(@teacher, @e1.user)
-      expect(Nokogiri::HTML5(response.body).at_css("table.report tbody tr:first td:nth(2)").text).to match(/less than 1 day/)
-
-      get user_student_teacher_activity_url(@teacher, other_student)
-      expect(Nokogiri::HTML5(response.body).at_css("table.report tbody tr:first td:nth(2)").text).to match(/never/)
-    end
-
     it "only includes students the teacher can view" do
       get user_course_teacher_activity_url(@teacher, @course)
       expect(response).to be_successful
@@ -325,30 +300,4 @@ describe UsersController do
     end
   end
 
-  context "media_download url" do
-    let(:kaltura_client) do
-      kaltura_client = instance_double(CanvasKaltura::ClientV3)
-      allow(CanvasKaltura::ClientV3).to receive(:new).and_return(kaltura_client)
-      kaltura_client
-    end
-
-    let(:media_source_fetcher) { instance_double(MediaSourceFetcher) }
-
-    before do
-      account = Account.create!
-      course_with_student(active_all: true, account:)
-      user_session(@student)
-      expect(MediaSourceFetcher).to receive(:new).with(kaltura_client).and_return(media_source_fetcher)
-    end
-
-    it "passes the type down to the media fetcher even with a malformed url" do
-      expect(media_source_fetcher).to receive(:fetch_preferred_source_url)
-        .with(media_id: "someMediaId", file_extension: "mp4", media_type: nil)
-        .and_return("http://example.com/media.mp4")
-
-      # this url actually passes "mp4" into params[:format] instead of params[:type] now
-      # but we're going to handle it anyway because we're so nice
-      get "/courses/#{@course.id}/media_download.mp4?entryId=someMediaId"
-    end
-  end
 end

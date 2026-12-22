@@ -27,9 +27,7 @@ class Message < ApplicationRecord
   include TextHelper
   include HtmlTextHelper
   include Workflow
-  include RruleHelper
   include Messages::PeerReviewsHelper
-  include Messages::SendStudentNamesHelper
 
   include CanvasPartman::Concerns::Partitioned
 
@@ -263,19 +261,13 @@ class Message < ApplicationRecord
   # populate the avatar, name, and email in the conversation email notification
 
   def author
-    @_author ||= if author_context.has_attribute?(:user_id)
+    @_author ||= if context.has_attribute?(:user_id)
                    User.find(context.user_id)
-                 elsif author_context.has_attribute?(:author_id)
+                 elsif context.has_attribute?(:author_id)
                    User.find(context.author_id)
                  else
                    nil
                  end
-  end
-
-  def author_context
-    # the user_id on a mention is the user that was mentioned instead of the
-    # author of the message.
-    context.is_a?(Mention) ? context.discussion_entry : context
   end
 
   def avatar_enabled?
@@ -292,10 +284,6 @@ class Message < ApplicationRecord
   end
 
   def author_avatar_url
-    if context.is_a?(DiscussionEntry) && context.discussion_topic.anonymous?
-      return "https://canvas.instructure.com/images/messages/avatar-50.png"
-    end
-
     url = author.try(:avatar_url)
     # The User model currently supports storing either a path or full
     # URL for an avatar. Because of this, alternatives to URI::DEFAULT_PARSER.escape
@@ -308,18 +296,10 @@ class Message < ApplicationRecord
   end
 
   def author_short_name
-    if context.is_a?(DiscussionEntry) && context.discussion_topic.anonymous?
-      return context.author_name
-    end
-
     author.try(:short_name)
   end
 
   def author_email_address
-    if context.is_a?(DiscussionEntry) && context.discussion_topic.anonymous?
-      return nil
-    end
-
     if context_root_account.try(:author_email_in_notifications?)
       author.try(:email)
     end
@@ -372,7 +352,6 @@ class Message < ApplicationRecord
       # and so it's fast, and there are a lot of ways to generate a message.
       context = context.assignment.root_account if context.respond_to?(:assignment) && context.assignment
       context = context.rubric_association.context if context.respond_to?(:rubric_association) && context.rubric_association
-      context = context.appointment_group.contexts.first if context.respond_to?(:appointment_group) && context.appointment_group
       context = context.master_template.course if context.respond_to?(:master_template) && context.master_template
       context = context.context if context.respond_to?(:context)
       context = context.account if context.respond_to?(:account)
@@ -723,10 +702,6 @@ class Message < ApplicationRecord
   #
   # Returns an account.
   def context_root_account
-    if context.is_a?(AccountNotification)
-      return context.account.root_account
-    end
-
     unbounded_loop_paranoia_counter = 10
     current_context                 = context
 
@@ -922,22 +897,8 @@ class Message < ApplicationRecord
   private
 
   def infer_from_name
-    if context.is_a?(DiscussionEntry) && context.discussion_topic.anonymous?
-      return context.author_name
-    end
-
     return name_helper.from_name if name_helper.from_name.present?
-
-    if name_helper.asset.is_a?(AppointmentGroup) && !(names = name_helper.asset.contexts_for_user(user)).nil?
-      names = names.map(&:name).join(", ")
-      if names == ""
-        return name_helper.asset.context.name
-      else
-        return names
-      end
-    end
     return context_context.nickname_for(user) if can_use_name_for_from?(context_context)
-
     HostUrl.outgoing_email_default_name
   end
 

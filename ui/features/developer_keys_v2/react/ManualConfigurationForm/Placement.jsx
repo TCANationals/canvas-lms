@@ -64,10 +64,7 @@ export default class Placement extends React.Component {
     'editor_button',
     'homework_submission',
     'submission_type_selection',
-    'ActivityAssetProcessor',
-    'ActivityAssetProcessorContribution',
   ]
-
   canBeEither = [
     'assignment_selection',
     'link_selection',

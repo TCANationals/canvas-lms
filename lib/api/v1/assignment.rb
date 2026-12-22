@@ -121,7 +121,6 @@ module Api::V1::Assignment
 
   def assignment_json(assignment, user, session, opts = {})
     opts.reverse_merge!(
-      include_discussion_topic: true,
       include_all_dates: false,
       override_dates: true,
       needs_grading_count_by_section: false,
@@ -134,11 +133,6 @@ module Api::V1::Assignment
 
     if opts[:override_dates] && !assignment.new_record?
       assignment = assignment.overridden_for(user)
-      if assignment.has_sub_assignments?
-        assignment.sub_assignments = assignment.sub_assignments.map do |sub_assignment|
-          sub_assignment.overridden_for(user)
-        end
-      end
     end
 
     fields = assignment.new_record? ? API_ASSIGNMENT_NEW_RECORD_FIELDS : API_ALLOWED_ASSIGNMENT_OUTPUT_FIELDS
@@ -177,15 +171,6 @@ module Api::V1::Assignment
     hash["grades_published"] = assignment.grades_published? if opts[:include_grades_published]
     hash["graded_submissions_exist"] = assignment.graded_submissions_exist?
 
-    if opts[:include_checkpoints] && assignment.context.discussion_checkpoints_enabled?
-      hash["has_sub_assignments"] = assignment.has_sub_assignments?
-      hash["checkpoints"] = assignment.sub_assignments.map { |sub_assignment| Checkpoint.new(sub_assignment, user).as_json }
-    end
-
-    if assignment.checkpoint?
-      hash["sub_assignment_tag"] = assignment.sub_assignment_tag
-    end
-
     if opts[:overrides].present?
       hash["overrides"] = assignment_overrides_json(opts[:overrides], user)
     elsif opts[:include_overrides]
@@ -199,16 +184,6 @@ module Api::V1::Assignment
     hash["omit_from_final_grade"] = assignment.omit_from_final_grade?
 
     hash["hide_in_gradebook"] = assignment.hide_in_gradebook?
-
-    if assignment.context&.turnitin_enabled?
-      hash["turnitin_enabled"] = assignment.turnitin_enabled
-      hash["turnitin_settings"] = turnitin_settings_json(assignment)
-    end
-
-    if assignment.context&.vericite_enabled?
-      hash["vericite_enabled"] = assignment.vericite_enabled
-      hash["vericite_settings"] = vericite_settings_json(assignment)
-    end
 
     if PluginSetting.settings_for_plugin(:assignment_freezer)
       hash["freeze_on_copy"] = assignment.freeze_on_copy?
@@ -349,32 +324,8 @@ module Api::V1::Assignment
       end
     end
 
-    if opts[:include_discussion_topic] && assignment.discussion_topic?
-      extend Api::V1::DiscussionTopics
-
-      hash["discussion_topic"] = discussion_topic_api_json(
-        assignment.discussion_topic,
-        assignment.discussion_topic.context,
-        user,
-        session,
-        include_assignment: false,
-        exclude_messages: opts[:exclude_response_fields].include?("description")
-      )
-    end
-
     if opts[:include_all_dates]
-      if assignment.has_sub_assignments?
-        overrides = assignment.sub_assignment_overrides
-        override_count = overrides.loaded? ? overrides.count(&:active?) : overrides.active.count
-        if override_count < ALL_DATES_LIMIT
-          hash["all_dates"] = assignment.sub_assignments.flat_map { |sub_assignment| sub_assignment.dates_hash_visible_to(user) }
-        else
-          hash["all_dates_count"] = override_count
-          hash["all_dates"] = []
-        end
-      else
-        hash["all_dates"] = assignment.dates_hash_visible_to(user)
-      end
+      hash["all_dates"] = assignment.dates_hash_visible_to(user)
     end
 
     if opts[:include_can_edit]
@@ -395,7 +346,6 @@ module Api::V1::Assignment
     if opts[:include_module_ids]
       modulable = case assignment.submission_types
                   when "online_quiz" then assignment.quiz
-                  when "discussion_topic" then assignment.discussion_topic
                   else assignment
                   end
 
@@ -551,34 +501,6 @@ module Api::V1::Assignment
     params
   end
 
-  def turnitin_settings_json(assignment)
-    settings = assignment.turnitin_settings.with_indifferent_access
-    %i[s_paper_check internet_check journal_check exclude_biblio exclude_quoted submit_papers_to].each do |key|
-      settings[key] = value_to_boolean(settings[key])
-    end
-
-    ex_type = settings.delete(:exclude_type)
-    settings[:exclude_small_matches_type] = case ex_type
-                                            when "0" then nil
-                                            when "1" then "words"
-                                            when "2" then "percent"
-                                            end
-
-    ex_value = settings.delete(:exclude_value)
-    settings[:exclude_small_matches_value] = ex_value.presence&.to_i
-
-    settings.slice(*API_ALLOWED_TURNITIN_SETTINGS)
-  end
-
-  def vericite_settings_json(assignment)
-    settings = assignment.vericite_settings.with_indifferent_access
-    %i[exclude_quoted exclude_self_plag store_in_index].each do |key|
-      settings[key] = value_to_boolean(settings[key])
-    end
-
-    settings.slice(*API_ALLOWED_VERICITE_SETTINGS)
-  end
-
   API_ALLOWED_ASSIGNMENT_INPUT_FIELDS = %w[
     name
     description
@@ -605,8 +527,6 @@ module Api::V1::Assignment
     peer_review_across_sections
     peer_review
     grade_group_students_individually
-    turnitin_enabled
-    vericite_enabled
     grading_standard_id
     freeze_on_copy
     notify_of_update
@@ -617,25 +537,6 @@ module Api::V1::Assignment
     suppress_assignment
     allowed_attempts
     important_dates
-  ].freeze
-
-  API_ALLOWED_TURNITIN_SETTINGS = %w[
-    originality_report_visibility
-    s_paper_check
-    internet_check
-    journal_check
-    exclude_biblio
-    exclude_quoted
-    exclude_small_matches_type
-    exclude_small_matches_value
-    submit_papers_to
-  ].freeze
-
-  API_ALLOWED_VERICITE_SETTINGS = %w[
-    originality_report_visibility
-    exclude_quoted
-    exclude_self_plag
-    store_in_index
   ].freeze
 
   def create_api_assignment(assignment, assignment_params, user, context = assignment.context, calculate_grades: nil)
@@ -899,7 +800,6 @@ module Api::V1::Assignment
     "online_quiz",
     "none",
     "on_paper",
-    "discussion_topic",
     "external_tool",
     "online_upload",
     "online_text_entry",
@@ -913,6 +813,11 @@ module Api::V1::Assignment
   ].freeze
 
   def submission_types_valid?(assignment, assignment_params)
+    if assignment_params.key?(:discussion_topic) || assignment_params.key?(:checkpoints) || assignment_params.key?(:has_sub_assignments)
+      assignment.errors.add("assignment[submission_types]", I18n.t("Invalid submission types"))
+      return false
+    end
+
     return true if assignment_params["submission_types"].nil?
 
     assignment_params["submission_types"] = Array(assignment_params["submission_types"])
@@ -1060,28 +965,6 @@ module Api::V1::Assignment
       update_params["time_zone_edited"] = Time.zone.name
     end
 
-    unless assignment.context.try(:turnitin_enabled?)
-      update_params.delete("turnitin_enabled")
-      update_params.delete("turnitin_settings")
-    end
-
-    unless assignment.context.try(:vericite_enabled?)
-      update_params.delete("vericite_enabled")
-      update_params.delete("vericite_settings")
-    end
-
-    # use Assignment#turnitin_settings= to normalize, but then assign back to
-    # hash so that it is written with update_params
-    if update_params.key?("turnitin_settings")
-      assignment.turnitin_settings = turnitin_settings_hash(update_params)
-    end
-
-    # use Assignment#vericite_settings= to normalize, but then assign back to
-    # hash so that it is written with update_params
-    if update_params.key?("vericite_settings")
-      assignment.vericite_settings = vericite_settings_hash(update_params)
-    end
-
     # TODO: allow rubric creation
 
     if update_params.key?("description")
@@ -1161,8 +1044,6 @@ module Api::V1::Assignment
     # Extract peer_review parameter to avoid conflict with assignment attributes
     peer_review_sub_assignment_params = update_params.delete("peer_review")
 
-    apply_report_visibility_options!(assignment_params, assignment)
-
     assignment.updating_user = user
     assignment.attributes = update_params
     assignment.infer_times
@@ -1186,58 +1067,16 @@ module Api::V1::Assignment
     assignment.anonymous_participants = anonymous_submissions if anonymous_submissions.present?
   end
 
-  def turnitin_settings_hash(assignment_params)
-    turnitin_settings = assignment_params.delete("turnitin_settings").permit(*API_ALLOWED_TURNITIN_SETTINGS)
-    turnitin_settings["exclude_type"] = case turnitin_settings["exclude_small_matches_type"]
-                                        when nil then "0"
-                                        when "words" then "1"
-                                        when "percent" then "2"
-                                        end
-    turnitin_settings["exclude_value"] = turnitin_settings["exclude_small_matches_value"]
-    turnitin_settings.to_unsafe_h
-  end
-
-  def vericite_settings_hash(assignment_params)
-    vericite_settings = assignment_params.delete("vericite_settings").permit(*API_ALLOWED_VERICITE_SETTINGS)
-    vericite_settings.to_unsafe_h
-  end
-
   def submissions_hash(include_params, assignments)
     return {} unless include_params.include?("submission")
 
-    has_observed_users = include_params.include?("observed_users")
-    users = current_user_and_observed(include_observed: has_observed_users)
     subs_list = @context.submissions
                         .where(assignment_id: assignments.map(&:id))
-                        .for_user(users)
-
-    if has_observed_users
-      # assignment id -> array. even if <2 results for a given
-      # assignment, we want to consistently return an array when
-      # include[]=observed_users was supplied
-      hash = Hash.new { |h, k| h[k] = [] }
-      subs_list.each { |s| hash[s.assignment_id] << s }
-    else
-      # assignment id -> specific submission. never return an array when
-      # include[]=observed_users was _not_ supplied
-      hash = subs_list.index_by(&:assignment_id)
-    end
-    hash
-  end
-
-  # Returns an array containing the current user.  If
-  # include_observed: true is passed also returns any observees if
-  # the current user is an observer
-  def current_user_and_observed(opts = { include_observed: false })
-    user_and_observees = Array(@current_user)
-    if opts[:include_observed] && (@context_enrollment&.observer? || @current_user.enrollments.of_observer_type.active.where(course: @context).exists?)
-      user_and_observees.concat(ObserverEnrollment.observed_students(@context, @current_user).keys)
-    end
-    user_and_observees
+                        .for_user(@current_user)
+    subs_list.index_by(&:assignment_id)
   end
 
   private
-
   def final_grader_changes(assignment, assignment_params)
     no_changes = OpenStruct.new(grader_changed?: false)
     return no_changes unless assignment.moderated_grading && assignment_params.key?("final_grader_id")
@@ -1246,14 +1085,6 @@ module Api::V1::Assignment
     return OpenStruct.new(grader_changed?: true, grader_id: nil) if final_grader_id.blank?
 
     OpenStruct.new(grader_changed?: true, grader_id: final_grader_id)
-  end
-
-  def apply_report_visibility_options!(assignment_params, assignment)
-    if assignment_params[:report_visibility].present?
-      settings = assignment.turnitin_settings
-      settings[:originality_report_visibility] = assignment_params[:report_visibility]
-      assignment.turnitin_settings = settings
-    end
   end
 
   def prepare_assignment_create_or_update(assignment, assignment_params, user, context = assignment.context)
@@ -1272,6 +1103,7 @@ module Api::V1::Assignment
     end
 
     invalid = { valid: false }
+    return invalid unless submission_types_valid?(assignment, assignment_params)
 
     if assignment_params[:secure_params] && assignment.new_record?
       secure_params = Canvas::Security.decode_jwt assignment_params[:secure_params]
@@ -1282,13 +1114,6 @@ module Api::V1::Assignment
       assignment.lti_context_id = secure_params[:lti_assignment_id]
     end
 
-    apply_external_tool_settings(assignment, assignment_params)
-    begin
-      apply_asset_processor_settings_if_updated(assignment, assignment_params)
-    rescue Schemas::Base::InvalidSchema
-      assignment.errors.add("asset_processors", I18n.t("The document processing app is invalid. Please contact the tool provider"))
-      return invalid
-    end
     overrides = pull_overrides_from_params(assignment_params)
 
     if assignment_params[:allowed_extensions].present? && assignment_params[:allowed_extensions].length > Assignment.maximum_string_length
@@ -1366,7 +1191,7 @@ module Api::V1::Assignment
     overrides = prepared_update[:overrides]
 
     if overrides.any? && assignment.is_child_content?
-      updating_due_dates = overrides.any? { |o| o.key?(:due_at) || o.key?(:reply_to_topic_due_at) || o.key?(:required_replies_due_at) }
+      updating_due_dates = overrides.any? { |o| o.key?(:due_at) }
       updating_availability_dates = overrides.any? { |o| o.key?(:unlock_at) || o.key?(:lock_at) }
 
       if (updating_due_dates && assignment.editing_restricted?(:due_dates)) ||
@@ -1417,7 +1242,6 @@ module Api::V1::Assignment
     return false unless !overrides || overrides.is_a?(Array)
     return false unless assignment_group_id_valid?(assignment, assignment_params)
     return false unless assignment_dates_valid?(assignment, assignment_params)
-    return false unless submission_types_valid?(assignment, assignment_params)
 
     if assignment_params[:submission_types]&.include?("student_annotation")
       return false unless assignment_params.key?(:annotatable_attachment_id)
@@ -1427,103 +1251,6 @@ module Api::V1::Assignment
     end
 
     true
-  end
-
-  def apply_external_tool_settings(assignment, assignment_params)
-    if plagiarism_capable?(assignment_params)
-      tool = assignment_configuration_tool(assignment_params)
-      assignment.tool_settings_tool = tool
-    elsif assignment.persisted? && clear_tool_settings_tools?(assignment, assignment_params)
-      # Destroy subscriptions and tool associations
-      assignment.delay_if_production.clear_tool_settings_tools
-    end
-  end
-
-  def apply_asset_processor_settings_if_updated(assignment, assignment_params)
-    return unless assignment.root_account.feature_enabled?(:lti_asset_processor)
-
-    # Submission types and asset processors set in the API call
-    # "new_asset_processors" is an array of hashes with either "existing_id" or "new_content_item"
-    will_be_ap_capable = asset_processor_capable?(
-      assignment:,
-      submission_types: assignment_params["submission_types"] || assignment.submission_types_array
-    )
-    was_ap_capable = asset_processor_capable?(
-      assignment:,
-      submission_types: assignment.submission_types_array
-    )
-
-    asset_processors_from_params = assignment_params["asset_processors"]
-    if will_be_ap_capable && !asset_processors_from_params.nil?
-      # Don't change asset processors if asset_processors is nil or wasn't
-      # given in the API call. Still handle the case where asset_processors is
-      # [] (meaning, delete all processors).
-      sync_asset_processors(assignment, asset_processors_from_params:)
-    end
-
-    if was_ap_capable && !will_be_ap_capable
-      assignment.lti_asset_processors.destroy_all
-    end
-  end
-
-  def sync_asset_processors(assignment, asset_processors_from_params:)
-    existing_ids_to_keep = asset_processors_from_params.filter_map { |ap| ap["existing_id"] }
-    content_items_to_create = asset_processors_from_params.filter_map { |ap| ap["new_content_item"] }
-
-    # Asset processors can only be created via Deep Linking flow (session-based auth).
-    # Deletion via API is allowed.
-    if content_items_to_create.any? && !in_app?
-      raise RequestError.new("Asset processors can only be created via the LTI Deep Linking flow. ", :forbidden)
-    end
-
-    assignment.lti_asset_processors.where.not(id: existing_ids_to_keep).destroy_all
-    assignment.lti_asset_processors += content_items_to_create.filter_map do |content_item|
-      Lti::AssetProcessor.build_for_assignment(content_item:, context: assignment.context)
-    end
-  end
-
-  def assignment_configuration_tool(assignment_params)
-    tool_id = assignment_params["similarityDetectionTool"].split("_").last.to_i
-    tool = nil
-    case assignment_params["configuration_tool_type"]
-    when "ContextExternalTool"
-      tool = Lti::ToolFinder.from_id(tool_id, context)
-    when "Lti::MessageHandler"
-      mh = Lti::MessageHandler.find(tool_id)
-      mh_context = mh.resource_handler.tool_proxy.context
-      tool = mh if mh_context == @context || @context.account_chain.include?(mh_context)
-    end
-    tool
-  end
-
-  def clear_tool_settings_tools?(assignment, assignment_params)
-    assignment.assignment_configuration_tool_lookups.present? &&
-      assignment_params["submission_types"].present? &&
-      (
-        assignment.submission_types.split(",").none? { |t| assignment_params["submission_types"].include?(t) } ||
-        assignment_params["submission_types"].blank?
-      )
-  end
-
-  def plagiarism_capable?(assignment_params)
-    assignment_params["submission_type"] == "online" &&
-      assignment_params["submission_types"].present? &&
-      (assignment_params["submission_types"].include?("online_upload") ||
-      assignment_params["submission_types"].include?("online_text_entry"))
-  end
-
-  def asset_processor_capable?(assignment:, submission_types:)
-    return true if submission_types.presence&.include?("online_upload")
-    return true if submission_types.presence&.include?("online_text_entry")
-
-    return false unless assignment.root_account.feature_enabled?(:lti_asset_processor_discussions)
-
-    submission_types == ["discussion_topic"] ||
-      (
-        # This case happens when creating a discussion topic:
-        submission_types.blank? && assignment.submission_types.blank? &&
-        assignment.discussion_topic.present?
-      )
   end
 
   def submissions_download_url(context, assignment)
@@ -1540,8 +1267,6 @@ module Api::V1::Assignment
       assignment.submissions.having_submission.empty?
 
     API_ALLOWED_ASSIGNMENT_INPUT_FIELDS + [
-      { "turnitin_settings" => strong_anything },
-      { "vericite_settings" => strong_anything },
       { "allowed_extensions" => strong_anything },
       { "integration_data" => strong_anything },
       { "external_tool_tag_attributes" => strong_anything },

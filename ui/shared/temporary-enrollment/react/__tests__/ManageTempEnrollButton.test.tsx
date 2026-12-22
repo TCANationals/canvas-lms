@@ -34,7 +34,6 @@ const defaultProps: ManageTempEnrollButtonProps = {
     teacher: true,
     ta: true,
     student: true,
-    observer: true,
     designer: true,
   },
   can_read_sis: true,

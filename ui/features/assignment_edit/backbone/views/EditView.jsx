@@ -21,7 +21,7 @@ import React from 'react'
 import {render, rerender} from '@canvas/react'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import ValidatedFormView from '@canvas/forms/backbone/views/ValidatedFormView'
-import {each, find, keys, includes, forEach, filter, pick} from 'es-toolkit/compat'
+import {each, find, keys, includes, filter, pick} from 'es-toolkit/compat'
 import $, {param} from 'jquery'
 import pluralize from '@canvas/util/stringPluralize'
 import numberHelper from '@canvas/i18n/numberHelper'
@@ -30,10 +30,7 @@ import RichContentEditor from '@canvas/rce/RichContentEditor'
 import {showFlashAlert} from '@instructure/platform-alerts'
 import EditViewTemplate from '../../jst/EditView.handlebars'
 import userSettings from '@canvas/user-settings'
-import TurnitinSettings from '@canvas/assignments/TurnitinSettings'
-import VeriCiteSettings from '@canvas/assignments/VeriCiteSettings'
 import File from '@canvas/files/backbone/models/File'
-import TurnitinSettingsModal from '../../react/TurnitinSettingsModal'
 import MissingDateConfirmationModal from '../../react/MissingDateConfirmationModal'
 import AssignmentGroupSelector from '@canvas/assignments/backbone/views/AssignmentGroupSelector'
 import GroupCategorySelector, {
@@ -41,14 +38,12 @@ import GroupCategorySelector, {
 } from '@canvas/groups/backbone/views/GroupCategorySelector'
 import ConditionalRelease from '@canvas/conditional-release-editor'
 import deparam from 'deparam'
-import SimilarityDetectionTools from '../../react/AssignmentConfigurationTools'
 import ModeratedGradingFormFieldGroup from '../../react/ModeratedGradingFormFieldGroup'
 import AllowedAttemptsWithState from '../../react/allowed_attempts/AllowedAttemptsWithState'
 import {AssignmentSubmissionTypeContainer} from '../../react/AssignmentSubmissionTypeContainer'
 import DefaultToolForm from '../../react/DefaultToolForm'
 import UsageRightsSelectBox from '@canvas/files/react/components/UsageRightsSelectBox'
 import AssignmentExternalTools from '@canvas/assignments/react/AssignmentExternalTools'
-import {attach as assetProcessorsAttach} from '../../react/AssetProcessorsForAssignment'
 import ExternalToolModalLauncher from '@canvas/external-tools/react/components/ExternalToolModalLauncher'
 import * as returnToHelper from '@canvas/util/validateReturnToURL'
 import setUsageRights from '@canvas/files/util/setUsageRights'
@@ -80,14 +75,10 @@ const NAME = '[name="name"]'
 const ALLOW_FILE_UPLOADS = '#assignment_online_upload'
 const ALLOW_ANNOTATED_DOCUMENT = '#assignment_annotated_document'
 const ALLOW_ANNOTATED_DOCUMENT_INFO = '#assignment_annotated_document_info'
-const ALLOW_TEXT_ENTRY = '#assignment_text_entry'
 const RESTRICT_FILE_UPLOADS = '#assignment_restrict_file_extensions'
 const RESTRICT_FILE_UPLOADS_OPTIONS = '#restrict_file_extensions_container'
 const ANNOTATED_DOCUMENT_OPTIONS = '#annotated_document_chooser_container'
 const ALLOWED_EXTENSIONS = '#allowed_extensions_container'
-const TURNITIN_ENABLED = '#assignment_turnitin_enabled'
-const VERICITE_ENABLED = '#assignment_vericite_enabled'
-const ADVANCED_TURNITIN_SETTINGS = '#advanced_turnitin_settings_link'
 const GRADING_TYPE_SELECTOR = '#grading_type_selector'
 const GRADED_ASSIGNMENT_FIELDS = '#graded_assignment_fields'
 const EXTERNAL_TOOL_SETTINGS = '#assignment_external_tool_settings'
@@ -112,13 +103,11 @@ const EXTERNAL_TOOLS_LINE_ITEM = '#assignment_external_tool_tag_attributes_line_
 const ASSIGNMENT_POINTS_POSSIBLE = '#assignment_points_possible'
 const ASSIGNMENT_POINTS_CHANGE_WARN = '#point_change_warning'
 const POINTS_TOOLTIP = '#points_tooltip'
-const SECURE_PARAMS = '#secure_params'
 const PEER_REVIEWS_BOX = '#assignment_peer_reviews'
 const PEER_REVIEWS_ALLOCATION_AND_GRADING_BOX = '#assignment_peer_reviews_checkbox'
 const INTRA_GROUP_PEER_REVIEWS = '#intra_group_peer_reviews_toggle'
 const GROUP_CATEGORY_BOX = '#has_group_category'
 const CONDITIONAL_RELEASE_TARGET = '#conditional_release_target'
-const SIMILARITY_DETECTION_TOOLS = '#similarity_detection_tools'
 const ANONYMOUS_GRADING_BOX = '#assignment_anonymous_grading'
 const HIDE_ZERO_POINT_QUIZZES_BOX = '#assignment_hide_in_gradebook'
 const HIDE_ZERO_POINT_QUIZZES_OPTION = '#assignment_hide_in_gradebook_option'
@@ -136,7 +125,6 @@ const DEFAULT_SUBMISSION_TYPE_SELECTION_CONTENT_TYPE = 'context_external_tool'
 const ASSIGNMENT_NAME_INPUT_NAME = 'name'
 const POINTS_POSSIBLE_INPUT_NAME = 'points_possible'
 const EXTERNAL_TOOL_URL_INPUT_NAME = 'external_tool_tag_attributes[url]'
-const ASSET_PROCESSORS_CONTAINER = '#asset_processors_container'
 const ALLOWED_EXTENSIONS_INPUT_NAME = 'allowed_extensions'
 const ONLINE_SUBMISSION_CHECKBOXES_GROUP = 'online_submission_types[online_text_entry]'
 const DEFAULT_TOOL_LAUNCH_BUTTON = 'default-tool-launch-button'
@@ -185,7 +173,6 @@ function EditView() {
   this._attachEditorToDescription = this._attachEditorToDescription.bind(this)
   this.toJSON = this.toJSON.bind(this)
   this.afterRender = this.afterRender.bind(this)
-  this.handleOnlineSubmissionTypeChange = this.handleOnlineSubmissionTypeChange.bind(this)
   this.handleExternalContentReady = this.handleExternalContentReady.bind(this)
   this.renderSubmissionTypeSelectionDialog = this.renderSubmissionTypeSelectionDialog.bind(this)
   this.handleSubmissionTypeSelectionDialogClose =
@@ -203,7 +190,6 @@ function EditView() {
   this.defaultExternalToolName = this.defaultExternalToolName.bind(this)
   this.defaultExternalToolUrl = this.defaultExternalToolUrl.bind(this)
   this.defaultExternalToolEnabled = this.defaultExternalToolEnabled.bind(this)
-  this.toggleAdvancedTurnitinSettings = this.toggleAdvancedTurnitinSettings.bind(this)
   this.unmountAnnotatedDocumentUsageRightsSelectBox =
     this.unmountAnnotatedDocumentUsageRightsSelectBox.bind(this)
   this.renderAnnotatedDocumentUsageRightsSelectBox =
@@ -222,7 +208,6 @@ function EditView() {
   this.showExternalToolsDialog = this.showExternalToolsDialog.bind(this)
   this.handleAssignmentSelectionSubmit = this.handleAssignmentSelectionSubmit.bind(this)
   this.handleContentItem = this.handleContentItem.bind(this)
-  this.showTurnitinDialog = this.showTurnitinDialog.bind(this)
   this.cacheAssignmentSettings = this.cacheAssignmentSettings.bind(this)
   this.setDefaultsIfNew = this.setDefaultsIfNew.bind(this)
   this.togglePeerReviewsAndGroupCategoryEnabled =
@@ -258,9 +243,6 @@ EditView.prototype.els = {
     els['' + RESTRICT_FILE_UPLOADS_OPTIONS] = '$restrictFileUploadsOptions'
     els['' + ANNOTATED_DOCUMENT_OPTIONS] = '$annotatedDocumentOptions'
     els['' + ALLOWED_EXTENSIONS] = '$allowedExtensions'
-    els['' + TURNITIN_ENABLED] = '$turnitinEnabled'
-    els['' + VERICITE_ENABLED] = '$vericiteEnabled'
-    els['' + ADVANCED_TURNITIN_SETTINGS] = '$advancedTurnitinSettings'
     els['' + GRADING_TYPE_SELECTOR] = '$gradingTypeSelector'
     els['' + GRADED_ASSIGNMENT_FIELDS] = '$gradedAssignmentFields'
     els['' + EXTERNAL_TOOL_SETTINGS] = '$externalToolSettings'
@@ -283,11 +265,8 @@ EditView.prototype.els = {
     els['' + ASSIGNMENT_POINTS_POSSIBLE] = '$assignmentPointsPossible'
     els['' + ASSIGNMENT_POINTS_CHANGE_WARN] = '$pointsChangeWarning'
     els['' + CONDITIONAL_RELEASE_TARGET] = '$conditionalReleaseTarget'
-    els['' + SIMILARITY_DETECTION_TOOLS] = '$similarityDetectionTools'
-    els['' + SECURE_PARAMS] = '$secureParams'
     els['' + ANONYMOUS_GRADING_BOX] = '$anonymousGradingBox'
     els['' + ASSIGNMENT_EXTERNAL_TOOLS] = '$assignmentExternalTools'
-    els['' + ASSET_PROCESSORS_CONTAINER] = '$assetProcessorsContainer'
     els['' + HIDE_ZERO_POINT_QUIZZES_BOX] = '$hideZeroPointQuizzesBox'
     els['' + HIDE_ZERO_POINT_QUIZZES_OPTION] = '$hideZeroPointQuizzesOption'
     els['' + OMIT_FROM_FINAL_GRADE_BOX] = '$omitFromFinalGradeBox'
@@ -304,11 +283,7 @@ EditView.prototype.events = {
     events['click .save_and_publish'] = 'saveAndPublish'
     events['click .save_button'] = 'handleSave'
     events['change ' + SUBMISSION_TYPE] = 'handleSubmissionTypeChange'
-    events['change ' + ONLINE_SUBMISSION_TYPES] = 'handleOnlineSubmissionTypeChange'
     events['change ' + RESTRICT_FILE_UPLOADS] = 'handleRestrictFileUploadsChange'
-    events['click ' + ADVANCED_TURNITIN_SETTINGS] = 'showTurnitinDialog'
-    events['change ' + TURNITIN_ENABLED] = 'toggleAdvancedTurnitinSettings'
-    events['change ' + VERICITE_ENABLED] = 'toggleAdvancedTurnitinSettings'
     events['change ' + ALLOW_FILE_UPLOADS] = 'toggleRestrictFileUploads'
     events['change ' + ALLOW_ANNOTATED_DOCUMENT] = 'toggleAnnotatedDocument'
     events['click ' + EXTERNAL_TOOLS_URL + '_find'] = 'showExternalToolsDialog'
@@ -421,8 +396,6 @@ EditView.prototype.settingsToCache = function () {
     'allowed_extensions',
     'group_category_id',
     'grade_group_students_individually',
-    'turnitin_enabled',
-    'vericite_enabled',
     'allowed_attempts',
   ]
 }
@@ -696,46 +669,6 @@ EditView.prototype.cacheAssignmentSettings = function () {
   const keys = slice.call(this.settingsToCache())
   const new_assignment_settings = pick(formData, ...keys)
   return userSettings.contextSet('new_assignment_settings', new_assignment_settings)
-}
-
-EditView.prototype._ensureTurnitinModal = function () {
-  if (this._turnitinModalRef) return
-  this._turnitinModalRef = React.createRef()
-  const mountPoint = document.createElement('div')
-  document.body.appendChild(mountPoint)
-  const _this = this
-  render(
-    <TurnitinSettingsModal
-      ref={this._turnitinModalRef}
-      onSettingsChange={newSettings => {
-        if (_this.$vericiteEnabled.prop('checked'))
-          _this.assignment.set({
-            type: 'vericite',
-            settings: new VeriCiteSettings(newSettings),
-          })
-        else
-          _this.assignment.set({
-            type: 'turnitin',
-            settings: new TurnitinSettings(newSettings),
-          })
-      }}
-    />,
-    mountPoint,
-    {sync: true},
-  )
-}
-
-EditView.prototype.showTurnitinDialog = function (ev) {
-  ev.preventDefault()
-  this._ensureTurnitinModal()
-  let type = 'turnitin'
-  let model = this.assignment.get('turnitin_settings')
-  if (this.$vericiteEnabled.prop('checked')) {
-    type = 'vericite'
-    model = this.assignment.get('vericite_settings')
-  }
-  const settings = typeof model.toJSON === 'function' ? model.toJSON() : model
-  this._turnitinModalRef.current.open(type, settings)
 }
 
 EditView.prototype.handleAssignmentSelectionSubmit = function (data) {
@@ -1057,13 +990,6 @@ EditView.prototype.unmountAnnotatedDocumentUsageRightsSelectBox = function () {
   return this.setAnnotatedDocumentUsageRights(null)
 }
 
-EditView.prototype.toggleAdvancedTurnitinSettings = function (ev) {
-  ev.preventDefault()
-  return this.$advancedTurnitinSettings.toggleAccessibly(
-    this.$turnitinEnabled.prop('checked') || this.$vericiteEnabled.prop('checked'),
-  )
-}
-
 EditView.prototype.defaultExternalToolEnabled = function () {
   return !!this.defaultExternalToolUrl()
 }
@@ -1193,7 +1119,6 @@ EditView.prototype.handleSubmissionTypeChange = function (_ev) {
   this.$allowedAttemptsContainer.toggleAccessibly(
     subVal === 'online' || subVal === 'external_tool' || isPlacementTool,
   )
-  this.handleOnlineSubmissionTypeChange()
   return this.$externalToolNewTabContainer.toggleAccessibly(subVal.includes('external_tool'))
 }
 
@@ -1366,24 +1291,6 @@ EditView.prototype.handleExternalContentReady = function (data) {
   }
 }
 
-EditView.prototype.handleOnlineSubmissionTypeChange = function (_env) {
-  const showAssetProcessors =
-    window.ENV?.FEATURES?.lti_asset_processor &&
-    this.$submissionType.val() === 'online' &&
-    (this.$onlineSubmissionTypes.find(ALLOW_FILE_UPLOADS).prop('checked') ||
-      this.$onlineSubmissionTypes.find(ALLOW_TEXT_ENTRY).prop('checked'))
-  this.$assetProcessorsContainer.toggleAccessibly(showAssetProcessors)
-
-  const showConfigTools =
-    ENV.PLAGIARISM_DETECTION_PLATFORM &&
-    this.$submissionType.val() === 'online' &&
-    (this.$onlineSubmissionTypes.find(ALLOW_FILE_UPLOADS).prop('checked') ||
-      this.$onlineSubmissionTypes.find(ALLOW_TEXT_ENTRY).prop('checked'))
-  return this.$similarityDetectionTools.toggleAccessibly(
-    showConfigTools && ENV.PLAGIARISM_DETECTION_PLATFORM,
-  )
-}
-
 EditView.prototype.afterRender = function () {
   this.$peerReviewsBox = $('' + PEER_REVIEWS_BOX)
   this.$intraGroupPeerReviews = $('' + INTRA_GROUP_PEER_REVIEWS)
@@ -1393,16 +1300,6 @@ EditView.prototype.afterRender = function () {
   this.renderAllowedAttempts()
   this.$graderCommentsVisibleToGradersBox = $('#assignment_grader_comment_visibility')
   this.$gradersAnonymousToGradersLabel = $('label[for="assignment_graders_anonymous_to_graders"]')
-  if (this.$similarityDetectionTools.length > 0) {
-    this.similarityDetectionTools = SimilarityDetectionTools.attach(
-      this.$similarityDetectionTools.get(0),
-      parseInt(ENV.COURSE_ID, 10),
-      this.$secureParams.val(),
-      parseInt(ENV.SELECTED_CONFIG_TOOL_ID, 10),
-      ENV.SELECTED_CONFIG_TOOL_TYPE,
-      ENV.REPORT_VISIBILITY_SETTING,
-    )
-  }
   if (this.$assignmentExternalTools.length > 0) {
     this.AssignmentExternalTools = AssignmentExternalTools.attach(
       this.$assignmentExternalTools.get(0),
@@ -1410,21 +1307,6 @@ EditView.prototype.afterRender = function () {
       parseInt(ENV.COURSE_ID, 10),
       parseInt(this.assignment.id, 10),
     )
-  }
-  if (
-    window.ENV?.FEATURES?.lti_asset_processor &&
-    window.ENV?.FEATURES?.lti_asset_processor_course &&
-    this.$assetProcessorsContainer.length > 0
-  ) {
-    assetProcessorsAttach({
-      container: this.$assetProcessorsContainer.get(0),
-      courseId: ENV.COURSE_ID,
-      secureParams: this.$secureParams.val(),
-      initialAttachedProcessors: ENV.ASSET_PROCESSORS || [],
-      hideErrors: () => {
-        this.hideErrors('asset_processors_errors')
-      },
-    })
   }
 
   this._attachEditorToDescription()
@@ -1498,8 +1380,6 @@ EditView.prototype.toJSON = function () {
   return Object.assign(data, {
     assignment_attempts:
       typeof ENV !== 'undefined' && ENV !== null ? ENV.assignment_attempts_enabled : void 0,
-    kalturaEnabled:
-      (typeof ENV !== 'undefined' && ENV !== null ? ENV.KALTURA_ENABLED : void 0) || false,
     isLargeRoster:
       (typeof ENV !== 'undefined' && ENV !== null ? ENV.IS_LARGE_ROSTER : void 0) || false,
     conditionalReleaseServiceEnabled:
@@ -1631,9 +1511,6 @@ EditView.prototype.getFormData = function () {
       data.external_tool_tag_attributes.line_item,
     )
   }
-
-  // Important to set to empty array if not present so the APs are cleared
-  data.asset_processors = data.asset_processors?.map(tryJsonParse) || []
 
   if ($grader_count.length > 0) {
     data.grader_count = numberHelper.parse($grader_count[0].value)
@@ -1849,9 +1726,6 @@ EditView.prototype.fieldSelectors = Object.assign(
   },
   {
     usage_rights_legal_copyright: COPYRIGHT_HOLDER,
-  },
-  {
-    asset_processors: '#asset_processors_container',
   },
 )
 
@@ -2177,7 +2051,7 @@ EditView.prototype._validateTitle = function (data, errors) {
 }
 
 EditView.prototype._validateSubmissionTypes = function (data, errors) {
-  let allow_vericite, annotatedDocumentUsageRights, ref, ref1
+  let annotatedDocumentUsageRights, ref, ref1
   if (data.submission_type === 'online' && data.submission_types.length === 0) {
     errors[ONLINE_SUBMISSION_CHECKBOXES_GROUP] = [
       {
@@ -2187,24 +2061,6 @@ EditView.prototype._validateSubmissionTypes = function (data, errors) {
         ),
       },
     ]
-  } else if (data.submission_type === 'online' && data.vericite_enabled === '1') {
-    allow_vericite = true
-    forEach(keys(data.submission_types), function (k) {
-      allow_vericite =
-        allow_vericite &&
-        (data.submission_types[k] === 'online_upload' ||
-          data.submission_types[k] === 'online_text_entry')
-    })
-    if (!allow_vericite) {
-      errors[ONLINE_SUBMISSION_CHECKBOXES_GROUP] = [
-        {
-          message: I18n.t(
-            'vericite_submission_types_validation',
-            'VeriCite only supports file submissions and text entry',
-          ),
-        },
-      ]
-    }
   } else if (
     !this.getAnnotatedDocument() &&
     ((ref = data.submission_types) != null ? ref.includes('student_annotation') : void 0)

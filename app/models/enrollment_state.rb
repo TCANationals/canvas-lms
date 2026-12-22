@@ -300,7 +300,7 @@ class EnrollmentState < ApplicationRecord
   end
 
   def self.enrollments_for_account_ids(account_ids)
-    Enrollment.joins(:course).where(courses: { account_id: account_ids }).where(type: %w[StudentEnrollment ObserverEnrollment])
+    Enrollment.joins(:course).where(courses: { account_id: account_ids }).where(type: "StudentEnrollment")
   end
 
   ENROLLMENT_BATCH_SIZE = 1_000
@@ -347,7 +347,7 @@ class EnrollmentState < ApplicationRecord
 
   def self.invalidate_access_for_course(course, changed_keys)
     states_to_update = access_states_to_update(changed_keys)
-    scope = course.enrollments.where(type: %w[StudentEnrollment ObserverEnrollment])
+    scope = course.enrollments.where(type: "StudentEnrollment")
     if invalidate_access(scope, states_to_update) > 0
       process_states_for(enrollments_needing_calculation(scope))
     end

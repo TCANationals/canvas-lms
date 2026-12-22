@@ -87,15 +87,6 @@ export default class PublishableModuleItem extends Model {
           return I18n.t("Can't unpublish if there are student submissions")
         }
       },
-      discussion_topic() {
-        if (this.get('module_item_name')) {
-          return I18n.t("Can't unpublish %{item_name} if there are student submissions", {
-            item_name: this.get('module_item_name'),
-          })
-        } else {
-          return I18n.t("Can't unpublish if there are student submissions")
-        }
-      },
     }
   }
 

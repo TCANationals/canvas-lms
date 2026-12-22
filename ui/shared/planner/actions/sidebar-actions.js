@@ -92,13 +92,6 @@ export const sidebarLoadInitialItems = (currentMoment, course_id) => (dispatch, 
       if (course_id) {
         params.context_codes = [`course_${course_id}`, `user_${ENV.current_user_id}`]
       }
-      const observed_user_id = getState().selectedObservee
-      if (observed_user_id) {
-        params.observed_user_id = observed_user_id
-        if (!course_id) {
-          params.include = ['all_courses']
-        }
-      }
       const url = buildURL('/api/v1/planner/items', params)
       return (asAxios(getPrefetchedXHR(url)) || axios(url)).then(response => {
         return handleSidebarLoadingResponse(response, dispatch, getState)

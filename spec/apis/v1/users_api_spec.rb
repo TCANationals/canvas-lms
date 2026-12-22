@@ -2650,19 +2650,16 @@ describe "Users API", type: :request do
         @student.preferences[:collapse_global_nav] = true
         @student.save!
         json = api_call(:get, path, path_options)
-        expect(json["manual_mark_as_read"]).to be false
         expect(json["collapse_global_nav"]).to be true
         expect(json["hide_dashcard_color_overlays"]).to be false
       end
 
       it "is able to update other users' settings" do
-        json = api_call(:put, path, path_options, manual_mark_as_read: true, hide_dashcard_color_overlays: false, comment_library_suggestions_enabled: true)
-        expect(json["manual_mark_as_read"]).to be true
+        json = api_call(:put, path, path_options, hide_dashcard_color_overlays: false, comment_library_suggestions_enabled: true)
         expect(json["hide_dashcard_color_overlays"]).to be false
         expect(json["comment_library_suggestions_enabled"]).to be true
 
-        json = api_call(:put, path, path_options, manual_mark_as_read: false, hide_dashcard_color_overlays: true, comment_library_suggestions_enabled: false)
-        expect(json["manual_mark_as_read"]).to be false
+        json = api_call(:put, path, path_options, hide_dashcard_color_overlays: true, comment_library_suggestions_enabled: false)
         expect(json["hide_dashcard_color_overlays"]).to be true
         expect(json["comment_library_suggestions_enabled"]).to be false
       end
@@ -2675,20 +2672,20 @@ describe "Users API", type: :request do
 
       it "is able to view its own settings" do
         json = api_call(:get, path, path_options)
-        expect(json["manual_mark_as_read"]).to be_falsey
+        expect(json["collapse_global_nav"]).to be_falsey
       end
 
       it "is able to update its own settings" do
-        json = api_call(:put, path, path_options, manual_mark_as_read: true)
-        expect(json["manual_mark_as_read"]).to be_truthy
+        json = api_call(:put, path, path_options, collapse_global_nav: true)
+        expect(json["collapse_global_nav"]).to be_truthy
 
-        json = api_call(:put, path, path_options, manual_mark_as_read: false)
-        expect(json["manual_mark_as_read"]).to be_falsey
+        json = api_call(:put, path, path_options, collapse_global_nav: false)
+        expect(json["collapse_global_nav"]).to be_falsey
       end
 
       it "receives 403 if updating another user's settings" do
         @course.enroll_student(user_factory).accept!
-        raw_api_call(:put, path, path_options, manual_mark_as_read: true)
+        raw_api_call(:put, path, path_options, collapse_global_nav: true)
         expect(response).to have_http_status :forbidden
       end
     end
@@ -3524,9 +3521,7 @@ describe "Users API", type: :request do
   describe "missing submissions" do
     before :once do
       course_with_student(active_all: true)
-      @observer = user_factory(active_all: true, active_state: "active")
-      add_linked_observer(@student, @observer)
-      @user = @observer
+      @user = @student
       due_date = 2.days.ago
       2.times do
         @course.assignments.create!(due_at: due_date, workflow_state: "published", submission_types: "online_text_entry")
@@ -3744,70 +3739,6 @@ describe "Users API", type: :request do
       end
     end
 
-    context "as observer" do
-      before :once do
-        @observer = user_factory(active_all: true)
-        @course.enroll_user(@observer, "ObserverEnrollment", { associated_user_id: @student.id })
-        @path = "/api/v1/users/#{@observer.id}/missing_submissions"
-        @params = { controller: "users", action: "missing_submissions", user_id: @observer.id, format: "json" }
-      end
-
-      before do
-        user_session(@observer)
-      end
-
-      it "renders forbidden if course_ids is not passed" do
-        api_call(:get, @path, @params.merge(observed_user_id: @student.id))
-        assert_forbidden
-      end
-
-      it "renders forbidden if course_ids is empty" do
-        api_call(:get, @path, @params.merge(observed_user_id: @student.id, course_ids: []))
-        assert_forbidden
-      end
-
-      it "returns missing assignments data for observed student" do
-        json = api_call(:get, @path, @params.merge(observed_user_id: @student.id, course_ids: [@course.id]))
-        expect(json.length).to be(2)
-        expect(json[0]["course_id"]).to eq(@course.id)
-        expect(json[1]["course_id"]).to eq(@course.id)
-      end
-
-      it "renders forbidden if the observer's enrollment is deleted" do
-        @observer.enrollments.first.destroy
-        api_call(:get, @path, @params.merge(observed_user_id: @student.id, course_ids: [@course.id]))
-        assert_forbidden
-      end
-
-      it "filters to valid courses when observer isn't linked to student in all passed courses" do
-        course1 = @course
-        course2 = course_factory(active_all: true)
-        course2.enroll_student(@student, enrollment_state: "active")
-        course2.enroll_user(@observer, "ObserverEnrollment")
-        course2.assignments.create!(name: "A2", due_at: 3.days.ago, workflow_state: "published", submission_types: "online_text_entry")
-        json = api_call(:get, @path, @params.merge(observed_user_id: @student.id, course_ids: [course1.id, course2.id]))
-        expect(response).to be_successful
-        expect(json.pluck("course_id").uniq).to eq([course1.id])
-      end
-
-      it "returns missing assignments for all courses provided" do
-        course1 = @course
-        course2 = course_factory(active_all: true)
-        course3 = course_factory(active_all: true)
-        course2.assignments.create!(name: "A2", due_at: 3.days.ago, workflow_state: "published", submission_types: "online_text_entry")
-        course3.assignments.create!(name: "A3", due_at: 3.days.ago, workflow_state: "published", submission_types: "online_text_entry")
-        course2.enroll_student(@student, enrollment_state: "active")
-        course3.enroll_student(@student, enrollment_state: "active")
-        course2.enroll_user(@observer, "ObserverEnrollment", { associated_user_id: @student.id })
-        course3.enroll_user(@observer, "ObserverEnrollment", { associated_user_id: @student.id })
-
-        json = api_call(:get, @path, @params.merge(observed_user_id: @student.id, course_ids: [course1.id, course2.id]))
-        expect(json.length).to be(3)
-        assignment_names = json.pluck("name")
-        expect(assignment_names).to include("A2")
-        expect(assignment_names).not_to include("A3")
-      end
-    end
   end
 
   describe "POST pandata_events_token" do

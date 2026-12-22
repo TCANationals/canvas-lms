@@ -238,8 +238,7 @@ export class DynamicUiManager {
   }
 
   handleDismissedOpportunity = action => {
-    // for graded discussions and quizzes, the assignment_id is different
-    // and is what is registered
+    // Graded quizzes register the assignment ID instead of the quiz ID.
     const doomedComponentId = action.payload.assignment_id || action.payload.plannable_id
     this.planDeletedComponent('opportunity', doomedComponentId)
   }

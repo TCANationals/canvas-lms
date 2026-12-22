@@ -48,7 +48,6 @@ module DifferentiationTag
           assignment_id: data.assignment_id,
           quiz_id: data.quiz_id,
           wiki_page_id: data.wiki_page_id,
-          discussion_topic_id: data.discussion_topic_id,
           attachment_id: data.attachment_id,
           context_module_id: data.context_module_id,
           due_at: data.due_at,
@@ -72,7 +71,6 @@ module DifferentiationTag
             assignment_id: override.assignment_id,
             quiz_id: override.quiz_id,
             wiki_page_id: override.wiki_page_id,
-            discussion_topic_id: override.discussion_topic_id,
             attachment_id: override.attachment_id,
             context_module_id: override.context_module_id,
           }

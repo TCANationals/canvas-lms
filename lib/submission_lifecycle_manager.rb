@@ -95,7 +95,7 @@ class SubmissionLifecycleManager
     SQL_FRAGMENT
   end
 
-  def self.recompute(assignment, update_grades: false, executing_user: nil, create_sub_assignment_submissions: true, run_late_policy_applicator_for_course: false)
+  def self.recompute(assignment, update_grades: false, executing_user: nil, run_late_policy_applicator_for_course: false)
     current_caller = caller(1..1).first
     Rails.logger.debug "DDC.recompute(#{assignment&.id}) - #{current_caller}"
     return unless assignment.persisted? && assignment.active?
@@ -111,7 +111,6 @@ class SubmissionLifecycleManager
       },
       update_grades:,
       run_late_policy_applicator_for_course:,
-      create_sub_assignment_submissions:,
       original_caller: current_caller,
       executing_user:
     }
@@ -119,7 +118,7 @@ class SubmissionLifecycleManager
     recompute_course(assignment.context, **opts)
   end
 
-  def self.recompute_course(course, assignments: nil, inst_jobs_opts: {}, run_immediately: false, update_grades: false, original_caller: caller(1..1).first, executing_user: nil, skip_late_policy_applicator: false, create_sub_assignment_submissions: true, run_late_policy_applicator_for_course: false)
+  def self.recompute_course(course, assignments: nil, inst_jobs_opts: {}, run_immediately: false, update_grades: false, original_caller: caller(1..1).first, executing_user: nil, skip_late_policy_applicator: false, run_late_policy_applicator_for_course: false)
     Rails.logger.debug "DDC.recompute_course(#{course.inspect}, #{assignments.inspect}, #{inst_jobs_opts.inspect}) - #{original_caller}"
     course = Course.find(course) unless course.is_a?(Course)
     inst_jobs_opts[:max_attempts] ||= 10
@@ -129,7 +128,7 @@ class SubmissionLifecycleManager
     return if assignments_to_recompute.empty?
 
     executing_user ||= current_executing_user
-    submission_lifecycle_manager = new(course, assignments_to_recompute, update_grades:, original_caller:, executing_user:, skip_late_policy_applicator:, create_sub_assignment_submissions:, run_late_policy_applicator_for_course:)
+    submission_lifecycle_manager = new(course, assignments_to_recompute, update_grades:, original_caller:, executing_user:, skip_late_policy_applicator:, run_late_policy_applicator_for_course:)
     if run_immediately
       submission_lifecycle_manager.recompute
     else
@@ -157,7 +156,7 @@ class SubmissionLifecycleManager
     submission_lifecycle_manager.delay_if_production(**inst_jobs_opts).recompute
   end
 
-  def initialize(course, assignments, user_ids = [], update_grades: false, original_caller: caller(1..1).first, executing_user: nil, skip_late_policy_applicator: false, create_sub_assignment_submissions: false, run_late_policy_applicator_for_course: false)
+  def initialize(course, assignments, user_ids = [], update_grades: false, original_caller: caller(1..1).first, executing_user: nil, skip_late_policy_applicator: false, run_late_policy_applicator_for_course: false)
     @course = course
     @assignment_ids = Array(assignments).map { |a| a.is_a?(AbstractAssignment) ? a.id : a }
 
@@ -178,7 +177,6 @@ class SubmissionLifecycleManager
     @update_grades = update_grades
     @original_caller = original_caller
     @skip_late_policy_applicator = skip_late_policy_applicator
-    @create_sub_assignment_submissions = create_sub_assignment_submissions
     @run_late_policy_applicator_for_course = run_late_policy_applicator_for_course
 
     if executing_user.present?
@@ -218,16 +216,6 @@ class SubmissionLifecycleManager
           existing_anonymous_ids << anonymous_id
           sql_ready_anonymous_id = Submission.connection.quote(anonymous_id)
 
-          if @create_sub_assignment_submissions && assignment.checkpoints_parent? && assignment.sub_assignment_submissions.find_by(user_id: student_id).nil?
-            assignment.sub_assignments.each do |sub_assignment|
-              sub_assignment_key = [sub_assignment.id, student_id]
-              next unless processed_pairs.add?(sub_assignment_key)
-
-              values << [sub_assignment.id, student_id, "NULL", grading_period_id, sql_ready_anonymous_id, quiz_lti, @course.root_account_id]
-            end
-          end
-
-          # checkpoints or not, we always want to create submissions for the Assignment
           values << [assignment_id, student_id, due_date, grading_period_id, sql_ready_anonymous_id, quiz_lti, @course.root_account_id]
         end
       end

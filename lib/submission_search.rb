@@ -93,8 +93,7 @@ class SubmissionSearch
       end
     end
 
-    search_scope = if can_manage_or_view_grades || @course.participating_observers.map(&:id).include?(@searcher.id)
-                     # a user with manage_grades, view_all_grades, or an observer can see other users' submissions
+    search_scope = if can_manage_or_view_grades
                      # TODO: may want to add a preloader for this
                      user_scope = filter_section_enrollment_states(allowed_users)
                      search_scope.where(user_id: user_scope.select(:id))

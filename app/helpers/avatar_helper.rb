@@ -80,17 +80,6 @@ module AvatarHelper
     content_tag(url ? :a : :span, content, link_opts)
   end
 
-  def avatar_url_for(conversation, participants = conversation.participants)
-    case participants.size
-    when 1
-      avatar_url_for_user(participants.first)
-    when 2
-      avatar_url_for_user(participants.find { |u| u.id != conversation.user_id })
-    else
-      avatar_url_for_group
-    end
-  end
-
   def avatar_url_for_group(base_url: nil)
     (base_url || request.base_url) + "/images/messages/avatar-group-50.png" # always fall back to -50, it'll get scaled down if a smaller size is wanted
   end

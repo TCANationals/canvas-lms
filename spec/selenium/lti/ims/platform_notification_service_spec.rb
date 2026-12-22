@@ -19,7 +19,6 @@
 
 require_relative "../../common"
 require_relative "page_objects/mock_lti_tool_ui"
-require_relative "../../assignments/page_objects/assignment_create_edit_page"
 
 describe "Platform Notification Service" do
   include_context "in-process server selenium tests"
@@ -32,8 +31,8 @@ describe "Platform Notification Service" do
       scopes:,
       redirect_uris: ["#{base_url}/ui"],
       placements: [{
-        placement: "ActivityAssetProcessor",
-        message_type: "LtiDeepLinkingRequest",
+        placement: "course_navigation",
+        message_type: "LtiResourceLinkRequest",
       }],
       oidc_initiation_url: "#{base_url}/login",
       public_jwk_url: "#{base_url}/jwks",
@@ -47,7 +46,6 @@ describe "Platform Notification Service" do
   end
 
   before do
-    # With an asset processor tool installed in a course
     teacher = user_model
     account_admin_user(name: "A User", account: course.account)
     course.enroll_teacher(teacher, enrollment_state: "active")
@@ -69,30 +67,17 @@ describe "Platform Notification Service" do
   end
 
   it "registers a Notice Handler" do
-    # Visit the new assignment page
-    get("/courses/#{course.id}/assignments/new")
+    tool = registration.deployments.first
+    get("/courses/#{course.id}/external_tools/#{tool.id}")
 
-    # Select online submission type, then enable text entry
-    click_option("#assignment_submission_type", "Online")
-    AssignmentCreateEditPage.select_text_entry_submission_type
-
-    # Click the asset processor button
-    scroll_into_view(AssignmentCreateEditPage.add_asset_processor_button)
-    AssignmentCreateEditPage.add_asset_processor_button.click
-    f("[data-testid='asset-processor-card']").click
-
-    # Expect the iframe modal to have loaded
-    expect(f("[role='dialog'] h2").text).to eq("Add A Document Processing App")
-
-    in_frame(AssignmentCreateEditPage.lti_tool_iframe) do
+    in_frame(f("iframe.tool_launch")) do
       MockLtiToolUi.notification_button.click
     end
 
     # After clicking the mock tool's notification_button, this LTI registration
     # should have an lti_notice_handler created on it.
     keep_trying_until do
-      tool_deployment = registration.deployments.first
-      expect(tool_deployment.lti_notice_handlers.first.url)
+      expect(tool.lti_notice_handlers.first.url)
         .to eq("#{base_url}/subscription_handler")
     end
   end

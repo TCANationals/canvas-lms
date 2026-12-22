@@ -32,12 +32,6 @@ export const UPDATE_SUBMISSION_SCORE_MUTATION = gql`
           name
         }
       }
-      parentAssignmentSubmission {
-        _id
-        id
-        grade
-        score
-      }
       errors {
         message
       }

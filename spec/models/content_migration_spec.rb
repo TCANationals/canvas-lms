@@ -1834,12 +1834,6 @@ describe ContentMigration do
       expect(assignment1.attachment_associations.pluck(:attachment_id)).to match_array([course_att1.id])
       expect(assignment2.attachment_associations.pluck(:attachment_id)).to match_array([user_att1.id])
 
-      # Calendar Events
-      calendar_event1 = @copy_to.calendar_events.find_by(migration_id: "g178f17835368bb297554a3f7c63e5589")
-      calendar_event2 = @copy_to.calendar_events.find_by(migration_id: "g3b34792093f1bf6fc5a4bb47a036fe5d")
-      expect(calendar_event1.attachment_associations.pluck(:attachment_id)).to match_array([course_att1.id])
-      expect(calendar_event2.attachment_associations.pluck(:attachment_id)).to match_array([user_att1.id])
-
       # Discussion Topics
       discussion1 = @copy_to.discussion_topics.find_by(migration_id: "g14c7dc3dd951b0307fd7313abd640a32")
       discussion2 = @copy_to.discussion_topics.find_by(migration_id: "ga3d3feeba4b59114a04d14f4958d41bc")
@@ -2042,137 +2036,6 @@ describe ContentMigration do
         end
       end
 
-      it "does not mark downstream changes in module for discussion topic deletion when feature flag is enabled" do
-        Account.site_admin.enable_feature!(:skip_blueprint_module_downstream_changes)
-        child_course, subscription, cm, mod = setup_master_course_deletion_test
-
-        discussion_topic = child_course.discussion_topics.create!(title: "Test Discussion", message: "Test message")
-        discussion_topic.migration_id = "#{MasterCourses::MIGRATION_ID_PREFIX}_test_discussion_mig_id"
-        discussion_topic.save!
-
-        tag = mod.add_item(type: "discussion_topic", id: discussion_topic.id)
-        mod.completion_requirements = [{ id: tag.id, type: "must_contribute" }]
-        mod.save!
-
-        subscription.create_content_tag_for!(discussion_topic)
-        subscription.create_content_tag_for!(mod)
-
-        verify_deletion_test(discussion_topic, mod, subscription, "DiscussionTopic") do |deletions|
-          cm.process_master_deletions(deletions)
-        end
-      end
-    end
-
-    context "deleting Lti::AssetProcessor" do
-      let(:master_course) { course_factory }
-      let(:template) { MasterCourses::MasterTemplate.set_as_master_course(master_course) }
-      let(:child_course) { course_factory }
-      let(:subscription) { template.add_child_course!(child_course) }
-      let(:cm) do
-        ContentMigration.create!(
-          context: child_course,
-          migration_type: "master_course_import",
-          child_subscription_id: subscription.id
-        )
-      end
-      let(:tool) do
-        child_course.context_external_tools.create!(
-          name: "Test Tool",
-          consumer_key: "key",
-          shared_secret: "secret",
-          url: "http://example.com/launch"
-        )
-      end
-      let(:deletions) { { "Lti::AssetProcessor" => [asset_processor.migration_id] } }
-
-      shared_examples "processes asset processor deletion" do |expected_state|
-        it "#{(expected_state == :deleted) ? "deletes" : "skips deletion of"} the asset processor" do
-          expect(asset_processor).to be_active
-          cm.process_master_deletions(deletions)
-          if expected_state == :deleted
-            expect(asset_processor.reload).to be_deleted
-          else
-            expect(asset_processor.reload).to be_active
-          end
-        end
-      end
-
-      context "with assignment" do
-        let(:assignment) { child_course.assignments.create!(title: "Test Assignment") }
-        let(:asset_processor) do
-          Lti::AssetProcessor.create!(
-            assignment:,
-            context_external_tool: tool,
-            url: "http://example.com/process",
-            title: "Test Processor",
-            migration_id: "#{MasterCourses::MIGRATION_ID_PREFIX}_test_processor_mig_id"
-          )
-        end
-
-        before { subscription.create_content_tag_for!(assignment) }
-
-        context "without downstream changes" do
-          it_behaves_like "processes asset processor deletion", :deleted
-        end
-
-        context "with downstream changes and not locked" do
-          before do
-            content_tag = subscription.create_content_tag_for!(assignment)
-            content_tag.update!(downstream_changes: ["content"])
-          end
-
-          it_behaves_like "processes asset processor deletion", :active
-        end
-
-        context "with downstream changes but locked" do
-          before do
-            assignment.update!(migration_id: "#{MasterCourses::MIGRATION_ID_PREFIX}_test_assignment_mig_id")
-            content_tag = subscription.create_content_tag_for!(assignment)
-            content_tag.update!(downstream_changes: ["content"])
-            allow_any_instance_of(Assignment).to receive(:editing_restricted?).with(:any).and_return(true)
-          end
-
-          it_behaves_like "processes asset processor deletion", :deleted
-        end
-      end
-
-      context "with discussion topic" do
-        let(:discussion_topic) { DiscussionTopic.create_graded_topic!(course: child_course, title: "Test Discussion") }
-        let(:assignment) { discussion_topic.assignment }
-        let(:asset_processor) do
-          Lti::AssetProcessor.create!(
-            assignment:,
-            context_external_tool: tool,
-            url: "http://example.com/process",
-            title: "Test Processor",
-            migration_id: "#{MasterCourses::MIGRATION_ID_PREFIX}_test_processor_mig_id"
-          )
-        end
-
-        before do
-          subscription.create_content_tag_for!(assignment)
-        end
-
-        context "with downstream changes and not locked" do
-          before do
-            discussion_content_tag = subscription.create_content_tag_for!(discussion_topic)
-            discussion_content_tag.update!(downstream_changes: ["content"])
-          end
-
-          it_behaves_like "processes asset processor deletion", :active
-        end
-
-        context "with downstream changes but locked" do
-          before do
-            discussion_topic.update!(migration_id: "#{MasterCourses::MIGRATION_ID_PREFIX}_test_discussion_mig_id")
-            discussion_content_tag = subscription.create_content_tag_for!(discussion_topic)
-            discussion_content_tag.update!(downstream_changes: ["content"])
-            allow_any_instance_of(DiscussionTopic).to receive(:editing_restricted?).with(:any).and_return(true)
-          end
-
-          it_behaves_like "processes asset processor deletion", :deleted
-        end
-      end
     end
   end
 
@@ -2225,21 +2088,8 @@ describe ContentMigration do
   context "media cartridge migration" do
     include_context "course copy"
 
-    let(:success_response) { Net::HTTPSuccess.new(Net::HTTPOK, "200", "OK") }
-
     def mig_id(obj)
       CC::CCHelper.create_key(obj, global: true)
-    end
-
-    def og_asset(id)
-      {
-        isOriginal: 1,
-        containerFormat: "mp4",
-        fileExt: "mp4",
-        id:,
-        status: "2",
-        size: 15,
-      }
     end
 
     before do
@@ -2260,48 +2110,6 @@ describe ContentMigration do
       @copy_from.wiki_pages.create! title: "wp1", body: "<iframe data-media-type=\"audio\" data-media-id=\"#{@att1.media_entry_id}\" src=\"/media_attachments_iframe/#{@att1.id}?type=audio\"></iframe>", saving_user: @teacher
       @copy_from.wiki_pages.create! title: "wp2", body: "<iframe data-media-type=\"video\" data-media-id=\"#{@att2.media_entry_id}\" src=\"/media_attachments_iframe/#{@att2.id}?type=video\"></iframe>", saving_user: @teacher
 
-      # Mock Kaltura Config
-      allow(CanvasKaltura::ClientV3).to receive(:config).and_return({})
-
-      # Mock API calls for bulk upload
-      @kaltura_media_handler = instance_double(KalturaMediaFileHandler)
-      expect(@kaltura_media_handler).to receive(:add_media_files) do |_attachments, _wait_for_completion|
-        att3 = @copy_to.attachments.where(migration_id: mig_id(@att1)).first.id
-        att4 = @copy_to.attachments.where(migration_id: mig_id(@att2)).first.id
-        bulk_upload_response = {
-          entries: [
-            {
-              name: att3.filename,
-              originalId: att3.id,
-              entryId: "m-media_id_3"
-            },
-            {
-              name: att4.filename,
-              originalId: att4.id,
-              entryId: "m-media_id_4"
-            }
-          ]
-        }
-        MediaObject.build_media_objects(bulk_upload_response, @course.root_account_id)
-      end
-      expect(KalturaMediaFileHandler).to receive(:new).and_return(@kaltura_media_handler)
-
-      # Mock API calls for Kaltura redirects during media downloads
-      kaltura_client_double = instance_double(CanvasKaltura::ClientV3)
-
-      allow(kaltura_client_double).to receive(:media_download_url).with("m-media_id_1").and_return("http://kaltura.example/download/t-123")
-      Net::HTTPSuccess.new(1.1, 200, "OK").tap do |response|
-        allow(response).to receive(:read_body).and_yield(att1_file.tap(&:rewind).read)
-        allow(CanvasHttp).to receive(:get).with("http://kaltura.example/download/t-123?filename=first.webm").and_yield(response)
-      end
-
-      allow(kaltura_client_double).to receive(:media_download_url).with("m-media_id_2").and_return("http://kaltura.example/download/t-234")
-      Net::HTTPSuccess.new(1.1, 200, "OK").tap do |response|
-        allow(response).to receive(:read_body).and_yield(att2_file.tap(&:rewind).read)
-        allow(CanvasHttp).to receive(:get).with("http://kaltura.example/download/t-234?filename=second.webm").and_yield(response)
-      end
-
-      allow(CanvasKaltura::ClientV3).to receive_messages(new: kaltura_client_double)
     end
 
     it "properly migrates webm embeds" do
@@ -2319,10 +2127,6 @@ describe ContentMigration do
 
     it "properly migrates media files without extensions" do
       att1_file = fixture_file_upload("292")
-      Net::HTTPSuccess.new(1.1, 200, "OK").tap do |response|
-        allow(response).to receive(:read_body).and_yield(att1_file.tap(&:rewind).read)
-        allow(CanvasHttp).to receive(:get).with("http://kaltura.example/download/t-123?filename=first").and_yield(response)
-      end
       @att1.update(filename: "first", display_name: "first", uploaded_data: att1_file)
 
       run_export_and_import
@@ -2334,37 +2138,6 @@ describe ContentMigration do
   end
 
   context "old media exports with deleted assignments" do
-    let(:success_response) { Net::HTTPSuccess.new(Net::HTTPOK, "200", "OK") }
-
-    def og_asset(id)
-      {
-        isOriginal: 1,
-        containerFormat: "mp4",
-        fileExt: "mp4",
-        id:,
-        status: "2",
-        size: 15,
-      }
-    end
-
-    before do
-      @kaltura_media_handler = instance_double(KalturaMediaFileHandler)
-      expect(@kaltura_media_handler).to receive(:add_media_files) do |attachments, _wait_for_completion|
-        MediaObject.build_media_objects({
-                                          entries: [
-                                            {
-                                              name: "m-5JxJzd136Gk3nSPn9G5e5b46s4xRXz2m.mp4",
-                                              originalId: attachments.last.id,
-                                              entryId: "m-2t1CXfzgyJh3qEpM9CqMAPNFnwQTXNyM"
-                                            }
-                                          ]
-                                        },
-                                        @course.root_account_id)
-      end
-      expect(KalturaMediaFileHandler).to receive(:new).and_return(@kaltura_media_handler)
-      expect(CanvasKaltura::ClientV3).to receive(:config).at_least(3).times.and_return({})
-    end
-
     it "retains the destination media object attachment" do
       archive_file_path = File.join(File.dirname(__FILE__) + "/../fixtures/migration/rcx-1949.imscc")
       unzipped_file_path = create_temp_dir!

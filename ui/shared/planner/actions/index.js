@@ -23,10 +23,7 @@ import configureAxios from '../utilities/configureAxios'
 import {alert} from '../utilities/alertUtils'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {
-  getPlannerItems,
-  getWeeklyPlannerItems,
   clearLoading,
-  startLoadingGradesSaga,
 } from './loading-actions'
 import {
   transformInternalToApiItem,
@@ -60,7 +57,6 @@ export const {
   scrollToNewActivity,
   scrollToToday,
   toggleMissingItems,
-  selectedObservee,
   clearWeeklyItems,
   clearOpportunities,
   clearDays,
@@ -86,7 +82,6 @@ export const {
   'SCROLL_TO_NEW_ACTIVITY',
   'SCROLL_TO_TODAY',
   'TOGGLE_MISSING_ITEMS',
-  'SELECTED_OBSERVEE',
   'CLEAR_WEEKLY_ITEMS',
   'CLEAR_OPPORTUNITIES',
   'CLEAR_DAYS',
@@ -152,16 +147,11 @@ export const getInitialOpportunities = () => {
   return (dispatch, getState) => {
     dispatch(startLoadingOpportunities())
 
-    const {courses, selectedObservee} = getState()
     const url =
       getState().opportunities.nextUrl ||
       buildURL('/api/v1/users/self/missing_submissions', {
         include: ['planner_overrides'],
         filter: ['submittable', 'current_grading_period'],
-        observed_user_id: selectedObservee,
-        course_ids: selectedObservee
-          ? courses.map(c => c.id).sort((a, b) => a.localeCompare(b, 'en', {numeric: true}))
-          : undefined,
       })
     const request = asAxios(getPrefetchedXHR(url)) || axios({method: 'get', url})
 
@@ -334,26 +324,5 @@ export const clearItems = () => {
     dispatch(clearDays())
     dispatch(clearSidebar())
     dispatch(clearLoading())
-  }
-}
-
-export const reloadWithObservee = observeeId => {
-  return (dispatch, getState) => {
-    if (getState().selectedObservee !== observeeId) {
-      dispatch(selectedObservee(observeeId))
-      dispatch(clearItems())
-      if (getState().weeklyDashboard) {
-        return dispatch(getWeeklyPlannerItems(getState().today)).then(() => {
-          dispatch(startLoadingAllOpportunities())
-        })
-      } else {
-        return dispatch(getPlannerItems(getState().today)).then(() => {
-          dispatch(startLoadingAllOpportunities())
-          if (getState().ui.gradesTrayOpen) {
-            dispatch(startLoadingGradesSaga(observeeId))
-          }
-        })
-      }
-    }
   }
 }

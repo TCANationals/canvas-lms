@@ -128,7 +128,7 @@ const defaultDisabledTabs: NavigationTab[] = [
     externalId: 8,
     internalId: '8',
     type: 'existing',
-    label: 'Discussions',
+    label: 'Pages',
     hidden: true,
     disabled_message: "This page can't be disabled, only hidden",
     immovable: true,
@@ -301,7 +301,7 @@ describe('CourseNavigationSettings', () => {
     expect(screen.getByText('External Link')).toBeInTheDocument()
 
     // Disabled tabs
-    expect(screen.getByText('Discussions')).toBeInTheDocument()
+    expect(screen.getByText('Pages')).toBeInTheDocument()
     expect(screen.getByText('Quizzes')).toBeInTheDocument()
     expect(screen.getByText('Disabled Link')).toBeInTheDocument()
   })
@@ -309,9 +309,9 @@ describe('CourseNavigationSettings', () => {
   it('displays disabled message for hidden tabs', () => {
     render(<CourseNavigationSettings {...defaultProps} />)
 
-    // Discussions is hidden and has a specific disabled message
-    const discussionsText = screen.getByText('Discussions')
-    const parentElement = discussionsText.closest('[id^="nav_edit_tab_id_"]')
+    // Pages is hidden and has a specific disabled message
+    const pagesText = screen.getByText('Pages')
+    const parentElement = pagesText.closest('[id^="nav_edit_tab_id_"]')
 
     // The disabled message should be present for the hidden tab
     expect(parentElement).toBeInTheDocument()
@@ -332,14 +332,14 @@ describe('CourseNavigationSettings', () => {
   it('does not show drag handle for immovable tabs', () => {
     render(<CourseNavigationSettings {...defaultProps} />)
 
-    // Home (enabled) and Discussions (disabled) are immovable
+    // Home (enabled) and Pages (disabled) are immovable
     const homeElement = screen.getByText('Home').closest('[id^="nav_edit_tab_id_"]')
     const homeDragHandle = homeElement?.querySelector('[name="IconDragHandle"]')
     expect(homeDragHandle).not.toBeInTheDocument()
 
-    const discussionsElement = screen.getByText('Discussions').closest('[id^="nav_edit_tab_id_"]')
-    const discussionsDragHandle = discussionsElement?.querySelector('[name="IconDragHandle"]')
-    expect(discussionsDragHandle).not.toBeInTheDocument()
+    const pagesElement = screen.getByText('Pages').closest('[id^="nav_edit_tab_id_"]')
+    const pagesDragHandle = pagesElement?.querySelector('[name="IconDragHandle"]')
+    expect(pagesDragHandle).not.toBeInTheDocument()
 
     // But Quizzes (movable, disabled) should have a drag handle
     const quizzesElement = screen.getByText('Quizzes').closest('[id^="nav_edit_tab_id_"]')
@@ -361,16 +361,16 @@ describe('CourseNavigationSettings', () => {
   it('does not show settings menu for immovable tabs', () => {
     render(<CourseNavigationSettings {...defaultProps} />)
 
-    // Home and Discussions are immovable
+    // Home and Pages are immovable
     const homeElement = screen.getByText('Home').closest('[id^="nav_edit_tab_id_"]')
     const homeSettingsButton = homeElement?.querySelector('button[aria-label*="Settings"]')
     expect(homeSettingsButton).not.toBeInTheDocument()
 
-    const discussionsElement = screen.getByText('Discussions').closest('[id^="nav_edit_tab_id_"]')
-    const discussionsSettingsButton = discussionsElement?.querySelector(
+    const pagesElement = screen.getByText('Pages').closest('[id^="nav_edit_tab_id_"]')
+    const pagesSettingsButton = pagesElement?.querySelector(
       'button[aria-label*="Settings"]',
     )
-    expect(discussionsSettingsButton).not.toBeInTheDocument()
+    expect(pagesSettingsButton).not.toBeInTheDocument()
   })
 
   it('shows url as external link for enabled link tab', () => {
@@ -470,7 +470,7 @@ describe('CourseNavigationSettings', () => {
       expect.arrayContaining([expect.objectContaining({id: expect.anything()})]),
     )
 
-    // Check that hidden tabs are marked correctly (Discussions, Quizzes, Disabled Link)
+    // Check that hidden tabs are marked correctly (Pages, Quizzes, Disabled Link)
     const call = onSubmit.mock.calls[0][0]
     const hiddenTabs = call.filter((tab: any) => tab.hidden === true)
     expect(hiddenTabs).toHaveLength(3)
@@ -491,7 +491,7 @@ describe('CourseNavigationSettings', () => {
       ) as HTMLElement
       expect(assignmentsSettingsButton).toBeInTheDocument()
 
-      expect(screen.getByLabelText('Discussions')).toBeInTheDocument()
+      expect(screen.getByLabelText('Pages')).toBeInTheDocument()
     })
 
     it('makes tabs focusable with tabIndex', () => {
@@ -593,14 +593,14 @@ describe('CourseNavigationSettings', () => {
             type: 'existing',
             externalId: 7,
             internalId: '7',
-            label: 'Discussions',
+            label: 'Pages',
             immovable: false,
           },
           {
             type: 'existing',
             externalId: 8,
             internalId: '8',
-            label: 'Announcements',
+            label: 'Resources',
             immovable: true,
           },
           {
@@ -788,7 +788,7 @@ describe('CourseNavigationSettings', () => {
         {id: 0}, // Home
         {id: 3}, // Assignments
         {id: 4}, // Grades
-        {id: 8, hidden: true}, // Discussions
+        {id: 8, hidden: true}, // Pages
         {id: 9, hidden: true}, // Quizzes
         {id: 102, hidden: true}, // Disabled Link
         // id: 101 (External Link) should NOT be present
@@ -854,7 +854,7 @@ describe('CourseNavigationSettings', () => {
         {id: 0}, // Home remains enabled (immovable)
         {id: 3}, // Assignments remains enabled
         {id: 101}, // External Link remains enabled
-        {id: 8, hidden: true}, // Discussions (previously disabled)
+        {id: 8, hidden: true}, // Pages (previously disabled)
         {id: 4, hidden: true}, // Grades (newly disabled)
         {id: 9, hidden: true}, // Quizzes (previously disabled)
         {id: 102, hidden: true}, // Disabled Link (previously disabled)
@@ -883,7 +883,7 @@ describe('CourseNavigationSettings', () => {
         {id: 0}, // Home moved to second position
         {id: 3}, // Assignments at third position
         {id: 101}, // External Link at fourth position
-        {id: 8, hidden: true}, // Discussions (disabled)
+        {id: 8, hidden: true}, // Pages (disabled)
         {id: 9, hidden: true}, // Quizzes (disabled)
         {id: 102, hidden: true}, // Disabled Link (disabled)
       ])
@@ -917,7 +917,7 @@ describe('CourseNavigationSettings', () => {
         {id: 0}, // Home remains enabled (immovable)
         {id: 3}, // Assignments remains enabled
         {id: 101}, // External Link remains enabled
-        {id: 8, hidden: true}, // Discussions (originally disabled)
+        {id: 8, hidden: true}, // Pages (originally disabled)
         {id: 9, hidden: true}, // Quizzes (originally disabled)
         {id: 102, hidden: true}, // Disabled Link (originally disabled)
         {id: 4, hidden: true}, // Grades (newly disabled, appended to end)

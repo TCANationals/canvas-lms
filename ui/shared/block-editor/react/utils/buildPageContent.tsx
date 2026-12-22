@@ -23,7 +23,6 @@ import {NavigationSection} from '../components/user/sections/NavigationSection'
 import {AboutSection} from '../components/user/sections/AboutSection'
 import {FooterSection} from '../components/user/sections/FooterSection'
 import {KnowledgeCheckSection} from '../components/user/sections/KnowledgeCheckSection'
-import {AnnouncementSection} from '../components/user/sections/AnnouncementSection'
 import {ColumnsSection} from '../components/user/sections/ColumnsSection'
 
 // import {type PageSection} from '../components/editor/NewPageStepper/types'
@@ -59,9 +58,6 @@ export const buildPageContent = (
       case 'knowledgeCheck':
         // @ts-expect-error
         nodeTree = query.parseReactElement(<KnowledgeCheckSection />).toNodeTree()
-        break
-      case 'announcement':
-        nodeTree = query.parseReactElement(<AnnouncementSection />).toNodeTree()
         break
       case 'blank':
         nodeTree = query.parseReactElement(<ColumnsSection columns={1} />).toNodeTree()

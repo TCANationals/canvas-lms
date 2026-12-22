@@ -16,7 +16,6 @@
 // with this program. If not, see <http://www.gnu.org/licenses/>.
 
 import ModuleCollection from '@canvas/modules/backbone/collections/ModuleCollection'
-import {savedObservedId} from '@canvas/observer-picker/ObserverGetObservee'
 import PaginatedCollection from '@canvas/pagination/backbone/collections/PaginatedCollection'
 import AssignmentGroup from '../models/AssignmentGroup'
 import SubmissionCollection from './SubmissionCollection'
@@ -90,26 +89,11 @@ export default class AssignmentGroupCollection extends PaginatedCollection {
     return ENV.PERMISSIONS.read_grades
   }
 
-  getObservedUserId() {
-    if (savedObservedId(ENV.current_user?.id)) return savedObservedId(ENV.current_user?.id)
-    if (ENV.observed_student_ids?.length === 1) return ENV.observed_student_ids[0]
-  }
-
   getGrades() {
     if (this.canReadGrades()) {
       const collection = new SubmissionCollection()
-      const observedUser = this.getObservedUserId()
-
-      let baseUrl
-      if (observedUser) {
-        baseUrl = `${this.courseSubmissionsURL}?student_ids[]=${observedUser}&per_page=${PER_PAGE_LIMIT}`
-      } else {
-        baseUrl = `${this.courseSubmissionsURL}?per_page=${PER_PAGE_LIMIT}`
-      }
-      collection.url = () =>
-        ENV.FEATURES.discussion_checkpoints
-          ? `${baseUrl}&include[]=sub_assignment_submissions`
-          : `${baseUrl}`
+      const baseUrl = `${this.courseSubmissionsURL}?per_page=${PER_PAGE_LIMIT}`
+      collection.url = () => baseUrl
 
       collection.loadAll = true
       collection.on('fetched:last', () => this.loadGradesFromSubmissions(collection.toArray()))
@@ -155,8 +139,6 @@ AssignmentGroupCollection.prototype.model = AssignmentGroup
 AssignmentGroupCollection.optionProperty('course')
 AssignmentGroupCollection.optionProperty('courseSubmissionsURL')
 
-// TODO: this will also return the assignments discussion_topic if it is of
-// that type, which we don't need.
 Object.defineProperty(AssignmentGroupCollection.prototype, 'defaults', {
   get() {
     const include = ['assignments']

@@ -22,5 +22,5 @@ import {initializeTopNavPortal} from '@canvas/top-navigation/react/TopNavPortal'
 
 ready(() => {
   initializeTopNavPortal()
-  new ProfileShow(ENV.PROFILE)
+  new ProfileShow()
 })

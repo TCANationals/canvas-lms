@@ -23,27 +23,18 @@ import {
   fetchCourseInstructors,
   transformGrades,
   fetchGradesForGradingPeriod,
-  fetchLatestAnnouncement,
   readableRoleName,
   fetchCourseApps,
-  sendMessage,
   getAssignmentGroupTotals,
   getAssignmentGrades,
   getTotalGradeStringFromEnrollments,
   fetchImportantInfos,
-  parseAnnouncementDetails,
-  groupAnnouncementsByHomeroom,
-  groupImportantDates,
 } from '../utils'
-
-import {MOCK_ASSIGNMENTS, MOCK_EVENTS} from './fixtures'
 
 const server = setupServer()
 
-const ANNOUNCEMENT_URL = '/api/v1/announcements'
 const USERS_URL = '/api/v1/courses/test/users'
 const APPS_URL = '/api/v1/external_tools/visible_course_nav_tools'
-const CONVERSATIONS_URL = '/api/v1/conversations'
 
 const DEFAULT_GRADING_SCHEME = [
   ['A', 0.94],
@@ -64,38 +55,6 @@ beforeAll(() => server.listen())
 afterAll(() => server.close())
 afterEach(() => {
   server.resetHandlers()
-})
-
-describe('fetchLatestAnnouncement', () => {
-  it('returns the first announcement if multiple are returned', async () => {
-    server.use(
-      http.get(ANNOUNCEMENT_URL, () => {
-        return HttpResponse.json([{title: 'I am first'}, {title: 'I am not'}])
-      }),
-    )
-    const announcement = await fetchLatestAnnouncement('test')
-    expect(announcement).toEqual({title: 'I am first'})
-  })
-
-  it('returns null if an empty array is returned', async () => {
-    server.use(
-      http.get(ANNOUNCEMENT_URL, () => {
-        return HttpResponse.json([])
-      }),
-    )
-    const announcement = await fetchLatestAnnouncement('test')
-    expect(announcement).toBeNull()
-  })
-
-  it('returns null if something falsy is returned', async () => {
-    server.use(
-      http.get(ANNOUNCEMENT_URL, () => {
-        return HttpResponse.json(null)
-      }),
-    )
-    const announcement = await fetchLatestAnnouncement('test')
-    expect(announcement).toBeNull()
-  })
 })
 
 describe('fetchCourseInstructors', () => {
@@ -119,7 +78,6 @@ describe('readableRoleName', () => {
     expect(readableRoleName('DesignerEnrollment')).toBe('Designer')
     expect(readableRoleName('StudentEnrollment')).toBe('Student')
     expect(readableRoleName('StudentViewEnrollment')).toBe('Student')
-    expect(readableRoleName('ObserverEnrollment')).toBe('Observer')
   })
 
   it('returns correct role name for custom role', () => {
@@ -364,18 +322,6 @@ describe('fetchCourseApps', () => {
   })
 })
 
-describe('sendMessage', () => {
-  it('posts to the conversations endpoint', async () => {
-    server.use(
-      http.post(CONVERSATIONS_URL, () => {
-        return new HttpResponse(null, {status: 200})
-      }),
-    )
-    const result = await sendMessage(1, 'Hello user #1!', null)
-    expect(result.response.ok).toBeTruthy()
-  })
-})
-
 describe('getAssignmentGroupTotals', () => {
   it('returns an array of objects that have id, name, and score', () => {
     const data = [
@@ -458,7 +404,7 @@ describe('getAssignmentGroupTotals', () => {
         ],
       },
     ]
-    const totals = getAssignmentGroupTotals(data, null, null, true, DEFAULT_GRADING_SCHEME)
+    const totals = getAssignmentGroupTotals(data, null, true, DEFAULT_GRADING_SCHEME)
     expect(totals).toHaveLength(1)
     expect(totals[0].id).toBe('49')
     expect(totals[0].name).toBe('Assignments')
@@ -645,7 +591,7 @@ describe('getTotalGradeStringFromEnrollments', () => {
       },
     ]
     expect(
-      getTotalGradeStringFromEnrollments(enrollments, '2', false, true, DEFAULT_GRADING_SCHEME),
+      getTotalGradeStringFromEnrollments(enrollments, '2', true, DEFAULT_GRADING_SCHEME),
     ).toBe('B')
   })
 
@@ -661,7 +607,7 @@ describe('getTotalGradeStringFromEnrollments', () => {
     ]
 
     expect(
-      getTotalGradeStringFromEnrollments(enrollments, '2', false, true, DEFAULT_GRADING_SCHEME),
+      getTotalGradeStringFromEnrollments(enrollments, '2', true, DEFAULT_GRADING_SCHEME),
     ).toBe('F')
   })
 
@@ -768,207 +714,5 @@ describe('fetchImportantInfos', () => {
       },
     ])
     expect(response).toHaveLength(0)
-  })
-})
-
-describe('parseAnnouncementDetails', () => {
-  const announcement = {
-    title: 'Hello class',
-    message: '<p>Some details</p>',
-    html_url: 'http://localhost:3000/courses/78/discussion_topics/72',
-    id: '72',
-    permissions: {
-      update: true,
-    },
-    attachments: [
-      {
-        id: '409',
-        display_name: 'File.pdf',
-        filename: 'file12.pdf',
-        url: 'http://localhost:3000/files/longpath',
-      },
-    ],
-    posted_at: '2021-05-14T17:06:21-06:00',
-  }
-
-  const course = {
-    id: '78',
-    shortName: 'Reading',
-    href: 'http://localhost:3000/courses/78',
-    canManage: false,
-    published: true,
-  }
-
-  it('filters and renames attributes in received object', () => {
-    const announcementDetails = parseAnnouncementDetails(announcement, course)
-
-    expect(announcementDetails.courseId).toBe('78')
-    expect(announcementDetails.courseName).toBe('Reading')
-    expect(announcementDetails.courseUrl).toBe('http://localhost:3000/courses/78')
-    expect(announcementDetails.canEdit).toBe(true)
-    expect(announcementDetails.published).toBe(true)
-    expect(announcementDetails.announcement.title).toBe('Hello class')
-    expect(announcementDetails.announcement.message).toBe('<p>Some details</p>')
-    expect(announcementDetails.announcement.url).toBe(
-      'http://localhost:3000/courses/78/discussion_topics/72',
-    )
-    expect(announcementDetails.announcement.attachment.display_name).toBe('File.pdf')
-    expect(announcementDetails.announcement.attachment.url).toBe(
-      'http://localhost:3000/files/longpath',
-    )
-    expect(announcementDetails.announcement.attachment.filename).toBe('file12.pdf')
-    expect(new Date(announcementDetails.announcement.postedDate)).toEqual(
-      new Date('2021-05-14T17:06:21-06:00'),
-    )
-  })
-
-  it('handles a missing attachment', () => {
-    const announcementDetails = parseAnnouncementDetails({...announcement, attachments: []}, course)
-    expect(announcementDetails.announcement.attachment).toBeUndefined()
-  })
-
-  it('handles a missing posted_at date', () => {
-    const announcementDetails = parseAnnouncementDetails(
-      {...announcement, posted_at: undefined},
-      course,
-    )
-    expect(announcementDetails.announcement.postedDate).toBeUndefined()
-  })
-})
-
-describe('groupAnnouncementsByHomeroom', () => {
-  const announcements = [
-    {
-      id: '10',
-      context_code: 'course_1',
-    },
-    {
-      id: '11',
-      context_code: 'course_2',
-      permissions: {
-        update: false,
-      },
-      attachments: [],
-    },
-    {
-      id: '12',
-      context_code: 'course_3',
-    },
-  ]
-  const courses = [
-    {
-      id: '1',
-      isHomeroom: false,
-    },
-    {
-      id: '2',
-      isHomeroom: true,
-    },
-  ]
-
-  it('groups returned announcements by whether they are associated with a homeroom or not', () => {
-    const grouped = groupAnnouncementsByHomeroom(announcements, courses)
-    expect(Object.keys(grouped)).toEqual(['true', 'false'])
-    expect(grouped.true).toHaveLength(1)
-    expect(grouped.false).toHaveLength(1)
-    expect(grouped.true[0].announcement.id).toBe('11')
-    expect(grouped.false[0].id).toBe('10')
-  })
-
-  it('parses announcement details on homeroom announcements only', () => {
-    const grouped = groupAnnouncementsByHomeroom(announcements, courses)
-    expect(grouped.true[0].courseId).toBe('2')
-    expect(grouped.false[0].courseId).toBeUndefined()
-  })
-
-  it('ignores announcements not associated with a passed-in course', () => {
-    const grouped = groupAnnouncementsByHomeroom(announcements, courses)
-    expect([...grouped.true, ...grouped.false]).toHaveLength(2)
-  })
-
-  it('handles missing announcements and courses gracefully', () => {
-    const emptyGroups = {true: [], false: []}
-    expect(groupAnnouncementsByHomeroom([], courses)).toEqual({
-      true: [{courseId: '2'}],
-      false: [],
-    })
-    expect(groupAnnouncementsByHomeroom(announcements, [])).toEqual(emptyGroups)
-    expect(groupAnnouncementsByHomeroom()).toEqual(emptyGroups)
-  })
-})
-
-describe('groupImportantDates', () => {
-  const mountainTime = 'America/Denver'
-  const kathmanduTime = 'Asia/Kathmandu'
-
-  it('combines assignments and events into sorted array with items grouped by date bucket', () => {
-    const items = groupImportantDates(MOCK_ASSIGNMENTS, MOCK_EVENTS, mountainTime)
-    expect(items).toHaveLength(3)
-    expect(items[0].date).toBe('2021-06-30T06:00:00.000Z')
-    expect(items[1].date).toBe('2021-07-02T06:00:00.000Z')
-    expect(items[2].date).toBe('2021-07-04T06:00:00.000Z')
-    expect(items[0].items[0].id).toBe('99')
-    expect(items[1].items[0].id).toBe('assignment_175')
-    expect(items[2].items[0].id).toBe('assignment_176')
-    expect(items[2].items[1].id).toBe('assignment_177')
-  })
-
-  it('groups items into date buckets correctly for different timezones', () => {
-    const items = groupImportantDates(MOCK_ASSIGNMENTS, MOCK_EVENTS, kathmanduTime)
-    expect(items).toHaveLength(4)
-    expect(items[0].date).toBe('2021-06-29T18:15:00.000Z')
-    expect(items[1].date).toBe('2021-07-01T18:15:00.000Z')
-    expect(items[2].date).toBe('2021-07-03T18:15:00.000Z')
-    expect(items[3].date).toBe('2021-07-04T18:15:00.000Z')
-    expect(items[0].items[0].id).toBe('99')
-    expect(items[1].items[0].id).toBe('assignment_175')
-    expect(items[2].items[0].id).toBe('assignment_176')
-    expect(items[3].items[0].id).toBe('assignment_177')
-  })
-
-  it('returns an empty array if no items are received', () => {
-    const items = groupImportantDates([], [], mountainTime)
-    expect(items).toEqual([])
-  })
-
-  it('still works if only assignments are passed', () => {
-    const items = groupImportantDates(MOCK_ASSIGNMENTS, [], mountainTime)
-    expect(items).toHaveLength(2)
-    expect(items[0].items[0].id).toBe('assignment_175')
-  })
-
-  it('still works if only events are passed', () => {
-    const items = groupImportantDates([], MOCK_EVENTS, kathmanduTime)
-    expect(items).toHaveLength(1)
-    expect(items[0].items[0].id).toBe('99')
-  })
-
-  it('uses default color if item does not supply a context_color', () => {
-    const items = groupImportantDates([MOCK_ASSIGNMENTS[0]], [], mountainTime)
-    expect(items[0].items[0].color).toBe('#334451')
-  })
-
-  it('renames variables properly for assignment types', () => {
-    const items = groupImportantDates([MOCK_ASSIGNMENTS[1]], [], mountainTime)
-    const assignment = items[0].items[0]
-    expect(assignment.id).toBe('assignment_176')
-    expect(assignment.title).toBe('History Discussion')
-    expect(assignment.context).toBe('History')
-    expect(assignment.color).toBe('#CCCCCC')
-    expect(assignment.type).toBe('discussion_topic')
-    expect(assignment.url).toBe('http://localhost:3000/courses/31/assignments/176')
-    expect(assignment.start).toBe('2021-07-04T11:30:00Z')
-  })
-
-  it('renames variables properly for event types', () => {
-    const items = groupImportantDates([], MOCK_EVENTS, mountainTime)
-    const event = items[0].items[0]
-    expect(event.id).toBe('99')
-    expect(event.title).toBe('Morning Yoga')
-    expect(event.context).toBe('History')
-    expect(event.color).toBe('#CCCCCC')
-    expect(event.type).toBe('event')
-    expect(event.url).toBe('http://localhost:3000/calendar?event_id=99&include_contexts=course_30')
-    expect(event.start).toBe('2021-06-30T07:00:00Z')
   })
 })

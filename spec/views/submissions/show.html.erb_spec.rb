@@ -191,107 +191,6 @@ describe "submissions/show" do
     end
   end
 
-  describe "plagiarism report" do
-    let(:teacher) do
-      user = User.create
-      @course.enroll_teacher(user)
-      user
-    end
-
-    let(:html) do
-      render "submissions/show"
-      Nokogiri::HTML5.fragment(response.body)
-    end
-
-    before :once do
-      @assignment =
-        @course.assignments.create!(
-          assignment_valid_attributes.merge(submission_types: "online_upload,online_text_entry")
-        )
-      @assignment.unmute!
-
-      @submission =
-        @assignment.submit_homework(
-          @user,
-          { body: "hello there", submission_type: "online_text_entry" }
-        )
-      @submission.turnitin_data = {
-        "submission_#{@submission.id}" => {
-          web_overlap: 92,
-          error: true,
-          publication_overlap: 0,
-          state: "failure",
-          status: "scored",
-          object_id: "123456789",
-          student_overlap: 90,
-          similarity_score: 92
-        }
-      }
-    end
-
-    before do
-      view_context(@course, teacher)
-      assign(:assignment, @assignment)
-      assign(:submission, @submission)
-    end
-
-    context "with new similarity icons enabled" do
-      before { @course.root_account.enable_feature!(:new_gradebook_plagiarism_indicator) }
-
-      let(:icon_css_query) { "i.icon-empty" }
-
-      it "is present when the plagiarism report is from turnitin" do
-        expect(html.css(icon_css_query).size).to eq 1
-      end
-
-      it "is present when the plagiarism report is from vericite" do
-        @submission.turnitin_data[:provider] = "vericite"
-        expect(html.css(icon_css_query).size).to eq 1
-      end
-
-      it "is not present when there is no plagiarism report" do
-        @submission.turnitin_data = {}
-        expect(html.css(icon_css_query).size).to eq 0
-      end
-    end
-
-    context "with new similarity icons disabled" do
-      context "for turnitin" do
-        it "is present when the plagiarism report is from turnitin" do
-          expect(html.css(".turnitin_score_container_caret").size).to eq 1
-        end
-
-        it "is present when the plagiarism report is blank (defaults to turnitin)" do
-          @submission.turnitin_data.delete(:provider)
-          expect(html.css(".turnitin_score_container_caret").size).to eq 1
-        end
-
-        it "is not present when the plagiarism report is from vericite" do
-          @submission.turnitin_data[:provider] = "vericite"
-          expect(html.css(".turnitin_score_container_caret").size).to eq 0
-        end
-      end
-
-      context "for vericite" do
-        before { @submission.turnitin_data[:provider] = "vericite" }
-
-        it "is present when the plagiarism report is from vericite" do
-          expect(html.css(".vericite_score_container_caret").size).to eq 1
-        end
-
-        it "is not present when the plagiarism report is from turnitin" do
-          @submission.turnitin_data[:provider] = "turnitin"
-          expect(html.css(".vericite_score_container_caret").size).to eq 0
-        end
-
-        it "is not present when the plagiarism report is blank (defaults to turnitin)" do
-          @submission.turnitin_data.delete(:provider)
-          expect(html.css(".vericite_score_container_caret").size).to eq 0
-        end
-      end
-    end
-  end
-
   describe "Grade" do
     let(:html) { Nokogiri::HTML5.fragment(response.body) }
 
@@ -666,22 +565,6 @@ describe "submissions/show" do
       end
     end
 
-    context "when current_user is an observer" do
-      before :once do
-        course_with_observer(course: @course)
-      end
-
-      it "does not add assessing class to the rendered rubric_container" do
-        view_context(@course, @observer)
-        assign(:assignment, @assignment)
-        assign(:submission, @submission)
-        render "submissions/show"
-        html = Nokogiri::HTML5.fragment(response.body)
-        classes = html.css("div.rubric_container").attribute("class").value.split
-        expect(classes).not_to include("assessing")
-      end
-    end
-
     context "when current user is assessing student submission" do
       before :once do
         student_in_course(active_all: true)
@@ -783,22 +666,6 @@ describe "submissions/show" do
       comment_sidebar = html.css(".submission-details-comments")
       expect(comment_sidebar.text).to include("As a peer reviewing student, you will only see comments written by you.")
     end
-
-    context "when current_user is an observer" do
-      before :once do
-        @observer = User.create!
-        observer_enrollment = @course.enroll_user(@observer, "ObserverEnrollment", enrollment_state: "active")
-        observer_enrollment.update_attribute(:associated_user_id, submission.user)
-      end
-
-      it "does not show a warning that only commments written by the peer reviewer" do
-        view_context(@course, @observer)
-        render "submissions/show"
-        html = Nokogiri::HTML5.fragment(response.body)
-        comment_sidebar = html.css(".submission-details-comments")
-        expect(comment_sidebar.text).not_to include("As a peer reviewing student, you will only see comments written by you.")
-      end
-    end
   end
 
   describe "media comments" do
@@ -812,6 +679,7 @@ describe "submissions/show" do
     end
 
     before(:once) do
+      media_object(context: teacher, user: teacher, media_id: "1")
       @comment =
         sub.add_comment(
           author: teacher,
@@ -860,141 +728,6 @@ describe "submissions/show" do
       media_comment = comment_list.css(".comment .comment").map { |comment| comment.text.strip }.first
       expect(comment_text.include?("good job!")).to be true
       expect(media_comment.include?("This is a media comment")).to be true
-    end
-  end
-
-  describe "asset report status containers" do
-    let_once(:assignment) { @course.assignments.create!(submission_types: "online_text_entry") }
-    let_once(:student) do
-      course_with_user("StudentEnrollment", course: @course, active_all: true).user
-    end
-    let_once(:submission) do
-      assignment.submit_homework(student, submission_type: "online_text_entry", body: "my text")
-    end
-
-    before do
-      assign(:assignment, assignment)
-      assign(:context, @course)
-      assign(:current_user, student)
-      assign(:submission, submission)
-    end
-
-    context "when submission is online_text_entry" do
-      it "renders asset report text entry status container with correct data attributes" do
-        render "submissions/show"
-
-        expect(response.body).to include('id="asset_report_status_container"')
-        expect(response.body).to match(/id="asset_report_status_container"[^>]*data-attempt="#{submission.attempt}"/)
-        expect(response.body).to match(/id="asset_report_status_container"[^>]*data-submission-id="#{submission.id}"/)
-        expect(response.body).to match(/id="asset_report_status_container"[^>]*data-submission-type="online_text_entry"/)
-      end
-
-      it "renders asset report modal mount point" do
-        render "submissions/show"
-
-        expect(response.body).to include('id="asset_report_modal"')
-      end
-    end
-
-    context "when submission is not online_text_entry" do
-      let(:upload_assignment) { @course.assignments.create!(submission_types: "online_upload") }
-      let(:upload_submission) do
-        upload_assignment.submission_for_student(student)
-      end
-
-      before do
-        assign(:assignment, upload_assignment)
-        assign(:submission, upload_submission)
-        assign(:context, @course)
-        assign(:current_user, student)
-      end
-
-      it "does not render text entry status container" do
-        render "submissions/show"
-
-        expect(response.body).not_to include('id="asset_report_status_container"')
-      end
-
-      it "still renders asset report modal mount point" do
-        render "submissions/show"
-
-        expect(response.body).to include('id="asset_report_modal"')
-      end
-    end
-
-    context "when submission is discussion_topic" do
-      let(:discussion_assignment) { @course.assignments.create!(submission_types: "discussion_topic") }
-      let(:discussion_submission) do
-        discussion_assignment.submit_homework(student, submission_type: "discussion_topic")
-      end
-
-      before do
-        assign(:assignment, discussion_assignment)
-        assign(:submission, discussion_submission)
-        assign(:context, @course)
-        assign(:current_user, student)
-      end
-
-      it "renders asset report status container with discussion_topic submission type" do
-        render "submissions/show"
-
-        expect(response.body).to include('id="asset_report_status_container"')
-        expect(response.body).to match(/id="asset_report_status_container"[^>]*data-submission-type="discussion_topic"/)
-      end
-    end
-
-    context "with checkpointed discussions" do
-      let_once(:checkpointed_topic) { DiscussionTopic.create_graded_topic!(course: @course, title: "checkpointed discussion") }
-      let_once(:checkpointed_assignment) { checkpointed_topic.assignment }
-      let_once(:checkpoint_student) do
-        course_with_user("StudentEnrollment", course: @course, active_all: true).user
-      end
-
-      before :once do
-        # Create checkpoint sub-assignments
-        Checkpoints::DiscussionCheckpointCreatorService.call(
-          discussion_topic: checkpointed_topic,
-          checkpoint_label: CheckpointLabels::REPLY_TO_TOPIC,
-          dates: [{ type: "everyone", due_at: 3.days.from_now }],
-          points_possible: 3
-        )
-        Checkpoints::DiscussionCheckpointCreatorService.call(
-          discussion_topic: checkpointed_topic,
-          checkpoint_label: CheckpointLabels::REPLY_TO_ENTRY,
-          dates: [{ type: "everyone", due_at: 5.days.from_now }],
-          points_possible: 7
-        )
-      end
-
-      let_once(:checkpointed_submission) do
-        # For checkpointed discussions, the main submission won't have a
-        # submission_type until both checkpoints are complete
-        checkpointed_assignment.submission_for_student(checkpoint_student)
-      end
-
-      before do
-        view_context(@course, checkpoint_student)
-        assign(:assignment, checkpointed_assignment)
-        assign(:submission, checkpointed_submission)
-
-        # For checkpointed discussions, also need to assign the sub-assignment submissions
-        reply_to_topic_assignment = checkpointed_assignment.sub_assignments.find_by(sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC)
-        reply_to_entry_assignment = checkpointed_assignment.sub_assignments.find_by(sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY)
-        assign(:reply_to_topic_assignment, reply_to_topic_assignment)
-        assign(:reply_to_entry_assignment, reply_to_entry_assignment)
-        assign(:reply_to_topic_submission, reply_to_topic_assignment.submissions.find_by(user: checkpoint_student))
-        assign(:reply_to_entry_submission, reply_to_entry_assignment.submissions.find_by(user: checkpoint_student))
-      end
-
-      it "renders asset report status container with discussion_topic even when submission_type is nil" do
-        # Checkpointed discussions have nil submission_type until fully submitted
-        expect(checkpointed_submission.submission_type).to be_nil
-
-        render "submissions/show"
-
-        expect(response.body).to include('id="asset_report_status_container"')
-        expect(response.body).to match(/id="asset_report_status_container"[^>]*data-submission-type="discussion_topic"/)
-      end
     end
   end
 end

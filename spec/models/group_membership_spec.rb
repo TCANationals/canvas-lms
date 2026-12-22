@@ -476,35 +476,23 @@ describe GroupMembership do
         expect(wiki_page.reload.updated_at).to be > original_updated_at
       end
 
-      it "clears cache for discussion topics with overrides when membership workflow_state changes" do
-        student = user_factory
-        discussion_topic = @course.discussion_topics.create!(title: "Test Discussion")
-        discussion_topic.assignment_overrides.create!(set: @diff_tag)
-
-        membership = @diff_tag.group_memberships.create(user: student, workflow_state: "invited")
-        original_updated_at = discussion_topic.updated_at
-        membership.update!(workflow_state: "accepted")
-
-        expect(discussion_topic.reload.updated_at).to be > original_updated_at
-      end
-
-      it "handles multiple content types (assignments, wiki pages, discussion topics) in one update" do
+      it "handles multiple content types (assignments, wiki pages, quizzes) in one update" do
         student = user_factory
         wiki_page = @course.wiki_pages.create!(title: "Test Page")
         wiki_page.assignment_overrides.create!(set: @diff_tag)
 
-        discussion_topic = @course.discussion_topics.create!(title: "Test Discussion")
-        discussion_topic.assignment_overrides.create!(set: @diff_tag)
+        quiz = @course.quizzes.create!(title: "Test Quiz")
+        quiz.assignment_overrides.create!(set: @diff_tag)
 
         membership = @diff_tag.group_memberships.create(user: student, workflow_state: "invited")
 
         original_wiki_updated_at = wiki_page.updated_at
-        original_discussion_updated_at = discussion_topic.updated_at
+        original_quiz_updated_at = quiz.updated_at
 
         membership.update!(workflow_state: "accepted")
 
         expect(wiki_page.reload.updated_at).to be > original_wiki_updated_at
-        expect(discussion_topic.reload.updated_at).to be > original_discussion_updated_at
+        expect(quiz.reload.updated_at).to be > original_quiz_updated_at
       end
 
       it "does not clear cache when workflow_state does not change" do
@@ -515,27 +503,11 @@ describe GroupMembership do
         membership = @diff_tag.group_memberships.create(user: student, workflow_state: "accepted")
 
         expect(WikiPage).not_to receive(:where)
-        expect(DiscussionTopic).not_to receive(:where)
         expect(SubmissionLifecycleManager).not_to receive(:recompute_users_for_course)
 
         membership.save # No changes
       end
     end
-  end
-
-  it "runs due date updates for discussion assignments" do
-    group_discussion_assignment
-    @assignment.update_attribute(:only_visible_to_overrides, true)
-    @assignment.assignment_overrides.create!(set: @group1)
-    @student1 = student_in_course(course: @course, active_all: true).user
-    membership = @group1.add_user(@student1)
-    @topic.child_topic_for(@student1).reply_from(user: @student1, text: "sup")
-    sub = @assignment.submission_for_student(@student1)
-    expect(sub).to be_submitted
-    membership.destroy
-    expect(sub.reload).to be_deleted # no longer part of the group so the assignment no longer applies to them
-    membership.update_attribute(:workflow_state, "accepted")
-    expect(sub.reload).to be_submitted # back to the way it was
   end
 
   describe "root_account_id" do
@@ -581,38 +553,10 @@ describe GroupMembership do
     end
 
     context "with non-collaborative group using assignment overrides" do
-      let(:discussion_topic) { course.discussion_topics.create!(title: "Group Discussion") }
       let(:wiki_page) { course.wiki_pages.create!(title: "Group Page") }
 
       before do
-        @discussion_override = discussion_topic.assignment_overrides.create!(set_type: "Group", set_id: group.id)
         @wiki_override = wiki_page.assignment_overrides.create!(set_type: "Group", set_id: group.id)
-      end
-
-      it "invalidates discussion visibility cache when group membership changes" do
-        membership = group.group_memberships.create!(user: student)
-
-        allow(UngradedDiscussionVisibility::UngradedDiscussionVisibilityService).to receive(:invalidate_cache)
-
-        membership.destroy
-
-        expect(UngradedDiscussionVisibility::UngradedDiscussionVisibilityService).to have_received(:invalidate_cache).with(
-          hash_including(
-            course_ids: [course.id],
-            user_ids: [student.id],
-            discussion_topic_ids: [discussion_topic.id],
-            include_concluded: true
-          )
-        ).at_least(:once)
-
-        expect(UngradedDiscussionVisibility::UngradedDiscussionVisibilityService).to have_received(:invalidate_cache).with(
-          hash_including(
-            course_ids: [course.id],
-            user_ids: [student.id],
-            discussion_topic_ids: [discussion_topic.id],
-            include_concluded: false
-          )
-        ).at_least(:once)
       end
 
       it "invalidates wiki page visibility cache when group membership changes" do
@@ -694,51 +638,6 @@ describe GroupMembership do
             course_ids: [course.id],
             user_ids: [student.id],
             context_module_ids: [context_module.id],
-            include_concluded: false
-          )
-        ).at_least(:once)
-      end
-
-      it "invalidates both caches when both wiki pages and discussions exist" do
-        membership = group.group_memberships.create!(user: student)
-
-        allow(UngradedDiscussionVisibility::UngradedDiscussionVisibilityService).to receive(:invalidate_cache)
-        allow(WikiPageVisibility::WikiPageVisibilityService).to receive(:invalidate_cache)
-
-        membership.destroy
-
-        expect(UngradedDiscussionVisibility::UngradedDiscussionVisibilityService).to have_received(:invalidate_cache).with(
-          hash_including(
-            course_ids: [course.id],
-            user_ids: [student.id],
-            discussion_topic_ids: [discussion_topic.id],
-            include_concluded: true
-          )
-        ).at_least(:once)
-
-        expect(UngradedDiscussionVisibility::UngradedDiscussionVisibilityService).to have_received(:invalidate_cache).with(
-          hash_including(
-            course_ids: [course.id],
-            user_ids: [student.id],
-            discussion_topic_ids: [discussion_topic.id],
-            include_concluded: false
-          )
-        ).at_least(:once)
-
-        expect(WikiPageVisibility::WikiPageVisibilityService).to have_received(:invalidate_cache).with(
-          hash_including(
-            course_ids: [course.id],
-            user_ids: [student.id],
-            wiki_page_ids: [wiki_page.id],
-            include_concluded: true
-          )
-        ).at_least(:once)
-
-        expect(WikiPageVisibility::WikiPageVisibilityService).to have_received(:invalidate_cache).with(
-          hash_including(
-            course_ids: [course.id],
-            user_ids: [student.id],
-            wiki_page_ids: [wiki_page.id],
             include_concluded: false
           )
         ).at_least(:once)
@@ -828,23 +727,6 @@ describe GroupMembership do
       ).at_least(:once)
     end
 
-    it "invalidates discussion topic visibility cache" do
-      discussion = course.discussion_topics.create!(title: "Group Discussion", workflow_state: "active")
-      discussion.assignment_overrides.create!(set_type: "Group", set_id: group.id)
-
-      allow(UngradedDiscussionVisibility::UngradedDiscussionVisibilityService).to receive(:invalidate_cache)
-
-      described_class.invalidate_visibility_caches_for_group(group, [student.id])
-
-      expect(UngradedDiscussionVisibility::UngradedDiscussionVisibilityService).to have_received(:invalidate_cache).with(
-        hash_including(
-          course_ids: [course.id],
-          user_ids: [student.id],
-          discussion_topic_ids: [discussion.id]
-        )
-      ).at_least(:once)
-    end
-
     it "does nothing for non-course contexts" do
       account = Account.default
       account_group_category = account.group_categories.create!(name: "Account Category")
@@ -889,9 +771,6 @@ describe GroupMembership do
       wiki_page = course.wiki_pages.create!(title: "Group Page", workflow_state: "active")
       wiki_page.assignment_overrides.create!(set_type: "Group", set_id: group.id)
 
-      discussion = course.discussion_topics.create!(title: "Group Discussion", workflow_state: "active")
-      discussion.assignment_overrides.create!(set_type: "Group", set_id: group.id)
-
       quiz = course.quizzes.create!(title: "Group Quiz", quiz_type: "assignment", workflow_state: "available")
       quiz.assignment_overrides.create!(set_type: "Group", set_id: group.id)
 
@@ -899,14 +778,12 @@ describe GroupMembership do
       context_module.assignment_overrides.create!(set_type: "Group", set_id: group.id)
 
       allow(WikiPageVisibility::WikiPageVisibilityService).to receive(:invalidate_cache)
-      allow(UngradedDiscussionVisibility::UngradedDiscussionVisibilityService).to receive(:invalidate_cache)
       allow(QuizVisibility::QuizVisibilityService).to receive(:invalidate_cache)
       allow(ModuleVisibility::ModuleVisibilityService).to receive(:invalidate_cache)
 
       described_class.invalidate_visibility_caches_for_group(group, [student.id])
 
       expect(WikiPageVisibility::WikiPageVisibilityService).to have_received(:invalidate_cache).at_least(:once)
-      expect(UngradedDiscussionVisibility::UngradedDiscussionVisibilityService).to have_received(:invalidate_cache).at_least(:once)
       expect(QuizVisibility::QuizVisibilityService).to have_received(:invalidate_cache).at_least(:once)
       expect(ModuleVisibility::ModuleVisibilityService).to have_received(:invalidate_cache).at_least(:once)
     end

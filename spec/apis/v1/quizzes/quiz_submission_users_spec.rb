@@ -17,7 +17,6 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 #
 require_relative "../../api_spec_helper"
-require_relative "../../../models/quizzes/quiz_user_messager_spec_helper"
 
 describe Quizzes::QuizSubmissionUsersController, type: :request do
   before :once do
@@ -32,44 +31,6 @@ describe Quizzes::QuizSubmissionUsersController, type: :request do
                              course_id: @course.id,
                              id: @quiz.id
                            })
-  end
-
-  describe "POST message" do
-    include Quizzes::QuizUserMessagerSpecHelper
-
-    before :once do
-      course_quiz(active: true)
-      @finder = Quizzes::QuizUserFinder.new(@quiz, @teacher)
-      course_with_student(active_all: true, course: @course)
-      @user = @teacher
-    end
-
-    def send_message(target_group)
-      raw_api_call(
-        :post,
-        "/api/v1/courses/#{@course.id}/quizzes/#{@quiz.id}/submission_users/message",
-        controller_options(
-          action: "message",
-          conversations: [
-            { body: "Ohi!", recipients: target_group.to_s }
-          ]
-        )
-      )
-      run_jobs
-    end
-
-    it "sends a message to unsubmitted users" do
-      expect { send_message(:unsubmitted) }.to change { recipient_messages(:unsubmitted) }.by 1
-      expect(recipient_messages(:submitted)).to eq 0
-    end
-
-    it "sends a message to submitted users" do
-      sub = @quiz.generate_submission(@student)
-      sub.mark_completed
-      Quizzes::SubmissionGrader.new(sub).grade_submission
-      expect { send_message(:submitted) }.to change { recipient_messages(:submitted) }.by 1
-      expect(recipient_messages(:unsubmitted)).to eq 0
-    end
   end
 
   describe "GET submission_users" do

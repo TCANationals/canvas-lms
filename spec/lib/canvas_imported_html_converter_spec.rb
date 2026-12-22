@@ -80,15 +80,6 @@ describe CanvasImportedHtmlConverter do
       expect(convert_exported_html(test_string)).to eq %(<a href="#{@path}pages/test-wiki-page">Test Wiki Page</a>)
     end
 
-    it "converts a discussion reference by migration id" do
-      test_string = %(<a href="discussion_topic_migration_id=123456677788">Test topic</a>)
-      topic = @course.discussion_topics.create(title: "Test discussion")
-      topic.migration_id = "123456677788"
-      topic.save!
-
-      expect(convert_exported_html(test_string)).to eq %(<a href="#{@path}discussion_topics/#{topic.id}">Test topic</a>)
-    end
-
     def make_test_att
       att = Attachment.create(filename: "test.png", display_name: "test.png", uploaded_data: StringIO.new("psych!"), folder: Folder.unfiled_folder(@course), context: @course)
       att.migration_id = "1768525836051"

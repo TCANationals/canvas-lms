@@ -34,7 +34,6 @@ vi.mock('../../utilities/apiUtils', async () => ({
     transformedToInternal: true,
   })),
   transformInternalToApiItem: vi.fn(internal => ({...internal, transformedToApi: true})),
-  observedUserId: (await vi.importActual('../../utilities/apiUtils')).observedUserId,
 }))
 
 const getBasicState = () => ({
@@ -56,7 +55,6 @@ const getBasicState = () => ({
     thisWeek: moment.tz('UTC').startOf('week'),
     weeks: {},
   },
-  selectedObservee: null,
   currentUser: {id: '1'},
 })
 
@@ -344,7 +342,7 @@ describe('api actions', () => {
       expect(capturedUrls[2]).toMatch(expectedContextCodes)
     })
 
-    it('adds observee id, account calendars flag and all_courses flag to request if state contains selected observee', async () => {
+    it('adds all_courses flag for regular dashboard users (no singleCourse)', async () => {
       const today = moment.tz('UTC').startOf('day')
       const capturedUrls = []
 
@@ -370,131 +368,15 @@ describe('api actions', () => {
 
       const store = configureStore(mockUiManager, {
         ...getBasicState(),
-        selectedObservee: '35',
-      })
-
-      await store.dispatch(Actions.getWeeklyPlannerItems(today))
-
-      const expectedParams =
-        /include%5B%5D=account_calendars&include%5B%5D=all_courses&per_page=100&observed_user_id=35/
-      const expectedParamsPastRequest =
-        /include%5B%5D=account_calendars&include%5B%5D=all_courses&order=asc&per_page=1&observed_user_id=35/
-      const expectedParamsFutureRequest =
-        /include%5B%5D=account_calendars&include%5B%5D=all_courses&order=desc&per_page=1&observed_user_id=35/
-      // For multi-course mode, fetching current week, far future date, and far past date should all have observee id
-      // , account calendars flag and context codes
-      expect(capturedUrls).toHaveLength(4)
-      expect(capturedUrls[0]).toMatch(/dashboard_cards/)
-      expect(capturedUrls[1]).toMatch(expectedParamsFutureRequest)
-      expect(capturedUrls[2]).toMatch(expectedParamsPastRequest)
-      expect(capturedUrls[3]).toMatch(expectedParams)
-    })
-
-    it('adds account calendars and all_courses flags for regular dashboard users (no observee, no singleCourse)', async () => {
-      const today = moment.tz('UTC').startOf('day')
-      const capturedUrls = []
-
-      server.use(
-        http.get(/\/api\/v1\/planner\/items/, ({request}) => {
-          capturedUrls.push(request.url)
-          return HttpResponse.json([{plannable_date: '2017-05-01T:00:00:00Z'}])
-        }),
-        http.get(/dashboard_cards/, ({request}) => {
-          capturedUrls.push(request.url)
-          return HttpResponse.json([
-            {id: '11', assetString: 'course_11'},
-            {id: '12', assetString: 'course_12'},
-          ])
-        }),
-      )
-
-      const mockUiManager = {
-        setStore: vi.fn(),
-        handleAction: vi.fn(),
-        uiStateUnchanged: vi.fn(),
-      }
-
-      const store = configureStore(mockUiManager, {
-        ...getBasicState(),
-        selectedObservee: null,
         singleCourse: false,
       })
 
       await store.dispatch(Actions.getWeeklyPlannerItems(today))
 
-      const expectedParams = /include%5B%5D=account_calendars&include%5B%5D=all_courses/
+      const expectedParams = /include%5B%5D=all_courses/
       expect(capturedUrls[1]).toMatch(expectedParams)
       expect(capturedUrls[2]).toMatch(expectedParams)
       expect(capturedUrls[3]).toMatch(expectedParams)
-    })
-
-    it('does not add the account calendars flag if state contains selected observee in singleCourse mode', async () => {
-      const today = moment.tz('UTC').startOf('day')
-      const capturedUrls = []
-
-      server.use(
-        http.get(/\/api\/v1\/planner\/items/, ({request}) => {
-          capturedUrls.push(request.url)
-          return HttpResponse.json([{plannable_date: '2017-05-01T:00:00:00Z'}])
-        }),
-      )
-
-      const mockUiManager = {
-        setStore: vi.fn(),
-        handleAction: vi.fn(),
-        uiStateUnchanged: vi.fn(),
-      }
-
-      const store = configureStore(mockUiManager, {
-        ...getBasicState(),
-        courses: [{id: '11', assetString: 'course_11'}],
-        selectedObservee: '35',
-        singleCourse: true,
-      })
-
-      await store.dispatch(Actions.getWeeklyPlannerItems(today))
-      const expectedParams = /observed_user_id=35&context_codes%5B%5D=course_11/
-      // For single-course mode, fetching current week, far future date, and far past date should all have observee id and context codes
-      expect(capturedUrls).toHaveLength(3)
-      expect(capturedUrls[0]).toMatch(expectedParams)
-      expect(capturedUrls[1]).toMatch(expectedParams)
-      expect(capturedUrls[2]).toMatch(expectedParams)
-    })
-
-    it('does not add observee id if observee id is the current user id', async () => {
-      const today = moment.tz('UTC').startOf('day')
-      const capturedUrls = []
-
-      server.use(
-        http.get(/\/api\/v1\/planner\/items/, ({request}) => {
-          capturedUrls.push(request.url)
-          return HttpResponse.json([{plannable_date: '2017-05-01T:00:00:00Z'}])
-        }),
-        http.get(/dashboard_cards/, ({request}) => {
-          capturedUrls.push(request.url)
-          return HttpResponse.json([{id: '7', assetString: 'course_7'}])
-        }),
-      )
-
-      const mockUiManager = {
-        setStore: vi.fn(),
-        handleAction: vi.fn(),
-        uiStateUnchanged: vi.fn(),
-      }
-
-      const store = configureStore(mockUiManager, {
-        ...getBasicState(),
-        selectedObservee: '1',
-      })
-
-      await store.dispatch(Actions.getWeeklyPlannerItems(today))
-
-      expect(capturedUrls).toHaveLength(4)
-      expect(capturedUrls[0]).toMatch(/dashboard_cards/)
-      expect(capturedUrls[0]).not.toContain('observed_user_id')
-      expect(capturedUrls[1]).not.toContain('observed_user_id')
-      expect(capturedUrls[2]).not.toContain('observed_user_id')
-      expect(capturedUrls[3]).not.toContain('observed_user_id')
     })
   })
 })

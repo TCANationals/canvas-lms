@@ -55,29 +55,10 @@ const TRANSLATION_THUNKS: Record<string, TranslationThunk> = {
   moveRightBottom: () => I18n.t('Move right bottom'),
   failedToSaveWidgetLayout: () => I18n.t('Failed to save widget layout'),
 
-  inbox: () => I18n.t('Inbox'),
-  noMessages: () => I18n.t('No messages'),
-  showAllMessages: () => I18n.t('View all messages in inbox'),
   unread: () => I18n.t('Unread'),
   all: () => I18n.t('All'),
   unknownSender: () => I18n.t('Unknown Sender'),
   noSubject: () => I18n.t('(No subject)'),
-
-  announcements: () => I18n.t('Announcements'),
-  noAnnouncements: () => I18n.t('No recent announcements'),
-  readMore: () => I18n.t('Read more'),
-  markAsRead: () => I18n.t('Mark as read'),
-  markAsUnread: () => I18n.t('Mark as unread'),
-  sentBy: (opts: Record<string, unknown> = {}) =>
-    I18n.t('Sent by %{authorName}', {authorName: opts.authorName}),
-  readFilter: () => I18n.t('Read filter:'),
-  read: () => I18n.t('Read'),
-  noUnreadAnnouncements: () => I18n.t('No unread announcements'),
-  noReadAnnouncements: () => I18n.t('No read announcements'),
-  noRecentAnnouncements: () => I18n.t('No recent announcements'),
-  failedToLoadAnnouncements: () => I18n.t('Failed to load announcements. Please try again.'),
-  loadingAnnouncements: () => I18n.t('Loading announcements'),
-  announcementsPagination: () => I18n.t('Announcements pagination'),
 
   courseWork: () => I18n.t('Course work'),
   noCourseWork: () => I18n.t('No upcoming course work'),
@@ -142,7 +123,6 @@ const TRANSLATION_THUNKS: Record<string, TranslationThunk> = {
 
   people: () => I18n.t('People'),
   noPeople: () => I18n.t('No people'),
-  messageStudents: () => I18n.t('Message students'),
   allCourses: () => I18n.t('All Courses'),
   failedToLoadCourseData: () => I18n.t('Failed to load course data'),
   failedToLoadInstructorData: () => I18n.t('Failed to load instructor data. Please try again.'),
@@ -185,13 +165,10 @@ const TRANSLATION_THUNKS: Record<string, TranslationThunk> = {
   dueSoon: () => I18n.t('Due soon'),
   assignment: () => I18n.t('Assignment'),
   quiz: () => I18n.t('Quiz'),
-  discussion: () => I18n.t('Discussion'),
-  announcement: () => I18n.t('Announcement'),
   page: () => I18n.t('Page'),
   event: () => I18n.t('Event'),
   toDo: () => I18n.t('To Do'),
   peerReview: () => I18n.t('Peer Review'),
-  discussionCheckpoint: () => I18n.t('Discussion Checkpoint'),
   item: () => I18n.t('Item'),
 
   reorderWidgetName: (opts: Record<string, unknown> = {}) =>
@@ -216,61 +193,6 @@ const TRANSLATION_THUNKS: Record<string, TranslationThunk> = {
   moveDirectionToRightBottom: () => I18n.t('to right bottom'),
   moveDirectionToRightTop: () => I18n.t('to right top'),
   widget: () => I18n.t('Widget'),
-
-  // Educator Announcement Creation Widget
-  loadingCourses: () => I18n.t('Loading courses'),
-  failedToLoadCourses: () => I18n.t('Failed to load courses'),
-  coursesPublished: () => I18n.t('Courses'),
-  createAnnouncement: () => I18n.t('Create announcement'),
-  searchByCourseNameOrCode: () => I18n.t('Search by course name or ID'),
-  typeToSearchArrowKeys: () => I18n.t('Type to search, use arrow keys to navigate options.'),
-  noMatchingCourses: () => I18n.t('No matching courses'),
-  noResultsAvailable: () => I18n.t('No results available'),
-  resultsAvailable: (opts: Record<string, unknown> = {}) =>
-    I18n.t('%{count} results available', {count: opts.count}),
-  moreTypeToFilter: (opts: Record<string, unknown> = {}) =>
-    I18n.t('%{count} more — type to filter', {count: opts.count}),
-
-  // Educator Announcement Creation Modal
-  required: () => I18n.t('Required'),
-  announcementTitle: () => I18n.t('Title'),
-  announcementTitleRequired: () => I18n.t('Title must not be empty.'),
-  announcementTitleMaxLength: () => I18n.t('Title must be less than 255 characters.'),
-  announcementContent: () => I18n.t('Content'),
-  announcementContentRequired: () => I18n.t('Content must not be empty.'),
-  announcementContentTooLarge: () => I18n.t('Content exceeds the 16 MB size limit'),
-  announcementCoursesRequired: () => I18n.t('At least one course is required'),
-  announcementStartDate: () => I18n.t('Start date'),
-  announcementStartTime: () => I18n.t('Start time'),
-  announcementEndDate: () => I18n.t('End date'),
-  announcementEndTime: () => I18n.t('End time'),
-  announcementStartDateAndTime: () => I18n.t('Start date and time'),
-  announcementEndDateAndTime: () => I18n.t('End date and time'),
-  announcementSelectDate: () => I18n.t('Select date'),
-  announcementSelectTime: () => I18n.t('Select time'),
-  announcementInvalidDate: () => I18n.t('Invalid date'),
-  announcementEndDateBeforeStart: () => I18n.t('End date must be after start date.'),
-  announcementAllowComments: () => I18n.t('Allow participants to comment'),
-  announcementEnablePodcast: () => I18n.t('Enable podcast feed'),
-  announcementAllowLiking: () => I18n.t('Allow liking'),
-  announcementOptions: () => I18n.t('Options'),
-  announcementSend: () => I18n.t('Send'),
-  announcementSending: () => I18n.t('Sending...'),
-  removeCourse: (opts: Record<string, unknown> = {}) => I18n.t('Remove %{name}', {name: opts.name}),
-
-  // Announcement creation notifications
-  announcementCreatedOne: (opts: Record<string, unknown> = {}) =>
-    I18n.t('Announcement created in %{count} course.', {count: opts.count}),
-  announcementCreatedMany: (opts: Record<string, unknown> = {}) =>
-    I18n.t('Announcements created in %{count} courses.', {count: opts.count}),
-  announcementFailedOne: (opts: Record<string, unknown> = {}) =>
-    I18n.t('%{count} announcement failed to post. Please check your permissions and try again.', {
-      count: opts.count,
-    }),
-  announcementFailedMany: (opts: Record<string, unknown> = {}) =>
-    I18n.t('%{count} announcements failed to post. Please check your permissions and try again.', {
-      count: opts.count,
-    }),
 
   // Educator ToDo Widget
   educatorTodoListSpeedGraderButton: () => I18n.t('Open in SpeedGrader'),

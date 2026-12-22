@@ -99,11 +99,6 @@ module CourseWizardPageComponent
     course_wizard_modal_btn.click
   end
 
-  def add_course_calendar_events
-    check_course_wizard_item("course_calendar")
-    wait_for_ajaximations
-    course_wizard_modal_btn.click
-  end
 
   def publish_the_course
     check_course_wizard_item("publish_course")

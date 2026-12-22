@@ -24,7 +24,6 @@ module Types
     graphql_name "ExternalToolPlacement"
     description "Placements that an External Tool can have"
     value "homework_submission"
-    value "ActivityAssetProcessor"
     value "link_selection"
     value "resource_selection"
   end

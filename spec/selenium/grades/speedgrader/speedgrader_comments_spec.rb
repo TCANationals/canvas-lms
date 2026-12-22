@@ -44,10 +44,6 @@ describe "SpeedGrader" do
 
   context "manually submitted comments" do
     context "using media" do
-      before do
-        stub_kaltura
-      end
-
       it "has options for audio and video recording", priority: "1" do
         Speedgrader.visit(@course.id, @assignment.id)
 

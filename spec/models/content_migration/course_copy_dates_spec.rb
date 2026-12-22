@@ -64,9 +64,6 @@ describe ContentMigration do
           @copy_from.announcements.create!(title: "hear ye",
                                            message: "<p>grades will henceforth be in Cyrillic letters</p>",
                                            delayed_post_at: @old_start + 10.days)
-          @copy_from.calendar_events.create!(title: "an event",
-                                             start_at: @old_start + 4.days,
-                                             end_at: @old_start + 4.days + 1.hour)
           @copy_from.wiki_pages.create!(title: "a page",
                                         workflow_state: "unpublished",
                                         todo_date: @old_start + 7.days,
@@ -122,10 +119,6 @@ describe ContentMigration do
           new_ann = @copy_to.announcements.first
           expect(new_ann.delayed_post_at.to_i).to eq (@new_start + 10.days).to_i
 
-          new_event = @copy_to.calendar_events.first
-          expect(new_event.start_at.to_i).to eq (@new_start + 4.days).to_i
-          expect(new_event.end_at.to_i).to eq (@new_start + 4.days + 1.hour).to_i
-
           new_page = @copy_to.wiki_pages.first
           expect(new_page.todo_date.to_i).to eq (@new_start + 7.days).to_i
           expect(new_page.publish_at.to_i).to eq (@new_start + 3.days).to_i
@@ -177,10 +170,6 @@ describe ContentMigration do
 
           new_ann = @copy_to.announcements.first
           expect(new_ann.delayed_post_at).to be_nil
-
-          new_event = @copy_to.calendar_events.first
-          expect(new_event.start_at).to be_nil
-          expect(new_event.end_at).to be_nil
 
           new_mod = @copy_to.context_modules.first
           expect(new_mod.unlock_at).to be_nil
@@ -248,24 +237,6 @@ describe ContentMigration do
 
             it "should shift peer_reviews_due_at" do
               expect(subject.peer_reviews_due_at.to_i).to eq (@new_start + 4.days).to_i
-            end
-          end
-
-          context "when only calendar event start/end dates are provided" do
-            subject { super().calendar_events.first }
-
-            before do
-              @copy_from.calendar_events.create!(title: "an event",
-                                                 start_at: @old_start + 4.days,
-                                                 end_at: @old_start + 4.days + 1.hour)
-            end
-
-            it "should shift start_at" do
-              expect(subject.start_at.to_i).to eq (@new_start + 4.days).to_i
-            end
-
-            it "should shift end_at" do
-              expect(subject.end_at.to_i).to eq (@new_start + 4.days + 1.hour).to_i
             end
           end
 
@@ -503,17 +474,10 @@ describe ContentMigration do
       expect((new_assignment.due_at.to_i - (today + 1.day).to_i).abs).to be < 60
     end
 
-    it "copies all day dates for assignments and events correctly" do
+    it "copies all day dates for assignments correctly" do
       date = "Jun 21 2012 11:59pm"
-      date2 = "Jun 21 2012 00:00am"
       asmnt = @copy_from.assignments.create!(title: "all day", due_at: date)
       expect(asmnt.all_day).to be_truthy
-
-      cal = nil
-      Time.use_zone("America/Denver") do
-        cal = @copy_from.calendar_events.create!(title: "haha", description: "oi", start_at: date2, end_at: date2)
-        expect(cal.start_at.strftime("%H:%M")).to eq "00:00"
-      end
 
       Time.use_zone("UTC") do
         run_course_copy
@@ -523,11 +487,6 @@ describe ContentMigration do
       expect(asmnt_2.all_day).to be_truthy
       expect(asmnt_2.due_at.strftime("%H:%M")).to eq "23:59"
       expect(asmnt_2.all_day_date).to eq Date.parse("Jun 21 2012")
-
-      cal_2 = @copy_to.calendar_events.where(migration_id: mig_id(cal)).first
-      expect(cal_2.all_day).to be_truthy
-      expect(cal_2.all_day_date).to eq Date.parse("Jun 21 2012")
-      expect(cal_2.start_at.utc).to eq cal.start_at.utc
     end
 
     it "does not clear destination course dates" do
@@ -584,57 +543,6 @@ describe ContentMigration do
       data = quiz_to.quiz_data.to_yaml
       expect(data).not_to include("LINK.PLACEHOLDER")
       expect(data).to include("courses/#{@copy_to.id}/discussion_topics/#{topic_to.id}")
-    end
-
-    it "works on all_day calendar events" do
-      @old_start = Time.zone.parse("01 Jul 2012 06:00:00 UTC +00:00")
-      @new_start = Time.zone.parse("05 Aug 2012 06:00:00 UTC +00:00")
-
-      all_day_event = @copy_from.calendar_events.create!(title: "an event",
-                                                         start_at: @old_start + 4.days,
-                                                         all_day: true)
-
-      options = {
-        everything: true,
-        shift_dates: true,
-        old_start_date: "Jul 1, 2012",
-        old_end_date: "Jul 11, 2012",
-        new_start_date: "Aug 5, 2012",
-        new_end_date: "Aug 15, 2012"
-      }
-      @cm.copy_options = options
-      @cm.save!
-
-      Account.default.tap do |a|
-        a.default_time_zone = "America/Denver"
-        a.save!
-      end
-      run_course_copy
-
-      new_event = @copy_to.calendar_events.where(migration_id: mig_id(all_day_event)).first
-      expect(new_event.all_day?).to be_truthy
-      expect(new_event.all_day_date).to eq (@new_start + 4.days).to_date
-    end
-
-    it "removes dates for all-day events" do
-      @old_start = Time.zone.parse("01 Jul 2012 06:00:00 UTC +00:00")
-
-      all_day_event = @copy_from.calendar_events.create!(title: "an event",
-                                                         start_at: @old_start + 4.days,
-                                                         all_day: true)
-
-      options = {
-        everything: true,
-        remove_dates: true
-      }
-      @cm.copy_options = options
-      @cm.save!
-
-      run_course_copy
-
-      new_event = @copy_to.calendar_events.where(migration_id: mig_id(all_day_event)).first
-      expect(new_event.all_day?).to be_truthy
-      expect(new_event.all_day_date).to be_nil
     end
 
     it "triggers cached_due_date changes" do

@@ -24,7 +24,48 @@
       "sources": ["app/controllers/sis_imports_api_controller.rb", "app/controllers/sis_import_errors_api_controller.rb", "app/models/sis_batch.rb"],
       "paths": ["/sis_imports", "/sis_import_errors", "/details/sis_publish", "/disable_post_to_sis"]
     },
+    "announcements": {
+      "sources": ["app/models/account_notification.rb", "app/controllers/account_notifications_controller.rb", "ui/features/past_global_alert/"],
+      "paths": ["/account_notifications"],
+      "tables": ["account_notifications", "account_notification_roles"]
+    },
+    "external_scoring": {
+      "sources": ["app/models/originality_report.rb", "app/controllers/lti/asset_processor_controller.rb", "gems/turnitin_api/"],
+      "paths": ["/turnitin/", "/asset_processors/", "/originality_report"],
+      "tables": ["originality_reports", "lti_assets", "lti_asset_reports", "lti_asset_processors"]
+    },
+    "institutional_ai": {
+      "sources": ["app/models/institutional_tag.rb", "app/controllers/study_assist_controller.rb"],
+      "paths": ["/study_assist", "/notebook", "/pages_ai/alt_text", "/generate/table_caption"],
+      "tables": ["institutional_tags", "institutional_tag_associations", "institutional_tag_categories", "submission_texts", "auto_grade_results", "assignment_embeddings", "wiki_page_embeddings"]
+    },
+    "hosted_services": {
+      "sources": ["app/controllers/services_api_controller.rb", "app/models/ai_experience.rb", "lib/smart_search.rb"],
+      "paths": ["/services/kaltura", "/services/rce_config", "/smartsearch", "/ai_experiences"],
+      "tables": ["ai_experiences", "ai_conversations", "llm_responses"]
+    },
+    "offline_readers": {
+      "sources": ["app/models/epub_export.rb", "lib/cc/exporter/epub/", "ui/features/epub_exports/"],
+      "paths": ["/epub_exports", "/web_zip_exports", "/offline_web_exports"],
+      "tables": ["epub_exports"]
+    },
+    "forums": {
+      "sources": ["app/controllers/discussion_topics_controller.rb", "app/models/discussion_topic.rb", "app/models/discussion_entry.rb", "app/models/announcement.rb", "ui/features/discussion_topics_post/", "ui/features/announcements/"],
+      "paths": ["/discussion_topics", "/discussion_entries", "/announcements"],
+      "tables": ["discussion_entries", "discussion_entry_participants", "discussion_entry_versions", "discussion_topics", "discussion_topic_insights", "discussion_topic_insight_entries", "discussion_topic_materialized_views", "discussion_topic_participants", "discussion_topic_section_visibilities", "discussion_topic_summaries", "discussion_topic_summary_feedback", "mentions", "translation_feedback", "discussion_topic_embeddings"]
+    },
+    "inbox": {
+      "sources": ["app/controllers/conversations_controller.rb", "app/models/conversation.rb", "app/models/conversation_message.rb"],
+      "paths": ["/inbox", "/api/v1/conversations", "/search/recipients", "/submission_users/message"],
+      "tables": ["conversations", "conversation_batches", "conversation_messages", "conversation_message_participants", "conversation_participants"]
+    },
+    "scheduling": {
+      "sources": ["app/controllers/calendar_events_api_controller.rb", "app/models/calendar_event.rb", "app/models/appointment_group.rb", "app/models/external_feed.rb"],
+      "paths": ["/feeds", "/calendar", "/calendar_events", "/calendar2", "/appointment_groups", "/account_calendars", "/external_feeds"],
+      "tables": ["appointment_groups", "appointment_group_contexts", "appointment_group_sub_contexts", "calendar_events", "external_feeds", "external_feed_entries"]
+    },
     "observer_access": {
+      "tables": ["observer_alert_thresholds", "observer_alerts", "observer_pairing_codes", "user_observers"],
       "sources": ["app/controllers/user_observees_controller.rb", "app/controllers/observer_pairing_codes_api_controller.rb", "ui/features/user_observees/"],
       "paths": ["/saml_observee", "/observees", "/observers", "/observer_alerts", "/observer_pairing_codes", "/observer_alert_thresholds", "/external_auth_observers/redirect_login"]
     },

@@ -77,10 +77,6 @@ module NewUserSearchPage
     fj("[data-automation='users list'] tr:contains('#{user_name}') a:has([name='IconMasquerade'])")
   end
 
-  def send_message_button(user_name)
-    fj("[data-automation='users list'] tr:contains('#{user_name}') a:has([name='IconMessage'])")
-  end
-
   def edit_user_button(user_name)
     fj("[data-automation='users list'] tr:contains('#{user_name}') button:has([name='IconEdit'])")
   end
@@ -172,10 +168,6 @@ module NewUserSearchPage
 
   def click_masquerade_button(user_name)
     masquerade_button(user_name).click
-  end
-
-  def click_message_button(user_name)
-    send_message_button(user_name).click
   end
 
   def click_edit_button(user_name)

@@ -32,15 +32,6 @@ describe('Assignment', () => {
       expect(assignment.isQuiz()).toBe(false)
     })
 
-    it('identifies discussion topic assignments', () => {
-      const assignment = new Assignment({name: 'foo'})
-      assignment.submissionTypes(['discussion_topic'])
-      expect(assignment.isDiscussionTopic()).toBe(true)
-
-      assignment.submissionTypes(['on_paper'])
-      expect(assignment.isDiscussionTopic()).toBe(false)
-    })
-
     it('identifies external tool assignments', () => {
       const assignment = new Assignment({name: 'foo'})
       assignment.submissionTypes(['external_tool'])
@@ -187,11 +178,10 @@ describe('Assignment', () => {
       it('sets submission_types to the provided value', () => {
         const assignment = new Assignment({name: 'foo'})
         assignment.set('submission_types', 'online_quiz')
-        assignment.assignmentType('discussion_topic')
-        expect(assignment.assignmentType()).toBe('discussion_topic')
-        expect(assignment.get('submission_types')).toEqual(['discussion_topic'])
+        assignment.assignmentType('online_upload')
+        expect(assignment.assignmentType()).toBe('online_upload')
+        expect(assignment.get('submission_types')).toEqual(['online_upload'])
       })
-
       it('sets submission_types to none when value is assignment', () => {
         const assignment = new Assignment({name: 'foo'})
         assignment.set('submission_types', 'online_quiz')

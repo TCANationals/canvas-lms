@@ -754,8 +754,6 @@ module Gradebook
     menu_item_id = ""
 
     case menuitem
-    when /(message(-?\s?student)?)/i
-      menu_item_id = "message-students-who"
     when /(curve(-?\s?grade)?)/i
       menu_item_id = "curve-grades"
     when /(set(-?\s?default-?\s?grade)?)/i

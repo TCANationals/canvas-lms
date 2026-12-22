@@ -27,15 +27,6 @@ const GRADEBOOK_ASSIGNMENT_FIELDS_FRAGMENT = gql`
     anonymousGrading
     assignmentGroupId
     assignmentVisibility
-    checkpoints {
-      dueAt
-      lockAt
-      name
-      onlyVisibleToOverrides
-      pointsPossible
-      tag
-      unlockAt
-    }
     courseId
     createdAt
     dueAt(applyOverrides: false)
@@ -46,7 +37,6 @@ const GRADEBOOK_ASSIGNMENT_FIELDS_FRAGMENT = gql`
     gradingType
     groupCategoryId
     hasRubric
-    hasSubAssignments
     hasSubmittedSubmissions
     htmlUrl
     importantDates
@@ -90,15 +80,6 @@ const GRADEBOOK_PEER_REVIEW_SUB_ASSIGNMENT_FIELDS_FRAGMENT = gql`
     anonymousGrading
     assignmentGroupId
     assignmentVisibility
-    checkpoints {
-      dueAt
-      lockAt
-      name
-      onlyVisibleToOverrides
-      pointsPossible
-      tag
-      unlockAt
-    }
     courseId
     createdAt
     dueAt(applyOverrides: false)
@@ -109,7 +90,6 @@ const GRADEBOOK_PEER_REVIEW_SUB_ASSIGNMENT_FIELDS_FRAGMENT = gql`
     gradingType
     groupCategoryId
     hasRubric
-    hasSubAssignments
     hasSubmittedSubmissions
     htmlUrl
     importantDates
@@ -155,9 +135,7 @@ export const GET_ASSIGNMENTS_QUERY = gql`
         filter: {
           gradingPeriodId: $gradingPeriodId
           submissionTypes: [
-            attendance
             basic_lti_launch
-            discussion_topic
             external_tool
             media_recording
             none

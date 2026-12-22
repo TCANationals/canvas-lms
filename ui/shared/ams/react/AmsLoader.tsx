@@ -107,9 +107,6 @@ export function AmsLoader({
               disable_keyboard_shortcuts: ENV.disable_keyboard_shortcuts,
               rce_auto_save_max_age_ms: ENV.rce_auto_save_max_age_ms,
               editorButtons: window.INST?.editorButtons ?? [],
-              kalturaSettings: {
-                hide_rte_button: window.INST?.kalturaSettings?.hide_rte_button || false,
-              },
               LOCALES: ENV.LOCALES,
               LOCALE: ENV.LOCALE,
               active_brand_config_json_url: ENV.active_brand_config_json_url,

@@ -19,7 +19,6 @@
 import React from 'react'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {debounce} from 'es-toolkit/compat'
-import {func} from 'prop-types'
 
 import {
   ScreenReaderContent,
@@ -32,7 +31,6 @@ import {
   IconSearchLine,
   IconFilterLine,
   IconSpeedGraderLine,
-  IconEmailLine,
 } from '@instructure/ui-icons'
 import {Badge} from '@instructure/ui-badge'
 
@@ -61,11 +59,6 @@ function assignmentIsPublished(assignment) {
 export default class StudentsSearcher extends React.Component {
   static propTypes = {
     assignment: TeacherAssignmentShape.isRequired,
-    onMessageStudentsClick: func,
-  }
-
-  static defaultProps = {
-    onMessageStudentsClick: () => {},
   }
 
   // @ts-expect-error
@@ -157,29 +150,13 @@ export default class StudentsSearcher extends React.Component {
     )
   }
 
-  renderMessageStudentsWhoButton() {
-    return (
-      <Button
-        // @ts-expect-error
-        disabled={this.props.assignment.anonymizeStudents}
-        // @ts-expect-error
-        renderIcon={IconEmailLine}
-        key="messageStudentsWho"
-        // @ts-expect-error
-        onClick={this.props.onMessageStudentsClick}
-      >
-        {I18n.t('Message Students')}
-      </Button>
-    )
-  }
-
   renderActions() {
     // @ts-expect-error
     if (assignmentIsNew(this.props.assignment) || !assignmentIsPublished(this.props.assignment)) {
       return null
     }
 
-    return [this.renderSpeedGraderLink(), this.renderMessageStudentsWhoButton()]
+    return this.renderSpeedGraderLink()
   }
 
   toggleFilters = () => {

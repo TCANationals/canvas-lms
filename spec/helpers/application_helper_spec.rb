@@ -827,40 +827,6 @@ describe ApplicationHelper do
       @course.account.save!
       expect(planner_enabled?).to be false
     end
-
-    context "for observers" do
-      before :once do
-        @course1 = course_factory(active_all: true)
-        @student1 = user_factory(active_all: true)
-        @observer = user_factory(active_all: true)
-        @course1.enroll_student(@student1)
-        @course1.enroll_user(@observer, "ObserverEnrollment", { associated_user_id: @student1.id })
-      end
-
-      it "still returns true for the observed student" do
-        @current_user = @student1
-        expect(planner_enabled?).to be true
-      end
-
-      it "returns true for the observer if k5_user" do
-        allow(helper).to receive(:k5_user?).and_return(true)
-        @current_user = @observer
-        expect(helper.planner_enabled?).to be true
-      end
-
-      it "still returns false for a teacher" do
-        teacher = user_factory(active_all: true)
-        @course1.enroll_teacher(teacher)
-        @current_user = teacher
-        expect(planner_enabled?).to be false
-      end
-
-      it "returns true for a normal observer" do
-        allow(helper).to receive(:k5_user?).and_return(false)
-        @current_user = @observer
-        expect(helper.planner_enabled?).to be true
-      end
-    end
   end
 
   describe "file_access_user" do

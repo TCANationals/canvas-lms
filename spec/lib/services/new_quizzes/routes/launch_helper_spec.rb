@@ -42,7 +42,7 @@ describe Services::NewQuizzes::Routes::LaunchHelper do
     assignment
   end
   # rubocop:disable RSpec/VerifiedDoubles
-  let(:controller) { double("ApplicationController", request: instance_double(ActionDispatch::Request), set_return_url: nil, lti_grade_passback_api_url: nil, blti_legacy_grade_passback_api_url: nil, lti_turnitin_outcomes_placement_url: nil, params: {}) }
+  let(:controller) { double("ApplicationController", request: instance_double(ActionDispatch::Request), set_return_url: nil, lti_grade_passback_api_url: nil, blti_legacy_grade_passback_api_url: nil, params: {}) }
   # rubocop:enable RSpec/VerifiedDoubles
   let(:request) { controller.request }
   let(:pseudonym) { Pseudonym.create!(user:, account:, unique_id: "test@example.com") }

@@ -19,12 +19,9 @@
 #
 
 require_relative "../selenium/helpers/groups_common"
-require_relative "../lti2_spec_helper"
 
 # Please add all new instance method tests in spec/models/assignment_instance_methods_spec.rb
 describe Assignment do
-  include_context "lti2_spec_helper"
-
   before :once do
     course_with_teacher(active_all: true)
     @initial_student = student_in_course(active_all: true, user_name: "a student").user
@@ -267,58 +264,6 @@ describe Assignment do
 
         expect(SubmissionLifecycleManager).not_to receive(:recompute)
         assignment.update_cached_due_dates
-      end
-    end
-
-    describe "update_due_date_smart_alerts" do
-      it "creates a ScheduledSmartAlert on save with due date" do
-        assignment = @course.assignments.new(assignment_valid_attributes)
-        expect(ScheduledSmartAlert).to receive(:upsert)
-
-        assignment.update!(due_at: 1.day.from_now)
-      end
-
-      it "does not create a ScheduledSmartAlert if course is not active" do
-        assignment = @course.assignments.new(assignment_valid_attributes)
-        @course.enrollment_term.update!(start_at: 1.month.from_now, end_at: 3.months.from_now)
-        expect(ScheduledSmartAlert).not_to receive(:upsert)
-
-        assignment.update!(due_at: 2.months.from_now)
-      end
-
-      it "does not create a ScheduledSmartAlert if assignment is not published" do
-        assignment = @course.assignments.new(assignment_valid_attributes)
-        assignment.workflow_state = "unpublished"
-        expect(ScheduledSmartAlert).not_to receive(:upsert)
-
-        assignment.update!(due_at: 1.day.from_now)
-      end
-
-      it "deletes the ScheduledSmartAlert if the due date is removed" do
-        assignment = @course.assignments.new(assignment_valid_attributes)
-        assignment.update!(due_at: 1.day.from_now)
-        expect(ScheduledSmartAlert.all).to include(an_object_having_attributes(context_type: "Assignment", context_id: assignment.id))
-        assignment.update!(due_at: nil)
-        expect(ScheduledSmartAlert.all).not_to include(an_object_having_attributes(context_type: "Assignment", context_id: assignment.id))
-      end
-
-      it "deletes the ScheduledSmartAlert if the due date is changed to the past" do
-        assignment = @course.assignments.new(assignment_valid_attributes)
-        assignment.update!(due_at: 1.day.from_now)
-        expect(ScheduledSmartAlert.all).to include(an_object_having_attributes(context_type: "Assignment", context_id: assignment.id))
-        assignment.update!(due_at: 1.day.ago)
-        expect(ScheduledSmartAlert.all).not_to include(an_object_having_attributes(context_type: "Assignment", context_id: assignment.id))
-      end
-
-      it "deletes associated ScheduledSmartAlerts when the Assignment is deleted" do
-        assignment = @course.assignments.new(assignment_valid_attributes)
-        override = create_section_override_for_assignment(assignment, { due_at: 2.days.from_now })
-        assignment.update!(due_at: 1.day.from_now)
-        expect(ScheduledSmartAlert.all).to include(an_object_having_attributes(context_type: "Assignment", context_id: assignment.id))
-        expect(ScheduledSmartAlert.all).to include(an_object_having_attributes(context_type: "AssignmentOverride", context_id: override.id))
-        assignment.destroy
-        expect(ScheduledSmartAlert.all).not_to include(an_object_having_attributes(context_type: "Assignment", context_id: assignment.id))
-        expect(ScheduledSmartAlert.all).not_to include(an_object_having_attributes(context_type: "AssignmentOverride", context_id: override.id))
       end
     end
 
@@ -750,7 +695,7 @@ describe Assignment do
     end
 
     it 'returns true if submission_types contains "student_annotation"' do
-      @assignment.submission_types = "discussion_topic,student_annotation"
+      @assignment.submission_types = "online_upload,student_annotation"
       expect(@assignment).to be_annotated_document
     end
 
@@ -759,7 +704,7 @@ describe Assignment do
     end
 
     it "returns false if submission_types does not include student_annotation" do
-      @assignment.submission_types = "discussion_topic"
+      @assignment.submission_types = "online_upload"
       expect(@assignment).not_to be_annotated_document
     end
   end
@@ -1568,145 +1513,6 @@ describe Assignment do
     end
   end
 
-  describe "#tool_settings_resource_codes" do
-    let(:expected_hash) do
-      {
-        product_code: product_family.product_code,
-        vendor_code: product_family.vendor_code,
-        resource_type_code: resource_handler.resource_type_code
-      }
-    end
-
-    let(:assignment) { Assignment.create!(name: "assignment with tool settings", context: course) }
-
-    it "returns a hash of three identifying lti codes" do
-      assignment.tool_settings_tool = message_handler
-      assignment.save!
-      expect(assignment.tool_settings_resource_codes).to eq expected_hash
-    end
-  end
-
-  describe "#tool_settings_tool_name" do
-    let(:assignment) { Assignment.create!(name: "assignment with tool settings", context: course) }
-
-    it "returns the name of the tool proxy" do
-      expected_name = "test name"
-      message_handler.tool_proxy.update!(name: expected_name)
-      setup_assignment_with_homework
-      course.assignments << @assignment
-      @assignment.tool_settings_tool = message_handler
-      @assignment.save!
-      expect(@assignment.tool_settings_tool_name).to eq expected_name
-    end
-
-    it "returns the name of the context external tool" do
-      expected_name = "test name"
-      setup_assignment_with_homework
-      tool = @course.context_external_tools.create!(name: expected_name, url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret")
-      @assignment.tool_settings_tool = tool
-      @assignment.save
-      expect(@assignment.tool_settings_tool_name).to eq(expected_name)
-    end
-  end
-
-  describe "#tool_settings_tool=" do
-    subject(:assign_tool) { assignment.update!(tool_settings_tool: new_value) }
-
-    let(:assignment) { setup_assignment_with_homework }
-    let(:tool) {  @course.context_external_tools.create!(name: "a", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret") }
-
-    context "when a tool settings tool is currently set" do
-      before { assignment.update!(tool_settings_tool: tool) }
-
-      context "and the tool settings tool is re-assigned to `nil`" do
-        let(:new_value) { nil }
-
-        it "deletes the assignment configuration tool lookups" do
-          expect { assign_tool }.to change { assignment.assignment_configuration_tool_lookups.count }.from(1).to(0)
-        end
-
-        it "does not destroy the tool" do
-          expect(tool).to be_active
-
-          expect { assign_tool }.not_to change { tool.reload.workflow_state }
-        end
-      end
-    end
-
-    it "allows ContextExternalTools through polymorphic association" do
-      setup_assignment_with_homework
-      tool = @course.context_external_tools.create!(name: "a", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret")
-      @assignment.tool_settings_tool = tool
-      @assignment.save
-      expect(@assignment.tool_settings_tool).to eq(tool)
-    end
-
-    context "when the tool proxy is account-level" do
-      it "sets the lookup context_type to Account when the tool proxy is account-level" do
-        setup_assignment_with_homework
-        course.assignments << @assignment
-        @assignment.tool_settings_tool = message_handler
-        @assignment.save!
-        lookup = @assignment.assignment_configuration_tool_lookups.last
-        expect(lookup.context_type).to eq("Account")
-      end
-    end
-
-    context "when the tool proxy is course-level" do
-      let(:tool_proxy_context) { course }
-
-      it "sets the lookup context_type to Course when the tool proxy" do
-        setup_assignment_with_homework
-        course.assignments << @assignment
-        @assignment.tool_settings_tool = message_handler
-        @assignment.save!
-        lookup = @assignment.assignment_configuration_tool_lookups.last
-        expect(lookup.context_type).to eq("Course")
-      end
-    end
-  end
-
-  describe "#tool_settings_tool" do
-    context "when tool is a ContextExternalTool" do
-      it "returns the tool" do
-        setup_assignment_with_homework
-        tool = @course.context_external_tools.create!(name: "external tool", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret")
-        @assignment.tool_settings_tool = tool
-        @assignment.save!
-
-        expect(@assignment.tool_settings_tool).to eq(tool)
-      end
-    end
-
-    context "when tool is a Lti::MessageHandler" do
-      before do
-        setup_assignment_with_homework
-        course.assignments << @assignment
-        @assignment.tool_settings_tool = message_handler
-        @assignment.save!
-      end
-
-      context "and the tool proxy has not been migrated" do
-        it "returns the message handler" do
-          expect(message_handler.resource_handler.tool_proxy.migrated_to_context_external_tool).to be_nil
-          expect(@assignment.tool_settings_tool).to eq(message_handler)
-        end
-      end
-
-      context "and the tool proxy migration has started" do
-        before do
-          migrated_tool = @course.context_external_tools.create!(name: "migrated tool", url: "http://www.example.com", consumer_key: "key", shared_secret: "secret")
-          message_handler.resource_handler.tool_proxy.update!(migrated_to_context_external_tool: migrated_tool)
-        end
-
-        it "returns nil instead of the message handler" do
-          expect(message_handler.resource_handler.tool_proxy.migrated_to_context_external_tool).not_to be_nil
-          expect(@assignment.tool_settings_tool).to be_nil
-        end
-      end
-    end
-  end
-
   describe "#duplicate" do
     it "duplicates the assignment" do
       assignment = wiki_page_assignment_model({ title: "Wiki Assignment" })
@@ -1725,7 +1531,6 @@ describe Assignment do
       assignment.attachments.push(Attachment.new)
       assignment.submissions.push(Submission.new)
       assignment.ignores.push(Ignore.new)
-      assignment.turnitin_asset_string
       new_assignment = assignment.duplicate
       expect(new_assignment.id).to be_nil
       expect(new_assignment.new_record?).to be true
@@ -2053,82 +1858,6 @@ describe Assignment do
       it "does allow duplication if the submission type is changed from external tool" do
         assignment.update!(submission_types: "online_text_entry")
         expect(assignment.can_duplicate?).to be true
-      end
-    end
-
-    context "with a plagiarism detection tool" do
-      subject { assignment.duplicate.assignment_configuration_tool_lookups.first }
-
-      let(:assignment) { assignment_model }
-      let(:lookup) { assignment.assignment_configuration_tool_lookups.first }
-
-      before do
-        assignment.assignment_configuration_tool_lookups.create!(
-          context_type: "Account",
-          tool_vendor_code: product_family.vendor_code,
-          tool_product_code: product_family.product_code,
-          tool_resource_type_code: resource_handler.resource_type_code,
-          tool_type: "Lti::MessageHandler"
-        )
-      end
-
-      it "uses the correct product code" do
-        expect(subject.tool_product_code).to eq product_family.product_code
-      end
-
-      it "uses the correct vendor code" do
-        expect(subject.tool_vendor_code).to eq product_family.vendor_code
-      end
-
-      it "uses the correct resource type code" do
-        expect(subject.tool_resource_type_code).to eq resource_handler.resource_type_code
-      end
-    end
-
-    context "with asset processors" do
-      let(:assignment) { @course.assignments.create!(assignment_valid_attributes) }
-      let(:tool) { external_tool_1_3_model(context: @course.account) }
-
-      before do
-        @course.root_account.enable_feature!(:lti_asset_processor)
-        lti_asset_processor_model(tool:, assignment:)
-        assignment.reload
-      end
-
-      it "duplicates asset processors when feature is enabled" do
-        duplicated = assignment.duplicate
-        duplicated.save!
-
-        expect(duplicated.lti_asset_processors.count).to eq(1)
-        original_processor = assignment.lti_asset_processors.first
-        duplicated_processor = duplicated.lti_asset_processors.first
-
-        expect(duplicated_processor.id).not_to eq(original_processor.id)
-        expect(duplicated_processor.url).to eq(original_processor.url)
-        expect(duplicated_processor.title).to eq(original_processor.title)
-        expect(duplicated_processor.text).to eq(original_processor.text)
-        expect(duplicated_processor.custom).to eq(original_processor.custom)
-        expect(duplicated_processor.context_external_tool_id).to eq(original_processor.context_external_tool_id)
-      end
-
-      it "updates lti_import_history when duplicating asset processors" do
-        duplicated = assignment.duplicate
-        duplicated.save!
-
-        # Check that LTI import history was created
-        import_history = Lti::ImportHistory.find_by(
-          source_lti_id: assignment.lti_context_id,
-          target_lti_id: duplicated.lti_context_id
-        )
-        expect(import_history).to be_present
-        expect(import_history.root_account).to eq(assignment.root_account)
-      end
-
-      it "does not duplicate asset processors when option is disabled" do
-        duplicated = assignment.duplicate(duplicate_asset_processors: false)
-        duplicated.save!
-
-        expect(duplicated.lti_asset_processors.count).to eq(0)
       end
     end
   end
@@ -2810,63 +2539,6 @@ describe Assignment do
     end
   end
 
-  describe "#has_student_submissions_for_sub_assignments?" do
-    context "checkpointed assignment" do
-      before do
-        @course.account.enable_feature!(:discussion_checkpoints)
-        @reply_to_topic, @reply_to_entry = graded_discussion_topic_with_checkpoints(context: @course, reply_to_entry_required_count: 2)
-      end
-
-      it "return true if there are student sub_assignment submissions" do
-        @reply_to_topic.submit_homework @student, body: "reply to topic submission for #{@student.name}"
-        expect(@assignment.has_student_submissions_for_sub_assignments?).to be true
-      end
-
-      it "does not allow assignment to be unpublished if there are student sub_assignment submissions" do
-        @reply_to_entry.submit_homework @student, body: "reply to entry submission for #{@student.name}"
-        expect(@assignment).not_to be_can_unpublish
-
-        @assignment.unpublish
-        expect(@assignment).not_to be_valid
-        expect(@assignment.errors["workflow_state"]).to eq ["Can't unpublish if there are student submissions for the assignment or its sub_assignments"]
-      end
-    end
-  end
-
-  describe "#can_unpublish?" do
-    context "checkpointed assignment" do
-      before do
-        @course.account.enable_feature!(:discussion_checkpoints)
-        @reply_to_topic, = graded_discussion_topic_with_checkpoints(context: @course)
-      end
-
-      it "return false if there are student sub_assignment submissions" do
-        @reply_to_topic.submit_homework @student, body: "reply to entry submission for #{@student.name}"
-        expect(@assignment.can_unpublish?).to be false
-      end
-    end
-  end
-
-  describe "#assignment_ids_with_sub_assignment_submissions" do
-    context "checkpointed assignment" do
-      before do
-        @course.account.enable_feature!(:discussion_checkpoints)
-        @reply_to_topic, = graded_discussion_topic_with_checkpoints(context: @course)
-        @other_assignment = @course.assignments.create(title: "other assignment", points_possible: 10)
-      end
-
-      it "returns assignment ids that have sub_assignment submissions" do
-        @reply_to_topic.submit_homework @student, body: "reply to entry submission for #{@student.name}"
-        expect(Assignment.assignment_ids_with_sub_assignment_submissions([@assignment.id, @other_assignment.id])).to match_array [@assignment.id]
-      end
-
-      it "does not return assignment ids that do not have sub_assignment submissions" do
-        @other_assignment.submit_homework @student, body: "assignment submission for #{@student.name}"
-        expect(Assignment.assignment_ids_with_sub_assignment_submissions([@assignment.id, @other_assignment.id])).to eq []
-      end
-    end
-  end
-
   describe "#secure_params" do
     before { setup_assignment_without_submission }
 
@@ -2939,21 +2611,6 @@ describe Assignment do
       decoded2 = Canvas::Security.decode_jwt(jwt2)
 
       expect(decoded1[:lti_assignment_id]).not_to eq(decoded2[:lti_assignment_id])
-    end
-  end
-
-  describe "show_in_search_for_user?" do
-    let(:user) { User.create }
-    let(:assignment) { Assignment.create }
-
-    it "returns true if the user can see the description" do
-      expect(assignment).to receive(:include_description?).with(user).and_return(true)
-      expect(assignment.show_in_search_for_user?(user)).to be true
-    end
-
-    it "returns false if the user cannot see the description" do
-      expect(assignment).to receive(:include_description?).with(user).and_return(false)
-      expect(assignment.show_in_search_for_user?(user)).to be false
     end
   end
 
@@ -3600,7 +3257,7 @@ describe Assignment do
     let(:content_tag) { ContentTag.new }
 
     it "returns the context module tags for a 'normal' assignment " \
-       "(non-quiz and non-discussion topic)" do
+       "(non-quiz)" do
       assignment.submission_types = "online_text_entry"
       assignment.context_module_tags << content_tag
       expect(assignment.all_context_module_tags).to eq [content_tag]
@@ -3611,14 +3268,6 @@ describe Assignment do
       quiz = assignment.build_quiz
       quiz.context_module_tags << content_tag
       assignment.submission_types = "online_quiz"
-      expect(assignment.all_context_module_tags).to eq([content_tag])
-    end
-
-    it "returns the context_module_tags on the discussion topic if the " \
-       "assignment is associated with a discussion topic" do
-      assignment.submission_types = "discussion_topic"
-      discussion_topic = assignment.build_discussion_topic
-      discussion_topic.context_module_tags << content_tag
       expect(assignment.all_context_module_tags).to eq([content_tag])
     end
 
@@ -3660,12 +3309,6 @@ describe Assignment do
          "submission even if it has submission_types set" do
         assignment.submission_types = submission_type
         expect(assignment).not_to send(be_type)
-      end
-    end
-
-    context "topics" do
-      it_behaves_like "submittable" do
-        let(:submission_type) { "discussion_topic" }
       end
     end
 
@@ -3930,13 +3573,6 @@ describe Assignment do
       @assignment.grading_type = "letter_grade"
       @assignment.infer_grading_type
       expect(@assignment.grading_type).to eq "letter_grade"
-    end
-
-    it "infers pass_fail for attendance assignments" do
-      @assignment.grading_type = "letter_grade"
-      @assignment.submission_types = "attendance"
-      @assignment.infer_grading_type
-      expect(@assignment.grading_type).to eq "pass_fail"
     end
 
     it "infers not_graded for page assignments" do
@@ -4687,13 +4323,6 @@ describe Assignment do
       end
     end
 
-    it "sets the 'eula_agreement_timestamp'" do
-      setup_assignment_without_submission
-      timestamp = Time.now.to_i.to_s
-      @a.submit_homework(@user, { eula_agreement_timestamp: timestamp })
-      expect(@a.submissions.first.turnitin_data[:eula_agreement_timestamp]).to eq timestamp
-    end
-
     it "creates a new version for each submission" do
       setup_assignment_without_submission
       @a.submit_homework(@user)
@@ -5441,29 +5070,6 @@ describe Assignment do
       end
       res = @a.assign_peer_reviews
       expect(res.length).to be >= 6
-    end
-
-    it "does not assign out of group for graded group-discussions" do
-      # (as opposed to group assignments)
-      group_discussion_assignment
-
-      users = create_users_in_course(@course, Array.new(6) { |i| { name: "user #{i}" } }, return_type: :record)
-      [@group1, @group2].each do |group|
-        users.pop(3).each do |user|
-          group.add_user(user)
-          @topic.child_topic_for(user).reply_from(user:, text: "entry from #{user.name}")
-        end
-      end
-
-      @assignment.reload
-      @assignment.peer_review_count = 2
-      @assignment.save!
-      requests = @assignment.assign_peer_reviews
-      expect(requests.count).to eq 12
-      requests.each do |req|
-        group = @group1.users.include?(req.user) ? @group1 : @group2
-        expect(group.users).to include(req.assessor)
-      end
     end
 
     context "intra group peer reviews" do
@@ -6287,147 +5893,6 @@ describe Assignment do
     end
   end
 
-  context "ical" do
-    it ".to_ics should not fail for null due dates" do
-      assignment_model(due_at: "", course: @course)
-      res = @assignment.to_ics
-      expect(res).not_to be_nil
-      expect(res.include?("DTSTART")).to be false
-    end
-
-    it ".to_ics should not return data for null due dates" do
-      assignment_model(due_at: "", course: @course)
-      res = @assignment.to_ics(in_own_calendar: false)
-      expect(res).to be_nil
-    end
-
-    it ".to_ics should return string data for assignments with due dates" do
-      Time.zone = "UTC"
-      assignment_model(due_at: "Sep 3 2008 11:55am", course: @course)
-      # force known value so we can check serialization
-      @assignment.updated_at = Time.zone.at(1_220_443_500) # 3 Sep 2008 12:05pm (UTC)
-      res = @assignment.to_ics
-      expect(res).not_to be_nil
-      expect(res.include?("DTEND:20080903T115500Z")).not_to be_nil
-      expect(res.include?("DTSTART:20080903T115500Z")).not_to be_nil
-      expect(res.include?("DTSTAMP:20080903T120500Z")).not_to be_nil
-    end
-
-    it ".to_ics should return correct dates even with different time_zone_edited" do
-      Time.zone = "UTC"
-      assignment_model(due_at: "Sep 3 2008 11:55am", course: @course, time_zone_edited: "EST")
-      # force known value so we can check serialization
-      @assignment.updated_at = Time.zone.at(1_220_443_500) # 3 Sep 2008 12:05pm (UTC)
-      res = @assignment.to_ics
-      expect(res).not_to be_nil
-      expect(res.include?("DTEND:20080903T115500Z")).not_to be_nil
-      expect(res.include?("DTSTART:20080903T115500Z")).not_to be_nil
-      expect(res.include?("DTSTAMP:20080903T120500Z")).not_to be_nil
-    end
-
-    it ".to_ics should return correct dates even with different timezone on call midnight" do
-      Time.zone = "UTC"
-      assignment_model(due_at: "Sep 3 2008 11:59pm", course: @course, time_zone_edited: "EST")
-      # force known value so we can check serialization
-      @assignment.updated_at = Time.zone.at(1_220_443_500) # 3 Sep 2008 12:05pm (UTC)
-      Time.zone = "HST"
-      res = @assignment.to_ics
-      expect(res).not_to be_nil
-      expect(res.include?("DTEND:20080903T235900Z")).not_to be_nil
-      expect(res.include?("DTSTART:20080903T235900Z")).not_to be_nil
-      expect(res.include?("DTSTAMP:20080903T120500Z")).not_to be_nil
-    end
-
-    it ".to_ics should return string data for assignments with due dates in correct tz" do
-      Time.zone = "Alaska" # -0800
-      assignment_model(due_at: "Sep 3 2008 11:55am", course: @course)
-      # force known value so we can check serialization
-      @assignment.updated_at = Time.zone.at(1_220_472_300) # 3 Sep 2008 12:05pm (AKDT)
-      res = @assignment.to_ics
-      expect(res).not_to be_nil
-      expect(res.include?("DTEND:20080903T195500Z")).not_to be_nil
-      expect(res.include?("DTSTART:20080903T195500Z")).not_to be_nil
-      expect(res.include?("DTSTAMP:20080903T200500Z")).not_to be_nil
-    end
-
-    it ".to_ics should return data for assignments with due dates" do
-      Time.zone = "UTC"
-      assignment_model(due_at: "Sep 3 2008 11:55am", course: @course)
-      # force known value so we can check serialization
-      @assignment.updated_at = Time.zone.at(1_220_443_500) # 3 Sep 2008 12:05pm (UTC)
-      res = @assignment.to_ics(in_own_calendar: false)
-      expect(res).not_to be_nil
-      expect(res.dtstart.tz_utc).to be true
-      expect(res.dtstart.strftime("%Y-%m-%dT%H:%M:%S")).to eq Time.zone.parse("Sep 3 2008 11:55am").utc.strftime("%Y-%m-%dT%H:%M:00")
-      expect(res.dtend.tz_utc).to be true
-      expect(res.dtend.strftime("%Y-%m-%dT%H:%M:%S")).to eq Time.zone.parse("Sep 3 2008 11:55am").utc.strftime("%Y-%m-%dT%H:%M:00")
-      expect(res.dtstamp.tz_utc).to be true
-      expect(res.dtstamp.strftime("%Y-%m-%dT%H:%M:%S")).to eq Time.zone.parse("Sep 3 2008 12:05pm").utc.strftime("%Y-%m-%dT%H:%M:00")
-    end
-
-    it ".to_ics should return data for assignments with due dates in correct tz" do
-      Time.zone = "Alaska" # -0800
-      assignment_model(due_at: "Sep 3 2008 11:55am", course: @course)
-      # force known value so we can check serialization
-      @assignment.updated_at = Time.zone.at(1_220_472_300) # 3 Sep 2008 12:05pm (AKDT)
-      res = @assignment.to_ics(in_own_calendar: false)
-      expect(res).not_to be_nil
-      expect(res.dtstart.tz_utc).to be true
-      expect(res.dtstart.strftime("%Y-%m-%dT%H:%M:%S")).to eq Time.zone.parse("Sep 3 2008 11:55am").utc.strftime("%Y-%m-%dT%H:%M:00")
-      expect(res.dtend.tz_utc).to be true
-      expect(res.dtend.strftime("%Y-%m-%dT%H:%M:%S")).to eq Time.zone.parse("Sep 3 2008 11:55am").utc.strftime("%Y-%m-%dT%H:%M:00")
-      expect(res.dtstamp.tz_utc).to be true
-      expect(res.dtstamp.strftime("%Y-%m-%dT%H:%M:%S")).to eq Time.zone.parse("Sep 3 2008 12:05pm").utc.strftime("%Y-%m-%dT%H:%M:00")
-    end
-
-    it ".to_ics should return string dates for all_day events" do
-      Time.zone = "UTC"
-      assignment_model(due_at: "Sep 3 2008 11:59pm", course: @course)
-      expect(@assignment.all_day).to be(true)
-      res = @assignment.to_ics
-      expect(res.include?("DTSTART;VALUE=DATE:20080903")).not_to be_nil
-      expect(res.include?("DTEND;VALUE=DATE:20080903")).not_to be_nil
-    end
-
-    it ".to_ics should populate uid and summary fields" do
-      Time.zone = "UTC"
-      assignment_model(due_at: "Sep 3 2008 11:55am", title: "assignment title", course: @course)
-      ev = @a.to_ics(in_own_calendar: false)
-      expect(ev.uid).to eq "event-assignment-#{@a.id}"
-      expect(ev.summary).to eq "#{@a.title} [#{@a.context.course_code}]"
-      # TODO: ev.url.should == ?
-    end
-
-    it ".to_ics should apply due_at override information" do
-      Time.zone = "UTC"
-      assignment_model(due_at: "Sep 3 2008 11:55am", title: "assignment title", course: @course)
-      @override = @a.assignment_overrides.build
-      @override.set = @course.default_section
-      @override.override_due_at(Time.zone.parse("Sep 28 2008 11:55am"))
-      @override.save!
-
-      assignment = AssignmentOverrideApplicator.assignment_with_overrides(@a, [@override])
-      ev = assignment.to_ics(in_own_calendar: false)
-      expect(ev.uid).to eq "event-assignment-override-#{@override.id}"
-      expect(ev.summary).to eq "#{@a.title} (#{@override.title}) [#{assignment.context.course_code}]"
-      # TODO: ev.url.should == ?
-    end
-
-    it ".to_ics should not apply non-due_at override information" do
-      Time.zone = "UTC"
-      assignment_model(due_at: "Sep 3 2008 11:55am", title: "assignment title", course: @course)
-      @override = @a.assignment_overrides.build
-      @override.set = @course.default_section
-      @override.override_lock_at(Time.zone.parse("Sep 28 2008 11:55am"))
-      @override.save!
-
-      assignment = AssignmentOverrideApplicator.assignment_with_overrides(@a, [@override])
-      ev = assignment.to_ics(in_own_calendar: false)
-      expect(ev.uid).to eq "event-assignment-#{@a.id}"
-      expect(ev.summary).to eq "#{@a.title} [#{@a.context.course_code}]"
-    end
-  end
-
   context "quizzes" do
     before :once do
       assignment_model(submission_types: "online_quiz", course: @course)
@@ -6537,43 +6002,6 @@ describe Assignment do
     end
   end
 
-  describe "#rollcall_assignment?" do
-    it "returns true when submission_types is external_tool and title is Roll Call Attendance" do
-      assignment_model(
-        submission_types: "external_tool",
-        title: "Roll Call Attendance",
-        course: @course
-      )
-      expect(@a.rollcall_assignment?).to be true
-    end
-
-    it "returns false when submission_types is external_tool but title is not Roll Call Attendance" do
-      assignment_model(
-        submission_types: "external_tool",
-        title: "Some Other Title",
-        course: @course
-      )
-      expect(@a.rollcall_assignment?).to be false
-    end
-
-    it "returns false when title is Roll Call Attendance but submission_types is not external_tool" do
-      assignment_model(
-        submission_types: "online_upload",
-        title: "Roll Call Attendance",
-        course: @course
-      )
-      expect(@a.rollcall_assignment?).to be false
-    end
-
-    it "returns false when neither condition is met" do
-      assignment_model(
-        submission_types: "online_upload",
-        title: "Regular Assignment",
-        course: @course
-      )
-      expect(@a.rollcall_assignment?).to be false
-    end
-  end
 
   describe "#quiz_lti?" do
     before :once do
@@ -6909,48 +6337,6 @@ describe Assignment do
       end
     end
 
-    context "topics" do
-      it_behaves_like "submittable" do
-        let(:submission_type) { "discussion_topic" }
-        let(:submission_class) { DiscussionTopic }
-
-        it "does not delete the topic if non-empty when unlinked" do
-          expect(@a.submission_types).to eql(submission_type)
-          @topic = @a.discussion_topic
-          expect(@topic).not_to be_nil
-          expect(@topic.assignment_id).to eql(@a.id)
-          @topic.discussion_entries.create!(user: @user, message: "testing")
-          @a.discussion_topic.reload
-          @a.submission_types = "on_paper"
-          @a.save!
-          @a.reload
-          expect(@a.discussion_topic).to be_nil
-          expect(@a.state).to be(:published)
-          @topic = submission_class.find(@topic.id)
-          expect(@topic.assignment_id).to be_nil
-          expect(@topic.state).to be(:active)
-        end
-
-        it "grabs the original topic if unlinked and relinked" do
-          expect(@a.submission_types).to eql(submission_type)
-          @topic = @a.discussion_topic
-          expect(@topic).not_to be_nil
-          expect(@topic.assignment_id).to eql(@a.id)
-          @topic.discussion_entries.create!(user: @user, message: "testing")
-          @a.discussion_topic.reload
-          @a.submission_types = "on_paper"
-          @a.save!
-          @a.submission_types = "discussion_topic"
-          @a.save!
-          @a.reload
-          expect(@a.discussion_topic).to eql(@topic)
-          expect(@a.state).to be(:published)
-          @topic.reload
-          expect(@topic.state).to be(:active)
-        end
-      end
-    end
-
     context "pages" do
       let(:submission_type) { "wiki_page" }
       let(:submission_class) { WikiPage }
@@ -7036,37 +6422,6 @@ describe Assignment do
       expect(@assignment.participants.include?(@ta)).to be_truthy
     end
 
-    context "including observers" do
-      before do
-        oe = @assignment.context.enroll_user(user_with_pseudonym(active_all: true), "ObserverEnrollment", enrollment_state: "active")
-        @course_level_observer = oe.user
-
-        oe = @assignment.context.enroll_user(user_with_pseudonym(active_all: true), "ObserverEnrollment", enrollment_state: "active")
-        oe.associated_user_id = @student1.id
-        oe.save!
-        @student1_observer = oe.user
-
-        oe = @assignment.context.enroll_user(user_with_pseudonym(active_all: true), "ObserverEnrollment", enrollment_state: "active")
-        oe.associated_user_id = @student2.id
-        oe.save!
-        @student2_observer = oe.user
-      end
-
-      it "includes course_level observers" do
-        expect(@assignment.participants(include_observers: true).include?(@course_level_observer)).to be_truthy
-      end
-
-      it "excludes student observers if their student does not have visibility" do
-        expect(@assignment.participants(include_observers: true).include?(@student1_observer)).to be_truthy
-        expect(@assignment.participants(include_observers: true).include?(@student2_observer)).to be_falsey
-      end
-
-      it "excludes all observers unless opt is given" do
-        expect(@assignment.participants.include?(@student1_observer)).to be_falsey
-        expect(@assignment.participants.include?(@student2_observer)).to be_falsey
-        expect(@assignment.participants.include?(@course_level_observer)).to be_falsey
-      end
-    end
   end
 
   context "broadcast policy" do
@@ -7549,20 +6904,6 @@ describe Assignment do
       expect(a1.locked_for?(@user)).to be_truthy
     end
 
-    it "is locked when associated discussion topic is part of a locked module" do
-      a1 = assignment_model(course: @course, submission_types: "discussion_topic")
-      a1.reload
-      expect(a1.locked_for?(@user)).to be_falsey
-
-      m = @course.context_modules.create!
-      m.add_item(id: a1.discussion_topic.id, type: "discussion_topic")
-
-      m.unlock_at = Time.now.in_time_zone + 1.day
-      m.save
-      a1.reload
-      expect(a1.locked_for?(@user)).to be_truthy
-    end
-
     it "is locked when associated wiki page is part of a locked module" do
       @course.conditional_release = true
       @course.save!
@@ -7676,75 +7017,6 @@ describe Assignment do
     expect(assignment.has_group_category?).to be_truthy
     assignment.group_category = nil
     expect(assignment.has_group_category?).to be_falsey
-  end
-
-  context "turnitin settings" do
-    before(:once) { assignment_model(course: @course) }
-
-    it "sanitizes bad data" do
-      assignment = @assignment
-      assignment.turnitin_settings = {
-        originality_report_visibility: "invalid",
-        s_paper_check: "2",
-        internet_check: 1,
-        journal_check: 0,
-        exclude_biblio: true,
-        exclude_quoted: false,
-        exclude_type: "3",
-        exclude_value: "poiuopiuuiop",
-        bogus: "haha"
-      }
-      expect(assignment.turnitin_settings).to eql({
-                                                    originality_report_visibility: "immediate",
-                                                    s_paper_check: "1",
-                                                    internet_check: "1",
-                                                    journal_check: "0",
-                                                    exclude_biblio: "1",
-                                                    exclude_quoted: "0",
-                                                    exclude_type: "0",
-                                                    exclude_value: "",
-                                                    s_view_report: "1",
-                                                    submit_papers_to: "0"
-                                                  })
-    end
-
-    it "persists :created across changes" do
-      assignment = @assignment
-      assignment.turnitin_settings = Turnitin::Client.default_assignment_turnitin_settings
-      assignment.save
-      assignment.turnitin_settings[:created] = true
-      assignment.save
-      assignment.reload
-      expect(assignment.turnitin_settings[:created]).to be_truthy
-
-      assignment.turnitin_settings = Turnitin::Client.default_assignment_turnitin_settings.merge(s_paper_check: "0")
-      assignment.save
-      assignment.reload
-      expect(assignment.turnitin_settings[:created]).to be_truthy
-    end
-
-    it "clears out :current" do
-      assignment = @assignment
-      assignment.turnitin_settings = Turnitin::Client.default_assignment_turnitin_settings
-      assignment.save
-      assignment.turnitin_settings[:current] = true
-      assignment.save
-      assignment.reload
-      expect(assignment.turnitin_settings[:current]).to be_truthy
-
-      assignment.turnitin_settings = Turnitin::Client.default_assignment_turnitin_settings.merge(s_paper_check: "0")
-      assignment.save
-      assignment.reload
-      expect(assignment.turnitin_settings[:current]).to be_nil
-    end
-
-    it "uses default originality setting from account" do
-      assignment = @assignment
-      account = assignment.course.account
-      account.turnitin_originality = "after_grading"
-      account.save!
-      expect(assignment.turnitin_settings[:originality_report_visibility]).to eq("after_grading")
-    end
   end
 
   context "generate comments from submissions" do
@@ -8005,7 +7277,7 @@ describe Assignment do
 
   context "destroy" do
     before :once do
-      group_discussion_assignment
+      assignment_model
     end
 
     it "destroys the associated page if enabled" do
@@ -8023,19 +7295,6 @@ describe Assignment do
       @assignment.destroy
       expect(@page.reload).not_to be_deleted
       expect(@assignment.reload).to be_deleted
-    end
-
-    it "destroys the associated discussion topic" do
-      @assignment.reload.destroy
-      expect(@topic.reload).to be_deleted
-      expect(@assignment.reload).to be_deleted
-    end
-
-    it "does not revive the discussion if touched after destroyed" do
-      @assignment.reload.destroy
-      expect(@topic.reload).to be_deleted
-      @assignment.touch
-      expect(@topic.reload).to be_deleted
     end
 
     it "raises an error on validation error" do
@@ -9471,13 +8730,11 @@ describe Assignment do
     end
 
     %w[
-      discussion_topic
       online_quiz
       wiki_page
     ].each do |type|
       it "returns false if submission type is set to #{type}" do
         assignment.build_wiki_page
-        assignment.build_discussion_topic
         assignment.build_quiz
         assignment.submission_types = type
 
@@ -9502,7 +8759,6 @@ describe Assignment do
 
     it "returns true for LTI external tool assignments" do
       assignment.build_wiki_page
-      assignment.build_discussion_topic
       assignment.build_quiz
       assignment.submission_types = "external_tool"
 
@@ -12616,180 +11872,6 @@ describe Assignment do
 
         it "does not restrict quantitative data by default for admins" do
           expect(@course_assignment.restrict_quantitative_data?(@admin)).to be false
-        end
-      end
-    end
-  end
-
-  describe "checkpointed assignments" do
-    before do
-      @course.account.enable_feature!(:discussion_checkpoints)
-      @parent = @course.assignments.create!(has_sub_assignments: true, workflow_state: "published", grading_type: "points")
-      @first_checkpoint = @parent.sub_assignments.create!(context: @course, sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC)
-      @second_checkpoint = @parent.sub_assignments.create!(context: @course, sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY)
-    end
-
-    it "does not allow assignments to have parent assignments (only sub assignments can have parent assignments)" do
-      assignment = @course.assignments.create!
-      @parent.parent_assignment = assignment
-      expect(@parent).not_to be_valid
-      expect(@parent.errors.full_messages).to include "Parent assignment must be blank"
-    end
-
-    it "excludes soft-deleted child assignments from the sub_assignments association" do
-      expect do
-        @first_checkpoint.destroy
-        @second_checkpoint.destroy
-      end.to change { @parent.sub_assignments.count }.from(2).to(0)
-    end
-
-    it "soft-deletes child assignments when the parent assignment is soft-deleted" do
-      expect { @parent.destroy }.to(
-        change { @first_checkpoint.reload.deleted? }.from(false).to(true)
-        .and(change { @second_checkpoint.reload.deleted? }.from(false).to(true))
-      )
-    end
-
-    it "has correct values for is_checkpoints_parent?" do
-      expect(@parent.checkpoints_parent?).to be true
-      expect(@first_checkpoint.checkpoints_parent?).to be false
-    end
-
-    it "will update the sub_assignment workflow_state when parent updates" do
-      expect(@first_checkpoint.reload.workflow_state).to eq "published"
-      expect(@second_checkpoint.reload.workflow_state).to eq "published"
-      @parent.update!(workflow_state: "unpublished")
-      expect(@first_checkpoint.reload.workflow_state).to eq "unpublished"
-      expect(@second_checkpoint.reload.workflow_state).to eq "unpublished"
-    end
-
-    it "will update the sub_assignment grading_type when parent updates" do
-      expect(@first_checkpoint.reload.grading_type).to eq "points"
-      expect(@second_checkpoint.reload.grading_type).to eq "points"
-      @parent.update!(grading_type: "pass_fail")
-      expect(@first_checkpoint.reload.grading_type).to eq "pass_fail"
-      expect(@second_checkpoint.reload.grading_type).to eq "pass_fail"
-    end
-
-    describe "#ensure_post_policy" do
-      it "syncs post_manually to all sub_assignments when set to true" do
-        @parent.ensure_post_policy(post_manually: true)
-        expect(@first_checkpoint.post_policy.reload.post_manually).to be true
-        expect(@second_checkpoint.post_policy.reload.post_manually).to be true
-      end
-
-      it "syncs post_manually to all sub_assignments when set to false" do
-        @parent.ensure_post_policy(post_manually: true)
-        @parent.ensure_post_policy(post_manually: false)
-        expect(@first_checkpoint.post_policy.reload.post_manually).to be false
-        expect(@second_checkpoint.post_policy.reload.post_manually).to be false
-      end
-
-      it "does not sync to sub_assignments when the assignment has none" do
-        assignment = @course.assignments.create!
-        expect { assignment.ensure_post_policy(post_manually: true) }.not_to raise_error
-        expect(assignment.post_policy.post_manually).to be true
-      end
-    end
-
-    it "will update the sub_assignment lock_at and unlock_at when parent updates" do
-      expect(@first_checkpoint.reload.unlock_at).to be_nil
-      expect(@second_checkpoint.reload.unlock_at).to be_nil
-      expect(@first_checkpoint.reload.lock_at).to be_nil
-      expect(@second_checkpoint.reload.lock_at).to be_nil
-      lock_at_time = 1.day.from_now
-      unlock_at_time = 2.days.from_now
-      @parent.update!(lock_at: lock_at_time, unlock_at: unlock_at_time)
-
-      expect(@first_checkpoint.reload.unlock_at).to eq unlock_at_time
-      expect(@second_checkpoint.reload.unlock_at).to eq unlock_at_time
-      expect(@first_checkpoint.reload.lock_at).to eq lock_at_time
-      expect(@second_checkpoint.reload.lock_at).to eq lock_at_time
-    end
-
-    describe "update propagation and loop prevention" do
-      before do
-        @course = course_factory(active_course: true)
-        @parent = @course.assignments.create!(title: "Parent Assignment", has_sub_assignments: true)
-        @first_checkpoint = @parent.sub_assignments.create!(
-          context: @course,
-          sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC,
-          title: "First Checkpoint"
-        )
-        @second_checkpoint = @parent.sub_assignments.create!(
-          context: @course,
-          sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY,
-          title: "Second Checkpoint"
-        )
-      end
-
-      it "updates sub-assignments without triggering infinite updates" do
-        expect(@parent).to receive(:update_sub_assignments).once.and_call_original
-        expect(@first_checkpoint).not_to receive(:sync_with_parent)
-        expect(@second_checkpoint).not_to receive(:sync_with_parent)
-
-        lock_at_time = 1.day.from_now
-        unlock_at_time = 2.days.from_now
-
-        @parent.update!(lock_at: lock_at_time, unlock_at: unlock_at_time)
-
-        expect(@first_checkpoint.reload.unlock_at).to eq unlock_at_time
-        expect(@second_checkpoint.reload.unlock_at).to eq unlock_at_time
-        expect(@first_checkpoint.reload.lock_at).to eq lock_at_time
-        expect(@second_checkpoint.reload.lock_at).to eq lock_at_time
-      end
-
-      it "does not trigger infinite updates when updated by a sub-assignment" do
-        expect(@parent).to receive(:update_from_sub_assignment).once.and_call_original
-        expect(@parent).to receive(:update_sub_assignments).once.and_call_original
-        expect(@first_checkpoint).to receive(:sync_with_parent).once.and_call_original
-        expect(@second_checkpoint).not_to receive(:sync_with_parent)
-
-        new_unlock_at = 3.days.from_now
-        @first_checkpoint.update!(unlock_at: new_unlock_at)
-
-        expect(@parent.reload.unlock_at).to eq new_unlock_at
-        expect(@second_checkpoint.reload.unlock_at).to eq new_unlock_at
-      end
-
-      describe "has_sub_assignments" do
-        def create_extra_checkpoint
-          @parent.sub_assignments.create!(
-            context: @course,
-            sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC,
-            title: SecureRandom.hex(4)
-          )
-        end
-
-        it "sets has_sub_assignments to true once the first sub assignment is added" do
-          expect(@parent.reload.has_sub_assignments).to be true
-        end
-
-        it "keeps has_sub_assignments true while at least one active checkpoint exists" do
-          # destroy one of two checkpoints – flag should stay true
-          @first_checkpoint.destroy
-          expect(@parent.reload.has_sub_assignments).to be true
-
-          # add another active checkpoint – still true
-          create_extra_checkpoint
-          expect(@parent.reload.has_sub_assignments).to be true
-        end
-
-        it "sets has_sub_assignments false when all checkpoints are hard deleted" do
-          @first_checkpoint.destroy_permanently!
-          @second_checkpoint.destroy_permanently!
-          expect(@parent.reload.has_sub_assignments).to be false
-        end
-
-        it "updates flag on soft delete and soft undelete transitions" do
-          # soft‑delete both checkpoints
-          @first_checkpoint.destroy
-          @second_checkpoint.destroy
-          expect(@parent.reload.has_sub_assignments).to be false
-
-          # soft‑undelete one checkpoint – flag should toggle back to true
-          @first_checkpoint.update!(workflow_state: "published")
-          expect(@parent.reload.has_sub_assignments).to be true
         end
       end
     end

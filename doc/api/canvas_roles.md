@@ -20,15 +20,11 @@ The IMS role vocabularies are derived from the [LIS specification](https://www.i
 | teacher               | Institution role | urn:lti:instrole:ims/lis/Instructor           |
 | student               | Institution role | urn:lti:instrole:ims/lis/Student              |
 | admin                 | Institution role | urn:lti:instrole:ims/lis/Administrator        |
-| observer              | Context role     | urn:lti:role:ims/lis/Learner/NonCreditLearner |
-| observer              | Context role     | urn:lti:role:ims/lis/Mentor                   |
 | AccountUser           | Institution role | urn:lti:instrole:ims/lis/Administrator        |
 | StudentEnrollment     | Context role     | urn:lti:role:ims/lis/Learner                  |
 | TeacherEnrollment     | Context role     | urn:lti:role:ims/lis/Instructor               |
 | TaEnrollment          | Context role     | urn:lti:role:ims/lis/TeachingAssistant        |
 | DesignerEnrollment    | Context role     | urn:lti:role:ims/lis/ContentDeveloper         |
-| ObserverEnrollment    | Context role     | urn:lti:role:ims/lis/Learner/NonCreditLearner |
-| ObserverEnrollment    | Context role     | urn:lti:role:ims/lis/Mentor                   |
 | StudentViewEnrollment | Context role     | urn:lti:role:ims/lis/Learner                  |
 
 Source: [LTI 1.1 - Role vocabularies](http://www.imsglobal.org/specs/ltiv1p1/implementation-guide#toc-8)
@@ -49,7 +45,6 @@ Source: [LTI 1.1 - Role vocabularies](http://www.imsglobal.org/specs/ltiv1p1/imp
 | StudentEnrollment     | Context role     | http://purl.imsglobal.org/vocab/lis/v2/membership#Learner                      |
 | TeacherEnrollment     | Context role     | http://purl.imsglobal.org/vocab/lis/v2/membership#Instructor                   |
 | DesignerEnrollment    | Context role     | http://purl.imsglobal.org/vocab/lis/v2/membership#ContentDeveloper             |
-| ObserverEnrollment    | Context role     | http://purl.imsglobal.org/vocab/lis/v2/membership#Mentor                       |
 | StudentViewEnrollment | Context role     | http://purl.imsglobal.org/vocab/lis/v2/membership#Learner                      |
 
 Source: [LTI 1.3 - Role vocabularies](https://www.imsglobal.org/spec/lti/v1p3#role-vocabularies)
@@ -71,7 +66,6 @@ Source: [LTI 1.3 - Role vocabularies](https://www.imsglobal.org/spec/lti/v1p3#ro
 | StudentEnrollment     | Context role     | http://purl.imsglobal.org/vocab/lis/v2/membership#Learner                      |
 | TeacherEnrollment     | Context role     | http://purl.imsglobal.org/vocab/lis/v2/membership#Instructor                   |
 | DesignerEnrollment    | Context sub-role | http://purl.imsglobal.org/vocab/lis/v2/membership#ContentDeveloper             |
-| ObserverEnrollment    | Context sub-role | http://purl.imsglobal.org/vocab/lis/v2/membership#Mentor                       |
 | StudentViewEnrollment | Context sub-role | http://purl.imsglobal.org/vocab/lis/v2/membership#Learner                      |
 | StudentViewEnrollment | System role      | http://purl.imsglobal.org/vocab/lti/system/person#TestUser                     |
 | :group_member         | Context role     | http://purl.imsglobal.org/vocab/lis/v2/membership#Member                       |

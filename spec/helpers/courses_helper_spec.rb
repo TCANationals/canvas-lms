@@ -161,12 +161,6 @@ describe CoursesHelper do
     let(:student) { student_in_course(course:, active_all: true).user }
     let(:test_student) { course.student_view_student }
     let(:rando) { User.create! }
-    let(:observer) do
-      observer_user = User.create!
-      enrollment = course.enroll_user(observer_user, "ObserverEnrollment")
-      enrollment.update!(workflow_state: "active", associated_user: student)
-      observer_user
-    end
 
     it "returns nil for random users with no course association" do
       expect(user_type(course, rando)).to be_nil
@@ -186,10 +180,6 @@ describe CoursesHelper do
 
     it "returns 'student' for StudentViewEnrollments" do
       expect(user_type(course, test_student)).to eq "student"
-    end
-
-    it "returns 'student' for ObserverEnrollments" do
-      expect(user_type(course, observer)).to eq "student"
     end
 
     it "returns 'admin' for admin enrollments" do
@@ -343,13 +333,6 @@ describe CoursesHelper do
       expect(sortable_tabs_tab_disabled_message(tab)).to eq "Can't disable"
     end
 
-    it "returns can't disable message for discussions tab" do
-      allow(@context).to receive(:elementary_subject_course?).and_return(false)
-      tab = { id: Course::TAB_DISCUSSIONS }
-      expect(I18n).to receive(:t).with("courses.settings.tab_cant_disable", "This page can't be disabled, only hidden").and_return("Can't disable")
-      expect(sortable_tabs_tab_disabled_message(tab)).to eq "Can't disable"
-    end
-
     it "returns default disabled message for regular tabs" do
       allow(@context).to receive(:elementary_subject_course?).and_return(false)
       tab = { id: "assignments" }
@@ -441,15 +424,8 @@ describe CoursesHelper do
   describe "#recent_event_url" do
     before(:once) do
       course_with_teacher(active_all: true)
-      @course.account.enable_feature!(:discussion_checkpoints)
       @assignment = @course.assignments.create!(assignment_valid_attributes.merge({ points_possible: 10,
                                                                                     submission_types: "online_text_entry" }))
-      @checkpoint_topic, @checkpoint_entry = graded_discussion_topic_with_checkpoints(context: @course)
-    end
-
-    it "returns url for the parent assignment when event is SubAssignment" do
-      expect(recent_event_url(@checkpoint_topic)).to eq "/courses/#{@course.id}/assignments/#{@checkpoint_topic.parent_assignment.id}"
-      expect(recent_event_url(@checkpoint_entry)).to eq "/courses/#{@course.id}/assignments/#{@checkpoint_entry.parent_assignment.id}"
     end
 
     it "returns url for the assignment itself when event is Assignment" do

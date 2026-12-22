@@ -50,39 +50,20 @@ describe TabsController, type: :request do
           "type" => "internal"
         },
         {
-          "id" => "announcements",
-          "html_url" => "/courses/#{@course.id}/announcements",
-          "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@course)}/courses/#{@course.id}/announcements",
-          "position" => 2,
-          "unused" => true,
-          "visibility" => "admins",
-          "label" => "Announcements",
-          "type" => "internal"
-        },
-        {
           "id" => "assignments",
           "html_url" => "/courses/#{@course.id}/assignments",
           "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@course)}/courses/#{@course.id}/assignments",
-          "position" => 3,
+          "position" => 2,
           "unused" => true,
           "visibility" => "admins",
           "label" => "Assignments",
           "type" => "internal"
         },
         {
-          "id" => "discussions",
-          "html_url" => "/courses/#{@course.id}/discussion_topics",
-          "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@course)}/courses/#{@course.id}/discussion_topics",
-          "position" => 4,
-          "visibility" => "public",
-          "label" => "Discussions",
-          "type" => "internal"
-        },
-        {
           "id" => "grades",
           "html_url" => "/courses/#{@course.id}/grades",
           "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@course)}/courses/#{@course.id}/grades",
-          "position" => 5,
+          "position" => 3,
           "visibility" => "public",
           "label" => "Grades",
           "type" => "internal"
@@ -91,7 +72,7 @@ describe TabsController, type: :request do
           "id" => "people",
           "html_url" => "/courses/#{@course.id}/users",
           "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@course)}/courses/#{@course.id}/users",
-          "position" => 6,
+          "position" => 4,
           "visibility" => "public",
           "label" => "People",
           "type" => "internal"
@@ -100,7 +81,7 @@ describe TabsController, type: :request do
           "id" => "pages",
           "html_url" => "/courses/#{@course.id}/wiki",
           "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@course)}/courses/#{@course.id}/wiki",
-          "position" => 7,
+          "position" => 5,
           "unused" => true,
           "visibility" => "admins",
           "label" => "Pages",
@@ -110,7 +91,7 @@ describe TabsController, type: :request do
           "id" => "files",
           "html_url" => "/courses/#{@course.id}/files",
           "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@course)}/courses/#{@course.id}/files",
-          "position" => 8,
+          "position" => 6,
           "unused" => true,
           "visibility" => "admins",
           "label" => "Files",
@@ -120,7 +101,7 @@ describe TabsController, type: :request do
           "id" => "syllabus",
           "html_url" => "/courses/#{@course.id}/assignments/syllabus",
           "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@course)}/courses/#{@course.id}/assignments/syllabus",
-          "position" => 9,
+          "position" => 7,
           "visibility" => "public",
           "label" => "Syllabus",
           "type" => "internal"
@@ -129,7 +110,7 @@ describe TabsController, type: :request do
           "id" => "rubrics",
           "html_url" => "/courses/#{@course.id}/rubrics",
           "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@course)}/courses/#{@course.id}/rubrics",
-          "position" => 10,
+          "position" => 8,
           "visibility" => "admins",
           "label" => "Rubrics",
           "type" => "internal"
@@ -138,7 +119,7 @@ describe TabsController, type: :request do
           "id" => "quizzes",
           "html_url" => "/courses/#{@course.id}/quizzes",
           "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@course)}/courses/#{@course.id}/quizzes",
-          "position" => 11,
+          "position" => 9,
           "unused" => true,
           "visibility" => "admins",
           "label" => "Quizzes",
@@ -148,26 +129,17 @@ describe TabsController, type: :request do
           "id" => "modules",
           "html_url" => "/courses/#{@course.id}/modules",
           "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@course)}/courses/#{@course.id}/modules",
-          "position" => 12,
+          "position" => 10,
           "unused" => true,
           "visibility" => "admins",
           "label" => "Modules",
           "type" => "internal"
         },
         {
-          "id" => "ai_experiences",
-          "html_url" => "/courses/#{@course.id}/ai_experiences",
-          "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@course)}/courses/#{@course.id}/ai_experiences",
-          "position" => 13,
-          "visibility" => "public",
-          "label" => "AI Experiences",
-          "type" => "internal"
-        },
-        {
           "id" => "settings",
           "html_url" => "/courses/#{@course.id}/settings",
           "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@course)}/courses/#{@course.id}/settings",
-          "position" => 14,
+          "position" => 11,
           "visibility" => "admins",
           "label" => "Settings",
           "type" => "internal"
@@ -175,17 +147,16 @@ describe TabsController, type: :request do
       ]
     end
 
-    it "includes tabs for institution-visible courses" do
+    it "denies tabs to nonmembers even with a legacy institution visibility setting" do
       course_factory(active_all: true)
       @course.update_attribute(:is_public_to_auth_users, true)
       user_with_pseudonym
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course.id}/tabs",
-                      { controller: "tabs", action: "index", course_id: @course.to_param, format: "json" },
-                      {},
-                      {},
-                      { expected_status: 200 })
-      expect(json.pluck("id")).to include "home"
+      api_call(:get,
+               "/api/v1/courses/#{@course.id}/tabs",
+               { controller: "tabs", action: "index", course_id: @course.to_param, format: "json" },
+               {},
+               {},
+               { expected_status: 404 })
     end
 
     it "includes nav menu links" do
@@ -286,20 +257,11 @@ describe TabsController, type: :request do
           "visibility" => "public"
         },
         {
-          "id" => "announcements",
-          "label" => "Announcements",
-          "html_url" => "/groups/#{@group.id}/announcements",
-          "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@group)}/groups/#{@group.id}/announcements",
-          "position" => 2,
-          "visibility" => "public",
-          "type" => "internal"
-        },
-        {
           "id" => "pages",
           "html_url" => "/groups/#{@group.id}/wiki",
           "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@group)}/groups/#{@group.id}/wiki",
           "label" => "Pages",
-          "position" => 3,
+          "position" => 2,
           "visibility" => "public",
           "type" => "internal"
         },
@@ -308,16 +270,7 @@ describe TabsController, type: :request do
           "html_url" => "/groups/#{@group.id}/users",
           "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@group)}/groups/#{@group.id}/users",
           "label" => "People",
-          "position" => 4,
-          "visibility" => "public",
-          "type" => "internal"
-        },
-        {
-          "id" => "discussions",
-          "html_url" => "/groups/#{@group.id}/discussion_topics",
-          "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@group)}/groups/#{@group.id}/discussion_topics",
-          "label" => "Discussions",
-          "position" => 5,
+          "position" => 3,
           "visibility" => "public",
           "type" => "internal"
         },
@@ -326,7 +279,7 @@ describe TabsController, type: :request do
           "html_url" => "/groups/#{@group.id}/files",
           "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@group)}/groups/#{@group.id}/files",
           "label" => "Files",
-          "position" => 6,
+          "position" => 4,
           "visibility" => "public",
           "type" => "internal"
         }
@@ -397,14 +350,6 @@ describe TabsController, type: :request do
           "type" => "internal"
         },
         {
-          "id" => "account_calendars",
-          "html_url" => "/accounts/#{@account.id}/calendar_settings",
-          "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@account)}/accounts/#{@account.id}/calendar_settings",
-          "label" => "Account Calendars",
-          "visibility" => "public",
-          "type" => "internal"
-        },
-        {
           "id" => "terms",
           "html_url" => "/accounts/#{@account.id}/terms",
           "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@account)}/accounts/#{@account.id}/terms",
@@ -471,16 +416,14 @@ describe TabsController, type: :request do
         Course::TAB_HOME,
         Course::TAB_SYLLABUS,
         Course::TAB_ASSIGNMENTS,
-        Course::TAB_DISCUSSIONS,
         Course::TAB_GRADES,
         Course::TAB_PEOPLE,
-        Course::TAB_ANNOUNCEMENTS,
         Course::TAB_PAGES,
         Course::TAB_FILES,
         Course::TAB_QUIZZES,
         Course::TAB_MODULES
       ]
-      hidden_tabs = [Course::TAB_ASSIGNMENTS, Course::TAB_DISCUSSIONS, Course::TAB_GRADES]
+      hidden_tabs = [Course::TAB_ASSIGNMENTS, Course::TAB_GRADES]
 
       @course.tab_configuration = tab_ids.map do |n|
         hash = { "id" => n }
@@ -496,7 +439,6 @@ describe TabsController, type: :request do
                                     a_hash_including({ "id" => "home" }),
                                     a_hash_including({ "id" => "syllabus" }),
                                     a_hash_including({ "id" => "people" }),
-                                    a_hash_including({ "id" => "ai_experiences" }),
                                   ])
     end
 
@@ -511,7 +453,6 @@ describe TabsController, type: :request do
                         "/api/v1/courses/#{@course.id}/tabs",
                         { controller: "tabs", action: "index", course_id: @course.to_param, format: "json" },
                         { include: ["course_subject_tabs"] })
-        # AI Experiences is excluded from subject tabs
         expect(json).to eq [
           {
             "id" => "home",
@@ -567,39 +508,20 @@ describe TabsController, type: :request do
                         { controller: "tabs", action: "index", course_id: @course.to_param, format: "json" })
         expect(json).to eq [
           {
-            "id" => "announcements",
-            "html_url" => "/courses/#{@course.id}/announcements",
-            "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@course)}/courses/#{@course.id}/announcements",
-            "position" => 1,
-            "unused" => true,
-            "visibility" => "admins",
-            "label" => "Announcements",
-            "type" => "internal"
-          },
-          {
             "id" => "assignments",
             "html_url" => "/courses/#{@course.id}/assignments",
             "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@course)}/courses/#{@course.id}/assignments",
-            "position" => 2,
+            "position" => 1,
             "unused" => true,
             "visibility" => "admins",
             "label" => "Assignments",
             "type" => "internal"
           },
           {
-            "id" => "discussions",
-            "html_url" => "/courses/#{@course.id}/discussion_topics",
-            "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@course)}/courses/#{@course.id}/discussion_topics",
-            "position" => 3,
-            "visibility" => "public",
-            "label" => "Discussions",
-            "type" => "internal"
-          },
-          {
             "id" => "grades",
             "html_url" => "/courses/#{@course.id}/grades",
             "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@course)}/courses/#{@course.id}/grades",
-            "position" => 4,
+            "position" => 2,
             "visibility" => "public",
             "label" => "Grades",
             "type" => "internal"
@@ -608,7 +530,7 @@ describe TabsController, type: :request do
             "id" => "people",
             "html_url" => "/courses/#{@course.id}/users",
             "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@course)}/courses/#{@course.id}/users",
-            "position" => 5,
+            "position" => 3,
             "visibility" => "public",
             "label" => "People",
             "type" => "internal"
@@ -617,7 +539,7 @@ describe TabsController, type: :request do
             "id" => "pages",
             "html_url" => "/courses/#{@course.id}/wiki",
             "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@course)}/courses/#{@course.id}/wiki",
-            "position" => 6,
+            "position" => 4,
             "unused" => true,
             "visibility" => "admins",
             "label" => "Pages",
@@ -627,7 +549,7 @@ describe TabsController, type: :request do
             "id" => "files",
             "html_url" => "/courses/#{@course.id}/files",
             "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@course)}/courses/#{@course.id}/files",
-            "position" => 7,
+            "position" => 5,
             "unused" => true,
             "visibility" => "admins",
             "label" => "Files",
@@ -637,7 +559,7 @@ describe TabsController, type: :request do
             "id" => "syllabus",
             "html_url" => "/courses/#{@course.id}/assignments/syllabus",
             "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@course)}/courses/#{@course.id}/assignments/syllabus",
-            "position" => 8,
+            "position" => 6,
             "visibility" => "public",
             "label" => "Important Info",
             "type" => "internal"
@@ -646,7 +568,7 @@ describe TabsController, type: :request do
             "id" => "rubrics",
             "html_url" => "/courses/#{@course.id}/rubrics",
             "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@course)}/courses/#{@course.id}/rubrics",
-            "position" => 9,
+            "position" => 7,
             "visibility" => "admins",
             "label" => "Rubrics",
             "type" => "internal"
@@ -655,7 +577,7 @@ describe TabsController, type: :request do
             "id" => "quizzes",
             "html_url" => "/courses/#{@course.id}/quizzes",
             "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@course)}/courses/#{@course.id}/quizzes",
-            "position" => 10,
+            "position" => 8,
             "unused" => true,
             "visibility" => "admins",
             "label" => "Quizzes",
@@ -665,26 +587,17 @@ describe TabsController, type: :request do
             "id" => "modules",
             "html_url" => "/courses/#{@course.id}/modules",
             "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@course)}/courses/#{@course.id}/modules",
-            "position" => 11,
+            "position" => 9,
             "unused" => true,
             "visibility" => "admins",
             "label" => "Modules",
             "type" => "internal"
           },
           {
-            "id" => "ai_experiences",
-            "html_url" => "/courses/#{@course.id}/ai_experiences",
-            "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@course)}/courses/#{@course.id}/ai_experiences",
-            "position" => 12,
-            "visibility" => "public",
-            "label" => "AI Experiences",
-            "type" => "internal"
-          },
-          {
             "id" => "settings",
             "html_url" => "/courses/#{@course.id}/settings",
             "full_url" => "#{HostUrl.protocol}://#{HostUrl.context_host(@course)}/courses/#{@course.id}/settings",
-            "position" => 13,
+            "position" => 10,
             "visibility" => "admins",
             "label" => "Settings",
             "type" => "internal"
@@ -696,7 +609,7 @@ describe TabsController, type: :request do
     describe "teacher in a course" do
       before :once do
         course_with_teacher(active_all: true)
-        @tab_ids = [0, 1, 3, 8, 5, 6, 14, 2, 11, 18, 4, 10, 16, 25, 13]
+        @tab_ids = [0, 1, 3, 5, 6, 2, 11, 18, 4, 10, 16, 25, 13]
         @tab_lookup = {}.with_indifferent_access
         @course.tabs_available(@teacher, api: true).each do |t|
           t = t.with_indifferent_access
@@ -705,8 +618,7 @@ describe TabsController, type: :request do
       end
 
       it "has the correct position" do
-        # Exclude TAB_AI_EXPERIENCES (25) since it's dynamically inserted
-        tab_order = [0, 1, 3, 8, 5, 6, 14, 2, 11, 18, 4, 10, 16, 13]
+        tab_order = [0, 1, 3, 5, 6, 2, 11, 18, 4, 10, 13]
         @course.tab_configuration = tab_order.map { |n| { "id" => n } }
         @course.save
         json = api_call(:get, "/api/v1/courses/#{@course.id}/tabs", { controller: "tabs",
@@ -714,15 +626,13 @@ describe TabsController, type: :request do
                                                                       course_id: @course.to_param,
                                                                       format: "json" })
         json.each do |t|
-          # Skip AI Experiences - it's inserted dynamically before Settings
-          next if t["id"] == "ai_experiences"
 
           expect(t["position"]).to eq tab_order.find_index(@tab_lookup[t["id"]]) + 1
         end
       end
 
       it "correctly labels navigation items as unused" do
-        unused_tabs = %w[announcements assignments pages files quizzes modules]
+        unused_tabs = %w[assignments pages files quizzes modules]
         json = api_call(:get, "/api/v1/courses/#{@course.id}/tabs", { controller: "tabs",
                                                                       action: "index",
                                                                       course_id: @course.to_param,
@@ -737,7 +647,7 @@ describe TabsController, type: :request do
       end
 
       it "labels hidden items correctly" do
-        hidden_tabs = [3, 8, 5]
+        hidden_tabs = [3, 5]
         @course.tab_configuration = @tab_ids.map do |n|
           hash = { "id" => n }
           hash["hidden"] = true if hidden_tabs.include?(n)
@@ -758,9 +668,9 @@ describe TabsController, type: :request do
       end
 
       it "correctly sets visibility" do
-        hidden_tabs = [3, 8, 5]
-        public_visibility = %w[home people syllabus ai_experiences]
-        admins_visibility = %w[announcements assignments pages files rubrics quizzes modules settings discussions grades]
+        hidden_tabs = [3, 5]
+        public_visibility = %w[home people syllabus]
+        admins_visibility = %w[assignments pages files rubrics quizzes modules settings grades]
         @course.tab_configuration = @tab_ids.map do |n|
           hash = { "id" => n }
           hash["hidden"] = true if hidden_tabs.include?(n)
@@ -785,7 +695,7 @@ describe TabsController, type: :request do
 
       it "sorts tabs correctly" do
         course_with_teacher(active_all: true)
-        tab_order = [0, 1, 3, 8, 5, 6, 14, 2, 11, 4, 10, 13]
+        tab_order = [0, 1, 3, 5, 6, 2, 11, 4, 10, 13]
         @course.tab_configuration = tab_order.map { |n| { "id" => n } }
         @course.save
         json = api_call(:get, "/api/v1/courses/#{@course.id}/tabs", { controller: "tabs",
@@ -924,7 +834,7 @@ describe TabsController, type: :request do
 
     it "allows updating new tabs not in the configuration yet" do
       course_with_teacher(active_all: true)
-      tab_ids = [0, 1, 3, 8, 5, 6, 14, 2, 11, 4, 10, 13]
+      tab_ids = [0, 1, 3, 5, 6, 2, 11, 4, 10, 13]
       @course.tab_configuration = tab_ids.map { |id| { "id" => id } }
       @course.save!
 
@@ -1014,7 +924,7 @@ describe TabsController, type: :request do
 
     it "allows updating tabs to a new LTI position when the penultimate tab is hidden" do
       course_with_teacher(active_all: true)
-      tab_ids = [0, 1, 3, 8, 5, 6, 14, 2, 11, 4, 10, 13]
+      tab_ids = [0, 1, 3, 5, 6, 2, 11, 4, 10, 13]
       @course.tab_configuration = tab_ids.each_with_index.map do |id, i|
         { "id" => id, "hidden" => (i == tab_ids.count - 2) }
       end
@@ -1032,7 +942,7 @@ describe TabsController, type: :request do
                                                  })
       @tool.save!
       tab_id = "rubrics"
-      position = 14
+      position = 12
 
       json = api_call(:put, "/api/v1/courses/#{@course.id}/tabs/#{tab_id}", { controller: "tabs",
                                                                               action: "update",

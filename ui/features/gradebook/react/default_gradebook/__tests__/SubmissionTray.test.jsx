@@ -23,7 +23,6 @@ import GradebookApi from '../apis/GradebookApi'
 import ReactDOM from 'react-dom'
 import {http, HttpResponse} from 'msw'
 import {setupServer} from 'msw/node'
-import {calculateCheckpointStates} from '../components/SubmissionTray.tsx'
 
 // Mock global $ for flashError usage
 global.$ = $
@@ -1374,45 +1373,5 @@ describe('Gradebook#loadTrayAssignment', () => {
     gradebook.loadTrayAssignment('next')
 
     expect(gradebook.setSubmissionTrayState).toHaveBeenCalledWith(true, '1101', '2302')
-  })
-})
-
-describe('calculateCheckpointStates', () => {
-  it('rounds up late hours', () => {
-    const SECONDS_IN_HOUR = 3600
-    const result = calculateCheckpointStates(
-      {
-        subAssignmentSubmissions: [
-          {
-            seconds_late: SECONDS_IN_HOUR * 5 + 1,
-            late: true,
-          },
-        ],
-      },
-      {
-        lateSubmissionInterval: 'hour',
-      },
-    )
-
-    expect(result[0].timeLate).toEqual('6')
-  })
-
-  it('rounds up late days', () => {
-    const SECONDS_IN_DAY = 24 * 3600
-    const result = calculateCheckpointStates(
-      {
-        subAssignmentSubmissions: [
-          {
-            seconds_late: SECONDS_IN_DAY * 5 + 1,
-            late: true,
-          },
-        ],
-      },
-      {
-        lateSubmissionInterval: 'day',
-      },
-    )
-
-    expect(result[0].timeLate).toEqual('6')
   })
 })

@@ -65,8 +65,7 @@ export const useCanvasCareer = ({
 
   const hasUnsupportedContent = useMemo(() => {
     return Boolean(
-      data?.errors?.discussions ||
-        data?.errors?.groups ||
+      data?.errors?.groups ||
         data?.errors?.outcomes ||
         data?.errors?.quizzes,
     )

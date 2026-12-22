@@ -17,11 +17,7 @@
   end
   assignment_title = "#{assignment.title} #{tag}".strip
 %>
-<% if send_student_names(asset, user) %>
-<%= t "%{assignment} has been graded for %{name}.", :assignment => assignment_title, name: asset.user.name %>
-<% else %>
 <%= t :sms_body, "%{assignment} has been graded.", :assignment => assignment_title, :context => assignment.context.name %>
-<% end %>
 <% if asset.score && user.try(:send_scores_in_emails?, assignment.context) %>
   <% if assignment.restrict_quantitative_data?(user)%>
     <%=t :grade, "grade: %{letter_grade}", :letter_grade => assignment.score_to_grade(asset.score, asset.grade, force_letter_grade: true)%>

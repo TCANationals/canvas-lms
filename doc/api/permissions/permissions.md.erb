@@ -17,11 +17,10 @@ This document lists permissions that can be granted to account- and course-level
 ## For both Account-level and Course-level roles
 
  Note: Applicable enrollment types for course-level roles are given in brackets:
-   S = student, T = teacher (instructor), A = TA, D = designer, O = observer.
+   S = student, T = teacher (instructor), A = TA, D = designer.
    Lower-case letters indicate permissions that are off by default.
    A missing letter indicates the permission cannot be enabled for the role
    or any derived custom roles.
-
 <% course_perms.keys.each do |perm_group| %>
   <% if perm_group.present? %>
 ### <%= group_name_with_link.(perm_group) %>

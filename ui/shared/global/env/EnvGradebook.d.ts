@@ -113,7 +113,6 @@ export interface EnvGradebookSpeedGrader {
 
   multiselect_filters_enabled: boolean
 
-  new_gradebook_plagiarism_icons_enabled?: boolean
 
   quiz_history_url: string
 
@@ -137,7 +136,6 @@ export interface EnvGradebookSpeedGrader {
     assessment_user_id?: string
     anonymous_id?: string
   }
-  ENTRY_ID: string
   /**
    * Optional custom title for submission download dialog
    */

@@ -30,21 +30,21 @@ describe "master courses - child courses - module item locking" do
       @original_page = @copy_from.wiki_pages.create!(title: "blah", body: "bloo")
       @page_mc_tag = @template.create_content_tag_for!(@original_page, restrictions: { content: true })
 
-      @original_topic = @copy_from.discussion_topics.create!(title: "blah", message: "bloo")
-      @topic_mc_tag = @template.create_content_tag_for!(@original_topic)
+      @original_unlocked_page = @copy_from.wiki_pages.create!(title: "blah", body: "bloo")
+      @unlocked_page_mc_tag = @template.create_content_tag_for!(@original_unlocked_page)
 
       course_with_teacher(active_all: true)
       @copy_to = @course
       @sub = @template.add_child_course!(@copy_to)
 
       @page_copy = @copy_to.wiki_pages.create!(title: "locked page", migration_id: @page_mc_tag.migration_id)
-      @topic_copy = @copy_to.discussion_topics.create!(title: "unlocked topic", migration_id: @topic_mc_tag.migration_id)
-      [@page_copy, @topic_copy].each { |obj| @sub.create_content_tag_for!(obj) }
+      @unlocked_page_copy = @copy_to.wiki_pages.create!(title: "unlocked page", migration_id: @unlocked_page_mc_tag.migration_id)
+      [@page_copy, @unlocked_page_copy].each { |obj| @sub.create_content_tag_for!(obj) }
       @assmt = @copy_to.assignments.create!(title: "normal assignment")
 
       @mod = @copy_to.context_modules.create!(name: "modle")
       @locked_tag = @mod.add_item(id: @page_copy.id, type: "wiki_page")
-      @unlocked_tag = @mod.add_item(id: @topic_copy.id, type: "discussion_topic")
+      @unlocked_tag = @mod.add_item(id: @unlocked_page_copy.id, type: "wiki_page")
       @normal_tag = @mod.add_item(id: @assmt.id, type: "assignment")
     end
 
@@ -115,13 +115,13 @@ describe "master courses - child courses - module item locking" do
       @page = @course.wiki_pages.create!(title: "page blah", body: "bloo")
       @page_tag = @template.create_content_tag_for!(@page, restrictions: { all: true })
 
-      @topic = @course.discussion_topics.create!(title: "topic blah", message: "bloo")
+      @unlocked_page = @course.wiki_pages.create!(title: "topic blah", body: "bloo")
       # NOTE: the lack of a content tag
 
       @mod = @course.context_modules.create!(name: "modle")
       @assmt_mod_tag = @mod.add_item(id: @assmt.id, type: "assignment")
       @page_mod_tag  = @mod.add_item(id: @page.id, type: "wiki_page")
-      @topic_mod_tag = @mod.add_item(id: @topic.id, type: "discussion_topic")
+      @unlocked_page_mod_tag = @mod.add_item(id: @unlocked_page.id, type: "wiki_page")
       @header_tag = @mod.add_item(type: "context_module_sub_header", title: "header")
     end
 
@@ -135,7 +135,7 @@ describe "master courses - child courses - module item locking" do
       expect(f("#context_module_item_#{@assmt_mod_tag.id} .lock-icon")).to contain_css(".icon-blueprint")
       expect(f("#context_module_item_#{@page_mod_tag.id} .lock-icon")).to contain_css(".icon-blueprint-lock")
       # should still have icon even without tag
-      expect(f("#context_module_item_#{@topic_mod_tag.id} .lock-icon")).to contain_css(".icon-blueprint")
+      expect(f("#context_module_item_#{@unlocked_page_mod_tag.id} .lock-icon")).to contain_css(".icon-blueprint")
       expect(f("#context_module_item_#{@header_tag.id}")).not_to contain_css(".icon-blueprint")
     end
   end

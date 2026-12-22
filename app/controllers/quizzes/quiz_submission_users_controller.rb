@@ -117,41 +117,6 @@ module Quizzes
       end
     end
 
-    # @API Send a message to unsubmitted or submitted users for the quiz
-    #
-    # @argument conversations [QuizUserConversation] - Body and recipients to send the message to.
-    #
-    # @model QuizUserConversation
-    #
-    # {
-    #   "body": {
-    #     "type": "string",
-    #     "description": "message body of the conversation to be created",
-    #     "example": "Please take the quiz."
-    #   },
-    #   "recipients": {
-    #     "type": "string",
-    #     "description": "Who to send the message to. May be either 'submitted' or 'unsubmitted'",
-    #     "example": "submitted"
-    #   },
-    #   "subject": {
-    #     "type": "string",
-    #     "description": "Subject of the new Conversation created",
-    #     "example": "ATTN: Quiz 101 Students"
-    #   }
-    # }
-    def message
-      return unless user_has_teacher_level_access?
-
-      @conversation = Array(params[:conversations]).first
-      if @conversation
-        send_message
-        render json: { status: t("created", "created") }, status: :created
-      else
-        render json: [], status: :invalid_request
-      end
-    end
-
     private
 
     def index_base_url
@@ -184,16 +149,6 @@ module Quizzes
 
     def user_finder
       @user_finder ||= Quizzes::QuizUserFinder.new(@quiz, @current_user)
-    end
-
-    def send_message
-      Quizzes::QuizUserMessager.new(
-        conversation: @conversation,
-        root_account_id: @domain_root_account.id,
-        async: true,
-        sender: @current_user,
-        quiz: @quiz
-      ).send
     end
 
     def user_has_teacher_level_access?

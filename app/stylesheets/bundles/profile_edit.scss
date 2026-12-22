@@ -49,53 +49,6 @@
   width: 100%;
 }
 
-#registered_services {
-  .service {
-    font-size: 1.2em;
-    padding: 2px;
-
-    .delete_service_link {
-      display: none;
-    }
-
-    &.service-hover {
-      background-color: #eee;
-      border-radius: 3px;
-    }
-
-    &.service-hover .delete_service_link {
-      display: inline;
-
-      img {
-        width: auto;
-        height: auto;
-      }
-    }
-
-    img {
-      width: 30px;
-      height: 30px;
-    }
-  }
-}
-
-#unregistered_services {
-  .btn {
-    margin: 3px;
-    width: 150px;
-
-    img {
-      vertical-align: middle;
-      width: 30px;
-      height: 30px;
-    }
-  }
-
-  .service a {
-    text-align: direction(left);
-  }
-}
-
 .profile_pic {
   position: relative;
   float: direction(left);
@@ -117,27 +70,6 @@
 
   &:hover .icon-edit, &:focus .icon-edit {
     visibility: visible;
-  }
-}
-
-.services-cell {
-  @include desktop-only {
-    & {
-      vertical-align: top;
-      width: 50%;
-    }
-    &:first-of-type {
-      padding-#{direction(right)}: 20px;
-    }
-    &:last-of-type {
-      padding-#{direction(left)}: 20px;
-    }
-  }
-  @include mobile-only {
-    & {
-      width: 100%;
-      display: inline-block;
-    }
   }
 }
 
@@ -299,10 +231,6 @@
   height: 200px;
   width: 200px;
 
-}
-
-#disable_inbox {
-  vertical-align: top;
 }
 
 a.delete_key_link {

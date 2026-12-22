@@ -230,14 +230,6 @@ module RCENextPage
     fj('[data-testid="instructure_links-AccordionSection"] button:contains("Quizzes")')
   end
 
-  def announcements_accordion_button
-    fj('[data-testid="instructure_links-AccordionSection"] button:contains("Announcements")')
-  end
-
-  def discussions_accordion_button
-    fj('[data-testid="instructure_links-AccordionSection"] button:contains("Discussions")')
-  end
-
   def modules_accordion_button
     fj('[data-testid="instructure_links-AccordionSection"] button:contains("Modules")')
   end
@@ -256,14 +248,6 @@ module RCENextPage
 
   def click_quizzes_accordion
     quizzes_accordion_button.click
-  end
-
-  def click_announcements_accordion
-    announcements_accordion_button.click
-  end
-
-  def click_discussions_accordion
-    discussions_accordion_button.click
   end
 
   def click_modules_accordion

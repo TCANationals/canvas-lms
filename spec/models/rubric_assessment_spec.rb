@@ -25,8 +25,6 @@ describe RubricAssessment do
     @course.enroll_teacher(@teacher).accept
     @student = user_factory(active_all: true)
     @course.enroll_student(@student).accept
-    @observer = user_factory(active_all: true)
-    @course.enroll_user(@observer, "ObserverEnrollment", { associated_user_id: @student.id })
     rubric_model
     @association = @rubric.associate_with(@assignment, @course, purpose: "grading", use_for_grading: true)
   end
@@ -192,45 +190,6 @@ describe RubricAssessment do
       expect(assessment.artifact.grader).to eql(@teacher)
       expect(assessment.artifact.score).to be(5.0)
       expect(assessment.data.first[:comments_html]).to be_nil
-    end
-
-    it "allows observers the ability to view rubric assessments with course association" do
-      submission = @assignment.find_or_create_submission(@student)
-      @association.assess(
-        {
-          user: @student,
-          assessor: @teacher,
-          artifact: submission,
-          assessment: {
-            assessment_type: "grading",
-            criterion_crit1: {
-              points: 5
-            }
-          }
-        }
-      )
-      visible_rubric_assessments = submission.visible_rubric_assessments_for(@observer)
-      expect(visible_rubric_assessments.length).to be(1)
-    end
-
-    it "allows observers the ability to view rubric assessments with account association" do
-      submission = @assignment.find_or_create_submission(@student)
-      account_association = @rubric.associate_with(@assignment, @account, purpose: "grading", use_for_grading: true)
-      account_association.assess(
-        {
-          user: @student,
-          assessor: @teacher,
-          artifact: submission,
-          assessment: {
-            assessment_type: "grading",
-            criterion_crit1: {
-              points: 5
-            }
-          }
-        }
-      )
-      visible_rubric_assessments = submission.visible_rubric_assessments_for(@observer)
-      expect(visible_rubric_assessments.length).to be(1)
     end
 
     it "updates scores anonymously if graded anonymously" do
@@ -712,51 +671,6 @@ describe RubricAssessment do
 
           rubric_association.assess(assessment_params)
           expect(assignment.submission_for_student(other_student_in_group)).to be_posted
-        end
-      end
-
-      context "discussion_checkpoints" do
-        before do
-          @course.account.enable_feature!(:discussion_checkpoints)
-        end
-
-        it "does not grade students for checkpointed discussions" do
-          topic = DiscussionTopic.create_graded_topic!(course: @course, title: "checkpointed discussion")
-          Checkpoints::DiscussionCheckpointCreatorService.call(
-            discussion_topic: topic,
-            checkpoint_label: CheckpointLabels::REPLY_TO_TOPIC,
-            dates: [{ type: "everyone", due_at: 1.week.from_now }],
-            points_possible: 5
-          )
-
-          Checkpoints::DiscussionCheckpointCreatorService.call(
-            discussion_topic: topic,
-            checkpoint_label: CheckpointLabels::REPLY_TO_ENTRY,
-            dates: [{ type: "everyone", due_at: 2.weeks.from_now }],
-            points_possible: 10,
-            replies_required: 2
-          )
-
-          cd_assignment = topic.assignment
-          cd_submission = cd_assignment.submissions.find_by!(user: @student)
-          cd_submission.score = 1
-
-          rubric = rubric_model
-          ra = RubricAssessment.new(
-            score: 2.0,
-            assessment_type: :grading,
-            rubric:,
-            artifact: cd_submission,
-            assessor: @teacher
-          )
-
-          ra.build_rubric_association(
-            use_for_grading: true,
-            association_object: cd_assignment
-          )
-
-          expect(cd_assignment).not_to receive(:grade_student)
-          ra.save!
         end
       end
     end

@@ -17,17 +17,15 @@
  */
 
 import {gql} from '@apollo/client'
-import {arrayOf, float, string, bool, object} from 'prop-types'
+import {arrayOf, float, string, bool} from 'prop-types'
 
 import {RubricAssessment} from '@canvas/assignments/graphql/student/RubricAssessment'
 import {SubmissionComment} from './SubmissionComment'
-import {LTI_ASSET_REPORT_FOR_STUDENT_FRAGMENT} from '@canvas/lti-asset-processor/shared-with-sg/replicated/queries/getLtiAssetReports'
 
 export const Submission = {
   fragment: gql`
     fragment Submission on Submission {
       _id
-      autoGradeResultPresent
       customGradeStatus
       gradingStatus
       grade
@@ -52,19 +50,12 @@ export const Submission = {
           ...RubricAssessment
         }
       }
-      ltiAssetReportsConnection(first: 10, latest: true) {
-        nodes {
-          ...LtiAssetReportForStudent
-        }
-      }
     }
     ${RubricAssessment.fragment}
     ${SubmissionComment.fragment}
-    ${LTI_ASSET_REPORT_FOR_STUDENT_FRAGMENT}
   `,
   shape: {
     _id: string,
-    autoGradeResultPresent: bool,
     customGradeStatus: string,
     gradingStatus: string,
     grade: string,
@@ -90,15 +81,9 @@ export const Submission = {
       }),
     }),
     rubricAssessmentsConnection: {nods: arrayOf(RubricAssessment.shape)},
-    ltiAssetReportsConnection: {
-      // Lti Asset Processor types use Zod schemas, so there's not really a
-      // need to replicate the full shape here.
-      nodes: arrayOf(object),
-    },
   },
   mock: ({
     _id = '1',
-    autoGradeResultPresent = false,
     customGradeStatus = null,
     gradingStatus = 'graded',
     grade = 'A-',
@@ -129,12 +114,8 @@ export const Submission = {
     rubricAssessmentsConnection = {
       nodes: [RubricAssessment.mock()],
     },
-    ltiAssetReportsConnection = {
-      nodes: [],
-    },
   } = {}) => ({
     _id,
-    autoGradeResultPresent,
     customGradeStatus,
     gradingStatus,
     grade,
@@ -152,6 +133,5 @@ export const Submission = {
     submissionType,
     commentsConnection,
     rubricAssessmentsConnection,
-    ltiAssetReportsConnection,
   }),
 }

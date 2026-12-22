@@ -22,8 +22,6 @@ import {asAxios, getPrefetchedXHR} from '@canvas/util/xhr'
 import {
   getContextCodesFromState,
   transformApiToInternalItem,
-  observedUserId,
-  observedUserContextCodes,
   buildURL,
 } from '../utilities/apiUtils'
 import {alert} from '../utilities/alertUtils'
@@ -121,22 +119,11 @@ export function getFirstNewActivityDate(fromMoment) {
   // specifically so we know what the very oldest new activity is
   return (dispatch, getState) => {
     fromMoment = fromMoment.clone().subtract(6, 'months')
-    const observed_user_id = observedUserId(getState())
-    const params = {}
-    let include
-    if (observed_user_id && !getState().singleCourse) {
-      include = ['account_calendars', 'all_courses']
-    } else if (getState().singleCourse) {
-      params.context_codes = observedUserContextCodes(getState())
-    }
 
     const url = buildURL('/api/v1/planner/items', {
-      ...params,
       start_date: fromMoment.toISOString(),
-      include,
       filter: 'new_activity',
       order: 'asc',
-      observed_user_id,
     })
 
     const request = asAxios(getPrefetchedXHR(url)) || axios.get(url)
@@ -186,12 +173,9 @@ export function getCourseList() {
       const coursesArray = Array.isArray(courses) ? courses : []
       return Promise.resolve({data: coursesArray}) // set via INITIAL_OPTIONS
     }
-    const observeeId = observedUserId(getState())
-    const observeeParam = observeeId ? `?observed_user_id=${observeeId}` : ''
 
     if (ENV?.FEATURES?.dashboard_graphql_integration) {
       const queryKey = ['dashboard_cards', {userID: ENV?.current_user_id}]
-      if (observeeId) queryKey[1].observedUserID = observeeId
       const data = queryClient.getQueryData(queryKey)
       // If data exists in query cache, return it
       if (data) {
@@ -206,7 +190,7 @@ export function getCourseList() {
         })
       }
     }
-    const url = `/api/v1/dashboard/dashboard_cards${observeeParam}`
+    const url = '/api/v1/dashboard/dashboard_cards'
     const request = asAxios(getPrefetchedXHR(url)) || axios.get(url)
     return request
   }
@@ -362,24 +346,16 @@ function getWayFutureItem(fromMoment) {
   // first item so we know what the most distant item is
   return (dispatch, getState) => {
     const state = getState()
-    const observed_user_id = observedUserId(state)
     let include
     const params = {}
-    if (observed_user_id) {
-      if (!state.singleCourse) {
-        include = ['account_calendars', 'all_courses']
-      } else {
-        params.context_codes = getContextCodesFromState(state)
-      }
-    } else if (state.singleCourse) {
+    if (state.singleCourse) {
       params.context_codes = getContextCodesFromState(state)
     } else {
-      include = ['account_calendars', 'all_courses']
+      include = ['all_courses']
     }
     const futureMoment = fromMoment.clone().tz('UTC').startOf('day').add(1, 'year')
     const url = buildURL('/api/v1/planner/items', {
       ...params,
-      observed_user_id,
       end_date: futureMoment.toISOString(),
       include,
       order: 'desc',
@@ -401,25 +377,17 @@ function getWayFutureItem(fromMoment) {
 function getWayPastItem(fromMoment) {
   return (dispatch, getState) => {
     const state = getState()
-    const observed_user_id = observedUserId(state)
     let include
     const params = {}
-    if (observed_user_id) {
-      if (!getState().singleCourse) {
-        include = ['account_calendars', 'all_courses']
-      } else {
-        params.context_codes = getContextCodesFromState(state)
-      }
-    } else if (state.singleCourse) {
+    if (state.singleCourse) {
       params.context_codes = getContextCodesFromState(state)
     } else {
-      include = ['account_calendars', 'all_courses']
+      include = ['all_courses']
     }
     const pastMoment = fromMoment.clone().tz('UTC').startOf('day').add(-1, 'year')
 
     const url = buildURL('/api/v1/planner/items', {
       ...params,
-      observed_user_id,
       start_date: pastMoment.toISOString(),
       include,
       order: 'asc',
@@ -479,18 +447,9 @@ function fetchParams(loadingOptions) {
     if (loadingOptions.extraParams) {
       Object.assign(params, loadingOptions.extraParams)
     }
-    const observeeId = observedUserId(loadingOptions.getState())
-    if (observeeId) {
-      if (!loadingOptions.getState().singleCourse) {
-        params.include = ['account_calendars', 'all_courses']
-      } else {
-        params.context_codes = observedUserContextCodes(loadingOptions.getState())
-      }
-      params.observed_user_id = observeeId
-    } else if (!loadingOptions.getState().singleCourse) {
-      params.include = ['account_calendars', 'all_courses']
+    if (!loadingOptions.getState().singleCourse) {
+      params.include = ['all_courses']
     }
-
     return ['/api/v1/planner/items', {params}]
   }
 }

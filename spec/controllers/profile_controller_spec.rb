@@ -308,21 +308,6 @@ describe ProfileController do
       expect(@user.profile.bio).not_to eql "not_allowed"
     end
 
-    it "does not change profile links if not allowed" do
-      account = Account.default
-      account.settings = { users_can_edit_profile: true, users_can_edit_profile_links: false }
-      account.save!
-
-      put "update_profile",
-          params: { link_urls: ["example.com", "foo.com", "", "///////invalid"],
-                    link_titles: ["Example.com", "Foo", "", "invalid"] },
-          format: "json"
-      expect(response).to be_successful
-
-      @user.reload
-      expect(@user.profile.links).to be_empty
-    end
-
     it "does not let you change your short_name information if you are not allowed" do
       account = Account.default
       account.settings = { users_can_edit_name: false, users_can_edit_bio: true, users_can_edit_title: true }
@@ -356,34 +341,6 @@ describe ProfileController do
 
       @user.reload
       expect(@user.profile.bio).to eql old_bio
-    end
-
-    it "lets you set visibility on user_services" do
-      @user.user_services.create! service: "diigo", service_user_name: "user", service_user_id: "user", visible: false
-
-      put "update_profile",
-          params: { user_profile: { bio: "..." },
-                    user_services: { diigo: "1" } },
-          format: "json"
-      expect(response).to be_successful
-
-      @user.reload
-      expect(@user.user_services.where(service: "diigo").first.visible?).to be_truthy
-    end
-
-    it "lets you set your profile links" do
-      put "update_profile",
-          params: { user_profile: { bio: "..." },
-                    link_urls: ["example.com", "foo.com", "", "///////invalid"],
-                    link_titles: ["Example.com", "Foo", "", "invalid"] },
-          format: "json"
-      expect(response).to be_successful
-
-      @user.reload
-      expect(@user.profile.links.map { |l| [l.url, l.title] }).to eq [
-        %w[http://example.com Example.com],
-        %w[http://foo.com Foo]
-      ]
     end
 
     it "lets you remove set pronouns" do

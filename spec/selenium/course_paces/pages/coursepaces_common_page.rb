@@ -50,15 +50,6 @@ module CoursePacesCommonPageObject
     )
   end
 
-  def create_graded_discussion(course, discussion_title, workflow_state = "active")
-    assignment = course.assignments.create!(name: discussion_title)
-    course.discussion_topics.create!(user: @teacher,
-                                     title: discussion_title,
-                                     message: "Discussion topic message",
-                                     assignment:,
-                                     workflow_state:)
-  end
-
   def create_quiz(course, quiz_title)
     due_at = 1.day.from_now(Time.zone.now)
     unlock_at = Time.zone.now.advance(days: -2)

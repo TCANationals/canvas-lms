@@ -140,7 +140,7 @@ minimum score or viewed a page.
 
 # Access Control
 Account managers can set fine-grained permissions on a per-role basis.  Right 
-now the roles they can specify permissions for are Teacher, Student, Ta, Observer
+now the roles they can specify permissions for are Teacher, Student, Ta
 and Designer.
 
 Access controls are inherited up the chain.  If a teacher doesn't define

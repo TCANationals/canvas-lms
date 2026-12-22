@@ -63,7 +63,7 @@ class Pseudonym < ApplicationRecord
   before_destroy :retire_channels
   validates :declared_user_type,
             allow_nil: true,
-            inclusion: { in: %w[administrative observer staff student student_other teacher] }
+            inclusion: { in: %w[administrative staff student student_other teacher] }
 
   before_save :set_password_changed
   before_validation :infer_defaults, :verify_unique_sis_user_id, :verify_unique_integration_id

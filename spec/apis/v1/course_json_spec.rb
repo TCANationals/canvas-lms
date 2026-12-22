@@ -697,21 +697,6 @@ module Api
           expect(hash["sis_course_id"]).to eq 1357
         end
       end
-
-      describe "#permissions" do
-        let(:course) { instance_double(::Course, public_description: "an eloquent anecdote") }
-
-        it "returns the permissions when its configured for inclusion" do
-          includes << :permissions
-          expect(course_json.include_permissions).to be_truthy
-          expect(course_json.permissions_to_include).to eq [:create_discussion_topic, :create_announcement]
-        end
-
-        it "is nil when configured not to be included" do
-          includes.clear
-          expect(course_json.permissions_to_include).to be_nil
-        end
-      end
     end
   end
 end

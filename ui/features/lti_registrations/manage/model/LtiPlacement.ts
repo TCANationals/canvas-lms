@@ -55,7 +55,6 @@ export const LtiPlacements = {
    * Renders a frame under every assignment, when viewing
    */
   AssignmentView: 'assignment_view',
-  SimilarityDetection: 'similarity_detection',
   /**
    * Appears as an option in the Assignment ellipsis (for every assignment)
    * when viewing the list of course assignments
@@ -91,11 +90,9 @@ export const LtiPlacements = {
    * and also in the ellipsis menu on each Discussion Topic
    * on the Discussion Topic Index page
    */
-  DiscussionTopicMenu: 'discussion_topic_menu',
   /**
    * Appears in the top-level ellipsis menu on the Discussion Topic Index page
    */
-  DiscussionTopicIndexMenu: 'discussion_topic_index_menu',
   /**
    * Appears as an option in the RCE toolbar
    */
@@ -126,8 +123,6 @@ export const LtiPlacements = {
   UserNavigation: 'user_navigation',
   WikiPageMenu: 'wiki_page_menu',
   WikiIndexMenu: 'wiki_index_menu',
-  ActivityAssetProcessor: 'ActivityAssetProcessor',
-  ActivityAssetProcessorContribution: 'ActivityAssetProcessorContribution',
 } as const
 
 export const AllLtiPlacements = [
@@ -135,7 +130,6 @@ export const AllLtiPlacements = [
   LtiPlacements.AssignmentEdit,
   LtiPlacements.AssignmentSelection,
   LtiPlacements.AssignmentView,
-  LtiPlacements.SimilarityDetection,
   LtiPlacements.AssignmentMenu,
   LtiPlacements.AssignmentIndexMenu,
   LtiPlacements.AssignmentGroupMenu,
@@ -143,8 +137,6 @@ export const AllLtiPlacements = [
   LtiPlacements.CourseHomeSubNavigation,
   LtiPlacements.CourseNavigation,
   LtiPlacements.CourseSettingsSubNavigation,
-  LtiPlacements.DiscussionTopicMenu,
-  LtiPlacements.DiscussionTopicIndexMenu,
   LtiPlacements.EditorButton,
   LtiPlacements.FileMenu,
   LtiPlacements.FileIndexMenu,
@@ -165,29 +157,15 @@ export const AllLtiPlacements = [
   LtiPlacements.UserNavigation,
   LtiPlacements.WikiPageMenu,
   LtiPlacements.WikiIndexMenu,
-  LtiPlacements.ActivityAssetProcessor,
-  LtiPlacements.ActivityAssetProcessorContribution,
 ] as const
-
-export const InternalOnlyLtiPlacements = [
-  LtiPlacements.SimilarityDetection, // Only really relevant for LTI 2
-] as const
-
-export const isInternalOnlyLtiPlacement = (placement: string): boolean => {
-  return InternalOnlyLtiPlacements.includes(placement as any)
-}
 
 export const ZLtiPlacement = z.enum(AllLtiPlacements)
 export type LtiPlacement = z.infer<typeof ZLtiPlacement>
 
 export const LtiPlacementsWithIcons = [
   LtiPlacements.AssignmentIndexMenu,
-  LtiPlacements.ActivityAssetProcessor,
-  LtiPlacements.ActivityAssetProcessorContribution,
   LtiPlacements.CourseHomeSubNavigation,
   LtiPlacements.CourseSettingsSubNavigation,
-  LtiPlacements.DiscussionTopicIndexMenu,
-  LtiPlacements.DiscussionTopicMenu,
   LtiPlacements.EditorButton,
   LtiPlacements.FileIndexMenu,
   LtiPlacements.GlobalNavigation,
@@ -197,8 +175,6 @@ export const LtiPlacementsWithIcons = [
 export const LtiPlacementsWithDefaultIcon = [
   LtiPlacements.EditorButton,
   LtiPlacements.TopNavigation,
-  LtiPlacements.ActivityAssetProcessor,
-  LtiPlacements.ActivityAssetProcessorContribution,
 ] as const
 
 /**
@@ -219,8 +195,6 @@ export const LtiPlacementsByMessageType = {
     LtiPlacements.CourseHomeSubNavigation,
     LtiPlacements.CourseNavigation,
     LtiPlacements.CourseSettingsSubNavigation,
-    LtiPlacements.DiscussionTopicIndexMenu,
-    LtiPlacements.DiscussionTopicMenu,
     LtiPlacements.FileIndexMenu,
     LtiPlacements.FileMenu,
     LtiPlacements.GlobalNavigation,
@@ -233,7 +207,6 @@ export const LtiPlacementsByMessageType = {
     LtiPlacements.ModuleMenu,
     LtiPlacements.QuizIndexMenu,
     LtiPlacements.QuizMenu,
-    LtiPlacements.SimilarityDetection,
     LtiPlacements.StudentContextCard,
     LtiPlacements.SubmissionTypeSelection,
     LtiPlacements.ToolConfiguration,
@@ -251,7 +224,6 @@ export const LtiPlacementsByMessageType = {
     LtiPlacements.ModuleIndexMenuModal,
     LtiPlacements.ModuleMenuModal,
     LtiPlacements.SubmissionTypeSelection,
-    LtiPlacements.ActivityAssetProcessor,
   ],
 } as const
 

@@ -82,7 +82,6 @@ Delayed::Settings.worker_health_check_type   = Delayed::CLI.instance&.config&.di
 Delayed::Settings.worker_health_check_config = Delayed::CLI.instance&.config&.[]("health_check")
 # this is effectively disabled for now. The following areas of code use stranded jobs with long-delayed run_at:
 # MicrosoftSync::StateMachineJob
-# turnitin/veracite/etc.
 Delayed::Settings.stranded_run_at_grace_period = 1.year
 
 # load our periodic_jobs.yml (cron overrides config file)

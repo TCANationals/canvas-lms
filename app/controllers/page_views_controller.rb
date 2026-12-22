@@ -39,7 +39,7 @@
 #         },
 #         "url": {
 #           "description": "The URL requested",
-#           "example": "https://canvas.instructure.com/conversations",
+#           "example": "https://canvas.instructure.com/courses",
 #           "type": "string"
 #         },
 #         "context_type": {
@@ -49,12 +49,12 @@
 #         },
 #         "asset_type": {
 #           "description": "The type of asset in the context for the request, if any",
-#           "example": "Discussion",
+#           "example": "Assignment",
 #           "type": "string"
 #         },
 #         "controller": {
 #           "description": "The rails controller that handled the request",
-#           "example": "discussions",
+#           "example": "assignments",
 #           "type": "string"
 #         },
 #         "action": {

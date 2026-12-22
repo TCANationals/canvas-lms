@@ -79,19 +79,16 @@ describe('AddWidgetModal', () => {
 
     expect(screen.getByTestId('widget-card-course_work_combined')).toBeInTheDocument()
     expect(screen.getByTestId('widget-card-course_grades')).toBeInTheDocument()
-    expect(screen.getByTestId('widget-card-announcements')).toBeInTheDocument()
     expect(screen.getByTestId('widget-card-people')).toBeInTheDocument()
     expect(screen.getByTestId('widget-card-todo_list')).toBeInTheDocument()
     expect(screen.getByTestId('widget-card-recent_grades')).toBeInTheDocument()
     expect(screen.getByTestId('widget-card-progress_overview')).toBeInTheDocument()
-    expect(screen.getByTestId('widget-card-inbox')).toBeInTheDocument()
   })
 
   it('displays correct widget display names', () => {
     render(<AddWidgetModal {...defaultProps} />)
 
     expect(screen.getByText('Course grades')).toBeInTheDocument()
-    expect(screen.getByText('Announcements')).toBeInTheDocument()
     expect(screen.getByText('People')).toBeInTheDocument()
     expect(screen.getByText('To-do list')).toBeInTheDocument()
   })
@@ -111,7 +108,7 @@ describe('AddWidgetModal', () => {
     render(<AddWidgetModal {...defaultProps} />)
 
     const addButtons = screen.getAllByTestId('add-widget-button')
-    expect(addButtons).toHaveLength(8)
+    expect(addButtons).toHaveLength(7)
   })
 
   it('calls addWidget with correct parameters when Add button is clicked', async () => {
@@ -252,41 +249,9 @@ describe('AddWidgetModal', () => {
     const courseGradesGroup = screen.getByRole('group', {name: 'Course grades'})
     expect(courseGradesGroup).toBeInTheDocument()
 
-    const announcementsGroup = screen.getByRole('group', {name: 'Announcements'})
-    expect(announcementsGroup).toBeInTheDocument()
 
     const todoListGroup = screen.getByRole('group', {name: 'To-do list'})
     expect(todoListGroup).toBeInTheDocument()
-  })
-
-  describe('observer filtering', () => {
-    it('hides inbox widget for observers', () => {
-      mockUseWidgetDashboard.mockReturnValue({
-        currentUserRoles: ['observer', 'user'],
-      } as any)
-
-      render(<AddWidgetModal {...defaultProps} />)
-
-      expect(screen.queryByTestId('widget-card-inbox')).not.toBeInTheDocument()
-    })
-
-    it('hides inbox widget for users with both observer and student roles', () => {
-      // observers only see the widget dashboard when observing students
-      // thus they do not need access to the inbox widget, even if they also have a student role
-      mockUseWidgetDashboard.mockReturnValue({
-        currentUserRoles: ['observer', 'student'],
-      } as any)
-
-      render(<AddWidgetModal {...defaultProps} />)
-
-      expect(screen.queryByTestId('widget-card-inbox')).not.toBeInTheDocument()
-    })
-
-    it('shows inbox widget for non-observers', () => {
-      render(<AddWidgetModal {...defaultProps} />)
-
-      expect(screen.getByTestId('widget-card-inbox')).toBeInTheDocument()
-    })
   })
 
   describe('educator role filtering', () => {
@@ -297,12 +262,10 @@ describe('AddWidgetModal', () => {
 
       render(<AddWidgetModal {...defaultProps} />)
 
-      expect(screen.getByTestId('widget-card-educator_announcement_creation')).toBeInTheDocument()
       expect(screen.getByTestId('widget-card-educator_todo_list')).toBeInTheDocument()
       expect(screen.getByTestId('widget-card-educator_content_quality')).toBeInTheDocument()
 
       expect(screen.queryByTestId('widget-card-course_work_combined')).not.toBeInTheDocument()
-      expect(screen.queryByTestId('widget-card-inbox')).not.toBeInTheDocument()
     })
 
     it('shows only educator widgets for designers', () => {
@@ -312,12 +275,10 @@ describe('AddWidgetModal', () => {
 
       render(<AddWidgetModal {...defaultProps} />)
 
-      expect(screen.getByTestId('widget-card-educator_announcement_creation')).toBeInTheDocument()
       expect(screen.getByTestId('widget-card-educator_todo_list')).toBeInTheDocument()
       expect(screen.getByTestId('widget-card-educator_content_quality')).toBeInTheDocument()
 
       expect(screen.queryByTestId('widget-card-course_work_combined')).not.toBeInTheDocument()
-      expect(screen.queryByTestId('widget-card-inbox')).not.toBeInTheDocument()
     })
 
     it('shows educator widgets for multi-role users (teacher + student)', () => {
@@ -327,25 +288,19 @@ describe('AddWidgetModal', () => {
 
       render(<AddWidgetModal {...defaultProps} />)
 
-      expect(screen.getByTestId('widget-card-educator_announcement_creation')).toBeInTheDocument()
       expect(screen.getByTestId('widget-card-educator_todo_list')).toBeInTheDocument()
       expect(screen.getByTestId('widget-card-educator_content_quality')).toBeInTheDocument()
 
       expect(screen.queryByTestId('widget-card-course_work_combined')).not.toBeInTheDocument()
-      expect(screen.queryByTestId('widget-card-inbox')).not.toBeInTheDocument()
     })
 
     it('shows only learner widgets for non-educator roles', () => {
       render(<AddWidgetModal {...defaultProps} />)
 
-      expect(
-        screen.queryByTestId('widget-card-educator_announcement_creation'),
-      ).not.toBeInTheDocument()
       expect(screen.queryByTestId('widget-card-educator_todo_list')).not.toBeInTheDocument()
       expect(screen.queryByTestId('widget-card-educator_content_quality')).not.toBeInTheDocument()
 
       expect(screen.getByTestId('widget-card-course_work_combined')).toBeInTheDocument()
-      expect(screen.getByTestId('widget-card-inbox')).toBeInTheDocument()
     })
   })
 

@@ -105,7 +105,6 @@ describe Lti::IMS::AdvantageAccessTokenRequestHelper do
 
     it "returns false if given a route for a controller that doesn't include LtiServices" do
       expect(result_for_path("api/courses/123")).to be(false)
-      expect(result_for_path("api/lti/assignments/1/files/2/originality_report")).to be(false)
       expect(result_for_path("api/lti/security/jwks")).to be(false)
     end
 

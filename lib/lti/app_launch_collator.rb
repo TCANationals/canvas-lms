@@ -46,13 +46,8 @@ module Lti
       end
 
       def message_handlers_for(context, placements)
-        handlers_scope = MessageHandler.for_context(context).has_placements(*placements)
-                                       .by_message_types("basic-lti-launch-request")
-        if context.root_account.feature_enabled?(:lti_asset_processor_tii_migration)
-          handlers_scope.for_non_migrated_tool_proxies
-        else
-          handlers_scope
-        end
+        MessageHandler.for_context(context).has_placements(*placements)
+                      .by_message_types("basic-lti-launch-request")
       end
 
       def bookmarked_collection(context, placements, options = {})
@@ -121,7 +116,6 @@ module Lti
             title: tool.label_for(p, I18n.locale || I18n.default_locale.to_s),
           }
           definition[:placements][p.to_sym].merge!(global_nav_info(tool)) if p == "global_navigation"
-          definition[:placements][p.to_sym].merge!(asset_processor_info(tool, p)) if p == Lti::ResourcePlacement::ASSET_PROCESSOR || p == Lti::ResourcePlacement::ASSET_PROCESSOR_CONTRIBUTION
 
           # Overwrite the URL with the target_link_uri if it is set
           # and the placement is assignment_edit or assignment_view
@@ -177,16 +171,6 @@ module Lti
           message_type: message_handler.message_type,
           url: message_handler.launch_path,
           title: message_handler.resource_handler.name
-        }
-      end
-
-      def asset_processor_info(tool, placement)
-        {
-          icon_url:
-            tool.extension_setting(placement, :icon_url),
-
-          # TODO: use this for global nav too, for consistent default icons
-          tool_name_for_default_icon: tool.name,
         }
       end
 

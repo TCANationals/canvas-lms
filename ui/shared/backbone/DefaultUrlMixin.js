@@ -24,11 +24,6 @@ import splitAssetString from '@canvas/util/splitAssetString'
 // and fall back on this default 'url' function.  This will look for a
 // @contextCode on your collection and fall back to
 // ENV.context_asset_string.
-//
-// So, for example say you are on /courses/1 and you do new
-// DiscussionTopicsCollection().fetch() it will go to
-// /api/v1/courses/1/discussion_topics (since ENV.context_asset_string will
-// be already set)
 export default {
   _contextPath() {
     const assetString = this.contextAssetString || ENV.context_asset_string

@@ -24,15 +24,15 @@ describe RoleOverride do
 
     role = teacher_role
     RoleOverride.create!(context: @account,
-                         permission: "moderate_forum",
+                         permission: "view_group_pages",
                          role:,
                          enabled: false)
-    permissions = RoleOverride.permission_for(Account.default, :moderate_forum, role)
+    permissions = RoleOverride.permission_for(Account.default, :view_group_pages, role)
     expect(permissions[:enabled]).to be_truthy
     expect(permissions[:prior_default]).to be_truthy
     expect(permissions[:explicit]).to be false
 
-    permissions = RoleOverride.permission_for(@account, :moderate_forum, role)
+    permissions = RoleOverride.permission_for(@account, :view_group_pages, role)
     expect(permissions[:enabled]).to be_falsey
     expect(permissions[:prior_default]).to be_truthy
     expect(permissions[:explicit]).to be true
@@ -45,25 +45,25 @@ describe RoleOverride do
 
     role = teacher_role(root_account_id: a1.id)
     RoleOverride.create!(context: a1,
-                         permission: "moderate_forum",
+                         permission: "view_group_pages",
                          role:,
                          enabled: false)
     RoleOverride.create!(context: a2,
-                         permission: "moderate_forum",
+                         permission: "view_group_pages",
                          role:,
                          enabled: true)
 
-    permissions = RoleOverride.permission_for(a1, :moderate_forum, role)
+    permissions = RoleOverride.permission_for(a1, :view_group_pages, role)
     expect(permissions[:enabled]).to be_falsey
     expect(permissions[:prior_default]).to be_truthy
     expect(permissions[:explicit]).to be true
 
-    permissions = RoleOverride.permission_for(a2, :moderate_forum, role)
+    permissions = RoleOverride.permission_for(a2, :view_group_pages, role)
     expect(permissions[:enabled]).to be_truthy
     expect(permissions[:prior_default]).to be_falsey
     expect(permissions[:explicit]).to be true
 
-    permissions = RoleOverride.permission_for(a3, :moderate_forum, role)
+    permissions = RoleOverride.permission_for(a3, :view_group_pages, role)
     expect(permissions[:enabled]).to be_truthy
     expect(permissions[:prior_default]).to be_truthy
     expect(permissions[:explicit]).to be false
@@ -82,16 +82,16 @@ describe RoleOverride do
     c2.enroll_student(u2, role:)
 
     ro = RoleOverride.create!(context: a1,
-                              permission: "moderate_forum",
+                              permission: "view_group_pages",
                               role:,
                               enabled: true)
     RoleOverride.create!(context: a2,
-                         permission: "moderate_forum",
+                         permission: "view_group_pages",
                          role:,
                          enabled: false)
 
-    expect(c1.grants_right?(u1, :moderate_forum)).to be_truthy
-    expect(c2.grants_right?(u2, :moderate_forum)).to be_falsey
+    expect(c1.grants_right?(u1, :view_group_pages)).to be_truthy
+    expect(c2.grants_right?(u2, :view_group_pages)).to be_falsey
 
     ro.locked = true
     ro.save!
@@ -99,7 +99,7 @@ describe RoleOverride do
     AdheresToPolicy::Cache.clear
     c2 = Course.find(c2.id)
 
-    expect(c2.grants_right?(u2, :moderate_forum)).to be_truthy
+    expect(c2.grants_right?(u2, :view_group_pages)).to be_truthy
   end
 
   it "does not fail when a context's associated accounts are missing" do
@@ -114,7 +114,7 @@ describe RoleOverride do
     account = account_model(parent_account: Account.default)
     role = teacher_role
     role_override = RoleOverride.create!(context: account,
-                                         permission: "moderate_forum",
+                                         permission: "view_group_pages",
                                          role:,
                                          enabled: false)
     role.update!(updated_at: 1.day.ago)
@@ -137,7 +137,7 @@ describe RoleOverride do
     it "assigns root_account_id if it is not set" do
       override = RoleOverride.create!(
         context: @account,
-        permission: "moderate_forum",
+        permission: "view_group_pages",
         role: @role,
         enabled: false
       )
@@ -148,7 +148,7 @@ describe RoleOverride do
     it "does not try to reassign it on save if it is already set" do
       override = RoleOverride.create!(
         context: @account,
-        permission: "moderate_forum",
+        permission: "view_group_pages",
         role: @role,
         enabled: false
       )
@@ -163,7 +163,7 @@ describe RoleOverride do
 
   describe "student view permissions" do
     it "mirrors student permissions" do
-      permission = "moderate_forum"
+      permission = "view_group_pages"
 
       course_with_teacher(active_all: true)
       student_in_course(active_all: true)
@@ -720,49 +720,6 @@ describe RoleOverride do
       end
     end
 
-    describe "manage_institutional_tags" do
-      let(:view_perm) { RoleOverride.permissions[:manage_institutional_tags_view] }
-      let(:create_perm) { RoleOverride.permissions[:manage_institutional_tags_create] }
-      let(:edit_perm) { RoleOverride.permissions[:manage_institutional_tags_edit] }
-      let(:sub_account) { @account.sub_accounts.create! }
-      let(:sub_admin) { account_admin_user(account: sub_account) }
-
-      it "is not restricted to root accounts" do
-        expect(view_perm[:account_only]).to be_nil
-        expect(create_perm[:account_only]).to be_nil
-        expect(edit_perm[:account_only]).to be_nil
-      end
-
-      it "grants the permissions to a sub-account AccountAdmin when the flag is enabled at the root" do
-        @account.enable_feature!(:institutional_tags)
-        expect(sub_account.grants_right?(sub_admin, :manage_institutional_tags_view)).to be_truthy
-        expect(sub_account.grants_right?(sub_admin, :manage_institutional_tags_create)).to be_truthy
-        expect(sub_account.grants_right?(sub_admin, :manage_institutional_tags_edit)).to be_truthy
-      end
-
-      it "grants the permissions when the flag is enabled only on the sub-account" do
-        @account.allow_feature!(:institutional_tags)
-        sub_account.enable_feature!(:institutional_tags)
-        expect(sub_account.grants_right?(sub_admin, :manage_institutional_tags_view)).to be_truthy
-        expect(sub_account.grants_right?(sub_admin, :manage_institutional_tags_create)).to be_truthy
-        expect(sub_account.grants_right?(sub_admin, :manage_institutional_tags_edit)).to be_truthy
-      end
-
-      it "denies the permissions when the sub-account disables the flag even though the root has it on" do
-        @account.enable_feature!(:institutional_tags)
-        sub_account.disable_feature!(:institutional_tags)
-        expect(sub_account.grants_right?(sub_admin, :manage_institutional_tags_view)).to be_falsey
-        expect(sub_account.grants_right?(sub_admin, :manage_institutional_tags_create)).to be_falsey
-        expect(sub_account.grants_right?(sub_admin, :manage_institutional_tags_edit)).to be_falsey
-      end
-
-      it "denies the permissions when the flag is not enabled anywhere in the chain" do
-        expect(sub_account.grants_right?(sub_admin, :manage_institutional_tags_view)).to be_falsey
-        expect(sub_account.grants_right?(sub_admin, :manage_institutional_tags_create)).to be_falsey
-        expect(sub_account.grants_right?(sub_admin, :manage_institutional_tags_edit)).to be_falsey
-      end
-    end
-
     describe "manage_course_details" do
       let(:permission) { RoleOverride.permissions[:manage_course_details] }
 
@@ -810,7 +767,7 @@ describe RoleOverride do
 
       expect(RoleOverride).to receive(:uncached_permission_for).once.and_call_original
       [enrollment1, enrollment2].each do |e|
-        expect(Course.find(e.course_id).grants_right?(e.user, :read_forum)).to be true
+        expect(Course.find(e.course_id).grants_right?(e.user, :read_roster)).to be true
       end
     end
 
@@ -820,7 +777,7 @@ describe RoleOverride do
 
       expect(RoleOverride).to receive(:uncached_permission_for).once.and_call_original
       [enrollment1, enrollment2].each do |e|
-        expect(Course.find(e.course_id).grants_right?(e.user, :read_forum)).to be true
+        expect(Course.find(e.course_id).grants_right?(e.user, :read_roster)).to be true
       end
     end
 
@@ -830,20 +787,20 @@ describe RoleOverride do
 
       expect(RoleOverride).to receive(:uncached_permission_for).twice.and_call_original
       [enrollment1, enrollment2].each do |e|
-        expect(Course.find(e.course_id).grants_right?(e.user, :read_forum)).to be true
+        expect(Course.find(e.course_id).grants_right?(e.user, :read_roster)).to be true
       end
     end
 
     it "caches correctly across separate accounts" do
       enrollment1 = student_in_course(active_all: true)
       @account2 = Account.default.sub_accounts.create!
-      @account2.role_overrides.create!(role: student_role, permission: :read_forum, enabled: false)
+      @account2.role_overrides.create!(role: student_role, permission: :read_roster, enabled: false)
       course2 = course_factory(active_all: true, account: @account2)
       enrollment2 = student_in_course(active_all: true, course: course2)
 
       expect(RoleOverride).to receive(:uncached_permission_for).twice.and_call_original
-      expect(enrollment1.course.grants_right?(enrollment1.user, :read_forum)).to be true
-      expect(enrollment2.course.grants_right?(enrollment2.user, :read_forum)).to be false
+      expect(enrollment1.course.grants_right?(enrollment1.user, :read_roster)).to be true
+      expect(enrollment2.course.grants_right?(enrollment2.user, :read_roster)).to be false
     end
 
     it "uncaches correctly when role overrides change upstream" do
@@ -852,11 +809,11 @@ describe RoleOverride do
       course = course_factory(active_all: true, account: @sub_account)
       student_in_course(active_all: true, course:)
 
-      expect(course.grants_right?(@student, :read_forum)).to be true
-      Account.default.role_overrides.create!(role: student_role, permission: :read_forum, enabled: false)
+      expect(course.grants_right?(@student, :read_roster)).to be true
+      Account.default.role_overrides.create!(role: student_role, permission: :read_roster, enabled: false)
 
       @student.touch # clear the existing permissions cache
-      expect(Course.find(course.id).grants_right?(@student, :read_forum)).to be false
+      expect(Course.find(course.id).grants_right?(@student, :read_roster)).to be false
     end
 
     it "uncaches correctly when the account chain changes" do
@@ -865,13 +822,13 @@ describe RoleOverride do
       course = course_factory(active_all: true, account: @sub_account1)
       student_in_course(active_all: true, course:)
       @sub_account2 = Account.default.sub_accounts.create!
-      @sub_account2.role_overrides.create!(role: student_role, permission: :read_forum, enabled: false)
+      @sub_account2.role_overrides.create!(role: student_role, permission: :read_roster, enabled: false)
 
-      expect(course.grants_right?(@student, :read_forum)).to be true
+      expect(course.grants_right?(@student, :read_roster)).to be true
 
       @sub_account1.update_attribute(:parent_account, @sub_account2)
       @student.touch
-      expect(Course.find(course.id).grants_right?(@student, :read_forum)).to be false
+      expect(Course.find(course.id).grants_right?(@student, :read_roster)).to be false
     end
 
     it "does not try to hit caches inside permission_for if caching == false" do
@@ -880,7 +837,7 @@ describe RoleOverride do
       cache_key = "role_override_calculation/#{Shard.global_id_for(role)}"
       expect(RoleOverride).to receive(:uncached_permission_for).once.and_call_original
       expect(RequestCache).not_to receive(:cache).with(cache_key, account)
-      RoleOverride.permission_for(account, :moderate_forum, role, account, caching: false)
+      RoleOverride.permission_for(account, :view_group_pages, role, account, caching: false)
     end
   end
 

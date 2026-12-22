@@ -49,12 +49,8 @@ import {showFlashError} from '@instructure/platform-alerts'
 import DefaultGradeInput from './DefaultGradeInput'
 import sanitizeHtml from 'sanitize-html-with-tinymce'
 import {containsHtmlTags, formatMessage} from '@canvas/util/TextHelper'
-import {CheckpointGradeInputs} from './CheckpointGradeInputs'
-import {REPLY_TO_ENTRY, REPLY_TO_TOPIC} from './index'
 import {
-  assignmentHasCheckpoints,
   disableGrading,
-  getCorrectSubmission,
   passFailStatusOptions,
   submitterPreviewText,
 } from '../../../utils/gradeInputUtils'
@@ -274,11 +270,7 @@ function SubmissionGradeForm({
   gradebookOptions,
 }: SubmissionGradeFormProps) {
   const [gradeInput, setGradeInput] = useState<string>('')
-  const [replyToTopicGradeInput, setReplyToTopicGradeInput] = useState<string>('')
-  const [replyToEntryGradeInput, setReplyToEntryGradeInput] = useState<string>('')
   const [passFailStatusIndex, setPassFailStatusIndex] = useState<number>(0)
-  const [replyToTopicPassFailStatusIndex, setReplyToTopicPassFailStatusIndex] = useState<number>(0)
-  const [replyToEntryPassFailStatusIndex, setReplyToEntryPassFailStatusIndex] = useState<number>(0)
   const {submit, submitScoreError, submitScoreStatus, savedSubmission} = useSubmitScore()
   const [submitting, setSubmitting] = useState<boolean>(false)
   const {gradingStandardPointsBased} = gradebookOptions
@@ -292,60 +284,32 @@ function SubmissionGradeForm({
     })
   }, [submitScoreStatus, savedSubmission, submitScoreError, onGradeChange, submitting])
 
-  const getGradeInputSetter = (subAssignmentTag?: string) => {
-    if (subAssignmentTag === REPLY_TO_TOPIC) {
-      return setReplyToTopicGradeInput
-    } else if (subAssignmentTag === REPLY_TO_ENTRY) {
-      return setReplyToEntryGradeInput
-    }
-
-    return setGradeInput
-  }
-
-  const getPassFailStatusIndexSetter = (subAssignmentTag?: string) => {
-    if (subAssignmentTag === REPLY_TO_TOPIC) {
-      return setReplyToTopicPassFailStatusIndex
-    } else if (subAssignmentTag === REPLY_TO_ENTRY) {
-      return setReplyToEntryPassFailStatusIndex
-    }
-
-    return setPassFailStatusIndex
-  }
-
   const updateStateOnSubmissionChange = useCallback(
-    (subAssignmentTag?: string) => {
+    () => {
       if (!submission) return
-
-      const correctSubmission = getCorrectSubmission(submission, subAssignmentTag)
-
-      if (!correctSubmission) return
 
       if (assignment?.gradingType === 'pass_fail') {
         const index = passFailStatusOptions.findIndex(
           passFailStatusOption =>
-            passFailStatusOption.value === correctSubmission.grade ||
-            (passFailStatusOption.value === 'EX' && correctSubmission.excused),
+            passFailStatusOption.value === submission.grade ||
+            (passFailStatusOption.value === 'EX' && submission.excused),
         )
 
-        const passFailStatusIndexSetter = getPassFailStatusIndexSetter(subAssignmentTag)
-
         if (index !== -1) {
-          passFailStatusIndexSetter(index)
+          setPassFailStatusIndex(index)
         } else {
-          passFailStatusIndexSetter(0)
+          setPassFailStatusIndex(0)
         }
       }
 
-      const gradeInputSetter = getGradeInputSetter(subAssignmentTag)
-
-      if (correctSubmission.excused) {
-        gradeInputSetter(I18n.t('EX'))
-      } else if (correctSubmission.grade == null) {
-        gradeInputSetter('-')
+      if (submission.excused) {
+        setGradeInput(I18n.t('EX'))
+      } else if (submission.grade == null) {
+        setGradeInput('-')
       } else if (assignment?.gradingType === 'letter_grade') {
-        gradeInputSetter(GradeFormatHelper.replaceDashWithMinus(correctSubmission.grade))
+        setGradeInput(GradeFormatHelper.replaceDashWithMinus(submission.grade))
       } else {
-        gradeInputSetter(correctSubmission.grade)
+        setGradeInput(submission.grade)
       }
     },
     [assignment, submission],
@@ -355,43 +319,12 @@ function SubmissionGradeForm({
     if (submitting) return
 
     updateStateOnSubmissionChange()
-
-    if (assignment && assignmentHasCheckpoints(assignment)) {
-      updateStateOnSubmissionChange(REPLY_TO_TOPIC)
-      updateStateOnSubmissionChange(REPLY_TO_ENTRY)
-    }
   }, [assignment, submission, submitting, updateStateOnSubmissionChange])
 
   const submitGrade = async () => {
     setSubmitting(true)
 
-    if (!assignmentHasCheckpoints(assignment)) {
       await submit(assignment, submission, gradeInput, submitScoreUrl)
-    } else {
-      const replyToTopicSubmission = {
-        ...submission,
-        ...getCorrectSubmission(submission, REPLY_TO_TOPIC),
-      }
-      const replyToEntrySubmission = {
-        ...submission,
-        ...getCorrectSubmission(submission, REPLY_TO_ENTRY),
-      }
-
-      await submit(
-        assignment,
-        replyToTopicSubmission,
-        replyToTopicGradeInput,
-        submitScoreUrl,
-        REPLY_TO_TOPIC,
-      )
-      await submit(
-        assignment,
-        replyToEntrySubmission,
-        replyToEntryGradeInput,
-        submitScoreUrl,
-        REPLY_TO_ENTRY,
-      )
-    }
 
     setSubmitting(false)
   }
@@ -417,53 +350,11 @@ function SubmissionGradeForm({
     handleChangePassFailStatusWrapper(data.value, setGradeInput, setPassFailStatusIndex)
   }
 
-  const handleChangeReplyToTopicPassFailStatus = (
-    event: React.SyntheticEvent,
-    data: {value?: string | number | undefined},
-  ) => {
-    handleChangePassFailStatusWrapper(
-      data.value,
-      setReplyToTopicGradeInput,
-      setReplyToTopicPassFailStatusIndex,
-    )
-  }
-
-  const handleChangeReplyToEntryPassFailStatus = (
-    event: React.SyntheticEvent,
-    data: {value?: string | number | undefined},
-  ) => {
-    handleChangePassFailStatusWrapper(
-      data.value,
-      setReplyToEntryGradeInput,
-      setReplyToEntryPassFailStatusIndex,
-    )
-  }
-
   return (
     <View as="div" margin="small 0" padding="0 medium">
       <Flex>
         <Flex.Item shouldShrink={true}>
-          {assignmentHasCheckpoints(assignment) ? (
-            <CheckpointGradeInputs
-              parentAssignment={assignment}
-              parentSubmission={submission}
-              parentPassFailStatusIndex={passFailStatusIndex}
-              replyToTopicPassFailStatusIndex={replyToTopicPassFailStatusIndex}
-              replyToEntryPassFailStatusIndex={replyToEntryPassFailStatusIndex}
-              parentGradeInput={gradeInput}
-              replyToTopicGradeInput={replyToTopicGradeInput}
-              replyToEntryGradeInput={replyToEntryGradeInput}
-              submitScoreStatus={submitScoreStatus}
-              handleSetReplyToTopicGradeInput={setReplyToTopicGradeInput}
-              handleSetReplyToEntryGradeInput={setReplyToEntryGradeInput}
-              handleChangeReplyToTopicPassFailStatus={handleChangeReplyToTopicPassFailStatus}
-              handleChangeReplyToEntryPassFailStatus={handleChangeReplyToEntryPassFailStatus}
-              elementWrapper="span"
-              margin="0 x-small 0 x-small"
-              gradingStandardPointsBased={gradingStandardPointsBased}
-              contextPrefix="submission_details_"
-            />
-          ) : (
+          {(
             <>
               <Text>{I18n.t('Grade:')} </Text>
               <DefaultGradeInput

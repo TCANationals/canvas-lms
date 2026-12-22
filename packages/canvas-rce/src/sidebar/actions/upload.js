@@ -17,7 +17,6 @@
  */
 
 import {saveMediaRecording} from '@instructure/canvas-media'
-import {headerFor, originFromHost} from '../../rcs/api'
 import * as files from './files'
 import * as images from './images'
 import bridge from '../../bridge'
@@ -155,8 +154,6 @@ export function embedUploadResult(results) {
     // embed media after any current selection rather than link to it or replace it
     bridge.activeEditor()?.mceInstance()?.selection.collapse()
 
-    // when we record audio, notorious thinks it's a video. use the content type we got
-    // from the recorded file, not the returned media object.
     return bridge.embedMedia({
       id: results.id,
       embedded_iframe_url: results.embedded_iframe_url,
@@ -238,17 +235,7 @@ export function mediaUploadComplete(error, uploadData) {
       dispatch(mediaUploadSuccess())
     }
   }
-}
 
-export function createMediaServerSession() {
-  return (dispatch, getState) => {
-    const {source} = getState()
-    if (!bridge.mediaServerSession) {
-      return source.mediaServerSession().then(data => {
-        bridge.setMediaServerSession(data)
-      })
-    }
-  }
 }
 
 export function uploadToIconMakerFolder(svg, uploadSettings = {}) {
@@ -347,8 +334,6 @@ export function uploadToMediaFolder(fileMetaProps) {
         {
           contextId,
           contextType,
-          origin: originFromHost(host),
-          headers: headerFor(jwt),
         },
         (err, uploadData) => {
           dispatch(mediaUploadComplete(err, uploadData))

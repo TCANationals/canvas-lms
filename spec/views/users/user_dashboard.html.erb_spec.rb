@@ -35,42 +35,4 @@ describe "users/user_dashboard" do
     expect(response).not_to be_nil
   end
 
-  it "shows announcements to users with no enrollments" do
-    user_factory
-    view_context(@user)
-    assign(:courses, [])
-    assign(:enrollments, [])
-    assign(:group_memberships, [])
-    assign(:topics, [])
-    assign(:upcoming_events, [])
-    assign(:stream_items, [])
-    assign(:announcements, [AccountNotification.create(message: "hi",
-                                                       start_at: Time.zone.today - 1.day,
-                                                       end_at: Time.zone.today + 2.days,
-                                                       user: User.create!,
-                                                       subject: "My Global Announcement",
-                                                       account: Account.default)])
-    render "users/user_dashboard"
-    expect(rendered).to match(/My Global Announcement/)
-    expect(rendered).to match(/This is an announcement from <b>Default Account/)
-  end
-
-  it "shows announcements (site_admin) to users with no enrollments" do
-    user_factory
-    view_context(@user)
-    assign(:courses, [])
-    assign(:enrollments, [])
-    assign(:group_memberships, [])
-    assign(:topics, [])
-    assign(:upcoming_events, [])
-    assign(:stream_items, [])
-    assign(:announcements, [AccountNotification.create(message: "hi",
-                                                       start_at: Time.zone.today - 1.day,
-                                                       end_at: Time.zone.today + 2.days,
-                                                       user: User.create!,
-                                                       subject: "My Global Announcement",
-                                                       account: Account.site_admin)])
-    render "users/user_dashboard"
-    expect(rendered).to match(/This is an announcement from <b>Canvas Administration/)
-  end
 end

@@ -29,8 +29,7 @@ class GradeCalculator
       update_course_score: true,
       only_update_course_gp_metadata: false,
       only_update_points: false,
-      use_what_if_scores: false,
-      include_discussion_checkpoints: false
+      use_what_if_scores: false
     )
 
     @course = course.is_a?(Course) ? course : Course.find(course)
@@ -77,7 +76,6 @@ class GradeCalculator
     @only_update_course_gp_metadata = opts[:only_update_course_gp_metadata]
     @only_update_points = opts[:only_update_points]
     @use_what_if_scores = opts[:use_what_if_scores]
-    @include_discussion_checkpoints = opts[:include_discussion_checkpoints]
   end
 
   # recomputes the scores and saves them to each user's Enrollment
@@ -105,17 +103,11 @@ class GradeCalculator
   end
 
   def submissions
-    assignments = if @include_discussion_checkpoints
-                    checkpoint_assignments = @assignments.select(&:has_sub_assignments?).map(&:sub_assignments).flatten
-                    @assignments += checkpoint_assignments
-                  else
-                    @assignments
-                  end
     @submissions ||= begin
       submissions = @course.submissions
                            .except(:order, :select)
                            .for_user(@user_ids)
-                           .where(assignment_id: assignments)
+                           .where(assignment_id: @assignments)
                            .select("submissions.id, user_id, assignment_id, score, excused, submissions.workflow_state, submissions.posted_at, student_entered_score")
                            .preload(:assignment)
 
@@ -135,15 +127,12 @@ class GradeCalculator
   def compute_and_save_scores
     calculate_grading_period_scores if @update_all_grading_period_scores
     compute_scores
-    scores_prior_to_compute = Score.where(enrollment: @enrollments.map(&:id), assignment_group_id: nil, course_score: true).to_a
     save_scores
     update_score_statistics
     # The next line looks weird, but it is intended behaviour.  Its
     # saying "if we're on the branch not calculating hidden scores, run
     # the branch that does."
     calculate_hidden_scores if @ignore_muted
-
-    create_course_grade_alerts(scores_prior_to_compute)
 
     calculate_course_score if @update_course_score
   end
@@ -152,57 +141,6 @@ class GradeCalculator
 
   def effective_due_dates
     @effective_due_dates ||= EffectiveDueDates.for_course(@course, @assignments).filter_students_to(@user_ids)
-  end
-
-  def observer_ids
-    @observer_ids ||= ObserverEnrollment.where.not(workflow_state: [:rejected, :deleted])
-                                        .where(course: @course)
-                                        .pluck(:user_id)
-                                        .uniq
-  end
-
-  def create_course_grade_alerts(scores)
-    @course.shard.activate do
-      ActiveRecord::Associations.preload(scores, :enrollment)
-      # Make only one alert per user even if they have multiple enrollments (sections in same course)
-      scores = scores.uniq { |s| s.enrollment.user_id }
-
-      scores.each_slice(100) do |scores_batch|
-        scores_info = scores_batch.each_with_object({ student_ids: [], ids: [] }) do |score, memo|
-          memo[:student_ids] << score.enrollment.user_id
-          memo[:ids] << score.id
-        end
-
-        preloaded_thresholds = ObserverAlertThreshold.active
-                                                     .where(user_id: scores_info[:student_ids], alert_type: ["course_grade_high", "course_grade_low"])
-                                                     .group_by(&:user_id)
-
-        reloaded_scores = Score.where(id: scores_info[:ids]).index_by(&:id)
-        scores_batch.each do |score|
-          reloaded_score = reloaded_scores[score.id]
-          thresholds = preloaded_thresholds.fetch(score.enrollment.user_id, [])
-          create_course_grade_alert(score, reloaded_score, thresholds)
-        end
-      end
-    end
-  end
-
-  def create_course_grade_alert(old_score, score, thresholds)
-    thresholds.each do |threshold|
-      next unless threshold.did_pass_threshold(old_score.current_score, score.current_score)
-      next unless observer_ids.include?(threshold.observer_id)
-
-      ObserverAlert.create(observer_id: threshold.observer_id,
-                           user_id: threshold.user_id,
-                           observer_alert_threshold: threshold,
-                           context: @course,
-                           action_date: score.updated_at,
-                           alert_type: threshold.alert_type,
-                           title: I18n.t("Course grade: %{grade}% in %{course_code}", {
-                                           grade: score.current_score,
-                                           course_code: @course.course_code
-                                         }))
-    end
   end
 
   def compute_scores_and_group_sums_for_batch(user_ids)

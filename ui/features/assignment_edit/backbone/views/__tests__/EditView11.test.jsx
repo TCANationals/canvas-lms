@@ -204,7 +204,6 @@ describe.skip('EditView - Anonymous Submission Handling', () => {
   test('anonymous submission selector is rendered for survey assignments', () => {
     const assignment = new Assignment({
       name: 'Survey Assignment',
-      secure_params: 'secure',
       assignment_overrides: [],
       submission_types: ['external_tool'],
       is_quiz_lti_assignment: true,
@@ -275,7 +274,6 @@ describe.skip('EditView - Anonymous Submission Handling', () => {
   test('handleAnonymousSubmissionChange updates assignment model', () => {
     const assignment = new Assignment({
       name: 'Survey Assignment',
-      secure_params: 'secure',
       assignment_overrides: [],
       submission_types: ['external_tool'],
       is_quiz_lti_assignment: true,
@@ -353,7 +351,6 @@ describe.skip('EditView - Anonymous Submission Handling', () => {
   test('anonymous submission selector shows when quiz type is a survey', () => {
     const assignment = new Assignment({
       name: 'Survey Assignment',
-      secure_params: 'secure',
       assignment_overrides: [],
       submission_types: ['external_tool'],
       is_quiz_lti_assignment: true,
@@ -432,7 +429,6 @@ describe.skip('EditView - Anonymous Submission Handling', () => {
   test('anonymous submission selector is hidden when quiz type is not a survey', () => {
     const assignment = new Assignment({
       name: 'Quiz Assignment',
-      secure_params: 'secure',
       assignment_overrides: [],
       submission_types: ['external_tool'],
       is_quiz_lti_assignment: true,
@@ -500,7 +496,6 @@ describe.skip('EditView - Anonymous Submission Handling', () => {
   test('toJSON includes showAnonymousSubmissionSelector for surveys', () => {
     const assignment = new Assignment({
       name: 'Survey Assignment',
-      secure_params: 'secure',
       assignment_overrides: [],
       submission_types: ['external_tool'],
       is_quiz_lti_assignment: true,
@@ -568,7 +563,6 @@ describe.skip('EditView - Anonymous Submission Handling', () => {
   test('toJSON does not include showAnonymousSubmissionSelector for non-surveys', () => {
     const assignment = new Assignment({
       name: 'Quiz Assignment',
-      secure_params: 'secure',
       assignment_overrides: [],
       submission_types: ['external_tool'],
       is_quiz_lti_assignment: true,
@@ -638,7 +632,6 @@ describe.skip('EditView - Anonymous Submission Handling', () => {
   test('assignment model stores anonymous submission state', () => {
     const assignment = new Assignment({
       name: 'Survey Assignment',
-      secure_params: 'secure',
       assignment_overrides: [],
     })
 
@@ -661,7 +654,6 @@ describe.skip('EditView - Anonymous Submission Handling', () => {
   test('anonymous submission persists across quiz type changes', () => {
     const assignment = new Assignment({
       name: 'Survey Assignment',
-      secure_params: 'secure',
       assignment_overrides: [],
       submission_types: ['external_tool'],
       is_quiz_lti_assignment: true,

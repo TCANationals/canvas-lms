@@ -25,7 +25,6 @@ describe TokenScopes do
 
   describe ".named_scopes" do
     let!(:user_info_scope) { TokenScopes.named_scopes.find { |s| s[:scope] == TokenScopes::USER_INFO_SCOPE[:scope] } }
-    let(:new_quizzes_scopes) { TokenScopes.named_scopes.filter { |s| s[:path]&.include? "api/quiz/v1" } }
 
     it "includes the resource_name" do
       expect(user_info_scope[:resource_name].to_s).to eq "oauth2"
@@ -48,8 +47,10 @@ describe TokenScopes do
       TokenScopes.instance_variable_set(:@_named_scopes, nil) # we don't want to have this version stored
     end
 
-    it "includes new quizzes API scopes" do
-      expect(new_quizzes_scopes).not_to be_empty
+    it "exposes the classic quizzes API without the external quiz service" do
+      paths = TokenScopes.named_scopes.filter_map { |scope| scope[:path] }
+      expect(paths).to include("/api/v1/courses/:course_id/quizzes")
+      expect(paths.grep(%r{^/api/quiz/v1/})).to be_empty
     end
   end
 
@@ -103,9 +104,7 @@ describe TokenScopes do
 
   describe "api_routes_for_openapi_docs" do
     it "formats routes in the correct format" do
-      # Arbitrarily choosing "account_domain_lookups#search" because it's currently
-      # first in the list. Just change this in the future if that endpoint is deleted.
-      key = "account_domain_lookups#search"
+      key = "quizzes/quizzes_api#index"
       result = TokenScopes.api_routes_for_openapi_docs
       expect(result).to include(key)
       # result[key] should be an array of objects; each object should contain :method
@@ -177,38 +176,6 @@ describe TokenScopes do
     describe "ALL_LTI_SCOPES" do
       it "consists of LTI_SCOPES and LTI_HIDDEN_SCOPES keys" do
         expect(TokenScopes::ALL_LTI_SCOPES).to match_array(TokenScopes::LTI_SCOPES.keys + TokenScopes::LTI_HIDDEN_SCOPES.keys)
-      end
-    end
-  end
-
-  describe "public scopes" do
-    let(:account) { instance_double(Account, feature_enabled?: true) }
-    let(:scopes_hash) { TokenScopes.public_lti_scopes_hash_for_account(account) }
-    let(:scopes_list) { TokenScopes.public_lti_scopes_urls_for_account(account) }
-
-    def mock_ff_off(flag)
-      allow(account).to receive(:feature_enabled?).with(flag).and_return(false)
-    end
-
-    context "with all flags on" do
-      it "returns all scopes" do
-        expect(scopes_hash).to eq TokenScopes::LTI_SCOPES
-        expect(scopes_list).to eq TokenScopes::LTI_SCOPES.keys
-      end
-    end
-
-    context "with the lti_asset_processor flag off" do
-      before { mock_ff_off(:lti_asset_processor) }
-
-      it "is missing the asset scopes" do
-        asset_scopes = [
-          TokenScopes::LTI_ASSET_READ_ONLY_SCOPE,
-          TokenScopes::LTI_ASSET_REPORT_SCOPE,
-          TokenScopes::LTI_EULA_USER_SCOPE,
-          TokenScopes::LTI_EULA_DEPLOYMENT_SCOPE
-        ]
-        expect(scopes_hash).to eq TokenScopes::LTI_SCOPES.except(*asset_scopes)
-        expect(scopes_list).to eq TokenScopes::LTI_SCOPES.keys - asset_scopes
       end
     end
   end

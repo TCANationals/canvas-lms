@@ -18,7 +18,6 @@
 
 export const CC_FILE_MAX_BYTES = 295000
 
-// should be kept up to date with ui/shared/media-recorder/mimetypes.js
 export function mediaExtension(mimeType) {
   return {
     'video/3gpp2': '3g2',

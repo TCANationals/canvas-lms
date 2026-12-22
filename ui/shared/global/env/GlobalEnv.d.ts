@@ -19,9 +19,6 @@
 import {EnvContentMigrations} from './ContentMigrations'
 import {EnvAccessibilityChecker} from './EnvAccessibilityChecker'
 import {EnvAccounts} from './EnvAccounts'
-import {EnvAda} from './EnvAda'
-import {EnvAiExperiences} from './EnvAiExperiences'
-import {EnvAlerts} from './EnvAlerts'
 import {EnvAms} from './EnvAms'
 import {EnvAssignments} from './EnvAssignments'
 import {EnvChangePassword} from './EnvChangePassword'
@@ -32,7 +29,6 @@ import {EnvCourseLinkValidator} from './EnvCourseLinkValidator'
 import {EnvCoursePaces} from './EnvCoursePaces'
 import {EnvDeepLinking} from './EnvDeepLinking'
 import {EnvDeveloperKeys} from './EnvDeveloperKeys'
-import {EnvDiscussions} from './EnvDiscussions'
 import {EnvGradebook} from './EnvGradebook'
 import {EnvGradingStandards} from './EnvGradingStandards'
 import {EnvHorizon} from './EnvHorizon'
@@ -48,7 +44,6 @@ import {EnvWikiPages} from './EnvWikiPages'
 import {EnvAuthentication} from './EnvAuthentication'
 import {EnvWidgetDashboard} from './EnvWidgetDashboard'
 import {EnvUsageMetrics} from './EnvUsageMetrics'
-import {EnvOak} from './EnvOak'
 import {EnvPageViews} from './EnvPageViews'
 
 /**
@@ -67,8 +62,6 @@ export type GlobalEnv =
     // Individual typescript files can narrow the type of ENV to include them
     Partial<
       EnvAccounts &
-        EnvAda &
-        EnvAiExperiences &
         EnvAms &
         EnvAccessibilityChecker &
         EnvAssignments &
@@ -84,10 +77,8 @@ export type GlobalEnv =
         EnvContextModules &
         EnvWikiPages &
         EnvContentMigrations &
-        EnvDiscussions &
         EnvProfiles &
         EnvChangePassword &
-        EnvAlerts &
         EnvReleaseNotes &
         EnvUserMerge &
         EnvLtiRegistrations &
@@ -97,6 +88,5 @@ export type GlobalEnv =
         EnvNewQuizzes &
         EnvNotices &
         EnvUsageMetrics &
-        EnvOak &
         EnvPageViews
     >

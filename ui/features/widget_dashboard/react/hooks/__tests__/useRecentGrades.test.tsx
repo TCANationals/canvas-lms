@@ -44,14 +44,14 @@ beforeEach(() => {
   window.ENV = {current_user_id: '1'} as any
 })
 
-const createWrapper = (observedUserId?: string | null) => {
+const createWrapper = () => {
   const queryClient = new QueryClient({
     defaultOptions: {queries: {retry: false}, mutations: {retry: false}},
   })
 
   return ({children}: {children: React.ReactNode}) => (
     <QueryClientProvider client={queryClient}>
-      <WidgetDashboardProvider observedUserId={observedUserId ?? null}>
+      <WidgetDashboardProvider>
         {children}
       </WidgetDashboardProvider>
     </QueryClientProvider>
@@ -75,7 +75,6 @@ const mockGradedSubmissions = [
       gradingType: 'points',
       submissionTypes: ['online_text_entry'],
       quiz: null,
-      discussion: null,
       course: {
         _id: '1',
         name: 'Advanced Web Development',
@@ -99,7 +98,6 @@ const mockGradedSubmissions = [
       gradingType: 'points',
       submissionTypes: ['online_quiz'],
       quiz: {_id: '102', title: 'Data Structures Quiz'},
-      discussion: null,
       course: {
         _id: '2',
         name: 'Computer Science 101',
@@ -123,7 +121,6 @@ const mockGradedSubmissions = [
       gradingType: 'points',
       submissionTypes: ['online_text_entry'],
       quiz: null,
-      discussion: null,
       course: {
         _id: '3',
         name: 'English Literature 201',
@@ -389,7 +386,6 @@ describe('useRecentGrades', () => {
         gradingType: 'points',
         submissionTypes: ['online_text_entry'],
         quiz: null,
-        discussion: null,
         course: {_id: '1', name: 'English 101', courseCode: 'ENG-101'},
       },
     }
@@ -669,43 +665,6 @@ describe('useRecentGrades', () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false))
 
     expect(result.current.currentPage?.submissions[0].excused).toBe(true)
-  })
-
-  it('passes observedUserId in GraphQL query when in observer context', async () => {
-    let capturedVariables: any = null
-    server.use(
-      http.post('/api/graphql', async ({request}) => {
-        const body = (await request.json()) as {query: string; variables: any}
-        if (body.query.includes('GetRecentGrades')) {
-          capturedVariables = body.variables
-          return HttpResponse.json({
-            data: {
-              legacyNode: {
-                _id: '1',
-                courseWorkSubmissionsConnection: {
-                  nodes: mockGradedSubmissions,
-                  pageInfo: {
-                    hasNextPage: false,
-                    hasPreviousPage: false,
-                    endCursor: null,
-                    startCursor: null,
-                    totalCount: 3,
-                  },
-                },
-              },
-            },
-          })
-        }
-      }),
-    )
-
-    const {result} = renderHook(() => useRecentGrades({pageSize: 5}), {
-      wrapper: createWrapper('observee99'),
-    })
-
-    await waitFor(() => expect(result.current.isLoading).toBe(false))
-
-    expect(capturedVariables?.observedUserId).toBe('observee99')
   })
 
   it('resets to page 0 when course filter changes', async () => {

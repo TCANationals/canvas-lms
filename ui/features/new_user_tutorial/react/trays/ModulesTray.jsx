@@ -55,7 +55,7 @@ const ModulesTray = () => (
     {I18n.t(`Use modules to organize your content and create a linear flow for
       what students should do in the course. Modules can be used to organize
       content by weeks, units, or a different organization structure.
-      Add files, discussions, assignments, quizzes, and other learning materials.
+      Add files, assignments, quizzes, and other learning materials.
       Require prerequisites to be completed before moving to a module or next
       module item, or lock an entire module until a specific date.`)}
   </TutorialTrayContent>

@@ -35,18 +35,14 @@ export const linksShape = shape({
 
 export const linkType = oneOf([
   'assignments',
-  'discussions',
   'modules',
   'quizzes',
-  'announcements',
   'wikiPages',
   'navigation',
 ])
 
 export const collectionsShape = shape({
-  announcements: linksShape,
   assignments: linksShape,
-  discussions: linksShape,
   modules: linksShape,
   quizzes: linksShape,
   wikiPages: linksShape,

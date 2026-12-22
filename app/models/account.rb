@@ -24,8 +24,6 @@ class Account < ApplicationRecord
   include SearchTermHelper
 
   INSTANCE_GUID_SUFFIX = "canvas-lms"
-  CALENDAR_SUBSCRIPTION_TYPES = %w[manual auto].freeze
-  HORIZON_FEATURE_SLUG = "horizon"
 
   self.ignored_columns += [:equella_endpoint]
 
@@ -95,9 +93,7 @@ class Account < ApplicationRecord
            -> { ordered },
            inverse_of: :account,
            extend: AuthenticationProvider::FindWithType
-  has_many :calendar_events, -> { where("calendar_events.workflow_state<>'cancelled'") }, as: :context, inverse_of: :context, dependent: :destroy
 
-  has_many :institutional_tag_categories
   has_many :grading_standards, -> { where("workflow_state<>'deleted'") }, as: :context, inverse_of: :context
   has_many :assessment_question_banks, -> { preload(:assessment_questions, :assessment_question_bank_users) }, as: :context, inverse_of: :context
   has_many :assessment_questions, through: :assessment_question_banks
@@ -166,8 +162,6 @@ class Account < ApplicationRecord
 
   has_many :context_external_tools, -> { order(:name) }, as: :context, inverse_of: :context, dependent: :destroy
   has_many :error_reports
-  has_many :announcements, -> { active }, class_name: "AccountNotification"
-  has_many :alerts, -> { preload(:criteria) }, as: :context, inverse_of: :context
   has_many :external_integration_keys, as: :context, inverse_of: :context, dependent: :destroy
   has_many :shared_brand_configs
   belongs_to :brand_config, foreign_key: "brand_config_md5", primary_key: "md5", inverse_of: :accounts
@@ -213,7 +207,6 @@ class Account < ApplicationRecord
   validate :no_active_sub_accounts, if: ->(a) { a.workflow_state_changed? && !a.active? }
   validate :validate_help_links, if: ->(a) { a.settings_changed? }
   validate :validate_course_template, if: ->(a) { a.has_attribute?(:course_template_id) && a.course_template_id_changed? }
-  validates :account_calendar_subscription_type, inclusion: { in: CALENDAR_SUBSCRIPTION_TYPES }
   validate :validate_number_separators, if: ->(a) { a.settings_changed? && (a.settings.dig(:decimal_separator, :value) != a.settings_was.dig(:decimal_separator, :value) || a.settings.dig(:thousand_separator, :value) != a.settings_was.dig(:thousand_separator, :value)) }
   include StickySisFields
 
@@ -243,10 +236,6 @@ class Account < ApplicationRecord
     result
   end
 
-  def allow_student_anonymous_discussion_topics
-    false
-  end
-
   include ::Account::Settings
   include ::Csp::AccountHelper
 
@@ -257,7 +246,6 @@ class Account < ApplicationRecord
   add_setting :sub_account_includes, boolean: true, default: false
   add_setting :restrict_quantitative_data, boolean: true, default: false, inheritable: true
 
-  add_setting :turnitin_asset_processor_client_id, root_only: true
 
   # Microsoft Sync Account Settings
   add_setting :microsoft_sync_enabled, root_only: true, boolean: true, default: false
@@ -297,17 +285,13 @@ class Account < ApplicationRecord
   add_setting :enable_sis_export_pronouns, boolean: true, root_only: true, default: true
   add_setting :pronouns, root_only: true
 
-  add_setting :enable_alerts, boolean: true, root_only: true
   add_setting :users_can_edit_name, boolean: true, root_only: true, default: true
   add_setting :users_can_edit_profile, boolean: true, root_only: true, default: true
   add_setting :users_can_edit_bio, boolean: true, root_only: true, default: true
   add_setting :users_can_edit_title, boolean: true, root_only: true, default: true
-  add_setting :users_can_edit_profile_links, boolean: true, root_only: true, default: true
   add_setting :users_can_edit_comm_channels, boolean: true, root_only: true, default: true
   add_setting :open_registration, boolean: true, root_only: true
-  add_setting :show_scheduler, boolean: true, root_only: true, default: false
   add_setting :enable_profiles, boolean: true, root_only: true, default: false
-  add_setting :enable_turnitin, boolean: true, default: false
   add_setting :suppress_assignments, boolean: true, root_only: true, default: false
   add_setting :mfa_settings, root_only: true
   add_setting :mobile_qr_login_is_enabled, boolean: true, root_only: true, default: true
@@ -323,19 +307,16 @@ class Account < ApplicationRecord
   # invitation.
   add_setting :allow_invitation_previews, boolean: true, root_only: true, default: false
   add_setting :large_course_rosters, boolean: true, root_only: true, default: false
-  add_setting :js_kaltura_uploader, boolean: true, root_only: true, default: false
   add_setting :dashboard_url, root_only: true
   add_setting :product_name, root_only: true
   add_setting :author_email_in_notifications, boolean: true, root_only: true, default: false
   add_setting :include_students_in_global_survey, boolean: true, root_only: true, default: false
   add_setting :trusted_referers, root_only: true
   add_setting :app_center_access_token
-  add_setting :enable_offline_web_export, boolean: true, default: false, inheritable: true
   add_setting :disable_rce_media_uploads, boolean: true, default: false, inheritable: true
   add_setting :allow_gradebook_show_first_last_names, boolean: true, default: false, inheritable: true
 
   add_setting :strict_sis_check, boolean: true, root_only: true, default: false
-  add_setting :lock_all_announcements, default: false, boolean: true, inheritable: true
 
   add_setting :enable_gravatar, boolean: true, root_only: true, default: true
 
@@ -347,7 +328,6 @@ class Account < ApplicationRecord
   add_setting :usage_rights_required, boolean: true, default: false, inheritable: true
   add_setting :limit_parent_app_web_access, boolean: true, default: false, root_only: true
   add_setting :kill_joy, boolean: true, default: false, root_only: true
-  add_setting :smart_alerts_threshold, default: 36, root_only: true
 
   add_setting :rce_favorite_tool_ids, inheritable: true
   add_setting :top_nav_favorite_tool_ids, inheritable: true
@@ -373,17 +353,11 @@ class Account < ApplicationRecord
   # Allow enabling metrics like Heap for sandboxes and other accounts without Salesforce data
   add_setting :enable_usage_metrics, boolean: true, root_only: true, default: false
 
-  add_setting :allow_observers_in_appointment_groups, boolean: true, default: false, inheritable: true
-  add_setting :default_allow_observer_signup, boolean: true, default: false, inheritable: true
   add_setting :enable_name_pronunciation, boolean: true, root_only: true, default: false
   add_setting :allow_name_pronunciation_edit_for_admins, boolean: true, root_only: true, default: false
   add_setting :allow_name_pronunciation_edit_for_students, boolean: true, root_only: true, default: false
   add_setting :allow_name_pronunciation_edit_for_teachers, boolean: true, root_only: true, default: false
 
-  add_setting :enable_inbox_signature_block, boolean: true, root_only: true, default: false
-  add_setting :disable_inbox_signature_block_for_students, boolean: true, root_only: true, default: false
-  add_setting :enable_inbox_auto_response, boolean: true, root_only: true, default: false
-  add_setting :disable_inbox_auto_response_for_students, boolean: true, root_only: true, default: false
 
   # Password Policy settings
   add_setting :password_policy, root_only: true, hash: true, values: %i[allow_login_suspension
@@ -497,20 +471,8 @@ class Account < ApplicationRecord
     authentication_providers.create!(auth_type: "canvas")
   end
 
-  def enable_offline_web_export?
-    enable_offline_web_export[:value]
-  end
-
   def disable_rce_media_uploads?
     disable_rce_media_uploads[:value]
-  end
-
-  def allow_observers_in_appointment_groups?
-    allow_observers_in_appointment_groups[:value] && Account.site_admin.feature_enabled?(:observer_appointment_groups)
-  end
-
-  def default_allow_observer_signup?
-    default_allow_observer_signup[:value]
   end
 
   def allow_assign_to_differentiation_tags?
@@ -838,11 +800,6 @@ class Account < ApplicationRecord
     scope = scope.select(opts[:order]).order(opts[:order]) if opts[:order]
     scope
   end
-
-  def discussion_checkpoints_enabled?
-    feature_enabled?(:discussion_checkpoints)
-  end
-
   def file_namespace
     if Shard.current == Shard.birth
       "account_#{root_account.local_id}"
@@ -1033,23 +990,6 @@ class Account < ApplicationRecord
 
   def default_group_storage_quota_mb=(val)
     self.default_group_storage_quota = val.try(:to_i).try(:decimal_megabytes)
-  end
-
-  def turnitin_shared_secret=(secret)
-    return if secret.blank?
-
-    self.turnitin_crypted_secret, self.turnitin_salt = Canvas::Security.encrypt_password(secret, "instructure_turnitin_secret_shared")
-  end
-
-  def turnitin_shared_secret
-    return nil unless turnitin_salt && turnitin_crypted_secret
-
-    Canvas::Security.decrypt_password(turnitin_crypted_secret, turnitin_salt, "instructure_turnitin_secret_shared")
-  end
-
-  def turnitin_asset_processor_client_id
-    settings[:turnitin_asset_processor_client_id].presence ||
-      Setting.get("turnitin_asset_processor_client_id", "")
   end
 
   def self.account_chain(starting_account_id)
@@ -1630,13 +1570,6 @@ class Account < ApplicationRecord
     can :view_bounced_emails
 
     given do |user|
-      user &&
-        (user_account_associations.where(user_id: user).exists? || grants_right?(user, :read)) &&
-        (account_calendar_visible || grants_right?(user, :manage_account_calendar_visibility))
-    end
-    can :view_account_calendar_details
-
-    given do |user|
       limited_access_for_user?(user)
     end
     can :make_submission_comments
@@ -1659,15 +1592,6 @@ class Account < ApplicationRecord
       self.deleted_at = Time.now.utc
       save!
     end
-  end
-
-  def to_atom
-    {
-      title: name,
-      updated: updated_at,
-      published: created_at,
-      link: "/accounts/#{id}"
-    }
   end
 
   def default_enrollment_term
@@ -2042,37 +1966,6 @@ class Account < ApplicationRecord
     user_account_associations.count
   end
 
-  def turnitin_settings
-    return @turnitin_settings if defined?(@turnitin_settings)
-
-    if turnitin_account_id.present? && turnitin_shared_secret.present?
-      if settings[:enable_turnitin]
-        @turnitin_settings = [turnitin_account_id,
-                              turnitin_shared_secret,
-                              turnitin_host]
-      end
-    else
-      @turnitin_settings = parent_account.try(:turnitin_settings)
-    end
-  end
-
-  def closest_turnitin_pledge
-    closest_account_value(:turnitin_pledge, t("This assignment submission is my own, original work"))
-  end
-
-  def closest_turnitin_comments
-    closest_account_value(:turnitin_comments)
-  end
-
-  def closest_turnitin_originality
-    closest_account_value(:turnitin_originality, "immediate")
-  end
-
-  def closest_account_value(value, default = "")
-    account_with_value = account_chain.find { |a| a.send(value.to_sym).present? }
-    account_with_value&.send(value.to_sym) || default
-  end
-
   TAB_COURSES = 0
   TAB_PERMISSIONS = 2
   TAB_SUB_ACCOUNTS = 3
@@ -2086,7 +1979,6 @@ class Account < ApplicationRecord
   TAB_ADMIN_TOOLS = 18
   TAB_SEARCH = 19
   TAB_BRAND_CONFIGS = 20
-  TAB_ACCOUNT_CALENDARS = 22
   TAB_RATE_LIMITING = 24
   TAB_ACCESSIBILITY = 25
 
@@ -2140,7 +2032,6 @@ class Account < ApplicationRecord
       tabs << { id: TAB_QUESTION_BANKS, label: t("#account.tab_question_banks", "Question Banks"), css_class: "question_banks", href: :account_question_banks_path } if user && grants_any_right?(user, *RoleOverride::GRANULAR_MANAGE_ASSIGNMENT_PERMISSIONS)
       tabs << { id: TAB_ACCESSIBILITY, label: t("#account.tab_accessibility", "Accessibility"), css_class: "accessibility", href: :account_accessibility_path } if can_see_accessibility_tab?(user)
       tabs << { id: TAB_SUB_ACCOUNTS, label: t("#account.tab_sub_accounts", "Sub-Accounts"), css_class: "sub_accounts", href: :account_sub_accounts_path } if manage_settings
-      tabs << { id: TAB_ACCOUNT_CALENDARS, label: t("Account Calendars"), css_class: "account_calendars", href: :account_calendar_settings_path } if user && grants_right?(user, :manage_account_calendar_visibility)
       tabs << { id: TAB_TERMS, label: t("#account.tab_terms", "Terms"), css_class: "terms", href: :account_terms_path } if root_account? && manage_settings
       tabs << { id: TAB_AUTHENTICATION, label: t("#account.tab_authentication", "Authentication"), css_class: "authentication", href: :account_authentication_providers_path } if root_account? && manage_settings
       tabs << { id: TAB_RATE_LIMITING, label: t("#account.tab_rate_limiting", "Rate Limiting"), css_class: "rate_limiting", href: :account_rate_limiting_path } if user && grants_right?(user, :manage_rate_limiting)
@@ -2384,7 +2275,6 @@ class Account < ApplicationRecord
   scope :non_root_accounts, -> { where("accounts.root_account_id != 0") }
   scope :name_like, ->(name) { where(wildcard("accounts.name", name)) }
   scope :active, -> { where("accounts.workflow_state<>'deleted'") }
-  scope :auto_subscribe_calendar, -> { where(account_calendar_subscription_type: "auto") }
 
   def self.resolved_root_account_id_sql(table = table_name)
     quoted_table_name = connection.quote_local_table_name(table)
@@ -2628,10 +2518,6 @@ class Account < ApplicationRecord
     owning_account.course_template
   end
 
-  def student_reporting?
-    false
-  end
-
   def log_rqd_setting_enable_or_disable
     return unless saved_changes.key?("settings") # Skip if no settings were changed
 
@@ -2801,35 +2687,9 @@ class Account < ApplicationRecord
     root_account.save! unless root_account?
   end
 
-  def provision_horizon_tenants(root_account, current_user)
-    [PineClient, RedwoodClient].each do |client|
-      next unless client.enabled?
-
-      client.provision_tenant(root_account_uuid: root_account.uuid, feature_slug: HORIZON_FEATURE_SLUG, current_user:)
-    end
-  end
-
-  def delete_horizon_tenants(root_account, current_user)
-    [PineClient, RedwoodClient].each do |client|
-      next unless client.enabled?
-
-      client.delete_tenant(root_account_uuid: root_account.uuid, feature_slug: HORIZON_FEATURE_SLUG, current_user:)
-    end
-  end
-
   def a11y_checker_account_statistics?
     Account.site_admin.feature_enabled?(:a11y_checker_account_statistics) &&
       (feature_enabled?(:a11y_checker) || Account.site_admin.feature_enabled?(:a11y_checker_ga2_features))
-  end
-
-  def a11y_checker_ai_table_caption_generation?
-    Account.site_admin.feature_enabled?(:a11y_checker_ai_table_caption_generation) && root_account.feature_enabled?(:a11y_checker_ignite_ai) &&
-      (feature_enabled?(:a11y_checker) || Account.site_admin.feature_enabled?(:a11y_checker_ai_features))
-  end
-
-  def a11y_checker_ai_alt_text_generation?
-    Account.site_admin.feature_enabled?(:a11y_checker_ai_alt_text_generation) && root_account.feature_enabled?(:a11y_checker_ignite_ai) &&
-      (feature_enabled?(:a11y_checker) || Account.site_admin.feature_enabled?(:a11y_checker_ai_features))
   end
 
   def a11y_checker_close_issues?

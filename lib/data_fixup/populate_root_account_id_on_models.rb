@@ -24,8 +24,7 @@ module DataFixup::PopulateRootAccountIdOnModels
   # You can use an array of associations if needed.  The column name will be assumed to be root_account_id
   # unless the association is a hash. Column names will be used in the order they are provided.
   # Ex: migration_tables = {
-  #   Submission => [{assignment: [:root_account_id, :id]}, :user],
-  #   OriginalityReport => :submission
+  #   Submission => [{assignment: [:root_account_id, :id]}, :user]
   # }
   #
   # If you have a table where you want to use a polymorphic association, but you want to skip one of
@@ -66,8 +65,7 @@ module DataFixup::PopulateRootAccountIdOnModels
       AssignmentOverrideStudent => [:assignment, :quiz],
       # Attachment is handled differently than other fix ups, it is triggered in the populate_overrides
       Attachment => [],
-      AttachmentAssociation => %i[course group submission attachment], # attachment is last, only used if context is a ConversationMessage
-      CalendarEvent => %i[context_course context_group context_course_section],
+      AttachmentAssociation => %i[course group submission attachment],
       CommunicationChannel => [], # has override
       ContentMigration => %i[account course group],
       ContentParticipation => :content,
@@ -82,10 +80,6 @@ module DataFixup::PopulateRootAccountIdOnModels
       ContentTag => :context,
       DeveloperKey => :account,
       DeveloperKeyAccountBinding => :account,
-      DiscussionEntry => :discussion_topic,
-      DiscussionEntryParticipant => :discussion_entry,
-      DiscussionTopic => :context,
-      DiscussionTopicParticipant => :discussion_topic,
       EnrollmentState => :enrollment,
       Favorite => :context,
       Folder => %i[account course group],
@@ -104,7 +98,6 @@ module DataFixup::PopulateRootAccountIdOnModels
       MasterCourses::MasterMigration => :master_template,
       MasterCourses::MasterTemplate => :course,
       MasterCourses::MigrationResult => :master_migration,
-      OriginalityReport => :submission,
       PostPolicy => :course,
       Quizzes::Quiz => :course,
       Quizzes::QuizGroup => :quiz,
@@ -131,7 +124,7 @@ module DataFixup::PopulateRootAccountIdOnModels
   # these are non-association dependencies, mostly used for override backfills
   def self.dependencies
     {
-      AssetUserAccess => [:attachment, :calendar_event],
+      AssetUserAccess => [:attachment],
       Attachment => %i[account assessment_question assignment course group submission],
       CommunicationChannel => :user,
       User => :user_account_association,
@@ -183,7 +176,6 @@ module DataFixup::PopulateRootAccountIdOnModels
   def self.fill_with_zeros_criteria
     # Arguments to where()
     @fill_with_zeros_criteria ||= {
-      CalendarEvent => { context_type: "User", effective_context_code: nil },
       ContentMigration => { context_type: "User" },
     }.transform_values { |criteria| [criteria].flatten(1) }.freeze
   end
@@ -194,7 +186,6 @@ module DataFixup::PopulateRootAccountIdOnModels
   # Multiple root account tables ("root_account_ids" not "root_account_id") not supported.
   def self.nonexistent_associations_to_fill_with_zeros
     @nonexistent_associations_to_fill_with_zeros ||= {
-      CalendarEvent => %i[context_course context_group context_course_section],
     }
   end
 
@@ -322,15 +313,6 @@ module DataFixup::PopulateRootAccountIdOnModels
   # }
   # Also accounts for polymorphic associations that have a prefix, since the usual associations
   # aren't present
-  # Eg: CalendarEvent with association of {context: :root_account_id} becomes
-  # {
-  #   :context_course=>:root_account_id,
-  #   :context_user=>:root_account_id,
-  #   :context_group=>:root_account_id,
-  #   :context_appointment_group=>:root_account_id,
-  #   :context_course_section=>:root_account_id,
-  #   :context_account=>Account.resolved_root_account_id_sql
-  # }
   # Accounts are a special case, since subaccounts will have a root_account_id but root accounts
   # have a 0 root_account_id and will just use their id instead
   # Eg: ContextExternalTool with association of {context: :root_account_id} becomes

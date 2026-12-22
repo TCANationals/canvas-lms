@@ -32,7 +32,6 @@ import {
   loadThisWeekItems,
   startLoadingAllOpportunities,
   toggleMissingItems,
-  reloadWithObservee,
   getInitialOpportunities,
 } from './actions'
 import {registerScrollEvents} from './utilities/scrollUtils'
@@ -421,22 +420,5 @@ export function preloadInitialItems() {
 
   if (store.getState().weeklyDashboard) {
     store.dispatch(preloadSurroundingWeeks())
-  }
-}
-
-// Call with student id to load planner scoped to
-// one of an observer's students
-// @ts-expect-error TS7006 (typescriptify)
-export function reloadPlannerForObserver(newObserveeId) {
-  // @ts-expect-error TS7005 (typescriptify)
-  if (!initializedOptions)
-    throw new Error('initializePlanner must be called before reloadPlannerForObserver')
-
-  // if observer is observing themselves, then we're not really observing
-  const observeeId =
-    !newObserveeId || newObserveeId === store.getState().currentUser.id ? null : newObserveeId
-
-  if (observeeId !== store.getState().selectedObservee) {
-    store.dispatch(reloadWithObservee(observeeId))
   }
 }

@@ -17,7 +17,6 @@
  */
 
 import {resetCardCache} from '@canvas/dashboard-card'
-import {MOCK_ASSIGNMENTS, MOCK_CARDS, MOCK_EVENTS} from '@canvas/k5/react/__tests__/fixtures'
 import {resetPlanner} from '@canvas/planner'
 import {act, screen, render as testingLibraryRender, waitFor} from '@testing-library/react'
 import {http, HttpResponse} from 'msw'
@@ -62,33 +61,6 @@ beforeEach(() => {
 
   // Set up K5 Dashboard mocks with request tracking
   server.use(
-    http.get(/\/api\/v1\/announcements.*/, ({request}) => {
-      trackRequest(request.url)
-      return HttpResponse.json([
-        {
-          id: '20',
-          context_code: 'course_2',
-          title: 'Announcement here',
-          message: '<p>This is the announcement</p>',
-          html_url: 'http://google.com/announcement',
-          permissions: {update: true},
-          attachments: [
-            {
-              display_name: 'exam1.pdf',
-              url: 'http://google.com/download',
-              filename: '1608134586_366__exam1.pdf',
-            },
-          ],
-        },
-        {
-          id: '21',
-          context_code: 'course_1',
-          title: "This sure isn't a homeroom",
-          message: '<p>Definitely not!</p>',
-          html_url: '/courses/1/announcements/21',
-        },
-      ])
-    }),
     http.get(/\/api\/v1\/users\/self\/courses.*/, () =>
       HttpResponse.json([
         {
@@ -173,22 +145,6 @@ beforeEach(() => {
       requestLog.push({url: request.url, body})
       return HttpResponse.json({})
     }),
-    http.get('/api/v1/calendar_events', ({request}) => {
-      const url = new URL(request.url)
-      const type = url.searchParams.get('type')
-      const importantDates = url.searchParams.get('important_dates')
-
-      if (importantDates === 'true' && type === 'assignment') {
-        return HttpResponse.json(MOCK_ASSIGNMENTS)
-      }
-      if (importantDates === 'true' && type === 'event') {
-        return HttpResponse.json(MOCK_EVENTS)
-      }
-      return HttpResponse.json([])
-    }),
-    http.post(/\/api\/v1\/calendar_events\/save_selected_contexts.*/, () =>
-      HttpResponse.json({status: 'ok'}),
-    ),
     http.put(/\/api\/v1\/users\/\d+\/colors.*/, () => HttpResponse.json([])),
   )
 
@@ -263,30 +219,8 @@ describe('K-5 Dashboard', () => {
       expect(queryByLabelText('The Maths')).not.toBeInTheDocument()
     })
 
-    it('shows latest announcement from each homeroom', async () => {
-      const {findByText, getByText} = render(<K5Dashboard {...defaultProps} />)
-      expect(await findByText('Announcement here')).toBeInTheDocument()
-      expect(getByText('This is the announcement')).toBeInTheDocument()
-      const attachment = getByText('exam1.pdf')
-      expect(attachment).toBeInTheDocument()
-      expect(attachment.href).toBe('http://google.com/download')
-    })
-
-    it('shows unpublished indicator if homeroom is unpublished', async () => {
-      const {findByText, getByText} = render(<K5Dashboard {...defaultProps} />)
-      await findByText('Announcement here')
-      expect(getByText('Your homeroom is currently unpublished.')).toBeInTheDocument()
-    })
-
     // FOO-3830: Test moved to K5DashboardDueTodayMissing.test.jsx for CI reliability
     // "shows due today and missing items links pointing to the schedule tab of the course"
-
-    it('shows the latest announcement for each subject course if one exists', async () => {
-      const {findByText} = render(<K5Dashboard {...defaultProps} />)
-      const announcementLink = await findByText("This sure isn't a homeroom")
-      expect(announcementLink).toBeInTheDocument()
-      expect(announcementLink.closest('a').href).toMatch('/courses/1/announcements/21')
-    })
 
     it('shows loading skeletons for course cards while they load', () => {
       const {container} = render(<K5Dashboard {...defaultProps} />)
@@ -295,7 +229,6 @@ describe('K-5 Dashboard', () => {
 
     // FOO-3830
     // Note: This test is simplified to work around MSW/axios interception issues.
-    // It verifies that when the dashboard_cards API returns empty, no announcements
     // or external tools API calls are made (which happens when cards are empty).
     // The full empty state UI is tested in HomeroomPage.test.jsx
     it('displays an empty state on the homeroom and schedule tabs if the user has no cards', async () => {
@@ -306,10 +239,6 @@ describe('K-5 Dashboard', () => {
       // Verify the component respects empty cards by checking that no
       // card-dependent API calls are made
       await waitFor(() => {
-        const announcementCalls = requestLog.filter(
-          url => typeof url === 'string' && /\/api\/v1\/announcements.*/.test(url),
-        )
-        expect(announcementCalls).toHaveLength(0)
         const externalToolsCalls = requestLog.filter(
           url =>
             typeof url === 'string' &&
@@ -319,35 +248,5 @@ describe('K-5 Dashboard', () => {
       })
     }, 30000)
 
-    it('only fetches announcements based on cards once per page load', async () => {
-      sessionStorage.setItem('dashcards_for_user_1', JSON.stringify(MOCK_CARDS))
-      render(<K5Dashboard {...defaultProps} />)
-      await waitFor(() => {
-        const announcementCalls = requestLog.filter(
-          url => typeof url === 'string' && /\/api\/v1\/announcements.*latest_only=true/.test(url),
-        )
-        expect(announcementCalls).toHaveLength(1)
-      })
-    })
-
-    it('only fetches announcements and apps if there are any cards', async () => {
-      // Override the cards mock to return empty array
-      server.use(http.get('/api/v1/dashboard/dashboard_cards', () => HttpResponse.json([])))
-      sessionStorage.setItem('dashcards_for_user_1', JSON.stringify([]))
-      render(<K5Dashboard {...defaultProps} />)
-      await waitFor(() => {
-        const announcementCalls = requestLog.filter(
-          url => typeof url === 'string' && /\/api\/v1\/announcements.*/.test(url),
-        )
-        expect(announcementCalls).toHaveLength(0)
-
-        const externalToolsCalls = requestLog.filter(
-          url =>
-            typeof url === 'string' &&
-            /\/api\/v1\/external_tools\/visible_course_nav_tools.*/.test(url),
-        )
-        expect(externalToolsCalls).toHaveLength(0)
-      })
-    })
   })
 })

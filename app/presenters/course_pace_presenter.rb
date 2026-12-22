@@ -28,7 +28,7 @@ class CoursePacePresenter
 
   DATE_FORMAT = "%m/%d/%Y"
   TEMPLATE_PATH = "app/presenters/course_pacing/templates"
-  CONTENT_TYPES = ["Assignment", "Quizzes::Quiz", "WikiPage", "DiscussionTopic"].freeze
+  CONTENT_TYPES = ["Assignment", "Quizzes::Quiz", "WikiPage"].freeze
 
   def as_json
     {
@@ -99,7 +99,6 @@ class CoursePacePresenter
       module_item_assignments = {}
       module_item_quizzes = {}
       module_item_pages = {}
-      module_item_discussions = {}
 
       ContentTag.where(id: items.pluck(:module_item_id)).find_each do |module_item|
         case module_item.content_type
@@ -109,8 +108,6 @@ class CoursePacePresenter
           module_item_quizzes[module_item.content_id] = module_item.id
         when "WikiPage"
           module_item_pages[module_item.content_id] = module_item.id
-        when "DiscussionTopic"
-          module_item_discussions[module_item.content_id] = module_item.id
         end
       end
 
@@ -131,10 +128,6 @@ class CoursePacePresenter
         statuses[module_item_pages[unreleased_page_id]] = true
       end
 
-      visible_discussion_ids = DifferentiableAssignment.scope_filter(DiscussionTopic.where(id: module_item_discussions.keys), course_pace.user, course_pace.course).pluck(:id)
-      (module_item_discussions.keys - visible_discussion_ids).each do |unreleased_discussion_id|
-        statuses[module_item_discussions[unreleased_discussion_id]] = true
-      end
 
       statuses
     end
@@ -305,7 +298,6 @@ class CoursePacePresenter
     quizzes = Quizzes::Quiz.where(id: assignment_content_ids).index_by(&:id)
 
     pages = WikiPage.where(id: assignment_content_ids).index_by(&:id)
-    discussions = DiscussionTopic.where(id: assignment_content_ids).index_by(&:id)
     @content_tags.each do |tag|
       if tag.content_type == "Assignment"
         tag.content = assignments[tag.content_id]
@@ -316,9 +308,6 @@ class CoursePacePresenter
       elsif tag.content_type == "WikiPage"
         tag.content = pages[tag.content_id]
         @module_item_to_assignment[tag.id] = pages[tag.content_id]&.assignment_id
-      elsif tag.content_type == "DiscussionTopic"
-        tag.content = discussions[tag.content_id]
-        @module_item_to_assignment[tag.id] = discussions[tag.content_id]&.assignment_id
       end
     end
   end

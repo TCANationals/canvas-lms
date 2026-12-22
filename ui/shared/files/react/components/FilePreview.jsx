@@ -25,7 +25,7 @@ import {Mask, Overlay} from '@instructure/ui-overlays'
 import FilePreviewInfoPanel from './FilePreviewInfoPanel'
 import CollectionHandler from '../../util/collectionHandler'
 import preventDefault from '@canvas/util/preventDefault'
-import StudioMediaPlayer from '@canvas/canvas-studio-player'
+import LocalMediaPlayer from '@canvas/media-comments/LocalMediaPlayer'
 
 import PropTypes from 'prop-types'
 import customPropTypes from '../modules/customPropTypes'
@@ -226,26 +226,17 @@ export default class FilePreview extends React.PureComponent {
     )
   }
 
-  renderStudioPlayer = item => {
-    const containerClasses = classnames({
-      'ef-file-studio-player-container': true,
-    })
+  renderMediaPlayer = item => {
     return (
-      <div className={containerClasses}>
+      <div className="ef-file-media-player-container">
         <Suspense>
-          <StudioMediaPlayer
+          <LocalMediaPlayer
             key={item.get('media_entry_id') || ''}
-            media_id={item.get('media_entry_id') || ''}
-            type={item.get('mime_class')}
-            is_attachment={true}
             attachment_id={item.get('id')}
-            show_loader={true}
-            maxHeight={'100%'}
             explicitSize={{
               width: '100%',
               height: '100%',
             }}
-            hideUploadCaptions={item.get('restricted_by_master_course') ?? false}
           />
         </Suspense>
       </div>
@@ -283,7 +274,7 @@ export default class FilePreview extends React.PureComponent {
     const item = this.state.displayedItem
     if (item && item.get('preview_url')) {
       return ['video', 'audio'].includes(item.get('mime_class'))
-        ? this.renderStudioPlayer(item)
+        ? this.renderMediaPlayer(item)
         : this.renderCanvasPlayer(item) // check what extra files it supports
     } else {
       return (

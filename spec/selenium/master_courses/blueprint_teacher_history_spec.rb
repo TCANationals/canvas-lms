@@ -45,13 +45,13 @@ describe "master courses - child courses - sync history for teacher" do
   it "shows import history to a teacher", priority: "1" do
     assmt = @copy_from.assignments.create!(title: "assmt", due_at: 2.days.from_now)
     @template.create_content_tag_for!(assmt, { restrictions: { content: true } })
-    topic = @copy_from.discussion_topics.create!(title: "something")
+    existing_page = @copy_from.wiki_pages.create!(title: "something")
     run_master_migration # run the full export initially
 
     assmt.update(due_at: 3.days.from_now) # updated
-    topic.update(title: "something new") # updated but won't apply
-    topic_to = @copy_to.discussion_topics.first
-    topic_to.update(title: "something that won't get overwritten")
+    existing_page.update(title: "something new") # updated but won't apply
+    existing_page_to = @copy_to.wiki_pages.first
+    existing_page_to.update(title: "something that won't get overwritten")
     page = @copy_from.wiki_pages.create!(title: "page") # new object
 
     run_master_migration # run selective export
@@ -65,9 +65,9 @@ describe "master courses - child courses - sync history for teacher" do
     expect(assmt_row).to include_text("Updated")
     expect(assmt_row).to include_text("Yes") # change applied
 
-    topic_row = rows.detect { |r| r.text.include?(topic_to.title) }
-    expect(topic_row).to contain_css("svg[name=IconBlueprint]")
-    expect(topic_row).to include_text("No") # change not applied
+    existing_page_row = rows.detect { |r| r.text.include?(existing_page_to.title) }
+    expect(existing_page_row).to contain_css("svg[name=IconBlueprint]")
+    expect(existing_page_row).to include_text("No") # change not applied
 
     page_row = rows.detect { |r| r.text.include?(page.title) }
     expect(page_row).to include_text("Created")

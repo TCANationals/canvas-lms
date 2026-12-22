@@ -42,7 +42,7 @@ describe('isSubstitutionVariable', () => {
     expect(isSubstitutionVariable('$User.id')).toBe(true)
     expect(isSubstitutionVariable('$Person.name.full')).toBe(true)
     expect(isSubstitutionVariable('$Canvas.course.id')).toBe(true)
-    expect(isSubstitutionVariable('$com.instructure.User.observees')).toBe(true)
+    expect(isSubstitutionVariable('$com.instructure.User.sectionNames')).toBe(true)
   })
 
   it('returns false for non-substitution variables', () => {
@@ -198,7 +198,7 @@ describe('extractSubstitutionVariables', () => {
         user_id: '$User.id',
         person_name: '$Person.name.full',
         canvas_user: '$Canvas.user.id',
-        instructure_var: '$com.instructure.User.observees',
+        instructure_var: '$com.instructure.User.sectionNames',
         vnd_var: '$vnd.instructure.User.uuid',
       },
     })
@@ -210,11 +210,10 @@ describe('extractSubstitutionVariables', () => {
     expect(result.has('$User.id')).toBe(true)
     expect(result.has('$Person.name.full')).toBe(true)
     expect(result.has('$Canvas.user.id')).toBe(true)
-    expect(result.has('$com.instructure.User.observees')).toBe(true)
+    expect(result.has('$com.instructure.User.sectionNames')).toBe(true)
     expect(result.has('$vnd.instructure.User.uuid')).toBe(true)
   })
 })
-
 describe('compareSubstitutionVariables', () => {
   it('returns all variables as unchanged when newConfig is undefined', () => {
     const oldConfig = mockConfig({

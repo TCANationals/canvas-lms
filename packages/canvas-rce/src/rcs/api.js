@@ -17,11 +17,6 @@
  */
 
 import 'isomorphic-fetch'
-import {
-  saveClosedCaptions,
-  saveClosedCaptionsForAttachment,
-  CONSTANTS,
-} from '@instructure/canvas-media'
 import {downloadToWrap, fixupFileUrl} from '../common/fileUrl'
 import alertHandler from '../rce/alertHandler'
 import buildError from './buildError'
@@ -172,18 +167,29 @@ class RceApiSource {
     })
   }
 
-  fetchMedia(props) {
-    const media = props.media[props.contextType]
-    const uri = media.bookmark || this.uriFor('media', props)
-
-    return this.apiFetch(uri, headerFor(this.jwt)).then(({bookmark, files}) => {
-      return {
-        bookmark,
-        files: files.map(f =>
-          fixupFileUrl(props.contextType, props.contextId, f, this.canvasOrigin),
-        ),
-      }
+  async fetchMedia({contextType, contextId, media, sortBy, searchString, perPage}) {
+    const scope = contextType === 'user' ? '' : '/' + contextType + 's/' + contextId
+    if (scope && !/^\/(courses|groups)\/\d+$/.test(scope)) throw new Error('Invalid media scope')
+    const query = new URLSearchParams({
+      sort: sortBy?.sort === 'date_added' ? 'created_at' : 'title',
+      order: sortBy?.dir === 'desc' ? 'desc' : 'asc',
     })
+    query.append('exclude[]', 'tracks')
+    query.append('exclude[]', 'sources')
+    if (searchString) query.set('search_term', searchString)
+    if (perPage) query.set('per_page', perPage)
+    const page = media[contextType].bookmark
+    if (page) query.set('page', page)
+    const response = await fetch('/api/v1' + scope + '/media_attachments?' + query, {
+      credentials: 'same-origin',
+      redirect: 'error',
+      headers: {Accept: 'application/json+canvas-string-ids, application/json', 'X-Requested-With': 'XMLHttpRequest'},
+    })
+    if (!response.ok) throw new Error('Cannot load local media')
+    const next = response.headers.get('Link')?.match(/<([^>]+)>;\s*rel="next"/)?.[1]
+    const bookmark = next ? new URL(next, window.location.origin).searchParams.get('page') : null
+    const files = await response.json()
+    return {bookmark, files}
   }
 
   fetchFiles(uri) {
@@ -203,70 +209,6 @@ class RceApiSource {
 
   fetchRootFolder(props) {
     return this.fetchPage(this.uriFor('folders', props), this.jwt)
-  }
-
-  mediaServerSession() {
-    return this.apiPost(this.baseUri('v1/services/kaltura_session'), headerFor(this.jwt), {})
-  }
-
-  uploadMediaToCanvas(mediaObject) {
-    const body = {
-      id: mediaObject.entryId,
-      type:
-        {2: 'image', 5: 'audio'}[mediaObject.mediaType] || mediaObject.type.includes('audio')
-          ? 'audio'
-          : 'video',
-      context_code: mediaObject.contextCode,
-      title: mediaObject.title,
-      user_entered_title: mediaObject.userTitle,
-    }
-
-    return this.apiPost(this.baseUri('media_objects'), headerFor(this.jwt), body)
-  }
-
-  updateMediaObject(apiProps, {media_object_id, title, attachment_id, viewerRestrictions = {}}) {
-    const uri = attachment_id
-      ? `${this.baseUri(
-          'media_attachments',
-          apiProps.host,
-        )}/${attachment_id}?user_entered_title=${encodeURIComponent(title)}`
-      : `${this.baseUri(
-          'media_objects',
-          apiProps.host,
-        )}/${media_object_id}?user_entered_title=${encodeURIComponent(title)}`
-
-    const body = {viewer_restrictions: viewerRestrictions}
-
-    return this.apiPost(uri, headerFor(this.jwt), body, 'PUT')
-  }
-
-  // PUT to //RCS/api/media_objects/:mediaId/media_tracks [{locale, content}, ...]
-  // receive back a 200 with the new subtitles, or a 4xx error
-  updateClosedCaptions(
-    apiProps,
-    {media_object_id, attachment_id, subtitles},
-    maxBytes = CONSTANTS.CC_FILE_MAX_BYTES,
-  ) {
-    const rcsConfig = {
-      origin: originFromHost(apiProps.host),
-      headers: headerFor(apiProps.jwt),
-    }
-    const saveCaptions = attachment_id
-      ? saveClosedCaptionsForAttachment(attachment_id, subtitles, rcsConfig, maxBytes)
-      : saveClosedCaptions(media_object_id, subtitles, rcsConfig, maxBytes)
-
-    return saveCaptions.catch(e => {
-      this.alertFunc(buildError({message: 'failed to save captions'}, e))
-    })
-  }
-
-  // GET /media_objects/:mediaId/media_tracks
-  // receive back the current list of media_tracks
-  fetchClosedCaptions(_mediaId) {
-    return Promise.resolve([
-      {locale: 'af', content: '1\r\n00:00:00,000 --> 00:00:01,251\r\nThis is the content\r\n'},
-      {locale: 'es', content: '1\r\n00:00:00,000 --> 00:00:01,251\r\nThis is the content\r\n'},
-    ])
   }
 
   // fetches folders for the given context to upload files to
@@ -321,10 +263,6 @@ class RceApiSource {
       uri = this.uriFor('folders/media', props)
     }
     return this.fetchPage(uri)
-  }
-
-  fetchMediaObjectIframe(mediaObjectId) {
-    return this.fetchPage(this.uriFor(`media_objects_iframe/${mediaObjectId}`))
   }
 
   fetchImages(props) {
@@ -572,7 +510,7 @@ class RceApiSource {
     }
     host = originFromHost(host, windowOverride)
 
-    const sharedEndpoints = ['images', 'media', 'documents', 'all'] // 'all' will eventually be something different
+    const sharedEndpoints = ['images', 'documents', 'all'] // 'all' will eventually be something different
     const endpt = sharedEndpoints.includes(endpoint) ? 'documents' : endpoint
     return `${host}/api/${endpt}`
   }
@@ -593,21 +531,9 @@ class RceApiSource {
           searchString,
         )}${optionalQuery(props, 'category')}`
         break
-      case 'media': // when requesting media files via the documents endpoint
-        extra = `&content_types=video,audio${getSortParams(
-          sortBy.sort,
-          sortBy.dir,
-        )}${getSearchParam(searchString)}`
-        break
       case 'documents':
         extra = `&exclude_content_types=image,video,audio${getSortParams(
           sortBy.sort,
-          sortBy.dir,
-        )}${getSearchParam(searchString)}`
-        break
-      case 'media_objects': // when requesting media objects (this is the currently used branch)
-        extra = `${getSortParams(
-          sortBy.sort === 'alphabetical' ? 'title' : 'date',
           sortBy.dir,
         )}${getSearchParam(searchString)}`
         break

@@ -91,13 +91,6 @@ module Lti
       end
     end
 
-    def notify_asset_processor(asset_processor, *builders)
-      notice_type = get_notice_type(builders:)
-      Lti::NoticeHandler.active.where(notice_type:, context_external_tool_id: asset_processor.context_external_tool_id).find_each do |notice_handler|
-        send_notices(notice_handler:, builders:)
-      end
-    end
-
     def validate_notice_type!(notice_type)
       # This is also validated in the model, but we want to validate for
       # unsubscribing and have a consistent error also for subscribing

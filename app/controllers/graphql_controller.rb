@@ -31,7 +31,6 @@ class GraphQLController < ApplicationController
   def execute
     result = execute_on(CanvasSchema)
     prep_page_view_for_submit
-    prep_page_view_for_create_discussion_entry
 
     # generic errors like exceed complexity are on root level of result
     graphql_errors = result["errors"]
@@ -133,21 +132,11 @@ class GraphQLController < ApplicationController
     log_asset_access(assignment, "assignments", nil, "participate")
   end
 
-  def prep_page_view_for_create_discussion_entry
-    return unless params[:operationName] == "CreateDiscussionEntry"
-
-    topic = DiscussionTopic.find(params[:variables][:discussionTopicId])
-    log_asset_access(topic, "topics", "topics", "participate")
-  end
-
   def subject
     case params[:operationName]
     when "CreateSubmission"
       id = params[:variables][:assignmentLid]
       ::Assignment.active.where(id:)
-    when "CreateDiscussionEntry"
-      id = params[:variables][:discussionTopicId]
-      ::DiscussionTopic.where(id:)
     end
   end
 

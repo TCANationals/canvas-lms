@@ -72,7 +72,6 @@ describe EnrollmentsApiController, type: :request do
                                "unposted_final_grade" => nil,
                                "unposted_current_grade" => nil
                              },
-                             "associated_user_id" => nil,
                              "updated_at" => new_enrollment.updated_at.xmlschema,
                              "created_at" => new_enrollment.created_at.xmlschema,
                              "last_activity_at" => nil,
@@ -342,12 +341,12 @@ describe EnrollmentsApiController, type: :request do
         expect(Enrollment.find(json["id"])).to be_an_instance_of TaEnrollment
       end
 
-      %i[type role].each do |parameter|
+      { type: "ObserverEnrollment", role: "observer" }.each do |parameter, value|
         it "rejects observer enrollment by #{parameter}" do
           expect do
-            raw_api_call :post, @path, @path_options, { enrollment: { user_id: @unenrolled_user.id, parameter => "ObserverEnrollment" } }
+            raw_api_call :post, @path, @path_options, { enrollment: { user_id: @unenrolled_user.id, parameter => value } }
           end.not_to change(Enrollment, :count)
-          expect(response.parsed_body.fetch("message")).to include("Invalid type")
+          expect(response).to have_http_status(:bad_request)
         end
       end
 
@@ -746,7 +745,6 @@ describe EnrollmentsApiController, type: :request do
                                "unposted_final_grade" => nil,
                                "unposted_current_grade" => nil
                              },
-                             "associated_user_id" => nil,
                              "updated_at" => new_enrollment.updated_at.xmlschema,
                              "created_at" => new_enrollment.created_at.xmlschema,
                              "last_activity_at" => nil,
@@ -1177,7 +1175,6 @@ describe EnrollmentsApiController, type: :request do
         end
 
         describe "grading period scores" do
-          let(:observer) { User.create! }
 
           def student_grade(json)
             student_json = json.find do |e|
@@ -1208,19 +1205,6 @@ describe EnrollmentsApiController, type: :request do
             expect(student_grade(json)).to eq 0
           end
 
-          it "includes observee grades when observed_users are requested" do
-            @course.enroll_user(observer, "ObserverEnrollment", associated_user_id: @student.id)
-            @params[:include] = ["observed_users"]
-            json = api_call_as_user(observer, :get, @path, @params)
-            expect(student_grade(json)).to eq 50
-
-            @params[:grading_period_id] = @first_grading_period.id
-            json = api_call_as_user(observer, :get, @path, @params)
-            expect(student_grade(json)).to eq 100
-            @params[:grading_period_id] = @last_grading_period.id
-            json = api_call_as_user(observer, :get, @path, @params)
-            expect(student_grade(json)).to eq 0
-          end
         end
       end
     end
@@ -1275,7 +1259,6 @@ describe EnrollmentsApiController, type: :request do
               "unposted_final_grade" => nil,
               "unposted_current_grade" => nil
             },
-            "associated_user_id" => enrollment.associated_user_id,
             "updated_at" => enrollment.updated_at.xmlschema,
             "created_at" => enrollment.created_at.xmlschema,
             "start_at" => nil,
@@ -1376,7 +1359,6 @@ describe EnrollmentsApiController, type: :request do
               "unposted_final_grade" => nil,
               "unposted_current_grade" => nil
             },
-            "associated_user_id" => nil,
             "updated_at" => e.updated_at.xmlschema,
             "created_at" => e.created_at.xmlschema,
             "start_at" => nil,
@@ -1638,7 +1620,6 @@ describe EnrollmentsApiController, type: :request do
               "unposted_final_score" => nil,
               "unposted_final_grade" => nil
             },
-            "associated_user_id" => nil,
             "updated_at" => e.updated_at.xmlschema,
             "created_at" => e.created_at.xmlschema,
             "start_at" => nil,
@@ -1737,11 +1718,11 @@ describe EnrollmentsApiController, type: :request do
         end
 
         it "returns forbidden when caller doesn't have read roster rights and target user has no associated accounts" do
-          @observer = user_factory
+          @outsider = user_factory
 
           path = "/api/v1/users/#{@student.id}/enrollments"
           params = { controller: "enrollments_api", action: "index", user_id: @student.id.to_param, format: "json" }
-          api_call_as_user(@observer, :get, path, params)
+          api_call_as_user(@outsider, :get, path, params)
 
           expect(response).to have_http_status :forbidden
         end
@@ -1848,7 +1829,7 @@ describe EnrollmentsApiController, type: :request do
 
         @user = current_user
         json = api_call(:get, @path, @params)
-        enrollments = %w[observer student ta teacher].inject([]) do |res, type|
+        enrollments = %w[student ta teacher].inject([]) do |res, type|
           res + @course.send(:"#{type}_enrollments").eager_load(:user).order(User.sortable_name_order_by_clause("users"))
         end
         expect(json).to match_array(enrollments.map do |e|
@@ -1864,7 +1845,6 @@ describe EnrollmentsApiController, type: :request do
             "course_section_id" => e.course_section_id,
             "course_id" => e.course_id,
             "html_url" => course_user_url(@course, e.user),
-            "associated_user_id" => nil,
             "updated_at" => e.updated_at.xmlschema,
             "created_at" => e.created_at.xmlschema,
             "start_at" => nil,
@@ -1926,7 +1906,6 @@ describe EnrollmentsApiController, type: :request do
                                "final_grade" => nil,
                                "current_grade" => nil,
                              },
-                             "associated_user_id" => @enrollment.associated_user_id,
                              "updated_at" => @enrollment.updated_at.xmlschema,
                              "created_at" => @enrollment.created_at.xmlschema,
                              "start_at" => nil,
@@ -1975,7 +1954,6 @@ describe EnrollmentsApiController, type: :request do
               "final_grade" => nil,
               "current_grade" => nil,
             },
-            "associated_user_id" => nil,
             "updated_at" => e.updated_at.xmlschema,
             "created_at" => e.created_at.xmlschema,
             "start_at" => nil,
@@ -2218,7 +2196,7 @@ describe EnrollmentsApiController, type: :request do
 
       it "includes users' sis and login ids" do
         json = api_call(:get, @path, @params)
-        enrollments = %w[observer student ta teacher].inject([]) do |res, type|
+        enrollments = %w[student ta teacher].inject([]) do |res, type|
           res + @course.send(:"#{type}_enrollments").preload(:user)
         end
         enrollments = enrollments.sort_by { |e| [e.type, e.user.sortable_name] }
@@ -2246,7 +2224,6 @@ describe EnrollmentsApiController, type: :request do
             "course_id" => e.course_id,
             "user" => user_json,
             "html_url" => course_user_url(@course, e.user),
-            "associated_user_id" => nil,
             "updated_at" => e.updated_at.xmlschema,
             "created_at" => e.created_at.xmlschema,
             "start_at" => nil,
@@ -2348,105 +2325,6 @@ describe EnrollmentsApiController, type: :request do
       end
     end
 
-    context "as an observer in a course" do
-      let(:course) { Course.create! }
-      let(:observed_student) { User.create! }
-      let(:hidden_student) { User.create! }
-      let(:observer) { User.create! }
-
-      let(:request_params) do
-        {
-          action: "index",
-          controller: "enrollments_api",
-          course_id: course.id,
-          format: :json
-        }
-      end
-
-      let(:enrollment_json) do
-        api_call_as_user(observer, :get, "/api/v1/courses/#{course.id}/enrollments", request_params)
-      end
-
-      let(:student_enrollments) do
-        enrollment_json.select { |enrollment| enrollment["type"] == "StudentEnrollment" }
-      end
-
-      let(:observer_enrollments) do
-        enrollment_json.select { |enrollment| enrollment["type"] == "ObserverEnrollment" }
-      end
-
-      before do
-        course.enroll_student(observed_student, active_all: true)
-        course.enroll_student(hidden_student, active_all: true)
-
-        observer.register!
-        # add an observer, but don't link them to any students yet
-        course.enroll_user(observer, "ObserverEnrollment")
-        user_session(observer)
-      end
-
-      context "when the observer is observing at least one student in the course" do
-        before do
-          course.enroll_user(observer, "ObserverEnrollment", associated_user_id: observed_student.id)
-        end
-
-        it "returns a successful response" do
-          api_call_as_user(observer, :get, "/api/v1/courses/#{course.id}/enrollments", request_params)
-          expect(response).to have_http_status :ok
-        end
-
-        it "includes active enrollments for each observed student" do
-          expect(student_enrollments.pluck("user_id")).to contain_exactly(observed_student.id)
-        end
-
-        it "includes both the observer's base enrollment and enrollments associated with observees" do
-          expect(observer_enrollments.pluck("user_id", "associated_user_id")).to match_array([
-                                                                                               [observer.id, nil],
-                                                                                               [observer.id, observed_student.id]
-                                                                                             ])
-        end
-
-        it "does not include enrollments for students the user is not observing" do
-          expect(student_enrollments.pluck("user_id")).not_to include(hidden_student.id)
-        end
-
-        it "does not include students who were once observed but no longer are" do
-          observer.observer_enrollments.find_by(associated_user_id: observed_student.id).destroy
-          aggregate_failures do
-            expect(student_enrollments).to be_empty
-            expect(observer_enrollments.length).to eq 1
-            expect(observer_enrollments.first["associated_user_id"]).to be_nil
-          end
-        end
-
-        it "returns forbidden if the user has no non-deleted observer enrollments" do
-          observer.observer_enrollments.destroy_all
-          api_call_as_user(observer, :get, "/api/v1/courses/#{course.id}/enrollments", request_params)
-          expect(response).to have_http_status :forbidden
-        end
-      end
-
-      context "when the observer is requesting enrollments for a specific user in a course" do
-        before do
-          course.enroll_user(observer, "ObserverEnrollment", associated_user_id: observed_student.id)
-        end
-
-        it "returns a successful response" do
-          request_params[:user_id] = observed_student.id
-          api_call_as_user(observer, :get, "/api/v1/courses/#{course.id}/enrollments", request_params)
-          expect(response).to have_http_status :ok
-        end
-      end
-
-      it "returns only the base ObserverEnrollment if the observer has not been linked to any students" do
-        aggregate_failures do
-          expect(enrollment_json.length).to eq 1
-          expect(enrollment_json.first["user_id"]).to be observer.id
-          expect(enrollment_json.first["associated_user_id"]).to be_nil
-        end
-      end
-    end
-
     context "a user without permissions" do
       before :once do
         @user = user_with_pseudonym(name: "Don Draper", username: "ddraper@sterling-cooper.com")
@@ -2473,35 +2351,6 @@ describe EnrollmentsApiController, type: :request do
       end
     end
 
-    context "a parent observer using parent app" do
-      before :once do
-        @student = user_factory(active_all: true, active_state: "active")
-        3.times do
-          course_factory
-          @course.enroll_student(@student, enrollment_state: "active")
-        end
-        @observer = user_factory(active_all: true, active_state: "active")
-        add_linked_observer(@student, @observer)
-        @user = @observer
-        @user_path = "/api/v1/users/#{@student.id}/enrollments"
-        @user_params = { controller: "enrollments_api", action: "index", user_id: @student.id.to_param, format: "json" }
-      end
-
-      it "shows all enrollments for the observee (student)" do
-        json = api_call(:get, @user_path, @user_params)
-        expect(json.length).to be 3
-      end
-
-      it "does not authorize the parent to see other students' enrollments" do
-        @other_student = user_factory(active_all: true, active_state: "active")
-        @user = @observer
-        path = "/api/v1/users/#{@other_student.id}/enrollments"
-        params = { controller: "enrollments_api", action: "index", user_id: @other_student.id.to_param, format: "json" }
-        raw_api_call(:get, path, params)
-        expect(response).to have_http_status :forbidden
-      end
-    end
-
     describe "sharding" do
       specs_require_sharding
 
@@ -2515,24 +2364,6 @@ describe EnrollmentsApiController, type: :request do
 
           enrollment_ids = json.pluck("id")
           expect(enrollment_ids.sort).to eq(@course.enrollments.map(&:id).sort)
-          expect(json.length).to eq 2
-        end
-
-        it "returns enrollments from the course's shard for an observer user" do
-          @shard1.activate do
-            @enrolled_user = user_factory(active_user: true)
-
-            account = Account.create!
-            @cs_course = Course.create!(account:)
-            @cs_course.enroll_user(@user, "ObserverEnrollment", enrollment_state: "active")
-            @cs_course.enroll_user(@enrolled_user, "StudentEnrollment", enrollment_state: "active")
-          end
-
-          @params[:course_id] = @cs_course.id
-          json = api_call(:get, "/api/v1/courses/#{@cs_course.id}/enrollments", @params)
-
-          enrollment_ids = json.pluck("id")
-          expect(enrollment_ids.sort).to eq(@cs_course.enrollments.map(&:id).sort)
           expect(json.length).to eq 2
         end
 
@@ -2576,24 +2407,6 @@ describe EnrollmentsApiController, type: :request do
           expect(json.first["user_id"]).to eq(@user.global_id)
         end
 
-        it "returns enrollments from all of another user's associated shards" do
-          @shard1.activate { @other_course = Course.create! account: Account.create! }
-          @course.enroll_student(@user, enrollment_state: "active")
-          @other_course.enroll_student(@user, enrollment_state: "active")
-          @student = @user
-          @observer = user_factory
-          add_linked_observer(@student, @observer)
-          json = api_call_as_user(@observer,
-                                  :get,
-                                  "/api/v1/users/#{@student.id}/enrollments",
-                                  { controller: "enrollments_api",
-                                    action: "index",
-                                    user_id: @student.to_param,
-                                    format: "json" })
-          courses = json.pluck("course_id")
-          expect(courses).to include @course.id
-          expect(courses).to include @other_course.id
-        end
       end
     end
 
@@ -2601,7 +2414,7 @@ describe EnrollmentsApiController, type: :request do
       shared_examples_for "numeric pagination" do
         it "properly paginates" do
           json = api_call(:get, "#{@path}?page=1&per_page=1", @params.merge(page: 1.to_param, per_page: 1.to_param))
-          enrollments = %w[observer student ta teacher].inject([]) do |res, type|
+          enrollments = %w[student ta teacher].inject([]) do |res, type|
             res + @course.send(:"#{type}_enrollments").preload(:user)
           end.map do |e|
             h = {
@@ -2623,7 +2436,6 @@ describe EnrollmentsApiController, type: :request do
                 "created_at" => e.user.created_at.iso8601
               },
               "html_url" => course_user_url(@course, e.user),
-              "associated_user_id" => nil,
               "updated_at" => e.updated_at.xmlschema,
               "created_at" => e.created_at.xmlschema,
               "start_at" => nil,
@@ -2668,7 +2480,7 @@ describe EnrollmentsApiController, type: :request do
       shared_examples_for "bookmarked pagination" do
         it "properly paginates" do
           json = api_call(:get, "#{@path}?page=1&per_page=1", @params.merge(page: 1.to_param, per_page: 1.to_param))
-          enrollments = %w[observer student ta teacher].inject([]) do |res, type|
+          enrollments = %w[student ta teacher].inject([]) do |res, type|
             res + @course.send(:"#{type}_enrollments").preload(:user)
           end.map do |e|
             h = {
@@ -2690,7 +2502,6 @@ describe EnrollmentsApiController, type: :request do
                 "created_at" => e.user.created_at.iso8601
               },
               "html_url" => course_user_url(@course, e.user),
-              "associated_user_id" => nil,
               "updated_at" => e.updated_at.xmlschema,
               "created_at" => e.created_at.xmlschema,
               "start_at" => nil,
@@ -2819,7 +2630,6 @@ describe EnrollmentsApiController, type: :request do
                                  "unposted_final_score" => nil,
                                  "unposted_final_grade" => nil
                                },
-                               "associated_user_id" => @enrollment.associated_user_id,
                                "updated_at" => @enrollment.updated_at.xmlschema,
                                "created_at" => @enrollment.created_at.xmlschema,
                                "start_at" => nil,
@@ -2884,7 +2694,6 @@ describe EnrollmentsApiController, type: :request do
                                  "unposted_final_score" => nil,
                                  "unposted_final_grade" => nil
                                },
-                               "associated_user_id" => @enrollment.associated_user_id,
                                "updated_at" => @enrollment.updated_at.xmlschema,
                                "created_at" => @enrollment.created_at.xmlschema,
                                "start_at" => nil,
@@ -3054,7 +2863,6 @@ describe EnrollmentsApiController, type: :request do
               "final_grade" => nil,
               "current_grade" => nil,
             },
-            "associated_user_id" => nil,
             "updated_at" => e.updated_at.xmlschema,
             "created_at" => e.created_at.xmlschema,
             "start_at" => nil,
@@ -3083,7 +2891,6 @@ describe EnrollmentsApiController, type: :request do
         request_user = @user
         @new_user = user_with_pseudonym(name: "Zombo", username: "nobody2@example.com")
         @course.enroll_user(@new_user, "TaEnrollment", enrollment_state: "active")
-        @course.enroll_user(@new_user, "ObserverEnrollment", enrollment_state: "active")
         @user = request_user
         json = api_call(:get, "#{@path}?type[]=StudentEnrollment&type[]=TeacherEnrollment", @params.merge(type: %w[StudentEnrollment TeacherEnrollment]))
         enrollments = (@course.student_enrollments + @course.teacher_enrollments).sort_by { |e| [e.type, e.user.sortable_name] }
@@ -3101,7 +2908,6 @@ describe EnrollmentsApiController, type: :request do
             "course_section_id" => e.course_section_id,
             "course_id" => e.course_id,
             "html_url" => course_user_url(@course, e.user),
-            "associated_user_id" => nil,
             "updated_at" => e.updated_at.xmlschema,
             "created_at" => e.created_at.xmlschema,
             "start_at" => nil,
@@ -3672,6 +3478,18 @@ describe EnrollmentsApiController, type: :request do
                          enrollment_type: "NonExistingEnrollment"
                        }
       expect(response).to have_http_status :bad_request
+    end
+
+    it "rejects a retired role instead of defaulting to a student enrollment" do
+      user = user_with_pseudonym
+      api_call_as_user account_admin_user(active_all: true),
+                       :post,
+                       @path,
+                       @path_options,
+                       { user_ids: [user.id], course_ids: [@course.id], enrollment_role: "ObserverEnrollment" }
+      expect(response).to have_http_status :bad_request
+      run_jobs
+      expect(@course.enrollments.where(user:)).not_to exist
     end
 
     it "applies a custom course-level role via enrollment_role_id" do

@@ -19,7 +19,7 @@
 import Header from '../Header'
 import {mockAssignmentAndSubmission, mockSubmission} from '@canvas/assignments/graphql/studentMocks'
 import React from 'react'
-import {fireEvent, render, waitFor} from '@testing-library/react'
+import {fireEvent, render} from '@testing-library/react'
 import StudentViewContext from '@canvas/assignments/react/StudentViewContext'
 import {SubmissionMocks} from '@canvas/assignments/graphql/student/Submission'
 import {AssignmentMocks} from '@canvas/assignments/graphql/student/Assignment'
@@ -634,37 +634,6 @@ describe('Peer reviews counter', () => {
         2,
       )
     })
-  })
-})
-
-describe('AssignmentAssetProcessorEula', () => {
-  beforeEach(() => {
-    window.ENV.FEATURES = {
-      lti_asset_processor: true,
-    }
-    window.ENV.ASSET_PROCESSOR_EULA_LAUNCH_URLS = [
-      {url: 'https://example.com/eula/1', name: 'Tool 1'},
-      {url: 'https://example.com/eula/2', name: 'Tool 2'},
-    ]
-  })
-
-  afterEach(() => {
-    delete window.ENV.FEATURES.lti_asset_processor
-    delete window.ENV.ASSET_PROCESSOR_EULA_LAUNCH_URLS
-  })
-
-  it('renders AssignmentAssetProcessorEula when lti_asset_processor feature flag is enabled', async () => {
-    const props = await mockAssignmentAndSubmission()
-    const {getByText} = render(<Header {...props} />)
-    expect(getByText('EULA of Tool 1')).toBeInTheDocument()
-  })
-
-  it('does not render AssignmentAssetProcessorEula when feature flag is disabled', async () => {
-    window.ENV.FEATURES.lti_asset_processor = false
-    const props = await mockAssignmentAndSubmission()
-    const {queryByText} = render(<Header {...props} />)
-    const elem = queryByText('EULA of Tool 1')
-    expect(elem).not.toBeInTheDocument()
   })
 })
 

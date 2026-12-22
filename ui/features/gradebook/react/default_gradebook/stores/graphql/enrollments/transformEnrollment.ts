@@ -22,7 +22,6 @@ import {Enrollment} from './getEnrollments'
 export const transformEnrollment = (
   enrollment: Enrollment,
 ): ApiEnrollment & Record<string, unknown> => ({
-  associated_user_id: enrollment.associatedUser?._id ?? null,
   course_id: enrollment.course?._id ?? '',
   course_section_id: enrollment.courseSectionId ?? '',
   created_at: enrollment.createdAt ?? '',

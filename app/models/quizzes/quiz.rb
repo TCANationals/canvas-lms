@@ -855,7 +855,7 @@ class Quizzes::Quiz < ApplicationRecord
         locked = assignment_lock
       elsif (module_lock = locked_by_module_item?(user, opts))
         locked = lock_info.merge({ module: module_lock.context_module })
-      elsif !context.try_rescue(:is_public) && !context.grants_right?(user, :participate_as_student) && !opts[:is_observer]
+      elsif !context.try_rescue(:is_public) && !context.grants_right?(user, :participate_as_student)
         locked = lock_info.merge({ missing_permission: :participate_as_student.to_s })
       end
 

@@ -16,7 +16,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import React, {useState, useCallback, useEffect, useRef} from 'react'
+import React, {useState, useCallback, useEffect} from 'react'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import PropTypes from 'prop-types'
 
@@ -35,7 +35,6 @@ export const GradesPage = ({
   currentUser,
   userIsStudent,
   userIsCourseAdmin,
-  observedUserId,
   gradingScheme,
   pointsBasedGradingScheme,
   restrictQuantitativeData,
@@ -47,18 +46,12 @@ export const GradesPage = ({
   const [currentGradingPeriodId, setCurrentGradingPeriodId] = useState(null)
   const [allowTotalsForAllPeriods, setAllowTotalsForAllPeriods] = useState(true)
   const [selectedGradingPeriodId, setSelectedGradingPeriodId] = useState(null)
-  const [enrollments, setEnrollments] = useState([])
-  const observedUserRef = useRef(null)
   const include = ['grading_periods', 'current_grading_period_scores', 'total_scores']
-  if (observedUserId) {
-    include.push('observed_users')
-  }
   useFetchApi({
     path: `/api/v1/courses/${courseId}`,
     loading: setLoadingGradingPeriods,
     success: useCallback(data => {
       setGradingPeriods(data.grading_periods)
-      setEnrollments(data.enrollments)
       setCurrentGradingPeriodId(data.enrollments[0]?.current_grading_period_id)
       setAllowTotalsForAllPeriods(data.enrollments[0]?.totals_for_all_grading_periods_option)
     }, []),
@@ -77,21 +70,10 @@ export const GradesPage = ({
     }
   }, [error, courseName])
 
-  useEffect(() => {
-    if (enrollments.length > 0 && observedUserId && observedUserRef.current !== observedUserId) {
-      const enrollment = enrollments.find(
-        e => e.user_id === observedUserId && e.type !== 'observer',
-      )
-      setCurrentGradingPeriodId(enrollment?.current_grading_period_id)
-      setAllowTotalsForAllPeriods(enrollment?.totals_for_all_grading_periods_option)
-      observedUserRef.current = observedUserId
-    }
-  }, [observedUserId, enrollments])
-
   const allGradingPeriodsSelected = gradingPeriods?.length > 0 && selectedGradingPeriodId === null
   const showTotals = !hideFinalGrades && !(allGradingPeriodsSelected && !allowTotalsForAllPeriods)
 
-  if (!userIsStudent && !observedUserId) {
+  if (!userIsStudent) {
     return (
       <GradesEmptyPage
         userIsCourseAdmin={userIsCourseAdmin}
@@ -120,7 +102,6 @@ export const GradesPage = ({
         currentUser={currentUser}
         loadingGradingPeriods={loadingGradingPeriods}
         userIsCourseAdmin={userIsCourseAdmin}
-        observedUserId={observedUserId}
         gradingScheme={gradingScheme}
         pointsBasedGradingScheme={pointsBasedGradingScheme}
         restrictQuantitativeData={restrictQuantitativeData}
@@ -137,7 +118,6 @@ GradesPage.propTypes = {
   currentUser: PropTypes.object.isRequired,
   userIsStudent: PropTypes.bool.isRequired,
   userIsCourseAdmin: PropTypes.bool.isRequired,
-  observedUserId: PropTypes.string,
   gradingScheme: PropTypes.array,
   pointsBasedGradingScheme: PropTypes.bool,
   restrictQuantitativeData: PropTypes.bool,

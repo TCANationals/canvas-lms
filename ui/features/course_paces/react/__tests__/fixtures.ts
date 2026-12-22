@@ -42,7 +42,7 @@ moment.tz.setDefault('America/Denver')
 
 export const ASSIGNMENT_WEIGHTING = {
   assignment: 1,
-  discussion: 2,
+  
   quiz: 3,
   page: 4,
 }
@@ -136,7 +136,7 @@ export const PACE_ITEM_2: CoursePaceItem = {
   points_possible: 80,
   position: 2,
   module_item_id: '61',
-  module_item_type: 'Discussion',
+  module_item_type: 'Assignment',
   published: false,
 }
 

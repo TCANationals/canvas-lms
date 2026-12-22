@@ -133,20 +133,18 @@ describe MasterCourses::MasterTemplate do
     end
 
     it "is able to load tags selectively" do
-      graded_topic = @course.discussion_topics.new
-      graded_topic.assignment = @course.assignments.build
-      graded_topic.save!
-      topic_assmt = graded_topic.assignment.reload
-      normal_topic = @course.discussion_topics.create!
+      quiz_assignment = @course.assignments.create!(submission_types: "online_quiz").reload
+      quiz = quiz_assignment.quiz
+      page = @course.wiki_pages.create!(title: "Page")
       other_assmt = @course.assignments.create!
 
-      objects = [topic_assmt, normal_topic, @assignment]
+      objects = [quiz_assignment, page, @assignment]
       objects.each { |o| @template.content_tag_for(o) }
       @template.load_tags!(objects)
       objects.each do |o|
         expect(@template.cached_content_tag_for(o)).to be_present
       end
-      expect(@template.cached_content_tag_for(graded_topic)).to be_present # should load the submittable
+      expect(@template.cached_content_tag_for(quiz)).to be_present # should load the submittable
       expect(@template.cached_content_tag_for(other_assmt)).to be_nil
     end
   end
@@ -157,8 +155,8 @@ describe MasterCourses::MasterTemplate do
     end
 
     it "keeps content tag restrictions up to date" do
-      tag1 = @template.create_content_tag_for!(@course.discussion_topics.create!, use_default_restrictions: true)
-      tag2 = @template.create_content_tag_for!(@course.discussion_topics.create!, use_default_restrictions: false)
+      tag1 = @template.create_content_tag_for!(@course.assignments.create!, use_default_restrictions: true)
+      tag2 = @template.create_content_tag_for!(@course.assignments.create!, use_default_restrictions: false)
       old_default = tag2.restrictions
 
       new_default = { content: true, points: true }
@@ -168,30 +166,30 @@ describe MasterCourses::MasterTemplate do
     end
 
     it "keeps tags up to date when default restrictions are set by object type" do
-      topic_tag1 = @template.create_content_tag_for!(@course.discussion_topics.create!, use_default_restrictions: true)
-      topic_tag2 = @template.create_content_tag_for!(@course.discussion_topics.create!, use_default_restrictions: false)
+      quiz_tag1 = @template.create_content_tag_for!(@course.quizzes.create!, use_default_restrictions: true)
+      quiz_tag2 = @template.create_content_tag_for!(@course.quizzes.create!, use_default_restrictions: false)
       assmt_tag1 = @template.create_content_tag_for!(@course.assignments.create!, use_default_restrictions: true)
       assmt_tag2 = @template.create_content_tag_for!(@course.assignments.create!, use_default_restrictions: false)
 
       assmt_restricts = { content: true, points: true }
-      topic_restricts = { content: true }
+      quiz_restricts = { content: true }
       @template.update_attribute(:default_restrictions_by_type,
-                                 { "Assignment" => assmt_restricts, "DiscussionTopic" => topic_restricts })
+                                 { "Assignment" => assmt_restricts, "Quizzes::Quiz" => quiz_restricts })
 
-      expect(topic_tag1.reload.restrictions).to be_blank # shouldn't have updated yet because it's not configured to use per-object defaults
+      expect(quiz_tag1.reload.restrictions).to be_blank # shouldn't have updated yet because it's not configured to use per-object defaults
       expect(assmt_tag1.reload.restrictions).to be_blank
 
       @template.update_attribute(:use_default_restrictions_by_type, true)
 
-      expect(topic_tag1.reload.restrictions).to eq topic_restricts
+      expect(quiz_tag1.reload.restrictions).to eq quiz_restricts
       expect(assmt_tag1.reload.restrictions).to eq assmt_restricts
 
-      expect(topic_tag2.reload.restrictions).to be_blank # shouldn't have updated because use_default_restrictions is not set
+      expect(quiz_tag2.reload.restrictions).to be_blank # shouldn't have updated because use_default_restrictions is not set
       expect(assmt_tag2.reload.restrictions).to be_blank
 
       @template.update_attribute(:default_restrictions_by_type, {})
 
-      expect(topic_tag1.reload.restrictions).to be_blank
+      expect(quiz_tag1.reload.restrictions).to be_blank
       expect(assmt_tag1.reload.restrictions).to be_blank
     end
 
@@ -218,26 +216,26 @@ describe MasterCourses::MasterTemplate do
       @template.update(use_default_restrictions_by_type: true,
                        default_restrictions_by_type: {
                          "Assignment" => { content: true, points: true },
-                         "DiscussionTopic" => { content: true },
+                         "WikiPage" => { content: true },
                          "Quizzes::Quiz" => { content: true }
                        })
 
       old_time = 1.minute.ago
       Timecop.freeze(old_time) do
         @assmt = @course.assignments.create!
-        @topic = @course.discussion_topics.create!
+        @page = @course.wiki_pages.create!(title: "Page")
         @quiz = @course.quizzes.create!
-        [@assmt, @topic, @quiz].each do |obj|
+        [@assmt, @page, @quiz].each do |obj|
           @template.create_content_tag_for!(obj, use_default_restrictions: true)
         end
       end
       @template.update(default_restrictions_by_type: {
                          "Assignment" => { content: true }, # lessened restrictions
-                         "DiscussionTopic" => { content: true, points: true },
+                         "WikiPage" => { content: true, points: true },
                          "Quizzes::Quiz" => { content: true, due_dates: true }
                        })
       expect(@assmt.reload.updated_at.to_i).to eq old_time.to_i
-      expect(@topic.reload.updated_at.to_i).not_to eq old_time.to_i
+      expect(@page.reload.updated_at.to_i).not_to eq old_time.to_i
       expect(@quiz.reload.updated_at.to_i).not_to eq old_time.to_i
     end
   end
@@ -328,13 +326,13 @@ describe MasterCourses::MasterTemplate do
     end
   end
 
-  describe "#deletions_since_last_export" do
+  describe "#deletions_by_type" do
     before do
       @t = MasterCourses::MasterTemplate.set_as_master_course(@course)
     end
 
     it "returns empty object if last_export_started_at is nil" do
-      expect(@t.deletions_since_last_export).to eq({})
+      expect(@t.deletions_by_type).to eq({})
     end
 
     context "returns changes since last export" do
@@ -350,40 +348,8 @@ describe MasterCourses::MasterTemplate do
         tag = @t.create_content_tag_for!(assignment)
         assignment.destroy!
 
-        expect(@t.deletions_since_last_export.fetch("Assignment")).to eq [tag.migration_id]
+        expect(@t.deletions_by_type.fetch("Assignment")).to eq [tag.migration_id]
       end
-    end
-  end
-
-  describe "#deletions_for_sub_types" do
-    before do
-      @t = MasterCourses::MasterTemplate.set_as_master_course(@course)
-      @t.add_child_course!(Course.create!)
-      time = 2.days.ago
-      @t.master_migrations.create!(exports_started_at: time, workflow_state: "completed")
-      MasterCourses::MasterTemplate.preload_index_data([@t])
-    end
-
-    it "returns sub-type deletions without filtering by last_export_started_at" do
-      assignment = @course.assignments.create!(title: "Test Assignment")
-      tool = @course.context_external_tools.create!(
-        name: "Test Tool",
-        consumer_key: "key",
-        shared_secret: "secret",
-        url: "http://example.com/launch"
-      )
-      asset_processor = Lti::AssetProcessor.create!(
-        assignment:,
-        context_external_tool: tool,
-        url: "http://example.com/process",
-        title: "Test Processor"
-      )
-      asset_processor.workflow_state = "deleted"
-      asset_processor.save!
-
-      expected_mig_id = @t.migration_id_for(asset_processor)
-      expect(@t.deletions_for_sub_types).to eq({ "Lti::AssetProcessor" => [expected_mig_id] })
-      expect(@t.deletions_by_type).to eq({ "Lti::AssetProcessor" => [expected_mig_id] })
     end
   end
 end

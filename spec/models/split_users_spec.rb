@@ -227,19 +227,6 @@ describe SplitUsers do
         expect(enrollment2.reload.user).to eq restored_user
       end
 
-      it "handles user_observers" do
-        observer1 = user_model
-        observer2 = user_model
-        add_linked_observer(restored_user, observer1)
-        add_linked_observer(source_user, observer2)
-        UserMerge.from(restored_user).into(source_user)
-
-        SplitUsers.split_db_users(source_user)
-
-        expect(restored_user.linked_observers).to eq [observer1]
-        expect(source_user.linked_observers).to eq [observer2]
-      end
-
       it "handles access tokens" do
         at = AccessToken.create!(user: restored_user, developer_key: DeveloperKey.default, purpose: "test")
         UserMerge.from(restored_user).into(source_user)
@@ -275,16 +262,6 @@ describe SplitUsers do
         expect(ignore.reload.user_id).to eq restored_user.id
       end
 
-      it "handles conversations" do
-        sender = restored_user
-        recipient = user3
-        convo = sender.initiate_conversation([recipient])
-        UserMerge.from(restored_user).into(source_user)
-        expect(convo.reload.user_id).to eq source_user.id
-        SplitUsers.split_db_users(source_user)
-        expect(convo.reload.user_id).to eq restored_user.id
-      end
-
       it "handles attachments" do
         attachment1 = Attachment.create!(user: restored_user,
                                          context: restored_user,
@@ -304,77 +281,6 @@ describe SplitUsers do
         SplitUsers.split_db_users(source_user)
         expect(restored_user.reload.attachments).to eq [attachment1]
         expect(source_user.reload.attachments).to eq [attachment2]
-      end
-
-      it "handles when observing merged user" do
-        link = add_linked_observer(source_user, restored_user)
-        UserMerge.from(restored_user).into(source_user)
-
-        SplitUsers.split_db_users(source_user)
-
-        expect(restored_user.reload.as_observer_observation_links.to_a).to eq [link]
-        expect(source_user.reload.as_student_observation_links.to_a).to eq [link]
-      end
-
-      it "handles as_observer_observation_links" do
-        observee1 = user_model
-        observee2 = user_model
-        add_linked_observer(observee1, restored_user)
-        add_linked_observer(observee2, source_user)
-        UserMerge.from(restored_user).into(source_user)
-
-        SplitUsers.split_db_users(source_user)
-
-        expect(restored_user.as_observer_observation_links).to eq observee1.as_student_observation_links
-        expect(source_user.as_observer_observation_links).to eq observee2.as_student_observation_links
-      end
-
-      it "handles duplicate user_observers" do
-        observer1 = user_model
-        observee1 = user_model
-        add_linked_observer(observee1, restored_user)
-        add_linked_observer(observee1, source_user)
-        add_linked_observer(restored_user, observer1)
-        add_linked_observer(source_user, observer1)
-        UserMerge.from(restored_user).into(source_user)
-        SplitUsers.split_db_users(source_user)
-
-        expect(restored_user.as_observer_observation_links.count).to eq 1
-        expect(source_user.as_observer_observation_links.count).to eq 1
-        expect(restored_user.linked_observers).to eq [observer1]
-        expect(source_user.linked_observers).to eq [observer1]
-
-        expect(restored_user.as_observer_observation_links.first.workflow_state).to eq "active"
-        expect(source_user.as_observer_observation_links.first.workflow_state).to eq "active"
-        expect(restored_user.as_student_observation_links.first.workflow_state).to eq "active"
-        expect(source_user.as_student_observation_links.first.workflow_state).to eq "active"
-      end
-
-      it "updates existing enrollments' associated_user_id" do
-        observer = user_with_pseudonym(active_all: true, username: "observer@example.com")
-        add_linked_observer(restored_user, observer)
-        course1.enroll_student(restored_user, enrollment_state: "active")
-        observer_enrollment = course1.enrollments.find_by(user_id: observer, associated_user_id: restored_user)
-        expect(observer_enrollment).to be_present
-        UserMerge.from(restored_user).into(source_user)
-        expect(observer_enrollment.reload.associated_user_id).to eq source_user.id
-        SplitUsers.split_db_users(source_user)
-        expect(observer_enrollment.reload.associated_user_id).to eq restored_user.id
-      end
-
-      it "deals with conflicts while updating existing enrollments' associated_user_id" do
-        observer = user_with_pseudonym(active_all: true, username: "observer@example.com")
-        add_linked_observer(restored_user, observer)
-        course1.enroll_student(restored_user, enrollment_state: "active")
-        observer_enrollment = course1.enrollments.find_by(user_id: observer, associated_user_id: restored_user)
-        expect(observer_enrollment).to be_present
-        UserMerge.from(restored_user).into(source_user)
-        expect(observer_enrollment.reload.associated_user_id).to eq source_user.id
-        conflicting_enrollment = course1.observer_enrollments.create!(user_id: observer, associated_user_id: restored_user, course_section_id: observer_enrollment.course_section_id)
-        SplitUsers.split_db_users(source_user)
-        # no exception was raised, and the associated_user_ids were left alone
-        expect(observer_enrollment.reload.associated_user_id).to eq source_user.id
-        expect(conflicting_enrollment.reload.associated_user_id).to eq restored_user.id
       end
 
       it "only splits users from merge_data when specified" do
@@ -630,72 +536,6 @@ describe SplitUsers do
       expect(target_admin.user).to eq source_user
     end
 
-    context "with institutional tag associations" do
-      let(:tag) { institutional_tag_model(account: account1) }
-      let(:tag2) { institutional_tag_model(account: account1, name: "Other Tag", description: "Another tag") }
-
-      it "restores moved tag associations to the original user" do
-        assoc = InstitutionalTagAssociation.create!(institutional_tag: tag, context: restored_user)
-        UserMerge.from(restored_user).into(source_user)
-        expect(assoc.reload.user_id).to eq source_user.id
-        SplitUsers.split_db_users(source_user)
-        expect(assoc.reload.user_id).to eq restored_user.id
-        expect(assoc.reload.workflow_state).to eq "active"
-      end
-
-      it "reactivates soft-deleted conflict associations on the original user" do
-        InstitutionalTagAssociation.create!(institutional_tag: tag, context: source_user)
-        from_assoc = InstitutionalTagAssociation.create!(institutional_tag: tag, context: restored_user)
-        UserMerge.from(restored_user).into(source_user)
-        expect(from_assoc.reload.workflow_state).to eq "deleted"
-        SplitUsers.split_db_users(source_user)
-        expect(from_assoc.reload.workflow_state).to eq "active"
-        expect(from_assoc.reload.user_id).to eq restored_user.id
-      end
-
-      it "leaves post-merge tags on the source user untouched" do
-        UserMerge.from(restored_user).into(source_user)
-        post_merge_assoc = InstitutionalTagAssociation.create!(institutional_tag: tag, context: source_user)
-        SplitUsers.split_db_users(source_user)
-        expect(post_merge_assoc.reload.user_id).to eq source_user.id
-        expect(post_merge_assoc.reload.workflow_state).to eq "active"
-      end
-
-      it "skips restoring a moved association when restored_user already has that tag active" do
-        assoc = InstitutionalTagAssociation.create!(institutional_tag: tag, context: restored_user)
-        UserMerge.from(restored_user).into(source_user)
-        duplicate = InstitutionalTagAssociation.create!(institutional_tag: tag, context: restored_user)
-        SplitUsers.split_db_users(source_user)
-        # The moved assoc should stay on source_user since restored_user already has it
-        expect(assoc.reload.user_id).to eq source_user.id
-        expect(duplicate.reload.user_id).to eq restored_user.id
-        expect(duplicate.reload.workflow_state).to eq "active"
-      end
-
-      it "does not change the tag category's account during split" do
-        InstitutionalTagAssociation.create!(institutional_tag: tag, context: restored_user)
-        original_account_id = tag.category.account_id
-        original_category_id = tag.category_id
-        UserMerge.from(restored_user).into(source_user)
-        SplitUsers.split_db_users(source_user)
-        expect(tag.category.reload.account_id).to eq original_account_id
-        expect(tag.reload.category_id).to eq original_category_id
-      end
-
-      it "does not modify root_account_id on the association during split" do
-        root_acct = Account.create!
-        sub_acct = root_acct.sub_accounts.create!
-        sub_tag = institutional_tag_model(account: sub_acct)
-        assoc = InstitutionalTagAssociation.create!(institutional_tag: sub_tag, context: restored_user)
-        expect(assoc.root_account_id).to eq root_acct.id
-        UserMerge.from(restored_user).into(source_user)
-        SplitUsers.split_db_users(source_user)
-        # root_account_id is still derived through tag -> category -> account, unchanged
-        expect(assoc.reload.root_account_id).to eq root_acct.id
-        expect(assoc.reload.root_account_id).to eq sub_tag.reload.root_account_id
-      end
-    end
-
     context "sharding" do
       specs_require_sharding
       let!(:shard1_source_user) { @shard1.activate { user_model } }
@@ -727,44 +567,6 @@ describe SplitUsers do
         submission.update!(valid_attributes)
         SplitUsers.split_db_users(shard1_source_user)
         expect(submission.reload.user).to eq restored_user
-      end
-
-      it "handles user_observers cross shard" do
-        observer1 = user_model
-        observer2 = user_model
-        add_linked_observer(restored_user, observer1)
-        add_linked_observer(shard1_source_user, observer2)
-        UserMerge.from(restored_user).into(shard1_source_user)
-        expect(restored_user.linked_observers).to eq []
-        expect(shard1_source_user.linked_observers.pluck(:id).sort).to eq [observer1.id, observer2.id].sort
-        SplitUsers.split_db_users(shard1_source_user)
-        expect(restored_user.reload.linked_observers).to eq [observer1]
-        expect(shard1_source_user.reload.linked_observers).to eq [observer2]
-      end
-
-      it "handles user_observees cross shard" do
-        observee1 = user_model
-        observee2 = user_model
-        add_linked_observer(observee1, restored_user)
-        add_linked_observer(observee2, shard1_source_user)
-        UserMerge.from(restored_user).into(shard1_source_user)
-        expect(restored_user.linked_observers).to eq []
-        expect(shard1_source_user.as_observer_observation_links.shard(shard1_source_user).map(&:user_id).uniq.sort).to eq [observee1.id, observee2.id].uniq.sort
-        SplitUsers.split_db_users(shard1_source_user)
-        expect(restored_user.reload.as_observer_observation_links.shard(restored_user).map(&:user)).to eq [observee1]
-        expect(shard1_source_user.reload.as_observer_observation_links.map(&:user)).to eq [observee2]
-      end
-
-      it "handles user_observers cross shard from target shard" do
-        observer1 = user_model
-        add_linked_observer(restored_user, observer1)
-        @shard1.activate do
-          UserMerge.from(restored_user).into(shard1_source_user)
-        end
-        expect(restored_user.linked_observers).to eq []
-        expect(shard1_source_user.linked_observers.pluck(:id).sort).to eq [observer1.id].sort
-        SplitUsers.split_db_users(shard1_source_user)
-        expect(restored_user.reload.linked_observers).to eq [observer1]
       end
 
       it "handles conflicting submissions for cross shard users" do

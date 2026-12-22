@@ -336,51 +336,6 @@ module Interfaces::SubmissionInterface
     end
   end
 
-  field :auto_grade_result_present, Boolean, null: false, description: "Indicates whether an auto-grading result exists for the submission."
-  def auto_grade_result_present
-    Loaders::HasAutoGradeResultsLoader.load(submission)
-  end
-
-  field :ai_grade_result, Types::AiGradeResultType, null: true, description: "The AI grading result for the current submission attempt, if any."
-  def ai_grade_result
-    load_association(:course).then do |course|
-      next nil unless course.grants_any_right?(current_user, session, :manage_grades, :view_all_grades)
-
-      load_association(:auto_grade_results).then do |results|
-        results.find { |r| r.attempt == (object.attempt || 1) }
-      end
-    end
-  end
-
-  field :has_sub_assignment_submissions, Boolean, null: true
-  def has_sub_assignment_submissions
-    load_association(:assignment).then do
-      next false unless object.assignment.checkpoints_parent?
-
-      result = Checkpoints::SubAssignmentSubmissionSerializer.serialize(assignment: object.assignment, user_id: submission.user_id)
-      result[:has_active_submissions]
-    end
-  end
-
-  field :sub_assignment_submissions, [Types::SubAssignmentSubmissionType], null: true
-  def sub_assignment_submissions
-    load_association(:assignment).then do
-      next nil unless object.assignment.checkpoints_parent?
-
-      Loaders::AssociationLoader.for(Assignment, :sub_assignments).load(object.assignment).then do |sub_assignments|
-        sub_assignments&.filter_map do |sub_assignment|
-          sub_assignment_submission = Checkpoints::SubAssignmentSubmissionSerializer.find_single_sub_assignment_submission(sub_assignment, submission.user_id)
-
-          if sub_assignment_submission.presence
-            sub_assignment_submission
-          else
-            nil
-          end
-        end
-      end
-    end
-  end
-
   field :grading_status, Types::SubmissionGradingStatusType, null: true
   field :last_commented_by_user_at, Types::DateTimeType, null: true
   def last_commented_by_user_at
@@ -476,105 +431,9 @@ module Interfaces::SubmissionInterface
     Loaders::MediaObjectLoader.load(object.media_comment_id)
   end
 
-  field :has_originality_report, Boolean, null: false
-  def has_originality_report
-    if submission.submitted_at.nil?
-      false
-    else
-      load_association(:originality_reports).then do |originality_reports|
-        originality_reports.any? { |o| submission.originality_report_matches_current_version?(o) }
-      end
-    end
-  end
-
-  field :vericite_data, [Types::VericiteDataType], null: true
-  def vericite_data
-    load_association(:assignment).then do
-      next nil unless object.vericite_data(lookup_data: false).present? &&
-                      object.grants_right?(current_user, :view_vericite_report) &&
-                      object.assignment.vericite_enabled
-
-      object.vericite_data(lookup_data: false)
-            .except(
-              :provider,
-              :last_processed_attempt,
-              :eula_agreement_timestamp,
-              :assignment_error,
-              :student_error,
-              :status
-            )
-            .map do |asset_string, data|
-        # For submission asset strings, use current submission object instead of loading
-        # OriginalityReport#asset_key appends ISO8601 timestamp to submission asset strings
-        target_promise = if asset_string.to_s.start_with?("submission_")
-                           Promise.resolve(object)
-                         else
-                           Loaders::AssetStringLoader.load(asset_string.to_s)
-                         end
-
-        target_promise.then do |target|
-          next if target.nil?
-
-          {
-            target:,
-            asset_string:,
-            report_url: data[:report_url],
-            score: data[:similarity_score],
-            status: data[:status],
-            state: data[:state],
-          }
-        end
-      end
-    end
-  end
-
-  field :turnitin_data, [Types::TurnitinDataType], null: true
-  def turnitin_data
-    load_association(:assignment).then do
-      next nil unless object.grants_right?(current_user, :view_turnitin_report)
-
-      Promise.all(
-        [
-          load_association(:originality_reports),
-          Loaders::AssociationLoader.for(Assignment, :assignment_configuration_tool_lookups).load(object.assignment)
-        ]
-      ).then do
-        next nil unless object.originality_data.present?
-
-        # matching Api:V1:Submission#submission_attempt_json
-        promises = object.originality_data.map do |asset_string, data|
-          # For submission asset strings, use current submission object instead of loading
-          # OriginalityReport#asset_key appends ISO8601 timestamp to submission asset strings
-          target_promise = if asset_string.to_s.start_with?("submission_")
-                             Promise.resolve(object)
-                           else
-                             Loaders::AssetStringLoader.load(asset_string.to_s)
-                           end
-
-          target_promise.then do |target|
-            next if target.nil?
-
-            {
-              target:,
-              asset_string:,
-              report_url: data[:report_url],
-              score: data[:similarity_score],
-              status: data[:status],
-              state: data[:state]
-            }
-          end
-        end
-        Promise.all(promises).then(&:compact)
-      end
-    end
-  end
-
-  field :originality_data, GraphQL::Types::JSON, null: true
-  delegate :originality_data, to: :submission
-
   field :submission_draft, Types::SubmissionDraftType, null: true
   def submission_draft
-    # Other users (e.g. Observers) should not be able to see submission drafts
+    # Other users should not be able to see submission drafts
     return nil if submission.user != current_user
 
     load_association(:submission_drafts).then do |drafts|
@@ -706,7 +565,7 @@ module Interfaces::SubmissionInterface
 
   field :preview_url, String, "This field is currently under development and its return value is subject to change.", null: true
   def preview_url
-    return nil if submission.not_submitted? && !submission.partially_submitted?
+    return nil if submission.not_submitted?
 
     Loaders::AssociationLoader.for(Submission, :assignment).load(submission).then do |assignment|
       # Legacy submission versions serialized before course_id was added to the
@@ -724,8 +583,6 @@ module Interfaces::SubmissionInterface
           resource_link_lookup_uuid: submission.resource_link_lookup_uuid
         )
       else
-        is_discussion_topic = submission.submission_type == "discussion_topic" || submission.partially_submitted?
-        show_full_discussion = is_discussion_topic ? { show_full_discussion_immediately: true } : {}
         if assignment.anonymize_students?
           GraphQLHelpers::UrlHelpers.course_assignment_anonymous_submission_url(
             course_id,
@@ -733,8 +590,7 @@ module Interfaces::SubmissionInterface
             submission.anonymous_id,
             host: context[:request].host_with_port,
             preview: 1,
-            version: version_query_param(submission),
-            **show_full_discussion
+            version: version_query_param(submission)
           )
         else
           GraphQLHelpers::UrlHelpers.course_assignment_submission_url(
@@ -743,8 +599,7 @@ module Interfaces::SubmissionInterface
             submission.user_id,
             host: context[:request].host_with_port,
             preview: 1,
-            version: version_query_param(submission),
-            **show_full_discussion
+            version: version_query_param(submission)
           )
         end
       end

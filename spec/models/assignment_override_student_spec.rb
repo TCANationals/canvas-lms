@@ -216,7 +216,6 @@ describe AssignmentOverrideStudent do
     let(:assignment_id) { 2 }
     let(:context_module_id) { 3 }
     let(:wiki_page_id) { 4 }
-    let(:discussion_topic_id) { 5 }
     let(:attachment_id) { 6 }
 
     before do
@@ -277,12 +276,6 @@ describe AssignmentOverrideStudent do
       override.wiki_page_id = wiki_page_id
       override_student.send(:default_values)
       expect(override_student.wiki_page_id).to eq wiki_page_id
-    end
-
-    it "sets default values when the override has a discussion_topic" do
-      override.discussion_topic_id = discussion_topic_id
-      override_student.send(:default_values)
-      expect(override_student.discussion_topic_id).to eq discussion_topic_id
     end
 
     it "sets default values when the override has an attachment" do

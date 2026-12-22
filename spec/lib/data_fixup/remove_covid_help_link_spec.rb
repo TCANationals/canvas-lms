@@ -21,7 +21,7 @@
 describe DataFixup::RemoveCovidHelpLink do
   let(:covid_link) do
     {
-      available_to: %w[user student teacher admin observer unenrolled],
+      available_to: %w[user student teacher admin unenrolled],
       text: "COVID-19 Canvas Resources",
       subtext: "Stay connected.",
       url: "https://community.canvaslms.com/t5/Contingency-Resources/ct-p/contingency",
@@ -35,7 +35,7 @@ describe DataFixup::RemoveCovidHelpLink do
 
   let(:guides_link) do
     {
-      available_to: %w[user student teacher admin observer unenrolled],
+      available_to: %w[user student teacher admin unenrolled],
       text: "Search the Canvas Guides",
       subtext: "Find answers to common questions.",
       url: "https://community.canvaslms.com/t5/Canvas/ct-p/canvas",

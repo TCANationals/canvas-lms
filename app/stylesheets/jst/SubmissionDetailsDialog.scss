@@ -50,9 +50,6 @@
     a {
       @include fontSize(11px);
     }
-    a.turnitin_similarity_score {
-      @include fontSize(10px);
-    }
   }
   .submission_details_comments {
     overflow: auto;

@@ -22,7 +22,7 @@ module Schemas::Docs
     def self.schema
       {
         id: "User",
-        description: "A Canvas user, e.g. a student, teacher, administrator, observer, etc.",
+        description: "A Canvas user, e.g. a student, teacher, administrator, etc.",
         required: ["id"],
         properties: {
           id: {

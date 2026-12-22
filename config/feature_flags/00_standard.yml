@@ -1,24 +1,4 @@
 ---
-ada_chatbot:
-  type: setting
-  state: hidden
-  display_name: Panda Bot Integration
-  description: Enable Panda Bot virtual assistant in the help menu
-  applies_to: RootAccount
-  shadow: true
-  after_state_change_proc: sync_with_salesforce
-allow_opt_out_of_inbox:
-  type: setting
-  state: hidden
-  display_name:
-    features.allow_opt_out_of_inbox: Allow Users to Opt-out of the Inbox
-  description:
-    allow_opt_out_of_inbox: Allow users to opt out of the Conversation's Inbox. This
-      will cause all conversation messages and notifications to be sent as ASAP notifications
-      to the user's primary email, hide the Conversation's Inbox unread messages badge
-      on the Inbox, and hide the Conversation's notification preferences.
-  applies_to: RootAccount
-  root_opt_in: true
 autodetect_field_separators_for_gradebook_exports:
   type: setting
   state: allowed
@@ -80,13 +60,6 @@ encrypted_sourcedids:
   display_name: Encrypted Sourcedids for Basic Outcomes
   description: If enabled, Sourcedids used by Canvas for Basic Outcomes will be encrypted.
   applies_to: RootAccount
-  root_opt_in: true
-epub_export:
-  type: setting
-  state: allowed
-  display_name: ePub Exporting
-  description: This enables users to generate and download course ePub.
-  applies_to: Course
   root_opt_in: true
 filter_speed_grader_by_student_group:
   state: allowed
@@ -166,12 +139,6 @@ membership_service_for_lti_tools:
     Membership Service API
   applies_to: RootAccount
   root_opt_in: true
-new_gradebook_plagiarism_indicator:
-  state: hidden
-  applies_to: RootAccount
-  display_name: New Gradebook Plagiarism Indicator
-  description: Enables display of plagiarism reports and similarity scores in the
-    New Gradebook submission tray.
 new_user_tutorial:
   type: setting
   state: allowed
@@ -313,8 +280,8 @@ new_quiz_public_api:
       state: allowed_on
 restrict_student_access:
   state: hidden
-  display_name: Restricted Inbox, Files and Calendar Functionality
-  description: Enable restricted functionalities for students so that inbox communications, file movements and calendar events can be restricted.
+  display_name: Restricted File Movement
+  description: Allow restrictions on moving files for students.
   applies_to: RootAccount
   shadow: true
 classic_quizzes_client_ip:

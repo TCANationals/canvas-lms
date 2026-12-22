@@ -18,7 +18,6 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 
 require_relative "da_homework_assignments_module"
-require_relative "da_homework_discussions_module"
 require_relative "da_homework_quizzes_module"
 
 module DifferentiatedAssignments
@@ -26,13 +25,11 @@ module DifferentiatedAssignments
     class << self
       def initialize
         DifferentiatedAssignments::Homework::Assignments.initialize
-        DifferentiatedAssignments::Homework::Discussions.initialize
         DifferentiatedAssignments::Homework::Quizzes.initialize
       end
 
       def short_list_initialize
         DifferentiatedAssignments::Homework::Assignments.short_list_initialize
-        DifferentiatedAssignments::Homework::Discussions.short_list_initialize
         DifferentiatedAssignments::Homework::Quizzes.short_list_initialize
       end
     end

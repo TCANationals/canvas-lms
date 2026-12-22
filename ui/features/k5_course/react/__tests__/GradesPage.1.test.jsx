@@ -85,7 +85,6 @@ describe('GradesPage', () => {
     currentUser: {
       id: '1',
     },
-    observedUserId: null,
     ...overrides,
   })
 

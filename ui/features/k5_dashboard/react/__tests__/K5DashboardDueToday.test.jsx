@@ -44,13 +44,8 @@ beforeEach(() => {
   server.use(
     ...createPlannerMocks(),
     // Use minimal mocks - empty arrays to avoid unnecessary async work
-    http.get(/\/api\/v1\/announcements.*/, () => HttpResponse.json([])),
     http.get(/\/api\/v1\/users\/self\/courses.*/, () => HttpResponse.json([])),
     http.get(/\/api\/v1\/external_tools\/visible_course_nav_tools.*/, () => HttpResponse.json([])),
-    http.get('/api/v1/calendar_events', () => HttpResponse.json([])),
-    http.post(/\/api\/v1\/calendar_events\/save_selected_contexts.*/, () =>
-      HttpResponse.json({status: 'ok'}),
-    ),
     http.put(/\/api\/v1\/users\/\d+\/colors.*/, () => HttpResponse.json([])),
   )
   fakeENV.setup(defaultEnv)

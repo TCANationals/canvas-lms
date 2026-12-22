@@ -57,13 +57,6 @@ class SelectMenuGroup extends React.Component {
     selectedCourseID: PropTypes.string.isRequired,
     selectedGradingPeriodID: PropTypes.string,
     selectedStudentID: PropTypes.string.isRequired,
-    students: PropTypes.arrayOf(
-      PropTypes.shape({
-        id: PropTypes.string.isRequired,
-        name: PropTypes.string.isRequired,
-        sortable_name: PropTypes.string.isRequired,
-      }),
-    ).isRequired,
   }
 
   static defaultProps = {
@@ -80,8 +73,6 @@ class SelectMenuGroup extends React.Component {
     // @ts-expect-error
     this.onSelectCourse = this.onSelection.bind(this, 'courseID')
     // @ts-expect-error
-    this.onSelectStudent = this.onSelection.bind(this, 'studentID')
-    // @ts-expect-error
     this.onSelectGradingPeriod = this.onSelection.bind(this, 'gradingPeriodID')
 
     this.state = {
@@ -89,7 +80,6 @@ class SelectMenuGroup extends React.Component {
       courseID: props.selectedCourseID,
       gradingPeriodID: props.selectedGradingPeriodID,
       processing: false,
-      studentID: props.selectedStudentID,
     }
   }
 
@@ -128,7 +118,6 @@ class SelectMenuGroup extends React.Component {
       assignmentSortOrder: 'selectedAssignmentSortOrder',
       courseID: 'selectedCourseID',
       gradingPeriodID: 'selectedGradingPeriodID',
-      studentID: 'selectedStudentID',
     }
 
     // @ts-expect-error
@@ -143,7 +132,6 @@ class SelectMenuGroup extends React.Component {
   noSelectMenuChanged() {
     return !this.anySelectMenuChanged([
       'courseID',
-      'studentID',
       'gradingPeriodID',
       'assignmentSortOrder',
     ])
@@ -167,7 +155,7 @@ class SelectMenuGroup extends React.Component {
     const baseURL = selectedCourse.url
     const studentURL =
       // @ts-expect-error
-      this.state.studentID === this.props.currentUserID ? '' : `/${this.state.studentID}`
+      this.props.selectedStudentID === this.props.currentUserID ? '' : `/${this.props.selectedStudentID}`
     let params
 
     if (
@@ -184,11 +172,6 @@ class SelectMenuGroup extends React.Component {
     this.props.goToURL(`${baseURL}${studentURL}${params}`)
   }
 
-  sortedStudents = () => {
-    // @ts-expect-error
-    return this.props.students.sort((a, b) => a.sortable_name.localeCompare(b.sortable_name))
-  }
-
   render() {
     // @ts-expect-error
     const isVertical = !this.props.breakpoints.miniTablet
@@ -196,24 +179,6 @@ class SelectMenuGroup extends React.Component {
       <Flex alignItems={isVertical ? 'start' : 'end'} gap="small" wrap="wrap" margin="0 0 small 0">
         <Flex.Item>
           <Flex gap="small" wrap="wrap">
-            {/* @ts-expect-error */}
-            {this.props.students.length > 1 && (
-              <Flex.Item>
-                <SelectMenu
-                  // @ts-expect-error
-                  defaultValue={this.props.selectedStudentID}
-                  disabled={this.anySelectMenuChanged(['courseID'])}
-                  id="student_select_menu"
-                  label={I18n.t('Student')}
-                  // @ts-expect-error
-                  onChange={this.onSelectStudent}
-                  options={this.sortedStudents()}
-                  textAttribute="name"
-                  valueAttribute="id"
-                />
-              </Flex.Item>
-            )}
-
             {/* @ts-expect-error */}
             {this.props.gradingPeriods.length > 0 && (
               <Flex.Item>
@@ -239,7 +204,6 @@ class SelectMenuGroup extends React.Component {
                   // @ts-expect-error
                   defaultValue={this.props.selectedCourseID}
                   disabled={this.anySelectMenuChanged([
-                    'studentID',
                     'gradingPeriodID',
                     'assignmentSortOrder',
                   ])}

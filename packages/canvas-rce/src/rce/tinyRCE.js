@@ -59,7 +59,6 @@ import './plugins/instructure_wordcount_header/plugin'
 import './plugins/instructure_keyboard_shortcuts_header/plugin'
 import './plugins/instructure_paste/plugin'
 import './plugins/instructure_fullscreen/plugin'
-import './plugins/instructure_studio_media_options/plugin'
 import './plugins/instructure_search_and_replace/plugin'
 import './plugins/tinymce-a11y-checker/plugin'
 

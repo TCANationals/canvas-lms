@@ -174,11 +174,9 @@ class ContextModuleProgression < ApplicationRecord
     calc = CompletedRequirementCalculator.new(requirements_met || [])
     self.incomplete_requirements = [] # start from a clean slate
     completion_requirements.each do |req|
-      # for an observer/student user we don't want to filter based on the normal observer logic,
-      # instead return vis for student enrollment only -> hence ignore_observer_logic below
 
       # create the hash inside the loop in case the completion_requirements is empty (performance)
-      tags_hash ||= context_module.content_tags_for(user, is_teacher: false, ignore_observer_logic: true).index_by(&:id)
+      tags_hash ||= context_module.content_tags_for(user, is_teacher: false).index_by(&:id)
 
       tag = tags_hash[req[:id]]
       next unless tag
@@ -201,11 +199,8 @@ class ContextModuleProgression < ApplicationRecord
         calc.check_action!(req, false)
       elsif req[:type] == "must_submit"
         req_met = !!(subs && subs.any? do |sub|
-          if sub.workflow_state == "graded" && sub.attempt.nil? && !(
-            tag.content_type_discussion? &&
-            tag.content&.assignment&.checkpoints_parent?
-          )
-            # is a manual grade - doesn't count for submission. Excluding discussion checkpoints
+          if sub.workflow_state == "graded" && sub.attempt.nil?
+            # is a manual grade - doesn't count for submission
             false
           elsif %w[submitted graded complete pending_review].include?(sub.workflow_state)
             true
@@ -227,10 +222,6 @@ class ContextModuleProgression < ApplicationRecord
     if tag.content_type_quiz?
       subs = Quizzes::QuizSubmission.where(quiz_id: tag.content_id, user_id: user).to_a +
              Submission.active.where(assignment_id: tag.content.assignment_id, user_id: user).to_a
-    elsif tag.content_type_discussion?
-      if tag.content
-        subs = Submission.active.where(assignment_id: tag.content.assignment_id, user_id: user).to_a
-      end
     else
       subs = Submission.active.where(assignment_id: tag.content_id, user_id: user).to_a
     end
@@ -433,9 +424,7 @@ class ContextModuleProgression < ApplicationRecord
     completion_requirements = context_module.completion_requirements || []
     requirements_met = self.requirements_met || []
 
-    # for an observer/student combo user we don't want to filter based on the
-    # normal observer logic, instead return vis for student enrollment only
-    context_module.content_tags_for(user, is_teacher: false, ignore_observer_logic: true).each do |tag|
+    context_module.content_tags_for(user, is_teacher: false).each do |tag|
       self.current_position = tag.position if tag.position
       all_met = completion_requirements.select { |r| r[:id] == tag.id }.all? do |req|
         requirements_met.any? { |r| r[:id] == req[:id] && r[:type] == req[:type] }

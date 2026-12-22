@@ -111,7 +111,6 @@ export const AccessibilityWizard = () => {
   const [isResourceStale, setIsResourceStale] = useState<boolean>(false)
   const handleStaleConflict = useCallback(() => setIsResourceStale(true), [])
   const [isFormLocked, setIsFormLocked] = useState<boolean>(false)
-  const [isGenerateLoading, setIsGenerateLoading] = useState<boolean>(false)
   const [assertiveAlertMessage, setAssertiveAlertMessage] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>()
   const [isSaveButtonEnabled, setIsSaveButtonEnabled] = useState<boolean>(true)
@@ -595,7 +594,7 @@ export const AccessibilityWizard = () => {
         undoMessage={selectedIssue.form.undoText}
         isApplied={isRemediated}
         isLoading={isFormLocked}
-        isDisabled={isGenerateLoading || isResourceStale}
+        isDisabled={isResourceStale}
       >
         {applyButtonText}
       </ApplyButton>
@@ -664,15 +663,7 @@ export const AccessibilityWizard = () => {
                 onClearError={handleClearError}
                 onValidationChange={handleValidationChange}
                 isDisabled={isRemediated || isFormLocked}
-                onGenerateLoadingChange={setIsGenerateLoading}
               />
-              {selectedIssue.form.canGenerateFix &&
-                formError &&
-                selectedIssue.form.type === FormType.Button && (
-                  <View as="div" margin="x-small 0">
-                    <FormFieldMessage variant="newError">{formError}</FormFieldMessage>
-                  </View>
-                )}
             </Flex>
 
             <View margin="0 0 medium 0">

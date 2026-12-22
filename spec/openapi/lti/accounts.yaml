@@ -306,8 +306,6 @@ paths:
                     nullable: true
                   resource_selection:
                     nullable: true
-                  similarity_detection:
-                    nullable: true
                   student_context_card:
                     nullable: true
                   submission_type_selection:
@@ -374,7 +372,6 @@ paths:
                 - quiz_index_menu
                 - quiz_menu
                 - resource_selection
-                - similarity_detection
                 - student_context_card
                 - submission_type_selection
                 - tool_configuration
@@ -466,8 +463,6 @@ paths:
                       nullable: true
                     resource_selection:
                       nullable: true
-                    similarity_detection:
-                      nullable: true
                     student_context_card:
                       nullable: true
                     submission_type_selection:
@@ -528,7 +523,6 @@ paths:
                   - quiz_index_menu
                   - quiz_menu
                   - resource_selection
-                  - similarity_detection
                   - student_context_card
                   - submission_type_selection
                   - tool_configuration
@@ -578,7 +572,6 @@ paths:
                 quiz_index_menu:
                 quiz_menu:
                 resource_selection:
-                similarity_detection:
                 student_context_card:
                 submission_type_selection:
                 tool_configuration:
@@ -803,8 +796,6 @@ paths:
                     nullable: true
                   resource_selection:
                     nullable: true
-                  similarity_detection:
-                    nullable: true
                   student_context_card:
                     nullable: true
                   submission_type_selection:
@@ -865,7 +856,6 @@ paths:
                 - quiz_index_menu
                 - quiz_menu
                 - resource_selection
-                - similarity_detection
                 - student_context_card
                 - submission_type_selection
                 - tool_configuration
@@ -915,7 +905,6 @@ paths:
                 quiz_index_menu:
                 quiz_menu:
                 resource_selection:
-                similarity_detection:
                 student_context_card:
                 submission_type_selection:
                 tool_configuration:

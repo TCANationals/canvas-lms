@@ -25,9 +25,6 @@ class StreamItem < ApplicationRecord
   has_many :users, through: :stream_item_instances
   belongs_to :context, polymorphic: %i[course account group assignment_override assignment]
   belongs_to :asset, polymorphic: %i[
-    conversation
-    discussion_entry
-    discussion_topic
     message
     submission
     assessment_request
@@ -35,7 +32,7 @@ class StreamItem < ApplicationRecord
   validates :asset_type, :data, presence: true
 
   after_destroy :destroy_stream_item_instances
-  attr_accessor :unread, :participant, :invalidate_immediately
+  attr_accessor :unread, :invalidate_immediately
 
   before_save :ensure_notification_category
 
@@ -57,14 +54,6 @@ class StreamItem < ApplicationRecord
     res = type.constantize.new
 
     case type
-    when "Announcement", "DiscussionTopic"
-      root_discussion_entries = data.delete(:root_discussion_entries) || []
-      root_discussion_entries = root_discussion_entries.map { |entry| reconstitute_ar_object("DiscussionEntry", entry) }
-      res.association(:root_discussion_entries).target = root_discussion_entries
-      res.attachment = reconstitute_ar_object("Attachment", data.delete(:attachment))
-      res.total_root_discussion_entries = data.delete(:total_root_discussion_entries)
-    when "Conversation"
-      res.latest_messages_from_stream_item = data.delete(:latest_messages)
     when "Submission"
       data["body"] = nil
     end
@@ -73,17 +62,6 @@ class StreamItem < ApplicationRecord
       users = users.map { |user| reconstitute_ar_object("User", user) }
       res.association(:users).target = users
     end
-    if data.key?("participants")
-      users = data.delete("participants")
-      users = users.map { |user| reconstitute_ar_object("User", user) }
-      res.instance_variable_set(:@participants, users)
-    end
-
-    # unnecessary after old stream items have expired
-    if res.is_a?(Conversation) && !data.key?("updated_at")
-      data["updated_at"] = Time.now.utc
-    end
-
     data = res.class.attributes_builder.build_from_database(data) # @attributes is now an AttributeSet
 
     res.instance_variable_set(:@attributes, data)
@@ -105,44 +83,15 @@ class StreamItem < ApplicationRecord
     end
     res = @ar_data
 
-    if viewing_user_id
-      res.user_id ||= viewing_user_id if asset_type != "DiscussionTopic" && res.respond_to?(:user_id)
-      post_process(res, viewing_user_id)
-    else
-      res
+    if viewing_user_id && res.respond_to?(:user_id)
+      res.user_id ||= viewing_user_id
     end
+    res
   end
 
   def prepare_user(user)
     res = user.attributes.slice("id", "name", "short_name")
     res["short_name"] ||= res["name"]
-    res
-  end
-
-  def prepare_conversation(conversation)
-    res = conversation.attributes.slice("id", "has_attachments", "updated_at")
-    res["title"] = conversation.subject
-    res["private"] = conversation.private?
-    res["participant_count"] = conversation.conversation_participants.size
-    # arbitrary limit. would be nice to say "John, Jane, Michael, and 6
-    # others." if there's too many recipients, where those listed are the N
-    # most active posters in the conversation, but we'll just leave it at "9
-    # Participants" for now when the count is > 8.
-    if res["participant_count"] <= 8
-      res["participants"] = conversation.participants.map { |u| prepare_user(u) }
-    end
-
-    messages = conversation.conversation_messages.human.order(created_at: :desc).limit(LATEST_ENTRY_LIMIT).to_a.reverse
-    res["latest_messages"] = messages.map do |message|
-      {
-        "id" => message.id,
-        "created_at" => message.created_at,
-        "author_id" => message.author_id,
-        "message" => message.body.present? ? message.body[0, 4.kilobytes] : "",
-        "participating_user_ids" => message.conversation_message_participants.active.pluck(:user_id).sort
-      }
-    end
-
     res
   end
 
@@ -171,47 +120,10 @@ class StreamItem < ApplicationRecord
     item.try(:destroy)
   end
 
-  LATEST_ENTRY_LIMIT = 3
-
   def generate_data(object)
     self.context ||= object.try(:context) unless object.is_a?(Message)
 
     case object
-    when DiscussionEntry
-      res = object.attributes
-      res["user_ids_that_can_see_responses"] = object.discussion_topic.user_ids_who_have_posted_and_admins if object.discussion_topic.require_initial_post?
-      res["title"] = object.discussion_topic.title
-      res["message"] = object["message"][0, 4.kilobytes] if object["message"].present?
-      res["user_short_name"] = object.user.short_name if object.user
-    when DiscussionTopic
-      res = object.attributes
-      res["user_ids_that_can_see_responses"] = object.user_ids_who_have_posted_and_admins if object.require_initial_post?
-      res["total_root_discussion_entries"] = if object.association(:root_discussion_entries).loaded?
-                                               object.root_discussion_entries.count { |e| e.workflow_state != "deleted" }
-                                             else
-                                               object.root_discussion_entries.active.size
-                                             end
-      entries = if object.association(:root_discussion_entries).loaded?
-                  object.root_discussion_entries
-                        .reject { |e| e.workflow_state == "deleted" }
-                        .sort_by(&:created_at)
-                        .reverse
-                        .take(LATEST_ENTRY_LIMIT)
-                        .reverse
-                else
-                  object.root_discussion_entries.active.order(created_at: :desc).limit(LATEST_ENTRY_LIMIT).to_a.reverse
-                end
-      res[:root_discussion_entries] = entries.map do |entry|
-        hash = entry.attributes
-        hash["user_short_name"] = entry.user.short_name if entry.user
-        hash["message"] = hash["message"][0, 4.kilobytes] if hash["message"].present?
-        hash
-      end
-      if object.attachment
-        res[:attachment] = object.attachment.attributes.slice("id", "display_name")
-      end
-    when Conversation
-      res = prepare_conversation(object)
     when Message
       res = object.attributes
       res["notification_category"] = object.notification_display_category
@@ -277,8 +189,6 @@ class StreamItem < ApplicationRecord
     res = StreamItem.generate_or_update(object)
     return [] if res.nil?
 
-    prepare_object_for_unread(object)
-
     l_context_type = res.context_type
     Shard.partition_by_shard(user_ids) do |user_ids_subset|
       # these need to be determined per shard
@@ -323,35 +233,15 @@ class StreamItem < ApplicationRecord
 
   def self.root_object(object)
     case object
-    when DiscussionEntry
-      object.discussion_topic
-    when Mention
-      object.discussion_entry
     when SubmissionComment
       object.submission
-    when ConversationMessage
-      object.conversation
     else
       object
     end
   end
 
-  def self.prepare_object_for_unread(object)
-    case object
-    when DiscussionEntry
-      ActiveRecord::Associations.preload(object, :discussion_entry_participants) unless object.association(:discussion_entry_participants).loaded?
-    when DiscussionTopic
-      ActiveRecord::Associations.preload(object, :discussion_topic_participants) unless object.association(:discussion_topic_participants).loaded?
-    end
-  end
-
   def self.object_unread_for_user(object, user_id)
-    case object
-    when DiscussionEntry, DiscussionTopic, Submission
-      object.read_state(user_id)
-    else
-      nil
-    end
+    object.read_state(user_id) if object.is_a?(Submission)
   end
 
   def self.update_read_state_for_asset(asset, new_state, user_id)
@@ -431,49 +321,6 @@ class StreamItem < ApplicationRecord
   def self.new_message?(object)
     object.is_a?(Message) && object.new_record?
   end
-
-  private
-
-  # Internal: Format the stream item's asset to avoid showing hidden data.
-  #
-  # res - The stream item asset.
-  # viewing_user_id - The ID of the user to prepare the stream item for.
-  #
-  # Returns the stream item asset minus any hidden data.
-  def post_process(res, viewing_user_id)
-    case res
-    when Announcement, DiscussionTopic
-      if res.require_initial_post
-        res.user_has_posted = true
-        if res.user_ids_that_can_see_responses && !res.user_ids_that_can_see_responses.member?(viewing_user_id)
-          original_res = res
-          res = original_res.clone
-          res.id = original_res.id
-          res.association(:root_discussion_entries).target = []
-          res.user_has_posted = false
-          res.total_root_discussion_entries = original_res.total_root_discussion_entries
-          res.readonly!
-        end
-      end
-    when DiscussionEntry
-      if res.discussion_topic.require_initial_post
-        res.discussion_topic.user_has_posted = true
-        if res.user_ids_that_can_see_responses && !res.user_ids_that_can_see_responses.member?(viewing_user_id)
-          original_res = res
-          res = original_res.clone
-          res.id = original_res.id
-          res.message = ""
-          res.readonly!
-        end
-      end
-    when Conversation
-      res.latest_messages_from_stream_item&.select! { |m| m["participating_user_ids"].include?(viewing_user_id) }
-    end
-
-    res
-  end
-
-  public
 
   def destroy_stream_item_instances
     stream_item_instances.preload(:context).shard(self).activate do |scope|

@@ -135,9 +135,7 @@ class RubricAssessment < ApplicationRecord
     case artifact_type
     when "Submission"
       assignment = rubric_association.association_object
-      # as part of the initial checkpoints release, we will not respect use for grading for checkpoints
-      # use for grading will be respected, when support for rubrics on checkpoints has been fleshed-out
-      return if !assignment.grants_right?(assessor, :grade) || assignment.checkpoints_parent?
+      return unless assignment.grants_right?(assessor, :grade)
 
       assignment.grade_student(
         artifact.student,
@@ -158,15 +156,6 @@ class RubricAssessment < ApplicationRecord
     can :create and can :read and can :update
 
     given { |user| user && user_id == user.id }
-    can :read
-
-    given do |user|
-      user &&
-        self.user &&
-        rubric_association &&
-        rubric_association.context.is_a?(Course) &&
-        rubric_association.context.observer_enrollments.where(user_id: user, associated_user: self.user, workflow_state: "active").exists?
-    end
     can :read
 
     given { |user, session| rubric_association&.grants_right?(user, session, :manage) }

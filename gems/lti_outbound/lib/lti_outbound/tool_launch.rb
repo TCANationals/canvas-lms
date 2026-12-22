@@ -57,7 +57,7 @@ module LtiOutbound
       @hash = {}
     end
 
-    def for_assignment!(assignment, outcome_service_url, legacy_outcome_service_url, lti_turnitin_outcomes_placement_url)
+    def for_assignment!(assignment, outcome_service_url, legacy_outcome_service_url)
       @assignment = assignment
       hash["lis_result_sourcedid"] = assignment.source_id if user.learner?
       hash["lis_outcome_service_url"] = outcome_service_url
@@ -69,8 +69,6 @@ module LtiOutbound
       hash["ext_outcome_submission_submitted_at_accepted"] = true
       hash["ext_outcome_submission_needs_additional_review_accepted"] = true
       hash["ext_outcome_submission_prioritize_non_tool_grade_accepted"] = true
-
-      hash["ext_outcomes_tool_placement_url"] = lti_turnitin_outcomes_placement_url
 
       add_assignment_substitutions!
     end
@@ -93,7 +91,7 @@ module LtiOutbound
       hash["resource_link_title"] = overrides["resource_link_title"] || tool.name
       hash["text"] = CGI.escape(selected_html) if selected_html
 
-      hash["roles"] = user.current_role_types # AccountAdmin, Student, Faculty or Observer
+      hash["roles"] = user.current_role_types # AccountAdmin, Student, Faculty
       hash["ext_roles"] = "$Canvas.xuser.allRoles"
 
       hash["custom_canvas_enrollment_state"] = "$Canvas.enrollment.enrollmentState"
@@ -125,7 +123,6 @@ module LtiOutbound
           hash["custom_canvas_account_sis_id"] = "$Canvas.account.sisSourceId"
         end
         hash["custom_canvas_api_domain"] = "$Canvas.api.domain"
-        hash["role_scope_mentor"] = user.current_observee_ids.join(",") if user.observer?
       end
 
       # need to set the locale here (instead of waiting for the first call to

@@ -574,34 +574,6 @@ describe CommunicationChannelsController do
         expect(@logged_user.communication_channels.all?(&:active?)).to be_truthy
       end
 
-      it "does not allow merging with someone that's observed through a UserObserver relationship" do
-        user_with_pseudonym(username: "jt@instructure.com", active_all: 1)
-        @not_logged_user = @user
-        user_with_pseudonym(username: "jt+1@instructure.com", active_all: 1)
-        @logged_user = @user
-
-        add_linked_observer(@not_logged_user, @logged_user)
-
-        user_session(@logged_user, @pseudonym)
-
-        get "confirm", params: { nonce: @not_logged_user.email_channel.confirmation_code, confirm: 1 }
-        expect(response).to render_template("confirm_failed")
-      end
-
-      it "does not allow merging with someone that's observing through a UserObserver relationship" do
-        user_with_pseudonym(username: "jt@instructure.com", active_all: 1)
-        @not_logged_user = @user
-        user_with_pseudonym(username: "jt+1@instructure.com", active_all: 1)
-        @logged_user = @user
-
-        add_linked_observer(@logged_user, @not_logged_user)
-
-        user_session(@logged_user, @pseudonym)
-
-        get "confirm", params: { nonce: @not_logged_user.email_channel.confirmation_code, confirm: 1 }
-        expect(response).to render_template("confirm_failed")
-      end
-
       it "does not allow merging with someone that's not a merge opportunity" do
         user_with_pseudonym(username: "jt@instructure.com", active_all: 1)
         @not_logged_user = @user

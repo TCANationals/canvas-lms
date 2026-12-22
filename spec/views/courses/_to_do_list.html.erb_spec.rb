@@ -86,36 +86,6 @@ describe "courses/_to_do_list" do
         expect(response).to include "More than 999 submissions need grading"
       end
 
-      context "discussion checkpoints" do
-        before do
-          course_with_student(active_all: true)
-          @course.account.enable_feature!(:discussion_checkpoints)
-          @reply_to_topic, @reply_to_entry = graded_discussion_topic_with_checkpoints(context: @course)
-        end
-
-        it "text for reply to topic" do
-          @reply_to_topic.submit_homework @student, body: "checkpoint submission for #{@student.name}"
-          @user = @teacher
-          view_context
-          render partial: "courses/to_do_list", locals: { contexts: nil, show_legacy_todo_list: true, root_account: @course.root_account }
-          expect(response).to include "Reply to Topic"
-        end
-
-        it "text for required replies" do
-          @reply_to_entry.submit_homework @student, body: "checkpoint submission for #{@student.name}"
-          @user = @teacher
-          view_context
-          render partial: "courses/to_do_list", locals: { contexts: nil, show_legacy_todo_list: true, root_account: @course.root_account }
-          expect(response).to include "Required Replies (#{@topic.reply_to_entry_required_count})"
-        end
-
-        it "does not include overall discussion assignment" do
-          @user = @teacher
-          view_context
-          render partial: "courses/to_do_list", locals: { contexts: nil, show_legacy_todo_list: true, root_account: @course.root_account }
-          expect(response).not_to include @topic.title.to_s
-        end
-      end
     end
 
     describe "assignments to moderate" do
@@ -159,31 +129,6 @@ describe "courses/_to_do_list" do
         view_context
         render partial: "courses/to_do_list", locals: { contexts: nil, show_legacy_todo_list: true, root_account: @course.root_account }
         expect(response).not_to include "Moderate ModerateMe"
-      end
-    end
-  end
-
-  context "as a teacher with student enrollments" do
-    describe "assignments to submit" do
-      context "discussion checkpoints" do
-        before do
-          course_with_teacher(active_all: true)
-          course_with_student(active_all: true, user: @teacher)
-          @course.account.enable_feature!(:discussion_checkpoints)
-          @reply_to_topic, @reply_to_entry = graded_discussion_topic_with_checkpoints(context: @course, title: "Discussion with Checkpoints")
-        end
-
-        it "displays proper title for reply to topic checkpoint" do
-          view_context
-          render partial: "courses/to_do_list", locals: { contexts: nil, show_legacy_todo_list: true }
-          expect(response).to include "Turn in #{@reply_to_topic.title} Reply to Topic"
-        end
-
-        it "displays proper title for reply to entry checkpoint" do
-          view_context
-          render partial: "courses/to_do_list", locals: { contexts: nil, show_legacy_todo_list: true }
-          expect(response).to include "Turn in #{@reply_to_entry.title} Required Replies (#{@topic.reply_to_entry_required_count})"
-        end
       end
     end
   end

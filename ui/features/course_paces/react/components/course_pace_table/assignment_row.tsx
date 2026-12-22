@@ -27,7 +27,6 @@ import {FlaggableNumberInput} from './flaggable_number_input'
 import {Flex} from '@instructure/ui-flex'
 import {
   IconAssignmentLine,
-  IconDiscussionLine,
   IconOffLine,
   IconPublishSolid,
   IconQuizLine,
@@ -258,10 +257,6 @@ export class AssignmentRow extends React.Component<ComponentProps, LocalState> {
         return <IconQuizLine width={size} height={size} style={{color}} />
       case 'Quiz':
         return <IconQuizLine width={size} height={size} style={{color}} />
-      case 'DiscussionTopic':
-        return <IconDiscussionLine width={size} height={size} style={{color}} />
-      case 'Discussion':
-        return <IconDiscussionLine width={size} height={size} style={{color}} />
       default:
         return <IconAssignmentLine width={size} height={size} style={{color}} />
     }

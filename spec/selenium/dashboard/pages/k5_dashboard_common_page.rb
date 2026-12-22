@@ -45,10 +45,6 @@ module K5DashboardCommonPageObject
     )
   end
 
-  def create_calendar_event(course, calendar_event_title, start_at)
-    course.calendar_events.create!(title: calendar_event_title, start_at:)
-  end
-
   def create_course_module(workflow_state = "active")
     @module_title = "Course Module"
     @course_module = @subject_course.context_modules.create!(name: @module_title, workflow_state:)
@@ -123,10 +119,6 @@ module K5DashboardCommonPageObject
     "#" + ColorCommon.rgba_to_hex(element.style(style_type))
   end
 
-  def new_announcement(course, title, message)
-    course.announcements.create!(title:, message:)
-  end
-
   def student_setup
     feature_setup
     @course_name = "K5 Course"
@@ -156,11 +148,6 @@ module K5DashboardCommonPageObject
     @subject_course = @course
     @student_enrollment.update!(workflow_state: "active")
     @subject_course.enroll_teacher(@homeroom_teacher, enrollment_state: "active")
-  end
-
-  def observer_setup
-    @observer = user_with_pseudonym(name: "Mom", email: "bestmom@example.com", workflow_state: "available")
-    add_linked_observer(@student, @observer, root_account: @account)
   end
 
   def teacher_setup

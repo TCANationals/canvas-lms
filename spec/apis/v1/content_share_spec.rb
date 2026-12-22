@@ -30,7 +30,6 @@ describe ContentShare do
     {
       "assignment" => { "assignments" => { "blah" => "1" } },
       "attachment" => { "attachments" => { "blah" => "1" } },
-      "discussion_topic" => { "discussion_topics" => { "blah" => "1" } },
       "page" => { "wiki_pages" => { "blah" => "1" } },
       "quiz" => { "quizzes" => { "blah" => "1" } },
       "module_item" => { "wiki_pages" => { "bap" => "1" }, "content_tags" => { "blah" => "1" } },
@@ -47,10 +46,6 @@ describe ContentShare do
 
   it "detects an attachment export" do
     detect_export("attachment")
-  end
-
-  it "detects a discussion topic export" do
-    detect_export("discussion_topic")
   end
 
   it "detects a page export" do

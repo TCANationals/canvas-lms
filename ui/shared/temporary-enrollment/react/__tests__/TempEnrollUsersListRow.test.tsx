@@ -35,7 +35,6 @@ describe('TempEnrollUsersListRow', () => {
       can_add_teacher: true,
       can_add_ta: true,
       can_add_student: true,
-      can_add_observer: true,
       can_add_designer: true,
       can_read_sis: true,
       can_allow_course_admin_actions: true,
@@ -231,7 +230,6 @@ describe('TempEnrollUsersListRow', () => {
           can_edit_users: false,
           can_allow_course_admin_actions: false,
           can_masquerade: false,
-          can_message_users: false,
         },
       }
       const {queryByTestId} = render(<TempEnrollUsersListRow {...noPermission} />)

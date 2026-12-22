@@ -32,10 +32,9 @@ describe "Modules API", type: :request do
     @quiz.publish! if @quiz.unpublished?
 
     @quiz_tag = @module1.add_item(id: @quiz.id, type: "quiz")
-    @topic = @course.discussion_topics.create!(message: "pls contribute")
-    @topic.publish! if @topic.unpublished?
+    @contribution_page = @course.wiki_pages.create!(title: "Please contribute", workflow_state: "active")
 
-    @topic_tag = @module1.add_item(id: @topic.id, type: "discussion_topic")
+    @contribution_page_tag = @module1.add_item(id: @contribution_page.id, type: "wiki_page")
     @subheader_tag = @module1.add_item(type: "context_module_sub_header", title: "external resources")
     @external_url_tag = @module1.add_item(type: "external_url",
                                           url: "http://example.com/lolcats",
@@ -46,7 +45,7 @@ describe "Modules API", type: :request do
     @module1.completion_requirements = {
       @assignment_tag.id => { type: "must_submit" },
       @quiz_tag.id => { type: "min_score", min_score: 10 },
-      @topic_tag.id => { type: "must_contribute" },
+      @contribution_page_tag.id => { type: "must_contribute" },
       @external_url_tag.id => { type: "must_view" }
     }
     @module1.save!
@@ -657,7 +656,7 @@ describe "Modules API", type: :request do
                         course_id: @course.id.to_s,
                         id: @module1.id.to_param,
                         include: %w[items])
-        expect(json["items"].pluck("type")).to eq %w[Assignment Quiz Discussion SubHeader ExternalUrl]
+        expect(json["items"].pluck("type")).to eq %w[Assignment Quiz Page SubHeader ExternalUrl]
       end
 
       it "does not include items if there are too many" do
@@ -1391,7 +1390,7 @@ describe "Modules API", type: :request do
       @course.enroll_student(student).accept!
 
       # to simplify things, eliminate the other requirements
-      @module1.completion_requirements.reject! { |r| [@quiz_tag.id, @topic_tag.id, @external_url_tag.id].include? r[:id] }
+      @module1.completion_requirements.reject! { |r| [@quiz_tag.id, @contribution_page_tag.id, @external_url_tag.id].include? r[:id] }
       @module1.save!
       @assignment.submit_homework(student, body: "done!")
 
@@ -1520,10 +1519,9 @@ describe "Modules API", type: :request do
     end
 
     it "shows module progress" do
-      # to simplify things, eliminate the requirements on the quiz and discussion topic for this test
-      @module1.completion_requirements.reject! { |r| [@quiz_tag.id, @topic_tag.id].include? r[:id] }
+      # to simplify things, eliminate the requirements on the quiz and page for this test
+      @module1.completion_requirements.reject! { |r| [@quiz_tag.id, @contribution_page_tag.id].include? r[:id] }
       @module1.save!
-
       json = api_call(:get,
                       "/api/v1/courses/#{@course.id}/modules/#{@module1.id}",
                       controller: "context_modules_api",
@@ -1880,20 +1878,6 @@ describe "Modules API", type: :request do
 
     it "includes override assignments" do
       student_in_course(active_all: true, section: @other_section)
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course.id}/modules?include[]=items",
-                      { controller: "context_modules_api",
-                        action: "index",
-                        format: "json",
-                        course_id: @course.id.to_s,
-                        include: ["items"] })
-      mod1_items = json.find { |m| m["id"] == @module1.id }["items"].pluck("id")
-      expect(mod1_items).to include(@assignment_tag.id)
-    end
-
-    it "includes observed students' assigned assignment items" do
-      student_in_course(active_all: true, section: @other_section)
-      course_with_observer(course: @course, associated_user_id: @student.id)
       json = api_call(:get,
                       "/api/v1/courses/#{@course.id}/modules?include[]=items",
                       { controller: "context_modules_api",

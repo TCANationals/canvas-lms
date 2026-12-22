@@ -52,10 +52,10 @@ describe('SectionTooltip', () => {
   it('renders prefix text when passed in', () => {
     const props = {
       ...defaultProps(),
-      prefix: 'Anonymous Discussion | ',
+      prefix: 'Anonymous Page | ',
     }
     const tree = renderSectionTooltip(props)
-    const node = tree.getByText('Anonymous Discussion | 1 Section')
+    const node = tree.getByText('Anonymous Page | 1 Section')
 
     expect(node).toBeInTheDocument()
   })

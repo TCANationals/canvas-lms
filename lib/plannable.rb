@@ -28,7 +28,7 @@ module Plannable
   end
 
   def self.submittable_override_assignment_scopes(user, marked_complete:)
-    [Quizzes::Quiz, DiscussionTopic, WikiPage].map do |klass|
+    [Quizzes::Quiz, WikiPage].map do |klass|
       klass.joins(:planner_overrides)
            .merge(PlannerOverride.where(user_id: user.id, marked_complete:))
            .where.not(assignment_id: nil)
@@ -51,9 +51,9 @@ module Plannable
           ).select(:plannable_id)
         )
 
-        if [Assignment, SubAssignment].include?(klass)
+        if klass == Assignment
           if Account.site_admin.feature_enabled?(:planner_submittable_completion_filter)
-            # Exclude assignments whose submittable (quiz, discussion, wiki page) is marked complete.
+            # Exclude assignments whose submittable (quiz, wiki page) is marked complete.
             Plannable.submittable_override_assignment_scopes(user, marked_complete: true).each do |subquery|
               scope = scope.where.not(id: subquery)
             end
@@ -81,11 +81,11 @@ module Plannable
       #
       # An item is complete if:
       # 1. It has a PlannerOverride with marked_complete: true, OR
-      # 2. For Assignments/SubAssignments: it has a submission (submitted_at present)
+      # 2. For Assignments: it has a submission (submitted_at present)
       #    AND (no redo_request OR redo_request is false)
       #    AND (no PlannerOverride OR PlannerOverride.marked_complete is not explicitly false)
       #    AND its submittable object (if any) does not have PlannerOverride.marked_complete: false
-      # 3. For Assignments: it has an associated submittable object (quiz, discussion, wiki_page)
+      # 3. For Assignments: it has an associated submittable object (quiz, wiki_page)
       #    with a PlannerOverride marked_complete: true
       #
       # In other words: PlannerOverride.marked_complete: false (on either the assignment or its
@@ -98,7 +98,7 @@ module Plannable
           marked_complete: true
         ).select(:plannable_id)
 
-        if [Assignment, SubAssignment].include?(klass)
+        if klass == Assignment
           # Use UNION for better performance on large submissions tables
           submitted_ids = klass
                           .joins(:submissions)
@@ -145,7 +145,7 @@ module Plannable
   end
 
   def planner_override_for(user)
-    if is_a?(SubAssignment) || is_a?(PeerReviewSubAssignment)
+    if is_a?(PeerReviewSubAssignment)
       return PlannerOverride.for_user(user)
                             .where(plannable_id: id, plannable_type: type)
                             .where.not(workflow_state: "deleted").take

@@ -35,12 +35,16 @@ module Types
 
     implements GraphQL::Types::Relay::Node
 
+    def self.authorized?(media, context)
+      super && media.active? && media.attachment&.media_accessible_to?(context[:current_user], context[:session])
+    end
+
     global_id_field :id
     field :_id, ID, "legacy canvas id", null: false, method: :media_id
 
     field :can_add_captions, Boolean, null: true
     def can_add_captions
-      object.grants_right?(current_user, session, :add_captions)
+      !object.attachment.editing_restricted?(:content) && object.grants_right?(current_user, session, :add_captions)
     end
 
     field :media_type, MediaType, null: true
@@ -56,7 +60,6 @@ module Types
 
     field :media_download_url, String, null: true
 
-    field :thumbnail_url, String, null: true
     def media_download_url
       load_association(:attachment).then do
         next nil unless object.attachment.present? && context[:request]&.host_with_port.present? && context[:request]&.protocol.present?

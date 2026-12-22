@@ -37,7 +37,6 @@ describe "accounts/settings" do
       assign(:account_users, [])
       assign(:root_account, @account)
       assign(:associated_courses_count, 0)
-      assign(:announcements, AccountNotification.none.paginate)
     end
 
     it "shows to sis admin" do
@@ -65,7 +64,6 @@ describe "accounts/settings" do
       assign(:account_users, [])
       assign(:root_account, @account)
       assign(:associated_courses_count, 0)
-      assign(:announcements, AccountNotification.none.paginate)
       admin = account_admin_user
       view_context(@account, admin)
     end
@@ -92,7 +90,6 @@ describe "accounts/settings" do
       assign(:account_users, [])
       assign(:root_account, @account)
       assign(:associated_courses_count, 0)
-      assign(:announcements, AccountNotification.none.paginate)
     end
 
     it "shows settings that can only be managed by site admins" do
@@ -100,7 +97,6 @@ describe "accounts/settings" do
       view_context(@account, admin)
       render
       expect(response).to have_tag("input#account_settings_global_includes")
-      expect(response).to have_tag("input#account_settings_show_scheduler")
       expect(response).to have_tag("input#account_settings_enable_profiles")
     end
 
@@ -109,43 +105,7 @@ describe "accounts/settings" do
       view_context(@account, admin)
       render
       expect(response).not_to have_tag("input#account_settings_global_includes")
-      expect(response).not_to have_tag("input#account_settings_show_scheduler")
       expect(response).not_to have_tag("input#account_settings_enable_profiles")
-    end
-  end
-
-  describe "announcements" do
-    shared_examples "account notifications" do |text|
-      before do
-        assign(:account_users, [])
-        assign(:associated_courses_count, 0)
-        assign(:announcements, AccountNotification.none.paginate)
-
-        @account = account
-        assign(:account, @account)
-        assign(:root_account, @account)
-      end
-
-      it "renders the appropriate text" do
-        admin = account_admin_user
-        view_context(@account, admin)
-
-        assign(:announcements, [account_notification(account: @account)].paginate)
-        render
-        expect(response.body).to include(text)
-      end
-    end
-
-    describe "Root Account Announcements" do
-      let(:account) { Account.create!(name: "reading_rainbow") }
-
-      it_behaves_like "account notifications", "This is an announcement from <b>reading_rainbow</b>"
-    end
-
-    describe "Site Admin Announcements" do
-      let(:account) { Account.site_admin }
-
-      it_behaves_like "account notifications", "This is an announcement from <b>Canvas Administration</b>"
     end
   end
 
@@ -160,7 +120,6 @@ describe "accounts/settings" do
         assign(:context, account)
         assign(:root_account, account)
         assign(:current_user, admin)
-        assign(:announcements, AccountNotification.none.paginate)
       end
 
       it "does not show the setting when the gradebook_show_first_last_names feature is enabled" do
@@ -188,7 +147,6 @@ describe "accounts/settings" do
         assign(:context, account)
         assign(:root_account, account)
         assign(:current_user, admin)
-        assign(:announcements, AccountNotification.none.paginate)
       end
 
       it "shows the setting check box when the gradebook_show_first_last_names feature is enabled" do
@@ -224,7 +182,6 @@ describe "accounts/settings" do
         assign(:context, account)
         assign(:root_account, account)
         assign(:current_user, admin)
-        assign(:announcements, AccountNotification.none.paginate)
       end
 
       it "shows differentiation tags section" do
@@ -246,7 +203,6 @@ describe "accounts/settings" do
         assign(:context, sub_account)
         assign(:root_account, sub_account)
         assign(:current_user, sub_account_admin)
-        assign(:announcements, AccountNotification.none.paginate)
       end
 
       it "shows differentiation tags section" do
@@ -282,7 +238,6 @@ describe "accounts/settings" do
         assign(:context, site_admin_account)
         assign(:root_account, site_admin_account)
         assign(:current_user, site_admin)
-        assign(:announcements, AccountNotification.none.paginate)
       end
 
       it "hides differentiation tags section by default" do
@@ -302,51 +257,6 @@ describe "accounts/settings" do
     end
   end
 
-  describe "allow_observers_in_appointment_groups setting" do
-    before do
-      account = Account.default
-      admin = account_admin_user
-      view_context(account, admin)
-      assign(:account, account)
-      assign(:announcements, AccountNotification.none.paginate)
-    end
-
-    let(:setting_label) { "Allow observers to sign-up for appointments when enabled by the teacher" }
-
-    it "renders the setting when the observer_appointment_groups feature is enabled" do
-      render
-      expect(rendered).to include(setting_label)
-    end
-
-    it "does not render the setting when the observer_appointment_groups feature is disabled" do
-      Account.site_admin.disable_feature!(:observer_appointment_groups)
-      render
-      expect(rendered).not_to include(setting_label)
-    end
-  end
-
-  describe "default_allow_observer_signup setting" do
-    before do
-      account = Account.default
-      admin = account_admin_user
-      view_context(account, admin)
-      assign(:account, account)
-      assign(:announcements, AccountNotification.none.paginate)
-    end
-
-    let(:setting_label) { "by default when creating new appointment groups" }
-
-    it "renders the setting when the observer_appointment_groups feature is enabled" do
-      render
-      expect(rendered).to include(setting_label)
-    end
-
-    it "does not render the setting when the observer_appointment_groups feature is disabled" do
-      Account.site_admin.disable_feature!(:observer_appointment_groups)
-      render
-      expect(rendered).not_to include(setting_label)
-    end
-  end
 
   describe "New Quizzes settings" do
     let_once(:account) { Account.default }
@@ -360,7 +270,6 @@ describe "accounts/settings" do
       assign(:context, account)
       assign(:root_account, account)
       assign(:current_user, admin)
-      assign(:announcements, AccountNotification.none.paginate)
       Account.site_admin.enable_feature!(:new_quizzes_separators)
     end
 
@@ -393,7 +302,6 @@ describe "accounts/settings" do
       assign(:account_users, [])
       assign(:root_account, @account)
       assign(:associated_courses_count, 0)
-      assign(:announcements, AccountNotification.none.paginate)
     end
 
     context "with :manage_storage_quotas" do
@@ -438,7 +346,6 @@ describe "accounts/settings" do
       )
       view_context(Account.default, @user)
       assign(:account, Account.default)
-      assign(:announcements, AccountNotification.none.paginate)
       render
       expect(response).not_to have_tag "#enroll_users_form"
     end
@@ -452,7 +359,6 @@ describe "accounts/settings" do
       assign(:account_users, [])
       assign(:root_account, @account)
       assign(:associated_courses_count, 0)
-      assign(:announcements, AccountNotification.none.paginate)
       view_context(@account, @admin)
       assign(:current_user, @admin)
     end
@@ -483,7 +389,6 @@ describe "accounts/settings" do
       assign(:account_users, [])
       assign(:root_account, @account)
       assign(:associated_courses_count, 0)
-      assign(:announcements, AccountNotification.none.paginate)
     end
 
     it "shows sub account theme editor option for non siteadmin admins" do
@@ -492,65 +397,6 @@ describe "accounts/settings" do
       assign(:current_user, admin)
       render
       expect(response).to include("Let sub-accounts use the Theme Editor")
-    end
-  end
-
-  context "smart alerts" do
-    let(:account) { Account.default }
-    let(:admin) { account_admin_user }
-
-    before do
-      assign(:context, account)
-      assign(:account, account)
-      assign(:root_account, account)
-      assign(:current_user, admin)
-      assign(:account_users, [])
-      assign(:associated_courses_count, 0)
-      assign(:announcements, AccountNotification.none.paginate)
-
-      view_context(account, admin)
-    end
-
-    def expect_threshold_to_be(value)
-      expect(response).to have_tag(
-        "select#account_settings_smart_alerts_threshold  " \
-        "option[value=\"#{value}\"][selected]"
-      )
-    end
-
-    it "shows a threshold control" do
-      account.enable_feature!(:smart_alerts)
-
-      render
-
-      expect(response).to include("Smart Assignment Alerts")
-      expect(response).to include("Hours (from due date) before students are alerted")
-    end
-
-    it "does not show if the feature flag is turned off" do
-      account.disable_feature!(:smart_alerts)
-
-      render
-
-      expect(response).not_to include("Smart Assignment Alerts")
-    end
-
-    it "defaults to a 36 hour threshold" do
-      account.enable_feature!(:smart_alerts)
-
-      render
-
-      expect_threshold_to_be(36)
-    end
-
-    it "selects the current threshold" do
-      account.enable_feature!(:smart_alerts)
-      account.settings[:smart_alerts_threshold] = 24
-      account.save!
-
-      render
-
-      expect_threshold_to_be(24)
     end
   end
 
@@ -566,7 +412,6 @@ describe "accounts/settings" do
       assign(:account_users, [])
       assign(:root_account, account)
       assign(:associated_courses_count, 0)
-      assign(:announcements, AccountNotification.none.paginate)
     end
 
     it "shows no template only for root account" do
@@ -639,7 +484,6 @@ describe "accounts/settings" do
       assign(:account_users, [])
       assign(:root_account, Account.default)
       assign(:associated_courses_count, 0)
-      assign(:announcements, AccountNotification.none.paginate)
     end
 
     context "as an account admin" do

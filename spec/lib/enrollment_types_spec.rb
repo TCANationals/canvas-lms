@@ -27,7 +27,6 @@ describe EnrollmentTypes do
       expect(definitions).to have_key("TeacherEnrollment")
       expect(definitions).to have_key("TaEnrollment")
       expect(definitions).to have_key("DesignerEnrollment")
-      expect(definitions).to have_key("ObserverEnrollment")
     end
 
     it "includes required fields for each enrollment type" do

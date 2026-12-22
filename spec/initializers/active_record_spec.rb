@@ -708,7 +708,7 @@ module ActiveRecord
       end
 
       it "remove_foreign_key allows column and if_exists" do
-        expect { User.connection.remove_foreign_key(:enrollments, column: :associated_user_id, if_exists: true) }.not_to raise_exception
+        expect { User.connection.remove_foreign_key(:enrollments, column: :missing_user_id, if_exists: true) }.not_to raise_exception
       end
 
       it "foreign_key_for prefers a 'bare' FK first" do

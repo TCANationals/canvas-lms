@@ -126,14 +126,13 @@
 #           "type": "integer"
 #         },
 #         "type": {
-#           "description": "the type of object referred to one of 'File', 'Page', 'Discussion', 'Assignment', 'Quiz', 'SubHeader', 'ExternalUrl', 'ExternalTool'",
+#           "description": "the type of object referred to one of 'File', 'Page', 'Assignment', 'Quiz', 'SubHeader', 'ExternalUrl', 'ExternalTool'",
 #           "example": "Assignment",
 #           "type": "string",
 #           "allowableValues": {
 #             "values": [
 #               "File",
 #               "Page",
-#               "Discussion",
 #               "Assignment",
 #               "Quiz",
 #               "SubHeader",
@@ -143,7 +142,7 @@
 #           }
 #         },
 #         "content_id": {
-#           "description": "the id of the object referred to applies to 'File', 'Discussion', 'Assignment', 'Quiz', 'ExternalTool' types",
+#           "description": "the id of the object referred to applies to 'File', 'Assignment', 'Quiz', 'ExternalTool' types",
 #           "example": 1337,
 #           "type": "integer"
 #         },
@@ -351,7 +350,7 @@ class ContextModuleItemsApiController < ApplicationController
   # @argument module_item[title] [String]
   #   The name of the module item and associated content
   #
-  # @argument module_item[type] [Required, String, "File"|"Page"|"Discussion"|"Assignment"|"Quiz"|"SubHeader"|"ExternalUrl"|"ExternalTool"]
+  # @argument module_item[type] [Required, String, "File"|"Page"|"Assignment"|"Quiz"|"SubHeader"|"ExternalUrl"|"ExternalTool"]
   #   The type of content linked to the item
   #
   # @argument module_item[content_id] [Required, String]
@@ -379,7 +378,7 @@ class ContextModuleItemsApiController < ApplicationController
   # @argument module_item[completion_requirement][type] [String, "must_view"|"must_contribute"|"must_submit"|"must_mark_done"]
   #   Completion requirement for this module item.
   #   "must_view": Applies to all item types
-  #   "must_contribute": Only applies to "Assignment", "Discussion", and "Page" types
+  #   "must_contribute": Only applies to "Assignment", and "Page" types
   #   "must_submit", "min_score": Only apply to "Assignment" and "Quiz" types
   #   "must_mark_done": Only applies to "Assignment" and "Page" types
   #   Inapplicable types will be ignored
@@ -500,7 +499,7 @@ class ContextModuleItemsApiController < ApplicationController
   # @argument module_item[completion_requirement][type] [String, "must_view"|"must_contribute"|"must_submit"|"must_mark_done"]
   #   Completion requirement for this module item.
   #   "must_view": Applies to all item types
-  #   "must_contribute": Only applies to "Assignment", "Discussion", and "Page" types
+  #   "must_contribute": Only applies to "Assignment", and "Page" types
   #   "must_submit", "min_score": Only apply to "Assignment" and "Quiz" types
   #   "must_mark_done": Only applies to "Assignment" and "Page" types
   #   Inapplicable types will be ignored
@@ -698,7 +697,7 @@ class ContextModuleItemsApiController < ApplicationController
   # Given an asset in a course, find the ModuleItem it belongs to, the previous and next Module Items
   # in the course sequence, and also any applicable mastery path rules
   #
-  # @argument asset_type [String, "ModuleItem"|"File"|"Page"|"Discussion"|"Assignment"|"Quiz"|"ExternalTool"]
+  # @argument asset_type [String, "ModuleItem"|"File"|"Page"|"Assignment"|"Quiz"|"ExternalTool"]
   #   The type of asset to find module sequence information for. Use the ModuleItem if it is known
   #   (e.g., the user navigated from a module item), since this will avoid ambiguity if the asset
   #   appears more than once in the module sequence.
@@ -752,8 +751,8 @@ class ContextModuleItemsApiController < ApplicationController
 
   # @API Duplicate module item
   #
-  # Makes a copy of an assignment, discussion or wiki page module item, within the same module.
-  # It also creates a duplicate copy of the assignment, discussion, or wiki page.
+  # Makes a copy of an assignment or wiki page module item, within the same module.
+  # It also creates a duplicate copy of the assignment or wiki page.
   #
   # @example_request
   #
@@ -789,7 +788,6 @@ class ContextModuleItemsApiController < ApplicationController
           graded: new_tag.graded?,
           content_details: content_details(new_tag, @current_user),
           assignment_id: new_tag.assignment.try(:id),
-          is_checkpointed: new_tag.assignment.try(:has_sub_assignments),
           is_duplicate_able: new_tag.duplicate_able?,
           can_manage_assign_to: new_tag.content&.grants_right?(@current_user, session, :manage_assign_to)
         )

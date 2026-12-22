@@ -21,7 +21,6 @@ import {gql} from 'graphql-tag'
 import {useState, useCallback, useMemo, useEffect} from 'react'
 import {getCurrentUserId, executeGraphQLQuery, createUserQueryConfig} from '../utils/graphql'
 import {COURSE_WORK_KEY, QUERY_CONFIG} from '../constants'
-import {useWidgetDashboard} from './useWidgetDashboardContext'
 import {widgetDashboardPersister} from '../utils/persister'
 import {useBroadcastQuery} from '@instructure/platform-query/broadcast'
 
@@ -35,7 +34,7 @@ export interface CourseWorkItem {
   dueAt: string | null
   points: number | null
   htmlUrl: string
-  type: 'assignment' | 'quiz' | 'discussion'
+  type: 'assignment' | 'quiz'
   late: boolean
   missing: boolean
   state: string
@@ -65,10 +64,6 @@ interface Assignment {
     _id: string
     title: string
   } | null
-  discussion?: {
-    _id: string
-    title: string
-  } | null
   course: {
     _id: string
     name: string
@@ -94,7 +89,7 @@ interface GraphQLResponse {
 }
 
 const USER_COURSE_WORK_QUERY = gql`
-  query GetUserCourseWork($userId: ID!, $first: Int, $after: String, $last: Int, $before: String, $courseFilter: String, $startDate: ISO8601DateTime, $endDate: ISO8601DateTime, $includeOverdue: Boolean, $includeNoDueDate: Boolean, $onlySubmitted: Boolean, $observedUserId: ID) {
+  query GetUserCourseWork($userId: ID!, $first: Int, $after: String, $last: Int, $before: String, $courseFilter: String, $startDate: ISO8601DateTime, $endDate: ISO8601DateTime, $includeOverdue: Boolean, $includeNoDueDate: Boolean, $onlySubmitted: Boolean) {
     legacyNode(_id: $userId, type: User) {
       ... on User {
         _id
@@ -109,7 +104,6 @@ const USER_COURSE_WORK_QUERY = gql`
           includeOverdue: $includeOverdue
           includeNoDueDate: $includeNoDueDate
           onlySubmitted: $onlySubmitted
-          observedUserId: $observedUserId
         ) {
           nodes {
             _id
@@ -129,10 +123,6 @@ const USER_COURSE_WORK_QUERY = gql`
               state
               published
               quiz {
-                _id
-                title
-              }
-              discussion {
                 _id
                 title
               }
@@ -160,16 +150,10 @@ function determineItemType(assignment: Assignment): CourseWorkItem['type'] {
   if (assignment.quiz) {
     return 'quiz'
   }
-  if (assignment.discussion) {
-    return 'discussion'
-  }
 
   // Fallback to submission types
   if (assignment.submissionTypes?.includes('online_quiz')) {
     return 'quiz'
-  }
-  if (assignment.submissionTypes?.includes('discussion_topic')) {
-    return 'discussion'
   }
   return 'assignment'
 }
@@ -178,9 +162,6 @@ function getItemTitle(assignment: Assignment): string {
   // Use quiz/discussion title if available, otherwise use assignment name
   if (assignment.quiz) {
     return assignment.quiz.title
-  }
-  if (assignment.discussion) {
-    return assignment.discussion.title
   }
   return assignment.name
 }
@@ -234,7 +215,6 @@ export function calculateCursorForPage(pageIndex: number, pageSize: number): str
 export async function fetchCourseWorkPage(
   pageIndex: number,
   options: UseCourseWorkOptions = {},
-  observedUserId?: string | null,
 ): Promise<CourseWorkResult> {
   const {
     pageSize = 4,
@@ -259,7 +239,6 @@ export async function fetchCourseWorkPage(
     includeOverdue,
     includeNoDueDate,
     onlySubmitted,
-    observedUserId,
   })
 
   if (!response?.legacyNode?.courseWorkSubmissionsConnection) {
@@ -320,8 +299,6 @@ export function useCourseWork(options: UseCourseWorkOptions = {}) {
     onlySubmitted,
   } = options
 
-  const {observedUserId} = useWidgetDashboard()
-
   return useInfiniteQuery({
     ...createUserQueryConfig(
       [
@@ -332,7 +309,6 @@ export function useCourseWork(options: UseCourseWorkOptions = {}) {
         includeOverdue?.toString(),
         includeNoDueDate?.toString(),
         onlySubmitted?.toString(),
-        observedUserId ?? undefined,
       ],
       QUERY_CONFIG.STALE_TIME.STATISTICS,
     ),
@@ -356,7 +332,6 @@ export function useCourseWork(options: UseCourseWorkOptions = {}) {
         includeOverdue,
         includeNoDueDate,
         onlySubmitted,
-        observedUserId,
       })
 
       if (!response?.legacyNode?.courseWorkSubmissionsConnection) {
@@ -435,7 +410,6 @@ export function useCourseWork(options: UseCourseWorkOptions = {}) {
  * Used by widgets that need to jump directly to any page (e.g., CourseWorkWidget, CourseWorkCombinedWidget)
  */
 export function useCourseWorkPaginated(options: UseCourseWorkOptions = {}) {
-  const {observedUserId} = useWidgetDashboard()
   const queryClient = useQueryClient()
   const pageSize = options.pageSize || 4
 
@@ -448,7 +422,6 @@ export function useCourseWorkPaginated(options: UseCourseWorkOptions = {}) {
         includeOverdue: options.includeOverdue,
         includeNoDueDate: options.includeNoDueDate,
         onlySubmitted: options.onlySubmitted,
-        observedUserId,
       }),
     [
       options.courseFilter,
@@ -456,7 +429,6 @@ export function useCourseWorkPaginated(options: UseCourseWorkOptions = {}) {
       options.includeOverdue,
       options.includeNoDueDate,
       options.onlySubmitted,
-      observedUserId,
     ],
   )
 
@@ -479,7 +451,6 @@ export function useCourseWorkPaginated(options: UseCourseWorkOptions = {}) {
     options.includeOverdue?.toString(),
     options.includeNoDueDate?.toString(),
     options.onlySubmitted?.toString(),
-    observedUserId ?? undefined,
   ]
 
   // Use TanStack Query for this specific page (uses client from context)
@@ -491,7 +462,7 @@ export function useCourseWorkPaginated(options: UseCourseWorkOptions = {}) {
     refetch: refetchCurrentPage,
   } = useQuery({
     queryKey,
-    queryFn: () => fetchCourseWorkPage(currentPageIndex, options, observedUserId),
+    queryFn: () => fetchCourseWorkPage(currentPageIndex, options),
     enabled: !!window.ENV?.current_user_id,
     staleTime: QUERY_CONFIG.STALE_TIME.STATISTICS * 60 * 1000, // Convert minutes to ms
     persister: widgetDashboardPersister,

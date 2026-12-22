@@ -23,10 +23,7 @@
  */
 const PlacementFeatureFlagRequirements: Record<string, string> = {
   top_navigation: 'top_navigation_placement',
-  ActivityAssetProcessor: 'lti_asset_processor',
-  ActivityAssetProcessorContribution: 'lti_asset_processor_discussions',
 } as const
-
 /**
  * Check if a placement is enabled based on feature flags.
  * Returns true if the placement has no feature flag requirement or if its feature flag is enabled.

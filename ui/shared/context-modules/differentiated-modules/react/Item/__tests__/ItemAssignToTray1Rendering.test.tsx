@@ -97,16 +97,6 @@ describe('ItemAssignToTray - Rendering', () => {
     expect(icon).toBeInTheDocument()
   })
 
-  it('renders a discussion', () => {
-    const {getByTestId, getByText} = renderComponent({
-      itemType: 'discussion',
-      iconType: 'discussion',
-    })
-    expect(getByText('Discussion | 10 pts')).toBeInTheDocument()
-    const icon = getByTestId('icon-discussion')
-    expect(icon).toBeInTheDocument()
-  })
-
   it('renders a page', () => {
     const {getByTestId, getByText} = renderComponent({itemType: 'page', iconType: 'page'})
     expect(getByText('Page | 10 pts')).toBeInTheDocument()

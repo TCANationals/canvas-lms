@@ -210,7 +210,7 @@ CheckingCheckboxesForTree.prototype.findParentCheckbox = function ($checkbox) {
   }
 }
 
-// Items such as Quizzes and Discussions can be duplicated as an item in an Assignment. Since
+// A quiz can also appear under Assignments. Since
 // it wouldn't make sense to just check one of those items we ensure that they are synced together.
 // If there are duplicate items, there will be a 'linked_resource' object that has a migration_id and
 // type assoicated with it. We are building our own custom 'property' based on these two attributes

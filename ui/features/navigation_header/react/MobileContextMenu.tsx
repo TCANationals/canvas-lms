@@ -27,7 +27,6 @@ import {
   IconHomeLine,
   IconAnnouncementLine,
   IconAssignmentLine,
-  IconDiscussionLine,
   IconDocumentLine,
   IconGradebookLine,
   IconUserLine,
@@ -76,9 +75,7 @@ interface MobileContextMenuProps {
 
 const icons: Record<string, React.ComponentType> = {
   home: IconHomeLine,
-  announcements: IconAnnouncementLine,
   assignments: IconAssignmentLine,
-  discussions: IconDiscussionLine,
   pages: IconDocumentLine,
   grades: IconGradebookLine,
   people: IconGroupLine,

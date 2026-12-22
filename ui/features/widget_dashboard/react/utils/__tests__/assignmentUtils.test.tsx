@@ -25,16 +25,8 @@ describe('determineItemType', () => {
     expect(determineItemType({quiz: {_id: '1', title: 'Q'}})).toBe('quiz')
   })
 
-  it('returns "discussion" when assignment has a discussion association', () => {
-    expect(determineItemType({discussion: {_id: '1', title: 'D'}})).toBe('discussion')
-  })
-
   it('returns "quiz" when submissionTypes includes "online_quiz"', () => {
     expect(determineItemType({submissionTypes: ['online_quiz']})).toBe('quiz')
-  })
-
-  it('returns "discussion" when submissionTypes includes "discussion_topic"', () => {
-    expect(determineItemType({submissionTypes: ['discussion_topic']})).toBe('discussion')
   })
 
   it('returns "peer_review" when submissionTypes is exactly ["peer_review"]', () => {
@@ -56,11 +48,6 @@ describe('getTypeIcon', () => {
   it('renders the quiz icon for "quiz"', () => {
     render(<>{getTypeIcon('quiz')}</>)
     expect(screen.getByTestId('quiz-icon')).toBeInTheDocument()
-  })
-
-  it('renders the discussion icon for "discussion"', () => {
-    render(<>{getTypeIcon('discussion')}</>)
-    expect(screen.getByTestId('discussion-icon')).toBeInTheDocument()
   })
 
   it('renders the peer review icon for "peer_review"', () => {

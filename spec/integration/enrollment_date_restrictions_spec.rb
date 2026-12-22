@@ -102,19 +102,4 @@ describe "enrollment_date_restrictions" do
     expect(response.body).to match(/Active/)
   end
 
-  it "does not included date-inactive courses when searching for pertinent contexts" do
-    course_with_teacher(active_all: 1)
-    student_in_course(active_all: 1)
-    user_session(@student)
-
-    @course.start_at = 2.days.from_now
-    @course.conclude_at = 4.days.from_now
-    @course.restrict_enrollments_to_course_dates = true
-    @course.save!
-    expect(@enrollment.reload.state_based_on_date).to eq :inactive
-
-    get "/calendar2"
-    html = Nokogiri::HTML5(response.body)
-    expect(html.css(".group_course_#{@course.id}").length).to eq 0
-  end
 end

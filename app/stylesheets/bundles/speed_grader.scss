@@ -454,13 +454,6 @@ $icon-size: 1.4rem;
     font-weight: bold;
   }
 
-  #speed_grader_lti_asset_reports_mount_point {
-    h4, .h4 {
-      @include fontSize(14px);
-      font-weight: bold;
-    }
-  }
-
   .content_box {
     padding: $ic-sp*2;
     background: $ic-color-light;
@@ -758,20 +751,6 @@ body .ui-state-active .ui-selectmenu-icon {
   margin-#{direction(left)}: 5px;
 }
 
-.turnitin_info {
-  margin-top: 3px;
-  border-top: 1px solid #999999;
-  padding: 3px 0;
-}
-
-#plagiarism_platform_info_container {
-  padding: direction-sides(5px 20px 0px 0px);
-
-  #plagiarism_resubmit_button {
-    width: 100%;
-  }
-}
-
 #submission_details {
   border-bottom: 1px solid $ic-border-light;
 
@@ -831,31 +810,6 @@ body .ui-state-active .ui-selectmenu-icon {
     .submission-file {
       position: relative;
       padding: $ic-sp*0.5 0;
-
-      .turnitin_score_container {
-        float: direction(left);
-        margin-#{direction(right)}: $ic-sp;
-        margin-#{direction(left)}: 0;
-      }
-
-      .turnitin_score_container_caret {
-        display: none;
-      }
-
-      .turnitin_similarity_score {
-        @include fontSize(12px);
-        text-align: center;
-        width: 34px;
-
-        &.submission_error,
-        &.submission_pending {
-          padding: 1px;
-        }
-
-        &:hover {
-          @include fontSize(12px);
-        }
-      }
 
       .submission-file-download {
         width: 16px;
@@ -1055,29 +1009,6 @@ body .ui-state-active .ui-selectmenu-icon {
   }
 }
 
-.similarity_score_container {
-  i {
-
-    &.icon-empty,
-    &.icon-oval-half {
-      color: $ic-color-danger;
-    }
-
-    &.icon-certified {
-      color: $ic-color-success;
-    }
-
-    &.icon-warning,
-    &.icon-clock {
-      cursor: pointer;
-    }
-  }
-
-  .turnitin_similarity_score {
-    color: $ic-color-dark;
-  }
-}
-
 #library-suggestions {
   float: direction(right);
 }
@@ -1123,18 +1054,6 @@ figure {
   border: none;
 }
 
-#new-studio-media-indicator {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  padding: 2px 8px;
-  gap: 6px;
-  background: #DDECF5;
-  border-radius: 4px;
-  flex: 0 0;
-  margin-right: 4px;
-}
-
 .flex-wrap {
   flex-wrap: wrap;
 }
@@ -1142,16 +1061,6 @@ figure {
 .speech-recognition {
   display: flex;
   align-items: center;
-}
-
-#new-studio-media-indicator-wrapper {
-  display: flex;
-  align-items: center;
-
-  button {
-    flex: 1 0;
-    width: 37px;
-  }
 }
 
 .m-left-auto {

@@ -66,21 +66,15 @@ module Assignments
       return ZERO_METRICS unless VISIBLE_LEVELS.include?(visibility_level)
 
       @assignment.shard.activate do
-        # 1. Which assignment rows are we counting against?
-        #    Checkpointed parents query via children — parent's submission_type
-        #    goes nil when children disagree, so it'd fail needs_grading_conditions.
-        assignment_ids = @assignment.has_sub_assignments? ? @assignment.sub_assignments.pluck(:id) : [@assignment.id]
+        submissions = active_student_submissions_for(@assignment.id)
 
-        # 2. All active-student submissions for those assignments.
-        submissions = active_student_submissions_for(assignment_ids)
-
-        # 3. Section-limited teachers only see their sections.
+        # Section-limited teachers only see their sections.
         submissions = restrict_to_visible_sections(submissions)
 
-        # 4. On moderated assignments, drop what other graders already resolved.
+        # On moderated assignments, drop what other graders already resolved.
         submissions = exclude_resolved_by_other_graders(submissions)
 
-        # 5. Count the buckets.
+        # Count the buckets.
         needs_grading = submissions.where(Submission.needs_grading_conditions)
 
         {

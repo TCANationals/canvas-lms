@@ -42,15 +42,15 @@ describe Api::V1::PlannerOverride do
     end
 
     it "identifies a submittable linked to an assignment and populate the assignment_id" do
-      assignment_model(submission_types: "discussion_topic")
-      po = @assignment.discussion_topic.planner_overrides.create!(user: @student)
+      assignment_quiz([], course: @course)
+      po = @quiz.planner_overrides.create!(user: @student)
       json = api.planner_override_json(po, @student, session)
-      expect(json["assignment_id"]).to eq @assignment.id
+      expect(json["assignment_id"]).to eq @quiz.assignment_id
     end
 
     it "leaves assignment_id null if there is no associated assignment" do
-      topic = discussion_topic_model
-      po = topic.planner_overrides.create!(user: @student)
+      page = wiki_page_model(course: @course)
+      po = page.planner_overrides.create!(user: @student)
       json = api.planner_override_json(po, @student, session)
       expect(json["assignment_id"]).to be_nil
     end

@@ -23,7 +23,7 @@ import formatMessage from '../format-message'
 import {
   videoDefaultSize,
   AUDIO_PLAYER_SIZE,
-} from './plugins/instructure_record/VideoOptionsTray/TrayController'
+} from './plugins/instructure_record/MediaOptionsTray/TrayController'
 import {mediaPlayerURLFromFile} from './plugins/shared/fileTypeUtils'
 import {prepEmbedSrc, prepLinkedSrc, absoluteToRelativeUrl} from '../common/fileUrl'
 
@@ -107,45 +107,30 @@ export function renderImage(image, canvasOrigin, opts) {
   return renderToStaticMarkup(constructJSXImageElement(image, canvasOrigin, opts))
 }
 
-export function renderVideo(video, canvasOrigin) {
-  const src = mediaPlayerURLFromFile(video, canvasOrigin)
-  const videoSize = videoDefaultSize()
-  return `
-  <iframe
+function renderMedia(media, canvasOrigin, type, size) {
+  const src = mediaPlayerURLFromFile(media, canvasOrigin)
+  if (!src) return ''
+  const title = media.title || media.name || media.text
+  return renderToStaticMarkup(
+    <iframe
       allow="fullscreen"
-      allowfullscreen
-      data-media-id="${getMediaId(video)}"
-      data-media-type="video"
+      allowFullScreen
+      data-media-id={getMediaId(media)}
+      data-media-type={type}
       loading="lazy"
-      src="${src}"
-      style="width:${videoSize.width};height:${
-        videoSize.height
-      };display:inline-block;"
-      title="${formatMessage('Video player for {title}', {
-        title: video.title || video.name || video.text,
-      })}"></iframe>
-  `
-    .trim()
-    .replace(/\s+/g, ' ')
+      src={src}
+      style={{...size, display: 'inline-block'}}
+      title={type === 'video' ? formatMessage('Video player for {title}', {title}) : formatMessage('Audio player for {title}', {title})}
+    />,
+  )
+}
+
+export function renderVideo(video, canvasOrigin) {
+  return renderMedia(video, canvasOrigin, 'video', videoDefaultSize())
 }
 
 export function renderAudio(audio, canvasOrigin) {
-  const src = mediaPlayerURLFromFile(audio, canvasOrigin)
-  return `
-  <iframe
-      data-media-id="${getMediaId(audio)}"
-      data-media-type="audio"
-      loading="lazy"
-      src="${src}"
-      style="width:${AUDIO_PLAYER_SIZE.width};height:${
-        AUDIO_PLAYER_SIZE.height
-      };display:inline-block;"
-      title="${formatMessage('Audio player for {title}', {
-        title: audio.title || audio.name || audio.text,
-      })}"></iframe>
-  `
-    .trim()
-    .replace(/\s+/g, ' ')
+  return renderMedia(audio, canvasOrigin, 'audio', AUDIO_PLAYER_SIZE)
 }
 
 export function getMediaId(media) {

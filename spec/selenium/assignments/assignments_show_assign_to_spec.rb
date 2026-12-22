@@ -569,43 +569,6 @@ describe "assignments show page assign to" do
     end
   end
 
-  context "teacher/observer permissions" do
-    before :once do
-      @teacher = teacher_in_course(active_all: true).user
-      @course.enroll_user(@teacher, "ObserverEnrollment", { allow_multiple_enrollments: true, associated_user_id: @student1 })
-      @course.enroll_user(@teacher, "ObserverEnrollment", { allow_multiple_enrollments: true, associated_user_id: @student2 })
-    end
-
-    before do
-      @assignment1.due_at = 1.week.from_now
-      @assignment1.save!
-      @assignment1.assignment_overrides.create!(set_type: "ADHOC", title: "1 student")
-      @assignment1.assignment_overrides.first.assignment_override_students.create!(user: @student)
-      user_session(@teacher)
-    end
-
-    it "shows assignment page for teachers when they are also observers in the course" do
-      get "/courses/#{@course.id}/assignments/#{@assignment1.id}"
-      expect(element_exists?(AssignmentPage.assign_to_button_selector)).to be_truthy
-    end
-
-    it "shows all overrides for teachers when they are also observers in the course" do
-      @assignment1.update!(only_visible_to_overrides: true)
-      @student3 = student_in_course(course: @course, active_all: true, name: "Student 3").user
-      @assignment1.assignment_overrides.create!(set_type: "ADHOC", due_at: Time.zone.parse("2024-04-12"), title: "1 student")
-      @assignment1.assignment_overrides.last.assignment_override_students.create!(user: @student3)
-
-      get "/courses/#{@course.id}/assignments/#{@assignment1.id}"
-
-      expect(AssignmentPage.retrieve_overrides_count).to eq(2)
-      overrides = AssignmentPage.retrieve_all_overrides_formatted
-      expect(overrides[0][:due_at]).to eq("Apr 12, 2024")
-      expect(overrides[0][:due_for]).to eq("1 student")
-      expect(overrides[1][:due_at]).to eq("-")
-      expect(overrides[1][:due_for]).to eq("1 student")
-    end
-  end
-
   context "with course paces and mastery paths on" do
     before(:once) do
       @course.root_account.enable_feature!(:course_pace_pacing_with_mastery_paths)

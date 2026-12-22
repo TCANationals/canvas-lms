@@ -19,7 +19,6 @@
 #
 
 describe LtiOutbound::LTIUser do
-  let(:observer_role) { LtiOutbound::LTIRoles::ContextNotNamespaced::OBSERVER.split(",").last }
   let(:learner_role) { LtiOutbound::LTIRoles::ContextNotNamespaced::LEARNER }
   let(:teacher_role) { LtiOutbound::LTIRoles::ContextNotNamespaced::INSTRUCTOR }
 
@@ -33,7 +32,6 @@ describe LtiOutbound::LTIUser do
   it_behaves_like "it has a proc attribute setter and getter for", :current_roles
   it_behaves_like "it has a proc attribute setter and getter for", :concluded_roles
   it_behaves_like "it has a proc attribute setter and getter for", :currently_active_in_course
-  it_behaves_like "it has a proc attribute setter and getter for", :current_observee_ids
 
   describe "#current_role_types" do
     it "provides a string representation of current roles" do
@@ -82,24 +80,9 @@ describe LtiOutbound::LTIUser do
     end
   end
 
-  describe "#observer?" do
-    it "returns true when current roles includes observer role" do
-      subject.current_roles = [learner_role, observer_role]
-
-      expect(subject.observer?).to be true
-    end
-
-    it "returns false when current roles do not include observer role" do
-      subject.current_roles = [teacher_role]
-
-      expect(subject.observer?).to be false
-    end
-  end
-
   describe "#learner?" do
     it "returns true when current roles includes learner role" do
       subject.current_roles = [teacher_role, learner_role]
-
       expect(subject.learner?).to be true
     end
 

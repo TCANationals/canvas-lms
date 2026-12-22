@@ -31,7 +31,6 @@ export const LtiPlacementDescriptionTranslations: Record<LtiPlacement, string> =
   assignment_view: I18n.t(
     'This allows the tool to provide content in an iframe on the Assignment page. It is visible to students.',
   ),
-  similarity_detection: I18n.t('Provides similarity detection functionality for assignments.'),
   assignment_menu: I18n.t(
     'On the assignments page this placement is available from the dropdown on any assignment',
   ),
@@ -52,12 +51,6 @@ export const LtiPlacementDescriptionTranslations: Record<LtiPlacement, string> =
   ),
   course_settings_sub_navigation: I18n.t(
     'Accessed from the Settings page of a course on the right side of the screen next to options to import existing content, choose home page, etc.',
-  ),
-  discussion_topic_menu: I18n.t(
-    'From the discussions page the tool can be launched from the dropdown next to a topic.',
-  ),
-  discussion_topic_index_menu: I18n.t(
-    'From the discussions page the tool can be launched from the dropdown at the top of the page. It is visible to students',
   ),
   editor_button: I18n.t(
     'The tool can be launched from the Rich Content Editor in any area of Canvas. It is visible to students.',
@@ -115,11 +108,6 @@ export const LtiPlacementDescriptionTranslations: Record<LtiPlacement, string> =
   wiki_index_menu: I18n.t(
     'On Pages within a course the tool can be launched from the dropdown at the top of the screen',
   ),
-  ActivityAssetProcessor: I18n.t('Processes assignment documents for enhanced functionality.'),
-  ActivityAssetProcessorContribution: I18n.t(
-    'Processes discussion documents for enhanced functionality.',
-  ),
 }
-
 export const i18nLtiPlacementDescription = (placement: LtiPlacement): string =>
   LtiPlacementDescriptionTranslations[placement]

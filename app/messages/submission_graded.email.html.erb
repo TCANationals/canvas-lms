@@ -36,11 +36,7 @@
   end
   assignment_title = "#{assignment.title} #{tag}".strip
 %>
-<% if send_student_names(asset, user) %>
-<%= t "%{assignment} has been graded for %{name}.", assignment: assignment_title, name: asset.user.name %>
-<% else %>
 <%= t :body, "Your assignment %{assignment} has been graded.", :assignment => assignment_title %>
-<% end %>
 
 <p><%= t :graded_date, "graded: %{date}", :date => (datetime_string(force_zone(asset.graded_at)) rescue t(:no_date_set, "No Date Set")) %></p>
 

@@ -49,7 +49,7 @@ module Lti
         assignment_model(opts)
       end
       let(:parsed_response_body) { response.parsed_body }
-      let(:label) { "Originality Score" }
+      let(:label) { "Quiz Score" }
       let(:tag) { "some_tag" }
       let(:resource_id) { "orig-123" }
       let(:score_max) { 50 }

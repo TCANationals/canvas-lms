@@ -44,11 +44,6 @@ module Types
 
     field :state, GroupStateType, method: :workflow_state, null: false
 
-    field :can_message, Boolean, null: false
-    def can_message
-      group.grants_right?(current_user, :send_messages)
-    end
-
     field :members_connection, GroupMembershipType.connection_type, null: true
     def members_connection
       if group.grants_right?(current_user, :read_roster)

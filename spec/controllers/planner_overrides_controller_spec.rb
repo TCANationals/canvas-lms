@@ -97,13 +97,6 @@ describe PlannerOverridesController do
         post :create, params: { plannable_type: "assignment", plannable_id: @assignment2.id, marked_complete: true }
       end
 
-      it "saves announcement overrides with a plannable_type of announcement" do
-        announcement_model(context: @course)
-        post :create, params: { plannable_type: "announcement", plannable_id: @a.id, user_id: @student.id, marked_complete: true }
-        json = json_parse(response.body)
-        expect(json["plannable_type"]).to eq "announcement"
-      end
-
       it "gracefully handles duplicate request race condition" do
         ovr = PlannerOverride.new
         allow(PlannerOverride).to receive(:new).and_return(ovr)
@@ -126,18 +119,7 @@ describe PlannerOverridesController do
         expect(json["marked_complete"]).to be true
       end
 
-      it "saves sub_assignment overrides with plannable type sub_assignment" do
-        @course.account.enable_feature!(:discussion_checkpoints)
-        @reply_to_topic, @reply_to_entry = graded_discussion_topic_with_checkpoints(context: @course)
-        post :create, params: { plannable_type: "sub_assignment", plannable_id: @reply_to_topic.id, user_id: @student.id, marked_complete: true }
-        json = json_parse(response.body)
-        expect(json["plannable_type"]).to eq "sub_assignment"
-        post :create, params: { plannable_type: "sub_assignment", plannable_id: @reply_to_entry.id, user_id: @student.id, marked_complete: true }
-        json = json_parse(response.body)
-        expect(json["plannable_type"]).to eq "sub_assignment"
-      end
     end
-
     describe "authorization" do
       before :once do
         @other_student = user_factory(active_all: true)

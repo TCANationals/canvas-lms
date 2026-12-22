@@ -37,14 +37,7 @@ class CourseSection < ApplicationRecord
   has_many :admin_enrollments, -> { where(type: %w[TaEnrollment TeacherEnrollment DesignerEnrollment]) }, class_name: "Enrollment"
   has_many :users, through: :enrollments
   has_many :course_account_associations
-  has_many :calendar_events, as: :context, inverse_of: :context
   has_many :assignment_overrides, as: :set, dependent: :destroy
-  has_many :discussion_topic_section_visibilities,
-           lambda {
-             where("discussion_topic_section_visibilities.workflow_state<>'deleted'")
-           },
-           dependent: :destroy
-  has_many :discussion_topics, through: :discussion_topic_section_visibilities
   has_many :course_paces, dependent: :destroy
 
   before_validation :infer_defaults, :verify_unique_sis_source_id, :verify_unique_integration_id
@@ -90,14 +83,6 @@ class CourseSection < ApplicationRecord
     end
   end
 
-  def participating_observers
-    User.observing_students_in_course(participating_students.map(&:id), course.id)
-  end
-
-  def participating_observers_by_date
-    User.observing_students_in_course(participating_students_by_date.map(&:id), course.id)
-  end
-
   def participating_students
     course.participating_students.where(enrollments: { course_section_id: self })
   end
@@ -115,19 +100,14 @@ class CourseSection < ApplicationRecord
   end
 
   def participants(opts = {})
-    ps = nil
     if opts[:by_date]
-      ps = participating_students_by_date + participating_admins_by_date
-      ps += participating_observers_by_date if opts[:include_observers]
+      participating_students_by_date + participating_admins_by_date
     else
-      ps = participating_students + participating_admins
-      ps += participating_observers if opts[:include_observers]
+      participating_students + participating_admins
     end
-    ps
   end
 
   delegate :available?, to: :course
-
   def concluded?
     now = Time.zone.now
     if end_at && restrict_enrollments_to_section_dates
@@ -171,17 +151,6 @@ class CourseSection < ApplicationRecord
 
     given { |user| course.account_membership_allows(user, :read_roster) }
     can :read
-
-    given do |user, _session|
-      if user
-        enrollments = user.enrollments.shard(self).active_by_date.where(course:)
-        enrollments.where(limit_privileges_to_course_section: false).or(enrollments.where(course_section: self)).any? { |e| e.has_permission_to?(:manage_calendar) }
-      end
-    end
-    can :manage_calendar
-
-    given { |user| course.account_membership_allows(user, :manage_calendar) }
-    can :manage_calendar
 
     given do |user, _session|
       user && course.sections_visible_to(user).where(id: self).exists?
@@ -280,7 +249,6 @@ class CourseSection < ApplicationRecord
     old_course.course_sections.reset
     course.course_sections.reset
     assignment_overrides.active.destroy_all
-    discussion_topic_section_visibilities.active.destroy_all
 
     enrollment_data = all_enrollments.pluck(:id, :user_id)
     enrollment_ids = enrollment_data.map(&:first)
@@ -385,7 +353,6 @@ class CourseSection < ApplicationRecord
     self.workflow_state = "deleted"
     enrollments.not_fake.each(&:destroy)
     assignment_overrides.each(&:destroy)
-    discussion_topic_section_visibilities&.each(&:destroy)
     result = save!
     delay_if_production(
       priority: Delayed::LOW_PRIORITY,

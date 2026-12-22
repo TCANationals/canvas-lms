@@ -239,7 +239,7 @@ CoursesToolbar.propTypes = {
   isLoading: bool,
   draftFilters: shape({
     enrollment_type: arrayOf(
-      oneOf(['teacher', 'student', 'ta', 'observer', 'designer']).isRequired,
+      oneOf(['teacher', 'student', 'ta', 'designer']).isRequired,
     ),
     search_by: oneOf(['course', 'teacher']).isRequired,
     search_term: string.isRequired,

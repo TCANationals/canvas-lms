@@ -28,7 +28,6 @@ describe Api::V1::PlannerItem do
     for_course = { course: @course }
 
     assignment_quiz [], for_course
-    group_assignment_discussion for_course
     assignment_model for_course.merge(submission_types: "online_text_entry")
     @assignment.workflow_state = "published"
     @assignment.save!
@@ -68,7 +67,6 @@ describe Api::V1::PlannerItem do
         end
       end
 
-      def calendar_url_for(*); end
     end
   end
 
@@ -83,32 +81,13 @@ describe Api::V1::PlannerItem do
       expect(asg_hash[:plannable_date]).to eq asg_due_at
       expect(asg_hash[:plannable]).to include("id", "title", "due_at", "points_possible")
 
-      dt_todo_date = 1.week.from_now
-      dt = discussion_topic_model course: @course, todo_date: dt_todo_date
-      dt_hash = api.planner_item_json(dt, @student, session)
-      expect(dt_hash[:plannable_date]).to eq dt_todo_date
-      expect(dt_hash[:plannable]).to include("id", "title", "todo_date", "assignment_id")
-
       wiki_todo_date = 1.day.ago
       wiki = wiki_page_model course: @course, todo_date: wiki_todo_date
       wiki_hash = api.planner_item_json(wiki, @student, session)
       expect(wiki_hash[:plannable_date]).to eq wiki_todo_date
       expect(wiki_hash[:plannable]).to include("id", "title", "todo_date")
 
-      annc_post_date = 1.day.from_now
-      annc = announcement_model context: @course, posted_at: annc_post_date
-      annc_hash = api.planner_item_json(annc, @student, session)
-      expect(annc_hash[:plannable_date]).to eq annc_post_date
-      expect(annc_hash[:plannable]).not_to include "todo_date"
-      expect(annc_hash[:plannable]).to include("id", "title", "created_at")
-
-      event_start_date = 2.days.from_now
-      event = calendar_event_model(start_at: event_start_date)
-      event_hash = api.planner_item_json(event, @student, session)
-      expect(event_hash[:plannable_date]).to eq event_start_date
-      expect(event_hash[:plannable].keys).to include("id", "title", "start_at", "end_at", "all_day", "description")
     end
-
     it "returns with a context_name and context_image for the respective item" do
       asg_hash = api.planner_item_json(@assignment, @student, session)
       expect(asg_hash[:context_name]).to eq @course.name
@@ -242,30 +221,6 @@ describe Api::V1::PlannerItem do
           expected_url = "course_assignment_url"
           expect(json[:html_url]).to eq expected_url
         end
-      end
-    end
-
-    context "dicussion checkpoints" do
-      before :once do
-        @course.account.enable_feature!(:discussion_checkpoints)
-        course_with_student(active_all: true)
-        @checkpoint_topic, @checkpoint_entry = graded_discussion_topic_with_checkpoints(context: @course)
-      end
-
-      it "returns checkpoints" do
-        json = api.planner_item_json(@checkpoint_topic, @student, session)
-        expect(json[:plannable_type]).to eq "sub_assignment"
-        expect(json[:plannable][:title]).to eq @checkpoint_topic.title
-      end
-
-      it "includes number of required replies" do
-        json = api.planner_item_json(@checkpoint_topic, @student, session)
-        expect(json[:details][:reply_to_entry_required_count]).to eq 3
-      end
-
-      it "includes sub assignment tag" do
-        json = api.planner_item_json(@checkpoint_topic, @student, session)
-        expect(json[:plannable][:sub_assignment_tag]).to eq "reply_to_topic"
       end
     end
 
@@ -537,7 +492,8 @@ describe Api::V1::PlannerItem do
 
       it "includes is_media if comment has a media_comment_id" do
         submission = @assignment.submit_homework(@student, body: "the stuff")
-        submission.add_comment(user: @teacher, comment: "nice work, fam", media_comment_id: 2)
+        media_object(context: @teacher, user: @teacher, media_id: "2")
+        submission.add_comment(author: @teacher, comment: "nice work, fam", media_comment_id: "2")
         submission.update(score: 10)
         submission.grade_it!
 
@@ -562,121 +518,25 @@ describe Api::V1::PlannerItem do
         expect(json[:submissions][:feedback].keys).not_to include(:author_name, :author_avatar_url)
       end
 
-      context "discussion checkpoints/sub_assignments" do
-        before do
-          course_with_student(active_all: true)
-          course_with_teacher(course: @course, active_all: true)
-          @course.account.enable_feature!(:discussion_checkpoints)
-          @reply_to_topic, @reply_to_entry = graded_discussion_topic_with_checkpoints(context: @course, title: "Discussion with Checkpoints")
-        end
-
-        it "indicates that a graded sub_assignment with parent assignment comment has feedback and is graded" do
-          @reply_to_topic.submit_homework @student, body: "checkpoint submission for #{@student.name}"
-          @reply_to_topic.grade_student(@student, grade: 5, grader: @teacher)
-          @topic.assignment.submission_for_student(@student).add_comment(user: @teacher, comment: "nice work")
-
-          json = api.planner_item_json(@reply_to_topic, @student, session)
-          expect(json[:submissions][:has_feedback]).to be true
-          expect(json[:submissions][:graded]).to be true
-        end
-
-        it "indicates that a not-yet-graded sub_assignment with parent assignment comment has feedback" do
-          @reply_to_topic.submit_homework @student, body: "checkpoint submission for #{@student.name}"
-          @topic.assignment.submission_for_student(@student).add_comment(user: @teacher, comment: "nice work")
-
-          json = api.planner_item_json(@assignment, @student, session)
-          expect(json[:submissions][:has_feedback]).to be true
-          expect(json[:submissions][:graded]).to be false
-        end
-
-        it "includes comment data from the parent assignment for sub_assignment with feedback" do
-          @reply_to_topic.submit_homework @student, body: "checkpoint submission for #{@student.name}"
-          @topic.assignment.submission_for_student(@student).add_comment(user: @teacher, comment: "nice work")
-
-          json = api.planner_item_json(@reply_to_topic, @student, session)
-          expect(json[:submissions][:has_feedback]).to be true
-          expect(json[:submissions][:feedback]).to eq({
-                                                        comment: "nice work",
-                                                        is_media: false
-                                                      })
-        end
-      end
     end
   end
 
   describe "#new_activity" do
-    before :once do
-      discussion_topic_model
-    end
-
     it "returns true for assignments with new grades" do
-      group_discussion_assignment
       graded_submission(@quiz, @student)
       graded_submission_model(assignment: @assignment, user: @student).update(score: 5)
-      graded_submission_model(assignment: @topic.assignment, user: @student).update(score: 5)
       Assignment.active.each(&:post_submissions)
       expect(api.planner_item_json(@quiz.reload, @student, session)[:new_activity]).to be true
       expect(api.planner_item_json(@assignment.reload, @student, session)[:new_activity]).to be true
-      expect(api.planner_item_json(@topic.reload, @student, session)[:new_activity]).to be true
     end
 
     it "returns true for assignments with new feedback" do
       student_in_course active_all: true
       submission_model(assignment: @quiz.assignment, user: @student).add_comment(author: @teacher, comment: "hi")
       submission_model(assignment: @assignment, user: @student).add_comment(author: @teacher, comment: "hi")
-      submission_model(assignment: @topic.assignment, user: @student).add_comment(author: @teacher, comment: "hi")
       Assignment.active.each(&:post_submissions)
       expect(api.planner_item_json(@quiz.reload, @student, session)[:new_activity]).to be true
       expect(api.planner_item_json(@assignment.reload, @student, session)[:new_activity]).to be true
-      expect(api.planner_item_json(@topic.reload, @student, session)[:new_activity]).to be true
-    end
-
-    it "returns true for unread discussions" do
-      expect(api.planner_item_json(@topic, @student, session)[:new_activity]).to be true
-    end
-
-    it "returns false for a read discussion" do
-      @topic.change_read_state("read", @student)
-      expect(api.planner_item_json(@topic, @student, session)[:new_activity]).to be false
-    end
-
-    it "returns false for discussions with replies that has been marked read" do
-      @topic.reply_from(user: @teacher, text: "reply")
-      @topic.change_all_read_state("read", @student)
-      expect(api.planner_item_json(@topic, @student, session)[:new_activity]).to be false
-    end
-
-    it "returns true for discussions with new replies" do
-      @group_category = nil
-      announcement_model(context: @course)
-      @a.change_read_state("read", @student)
-      @topic.change_read_state("read", @student)
-      @a.reply_from(user: @teacher, text: "reply")
-      @topic.reply_from(user: @teacher, text: "reply")
-      expect(api.planner_item_json(@a, @student, session)[:new_activity]).to be true
-      expect(api.planner_item_json(@topic, @student, session)[:new_activity]).to be true
-    end
-
-    context "for announcements" do
-      before do
-        @annc = announcement_model(context: @course)
-      end
-
-      it "returns false when announcement is marked complete via planner override" do
-        # Use PlannerOverride.create! so plannable_type uses Announcement.polymorphic_name
-        # ("DiscussionTopic") consistent with how the API creates overrides
-        PlannerOverride.create!(user: @student, plannable: @annc, marked_complete: true)
-        expect(api.planner_item_json(@annc, @student, session)[:new_activity]).to be false
-      end
-
-      it "returns true when announcement is unread and not marked complete" do
-        expect(api.planner_item_json(@annc, @student, session)[:new_activity]).to be true
-      end
-
-      it "returns false when announcement is read and has no replies" do
-        @annc.change_read_state("read", @student)
-        expect(api.planner_item_json(@annc, @student, session)[:new_activity]).to be false
-      end
     end
 
     it "returns false for items without new activity" do
@@ -690,50 +550,6 @@ describe Api::V1::PlannerItem do
       expect(api.planner_item_json(@planner_note, @student, session)[:new_activity]).to be false
     end
 
-    context "discussion checkpoints/sub_assignments" do
-      before do
-        course_with_student(active_all: true)
-        course_with_teacher(course: @course, active_all: true)
-        @course.account.enable_feature!(:discussion_checkpoints)
-        @reply_to_topic, @reply_to_entry = graded_discussion_topic_with_checkpoints(context: @course, title: "Discussion with Checkpoints")
-      end
-
-      it "returns true for sub_assignments with new grades" do
-        @reply_to_topic.submit_homework @student, body: "checkpoint submission for #{@student.name}"
-        @reply_to_topic.grade_student(@student, grade: 5, grader: @teacher)
-        @reply_to_entry.submit_homework @student, body: "checkpoint submission for #{@student.name}"
-        @reply_to_entry.grade_student(@student, grade: 5, grader: @teacher)
-
-        json = api.planner_item_json(@reply_to_topic.reload, @student, session)
-        expect(json[:new_activity]).to be true
-        json = api.planner_item_json(@reply_to_entry.reload, @student, session)
-        expect(json[:new_activity]).to be true
-      end
-
-      it "returns true for sub_assignments with new feedback" do
-        @reply_to_topic.submit_homework @student, body: "checkpoint submission for #{@student.name}"
-        @reply_to_entry.submit_homework @student, body: "checkpoint submission for #{@student.name}"
-        @topic.assignment.submission_for_student(@student).add_comment(user: @teacher, comment: "nice work")
-
-        json = api.planner_item_json(@reply_to_topic.reload, @student, session)
-        expect(json[:new_activity]).to be true
-        json = api.planner_item_json(@reply_to_entry.reload, @student, session)
-        expect(json[:new_activity]).to be true
-      end
-
-      it "includes unread_count property from discussion topics" do
-        @reply_to_topic.submit_homework @student, body: "checkpoint submission for #{@student.name}"
-        json = api.planner_item_json(@reply_to_topic, @student, session)
-        expect(json[:plannable][:unread_count]).to eq 0
-        expect(json[:plannable][:read_state]).to eq "unread"
-      end
-
-      it "returns false for sub_assignments when topic is nil" do
-        @reply_to_topic.parent_assignment.update!(discussion_topic: nil)
-        json = api.planner_item_json(@reply_to_topic, @student, session)
-        expect(json[:new_activity]).to be false
-      end
-    end
   end
 
   describe "#html_url" do
@@ -744,39 +560,12 @@ describe Api::V1::PlannerItem do
       expect(api.planner_item_json(@assignment, @student, session)[:html_url]).to eq "course_assignment_submission_url"
     end
 
-    it "links to a graded discussion topic's submission if appropriate" do
-      group_discussion_assignment
-      expect(api.planner_item_json(@topic.assignment, @student, session)[:html_url]).to eq "named_context_url"
-      graded_submission_model(assignment: @topic.assignment, user: @student).update(score: 5)
-      expect(api.planner_item_json(@topic.assignment, @student, session)[:html_url]).to eq "course_assignment_submission_url"
-    end
-
-    it "links to a graded discussion with checkpoints submission if appropriate" do
-      @course.account.enable_feature!(:discussion_checkpoints)
-      @checkpoint_topic, _checkpoint_entry = graded_discussion_topic_with_checkpoints(context: @course)
-      expect(api.planner_item_json(@checkpoint_topic, @student, session)[:html_url]).to eq "named_context_url"
-      graded_submission_model(assignment: @checkpoint_topic, user: @student).update(score: 5)
-      expect(api.planner_item_json(@checkpoint_topic, @student, session)[:html_url]).to eq "course_assignment_submission_url"
-    end
   end
 
   describe "sharding" do
     specs_require_sharding
 
-    context "discussion_topics" do
-      it "returns true for unread other shard discussions" do
-        topic1 = discussion_topic_model
-        topic2 = @shard1.activate do
-          account = account_model
-          course = account.courses.create!
-          discussion_topic_model(context: course)
-        end
-        json = api.planner_items_json([topic1, topic2], @student, session)
-        expect(json.pluck(:plannable_id)).to match_array([topic1.id, topic2.id])
-      end
-    end
   end
-
   describe "submission comments" do
     before do
       @submission = @assignment.submit_homework(@student, body: "my submission")

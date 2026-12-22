@@ -33,13 +33,11 @@ export function clearDashboardCache() {
 
 export const useFetchDashboardCards = (
   userID: string | null,
-  observedUserID: string | null,
-  observerSettled?: boolean,
 ) => {
   return useQuery({
-    queryKey: ['dashboard_cards', {userID, observedUserID}] as DashboardQueryKey,
+    queryKey: ['dashboard_cards', {userID}] as DashboardQueryKey,
     queryFn: fetchDashboardCardsAsync,
-    enabled: userID !== null && !!ENV?.FEATURES?.dashboard_graphql_integration && observerSettled,
+    enabled: userID !== null && !!ENV?.FEATURES?.dashboard_graphql_integration,
     staleTime: 1000 * 5, // 5 seconds
     select: processDashboardCards,
   })
@@ -47,7 +45,6 @@ export const useFetchDashboardCards = (
 
 interface DashboardQueryKeyParams {
   userID: string | null
-  observedUserID: string | null
 }
 
 type DashboardQueryKey = [string, DashboardQueryKeyParams]
@@ -57,12 +54,12 @@ export async function fetchDashboardCardsAsync({
 }: {
   queryKey: DashboardQueryKey
 }): Promise<any> {
-  const {userID, observedUserID} = queryKey[1]
+  const {userID} = queryKey[1]
   if (!userID) {
     throw new Error('User ID is required')
   }
 
-  const data = await executeQuery<any>(LOAD_DASHBOARD_CARDS_QUERY, {userID, observedUserID})
+  const data = await executeQuery<any>(LOAD_DASHBOARD_CARDS_QUERY, {userID})
   return data
 }
 

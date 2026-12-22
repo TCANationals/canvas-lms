@@ -62,9 +62,6 @@ beforeEach(() => {
         return HttpResponse.json(MOCK_COURSE_SYLLABUS)
       }
       if (include.includes('grading_periods')) {
-        if (include.includes('observed_users')) {
-          return HttpResponse.json(MOCK_GRADING_PERIODS_EMPTY)
-        }
         return HttpResponse.json(MOCK_GRADING_PERIODS_EMPTY)
       }
       return HttpResponse.json({})
@@ -80,9 +77,6 @@ beforeEach(() => {
     }),
     http.get('*/api/v1/courses/30/enrollments', () => {
       return HttpResponse.json(MOCK_ENROLLMENTS)
-    }),
-    http.get('*/api/v1/announcements', () => {
-      return HttpResponse.json([])
     }),
     http.get('*/api/v1/courses/30/groups', () => {
       return HttpResponse.json(MOCK_GROUPS)

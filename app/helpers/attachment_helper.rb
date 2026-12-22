@@ -38,13 +38,8 @@ module AttachmentHelper
     end.join(" ").html_safe # rubocop:disable Rails/OutputSafety
   end
 
-  def media_preview_attributes(attachment, attrs = {})
-    attrs[:attachment_id] = attachment.id
-    attrs[:bp_locked_attachment] = attachment_locked? attachment
-    attrs[:type] = attachment.content_type&.include?("video") ? "video" : "audio"
-    attrs[:download_url] = context_url(attachment.context, :context_file_download_url, attachment.id)
-    attrs[:media_entry_id] = attachment.media_entry_id if attachment.media_entry_id
-    attrs.inject(+"") { |s, (attr, val)| s << "data-#{attr}=#{val} " }
+  def media_preview_attributes(attachment)
+    "data-attachment_id=#{attachment.id}"
   end
 
   def sf_verifier_match?(attachment, access_type)
@@ -99,35 +94,25 @@ module AttachmentHelper
   end
 
   def load_media_object
-    if params[:attachment_id].present?
-      @attachment = Attachment.find_by(id: params[:attachment_id])
-      @attachment = @attachment.context.attachments.find(params[:attachment_id]) if @attachment&.deleted?
-      return render_unauthorized_action if @attachment&.deleted? && !(@instfs_verified_token ||= ensure_token_resource_link(@token, @attachment))
-      return render_unauthorized_action unless @attachment&.media_entry_id
-
-      # Look on active shard
-      @media_object = MediaObject.by_media_id(@attachment&.media_entry_id).take
-      # Look on attachment's shard
-      @media_object ||= @attachment&.media_object_by_media_id
-      # Look on attachment's root account and user shards
-      @media_object ||= Shard.shard_for(@attachment.root_account).activate { MediaObject.by_media_id(@attachment.media_entry_id).take }
-      @media_object ||= Shard.shard_for(@attachment.user).activate { MediaObject.by_media_id(@attachment.media_entry_id).take }
-      @media_object.current_attachment = @attachment unless @media_object.nil?
-      @media_id = @media_object&.id
-    elsif params[:media_object_id].present?
-      @media_id = params[:media_object_id]
-      @media_object = MediaObject.by_media_id(@media_id).take
+    if request.path_parameters[:attachment_id]
+      @attachment = Attachment.not_deleted.find(request.path_parameters[:attachment_id])
+      @media_object = @attachment.media_object_by_media_id
+    else
+      id = request.path_parameters[:media_object_id] || request.path_parameters[:id]
+      @media_object = MediaObject.active.by_media_id(id).take!
+      @attachment = @media_object.attachment
     end
+    raise ActiveRecord::RecordNotFound unless @media_object&.active? && @attachment&.previewable_media? && !@attachment.deleted? && !@attachment.pending_upload? && !@attachment.errored?
   end
 
   def check_media_permissions(access_type: :download)
-    if @attachment.present?
-      access_allowed(attachment: @attachment, user: @current_user, access_type:)
-    else
-      media_object_exists = @media_object.present?
-      render_unauthorized_action unless media_object_exists
-      media_object_exists
-    end
+    allowed = if access_type == :update
+                !@attachment.editing_restricted?(:content) && @attachment.grants_right?(@current_user, session, :update)
+              else
+                @attachment.media_accessible_to?(@current_user, session) ||
+                  (params[:location].is_a?(String) && AttachmentAssociation.verify_access(params[:location], @attachment, @current_user, session))
+              end
+    render_unauthorized_action unless @current_user && allowed
   end
 
   def access_allowed(attachment:, user:, access_type:, no_error_on_failure: false)
@@ -174,11 +159,6 @@ module AttachmentHelper
     can_proxy = inline && attachment.can_be_proxied?
     must_proxy = inline && csp_enforced? && attachment.mime_class == "html"
     direct = attachment.stored_locally? || can_proxy || must_proxy
-
-    if !inline && attachment.kaltura_manifest_file? && (download_url = attachment.kaltura_media_download_url)
-      redirect_to download_url
-      return
-    end
 
     # up here to preempt files domain redirect
     if attachment.instfs_hosted? && file_location_mode? && !direct

@@ -23,7 +23,6 @@ describe('enrollmentName', () => {
     expect(enrollmentName('StudentEnrollment')).toEqual('Student')
     expect(enrollmentName('TeacherEnrollment')).toEqual('Teacher')
     expect(enrollmentName('TaEnrollment')).toEqual('TA')
-    expect(enrollmentName('ObserverEnrollment')).toEqual('Observer')
     expect(enrollmentName('DesignerEnrollment')).toEqual('Designer')
     expect(enrollmentName('no match')).toEqual('no match')
   })

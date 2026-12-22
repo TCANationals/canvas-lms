@@ -69,7 +69,6 @@ class FavoritesController < ApplicationController
   def list_favorite_courses
     includes = Set.new(Array(params[:include]))
     opts = {}
-    opts[:observee_user] = User.find_by(id: params[:observed_user_id].to_i) || @current_user if params.key?(:observed_user_id)
 
     courses = @current_user.menu_courses(nil, opts)
     if courses.any? && value_to_boolean(params[:exclude_blueprint_courses])
@@ -86,10 +85,6 @@ class FavoritesController < ApplicationController
       enrollments = nil
       unless Array(params[:exclude]).include?("enrollments")
         enrollments = course.current_enrollments.where(user_id: @current_user).to_a
-        if includes.include?("observed_users") &&
-           enrollments.any?(&:assigned_observer?)
-          enrollments.concat(ObserverEnrollment.observed_enrollments_for_courses(course, @current_user))
-        end
       end
 
       course_json(course,

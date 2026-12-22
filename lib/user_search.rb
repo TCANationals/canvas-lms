@@ -194,7 +194,6 @@ module UserSearch
         # The order for last_activity_at is intentionally reversed because last activity is
         # a timestamp and we want the most recent activity to appear first in ascending order
         # Multiple users with the same last activity are ordered by their id in non-reversed order for consistency with other sorts
-        # Observers are ignored because course roster does not display last activity for them
         reverse_order = if options[:order] == "desc"
                           " ASC NULLS LAST, id DESC"
                         else
@@ -206,7 +205,6 @@ module UserSearch
                                                       FROM #{Enrollment.quoted_table_name}
                                                       WHERE enrollments.user_id = users.id
                                                         AND enrollments.workflow_state <> 'deleted'
-                                                        AND enrollments.type <> 'ObserverEnrollment'
                                                         AND enrollments.course_id = ?
                                                       ORDER BY last_activity_at
                                                       #{(options[:order] == "desc") ? "ASC" : "DESC"}
@@ -218,7 +216,6 @@ module UserSearch
       when "section_name"
         raise_context_error("section_name") unless context.is_a?(Course)
 
-        # ignore observers because course roster does not display section name for them
         users_scope = users_scope.select(User.send(:sanitize_sql, [
                                                      "users.*,
                                                     (SELECT course_sections.name
@@ -227,7 +224,6 @@ module UserSearch
                                                       ON enrollments.course_section_id = course_sections.id
                                                       WHERE enrollments.user_id = users.id
                                                         AND enrollments.workflow_state <> 'deleted'
-                                                        AND enrollments.type <> 'ObserverEnrollment'
                                                         AND enrollments.course_id = ?
                                                       ORDER BY course_sections.name
                                                       #{(options[:order] == "desc") ? "DESC" : "ASC"}
@@ -247,7 +243,6 @@ module UserSearch
                                                           WHEN type = 'TeacherEnrollment' THEN 0
                                                           WHEN type = 'TaEnrollment' THEN 1
                                                           WHEN type = 'StudentEnrollment' THEN 2
-                                                          WHEN type = 'ObserverEnrollment' THEN 3
                                                           WHEN type = 'DesignerEnrollment' THEN 4
                                                         ELSE
                                                           NULL

@@ -556,7 +556,7 @@ describe AssignmentOverride do
       expect(@override).to be_valid
     end
 
-    it "does not allow setting due dates with pages, discussions, or files" do
+    it "does not allow setting due dates with pages or files" do
       @override.due_at = 5.days.from_now
       @override.assignment = assignment_model
       expect(@override).to be_valid
@@ -564,9 +564,6 @@ describe AssignmentOverride do
       @override.wiki_page = wiki_page_model
       expect(@override).not_to be_valid
       @override.wiki_page = nil
-      @override.discussion_topic = discussion_topic_model
-      expect(@override).not_to be_valid
-      @override.discussion_topic = nil
       @override.attachment = attachment_model
       expect(@override).not_to be_valid
     end
@@ -591,62 +588,6 @@ describe AssignmentOverride do
 
       expect(@override).not_to be_valid
       expect(@override.errors[:base].first).to eq "cannot set dates for context module overrides"
-    end
-
-    context "sub-assignments" do
-      let(:parent_assignment) { @course.assignments.create! }
-      let(:sub_assignment) { parent_assignment.sub_assignments.create!(context: @course, sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC) }
-      let(:parent_override) { parent_assignment.assignment_overrides.create! }
-
-      it "requires a parent_override for new overrides" do
-        override = AssignmentOverride.new(assignment: sub_assignment)
-        expect(override).not_to be_valid
-        expect(override.errors[:parent_override_id]).to include("must be present for overrides belonging to SubAssignment or PeerReviewSubAssignment")
-      end
-
-      it "is valid with a parent_override" do
-        override = AssignmentOverride.new(assignment: sub_assignment, parent_override:)
-        expect(override).to be_valid
-      end
-
-      it "does not allow removing parent_override from existing overrides" do
-        override = AssignmentOverride.create!(assignment: sub_assignment, parent_override:)
-        override.parent_override = nil
-        expect(override).not_to be_valid
-        expect(override.errors[:parent_override_id]).to include("must be present for overrides belonging to SubAssignment or PeerReviewSubAssignment")
-      end
-
-      it "marks the child_override as deleted when the parent_override is destroyed" do
-        child_override = AssignmentOverride.create!(assignment: sub_assignment, parent_override:)
-        expect(child_override.workflow_state).not_to eq "deleted"
-        parent_override.destroy
-        expect(child_override.reload.workflow_state).to eq "deleted"
-        expect(parent_override.reload.workflow_state).to eq "deleted"
-      end
-
-      describe "#sub_assignment_due_dates" do
-        before :once do
-          @parent_assignment = @course.assignments.create!
-          @parent_override = AssignmentOverride.create!(title: "Parent Override", set_type: "ADHOC", assignment: @parent_assignment)
-          @child_assignment1 = parent_assignment.sub_assignments.create!(context: @course, sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC)
-          @child_assignment2 = parent_assignment.sub_assignments.create!(context: @course, sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY)
-          @child_override1 = AssignmentOverride.create!(title: "Child Override 1", set_type: "ADHOC", assignment: @child_assignment1, due_at: 1.day.from_now, parent_override: @parent_override)
-          @child_override2 = AssignmentOverride.create!(title: "Child Override 2", set_type: "ADHOC", assignment: @child_assignment2, due_at: 2.days.from_now, parent_override: @parent_override)
-        end
-
-        it "returns the correct sub_assignment_due_dates" do
-          expected_result = [
-            { sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC, due_at: @child_override1.due_at },
-            { sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY, due_at: @child_override2.due_at }
-          ]
-          expect(@parent_override.sub_assignment_due_dates).to eq(expected_result)
-        end
-
-        it "returns an empty array when there are no child overrides" do
-          @parent_override.child_overrides.destroy_all
-          expect(@parent_override.sub_assignment_due_dates).to eq([])
-        end
-      end
     end
   end
 
@@ -1356,20 +1297,6 @@ describe AssignmentOverride do
     end
   end
 
-  describe "discussion checkpoints" do
-    it "allows creating a group override for a checkpoint" do
-      @course.account.enable_feature!(:discussion_checkpoints)
-      category = group_category
-      group = category.groups.create!(context: @course)
-      topic = DiscussionTopic.create_graded_topic!(course: @course, title: "graded_topic")
-      topic.update!(group_category: category)
-      topic.create_checkpoints(reply_to_topic_points: 4, reply_to_entry_points: 2)
-      checkpoint = topic.reply_to_topic_checkpoint
-      override = create_group_override_for_assignment(checkpoint, { group: })
-      expect(checkpoint.assignment_overrides).to include override
-    end
-  end
-
   describe "peer review sub assignments" do
     before :once do
       course_model
@@ -1381,7 +1308,7 @@ describe AssignmentOverride do
     it "requires a parent override for new peer review sub assignment override" do
       override = AssignmentOverride.new(assignment: @peer_review_sub_assignment)
       expect(override).not_to be_valid
-      expect(override.errors[:parent_override_id]).to include("must be present for overrides belonging to SubAssignment or PeerReviewSubAssignment")
+      expect(override.errors[:parent_override_id]).to include("must be present for overrides belonging to PeerReviewSubAssignment")
     end
 
     it "is valid with a parent override" do
@@ -1393,7 +1320,7 @@ describe AssignmentOverride do
       override = AssignmentOverride.create!(assignment: @peer_review_sub_assignment, parent_override: @parent_override)
       override.parent_override = nil
       expect(override).not_to be_valid
-      expect(override.errors[:parent_override_id]).to include("must be present for overrides belonging to SubAssignment or PeerReviewSubAssignment")
+      expect(override.errors[:parent_override_id]).to include("must be present for overrides belonging to PeerReviewSubAssignment")
     end
 
     it "allows setting parent_override_id to another valid override" do
@@ -1403,11 +1330,11 @@ describe AssignmentOverride do
       expect(override).to be_valid
     end
 
-    it "rejects parent_override_id on non-SubAssignment or non-PeerReviewSubAssignment overrides" do
+    it "rejects parent_override_id on non-PeerReviewSubAssignment overrides" do
       regular_assignment = @course.assignments.create!
       override = AssignmentOverride.new(assignment: regular_assignment, parent_override: @parent_override)
       expect(override).not_to be_valid
-      expect(override.errors[:parent_override_id]).to include("can only be set for overrides belonging to SubAssignment or PeerReviewSubAssignment")
+      expect(override.errors[:parent_override_id]).to include("can only be set for overrides belonging to PeerReviewSubAssignment")
     end
   end
 

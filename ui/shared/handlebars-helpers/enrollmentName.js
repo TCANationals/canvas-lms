@@ -29,9 +29,6 @@ const types = {
   get TaEnrollment() {
     return I18n.t('teacher_assistant', 'TA')
   },
-  get ObserverEnrollment() {
-    return I18n.t('observer', 'Observer')
-  },
   get DesignerEnrollment() {
     return I18n.t('designer', 'Designer')
   },

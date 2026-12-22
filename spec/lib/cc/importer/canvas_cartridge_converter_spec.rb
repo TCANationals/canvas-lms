@@ -273,31 +273,6 @@ describe "Canvas Cartridge importing" do
     expect(tag.url).to eq "http://example.com.ims/lti"
   end
 
-  it "imports external feeds" do
-    ef = @copy_from.external_feeds.new
-    ef.url = "http://search.twitter.com/search.atom?q=instructure"
-    ef.title = "Instructure on Twitter"
-    ef.verbosity = "full"
-    ef.header_match = "canvas"
-    ef.save!
-
-    # export to xml
-    builder = Builder::XmlMarkup.new(indent: 2)
-    @resource.create_external_feeds(builder)
-    # convert to json
-    doc = Nokogiri::XML(builder.target!)
-    hash = @converter.convert_external_feeds(doc)
-    # import json into new course
-    Importers::ExternalFeedImporter.process_migration({ "external_feeds" => hash }, @migration)
-    @copy_to.save!
-
-    ef_2 = @copy_to.external_feeds.where(migration_id: CC::CCHelper.create_key(ef)).first
-    expect(ef_2.url).to eq ef.url
-    expect(ef_2.title).to eq ef.title
-    expect(ef_2.verbosity).to eq ef.verbosity
-    expect(ef_2.header_match).to eq ef.header_match
-  end
-
   it "imports grading standards" do
     gs = @copy_from.grading_standards.new
     gs.title = "Standard eh"
@@ -954,8 +929,6 @@ describe "Canvas Cartridge importing" do
     asmnt.grading_type = "points"
     asmnt.due_at = 1.week.from_now
     asmnt.all_day_date = 1.week.from_now
-    asmnt.turnitin_enabled = true
-    asmnt.vericite_enabled = true
     asmnt.peer_reviews = true
     asmnt.anonymous_peer_reviews = true
     asmnt.peer_review_count = 37
@@ -974,8 +947,6 @@ describe "Canvas Cartridge importing" do
     hash = @converter.parse_canvas_assignment_data(meta_doc, html_doc)
     hash = hash.with_indifferent_access
     # import
-    expect(@copy_to).to receive(:turnitin_enabled?).at_least(1).and_return(true)
-    expect(@copy_to).to receive(:vericite_enabled?).at_least(1).and_return(true)
     Importers::AssignmentImporter.import_from_migration(hash, @copy_to, @migration)
 
     asmnt_2 = @copy_to.assignments.where(migration_id:).first
@@ -989,8 +960,6 @@ describe "Canvas Cartridge importing" do
     expect(asmnt_2.due_at.to_i).to eq asmnt.due_at.to_i
     expect(asmnt_2.peer_reviews_due_at.to_i).to eq asmnt.peer_reviews_due_at.to_i
     expect(asmnt_2.all_day_date).to eq asmnt.all_day_date
-    expect(asmnt_2.turnitin_enabled).to eq asmnt.turnitin_enabled
-    expect(asmnt_2.vericite_enabled).to eq asmnt.vericite_enabled
     expect(asmnt_2.peer_reviews).to eq asmnt.peer_reviews
     expect(asmnt_2.anonymous_peer_reviews).to eq asmnt.peer_reviews
     expect(asmnt_2.peer_review_count).to eq asmnt.peer_review_count
@@ -1447,40 +1416,6 @@ describe "Canvas Cartridge importing" do
       expect(warning.error_message).to include("description")
     end
 
-    it "adds warnings for calendar events" do
-      data = {
-        "calendar_events" => [{
-          "migration_id" => "id4bebe19c7b729e22543bed8a5a02dcb",
-          "title" => "Start of Course",
-          "start_at" => 1_371_189_600_000,
-          "end_at" => 1_371_189_600_000,
-          "all_day" => false,
-          "description" => "<a href='discussion_topic_migration_id=stillnotreal'>hooray for bad links</a>",
-          "blackout_date" => false
-        },
-                              {
-                                "migration_id" => "blahblahblah",
-                                "title" => "Start of Course",
-                                "start_at" => 1_371_189_600_000,
-                                "end_at" => 1_371_189_600_000,
-                                "all_day" => false,
-                                "description" => "<a href='http://thislinkshouldbeokaythough.com'>hooray for good links</a>",
-                                "blackout_date" => false
-                              }]
-      }.with_indifferent_access
-
-      migration = ContentMigration.create(context: @copy_to)
-      migration.migration_settings[:migration_ids_to_import] = { copy: { "everything" => 1 } }
-      Importers::CourseContentImporter.import_content(@copy_to, data, nil, migration)
-
-      event = @copy_to.calendar_events.where(migration_id: "id4bebe19c7b729e22543bed8a5a02dcb").first
-
-      expect(migration.migration_issues.count).to eq 1
-      warning = migration.migration_issues.first
-      expect(warning.issue_type).to eq "warning"
-      expect(warning.description.start_with?("Missing links found in imported content")).to be true
-      expect(warning.fix_issue_html_url).to eq "/courses/#{@copy_to.id}/calendar_events/#{event.id}"
-    end
 
     it "adds warnings for course syllabus" do
       data = {

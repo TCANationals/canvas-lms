@@ -84,8 +84,6 @@ describe MicrosoftSync::MembershipDiff do
 
   describe("DesignerEnrollment") { it_behaves_like "an owner enrollment type", "DesignerEnrollment" }
 
-  describe("ObserverEnrollment") { it_behaves_like "a member enrollment type", "ObserverEnrollment" }
-
   describe("StudentEnrollment") { it_behaves_like "a member enrollment type", "StudentEnrollment" }
 
   describe "#additions_in_slices_of" do

@@ -30,7 +30,7 @@
 #
 # All of these types of groups function similarly, and can be the parent
 # context for many other types of functionality and interaction, such as
-# collections, discussions, wikis, and shared files.
+# collections, wikis, and shared files.
 #
 # @model Group
 #     {
@@ -125,7 +125,7 @@
 #         },
 #         "permissions": {
 #           "description": "optional: the permissions the user has for the group. returned only for a single group and include[]=permissions",
-#           "example": {"create_discussion_topic": true, "create_announcement": true},
+#           "example": {"join": true},
 #           "type": "object",
 #           "key": { "type": "string" },
 #           "value": { "type": "boolean" }
@@ -144,7 +144,7 @@
 #
 class GroupsController < ApplicationController
   before_action :get_context
-  skip_before_action :require_user, only: %i[preview_html public_feed]
+  skip_before_action :require_user, only: %i[preview_html]
   before_action :check_limited_access_for_students, only: %i[create_file]
 
   include Api::V1::Attachment
@@ -431,7 +431,6 @@ class GroupsController < ApplicationController
         end
       end
 
-      format.atom { render xml: @groups.map(&:to_atom).to_xml }
       format.json do
         path = send(:"api_v1_#{@context.class.to_s.downcase}_user_groups_url")
 
@@ -570,12 +569,6 @@ class GroupsController < ApplicationController
         if authorized_action(@group, @current_user, :read)
           set_badge_counts_for(@group, @current_user)
           @home_page = @group.wiki.front_page
-        end
-
-        if @context_membership
-          content_for_head helpers.auto_discovery_link_tag(:atom, feeds_group_format_url(@context_membership.feed_code, :atom), { title: t("group_atom_feed", "Group Atom Feed") })
-        elsif @context.available?
-          content_for_head helpers.auto_discovery_link_tag(:atom, feeds_group_format_url(@context.feed_code, :atom), { title: t("group_atom_feed", "Group Atom Feed") })
         end
       end
       format.json do
@@ -998,29 +991,6 @@ class GroupsController < ApplicationController
     render json: json_users
   end
 
-  def public_feed
-    return unless get_feed_context(only: [:group])
-
-    if @context.non_collaborative?
-      return render json: { message: "Not authorized to manage differentiation tag." }, status: :unauthorized unless @context.context.grants_any_right?(@current_user, *RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS)
-    end
-
-    title = t(:feed_title, "%{course_or_account_name} Feed", course_or_account_name: @context.full_name)
-    link = group_url(@context)
-
-    @entries = []
-    @entries.concat @context.calendar_events.active
-    @entries.concat(DiscussionTopic::ScopedToUser.new(@context, @current_user, @context.discussion_topics.published).scope.reject do |dt|
-      dt.locked_for?(@current_user, check_policies: true)
-    end)
-    @entries.concat WikiPages::ScopedToUser.new(@context, @current_user, @context.wiki_pages.published).scope
-    @entries = @entries.sort_by(&:updated_at)
-
-    respond_to do |format|
-      format.atom { render plain: AtomFeedHelper.render_xml(title:, link:, entries: @entries, context: @context) }
-    end
-  end
-
   # @API Upload a file
   #
   # Upload a file to the group.
@@ -1124,10 +1094,10 @@ class GroupsController < ApplicationController
   #     curl https://<canvas>/api/v1/groups/<group_id>/permissions \
   #       -H 'Authorization: Bearer <token>' \
   #       -d 'permissions[]=read_roster'
-  #       -d 'permissions[]=send_messages_all'
+  #       -d 'permissions[]=manage'
   #
   # @example_response
-  #   {'read_roster': 'true', 'send_messages_all': 'false'}
+  #   {'read_roster': 'true', 'manage': 'false'}
   def permissions
     get_context
     return unless authorized_action(@context, @current_user, :read)

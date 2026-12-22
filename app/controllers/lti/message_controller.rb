@@ -20,9 +20,6 @@
 require "ims/lti"
 
 module Lti
-  class InvalidDomain < StandardError
-  end
-
   class MessageController < ApplicationController
     before_action :require_context, :require_user
     skip_before_action :verify_authenticity_token, only: [:registration]
@@ -77,13 +74,6 @@ module Lti
       )
     end
     private :reregistration_message
-
-    def resource
-      lti_link = Link.find_by(resource_link_id: params[:resource_link_id])
-      return not_found if lti_link.blank?
-
-      basic_launch_by_lti_link(lti_link)
-    end
 
     def basic_lti_launch_request
       if (message_handler = MessageHandler.find(params[:message_handler_id]))
@@ -146,35 +136,15 @@ module Lti
                        end
     end
 
-    def launch_url(resource_url, message_handler)
-      if resource_url.present?
-        return resource_url if message_handler.valid_resource_url?(resource_url)
-
-        raise InvalidDomain, I18n.t("resource url must match the resource handler's domain")
-      end
-      message_handler.launch_path
-    end
-
-    def basic_launch_by_lti_link(lti_link)
-      message_handler = lti_link.message_handler(@context)
-      if message_handler.present?
-        return lti2_basic_launch(message_handler, lti_link)
-      end
-
-      not_found
-    rescue InvalidDomain => e
-      render json: { errors: { invalid_launch_url: { message: e.message } } }, status: :bad_request
-    end
-
-    def lti2_basic_launch(message_handler, lti_link = nil)
+    def lti2_basic_launch(message_handler)
       resource_handler = message_handler.resource_handler
       tool_proxy = resource_handler.tool_proxy
       # TODO: create scope for query
       if tool_proxy.workflow_state == "active"
         lti_assignment_id = Lti::Security.decoded_lti_assignment_id(params[:secure_params])
-        resource_link_id ||= lti_link&.resource_link_id || lti_assignment_id || generate_resource_link_id(message_handler)
+        resource_link_id = lti_assignment_id || generate_resource_link_id(message_handler)
         launch_attrs = {
-          launch_url: launch_url(lti_link&.resource_url, message_handler),
+          launch_url: message_handler.launch_path,
           oauth_consumer_key: tool_proxy.guid,
           lti_version: ::IMS::LTI::Models::LTIModel::LTI_VERSION_2P0,
           resource_link_id:
@@ -187,7 +157,6 @@ module Lti
         custom_param_opts[:content_tag] = tag if tag
         custom_param_opts[:secure_params] = params[:secure_params] if params[:secure_params].present?
         variable_expander = create_variable_expander(custom_param_opts.merge(tool: tool_proxy,
-                                                                             originality_report: lti_link&.originality_report,
                                                                              launch: @lti_launch,
                                                                              assignment:))
         launch_attrs.merge! enabled_parameters(tool_proxy, message_handler, variable_expander)
@@ -205,15 +174,6 @@ module Lti
         message.add_custom_params(ToolSetting.custom_settings(tool_proxy.id, @context, message.resource_link_id))
         @lti_launch.params = launch_params(tool_proxy:, message:, private_key: tool_proxy.shared_secret)
 
-        Lti::LogService.new(
-          context: @context,
-          launch_type: "direct_link",
-          launch_url: @lti_launch.resource_url,
-          session_id: session[:session_id],
-          tool: nil,
-          user: @current_user,
-          lti2: true
-        ).call
         log_asset_access(tool_proxy, "external_tools", "external_tools")
 
         render Lti::AppUtil.display_template(display_override: params[:display]) and return

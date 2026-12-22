@@ -174,7 +174,7 @@ export const GradeSummaryLine = ({
                 </Link>
               </Heading>
             </Text>
-            {['student', 'observer'].includes(enrollmentType) && (
+            {enrollmentType === 'student' && (
               <>
                 {!restrictQuantitativeData && (
                   <ProgressBar

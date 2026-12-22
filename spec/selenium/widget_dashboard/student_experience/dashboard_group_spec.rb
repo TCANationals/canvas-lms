@@ -228,34 +228,4 @@ describe "student dashboard group specific tests", :ignore_js_errors do
     end
   end
 
-  context "as observer" do
-    before :once do
-      @observer = user_factory(active_all: true, name: "Observer")
-      enable_widget_dashboard_for(@observer)
-      @course4.enroll_user(@observer,
-                           "ObserverEnrollment",
-                           associated_user_id:
-                           @student1_group1.id,
-                           enrollment_state: :active)
-    end
-
-    it "displays group assignments for observed student" do
-      user_session(@observer)
-      go_to_dashboard
-
-      expect(course_work_item(@group_assignment.id)).to be_displayed
-    end
-
-    it "shows group submission status for observed student" do
-      @group_assignment.submit_homework(@student1_group1,
-                                        submission_type:
-                                        "online_text_entry",
-                                        body: "Group submission")
-
-      user_session(@observer)
-      go_to_dashboard
-      filter_course_work_by(:date, "Submitted")
-      expect(course_work_item(@group_assignment.id)).to be_displayed
-    end
-  end
 end

@@ -20,12 +20,10 @@
 module CC
   module CanvasResource
     include ModuleMeta
-    include ExternalFeeds
     include AssignmentGroups
     include GradingStandards
     include LatePolicy
     include Rubrics
-    include Events
     include CoursePaces
     include BlueprintSettings
     include WebResources
@@ -43,12 +41,10 @@ module CC
       resources << run_and_set_progress(:create_course_settings, nil, I18n.t("course_exports.errors.course_settings", "Failed to export course settings"), migration_id) if export_symbol?(:all_course_settings)
       resources << run_and_set_progress(:create_module_meta, nil, I18n.t("course_exports.errors.module_meta", "Failed to export module meta data"))
       resources << run_and_set_progress(:create_course_paces, nil, I18n.t("Failed to export course paces"))
-      resources << run_and_set_progress(:create_external_feeds, nil, I18n.t("course_exports.errors.external_feeds", "Failed to export external feeds"))
       resources << run_and_set_progress(:create_assignment_groups, nil, I18n.t("course_exports.errors.assignment_groups", "Failed to export assignment groups"))
       resources << run_and_set_progress(:create_grading_standards, 20, I18n.t("course_exports.errors.grading_standards", "Failed to export grading standards"))
       resources << run_and_set_progress(:create_rubrics, nil, I18n.t("course_exports.errors.rubrics", "Failed to export rubrics"))
       resources << run_and_set_progress(:files_meta_path, nil, I18n.t("course_exports.errors.file_meta", "Failed to export file meta data"))
-      resources << run_and_set_progress(:create_events, 25, I18n.t("course_exports.errors.events", "Failed to export calendar events"))
       resources << run_and_set_progress(:add_lti_context_controls, nil, I18n.t("course_exports.errors.lti_context_controls", "Failed to export LTI context controls"))
       resources << run_and_set_progress(:add_late_policy, nil, I18n.t("course_exports.errors.late_policy", "Failed to export late policy")) if export_symbol?(:all_course_settings)
       resources << run_and_set_progress(:create_context_info, nil, I18n.t("Failed to export context info")) unless @content_export&.for_course_copy?
@@ -263,16 +259,6 @@ module CC
           c.hide_sections_on_course_users_page(@course.hide_sections_on_course_users_page)
         end
 
-        if @course.account.feature_enabled?(:default_discussion_options)
-          c.use_default_discussion_settings(@course.use_default_discussion_settings) unless @course.use_default_discussion_settings.nil?
-          if @course.default_discussion_settings.present?
-            c.default_discussion_settings do |dds|
-              @course.default_discussion_settings.each do |key, value|
-                dds.tag!(key, value)
-              end
-            end
-          end
-        end
       end
       course_file&.close
       rel_path

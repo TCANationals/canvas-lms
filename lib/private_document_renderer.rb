@@ -40,7 +40,7 @@ class PrivateDocumentRenderer
   def self.render(attachment, page)
     return unless supported?(attachment, submission: true) && (1..100_000).cover?(page)
     return unless attachment.size.to_i.between?(1, MAX_INPUT)
-    return if attachment.instfs_hosted? || attachment.kaltura_media?
+    return if attachment.instfs_hosted?
 
     file = attachment.open(integrity_check: true)
     return unless file && file.size.between?(1, MAX_INPUT)

@@ -69,10 +69,4 @@ describe('apiUserContent.convert', () => {
     expect(output).toBe(expected)
   })
 
-  test('does not remove embed tag from within object#kaltura_player tag', () => {
-    const object_html =
-      '<div><object class="instructure_user_content" id="kaltura_player"><embed></object></div>'
-    const output = apiUserContent.convert(object_html, {forEditing: true})
-    expect(output).toBe(object_html)
-  })
 })

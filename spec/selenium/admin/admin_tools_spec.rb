@@ -18,13 +18,10 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 
 require_relative "../common"
-require_relative "../helpers/calendar2_common"
 
 describe "admin_tools" do
   include_context "in-process server selenium tests"
-  include Calendar2Common
   include CustomScreenActions
-
   def load_admin_tools_page
     get "/accounts/#{@account.id}/admin_tools"
     wait_for_ajaximations

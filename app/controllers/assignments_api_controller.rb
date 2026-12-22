@@ -175,46 +175,6 @@
 #       }
 #     }
 #
-# @model TurnitinSettings
-#     {
-#       "id": "TurnitinSettings",
-#       "description": "",
-#       "properties": {
-#         "originality_report_visibility": {
-#           "example": "after_grading",
-#           "type": "string"
-#         },
-#         "s_paper_check": {
-#           "example": false,
-#           "type": "boolean"
-#         },
-#         "internet_check": {
-#           "example": false,
-#           "type": "boolean"
-#         },
-#         "journal_check": {
-#           "example": false,
-#           "type": "boolean"
-#         },
-#         "exclude_biblio": {
-#           "example": false,
-#           "type": "boolean"
-#         },
-#         "exclude_quoted": {
-#           "example": false,
-#           "type": "boolean"
-#         },
-#         "exclude_small_matches_type": {
-#           "example": "percent",
-#           "type": "string"
-#         },
-#         "exclude_small_matches_value": {
-#           "example": 50,
-#           "type": "integer"
-#         }
-#       }
-#     }
-#
 # @model NeedsGradingCount
 #     {
 #       "id": "NeedsGradingCount",
@@ -357,20 +317,6 @@
 #           "example": 15,
 #           "type": "integer"
 #         },
-#         "turnitin_enabled": {
-#           "description": "Boolean flag indicating whether or not Turnitin has been enabled for the assignment. NOTE: This flag will not appear unless your account has the Turnitin plugin available",
-#           "example": true,
-#           "type": "boolean"
-#         },
-#         "vericite_enabled": {
-#           "description": "Boolean flag indicating whether or not VeriCite has been enabled for the assignment. NOTE: This flag will not appear unless your account has the VeriCite plugin available",
-#           "example": true,
-#           "type": "boolean"
-#         },
-#         "turnitin_settings": {
-#           "description": "Settings to pass along to turnitin to control what kinds of matches should be considered. originality_report_visibility can be 'immediate', 'after_grading', 'after_due_date', or 'never' exclude_small_matches_type can be null, 'percent', 'words' exclude_small_matches_value: - if type is null, this will be null also - if type is 'percent', this will be a number between 0 and 100 representing match size to exclude as a percentage of the document size. - if type is 'words', this will be number > 0 representing how many words a match must contain for it to be considered NOTE: This flag will not appear unless your account has the Turnitin plugin available",
-#           "$ref": "TurnitinSettings"
-#         },
 #         "grade_group_students_individually": {
 #           "description": "If this is a group assignment, boolean flag indicating whether or not students will be graded individually.",
 #           "example": false,
@@ -406,7 +352,7 @@
 #           "type": "boolean"
 #         },
 #         "group_category_id": {
-#           "description": "The ID of the assignment’s group set, if this is a group assignment. For group discussions, set group_category_id on the discussion topic, not the linked assignment.",
+#           "description": "The ID of the assignment’s group set, if this is a group assignment.",
 #           "example": 1,
 #           "type": "integer"
 #         },
@@ -445,13 +391,12 @@
 #           "type": "number"
 #         },
 #         "submission_types": {
-#           "description": "the types of submissions allowed for this assignment list containing one or more of the following: 'discussion_topic', 'online_quiz', 'on_paper', 'none', 'external_tool', 'online_text_entry', 'online_url', 'online_upload', 'media_recording', 'student_annotation'",
+#           "description": "the types of submissions allowed for this assignment list containing one or more of the following: 'online_quiz', 'on_paper', 'none', 'external_tool', 'online_text_entry', 'online_url', 'online_upload', 'media_recording', 'student_annotation'",
 #           "example": ["online_text_entry"],
 #           "type": "array",
 #           "items": {"type": "string"},
 #           "allowableValues": {
 #             "values": [
-#               "discussion_topic",
 #               "online_quiz",
 #               "on_paper",
 #               "not_graded",
@@ -526,10 +471,6 @@
 #           "description": "(Optional) whether anonymous submissions are accepted (applies only to quiz assignments)",
 #           "example": false,
 #           "type": "boolean"
-#         },
-#         "discussion_topic": {
-#           "description": "(Optional) the DiscussionTopic associated with the assignment, if applicable",
-#           "$ref": "DiscussionTopic"
 #         },
 #         "freeze_on_copy": {
 #           "description": "(Optional) Boolean indicating if assignment will be frozen when it is copied. NOTE: This field will only be present if the AssignmentFreezer plugin is available for your account.",
@@ -637,7 +578,7 @@
 #           "$ref": "ScoreStatistic"
 #         },
 #         "can_submit": {
-#           "description": "(Optional) If retrieving a single assignment and 'can_submit' is included in the 'include' parameter, flags whether user has the right to submit the assignment (i.e. checks enrollment dates, submission types, locked status, attempts remaining, etc...). Including 'can submit' automatically includes 'submission' in the include parameter. Not available when observed_users are included.",
+#           "description": "(Optional) If retrieving a single assignment and 'can_submit' is included in the 'include' parameter, flags whether user has the right to submit the assignment (i.e. checks enrollment dates, submission types, locked status, attempts remaining, etc...). Including 'can submit' automatically includes 'submission' in the include parameter.",
 #           "example": true,
 #           "type": "boolean"
 #         },
@@ -761,13 +702,12 @@ class AssignmentsApiController < ApplicationController
 
   # @API List assignments
   # Returns the paginated list of assignments for the current course or assignment group.
-  # @argument include[] [String, "submission"|"assignment_visibility"|"all_dates"|"overrides"|"observed_users"|"can_edit"|"score_statistics"|"ab_guid"]
+  # @argument include[] [String, "submission"|"assignment_visibility"|"all_dates"|"overrides"|"can_edit"|"score_statistics"|"ab_guid"]
   #   Optional information to include with each assignment:
   #   submission:: The current user's current +Submission+
   #   assignment_visibility:: An array of ids of students who can see the assignment
   #   all_dates:: An array of +AssignmentDate+ structures, one for each override, and also a +base+ if the assignment has an "Everyone" / "Everyone Else" date
   #   overrides:: An array of +AssignmentOverride+ structures
-  #   observed_users:: An array of submissions for observed users
   #   can_edit:: an extra Boolean value will be included with each +Assignment+ (and +AssignmentDate+ if +all_dates+ is supplied) to indicate whether the caller can edit the assignment or date. Moderated grading and closed grading periods may restrict a user's ability to edit an assignment.
   #   score_statistics:: An object containing min, max, and mean score on this assignment. This will not be included for students if there are less than 5 graded assignments or if disabled by the instructor. Only valid if 'submission' is also included.
   #   ab_guid:: An array of guid strings for academic benchmarks
@@ -913,10 +853,6 @@ class AssignmentsApiController < ApplicationController
     end
 
     if new_assignment
-      assignment_topic = target_assignment.discussion_topic
-      if assignment_topic&.pinned && !assignment_topic&.position.nil?
-        new_assignment.discussion_topic.insert_at(assignment_topic.position + 1)
-      end
       # return assignment json based on requested result type
       # Serializing an assignment into a quiz format is required by N.Q Quiz shells on Quizzes Page
       result_json = if use_quiz_json?
@@ -958,10 +894,6 @@ class AssignmentsApiController < ApplicationController
 
       if params[:new_quizzes]
         scope = scope.type_quiz_lti
-      end
-
-      if params[:exclude_checkpoints]
-        scope = scope.where.not(has_sub_assignments: true)
       end
 
       if params[:assignment_ids]
@@ -1037,16 +969,12 @@ class AssignmentsApiController < ApplicationController
         ActiveRecord::Associations.preload(assignments, :score_statistic)
       end
 
-      if include_params.include?("checkpoints")
-        ActiveRecord::Associations.preload(assignments, :sub_assignments)
-      end
-
       mc_status = setup_master_course_restrictions(assignments, context)
 
       DatesOverridable.preload_override_data_for_objects(assignments)
 
       if @context.feature_enabled?(:peer_review_allocation_and_grading)
-        # Only preload for Assignment instances since SubAssignment and PeerReviewSubAssignment
+        # Only preload for Assignment instances since PeerReviewSubAssignment
         # cannot have AssessmentRequests
         assignment_instances = assignments.grep(Assignment)
         Assignment.preload_peer_review_submissions(assignment_instances) if assignment_instances.any?
@@ -1083,8 +1011,7 @@ class AssignmentsApiController < ApplicationController
                         include_can_edit: include_params.include?("can_edit"),
                         include_score_statistics: include_params.include?("score_statistics"),
                         include_ab_guid: include_params.include?("ab_guid"),
-                        master_course_status: mc_status,
-                        include_checkpoints: include_params.include?("checkpoints"))
+                        master_course_status: mc_status)
       end
     end
   end
@@ -1107,10 +1034,9 @@ class AssignmentsApiController < ApplicationController
 
   # @API Get a single assignment
   # Returns the assignment with the given id.
-  # @argument include[] [String, "submission"|"assignment_visibility"|"overrides"|"observed_users"|"can_edit"|"score_statistics"|"ab_guid"|"peer_review"]
+  # @argument include[] [String, "submission"|"assignment_visibility"|"overrides"|"can_edit"|"score_statistics"|"ab_guid"|"peer_review"]
   #   Associations to include with the assignment. The "assignment_visibility" option
-  #   requires that the Differentiated Assignments course feature be turned on. If
-  #   "observed_users" is passed, submissions for observed users will also be included.
+  #   requires that the Differentiated Assignments course feature be turned on.
   #   For "score_statistics" to be included, the "submission" option must also be set.
   #   The "peer_review" option returns peer review sub assignment data if it exists, regardless
   #   of the Peer Review Allocation and Grading feature state. If no peer review sub assignment
@@ -1155,7 +1081,6 @@ class AssignmentsApiController < ApplicationController
         include_score_statistics: included_params.include?("score_statistics"),
         include_can_submit: included_params.include?("can_submit"),
         include_ab_guid: included_params.include?("ab_guid"),
-        include_checkpoints: included_params.include?("checkpoints"),
         include_peer_review: included_params.include?("peer_review"),
       }
 
@@ -1179,7 +1104,7 @@ class AssignmentsApiController < ApplicationController
   #   The position of this assignment in the group when displaying
   #   assignment lists.
   #
-  # @argument assignment[submission_types][] [String, "online_quiz"|"none"|"on_paper"|"discussion_topic"|"external_tool"|"online_upload"|"online_text_entry"|"online_url"|"media_recording"|"student_annotation"]
+  # @argument assignment[submission_types][] [String, "online_quiz"|"none"|"on_paper"|"external_tool"|"online_upload"|"online_text_entry"|"online_url"|"media_recording"|"student_annotation"]
   #   List of supported submission types for the assignment.
   #   Unless the assignment is allowing online submissions, the array should
   #   only have one element.
@@ -1197,7 +1122,7 @@ class AssignmentsApiController < ApplicationController
   #     "online_upload"
   #     "online_text_entry"
   #     "online_url"
-  #     "media_recording" (Only valid when the Kaltura plugin is enabled)
+  #     "media_recording"
   #     "student_annotation"
   #
   # @argument assignment[allowed_extensions][] [String]
@@ -1206,22 +1131,6 @@ class AssignmentsApiController < ApplicationController
   #   Example:
   #     allowed_extensions: ["docx","ppt"]
   #
-  # @argument assignment[turnitin_enabled] [Boolean]
-  #   Only applies when the Turnitin plugin is enabled for a course and
-  #   the submission_types array includes "online_upload".
-  #   Toggles Turnitin submissions for the assignment.
-  #   Will be ignored if Turnitin is not available for the course.
-  #
-  # @argument assignment[vericite_enabled] [Boolean]
-  #   Only applies when the VeriCite plugin is enabled for a course and
-  #   the submission_types array includes "online_upload".
-  #   Toggles VeriCite submissions for the assignment.
-  #   Will be ignored if VeriCite is not available for the course.
-  #
-  # @argument assignment[turnitin_settings]
-  #   Settings to send along to turnitin. See Assignment object definition for
-  #   format.
-  #
   # @argument assignment[integration_data]
   #   Data used for SIS integrations. Requires admin-level token with the "Manage SIS" permission. JSON string required.
   #
@@ -1229,7 +1138,7 @@ class AssignmentsApiController < ApplicationController
   #   Unique ID from third party integrations
   #
   # @argument assignment[peer_reviews] [Boolean]
-  #   If submission_types does not include external_tool,discussion_topic,
+  #   If submission_types does not include external_tool,
   #   online_quiz, or on_paper, determines whether or not peer reviews
   #   will be turned on for the assignment.
   #
@@ -1349,11 +1258,6 @@ class AssignmentsApiController < ApplicationController
   #
   #   Only applies when submission_types includes "student_annotation".
   #
-  # @argument assignment[asset_processors][] [Array]
-  #   Document processors for this assignment. New document processors can only be added
-  #   via the interactive LTI Deep Linking flow (in a browser), not via API token or JWT authentication.
-  #   Deletion of document processors (passing an empty array) is allowed via API.
-  #
   # @argument assignment[peer_review][points_possible] [Float]
   #   The maximum points possible for peer reviews.
   #
@@ -1413,7 +1317,7 @@ class AssignmentsApiController < ApplicationController
   #   The position of this assignment in the group when displaying
   #   assignment lists.
   #
-  # @argument assignment[submission_types][] [String, "online_quiz"|"none"|"on_paper"|"discussion_topic"|"external_tool"|"online_upload"|"online_text_entry"|"online_url"|"media_recording"|"student_annotation"]
+  # @argument assignment[submission_types][] [String, "online_quiz"|"none"|"on_paper"|"external_tool"|"online_upload"|"online_text_entry"|"online_url"|"media_recording"|"student_annotation"]
   #   Only applies if the assignment doesn't have student submissions.
   #
   #   List of supported submission types for the assignment.
@@ -1424,7 +1328,6 @@ class AssignmentsApiController < ApplicationController
   #     "online_quiz"
   #     "none"
   #     "on_paper"
-  #     "discussion_topic"
   #     "external_tool"
   #
   #   If you are allowing online submissions, you can have one or many
@@ -1433,7 +1336,7 @@ class AssignmentsApiController < ApplicationController
   #     "online_upload"
   #     "online_text_entry"
   #     "online_url"
-  #     "media_recording" (Only valid when the Kaltura plugin is enabled)
+  #     "media_recording"
   #     "student_annotation"
   #
   # @deprecated_argument assignment[submission_types][] [String] NOTICE 2021-02-18 EFFECTIVE 2021-05-26
@@ -1445,22 +1348,6 @@ class AssignmentsApiController < ApplicationController
   #   Example:
   #     allowed_extensions: ["docx","ppt"]
   #
-  # @argument assignment[turnitin_enabled] [Boolean]
-  #   Only applies when the Turnitin plugin is enabled for a course and
-  #   the submission_types array includes "online_upload".
-  #   Toggles Turnitin submissions for the assignment.
-  #   Will be ignored if Turnitin is not available for the course.
-  #
-  # @argument assignment[vericite_enabled] [Boolean]
-  #   Only applies when the VeriCite plugin is enabled for a course and
-  #   the submission_types array includes "online_upload".
-  #   Toggles VeriCite submissions for the assignment.
-  #   Will be ignored if VeriCite is not available for the course.
-  #
-  # @argument assignment[turnitin_settings]
-  #   Settings to send along to turnitin. See Assignment object definition for
-  #   format.
-  #
   # @argument assignment[sis_assignment_id]
   #   The sis id of the Assignment
   #
@@ -1471,7 +1358,7 @@ class AssignmentsApiController < ApplicationController
   #   Unique ID from third party integrations
   #
   # @argument assignment[peer_reviews] [Boolean]
-  #   If submission_types does not include external_tool,discussion_topic,
+  #   If submission_types does not include external_tool,
   #   online_quiz, or on_paper, determines whether or not peer reviews
   #   will be turned on for the assignment.
   #
@@ -1589,11 +1476,6 @@ class AssignmentsApiController < ApplicationController
   #   The Attachment ID of the document being annotated.
   #
   #   Only applies when submission_types includes "student_annotation".
-  #
-  # @argument assignment[asset_processors][] [Array]
-  #   Document processors for this assignment. New document processors can only be added
-  #   via the interactive LTI Deep Linking flow (in a browser), not via API token or JWT authentication.
-  #   Deletion of document processors (passing an empty array) is allowed via API.
   #
   # @argument assignment[force_updated_at] [Boolean]
   #   If true, updated_at will be set even if no changes were made.
@@ -1752,8 +1634,7 @@ class AssignmentsApiController < ApplicationController
     # teacher, ta
     return if @context.grants_right?(@current_user, :view_all_grades) && @context.students_visible_to(@current_user).include?(@user)
 
-    # self, observer
-    authorized_action(@user, @current_user, %i[read_as_parent read])
+    authorized_action(@user, @current_user, :read)
   end
 
   def needs_grading_permission?

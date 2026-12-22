@@ -40,17 +40,7 @@ import 'jquery-scroll-to-visible/jquery.scrollTo'
 import '@canvas/rubrics/jquery/rubric_assessment'
 import sanitizeHtml from 'sanitize-html-with-tinymce'
 import {containsHtmlTags, formatMessage} from '@canvas/util/TextHelper'
-import CheckpointGradeRoot from '../react/CheckpointGradeRoot'
-import StudentAssetReportModalWrapper from '@canvas/lti-asset-processor/react/StudentAssetReportModalWrapper'
 import FormattedErrorMessage from '@canvas/assignments/react/FormattedErrorMessage'
-import ready from '@instructure/ready'
-import TextEntryAssetReportStatusLink, {
-  ZTextEntryAssetReportStatusLinkProps,
-} from '../react/TextEntryAssetReportStatusLink'
-import {
-  renderAPComponent,
-  renderAPComponentNoQC,
-} from '@canvas/lti-asset-processor/react/util/renderToElements'
 
 const I18n = createI18nScope('submissions')
 /* global rubricAssessment */
@@ -327,34 +317,6 @@ function insertEmoji(emoji: {native: string}): void {
 // while submissionsSpec.jsx triggers it after setup is complete.
 export function setup(): void {
   $(document).ready(function () {
-    // Render Checkpoint Score Boxes if applicable
-    // The mount point is only available if checkpoints are enabled and the assignment has checkpoints
-    // For reference the mount point is located in the "views/submissions/show.html.erb" file
-    const mountPoint = document.getElementById('checkpoints-grade-inputs-mount-point')
-    if (mountPoint) {
-      const props = {
-        assignment: {
-          grading_type: (ENV as any).GRADING_TYPE,
-          total_score: (ENV as any).SUBMISSION.submission.grade || '',
-          checkpoint_submissions: [
-            {
-              tag: 'reply_to_topic' as const,
-              points_possible: (ENV as any).CHECKPOINT_SUBMISSIONS.reply_to_topic.points_possible,
-              submission_score: (ENV as any).CHECKPOINT_SUBMISSIONS.reply_to_topic.entered_score,
-              submission_id: (ENV as any).CHECKPOINT_SUBMISSIONS.reply_to_topic.submission_id,
-            },
-            {
-              tag: 'reply_to_entry' as const,
-              points_possible: (ENV as any).CHECKPOINT_SUBMISSIONS.reply_to_entry.points_possible,
-              submission_score: (ENV as any).CHECKPOINT_SUBMISSIONS.reply_to_entry.entered_score,
-              submission_id: (ENV as any).CHECKPOINT_SUBMISSIONS.reply_to_entry.submission_id,
-            },
-          ],
-        },
-      }
-      render(<CheckpointGradeRoot {...props} />, mountPoint)
-    }
-
     if ((ENV as any).EMOJIS_ENABLED) {
       legacyRender(
         <EmojiPicker insertEmoji={insertEmoji} />,
@@ -768,13 +730,3 @@ $(document).ready(() => {
     false,
   )
 })
-
-ready(() => renderAPComponentNoQC('#asset_report_modal', StudentAssetReportModalWrapper))
-
-ready(() =>
-  renderAPComponent(
-    '#asset_report_status_container',
-    TextEntryAssetReportStatusLink,
-    ZTextEntryAssetReportStatusLinkProps,
-  ),
-)

@@ -40,7 +40,6 @@ module Types
     value "StudentEnrollment"
     value "TeacherEnrollment"
     value "TaEnrollment"
-    value "ObserverEnrollment"
     value "DesignerEnrollment"
     value "StudentViewEnrollment"
   end
@@ -48,11 +47,6 @@ module Types
   class EnrollmentFilterInputType < Types::BaseInputObject
     graphql_name "EnrollmentFilterInput"
 
-    argument :associated_user_ids,
-             [ID],
-             prepare: GraphQLHelpers.relay_or_legacy_ids_prepare_func("User"),
-             required: false,
-             default_value: []
     argument :states, [EnrollmentWorkflowState], required: false, default_value: nil
     argument :types, [EnrollmentTypeType], required: false, default_value: nil
     argument :user_ids,
@@ -90,11 +84,6 @@ module Types
     field :user, UserType, null: true
     def user
       unless_hiding_user_for_anonymous_grading { load_association(:user) }
-    end
-
-    field :associated_user, UserType, null: true
-    def associated_user
-      unless_hiding_user_for_anonymous_grading { load_association(:associated_user) }
     end
 
     field :course, CourseType, null: true
@@ -258,7 +247,6 @@ module Types
             if course.restrict_enrollments_to_course_dates && !course.end_at.nil?
               course.end_at < Time.zone.now
             else
-              # Since teachers can access courses after the course is concluded, enrollment.active! is not enough for inbox purposes
               !enrollment.active?
             end
           end

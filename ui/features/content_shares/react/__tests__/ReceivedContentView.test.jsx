@@ -19,7 +19,7 @@
 import React from 'react'
 import {render, fireEvent, act, waitFor} from '@testing-library/react'
 import ReceivedContentView from '../ReceivedContentView'
-import {assignmentShare, unreadDiscussionShare} from './test-utils'
+import {assignmentShare, unreadPageShare} from './test-utils'
 import {setupServer} from 'msw/node'
 import {http, HttpResponse, delay} from 'msw'
 import {destroyContainer, showFlashAlert} from '@instructure/platform-alerts'
@@ -186,7 +186,7 @@ describe('view of received content', () => {
     server.use(
       http.get('/api/v1/users/self/content_shares/received', () => HttpResponse.json(shares)),
       http.put(`/api/v1/users/self/content_shares/${assignmentShare.id}`, () =>
-        HttpResponse.json({read_state: 'read', id: unreadDiscussionShare.id}),
+        HttpResponse.json({read_state: 'read', id: unreadPageShare.id}),
       ),
     )
     const {getByText} = render(<ReceivedContentView />)
@@ -236,13 +236,13 @@ describe('view of received content', () => {
   })
 
   describe('mark as read', () => {
-    const shares = [unreadDiscussionShare]
+    const shares = [unreadPageShare]
 
     beforeEach(() => {
       server.use(
         http.get('/api/v1/users/self/content_shares/received', () => HttpResponse.json(shares)),
-        http.put(`/api/v1/users/self/content_shares/${unreadDiscussionShare.id}`, () =>
-          HttpResponse.json({read_state: 'read', id: unreadDiscussionShare.id}),
+        http.put(`/api/v1/users/self/content_shares/${unreadPageShare.id}`, () =>
+          HttpResponse.json({read_state: 'read', id: unreadPageShare.id}),
         ),
       )
     })
@@ -250,9 +250,9 @@ describe('view of received content', () => {
     it('makes an update API call', async () => {
       let apiCalled = false
       server.use(
-        http.put(`/api/v1/users/self/content_shares/${unreadDiscussionShare.id}`, () => {
+        http.put(`/api/v1/users/self/content_shares/${unreadPageShare.id}`, () => {
           apiCalled = true
-          return HttpResponse.json({read_state: 'read', id: unreadDiscussionShare.id})
+          return HttpResponse.json({read_state: 'read', id: unreadPageShare.id})
         }),
       )
       const {getByTestId} = render(<ReceivedContentView />)

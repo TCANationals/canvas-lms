@@ -20,27 +20,6 @@
 require_relative "test_file_manager"
 
 module OtherHelperMethods
-  def stub_kaltura
-    # trick kaltura into being activated
-    kal = instance_double(CanvasKaltura::ClientV3)
-    allow(kal).to receive(:startSession).and_return "new_session_id_here"
-    allow(CanvasKaltura::ClientV3).to receive_messages(
-      config: {
-        "domain" => "www.instructuremedia.com",
-        "resource_domain" => "www.instructuremedia.com",
-        "partner_id" => "100",
-        "subpartner_id" => "10000",
-        "secret_key" => "fenwl1n23k4123lk4hl321jh4kl321j4kl32j14kl321",
-        "user_secret_key" => "1234821hrj3k21hjk4j3kl21j4kl321j4kl3j21kl4j3k2l1",
-        "player_ui_conf" => "1",
-        "kcw_ui_conf" => "1",
-        "upload_ui_conf" => "1"
-      },
-      new: kal
-    )
-    kal
-  end
-
   def page_view(opts = {})
     course = opts[:course] || @course
     user = opts[:user] || @student

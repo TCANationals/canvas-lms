@@ -25,12 +25,10 @@ import MetricsList from './MetricsList'
 import Rating from './Rating'
 import SectionInfo from './SectionInfo'
 import SubmissionProgressBars from './SubmissionProgressBars'
-import MessageStudents from '@canvas/message-students-modal'
 import {Text} from '@instructure/ui-text'
 import {Heading} from '@instructure/ui-heading'
 import {Spinner} from '@instructure/ui-spinner'
 import {Button, CloseButton} from '@instructure/ui-buttons'
-import {ScreenReaderContent} from '@instructure/ui-a11y-content'
 import {Tray} from '@instructure/ui-tray'
 import {Link} from '@instructure/ui-link'
 import {View} from '@instructure/ui-view'
@@ -94,7 +92,6 @@ export default class StudentContextTray extends React.Component {
     super(props)
     this.state = {
       isOpen: true,
-      messageFormOpen: false,
     }
   }
 
@@ -144,31 +141,6 @@ export default class StudentContextTray extends React.Component {
       // @ts-expect-error TS7006 (typescriptify)
       focusableItems.some($itemToFocus => $itemToFocus.is(':visible') && $itemToFocus.focus())
     }
-  }
-
-  // @ts-expect-error TS7006 (typescriptify)
-  handleMessageButtonClick = e => {
-    e.preventDefault()
-    this.setState({
-      messageFormOpen: true,
-    })
-  }
-
-  // @ts-expect-error TS7006 (typescriptify)
-  handleMessageFormClose = e => {
-    if (e) {
-      e.preventDefault()
-    }
-
-    this.setState(
-      {
-        messageFormOpen: false,
-      },
-      () => {
-        // @ts-expect-error TS2339 (typescriptify)
-        this.messageStudentsButton.focus()
-      },
-    )
   }
 
   /**
@@ -259,23 +231,6 @@ export default class StudentContextTray extends React.Component {
     const decodedShortName = htmlDecode(user?.short_name)
     return (
       <div>
-        {/* @ts-expect-error TS2339 (typescriptify) */}
-        {this.state.messageFormOpen ? (
-          <MessageStudents
-            contextCode={`course_${course._id}`}
-            onRequestClose={this.handleMessageFormClose}
-            // @ts-expect-error TS2339 (typescriptify)
-            open={this.state.messageFormOpen}
-            recipients={[
-              {
-                id: user._id,
-                displayName: user.short_name,
-              },
-            ]}
-            title={I18n.t('Send a message')}
-          />
-        ) : null}
-
         <Tray
           label={I18n.t('Student Details')}
           // @ts-expect-error TS2339 (typescriptify)
@@ -358,25 +313,6 @@ export default class StudentContextTray extends React.Component {
                         </>
                       )}
                     </div>
-                    {course.permissions.send_messages &&
-                    // @ts-expect-error TS7006 (typescriptify)
-                    user.enrollments.some(e => e.state === 'active') ? (
-                      <div className="StudentContextTray-Header__Actions">
-                        <Button
-                          // @ts-expect-error TS2339 (typescriptify)
-                          ref={b => (this.messageStudentsButton = b)}
-                          size="small"
-                          onClick={this.handleMessageButtonClick}
-                        >
-                          <ScreenReaderContent>
-                            {I18n.t('Send a message to %{student}', {student: user.short_name})}
-                          </ScreenReaderContent>
-
-                          {/* Note: replace with instructure-icon */}
-                          <i className="icon-email" aria-hidden="true" />
-                        </Button>
-                      </div>
-                    ) : null}
                   </div>
                 </header>
                 {shouldRenderTags && this.renderTags(user)}

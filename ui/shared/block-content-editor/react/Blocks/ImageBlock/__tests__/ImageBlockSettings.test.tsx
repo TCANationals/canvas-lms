@@ -21,7 +21,6 @@ import {renderBlock} from '../../__tests__/render-helper'
 import userEvent from '@testing-library/user-event'
 import {waitFor} from '@testing-library/react'
 import {createMockStore} from '../../../__tests__/createMockStore'
-import {generateAiAltText} from '../../../utilities/aiAltTextApi'
 
 const mockStore = vi.fn()
 vi.mock('react', async () => {
@@ -41,12 +40,6 @@ vi.mock('react', async () => {
   }
 })
 
-vi.mock('../../../utilities/aiAltTextApi', () => ({
-  generateAiAltText: vi.fn().mockResolvedValue({
-    image: {altText: 'AI generated alt text'},
-  }),
-}))
-
 const color = '123456'
 
 const defaultProps = {
@@ -60,16 +53,11 @@ const defaultProps = {
   altTextAsCaption: false,
   decorativeImage: false,
   fileName: 'test',
-  attachmentId: '123',
 }
 
 describe('ImageBlockSettings', () => {
   beforeEach(() => {
-    mockStore.mockReturnValue(
-      createMockStore({
-        aiAltTextGenerationURL: null,
-      }),
-    )
+    mockStore.mockReturnValue(createMockStore({}))
   })
   afterEach(() => {
     vi.clearAllMocks()
@@ -172,127 +160,4 @@ describe('ImageBlockSettings', () => {
     })
   })
 
-  describe('regenerate alt text', () => {
-    it('does not show when AI alt text URL is not provided', () => {
-      mockStore.mockReturnValue(
-        createMockStore({
-          aiAltTextGenerationURL: null,
-        }),
-      )
-      const component = renderBlock(ImageBlockSettings, defaultProps)
-      expect(component.queryByText(/\(Re\)generate Alt Text/i)).not.toBeInTheDocument()
-    })
-
-    it('does not show when AI alt text URL is empty string', () => {
-      mockStore.mockReturnValue(
-        createMockStore({
-          aiAltTextGenerationURL: '',
-        }),
-      )
-      const component = renderBlock(ImageBlockSettings, defaultProps)
-      expect(component.queryByText(/\(Re\)generate Alt Text/i)).not.toBeInTheDocument()
-    })
-
-    it('shows when AI alt text URL is available', () => {
-      mockStore.mockReturnValue(
-        createMockStore({
-          aiAltTextGenerationURL: '/api/v1/courses/1/pages_ai/alt_text',
-        }),
-      )
-      const component = renderBlock(ImageBlockSettings, defaultProps)
-      expect(component.getByText(/\(Re\)generate Alt Text/i)).toBeInTheDocument()
-    })
-
-    it('is disabled when image is decorative', () => {
-      mockStore.mockReturnValue(
-        createMockStore({
-          aiAltTextGenerationURL: '/api/v1/courses/1/pages_ai/alt_text',
-        }),
-      )
-      const component = renderBlock(ImageBlockSettings, {...defaultProps, decorativeImage: true})
-      const button = component.getByTestId('generate-alt-text-button')
-      expect(button).toBeDisabled()
-    })
-
-    it('is disabled when no image URL is provided', () => {
-      mockStore.mockReturnValue(
-        createMockStore({
-          aiAltTextGenerationURL: '/api/v1/courses/1/pages_ai/alt_text',
-        }),
-      )
-      const component = renderBlock(ImageBlockSettings, {...defaultProps, attachmentId: undefined})
-      const button = component.getByTestId('generate-alt-text-button')
-      expect(button).toBeDisabled()
-    })
-
-    it('is disabled when no fileName is provided', () => {
-      mockStore.mockReturnValue(
-        createMockStore({
-          aiAltTextGenerationURL: '/api/v1/courses/1/pages_ai/alt_text',
-        }),
-      )
-      const component = renderBlock(ImageBlockSettings, {...defaultProps, fileName: ''})
-      const button = component.getByTestId('generate-alt-text-button')
-      expect(button).toBeDisabled()
-    })
-
-    it('generates alt text when clicked', async () => {
-      mockStore.mockReturnValue(
-        createMockStore({
-          aiAltTextGenerationURL: '/api/v1/courses/1/pages_ai/alt_text',
-        }),
-      )
-
-      const component = renderBlock(ImageBlockSettings, {
-        ...defaultProps,
-        altText: 'Original alt text',
-      })
-      const button = component.getByTestId('generate-alt-text-button')
-      const altTextInput = component.getByTestId('image-alt-text-input') as HTMLInputElement
-
-      expect(altTextInput.value).toBe('Original alt text')
-
-      await userEvent.click(button)
-
-      await waitFor(() => {
-        expect(generateAiAltText).toHaveBeenCalledWith({
-          url: '/api/v1/courses/1/pages_ai/alt_text',
-          requestData: {
-            attachment_id: '123',
-          },
-          signal: expect.any(AbortSignal),
-        })
-      })
-
-      await waitFor(() => {
-        expect(altTextInput.value).toBe('AI generated alt text')
-      })
-    })
-
-    it('shows generating state while processing', async () => {
-      mockStore.mockReturnValue(
-        createMockStore({
-          aiAltTextGenerationURL: '/api/v1/courses/1/pages_ai/alt_text',
-        }),
-      )
-
-      vi.mocked(generateAiAltText).mockImplementation(
-        () =>
-          new Promise(resolve =>
-            setTimeout(() => resolve({image: {altText: 'AI generated alt text'}}), 100),
-          ),
-      )
-
-      const component = renderBlock(ImageBlockSettings, defaultProps)
-      const button = component.getByTestId('generate-alt-text-button')
-
-      await userEvent.click(button)
-
-      expect(button).toHaveTextContent(/Generating Alt Text\.\.\./i)
-
-      await waitFor(() => {
-        expect(button).toHaveTextContent(/\(Re\)generate Alt Text/i)
-      })
-    })
-  })
 })

@@ -22,14 +22,9 @@ class AttachmentAssociation < ApplicationRecord
   belongs_to :attachment
   belongs_to :context, polymorphic: [
     :account,
-    :account_notification,
     :assessment_question,
     :assignment,
-    :calendar_event,
     :course,
-    :conversation_message,
-    :discussion_entry,
-    :discussion_topic,
     :group,
     :submission,
     :wiki_page,
@@ -132,9 +127,7 @@ class AttachmentAssociation < ApplicationRecord
 
   def set_root_account_id
     self.root_account_id ||=
-      if context_type == "ConversationMessage" || context.nil?
-        # conversation messages can have multiple root account IDs, so we
-        # don't bother dealing with them here
+      if context.nil?
         attachment&.root_account_id
       else
         context.root_account_id

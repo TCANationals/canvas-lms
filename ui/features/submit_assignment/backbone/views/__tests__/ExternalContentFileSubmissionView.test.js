@@ -38,7 +38,6 @@ const contentItem = {
   url: 'http://lti.example.com/content/launch/42',
   name: 'FileDude',
   comment: 'Foo all the bars!',
-  eula_agreement_timestamp: 1522419910,
 }
 
 let model
@@ -81,17 +80,6 @@ describe('ExternalContentFileSubmissionView#uploadFileFromUrl', () => {
     expect(spy).toHaveBeenCalledWith(
       '/api/v1/groups/2/files?assignment_id=24&submit_assignment=1',
       expect.anything(),
-    )
-  })
-
-  test('sends the eula agreement timestamp to the submission endpoint', () => {
-    const spy = vi.spyOn(axios, 'post').mockResolvedValue({data: {upload_url: null}})
-    view.uploadFileFromUrl({}, model)
-    expect(spy).toHaveBeenCalledWith(
-      '/api/v1/courses/42/assignments/24/submissions/5/files',
-      expect.objectContaining({
-        eula_agreement_timestamp: model.get('eula_agreement_timestamp'),
-      }),
     )
   })
 

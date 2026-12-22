@@ -25,8 +25,6 @@
     title_message = t :teacher_title, "Invited as a teacher, click to see the Course"
   when 'TaEnrollment'
     title_message = t :ta_title, "Invited as a TA, click to see the Course"
-  when 'ObserverEnrollment'
-    title_message = t :observer_title, "Invited as an observer, click to see the Course"
   when 'DesignerEnrollment'
     title_message = t :designer_title, "Invited as a designer, click to see the Course"
   end
@@ -39,8 +37,6 @@
     t :teacher, "%{course} as a teacher.", :course => enrollment.course.name
   when 'TaEnrollment'
     t :ta, "%{course} as a TA.", :course => enrollment.course.name
-  when 'ObserverEnrollment'
-    t :observer, "%{course} as an observer.", :course => enrollment.course.name
   when 'DesignerEnrollment'
     t :designer, "%{course} as a designer.", :course => enrollment.course.name
   else

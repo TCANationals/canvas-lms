@@ -20,7 +20,6 @@ import type {Student} from '../../../../../api.d'
 import type {Filter, EnrollmentFilter} from '../gradebook.d'
 
 export const enrollment: Enrollment = {
-  associated_user_id: null,
   course_id: '1',
   course_integration_id: null,
   course_section_id: '',

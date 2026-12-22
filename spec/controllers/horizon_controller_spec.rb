@@ -23,7 +23,6 @@ describe HorizonController do
   describe "GET canvas_career_validation" do
     it "should success when course has no errors" do
       course_factory(active_all: true)
-      @course.announcements.create!(title: "Announcement 1", message: "Message 1")
       @course.assignments.create!(name: "Assignment 1", points_possible: 10, submission_types: "online_text_entry", workflow_state: "unpublished")
 
       account_admin_user
@@ -47,19 +46,6 @@ describe HorizonController do
 
       get "validate_course", format: :json, params: { course_id: @course.id }
       expect(response).to have_http_status(:forbidden)
-    end
-
-    it "returns error when course has discussions" do
-      course_factory(active_all: true)
-      @course.discussion_topics.create!(title: "Discussion 1")
-
-      account_admin_user
-      user_session(@admin)
-
-      get "validate_course", format: :json, params: { course_id: @course.id }
-
-      json = json_parse(response.body)
-      expect(json["errors"]).to have_key("discussions")
     end
 
     it "returns error when course has groups" do
@@ -110,7 +96,7 @@ describe HorizonController do
 
     it "returns errors when multiple items have errors" do
       course_factory(active_all: true)
-      @course.discussion_topics.create!(title: "Discussion 1")
+      @course.assignments.create!(name: "Peer review", peer_reviews: true)
       @course.quizzes.create!(title: "Problem Quiz", workflow_state: "available")
 
       account_admin_user
@@ -119,13 +105,11 @@ describe HorizonController do
       get "validate_course", format: :json, params: { course_id: @course.id }
 
       json = json_parse(response.body)
-      expect(json["errors"].keys).to include("discussions", "quizzes")
+      expect(json["errors"].keys).to include("assignments", "quizzes")
     end
 
     it "returns some errors when course has mixed learning objects" do
       course_factory(active_all: true)
-      @course.discussion_topics.create!(title: "Discussion 1")
-      @course.announcements.create!(title: "Announcement 1", message: "Message 1")
       a1 = @course.assignments.create!(name: "Assignment 1", points_possible: 10, submission_types: "online_text_entry", workflow_state: "unpublished")
       a2 = @course.assignments.create!(name: "Assignment 2", points_possible: 20)
       a3 = @course.assignments.create!(name: "Assignment 3", points_possible: 30, peer_reviews: true)
@@ -160,8 +144,6 @@ describe HorizonController do
     it "converts course to Horizon" do
       course_factory(active_all: true)
       @course.account.enable_feature!(:horizon_course_setting)
-      @course.discussion_topics.create!(title: "Discussion 1")
-      @course.announcements.create!(title: "Announcement 1", message: "Message 1")
       @course.assignments.create!(name: "Assignment 1", points_possible: 10, submission_types: "online_text_entry", workflow_state: "unpublished")
       a2 = @course.assignments.create!(name: "Assignment 2", points_possible: 20, workflow_state: "unpublished")
       a3 = @course.assignments.create!(name: "Assignment 3", points_possible: 30, submission_types: "online_text_entry", workflow_state: "unpublished")
@@ -196,7 +178,6 @@ describe HorizonController do
       Courses::HorizonService.convert_course_to_horizon(context: @course, errors: json[:errors])
 
       @course.reload
-      expect(@course.discussion_topics.only_discussion_topics.count).to eq(0)
       expect(@course.assignments.all? { |a| a.submission_types == "online_text_entry" && !a.peer_reviews && !a.active_rubric_association? }).to be_truthy
       expect(@course.groups.count).to eq(3)
       expect(@course.groups.active.count).to eq(0)

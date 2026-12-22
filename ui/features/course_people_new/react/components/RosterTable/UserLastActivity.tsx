@@ -19,12 +19,10 @@
 import React, {type FC} from 'react'
 import {View} from '@instructure/ui-view'
 import {timeEventToString} from '../../../util/utils'
-import {OBSERVER_ENROLLMENT} from '../../../util/constants'
 import {Enrollment} from '../../../types'
 
 const UserLastActivity: FC<{enrollments: Enrollment[]}> = ({enrollments}) =>
   enrollments.map(enrollment => {
-    if (enrollment.type === OBSERVER_ENROLLMENT) return null
     if (!enrollment.lastActivityAt) return null
 
     return (

@@ -18,26 +18,16 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 
 module Lti
-  # @API Plagiarism Detection Platform Users
-  # **Plagiarism Detection Platform API for Users (Must use <a href="file.jwt_access_tokens.html">JWT access tokens</a> with this API).**
   class UsersApiController < ApplicationController
     include Lti::IMS::AccessTokenHelper
     include Api::V1::User
 
     skip_before_action :load_user, :require_user
     before_action :authorized_lti2_tool
-    before_action :user_in_context, only: :show
     before_action :tool_in_context, only: :group_index
 
-    USER_SERVICE = "vnd.Canvas.User"
     GROUP_INDEX_SERVICE = "vnd.Canvas.GroupIndex"
     SERVICE_DEFINITIONS = [
-      {
-        id: USER_SERVICE,
-        endpoint: "api/lti/users/{user_id}",
-        format: ["application/json"].freeze,
-        action: ["GET"].freeze
-      }.freeze,
       {
         id: GROUP_INDEX_SERVICE,
         endpoint: "api/lti/groups/{group_id}/users",
@@ -49,17 +39,7 @@ module Lti
     USER_INCLUDES = %w[email lti_id].freeze
 
     def lti2_service_name
-      USER_SERVICE
-    end
-
-    # @API Get a single user (lti)
-    #
-    # Get a single Canvas user by Canvas id or LTI id. Tool providers may only access
-    # users that have been assigned an assignment associated with their tool.
-    #
-    # @returns User
-    def show
-      render json: user_json(user, user, nil, [], tool_proxy.context, tool_includes: USER_INCLUDES)
+      GROUP_INDEX_SERVICE
     end
 
     # @API Get all users in a group (lti)
@@ -77,12 +57,6 @@ module Lti
 
     private
 
-    def user
-      @_user ||= User.joins(:past_lti_ids).find_by(user_past_lti_ids: { user_lti_context_id: params[:id] }) ||
-                 User.active.find_by(lti_context_id: params[:id]) ||
-                 User.active.find(params[:id])
-    end
-
     def group
       @_group ||= Group.find(params[:group_id])
     end
@@ -92,15 +66,6 @@ module Lti
         tool: tool_proxy,
         context: group.course
       ) && group.active?
-    end
-
-    def user_in_context
-      tool_proxy_assignments = AssignmentConfigurationToolLookup.by_tool_proxy_scope(tool_proxy).select(:assignment_id)
-      user_visible_to_proxy = Enrollment.joins(course: :assignments)
-                                        .where(user:, assignments: { id: tool_proxy_assignments })
-                                        .merge(Course.active).merge(Assignment.active)
-                                        .exists?
-      render_unauthorized_action unless user_visible_to_proxy
     end
   end
 end

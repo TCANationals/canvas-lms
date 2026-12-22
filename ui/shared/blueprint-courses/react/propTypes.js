@@ -79,13 +79,11 @@ propTypes.migrationChange = shape({
   asset_type: oneOf([
     'assignment',
     'quiz',
-    'discussion_topic',
     'wiki_page',
     'attachment',
     'context_module',
     'learning_outcome',
     'learning_outcome_group',
-    'announcement',
     'rubric',
     'syllabus',
     'media_tracks',
@@ -135,7 +133,6 @@ propTypes.itemLocks = shape({
 
 propTypes.itemLocksByObject = shape({
   assignment: propTypes.itemLocks,
-  discussion_topic: propTypes.itemLocks,
   wiki_page: propTypes.itemLocks,
   quiz: propTypes.itemLocks,
   attachment: propTypes.itemLocks,

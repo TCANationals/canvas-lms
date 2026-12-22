@@ -18,7 +18,6 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 #
 
-require "feedjira"
 require_relative "../helpers/k5_common"
 
 describe CoursesController do
@@ -794,7 +793,7 @@ describe CoursesController do
         expect(assigns[:future_enrollments]).to be_empty
       end
 
-      it "does not include the course if the caller is a student or observer and the course restricts students viewing courses after the end date" do
+      it "does not include the course if the caller is a student and the course restricts students viewing courses after the end date" do
         course1 = Account.default.courses.create!(restrict_student_past_view: true)
         course1.offer!
 
@@ -812,14 +811,6 @@ describe CoursesController do
         course1.enrollment_term.update_attribute(:end_at, 1.month.ago)
 
         get_index(user: @student)
-        expect(response).to be_successful
-        expect(assigns[:past_enrollments]).to be_empty
-        expect(assigns[:current_enrollments]).to be_empty
-        expect(assigns[:future_enrollments]).to be_empty
-
-        observer = user_with_pseudonym(active_all: true)
-        add_linked_observer(@student, observer)
-        get_index(user: observer)
         expect(response).to be_successful
         expect(assigns[:past_enrollments]).to be_empty
         expect(assigns[:current_enrollments]).to be_empty
@@ -902,15 +893,6 @@ describe CoursesController do
         expect(assigns[:past_enrollments]).to be_empty
         expect(assigns[:current_enrollments]).to be_empty
         expect(assigns[:future_enrollments].map(&:course_id)).to eq [course1.id, course2.id]
-
-        observer = user_with_pseudonym(active_all: true)
-        add_linked_observer(@student, observer)
-        user_session(observer)
-        get_index
-        expect(response).to be_successful
-        expect(assigns[:past_enrollments]).to be_empty
-        expect(assigns[:current_enrollments]).to be_empty
-        expect(assigns[:future_enrollments].map(&:course_id)).to eq [course1.id, course2.id]
       end
 
       it "includes courses with accepted enrollments and future start dates" do
@@ -922,7 +904,7 @@ describe CoursesController do
         expect(assigns[:future_enrollments].map(&:course_id)).to eq [course1.id]
       end
 
-      it "is not empty if the caller is a student or observer and the root account restricts students viewing courses before the start date" do
+      it "is not empty if the caller is a student and the root account restricts students viewing courses before the start date" do
         course1 = Account.default.courses.create! start_at: 1.month.from_now, restrict_enrollments_to_course_dates: true
         course1.offer!
         enrollment1 = course_with_student course: course1
@@ -936,15 +918,6 @@ describe CoursesController do
         expect(assigns[:past_enrollments]).to be_empty
         expect(assigns[:current_enrollments]).to be_empty
         expect(assigns[:future_enrollments]).to eq [enrollment1]
-
-        observer = user_with_pseudonym(active_all: true)
-        add_linked_observer(@student, observer)
-        user_session(observer)
-        get_index
-        expect(response).to be_successful
-        expect(assigns[:past_enrollments]).to be_empty
-        expect(assigns[:current_enrollments]).to be_empty
-        expect(assigns[:future_enrollments]).to eq [observer.enrollments.first]
 
         teacher = user_with_pseudonym(active_all: true)
         teacher_enrollment = course_with_teacher course: course1, user: teacher
@@ -1073,58 +1046,6 @@ describe CoursesController do
     end
   end
 
-  describe "observer_pairing_codes" do
-    before :once do
-      course_with_teacher(active_all: true)
-      student = user_with_pseudonym(name: "Bob Jones", sis_user_id: "bobjones1")
-      student_in_course(course: @course, user: student, active_all: true)
-      @teacher.name = "teacher"
-      @teacher.save!
-    end
-
-    it "returns unauthorized if self registration is off" do
-      user_session(@teacher)
-      @course.root_account.root_account.role_overrides.create!(role: teacher_role, enabled: true, permission: :generate_observer_pairing_code)
-      ObserverPairingCode.create(user: @student, expires_at: 1.day.from_now, code: SecureRandom.hex(3))
-      get :observer_pairing_codes_csv, params: { course_id: @course.id }
-      expect(response).to be_unauthorized
-    end
-
-    it "returns unauthorized if role does not have permission" do
-      user_session(@teacher)
-      @course.root_account.root_account.role_overrides.create!(role: teacher_role, enabled: false, permission: :generate_observer_pairing_code)
-      @teacher.account.canvas_authentication_provider.update_attribute(:self_registration, true)
-      ObserverPairingCode.create(user: @student, expires_at: 1.day.from_now, code: SecureRandom.hex(3))
-      get :observer_pairing_codes_csv, params: { course_id: @course.id }
-      expect(response).to be_unauthorized
-    end
-
-    it "generates an observer pairing codes csv" do
-      user_session(@teacher)
-      @course.root_account.root_account.role_overrides.create!(role: teacher_role, enabled: true, permission: :generate_observer_pairing_code)
-      @teacher.account.canvas_authentication_provider.update_attribute(:self_registration, true)
-      get :observer_pairing_codes_csv, params: { course_id: @course.id }
-      expect(response).to be_successful
-      expect(response.header["Content-Type"]).to eql("text/csv")
-      headings = response.body.split("\n").first.split(",")
-      row = response.body.split("\n").second.split(",")
-      expect(headings).to eq(["Last Name", "First Name", "SIS ID", "Pairing Code", "Expires At"])
-      expect(row).to eq(["Jones", "Bob", "bobjones1", "\"=\"\"#{ObserverPairingCode.last.code}\"\"\"", ObserverPairingCode.last.expires_at.to_s])
-    end
-
-    it "generates observer pairing codes only for students" do
-      user_session(@teacher)
-      @course.root_account.root_account.role_overrides.create!(role: teacher_role, enabled: true, permission: :generate_observer_pairing_code)
-      @teacher.account.canvas_authentication_provider.update_attribute(:self_registration, true)
-      get :observer_pairing_codes_csv, params: { course_id: @course.id }
-      expect(response).to be_successful
-      expect(response.header["Content-Type"]).to eql("text/csv")
-      expect(response.body).to include(@student.first_name)
-      expect(response.body.include?(@teacher.name)).to be_falsey
-      expect(response.body.split(",").last.strip).to eql(ObserverPairingCode.last.expires_at.to_s)
-      expect(response.body.split(",")[-2]).to include(ObserverPairingCode.last.code)
-    end
-  end
 
   describe "GET 'settings'" do
     subject do
@@ -1721,13 +1642,6 @@ describe CoursesController do
           expect(assigns(:upcoming_assignments)).to eq [@assignment, later_assignment]
         end
 
-        it "includes discussion checkpoints if discussion checkpoints enabled" do
-          @course1.account.enable_feature!(:discussion_checkpoints)
-          @reply_to_topic, @reply_to_entry = graded_discussion_topic_with_checkpoints(context: @course1)
-          get "show", params: { id: @course1.id }
-          expect(assigns(:upcoming_assignments)).to include @reply_to_topic
-          expect(assigns(:upcoming_assignments)).to include @reply_to_entry
-        end
       end
 
       context "as a student" do
@@ -1791,34 +1705,6 @@ describe CoursesController do
           expect(controller.js_env[:WIKI_RIGHTS].symbolize_keys).to eql({ read: true })
           expect(controller.js_env[:PAGE_RIGHTS].symbolize_keys).to eql({ read: true })
           expect(controller.js_env[:COURSE_TITLE]).to eql @course1.name
-        end
-
-        it "works for wiki view with home page announcements enabled" do
-          @course1.wiki_pages.create!(title: "blah").set_as_front_page!
-          @course1.reload
-          @course1.default_view = "wiki"
-          @course1.show_announcements_on_home_page = true
-          @course1.home_page_announcement_limit = 3
-          @course1.save!
-          get "show", params: { id: @course1.id }
-          expect(controller.js_env[:COURSE_HOME]).to be_truthy
-          expect(controller.js_env[:SHOW_ANNOUNCEMENTS]).to be_truthy
-          expect(controller.js_env[:ANNOUNCEMENT_LIMIT]).to eq(3)
-        end
-
-        it "does not show announcements for public users" do
-          @course1.wiki_pages.create!(title: "blah").set_as_front_page!
-          @course1.reload
-          @course1.default_view = "wiki"
-          @course1.show_announcements_on_home_page = true
-          @course1.home_page_announcement_limit = 3
-          @course1.is_public = true
-          @course1.save!
-          remove_user_session
-          get "show", params: { id: @course1.id }
-          expect(response).to be_successful
-          expect(controller.js_env[:COURSE_HOME]).to be_truthy
-          expect(controller.js_env[:SHOW_ANNOUNCEMENTS]).to be_falsey
         end
 
         it "works for syllabus view" do
@@ -2109,42 +1995,6 @@ describe CoursesController do
         end
       end
 
-      context "as an observer" do
-        before do
-          @observer = course_with_observer(course: @course1, associated_user_id: @student1.id, active_all: true).user
-          user_session(@observer)
-        end
-
-        it "redirects to the xlisted course when there's no enrollment in the requested course" do
-          @course1.default_section.crosslist_to_course(@course2, run_jobs_immediately: true)
-          get "show", params: { id: @course1.id }
-          expect(response).to redirect_to(course_url(@course2))
-        end
-
-        it "does not redirect to the xlisted course when there's an unlinked enrollment in the requested course" do
-          section2 = @course1.course_sections.create!(name: "section2")
-          @course1.enroll_user(@observer, "ObserverEnrollment", section: section2, enrollment_state: :active)
-          @course1.default_section.crosslist_to_course(@course2, run_jobs_immediately: true)
-          get "show", params: { id: @course1.id }
-          expect(response).not_to be_redirect
-        end
-
-        it "does not redirect to the xlisted course when there's a linked enrollment in the requested course" do
-          section2 = @course1.course_sections.create!(name: "section2")
-          student2 = student_in_course(course: @course1, section: section2, active_all: true).user
-          course_with_observer(
-            user: @observer,
-            course: @course1,
-            section: section2,
-            associated_user_id: student2.id,
-            active_all: true,
-            allow_multiple_enrollments: true
-          )
-          @course1.default_section.crosslist_to_course(@course2, run_jobs_immediately: true)
-          get "show", params: { id: @course1.id }
-          expect(response).not_to be_redirect
-        end
-      end
     end
 
     context "page views enabled" do
@@ -2275,7 +2125,6 @@ describe CoursesController do
         get "show", params: { id: @course.id }
         expect(assigns[:js_env][:PERMISSIONS]).to eq({ manage: true,
                                                        manage_groups: true,
-                                                       read_announcements: true,
                                                        read_as_admin: true })
       end
 
@@ -2288,22 +2137,10 @@ describe CoursesController do
         expect(assigns[:js_env][:COURSE][:color]).to eq("#BB8")
       end
 
-      it "loads announcements on home page when course is a k5 homeroom course" do
-        @course.homeroom_course = true
-        @course.save!
-        user_session(@teacher)
-
-        get "show", params: { id: @course.id }
-        expect(assigns[:course_home_view]).to eq "announcements"
-        bundle = assigns[:js_bundles].select { |b| b.include? :announcements }
-        expect(bundle.size).to eq 1
-      end
-
-      it "sets the course_home_view to 'Important Info' if the teacher has no announcement reading permission for the homeroom" do
+      it "uses the syllabus for the homeroom" do
         @course.homeroom_course = true
         @course.save!
 
-        @course.account.role_overrides.create!(permission: :read_announcements, role: teacher_role, enabled: false)
         user_session(@teacher)
 
         get "show", params: { id: @course.id }
@@ -2328,15 +2165,6 @@ describe CoursesController do
         expect(assigns[:js_env][:COURSE][:has_syllabus_body]).to be_falsey
       end
 
-      it "sets ENV.OBSERVED_USERS_LIST with self and observed users" do
-        user_session(@student)
-
-        get "show", params: { id: @course.id }
-        observers = assigns[:js_env][:OBSERVED_USERS_LIST]
-        expect(observers.length).to be(1)
-        expect(observers[0][:name]).to eq(@student.name)
-        expect(observers[0][:id]).to eq(@student.id)
-      end
 
       it "sets ENV.SHOW_IMMERSIVE_READER when user flag is enabled" do
         @student.enable_feature!(:user_immersive_reader_wiki_pages)
@@ -2399,85 +2227,6 @@ describe CoursesController do
       end
     end
 
-    context "COURSE.latest_announcement" do
-      let_once(:announcement1) do
-        Announcement.create!(
-          title: "Hello students",
-          message: "Welcome to the grind",
-          user: @teacher,
-          context: @course,
-          workflow_state: "published",
-          posted_at: 1.hour.ago
-        )
-      end
-
-      let_once(:announcement2) do
-        Announcement.create!(
-          title: "Hidden",
-          message: "You shouldn't see me",
-          user: @teacher,
-          context: @course,
-          workflow_state: "post_delayed"
-        )
-      end
-
-      before :once do
-        toggle_k5_setting(@course.account)
-      end
-
-      before do
-        user_session(@student)
-      end
-
-      it "is set with most recent visible announcement" do
-        get "show", params: { id: @course.id }
-        expect(assigns[:js_env][:COURSE][:latest_announcement][:title]).to eq "Hello students"
-        expect(assigns[:js_env][:COURSE][:latest_announcement][:message]).to eq "Welcome to the grind"
-      end
-
-      it "is set with most recent visible announcement for observers" do
-        @observer = course_with_observer(course: @course, active_all: true).user
-        user_session(@observer)
-
-        get "show", params: { id: @course.id }
-        expect(assigns[:js_env][:COURSE][:latest_announcement][:title]).to eq "Hello students"
-        expect(assigns[:js_env][:COURSE][:latest_announcement][:message]).to eq "Welcome to the grind"
-      end
-
-      it "is set to nil if there are no recent (within 2 weeks) announcements" do
-        announcement1.posted_at = 3.weeks.ago
-        announcement1.save!
-        announcement2.destroy
-
-        get "show", params: { id: @course.id }
-        expect(assigns[:js_env][:COURSE][:latest_announcement]).to be_nil
-      end
-
-      it "is set to nil if there's announcements but user doesn't have :read_announcements" do
-        @course.account.role_overrides.create!(permission: :read_announcements, role: student_role, enabled: false)
-
-        get "show", params: { id: @course.id }
-        expect(assigns[:js_env][:COURSE][:latest_announcement]).to be_nil
-      end
-
-      it "only shows announcements visible to student sections" do
-        secret_section = CourseSection.create!(name: "Secret Section", course: @course)
-        Announcement.create!(
-          title: "For the other section only",
-          message: "Hello",
-          user: @teacher,
-          context: @course,
-          workflow_state: "published",
-          posted_at: 1.minute.ago,
-          is_section_specific: true,
-          course_sections: [secret_section]
-        )
-
-        get "show", params: { id: @course.id }
-        expect(assigns[:js_env][:COURSE][:latest_announcement][:title]).to eq "Hello students"
-      end
-    end
-
     context "COURSE.is_published" do
       before do
         user_session(@teacher)
@@ -2496,33 +2245,6 @@ describe CoursesController do
       end
     end
 
-    context "when logged in as an observer with multiple student associations" do
-      before do
-        @student2 = User.create!
-        @course.enroll_user(@student2, "StudentEnrollment", enrollment_state: "active")
-
-        @observer = User.create!
-        @course.enroll_user(@observer, "ObserverEnrollment", enrollment_state: "active", associated_user_id: @student.id)
-        @course.enroll_user(@observer, "ObserverEnrollment", enrollment_state: "active", associated_user_id: @student2.id)
-        user_session(@observer)
-      end
-
-      it "sets context_enrollment using selected observed user" do
-        cookies["#{ObserverEnrollmentsHelper::OBSERVER_COOKIE_PREFIX}#{@observer.id}"] = @student2.id
-        get :show, params: { id: @course.id }
-        enrollment = assigns[:context_enrollment]
-        expect(enrollment.is_a?(ObserverEnrollment)).to be true
-        expect(enrollment.user_id).to eq @observer.id
-        expect(enrollment.associated_user_id).to eq @student2.id
-      end
-
-      it "sets js_env variables" do
-        get :show, params: { id: @course.id }
-        expect(assigns[:js_env]).to have_key(:OBSERVER_OPTIONS)
-        expect(assigns[:js_env][:OBSERVER_OPTIONS][:OBSERVED_USERS_LIST].is_a?(Array)).to be true
-        expect(assigns[:js_env][:OBSERVER_OPTIONS][:CAN_ADD_OBSERVEE]).to be false
-      end
-    end
 
     context "differentiation tag rollback" do
       before do
@@ -2671,6 +2393,16 @@ describe CoursesController do
       assert_unauthorized
     end
 
+    %i[enrollment_type role].each do |key|
+      it "rejects an observer #{key} even with a valid student role ID" do
+        user_session(@teacher)
+        expect do
+          post "enroll_users", params: { course_id: @course.id, user_list: "sam@example.org", key => "observer", role_id: student_role.id }
+        end.not_to change(@course.enrollments, :count)
+        expect(response).to have_http_status(:bad_request)
+      end
+    end
+
     it "enrolls people" do
       user_session(@teacher)
       post "enroll_users", params: { course_id: @course.id, user_list: "\"Sam\" <sam@yahoo.com>, \"Fred\" <fred@yahoo.com>" }
@@ -2705,11 +2437,10 @@ describe CoursesController do
 
     it "records initial_enrollment_type on new users" do
       user_session(@teacher)
-      post "enroll_users", params: { course_id: @course.id, user_list: "\"Sam\" <sam@yahoo.com>", enrollment_type: "ObserverEnrollment" }
+      post "enroll_users", params: { course_id: @course.id, user_list: "\"Sam\" <sam@yahoo.com>", enrollment_type: "StudentEnrollment" }
       expect(response).to be_successful
       @course.reload
-      expect(@course.observers.count).to eq 1
-      expect(@course.observers.first.initial_enrollment_type).to eq "observer"
+      expect(@course.students.find_by!(name: "Sam").initial_enrollment_type).to eq "student"
     end
 
     it "enrolls using custom role id" do
@@ -2722,19 +2453,6 @@ describe CoursesController do
       expect(@course.student_enrollments.find_by(role_id: role.id)).not_to be_nil
     end
 
-    it "allows TAs to enroll Observers (by default)" do
-      course_with_teacher(active_all: true)
-      @user = user_factory
-      @course.enroll_ta(user_factory).accept!
-      user_session(@user)
-      post "enroll_users", params: { course_id: @course.id, user_list: "\"Sam\" <sam@yahoo.com>, \"Fred\" <fred@yahoo.com>", enrollment_type: "ObserverEnrollment" }
-      expect(response).to be_successful
-      @course.reload
-      expect(@course.students).to be_empty
-      expect(@course.observers.map(&:name)).to include("Sam")
-      expect(@course.observers.map(&:name)).to include("Fred")
-      expect(@course.observer_enrollments.map(&:workflow_state)).to eql(["invited", "invited"])
-    end
 
     it "will use json for limit_privileges_to_course_section param" do
       user_session(@teacher)
@@ -2792,15 +2510,14 @@ describe CoursesController do
     end
 
     it "logs create course event" do
-      course = @account.courses.build({ name: "Course Name", lock_all_announcements: true })
+      course = @account.courses.build({ name: "Course Name" })
       changes = course.changes
       changes.delete("settings")
-      changes["lock_all_announcements"] = [nil, true]
 
       expect(Auditors::Course).to receive(:record_created)
         .with(anything, anything, changes, anything)
 
-      post "create", params: { account_id: @account.id, course: { name: course.name, lock_all_announcements: true } }
+      post "create", params: { account_id: @account.id, course: { name: course.name } }
     end
 
     it "ignores attempts to create a public contest" do
@@ -3026,13 +2743,6 @@ describe CoursesController do
       expect(json["errors"]["start_at"][0]["message"]).to eq "must be in ISO8601 format"
     end
 
-    it "updates some settings and stuff" do
-      user_session(@teacher)
-      put "update", params: { id: @course.id, course: { show_announcements_on_home_page: true, home_page_announcement_limit: 2 } }
-      @course.reload
-      expect(@course.show_announcements_on_home_page).to be_truthy
-      expect(@course.home_page_announcement_limit).to eq 2
-    end
 
     it "allows setting course default grading scheme back to default canvas grading scheme" do
       user_session(@teacher)
@@ -3353,34 +3063,10 @@ describe CoursesController do
       expect(json["errors"].keys).to include "workflow_state"
     end
 
-    it "locks active course announcements" do
-      user_session(@teacher)
-      active_announcement  = @course.announcements.create!(title: "active", message: "test")
-      delayed_announcement = @course.announcements.create!(title: "delayed", message: "test")
-      deleted_announcement = @course.announcements.create!(title: "deleted", message: "test")
-
-      delayed_announcement.workflow_state  = "post_delayed"
-      delayed_announcement.delayed_post_at = 3.weeks.from_now
-      delayed_announcement.save!
-
-      deleted_announcement.destroy
-
-      put "update", params: { id: @course.id, course: { lock_all_announcements: 1 } }
-      expect(assigns[:course].lock_all_announcements).to be_truthy
-
-      expect(active_announcement.reload).to be_locked
-      expect(delayed_announcement.reload).to be_post_delayed
-      expect(deleted_announcement.reload).to be_deleted
-    end
-
     it "logs update course event" do
       user_session(@teacher)
-      @course.lock_all_announcements = true
-      @course.save!
-
       changes = {
         "name" => [@course.name, "new course name"],
-        "lock_all_announcements" => [true, false]
       }
 
       expect(Auditors::Course).to receive(:record_updated)
@@ -3389,16 +3075,7 @@ describe CoursesController do
       put "update", params: { id: @course.id,
                               course: {
                                 name: changes["name"].last,
-                                lock_all_announcements: false
                               } }
-    end
-
-    it "updates its lock_all_announcements setting" do
-      user_session(@teacher)
-      @course.lock_all_announcements = true
-      @course.save!
-      put "update", params: { id: @course.id, course: { lock_all_announcements: 0 } }
-      expect(assigns[:course].lock_all_announcements).to be_falsey
     end
 
     it "updates its usage_rights_required setting" do
@@ -3742,12 +3419,6 @@ describe CoursesController do
         expect(response.body).to include "Cannot have a blueprint course with students"
       end
 
-      it "does not allow a course with observers to be set as a master course" do
-        observer_in_course
-        put "update", params: { id: @course.id, course: { blueprint: "1" } }, format: "json"
-        expect(response).to have_http_status :bad_request
-        expect(response.body).to include "Cannot have a blueprint course with observers"
-      end
 
       it "does not allow a minion course to be set as a master course" do
         c1 = @course
@@ -4190,66 +3861,6 @@ describe CoursesController do
     end
   end
 
-  describe "GET 'public_feed.atom'" do
-    before(:once) do
-      course_with_student(active_all: true)
-      assignment_model(course: @course)
-    end
-
-    it "requires authorization" do
-      get "public_feed", params: { feed_code: @enrollment.feed_code + "x" }, format: "atom"
-      expect(assigns[:problem]).to match(/The verification code does not match/)
-    end
-
-    it "includes absolute path for rel='self' link" do
-      get "public_feed", params: { feed_code: @enrollment.feed_code }, format: "atom"
-      feed = Feedjira.parse(response.body)
-      expect(feed).not_to be_nil
-      expect(feed.entries).not_to be_empty
-      expect(feed.feed_url).to match(%r{http://})
-    end
-
-    it "includes an author for each entry" do
-      get "public_feed", params: { feed_code: @enrollment.feed_code }, format: "atom"
-      feed = Feedjira.parse(response.body)
-      expect(feed).not_to be_nil
-      expect(feed.entries).not_to be_empty
-      expect(feed.entries.all? { |e| e.author.present? }).to be_truthy
-    end
-
-    it "does not include unpublished assignments or discussions or pages" do
-      discussion_topic_model(context: @course)
-      @assignment.unpublish
-      @topic.unpublish!
-      @course.wiki_pages.create! title: "unpublished", workflow_state: "unpublished"
-      get "public_feed", params: { feed_code: @enrollment.feed_code }, format: "atom"
-      feed = Feedjira.parse(response.body)
-      expect(feed).not_to be_nil
-      expect(feed.entries).to be_empty
-    end
-
-    it "respects assignment overrides" do
-      @assignment.update_attribute :only_visible_to_overrides, true
-      @a0 = @assignment
-      graded_discussion_topic(context: @course)
-      @topic.assignment.update_attribute :only_visible_to_overrides, true
-
-      get "public_feed", params: { feed_code: @enrollment.feed_code }, format: "atom"
-      feed = Feedjira.parse(response.body)
-      expect(feed).not_to be_nil
-      expect(feed.entries.map(&:id).join(" ")).not_to include @a0.asset_string
-      expect(feed.entries.map(&:id).join(" ")).not_to include @topic.asset_string
-
-      assignment_override_model assignment: @a0, set: @enrollment.course_section
-      assignment_override_model assignment: @topic.assignment, set: @enrollment.course_section
-
-      get "public_feed", params: { feed_code: @enrollment.feed_code }, format: "atom"
-      feed = Feedjira.parse(response.body)
-      expect(feed).not_to be_nil
-      expect(feed.entries.map(&:id).join(" ")).to include @a0.asset_string
-      expect(feed.entries.map(&:id).join(" ")).to include @topic.asset_string
-    end
-  end
 
   describe "POST 'reset_content'" do
     before :once do
@@ -4492,7 +4103,6 @@ describe CoursesController do
       auditor_rec = submission.auditor_grade_change_records.first
       expect(auditor_rec).not_to be_nil
       attachment = attachment_model
-      OriginalityReport.create!(attachment:, originality_score: "1", submission: test_student.submissions.first)
       context = submission.document_annotation_contexts.create!(attachment:)
       delete "reset_test_student", params: { course_id: @course.id }
       test_student.reload
@@ -4535,31 +4145,6 @@ describe CoursesController do
       expect(assignment.needs_grading_count).to eq original_needs_grading_count - 1
     end
 
-    it "removes auto grade results for the test student" do
-      user_session(@teacher)
-      post "student_view", params: { course_id: @course.id }
-      test_student = @course.student_view_student
-
-      assignment = @course.assignments.create!(workflow_state: "published")
-
-      submission = assignment.submissions.find_by(user: test_student) ||
-                   assignment.submissions.build(user: test_student)
-      submission.save! unless submission.persisted?
-
-      AutoGradeResult.create!(
-        submission:,
-        attempt: 1,
-        grade_data: { score: 4.0 },
-        grading_attempts: 1,
-        root_account_id: @course.account.root_account.id
-      )
-
-      expect(AutoGradeResult.where(submission_id: submission.id).count).to eq(1)
-
-      delete "reset_test_student", params: { course_id: @course.id }
-
-      expect(AutoGradeResult.where(submission_id: submission.id)).to be_empty
-    end
   end
 
   describe "GET #permissions" do
@@ -4572,32 +4157,6 @@ describe CoursesController do
       get :permissions, params: { course_id: @course.id, permissions: :manage_grades }, format: :json
       json = json_parse(response.body)
       expect(json.keys).to include "manage_grades"
-    end
-  end
-
-  describe "POST start_offline_web_export" do
-    it "starts a web zip export" do
-      course_with_student_logged_in(active_all: true)
-      @course.root_account.settings[:enable_offline_web_export] = true
-      @course.root_account.save!
-      @course.update_attribute(:enable_offline_web_export, true)
-      @course.save!
-      expect { post "start_offline_web_export", params: { course_id: @course.id } }
-        .to change { @course.reload.web_zip_exports.count }.by(1)
-      expect(response).to be_redirect
-    end
-  end
-
-  describe "GET start_offline_web_export" do
-    it "starts a web zip export" do
-      course_with_student_logged_in(active_all: true)
-      @course.root_account.settings[:enable_offline_web_export] = true
-      @course.root_account.save!
-      @course.update_attribute(:enable_offline_web_export, true)
-      @course.save!
-      expect { get "start_offline_web_export", params: { course_id: @course.id } }
-        .to change { @course.reload.web_zip_exports.count }.by(1)
-      expect(response).to be_redirect
     end
   end
 
@@ -4979,7 +4538,6 @@ describe CoursesController do
       course_with_ta(name: "course ta")
       course_with_designer(name: "course designer")
       course_with_student(name: "course student")
-      course_with_observer(name: "course observer")
       get "content_share_users", params: { course_id: @search_context.id, search_term: "course" }
       json = json_parse(response.body)
       expect(json.pluck("name")).to eq(["course designer", "course ta", "course teacher"])
@@ -5741,12 +5299,12 @@ describe CoursesController do
       user_session(@teacher)
       tabs_json = [
         { id: "assignments", label: "Assignments" },
-        { id: "announcements", label: "Announcements", hidden: true }
+        { id: "pages", label: "Pages", hidden: true }
       ].to_json
 
       processed_tabs = [
         { "id" => "assignments", "label" => "Assignments" },
-        { "id" => "announcements", "label" => "Announcements", "hidden" => true }
+        { "id" => "pages", "label" => "Pages", "hidden" => true }
       ]
 
       expect(NavMenuLinkTabs).to receive(:sync_course_links_with_tabs)
@@ -5754,7 +5312,7 @@ describe CoursesController do
           course: @course,
           tabs: [
             { "id" => "assignments", "label" => "Assignments" },
-            { "id" => "announcements", "label" => "Announcements", "hidden" => true }
+            { "id" => "pages", "label" => "Pages", "hidden" => true }
           ],
           can_manage_links: false,
           request_host: "test.host",
@@ -5833,12 +5391,12 @@ describe CoursesController do
 
         tabs_json = [
           { id: "assignments", label: "Assignments" },
-          { id: "announcements", label: "Announcements", hidden: true }
+          { id: "pages", label: "Pages", hidden: true }
         ].to_json
 
         processed_tabs = [
           { "id" => "assignments", "label" => "Assignments" },
-          { "id" => "announcements", "label" => "Announcements", "hidden" => true }
+          { "id" => "pages", "label" => "Pages", "hidden" => true }
         ]
 
         expect(NavMenuLinkTabs).to receive(:sync_course_links_with_tabs)
@@ -5846,7 +5404,7 @@ describe CoursesController do
             course: @course,
             tabs: [
               { "id" => "assignments", "label" => "Assignments" },
-              { "id" => "announcements", "label" => "Announcements", "hidden" => true }
+              { "id" => "pages", "label" => "Pages", "hidden" => true }
             ],
             can_manage_links: false,
             request_host: "test.host",

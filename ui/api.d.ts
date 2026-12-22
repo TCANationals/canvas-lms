@@ -17,7 +17,6 @@
  */
 
 export type Enrollment = Readonly<{
-  associated_user_id: null | string
   course_id: string
   course_integration_id: null | string
   course_section_id: string
@@ -178,8 +177,6 @@ export type Assignment = Readonly<{
   automatic_peer_reviews: boolean
   can_duplicate: boolean
   course_id: string
-  checkpoints: Checkpoint[]
-  discussion_topic: DiscussionTopic
   final_grader_id: null | string
   grade_group_students_individually: boolean
   graded_submissions_exist: boolean
@@ -192,7 +189,6 @@ export type Assignment = Readonly<{
   grading_type: GradingType
   group_category_id: string | null
   has_overrides: boolean
-  has_sub_assignments: boolean
   has_submitted_submissions: boolean
   hide_in_gradebook: boolean
   important_dates: boolean
@@ -368,7 +364,6 @@ export type SubmissionType =
   | ''
   | 'none'
   | 'basic_lti_launch'
-  | 'discussion_topic'
   | 'external_tool'
   | 'media_recording'
   | 'on_paper'
@@ -392,31 +387,6 @@ export type WorkflowState =
   | 'unsubmitted'
   | 'untaken'
 
-export type SimilarityScore = {
-  similarityScore: number
-  status: 'error' | 'pending' | 'scored'
-}
-
-export type TurnitinAsset = {
-  status: string
-  provider: string
-  similarity_score?: number
-  state?: string
-  public_error_message?: string
-}
-
-export type SubAssignmentSubmission = {
-  grade: string | null
-  score: number | null
-  published_grade: string | null
-  published_score: string | null
-  grade_matches_current_submission: boolean
-  sub_assignment_tag: string
-  entered_grade: string | null
-  entered_score: number | null
-  excused: boolean
-}
-
 export type Submission = Readonly<{
   grading_revision?: string
   anonymous_id?: string
@@ -432,7 +402,6 @@ export type Submission = Readonly<{
   gradeLocked: boolean
   grading_period_id: string | null
   grading_type: GradingType
-  has_originality_report: boolean
   has_postable_comments: boolean
   id: string
   late_policy_status: null | LatePolicyStatus
@@ -444,14 +413,12 @@ export type Submission = Readonly<{
   score: null | number
   seconds_late: number
   sticker: string | null
-  similarityInfo: null | SimilarityScore
   submission_type: SubmissionType
   url?: null | string
   user_id: string
   versioned_attachments?: any
   word_count: null | number
   workflow_state: WorkflowState
-  sub_assignment_submissions?: SubAssignmentSubmission[]
 }> & {
   assignedAssessments?: AssignedAssessments[]
   excused: boolean
@@ -459,18 +426,12 @@ export type Submission = Readonly<{
   grade: string | null
   graded_at: string | null
   gradingType: GradingType
-  has_originality_score?: any
   hidden: boolean
   posted_at: null | Date
   proxy_submitter?: string
   rawGrade: string | null
   submission_comments: SubmissionComment[]
   submitted_at: null | Date
-  // this type is possibly wrong, it should be Record<string, TurnitinAsset>...
-  turnitin_data?: TurnitinAsset & {
-    // TODO: refactor to separate out the dynamic object
-    [key: string]: any
-  }
   updated_at: string
   final_provisional_grade?: string
 }
@@ -495,31 +456,9 @@ export type UserSubmissionGroup = {
   section_id: string
   submissions: Submission[]
 }
-export type MediaTrack = {
-  id: string
-  locale: string
-  content: string
-  kind: string
-  src?: string
-  label?: string
-  language?: string
-  type?: string
-}
-
-export type MediaSource = {
-  height: string
-  url: string
-  content_type: string
-  width: string
-  label?: string
-  src?: string
-}
 export type MediaObject = {
   id: string
-  media_type?: string
   title?: string
-  media_sources: MediaSource[]
-  media_tracks: MediaTrack[]
 }
 
 export type SubmissionComment = Readonly<{
@@ -708,34 +647,6 @@ export type ReleaseNote = {
   url: string
   date: string
   new: boolean
-}
-
-export type DiscussionTopic = {
-  reply_to_entry_required_count: number
-}
-
-export type Checkpoint = {
-  due_at: string | null
-  name: string
-  only_visible_to_overrides: boolean
-  overrides: CheckpointOverride[]
-  points_possible: number
-  tag: string
-  unlock_at: string | null
-  lock_at: string | null
-}
-
-export type CheckpointOverride = {
-  all_day: boolean
-  all_day_date: string
-  assignment_id: string
-  due_at: string
-  id: string
-  student_ids: string[]
-  title: string
-  unassign_item: boolean
-  unlock_at: string | null
-  lock_at: string | null
 }
 
 export type ExperienceSummary = {

@@ -285,7 +285,6 @@ class PseudonymsController < ApplicationController
   #   identify why the user was created.
   #   Valid values are:
   #     * administrative
-  #     * observer
   #     * staff
   #     * student
   #     * student_other
@@ -420,7 +419,6 @@ class PseudonymsController < ApplicationController
   #   identify why the user was created.
   #   Valid values are:
   #     * administrative
-  #     * observer
   #     * staff
   #     * student
   #     * student_other

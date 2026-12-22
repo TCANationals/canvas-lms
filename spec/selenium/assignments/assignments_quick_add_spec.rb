@@ -70,16 +70,6 @@ describe "assignments" do
         expect(f("#assignment_points_possible").attribute(:value)).to include(@assignment_points)
       end
 
-      it "works for discussions and transfer values", priority: "1" do
-        skip "Will be fixed in VICE-5634 2025-11-11"
-        fill_out_quick_add_modal("Discussion")
-        f("[data-testid='more-options-button']").click
-
-        expect(f(".discussion-edit-header")).not_to be_nil
-        expect(f("#discussion-title").attribute(:value)).to include(@assignment_name)
-        expect(f("#discussion_topic_assignment_points_possible").attribute(:value)).to include(@assignment_points)
-      end
-
       it "works for quizzes and transfer values", priority: "1" do
         fill_out_quick_add_modal("Quiz")
         f("[data-testid='more-options-button']").click
@@ -108,13 +98,6 @@ describe "assignments" do
       get "/courses/#{@course.id}/assignments"
       click_cog_to_edit
 
-      expect(f("[data-testid='assignment-name-input']").attribute(:value)).to include(@title)
-    end
-
-    it "works with a graded discussion", priority: "1" do
-      @course.assignments.create!(name: @title, submission_types: "discussion_topic")
-      get "/courses/#{@course.id}/assignments"
-      click_cog_to_edit
       expect(f("[data-testid='assignment-name-input']").attribute(:value)).to include(@title)
     end
 

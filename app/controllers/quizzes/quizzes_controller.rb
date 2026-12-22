@@ -22,7 +22,6 @@ class Quizzes::QuizzesController < ApplicationController
   include Api::V1::Quiz
   include Api::V1::QuizzesNext::Quiz
   include Api::V1::AssignmentOverride
-  include KalturaHelper
   include ::Filters::Quizzes
   include SubmittablesGradingPeriodProtection
   include QuizMathDataFixup
@@ -236,8 +235,7 @@ class Quizzes::QuizzesController < ApplicationController
       if session[:quiz_id] == @quiz.id && !request.xhr?
         session.delete(:quiz_id)
       end
-      is_observer = @context_enrollment&.observer?
-      @locked_reason = @quiz.locked_for?(@current_user, check_policies: true, deep_check_if_needed: true, is_observer:)
+      @locked_reason = @quiz.locked_for?(@current_user, check_policies: true, deep_check_if_needed: true)
       @locked = @locked_reason && !can_preview?
 
       @context_module_tag = ContextModuleItem.find_tag_with_preferred([@quiz, @quiz.assignment], params[:module_item_id])
@@ -287,13 +285,11 @@ class Quizzes::QuizzesController < ApplicationController
         QUIZ: quiz_json(@quiz, @context, @current_user, session),
         QUIZ_DETAILS_URL: course_quiz_managed_quiz_data_url(@context.id, @quiz.id),
         QUIZZES_URL: course_quizzes_url(@context),
-        MAX_GROUP_CONVERSATION_SIZE: Conversation.max_group_conversation_size,
         VALID_DATE_RANGE: CourseDateRange.new(@context),
         HAS_GRADING_PERIODS: @context.grading_periods?,
         PERMISSIONS: { manage_rubrics: @quiz.assignment&.can_manage_rubrics?(@current_user, session) || false },
       }
       set_section_list_js_env
-      append_sis_data(hash)
       js_env(hash)
       conditional_release_js_env(@quiz.assignment, includes: [:rule])
       enhanced_rubrics_assignments_js_env(@assignment) if Rubric.enhanced_rubrics_assignments_enabled?(@context)
@@ -401,7 +397,6 @@ class Quizzes::QuizzesController < ApplicationController
         hash[:COURSE_ID] = @context.id.to_s
       end
 
-      append_sis_data(hash)
       append_default_due_time_js_env(@context, hash)
       js_env(hash)
 
@@ -995,7 +990,6 @@ class Quizzes::QuizzesController < ApplicationController
   def take_quiz
     return unless quiz_submission_active?
 
-    @show_embedded_chat = false
     flash.now[:notice] = t("notices.less_than_allotted_time", "You started this quiz near when it was due, so you won't have the full amount of time to take the quiz.") if @submission.less_than_allotted_time?
     if params[:question_id] && !valid_question?(@submission, params[:question_id])
       redirect_to course_quiz_url(@context, @quiz) and return

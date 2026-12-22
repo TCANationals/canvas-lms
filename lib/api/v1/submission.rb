@@ -22,7 +22,6 @@ module Api::V1::Submission
   include Api::V1::Json
   include Api::V1::Assignment
   include Api::V1::Attachment
-  include Api::V1::DiscussionTopics
   include Api::V1::Course
   include Api::V1::User
   include Api::V1::SubmissionComment
@@ -48,22 +47,6 @@ module Api::V1::Submission
     # submissions, but for quizzes it contains a string that includes grading
     # information. Only return it if the caller has permissions.
     hash["body"] = nil if assignment.quiz? && !submission.user_can_read_grade?(current_user)
-
-    if includes.include?("sub_assignment_submissions") && context.discussion_checkpoints_enabled?
-      if assignment.has_sub_assignments
-        result = Checkpoints::SubAssignmentSubmissionSerializer.serialize(assignment:, user_id: submission.user_id)
-
-        sub_assignment_submissions = result[:submissions]&.filter_map do |sub_assignment_submission|
-          sub_assignment_submission_json(sub_assignment_submission, sub_assignment_submission.assignment, current_user, session, context, includes, params, avatars:)
-        end
-
-        hash["has_sub_assignment_submissions"] = result[:has_active_submissions]
-        hash["sub_assignment_submissions"] = sub_assignment_submissions || []
-      else
-        hash["has_sub_assignment_submissions"] = false
-        hash["sub_assignment_submissions"] = []
-      end
-    end
 
     if includes.include?("peer_review_submissions") && context.feature_enabled?(:peer_review_allocation_and_grading)
       if assignment.peer_reviews? && assignment.peer_review_sub_assignment.present? && !assignment.is_a?(PeerReviewSubAssignment)
@@ -241,7 +224,7 @@ module Api::V1::Submission
     custom_grade_status_id
   ].freeze
   SUBMISSION_JSON_METHODS = %w[late missing seconds_late entered_grade entered_score].freeze
-  SUBMISSION_OTHER_FIELDS = %w[attachments discussion_entries proxy_submitter].freeze
+  SUBMISSION_OTHER_FIELDS = %w[attachments proxy_submitter].freeze
 
   def submission_attempt_json(
     attempt,
@@ -276,11 +259,6 @@ module Api::V1::Submission
       json_fields << "anonymous_id"
     end
 
-    if attempt.checkpoints_needs_grading? && context.discussion_checkpoints_enabled?
-      attempt.workflow_state = "pending_review"
-      attempt.submission_type = attempt.submission_type || attempt.assignment&.submission_types
-    end
-
     attempt.assignment = assignment
     hash = api_json(attempt, user, session, only: json_fields, methods: json_methods)
     hash["body"] = api_user_content(hash["body"], context, user, location: attempt.asset_string) if hash["body"].present?
@@ -300,26 +278,7 @@ module Api::V1::Submission
     end
 
     unless attempt.media_comment_id.blank?
-      hash["media_comment"] =
-        media_comment_json(
-          { media_id: attempt.media_comment_id,
-            media_type: attempt.media_comment_type },
-          location: attempt.asset_string
-        )
-    end
-
-    hash["has_originality_report"] = true if show_originality_reports?(attempt)
-
-    if attempt.originality_data.present? &&
-       attempt.grants_right?(@current_user, :view_turnitin_report)
-      hash["turnitin_data"] = attempt.originality_data
-    end
-
-    if attempt.vericite_data(lookup_data: false).present? &&
-       attempt.can_view_plagiarism_report("vericite", @current_user, session) &&
-       attempt.assignment.vericite_enabled?
-      vericite_hash = attempt.vericite_data(lookup_data: false).dup
-      hash["vericite_data"] = vericite_hash.except(:last_processed_attempt)
+      hash["media_comment"] = media_comment_json(attempt.media_comment_id)
     end
 
     if other_fields.include?("attachments")
@@ -341,35 +300,6 @@ module Api::V1::Submission
             attachment_json(attachment, user, { location: attempt.asset_string }, options)
           end
       end
-    end
-
-    # include the discussion topic entries
-    if other_fields.include?("discussion_entries") &&
-       assignment.submission_types&.include?("discussion_topic") && assignment.discussion_topic
-      # group assignments will have a child topic for each group.
-      # it's also possible the student posted in the main topic, as well as the
-      # individual group one. so we search far and wide for all student entries.
-
-      entries =
-        if assignment.discussion_topic.has_group_category?
-          assignment.shard.activate do
-            DiscussionEntry
-              .active
-              .where(discussion_topic_id: assignment.discussion_topic.child_topics.select(:id))
-              .for_user(attempt.user_id)
-              .to_a
-              .sort_by(&:created_at)
-          end
-        else
-          assignment.discussion_topic.discussion_entries.active.for_user(attempt.user_id).to_a
-        end
-      ActiveRecord::Associations.preload(
-        entries,
-        :discussion_entry_participants,
-        DiscussionEntryParticipant.where(user_id: user)
-      )
-      hash["discussion_entries"] =
-        discussion_entry_api_json(entries, assignment.discussion_topic.context, user, session)
     end
 
     if other_fields.include?("proxy_submitter") && attempt.proxy_submission?
@@ -431,42 +361,6 @@ module Api::V1::Submission
     hash[:graded_at] = attempt[:end_at]
 
     hash
-  end
-
-  def sub_assignment_submission_json(
-    submission,
-    assignment,
-    current_user,
-    session,
-    context = nil,
-    includes = [],
-    params = {},
-    avatars: false
-  )
-    json = submission_json(submission, assignment, current_user, session, context, includes, params, avatars:)
-
-    # we want to make a clear distinction between a submission and a sub assignment submission, we will do this by
-    # keeping the sub assignment submission json as minimal as possible, only keeping exactly what clients need
-    sub_assignment_json = json.slice(
-      "seconds_late",
-      "custom_grade_status_id",
-      "late_policy_status",
-      "late",
-      "missing",
-      "excused",
-      "entered_grade",
-      "entered_score",
-      "grade",
-      "score",
-      "user_id",
-      "grade_matches_current_submission",
-      "submitted_at",
-      "points_deducted"
-    )
-    sub_assignment_json["sub_assignment_tag"] = assignment.sub_assignment_tag
-    sub_assignment_json["published_grade"] = submission.published_grade
-    sub_assignment_json["published_score"] = submission.published_score
-    sub_assignment_json
   end
 
   def peer_review_submission_json(
@@ -623,10 +517,6 @@ module Api::V1::Submission
   end
 
   private
-
-  def show_originality_reports?(submission)
-    submission.originality_reports.present?
-  end
 
   def speed_grader_url(submission:, assignment:, current_user:)
     student_or_anonymous_id =

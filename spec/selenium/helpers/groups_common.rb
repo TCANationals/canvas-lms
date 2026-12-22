@@ -25,9 +25,7 @@ module GroupsCommon
   module ClassMethods
     def setup_group_page_urls
       let(:url) { "/groups/#{@testgroup.first.id}" }
-      let(:announcements_page) { url + "/announcements" }
       let(:people_page) { url + "/users" }
-      let(:discussions_page) { url + "/discussion_topics" }
       let(:pages_page) { url + "/pages" }
       let(:files_page) { url + "/files" }
     end
@@ -312,15 +310,6 @@ module GroupsCommon
                                submission_type: "online_upload")
   end
 
-  def create_group_announcement_manually(title, text)
-    get announcements_page
-    expect_new_page_load { f(".btn-primary").click }
-    replace_content(f("input[name=title]"), title)
-    type_in_tiny("textarea[name=message]", text)
-    expect_new_page_load { submit_form(".form-actions") }
-    get announcements_page
-  end
-
   # Checks that a group member can click a specified page entry on the index page and see its show page
   # Expects @page is defined and index is defined as which wiki page is desired to click on. First page entry is default
   def verify_member_sees_group_page(index = 0)
@@ -388,11 +377,4 @@ module GroupsCommon
     expect(f("#unauthorized_message")).to be_displayed
   end
 
-  def edit_group_announcement
-    get announcements_page
-    expect_new_page_load { ff("li.discussion-topic").first.click }
-    click_edit_btn
-    # edit also verifies it has been edited
-    edit("I edited it", "My test message")
-  end
 end

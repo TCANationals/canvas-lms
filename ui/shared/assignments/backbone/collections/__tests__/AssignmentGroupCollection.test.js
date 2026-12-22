@@ -21,7 +21,6 @@ import Assignment from '@canvas/assignments/backbone/models/Assignment'
 import AssignmentGroupCollection from '@canvas/assignments/backbone/collections/AssignmentGroupCollection'
 import Course from '@canvas/courses/backbone/models/Course'
 import fakeENV from '@canvas/test-utils/fakeENV'
-import {saveObservedId} from '@canvas/observer-picker/ObserverGetObservee'
 import {http, HttpResponse} from 'msw'
 import {setupServer} from 'msw/node'
 
@@ -66,11 +65,6 @@ describe('AssignmentGroupCollection', () => {
   test('::model is AssignmentGroup', () =>
     strictEqual(AssignmentGroupCollection.prototype.model, AssignmentGroup))
 
-  test('default params include assignments and not discussion topics', () => {
-    const {include} = AssignmentGroupCollection.prototype.defaults.params
-    deepEqual(include, ['assignments'], 'include only contains assignments')
-  })
-
   test('default params include peer_review when feature flag is enabled', () => {
     ENV.FEATURES = {peer_review_allocation_and_grading: true}
     const {include} = AssignmentGroupCollection.prototype.defaults.params
@@ -96,7 +90,6 @@ describe('AssignmentGroupCollection', () => {
   })
 
   test('(#getGrades) loading grades from the server', async function () {
-    ENV.observed_student_ids = []
     ENV.PERMISSIONS.read_grades = true
     let triggeredChangeForAssignmentWithoutSubmission = false
     const submissions = [1, 2, 3].map(id => ({
@@ -134,27 +127,6 @@ describe('AssignmentGroupCollection', () => {
       triggeredChangeForAssignmentWithoutSubmission,
       'triggers change for assignments without a matching submission grade so the UI can update',
     )
-  })
-
-  test('(#getObservedUserId) when observing a student', function () {
-    const expected_user_id = '2012'
-    const current_user_id = '1999'
-    ENV.current_user = {id: current_user_id}
-    ENV.observed_student_ids = [123, 456, 789] // should be ignored
-
-    saveObservedId(current_user_id, expected_user_id) // should be used
-
-    const actual_user_id = collection.getObservedUserId()
-
-    equal(expected_user_id, actual_user_id, 'returns the selected observed user id')
-  })
-
-  test('(#getObservedUserId) when not observing a student', function () {
-    ENV.observed_student_ids = []
-
-    const actual_user_id = collection.getObservedUserId()
-
-    equal(!!actual_user_id, false, 'returns falsey')
   })
 
   describe('expandPeerReviewSubAssignments', () => {

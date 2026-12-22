@@ -132,10 +132,6 @@ module Lti
         expect(subject.enrollments_to_lis_roles([DesignerEnrollment.new]).first).to eq "ContentDeveloper"
       end
 
-      it "converts observers" do
-        expect(subject.enrollments_to_lis_roles([ObserverEnrollment.new]).first).to eq "urn:lti:instrole:ims/lis/Observer,urn:lti:role:ims/lis/Mentor"
-      end
-
       it "converts admins" do
         expect(subject.enrollments_to_lis_roles([AccountUser.new]).first).to eq "urn:lti:instrole:ims/lis/Administrator"
       end
@@ -157,7 +153,7 @@ module Lti
 
     describe "#all_roles" do
       it "converts multiple roles" do
-        allow(subject).to receive(:course_enrollments).and_return([StudentEnrollment.new, TeacherEnrollment.new, DesignerEnrollment.new, ObserverEnrollment.new, TaEnrollment.new, AccountUser.new])
+        allow(subject).to receive(:course_enrollments).and_return([StudentEnrollment.new, TeacherEnrollment.new, DesignerEnrollment.new, TaEnrollment.new, AccountUser.new])
         allow(user).to receive(:roles).and_return(%w[user student teacher admin])
         roles = subject.all_roles
         expect(roles).to include LtiOutbound::LTIRoles::System::USER
@@ -167,7 +163,6 @@ module Lti
         expect(roles).to include LtiOutbound::LTIRoles::Context::LEARNER
         expect(roles).to include LtiOutbound::LTIRoles::Context::INSTRUCTOR
         expect(roles).to include LtiOutbound::LTIRoles::Context::CONTENT_DEVELOPER
-        expect(roles).to include LtiOutbound::LTIRoles::Context::OBSERVER
         expect(roles).to include LtiOutbound::LTIRoles::Context::TEACHING_ASSISTANT
       end
 
@@ -177,7 +172,7 @@ module Lti
       end
 
       it "converts multiple roles for lis 2" do
-        allow(subject).to receive(:course_enrollments).and_return([StudentEnrollment.new, TeacherEnrollment.new, DesignerEnrollment.new, ObserverEnrollment.new, TaEnrollment.new, AccountUser.new])
+        allow(subject).to receive(:course_enrollments).and_return([StudentEnrollment.new, TeacherEnrollment.new, DesignerEnrollment.new, TaEnrollment.new, AccountUser.new])
         allow(user).to receive(:roles).and_return(%w[user student teacher admin])
         roles = subject.all_roles("lis2")
         expect(roles).to include "http://purl.imsglobal.org/vocab/lis/v2/system/person#User"
@@ -187,7 +182,6 @@ module Lti
         expect(roles).to include "http://purl.imsglobal.org/vocab/lis/v2/membership#Learner"
         expect(roles).to include "http://purl.imsglobal.org/vocab/lis/v2/membership#Instructor"
         expect(roles).to include "http://purl.imsglobal.org/vocab/lis/v2/membership#ContentDeveloper"
-        expect(roles).to include "http://purl.imsglobal.org/vocab/lis/v2/membership#Mentor"
         expect(roles).to include "http://purl.imsglobal.org/vocab/lis/v2/membership/instructor#TeachingAssistant"
       end
 
@@ -206,7 +200,7 @@ module Lti
       end
 
       it "converts multiple roles for lti 1.3" do
-        allow(subject).to receive(:course_enrollments).and_return([StudentEnrollment.new, TeacherEnrollment.new, DesignerEnrollment.new, ObserverEnrollment.new, TaEnrollment.new, AccountUser.new])
+        allow(subject).to receive(:course_enrollments).and_return([StudentEnrollment.new, TeacherEnrollment.new, DesignerEnrollment.new, TaEnrollment.new, AccountUser.new])
         allow(user).to receive(:roles).and_return(%w[user student teacher admin])
         roles = subject.all_roles("lti1_3")
         expect(roles).to include "http://purl.imsglobal.org/vocab/lis/v2/system/person#User"
@@ -216,7 +210,6 @@ module Lti
         expect(roles).to include "http://purl.imsglobal.org/vocab/lis/v2/membership#Learner"
         expect(roles).to include "http://purl.imsglobal.org/vocab/lis/v2/membership#Instructor"
         expect(roles).to include "http://purl.imsglobal.org/vocab/lis/v2/membership#ContentDeveloper"
-        expect(roles).to include "http://purl.imsglobal.org/vocab/lis/v2/membership#Mentor"
         expect(roles).to include "http://purl.imsglobal.org/vocab/lis/v2/membership/Instructor#TeachingAssistant" # only difference btwn lis2 and lti1_3 modes
       end
 
@@ -278,7 +271,7 @@ module Lti
           it "returns the active enrollments in a course for a user" do
             student_enrollment = student_in_course(user:, course:, active_enrollment: true)
             teacher_enrollment = teacher_in_course(user:, course:, active_enrollment: true)
-            inactive_enrollment = course_with_observer(user:, course:)
+            inactive_enrollment = course_with_ta(user:, course:)
             inactive_enrollment.update_attribute(:workflow_state, "inactive")
 
             expect(subject.course_enrollments).to include student_enrollment
@@ -409,11 +402,11 @@ module Lti
             student_enrollment = student_in_course(user:, course:, active_enrollment: true)
             student_enrollment.conclude
             teacher_enrollment = teacher_in_course(user:, course:, active_enrollment: true)
-            observer_enrollment = course_with_observer(user:, course:)
-            observer_enrollment.conclude
+            ta_enrollment = course_with_ta(user:, course:)
+            ta_enrollment.conclude
             expect(subject.concluded_course_enrollments).to include student_enrollment
             expect(subject.concluded_course_enrollments).not_to include teacher_enrollment
-            expect(subject.concluded_course_enrollments).to include observer_enrollment
+            expect(subject.concluded_course_enrollments).to include ta_enrollment
           end
         end
       end

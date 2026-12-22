@@ -46,11 +46,6 @@
 #           "example": 123,
 #           "type": "integer"
 #         },
-#         "discussion_topic_id": {
-#           "description": "the ID of the discussion the override applies to (present if the override applies to an ungraded discussion)",
-#           "example": 123,
-#           "type": "integer"
-#         },
 #         "wiki_page_id": {
 #           "description": "the ID of the page the override applies to (present if the override applies to a page)",
 #           "example": 123,

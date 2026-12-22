@@ -24,13 +24,11 @@ import {
   TEACHER_ENROLLMENT,
   STUDENT_ENROLLMENT,
   TA_ENROLLMENT,
-  OBSERVER_ENROLLMENT,
   DESIGNER_ENROLLMENT,
   ACCOUNT_ADMIN,
   TEACHER_ROLE,
   STUDENT_ROLE,
   TA_ROLE,
-  OBSERVER_ROLE,
   DESIGNER_ROLE,
 } from '../constants'
 
@@ -68,7 +66,6 @@ describe('utils', () => {
   describe('sortRoles', () => {
     it('sorts roles according to predefined order', () => {
       const roles: Partial<EnvRole>[] = [
-        {base_role_name: OBSERVER_ENROLLMENT, name: 'Observer'},
         {base_role_name: DESIGNER_ENROLLMENT, name: 'Designer'},
         {base_role_name: NO_PERMISSIONS, name: 'No Permissions'},
         {base_role_name: ACCOUNT_MEMBERSHIP, name: 'Account Member'},
@@ -85,7 +82,6 @@ describe('utils', () => {
         'TA',
         'Teacher',
         'Designer',
-        'Observer',
       ])
     })
 
@@ -117,7 +113,6 @@ describe('utils', () => {
       expect(getRoleName(TEACHER_ROLE)).toBe('Teacher')
       expect(getRoleName(STUDENT_ROLE)).toBe('Student')
       expect(getRoleName(TA_ROLE)).toBe('TA')
-      expect(getRoleName(OBSERVER_ROLE)).toBe('Observer')
       expect(getRoleName(DESIGNER_ROLE)).toBe('Designer')
     })
 

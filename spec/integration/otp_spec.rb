@@ -48,7 +48,7 @@ describe "one time passwords" do
     end
 
     it "does not destroy your session when someone does an XHR accidentally" do
-      get "/api/v1/conversations/unread_count", xhr: true
+      get "/api/v1/users/self/profile", xhr: true
       expect(response).to have_http_status :forbidden
       get otp_login_url
       expect(response).to be_successful

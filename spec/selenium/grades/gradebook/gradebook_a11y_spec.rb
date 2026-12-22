@@ -419,13 +419,6 @@ shared_examples "Gradebook" do |ff_enabled|
       check_element_has_focus Gradebook.assignment_header_menu_trigger_element(assignment.title)
     end
 
-    it 'is placed on assignment header trigger upon "message students who" dialog close' do
-      Gradebook.click_assignment_header_menu_element(assignment.id, "message students -who")
-      Gradebook.close_open_dialog
-
-      check_element_has_focus Gradebook.assignment_header_menu_trigger_element(assignment.title)
-    end
-
     it 'is placed on assignment header trigger upon "curve grades" dialog close' do
       Gradebook.click_assignment_header_menu_element(assignment.id, "curve grades")
       Gradebook.close_open_dialog

@@ -30,10 +30,7 @@ const consoleMessagesToIgnore = {
     // This is from @instructure/ui-menu, nothing we can do about it ourselves
     /Function components cannot be given refs\. Atte˚qπmpts to access this ref will fail[\s\S]*in (CanvasInstUIModal|PopoverTrigger)/,
     /.*A theme registry has already been initialized.*/,
-    // from an old discussions edit page
-    /Error: Not implemented: navigation \(except hash changes\)/,
     /unknown pseudo-class selector/,
-
     /uses the legacy childContextTypes API which is no longer supported/,
     /findDOMNode is deprecated/,
 

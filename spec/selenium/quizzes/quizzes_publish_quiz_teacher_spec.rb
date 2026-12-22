@@ -82,7 +82,6 @@ describe "publishing a quiz" do
             expect(items_text).to include "Preview"
             expect(items_text).to include "Lock this Quiz Now"
             expect(items_text).to include "Show Student Quiz Results"
-            expect(items_text).to include "Message Students Who..."
             expect(items_text).to include "Delete"
           end
         end

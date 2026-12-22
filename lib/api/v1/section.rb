@@ -50,12 +50,6 @@ module Api::V1::Section
                           end
     end
 
-    if includes.include?("permissions")
-      res["permissions"] = {
-        manage_calendar: section.grants_right?(user, session, :manage_calendar)
-      }
-    end
-
     res
   end
 

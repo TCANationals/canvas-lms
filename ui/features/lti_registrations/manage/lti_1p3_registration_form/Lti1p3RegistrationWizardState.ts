@@ -95,14 +95,6 @@ export interface Lti1p3RegistrationWizardActions {
   ) => Array<Lti1p3RegistrationOverlayStateError>
 
   /**
-   * Returns true if the current step should be skipped
-   * false otherwise
-   * @param currentStep
-   * @returns
-   */
-  shouldSkipStep: (currentStep: Lti1p3RegistrationWizardStep) => boolean
-
-  /**
    * Handle the final save/install action from the review screen
    */
   handleSave: (
@@ -115,7 +107,6 @@ export interface Lti1p3RegistrationWizardActions {
 
 export type Lti1p3RegistrationWizardStep =
   | 'LaunchSettings'
-  | 'EulaSettings'
   | 'Permissions'
   | 'DataSharing'
   | 'Placements'
@@ -132,7 +123,6 @@ const Lti1p3RegistrationWizardStepOrder: Array<Lti1p3RegistrationWizardStep> = [
   'Permissions',
   'DataSharing',
   'Placements',
-  'EulaSettings',
   'OverrideURIs',
   'Naming',
   'Icons',
@@ -266,21 +256,7 @@ export const createLti1p3RegistrationWizardState = ({
           }
 
           const currentStepIndex = Lti1p3RegistrationWizardStepOrder.indexOf(state.state._step)
-
-          let candidateStepIndex = currentStepIndex + 1
-          while (candidateStepIndex <= Lti1p3RegistrationWizardStepOrder.length - 1) {
-            const candidateStep = Lti1p3RegistrationWizardStepOrder[candidateStepIndex]
-            if (state.shouldSkipStep(candidateStep)) {
-              candidateStepIndex++
-              continue
-            } else {
-              break
-            }
-          }
-          const nextStep =
-            candidateStepIndex < Lti1p3RegistrationWizardStepOrder.length
-              ? Lti1p3RegistrationWizardStepOrder[candidateStepIndex]
-              : 'Review'
+          const nextStep = Lti1p3RegistrationWizardStepOrder[currentStepIndex + 1] ?? 'Review'
 
           return {
             state: {
@@ -295,23 +271,7 @@ export const createLti1p3RegistrationWizardState = ({
     previousStep: currentStep =>
       set(state => {
         const currentStepIndex = Lti1p3RegistrationWizardStepOrder.indexOf(currentStep)
-
-        // starting at the current step, find the previous step in the order, skipping any that should be skipped
-        let candidateStepIndex = currentStepIndex - 1
-        while (candidateStepIndex > 0) {
-          const candidateStep = Lti1p3RegistrationWizardStepOrder[candidateStepIndex]
-          if (state.shouldSkipStep(candidateStep)) {
-            candidateStepIndex--
-            continue
-          } else {
-            break
-          }
-        }
-
-        const previousStep =
-          candidateStepIndex >= 0
-            ? Lti1p3RegistrationWizardStepOrder[candidateStepIndex]
-            : 'LaunchSettings'
+        const previousStep = Lti1p3RegistrationWizardStepOrder[currentStepIndex - 1] ?? 'LaunchSettings'
 
         return {
           state: {
@@ -324,14 +284,6 @@ export const createLti1p3RegistrationWizardState = ({
     canProceed: _currentStep => {
       // All steps can proceed for now - can add validation logic here later if needed
       return true
-    },
-    shouldSkipStep: currentStep => {
-      switch (currentStep) {
-        case 'EulaSettings':
-          return !get().state.overlayStore.getState().isEulaCapable()
-        default:
-          return false
-      }
     },
     validateStep: currentStep => {
       const store = get()

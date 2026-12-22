@@ -20,7 +20,6 @@ import React from 'react'
 import {render} from '@testing-library/react'
 import K5DashboardCard, {
   DashboardCardHeaderHero,
-  LatestAnnouncementLink,
   AssignmentLinks,
 } from '../K5DashboardCard'
 import K5DashboardContext from '@canvas/k5/react/K5DashboardContext'
@@ -29,10 +28,8 @@ const defaultContext = {
   assignmentsDueToday: {},
   assignmentsMissing: {},
   assignmentsCompletedForToday: {},
-  loadingAnnouncements: false,
   loadingOpportunities: false,
   isStudent: true,
-  subjectAnnouncements: [],
 }
 
 const defaultProps = {
@@ -79,25 +76,6 @@ describe('K-5 Dashboard Card', () => {
   it('renders a link with the courses title', () => {
     const {getByText} = render(<K5DashboardCard {...defaultProps} />)
     expect(getByText('test course')).toBeInTheDocument()
-  })
-
-  it('displays a link to the latest announcement if one exists', async () => {
-    const subjectAnnouncements = [
-      {
-        id: '55',
-        context_code: 'course_test',
-        html_url: '/courses/test/discussion_topics/55',
-        title: 'How do you do, fellow kids?',
-      },
-    ]
-    const {findByText} = render(
-      <K5DashboardContext.Provider value={{...defaultContext, subjectAnnouncements}}>
-        <K5DashboardCard {...defaultProps} />
-      </K5DashboardContext.Provider>,
-    )
-    const linkText = await findByText('How do you do, fellow kids?')
-    const link = linkText.closest('a')
-    expect(link.href).toBe('http://localhost/courses/test/discussion_topics/55')
   })
 
   it('displays "Nothing due today" if no assignments are due today', async () => {
@@ -159,16 +137,6 @@ describe('K-5 Dashboard Card', () => {
     expect(getByTestId('k5-dashboard-card-hero').style.getPropertyValue('background-color')).toBe(
       'rgb(51, 68, 81)',
     )
-  })
-})
-
-describe('LatestAnnouncementLink', () => {
-  it('renders loading skeleton while loading', () => {
-    const {getByText, queryByText} = render(
-      <LatestAnnouncementLink courseId="1" loading={true} color="red" />,
-    )
-    expect(getByText('Loading latest announcement link')).toBeInTheDocument()
-    expect(queryByText('New announcement', {exact: false})).not.toBeInTheDocument()
   })
 })
 

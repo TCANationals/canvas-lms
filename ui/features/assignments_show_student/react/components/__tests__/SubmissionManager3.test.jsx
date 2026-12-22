@@ -299,22 +299,6 @@ describe('SubmissionManager', () => {
         expect(getByTestId('new-attempt-button')).toBeInTheDocument()
       })
 
-      it('is not rendered for observers', async () => {
-        const props = await mockAssignmentAndSubmission({
-          Assignment: {
-            submissionTypes: ['online_text_entry'],
-          },
-          Submission: {...SubmissionMocks.submitted},
-        })
-        const {queryByTestId} = renderInContext(
-          {allowChangesToSubmission: false, isObserver: true},
-          <MockedProvider>
-            <SubmissionManager {...props} />
-          </MockedProvider>,
-        )
-        expect(queryByTestId('new-attempt-button')).not.toBeInTheDocument()
-      })
-
       it('is not rendered if changes cannot be made to the submission', async () => {
         const props = await mockAssignmentAndSubmission({
           Submission: {...SubmissionMocks.submitted},

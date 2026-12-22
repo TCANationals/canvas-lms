@@ -120,36 +120,6 @@ describe SectionTabHelper do
           expect(available_section_tabs.to_a).not_to include(bad_tab)
         end
 
-        context "and SmartSearch is enabled" do
-          before do
-            allow(SmartSearch).to receive(:bedrock_client).and_return(double)
-            allow(course).to receive(:tabs_available).and_call_original
-            domain_root_account.set_feature_flag!(:smart_search, "on")
-            course.set_feature_flag!(:smart_search, "off")
-          end
-
-          let(:available_section_tabs) do
-            SectionTabHelperSpec::AvailableSectionTabs.new(
-              course, current_user, domain_root_account, session
-            )
-          end
-
-          it "uncaches tabs when smart search FF is updated" do
-            enable_cache do
-              expect(course).to receive(:tabs_available).twice.and_call_original
-              tabs_without_ss = available_section_tabs.to_a
-              smart_search_tab = tabs_without_ss.find { |tab| tab[:id] == Course::TAB_SEARCH }
-              expect(smart_search_tab).to be_nil
-              course.remove_instance_variable(:@tabs_available) if course.instance_variable_defined?(:@tabs_available)
-
-              course.set_feature_flag!(:smart_search, "on")
-              tabs_with_ss = available_section_tabs.to_a
-              smart_search_tab = tabs_with_ss.find { |tab| tab[:id] == Course::TAB_SEARCH }
-              expect(smart_search_tab).not_to be_nil
-            end
-          end
-        end
-
         context "and new_quizzes_native_experience flag changes" do
           before do
             allow(course).to receive(:tabs_available).and_call_original
@@ -191,10 +161,10 @@ describe SectionTabHelper do
           it "includes feature flag states in cache key for accounts" do
             enable_cache do
               expect(account).to receive(:tabs_available).twice.and_call_original
-              account.set_feature_flag!(:smart_search, "off")
+              account.set_feature_flag!(:new_quizzes_native_experience, "off")
               available_section_tabs.to_a
 
-              account.set_feature_flag!(:smart_search, "on")
+              account.set_feature_flag!(:new_quizzes_native_experience, "on")
               available_section_tabs.to_a
             end
           end

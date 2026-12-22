@@ -25,7 +25,6 @@
 module Loaders
   class ModuleStatisticsLoader < GraphQL::Batch::Loader
     ASSIGNMENT = "Assignment"
-    DISCUSSION_TOPIC = "DiscussionTopic"
     CLASSIC_QUIZ = "Quizzes::Quiz"
 
     def initialize(current_user:)
@@ -63,10 +62,6 @@ module Loaders
         case content_type
         when ASSIGNMENT # New Quizzes are included here
           result.merge!(content_and_modules_pair)
-        when DISCUSSION_TOPIC
-          DiscussionTopic.find(content_and_modules_pair.keys).each do |discussion|
-            result[discussion.assignment_id] = content_and_modules_pair[discussion.id] if discussion.assignment_id
-          end
         when CLASSIC_QUIZ
           Quizzes::Quiz.find(content_and_modules_pair.keys).each do |quiz|
             result[quiz.assignment_id] = content_and_modules_pair[quiz.id] if quiz.assignment_id
@@ -74,30 +69,13 @@ module Loaders
         end
       end
 
-      # Transform every content_id to assignment_id
-      # {assignment_id_1=>context_module_id_1, assignment_id_2=>context_module_id_1, assignment_id_3=>context_module_id_2}
-
-      # Remove parent assignments from discussion checkpoints
-      assignments_ids = Assignment.where(id: assignment_ids_by_modules.keys, has_sub_assignments: false).pluck(:id)
-      # Load sub assignments from discussion checkpoints
-      sub_assignments = SubAssignment.where(parent_assignment_id: assignment_ids_by_modules.keys)
-      merged_assignment_ids = assignments_ids + sub_assignments.map(&:id)
-
-      # Generate mapping for sub_assignments because they are directly not attached to module items
-      sub_assignment_ids_by_modules = sub_assignments.to_h do |sub_assignment|
-        module_id = assignment_ids_by_modules[sub_assignment.parent_assignment_id]
-        [sub_assignment.id, module_id]
-      end
-
-      merged_assignment_ids_by_modules = assignment_ids_by_modules.merge(sub_assignment_ids_by_modules)
-
       @current_user
         .submissions
-        .where(assignment_id: merged_assignment_ids)
+        .where(assignment_id: assignment_ids_by_modules.keys)
         .joins(:assignment)
         .merge(AbstractAssignment.published)
         .each_with_object(Hash.new { |h, k| h[k] = [] }) do |submission, grouped|
-          merged_assignment_ids_by_modules[submission.assignment_id].each do |module_id|
+          assignment_ids_by_modules[submission.assignment_id].each do |module_id|
             grouped[module_id] << submission
           end
         end

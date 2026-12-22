@@ -24,7 +24,6 @@ require_relative "../pages/k5_grades_tab_page"
 require_relative "../pages/k5_resource_tab_page"
 require_relative "../pages/k5_schedule_tab_page"
 require_relative "../../../helpers/k5_common"
-require_relative "../shared_examples/k5_announcements_shared_examples"
 
 describe "teacher k5 dashboard" do
   include_context "in-process server selenium tests"
@@ -93,73 +92,7 @@ describe "teacher k5 dashboard" do
     end
   end
 
-  context "homeroom announcements" do
-    it "navigates to homeroom course announcement edit when announcement button is clicked" do
-      get "/"
-
-      expect(announcement_button).to be_displayed
-      click_announcement_button
-      wait_for_ajaximations
-
-      expect(driver.current_url).to include(
-        "/courses/#{@homeroom_course.id}/discussion_topics/new?is_announcement=true"
-      )
-    end
-
-    it "goes to the homeroom announcement for edit when clicked" do
-      announcement_title = "K5 Let's do this"
-      announcement =
-        new_announcement(@homeroom_course, announcement_title, "So happy to see all of you.")
-
-      get "/"
-
-      click_announcement_edit_pencil
-      wait_for_ajaximations
-
-      expect(driver.current_url).to include(
-        "/courses/#{@homeroom_course.id}/discussion_topics/#{announcement.id}/edit"
-      )
-    end
-
-    it "provides the +Announcement button along with no recent announcements" do
-      announcement_heading1 = "K5 Do this"
-      announcement_content1 = "So happy to see all of you."
-      announcement1 =
-        new_announcement(@homeroom_course, announcement_heading1, announcement_content1)
-      announcement1.update!(posted_at: 15.days.ago)
-
-      get "/"
-
-      expect(no_recent_announcements).to be_displayed
-      expect(announcement_button).to be_displayed
-    end
-
-    it "opens up the announcement when announcement title is clicked" do
-      announcement = new_announcement(@homeroom_course, "Cool title", "Content...")
-      get "/"
-
-      click_announcement_title("Cool title")
-      wait_for_ajaximations
-
-      expect(driver.current_url).to include(
-        "/courses/#{@homeroom_course.id}/discussion_topics/#{announcement.id}"
-      )
-    end
-
-    it_behaves_like "k5 homeroom announcements"
-
-    it_behaves_like "k5 homeroom announcements with multiple homerooms", :teacher
-  end
-
   context "course cards" do
-    it "shows latest announcement on subject course card" do
-      new_announcement(@subject_course, "K5 Let's do this", "So happy to see all of you.")
-      announcement2 = new_announcement(@subject_course, "K5 Latest", "Let's get to work!")
-
-      get "/"
-
-      expect(course_card_announcement(announcement2.title)).to be_displayed
-    end
 
     it "shows course color selection on dashboard card" do
       new_color = "#07AB99"

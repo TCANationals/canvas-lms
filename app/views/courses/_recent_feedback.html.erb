@@ -30,22 +30,8 @@
     preserve_grade = ["letter_grade", "pass_fail"].include?(recent_feedback.assignment.grading_type)
     context = recent_feedback.assignment.context
     title = assignment.title
-    if assignment.is_a?(SubAssignment)
-      parent_assignment = assignment.parent_assignment
-      assignment_id = parent_assignment.id
-      parent_assignment_submission_for_user = parent_assignment.submission_for_student(recent_feedback.user) if parent_assignment
-      comment = parent_assignment_submission_for_user.last_teacher_comment if parent_assignment_submission_for_user
-      discussion_topic = parent_assignment.discussion_topic || DiscussionTopic.find_by(old_assignment_id: parent_assignment.id)
-      num_replies = discussion_topic&.reply_to_entry_required_count || 1
-      title = if assignment.sub_assignment_tag == CheckpointLabels::REPLY_TO_TOPIC
-                t('%{title} Reply to Topic', {title:})
-              elsif assignment.sub_assignment_tag == CheckpointLabels::REPLY_TO_ENTRY
-                t('%{title} Required Replies (%{num_replies})', {title:, num_replies:})
-              end
-    else
-      assignment_id = recent_feedback.assignment_id
-      comment = recent_feedback.last_teacher_comment
-    end
+    assignment_id = recent_feedback.assignment_id
+    comment = recent_feedback.last_teacher_comment
     if recent_feedback.assignment.a2_enabled?
       context_symbol = :context_assignment_url
       context_params = {:id => assignment_id}
@@ -72,8 +58,7 @@
     <i class="<%= icon_class %>"></i>
     <div class="event-details">
       <% if comment && comment.media_comment? %>
-        <% kaltura_thumbnail_url = CanvasKaltura::ClientV3.new.thumbnail_url(comment.media_comment_id, :width => 50, :height => 35, :bgcolor => "F3F4F5") %>
-        <img src="<%= kaltura_thumbnail_url %>" style="max-width: 50px; max-height: 35px; float: <%= direction('right') %>; padding-<%= direction('left') %>: 3px;" alt=""/>
+        <i class="icon-media" aria-hidden="true"></i>
       <% end %>
       <b class="event-details__title recent_feedback_title">
         <%= title %>

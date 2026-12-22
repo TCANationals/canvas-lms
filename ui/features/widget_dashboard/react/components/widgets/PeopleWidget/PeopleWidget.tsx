@@ -23,14 +23,10 @@ import {Text} from '@instructure/ui-text'
 import {View} from '@instructure/ui-view'
 import {Flex} from '@instructure/ui-flex'
 import {List} from '@instructure/ui-list'
-import {IconButton} from '@instructure/ui-buttons'
-import {IconMessageLine} from '@instructure/ui-icons'
 import {ToggleDetails} from '@instructure/ui-toggle-details'
-import MessageStudents from '@canvas/message-students-modal/react'
 import {TemplateWidget} from '@instructure/platform-widget-dashboard'
 import PeopleFilters, {type RoleFilterOption, isValidRoleFilterOption} from './PeopleFilters'
 import type {BaseWidgetProps} from '../../../types'
-import {useWidgetTheme} from '../../../theme/WidgetThemeContext'
 import {useCourseInstructorsPaginated} from '../../../hooks/useCourseInstructors'
 import {DEFAULT_PAGE_SIZE} from '../../../constants/pagination'
 import {useWidgetConfig} from '../../../hooks/useWidgetConfig'
@@ -45,7 +41,6 @@ const PeopleWidget: React.FC<BaseWidgetProps> = ({
   onRetry,
   dragHandleProps,
 }) => {
-  const {isDark} = useWidgetTheme()
   const [selectedCourse, setSelectedCourse] = useWidgetConfig<string>(
     widget.id,
     'selectedCourse',
@@ -57,14 +52,6 @@ const PeopleWidget: React.FC<BaseWidgetProps> = ({
     'all',
     isValidRoleFilterOption,
   )
-  const [selectedRecipient, setSelectedRecipient] = useState<{
-    id: string
-    displayName: string
-    email?: string
-    contextCode: string
-  } | null>(null)
-  const [modalKey, setModalKey] = useState(0)
-
   const instructorCourseIds = useMemo(() => {
     if (selectedCourse === 'all') {
       return []
@@ -99,21 +86,6 @@ const PeopleWidget: React.FC<BaseWidgetProps> = ({
     externalError ||
     (instructorsError ? I18n.t('Failed to load instructor data. Please try again.') : null)
   const isLoading = !error && (externalIsLoading || instructorsLoading)
-
-  const handleOpenMessageModal = (instructor: any) => {
-    const courseId = instructor.enrollments?.[0]?.course_id
-    setSelectedRecipient({
-      id: instructor.id.split('-')[0],
-      displayName: instructor.name,
-      email: instructor.email,
-      contextCode: courseId ? `course_${courseId}` : '',
-    })
-    setModalKey(prev => prev + 1)
-  }
-
-  const handleCloseMessageModal = () => {
-    setSelectedRecipient(null)
-  }
 
   const handleCourseChange = useCallback(
     (_event: React.SyntheticEvent, data: {value?: string | number; id?: string}) => {
@@ -268,20 +240,6 @@ const PeopleWidget: React.FC<BaseWidgetProps> = ({
                             )}
                           </View>
                         </Flex.Item>
-                        <Flex.Item>
-                          <View as="div" margin="0 small">
-                            <IconButton
-                              color={isDark ? 'primary-inverse' : 'secondary'}
-                              onClick={() => handleOpenMessageModal(instructor)}
-                              screenReaderLabel={I18n.t('Send a message to %{instructor}', {
-                                instructor: instructor.name,
-                              })}
-                              data-testid={`message-button-${instructor.id}`}
-                            >
-                              <IconMessageLine />
-                            </IconButton>
-                          </View>
-                        </Flex.Item>
                       </Flex>
                     </List.Item>
                   ))}
@@ -291,15 +249,6 @@ const PeopleWidget: React.FC<BaseWidgetProps> = ({
           </View>
         </Flex.Item>
       </Flex>
-      {selectedRecipient && (
-        <MessageStudents
-          key={modalKey}
-          contextCode={selectedRecipient.contextCode}
-          recipients={[selectedRecipient]}
-          title={I18n.t('Send Message to %{name}', {name: selectedRecipient.displayName})}
-          onRequestClose={handleCloseMessageModal}
-        />
-      )}
     </TemplateWidget>
   )
 }

@@ -90,7 +90,7 @@ class CourseLinkValidator
 
     # Assignments
     course.assignments.active.each do |assignment|
-      next if assignment.quiz || assignment.discussion_topic
+      next if assignment.quiz
 
       find_invalid_links(assignment.description) do |links|
         issues << { name: assignment.title,
@@ -100,24 +100,7 @@ class CourseLinkValidator
     end
     progress.update_completion! 25
 
-    # Calendar events
-    course.calendar_events.active.each do |event|
-      find_invalid_links(event.description) do |links|
-        issues << { name: event.title,
-                    type: :calendar_event,
-                    content_url: "/courses/#{course.id}/calendar_events/#{event.id}" }.merge(invalid_links: links)
-      end
-    end
-    progress.update_completion! 35
-
     # Discussion topics
-    course.discussion_topics.active.each do |topic|
-      find_invalid_links(topic.message) do |links|
-        issues << { name: topic.title,
-                    type: :discussion_topic,
-                    content_url: "/courses/#{course.id}/discussion_topics/#{topic.id}" }.merge(invalid_links: links)
-      end
-    end
     progress.update_completion! 55
 
     # External URL Module items (almost forgot about these)

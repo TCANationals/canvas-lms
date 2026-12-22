@@ -30,7 +30,6 @@ type ResourceType =
   | 'quiz'
   | 'file'
   | 'page'
-  | 'discussion'
   | 'externalUrl'
   | 'externalTool'
 
@@ -84,8 +83,6 @@ export type ItemType =
   | 'assignment'
   | 'quiz'
   | 'lti-quiz'
-  | 'discussion'
-  | 'discussion_topic'
   | 'page'
   | 'wiki_page'
 
@@ -93,8 +90,6 @@ export type IconType =
   | 'assignment'
   | 'quiz'
   | 'lti-quiz'
-  | 'discussion'
-  | 'discussion_topic'
   | 'page'
   | 'wiki_page'
   | null
@@ -142,14 +137,6 @@ interface PageRequirement extends BaseRequirement {
   type: Extract<RequirementType, 'view' | 'mark' | 'contribute'>
 }
 
-interface DiscussionRequirement extends BaseRequirement {
-  resource: 'discussion'
-  type: Extract<RequirementType, 'view' | 'contribute' | 'submit' | 'score' | 'percentage'>
-  graded: boolean
-  minimumScore: string
-  pointsPossible: null | string
-}
-
 interface ExternalUrlRequirement extends BaseRequirement {
   resource: 'externalUrl'
   type: Extract<RequirementType, 'view'>
@@ -165,6 +152,5 @@ export type Requirement =
   | QuizRequirement
   | FileRequirement
   | PageRequirement
-  | DiscussionRequirement
   | ExternalUrlRequirement
   | ExternalToolRequirement

@@ -203,38 +203,10 @@ body.is-inside-submission-frame {
   white-space: nowrap;
 }
 
-.file-upload-submission-turnitin {
-  @include fontSize(13px);
-  text-align: direction(center);
-}
-
 .omit-from-final-warning {
   padding: 12px;
   border-width: 1px;
   margin: 5px;
-}
-
-.turnitin_score_container {
-  vertical-align: middle;
-
-  &a {
-    text-decoration: none;
-  }
-
-  i {
-    &.icon-empty,
-    &.icon-oval-half {
-      color: $ic-color-danger;
-    }
-
-    &.icon-certified {
-      color: $ic-color-success;
-    }
-
-    &.icon-clock {
-      color: $ic-color-dark;
-    }
-  }
 }
 
 .submission_description {
@@ -254,11 +226,7 @@ body.is-inside-submission-frame {
       }
     }
   }
-  .discussion_entry {
-    background-clip: content-box;
-  }
 }
-
 #add_comment_form {
   label.add_a_comment {
     font-size: 1rem;

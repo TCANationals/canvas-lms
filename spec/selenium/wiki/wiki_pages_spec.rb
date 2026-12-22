@@ -423,8 +423,6 @@ describe "Wiki Pages" do
     end
 
     it "displays public content to unregistered users", priority: "1" do
-      Canvas::Plugin.register(:kaltura, nil, settings: { "partner_id" => 1, "subpartner_id" => 2, "kaltura_sis" => "1" })
-
       @course.is_public = true
       @course.workflow_state = "available"
       @course.save!

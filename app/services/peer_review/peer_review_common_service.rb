@@ -61,10 +61,8 @@ class PeerReview::PeerReviewCommonService < ApplicationService
   def specific_attributes
     attrs = {
       title: PeerReviewSubAssignment.generate_title(@parent_assignment),
-      parent_assignment_id: @parent_assignment.id,
-      has_sub_assignments: false
+      parent_assignment_id: @parent_assignment.id
     }
-
     # Only include attributes that were explicitly provided
     attrs[:points_possible] = @points_possible if @points_possible != NOT_PROVIDED
     attrs[:grading_type] = @grading_type if @grading_type != NOT_PROVIDED
@@ -106,7 +104,7 @@ class PeerReview::PeerReviewCommonService < ApplicationService
 
   def compute_due_dates_and_create_submissions(peer_review_sub_assignment)
     PeerReviewSubAssignment.clear_cache_keys(peer_review_sub_assignment, :availability)
-    SubmissionLifecycleManager.recompute(peer_review_sub_assignment, update_grades: true, create_sub_assignment_submissions: false)
+    SubmissionLifecycleManager.recompute(peer_review_sub_assignment, update_grades: true)
   end
 
   def validate_dates

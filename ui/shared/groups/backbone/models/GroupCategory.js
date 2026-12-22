@@ -182,10 +182,6 @@ GroupCategory.prototype.canAssignUnassignedMembers = function () {
   )
 }
 
-GroupCategory.prototype.canMessageUnassignedMembers = function () {
-  return this.unassignedUsersCount() > 0 && !ENV.IS_LARGE_ROSTER
-}
-
 GroupCategory.prototype.isLocked = function () {
   // e.g. SIS groups, we shouldn't be able to edit them
   return this.get('role') === 'uncategorized'

@@ -36,7 +36,6 @@ describe "Stuff related to how we load stuff from CDN and use brandable_css" do
       it "finds the right fingerprints for normal bundles, plugins & handlebars" do
         sample_bundles = {
           "bundles/common" => false,
-          "jst/messageStudentsDialog" => true
         }
         sample_bundles.each do |bundle_name, includes_no_variables|
           fingerprints = BrandableCSS.variants.map do |variant|

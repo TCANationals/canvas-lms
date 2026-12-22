@@ -38,11 +38,11 @@ describe('usePendoTracking', () => {
     const {result} = renderHook(() => usePendoTracking())
 
     await result.current.trackEvent({
-      eventName: 'study_assist_chat-good-response',
+      eventName: 'page_view',
       props: {type: 'track'},
     })
 
-    expect(mockTrack).toHaveBeenCalledWith('study_assist_chat-good-response', {type: 'track'})
+    expect(mockTrack).toHaveBeenCalledWith('page_view', {type: 'track'})
   })
 
   it('calls pendo.track with event name only when no props', async () => {

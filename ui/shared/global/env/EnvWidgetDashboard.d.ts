@@ -34,8 +34,6 @@ export interface EnvWidgetDashboard {
       }
     }
   }
-  OBSERVED_USERS_LIST: Array<{id: string; name: string; avatar_url?: string | null}>
-  CAN_ADD_OBSERVEE: boolean
   SHARED_COURSE_DATA: Array<{
     courseId: string
     courseCode: string
@@ -45,7 +43,6 @@ export interface EnvWidgetDashboard {
     gradingScheme: 'percentage' | Array<[string, number]>
     lastUpdated: string
   }>
-  OBSERVED_USER_ID: string | null
   DASHBOARD_FEATURES: {
     platform_ui_unified_widgets_dashboard?: boolean
     widget_dashboard_dark_mode?: boolean

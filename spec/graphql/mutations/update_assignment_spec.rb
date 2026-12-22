@@ -131,7 +131,7 @@ describe Mutations::UpdateAssignment do
     ["allowedExtensions", :allowed_extensions, [], '[ "docs", "blah" ]', ["docs", "blah"]],
     ["allowedAttempts", :allowed_attempts, nil, 10, 10],
     ["onlyVisibleToOverrides", :only_visible_to_overrides, false, true, true],
-    ["submissionTypes", :submission_types, "none", "[ discussion_topic, not_graded ]", ["discussion_topic", "not_graded"], "discussion_topic,not_graded"],
+    ["submissionTypes", :submission_types, "none", "[ online_upload, online_url ]", ["online_upload", "online_url"], "online_upload,online_url"],
     ["gradeGroupStudentsIndividually", :grade_group_students_individually, false, true, true],
     ["omitFromFinalGrade", :omit_from_final_grade, false, true, true],
     ["anonymousGrading", :anonymous_grading, false, true, true],

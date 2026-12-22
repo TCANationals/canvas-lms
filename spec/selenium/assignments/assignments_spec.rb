@@ -366,41 +366,6 @@ describe "assignments" do
         expect(assignment.muted).to be true
       end
 
-      it "preserves all assignment attributes for checkpointed discussion when opening and submitting without changes using more options", :ignore_js_errors do
-        skip "Will be fixed in VICE-5634 2025-11-11"
-        sub_account = Account.create!(name: "sub1", parent_account: Account.default)
-        @course.update!(account: sub_account)
-        sub_account.enable_feature!(:discussion_checkpoints)
-        @checkpointed_discussion = DiscussionTopic.create_graded_topic!(course: @course, title: "checkpointed discussion")
-        Checkpoints::DiscussionCheckpointCreatorService.call(
-          discussion_topic: @checkpointed_discussion,
-          checkpoint_label: CheckpointLabels::REPLY_TO_TOPIC,
-          dates: [{ type: "everyone", due_at: 2.days.from_now }],
-          points_possible: 6
-        )
-        Checkpoints::DiscussionCheckpointCreatorService.call(
-          discussion_topic: @checkpointed_discussion,
-          checkpoint_label: CheckpointLabels::REPLY_TO_ENTRY,
-          dates: [{ type: "everyone", due_at: 3.days.from_now }],
-          points_possible: 7,
-          replies_required: 2
-        )
-
-        get "/courses/#{@course.id}/assignments"
-        wait_for_ajaximations
-
-        edit_assignment(@checkpointed_discussion.assignment.id, more_options: true)
-        f(".btn-primary[type='submit']").click
-        wait_for_ajaximations
-
-        assignment = @checkpointed_discussion.assignment.reload
-        expect(assignment.title).to eq "checkpointed discussion"
-        expect(assignment.submission_types).to eq "discussion_topic"
-        expect(assignment.workflow_state).to eq "published"
-        expect(assignment.type).to eq "Assignment"
-        expect(assignment.sub_assignments.first.type).to eq "SubAssignment"
-      end
-
       it "preserves online_upload submission type when editing an assignment" do
         @assignment = @course.assignments.create!(
           title: "Test Assignment",
@@ -491,36 +456,6 @@ describe "assignments" do
         expect(assignment.muted).to be true
       end
 
-      it "preserves all assignment attributes for checkpointed discussion when opening and submitting without changes" do
-        sub_account = Account.create!(name: "sub1", parent_account: Account.default)
-        sub_account.enable_feature!(:discussion_checkpoints)
-        @course.update!(account: sub_account)
-        @checkpointed_discussion = DiscussionTopic.create_graded_topic!(course: @course, title: "checkpointed discussion")
-        Checkpoints::DiscussionCheckpointCreatorService.call(
-          discussion_topic: @checkpointed_discussion,
-          checkpoint_label: CheckpointLabels::REPLY_TO_TOPIC,
-          dates: [{ type: "everyone", due_at: 2.days.from_now }],
-          points_possible: 6
-        )
-        Checkpoints::DiscussionCheckpointCreatorService.call(
-          discussion_topic: @checkpointed_discussion,
-          checkpoint_label: CheckpointLabels::REPLY_TO_ENTRY,
-          dates: [{ type: "everyone", due_at: 3.days.from_now }],
-          points_possible: 7,
-          replies_required: 2
-        )
-
-        get "/courses/#{@course.id}/assignments"
-        wait_for_ajaximations
-        edit_assignment(@checkpointed_discussion.assignment.id, submit: true)
-
-        assignment = @checkpointed_discussion.assignment.reload
-        expect(assignment.title).to eq "checkpointed discussion"
-        expect(assignment.submission_types).to eq "discussion_topic"
-        expect(assignment.workflow_state).to eq "published"
-        expect(assignment.type).to eq "Assignment"
-        expect(assignment.sub_assignments.first.type).to eq "SubAssignment"
-      end
     end
 
     it "edits an assignment", priority: "1" do
@@ -2078,58 +2013,6 @@ describe "assignments" do
           end
         end
       end
-    end
-  end
-
-  context "with discussion_checkpoints" do
-    before :once do
-      sub_account = Account.create!(name: "sub account", parent_account: Account.default)
-      course_with_teacher({ user: @teacher, active_course: true, active_enrollment: true, account: sub_account })
-      sub_account.enable_feature! :discussion_checkpoints
-
-      @checkpointed_discussion = DiscussionTopic.create_graded_topic!(course: @course, title: "checkpointed discussion")
-      Checkpoints::DiscussionCheckpointCreatorService.call(
-        discussion_topic: @checkpointed_discussion,
-        checkpoint_label: CheckpointLabels::REPLY_TO_TOPIC,
-        dates: [{ type: "everyone", due_at: 2.days.from_now }],
-        points_possible: 6
-      )
-      Checkpoints::DiscussionCheckpointCreatorService.call(
-        discussion_topic: @checkpointed_discussion,
-        checkpoint_label: CheckpointLabels::REPLY_TO_ENTRY,
-        dates: [{ type: "everyone", due_at: 3.days.from_now }],
-        points_possible: 7,
-        replies_required: 2
-      )
-    end
-
-    it "does not show points possible and due date fields for checkpointed assignments" do
-      user_session(@teacher)
-
-      get "/courses/#{@course.id}/assignments"
-      f("div#assignment_#{@checkpointed_discussion.assignment.id} button.al-trigger").click
-      f("li a.edit_assignment").click
-      expect(f("[data-testid='assignment-name-input']")).not_to be_disabled
-      expect(f("[data-testid='points-input']")).to be_disabled
-      # Date
-      expect(f("#Selectable___0")).to be_disabled
-      # Time
-      expect(f("#Select___0")).to be_disabled
-    end
-
-    it "displays the correct date input fields in the assign to tray" do
-      user_session(@teacher)
-      get "/courses/#{@course.id}/assignments"
-
-      fj("#assign_#{@checkpointed_discussion.assignment.id}_manage_link").click
-      wait_for_ajaximations
-
-      f("#assignment_#{@checkpointed_discussion.assignment.id} .assign-to-link").click
-      wait_for_assign_to_tray_spinner
-
-      expect(module_item_assign_to_card.first).not_to contain_css(due_date_input_selector)
-      expect(module_item_assign_to_card.first).to contain_css(reply_to_topic_due_date_input_selector)
-      expect(module_item_assign_to_card.first).to contain_css(required_replies_due_date_input_selector)
     end
   end
 

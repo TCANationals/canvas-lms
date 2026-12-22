@@ -25,7 +25,7 @@ module AssignmentOverrideApplicator
   # pass skip_clone if you don't really care about the override attributes, and
   # it's okay to get back the passed in object - that you promise not to modify -
   # if there are no overrides
-  # valid learning objects are Assignment, PeerReviewSubAssignment, Quizzes::Quiz, DiscussionTopic, and WikiPage
+  # valid learning objects are Assignment, PeerReviewSubAssignment, Quizzes::Quiz, and WikiPage
   def self.assignment_overridden_for(learning_object, user, skip_clone: false)
     return learning_object if learning_object.overridden_for?(user)
 
@@ -108,24 +108,19 @@ module AssignmentOverrideApplicator
           adhoc = adhoc_override(learning_object, user)
           overrides << adhoc.assignment_override if adhoc
 
-          if ObserverEnrollment.observed_students(context, user).empty?
-            groups = group_overrides(learning_object, user)
-            overrides += groups if groups
+          groups = group_overrides(learning_object, user)
+          overrides += groups if groups
 
-            # add differentiation tag overrides if allowed in account context
-            if learning_object.context.account.allow_assign_to_differentiation_tags?
-              diff_tags = differentiation_tag_overrides(learning_object, user)
-              overrides += diff_tags if diff_tags
-            end
-
-            sections = section_overrides(learning_object, user)
-            overrides += sections if sections
-            everyone = course_overrides(learning_object, user)
-            overrides += everyone if everyone
-          else
-            observed = observer_overrides(learning_object, user)
-            overrides += observed if observed
+          # add differentiation tag overrides if allowed in account context
+          if learning_object.context.account.allow_assign_to_differentiation_tags?
+            diff_tags = differentiation_tag_overrides(learning_object, user)
+            overrides += diff_tags if diff_tags
           end
+
+          sections = section_overrides(learning_object, user)
+          overrides += sections if sections
+          everyone = course_overrides(learning_object, user)
+          overrides += everyone if everyone
 
           if learning_object.is_a?(SimplyVersioned::InstanceMethods) && !learning_object.current_version?
             overrides = current_override_version(learning_object, overrides)
@@ -185,7 +180,7 @@ module AssignmentOverrideApplicator
   end
 
   def self.group_overrides(learning_object, user)
-    return nil unless learning_object.is_a?(AbstractAssignment) || learning_object.is_a?(DiscussionTopic)
+    return nil unless learning_object.is_a?(AbstractAssignment)
 
     group_category_id = learning_object.effective_group_category_id
     return nil unless group_category_id
@@ -216,15 +211,6 @@ module AssignmentOverrideApplicator
     end
   end
 
-  def self.observer_overrides(learning_object, user)
-    context = learning_object.context
-    observed_students = ObserverEnrollment.observed_students(context, user)
-    observed_student_overrides = observed_students.each_key.map do |student|
-      overrides_for_assignment_and_user(learning_object, student)
-    end
-    observed_student_overrides.flatten.uniq
-  end
-
   def self.section_overrides(learning_object, user)
     context = learning_object.context
     section_ids = RequestCache.cache(:visible_section_ids, context, user) do
@@ -237,7 +223,7 @@ module AssignmentOverrideApplicator
           user,
           excluded_workflows: ["deleted"]
         ).select do |v|
-          %w[StudentEnrollment ObserverEnrollment StudentViewEnrollment].include? v[:type]
+          %w[StudentEnrollment StudentViewEnrollment].include? v[:type]
         end.pluck(:course_section_id).uniq
     end
 
@@ -268,7 +254,6 @@ module AssignmentOverrideApplicator
   def self.learning_object_key(learning_object)
     case learning_object
     when Quizzes::Quiz then :quiz_id
-    when DiscussionTopic then :discussion_topic_id
     when WikiPage then :wiki_page_id
     else :assignment_id
     end
@@ -276,7 +261,7 @@ module AssignmentOverrideApplicator
 
   def self.current_override_version(learning_object, all_overrides)
     # currently AssignmentOverrides only have versions for quizzes and assignments
-    if learning_object.is_a?(DiscussionTopic) || learning_object.is_a?(WikiPage)
+    if learning_object.is_a?(WikiPage)
       return all_overrides
     end
 

@@ -17,7 +17,7 @@
  *
  */
 
-import React, {useEffect, useState, useRef, useCallback} from 'react'
+import React, {useEffect, useState, useCallback} from 'react'
 import PropTypes from 'prop-types'
 import {useScope as createI18nScope} from '@canvas/i18n'
 
@@ -27,8 +27,6 @@ import {PresentationContent} from '@instructure/ui-a11y-content'
 
 import {
   fetchGradesForGradingPeriod,
-  fetchGradesForGradingPeriodAsObserver,
-  getCourseGrades,
   transformGrades,
 } from '@canvas/k5/react/utils'
 import {showFlashError} from '@instructure/platform-alerts'
@@ -36,7 +34,6 @@ import GradesSummary from './GradesSummary'
 import GradingPeriodSelect, {ALL_PERIODS_OPTION} from './GradingPeriodSelect'
 import LoadingWrapper from '@canvas/k5/react/LoadingWrapper'
 import useFetchApi from '@canvas/use-fetch-api-hook'
-import {isUserObservingStudent} from './utils'
 
 const I18n = createI18nScope('dashboard_grades_page')
 
@@ -82,47 +79,13 @@ export const overrideCourseGradingPeriods = (
     // Filter out nulls
     .filter(c => c)
 
-export const getCoursesByObservee = (courses, observedUserId, currentUser) => {
-  // All courses will be shown by default
-  let coursesByObservee = courses
-  const currentUserId = currentUser?.id
-  if (observedUserId && observedUserId === currentUserId) {
-    // If the observed user is the current user, only non-observer enrollments
-    // will be considered
-    coursesByObservee = courses.filter(c =>
-      c.enrollments?.find(e => e.type !== 'observer' && e.user_id === currentUserId),
-    )
-  } else if (observedUserId) {
-    // Filtering courses by the observed User
-    coursesByObservee = courses
-      .filter(c =>
-        c.enrollments?.find(
-          e =>
-            e.type === 'observer' &&
-            e.user_id === currentUserId &&
-            e.associated_user_id === observedUserId,
-        ),
-      )
-      .map(course => {
-        // observer enrollments don't include observee grades information,
-        // so we need to regenerate the course information based on the student enrollment
-        // to present the observee grades
-        return getCourseGrades(course, observedUserId)
-      })
-  }
-  return coursesByObservee
-}
-
-export const GradesPage = ({visible, currentUserRoles, observedUserId, currentUser}) => {
+export const GradesPage = ({visible, currentUserRoles}) => {
   const [courses, setCourses] = useState(null)
-  const [coursesByUser, setCoursesByUser] = useState(null)
   const [gradingPeriods, setGradingPeriods] = useState([])
   const [initalLoading, setInitialLoading] = useState(true)
   const [gradesLoading, setGradesLoading] = useState(false)
   const [selectedGradingPeriodId, setSelectedGradingPeriodId] = useState('')
   const [specificPeriodGrades, setSpecificPeriodGrades] = useState([])
-  const userRef = useRef(null)
-  const includeObservedUsers = currentUserRoles.includes('observer')
   const include = [
     'total_scores',
     'current_grading_period_scores',
@@ -131,9 +94,6 @@ export const GradesPage = ({visible, currentUserRoles, observedUserId, currentUs
     'grading_scheme',
     'restrict_quantitative_data',
   ]
-  if (includeObservedUsers) {
-    include.push('observed_users')
-  }
 
   useFetchApi({
     success: useCallback(
@@ -141,12 +101,11 @@ export const GradesPage = ({visible, currentUserRoles, observedUserId, currentUs
         if (results) {
           const subjects = transformGrades(results).filter(c => !c.isHomeroom)
           setCourses(subjects)
-          setCoursesByUser(getCoursesByObservee(subjects, observedUserId, currentUser))
           setGradingPeriods(getGradingPeriodsFromCourses(subjects))
           setInitialLoading(false)
         }
       },
-      [currentUser], // eslint-disable-line react-hooks/exhaustive-deps
+      [],
     ),
     error: useCallback(err => {
       showFlashError(I18n.t('Failed to load the grades tab'))(err)
@@ -163,20 +122,13 @@ export const GradesPage = ({visible, currentUserRoles, observedUserId, currentUs
     forceResult: visible ? undefined : false,
   })
   useEffect(() => {
-    if (visible && courses && userRef.current !== observedUserId) {
-      setCoursesByUser(getCoursesByObservee(courses, observedUserId, currentUser))
-      userRef.current = observedUserId
-    }
-  }, [courses, visible, observedUserId, currentUser])
-
-  useEffect(() => {
     if (!selectedGradingPeriodId) {
       setSpecificPeriodGrades([])
       return
     }
 
     if (selectedGradingPeriodId === ALL_PERIODS_OPTION) {
-      const allGrades = coursesByUser.map(course => ({
+      const allGrades = courses.map(course => ({
         courseId: course.courseId,
         score: course.totalScoreForAllGradingPeriods,
         grade: course.totalGradeForAllGradingPeriods,
@@ -187,11 +139,7 @@ export const GradesPage = ({visible, currentUserRoles, observedUserId, currentUs
 
     if (selectedGradingPeriodId) {
       setGradesLoading(true)
-      const isObservingStudent = isUserObservingStudent()
-      const fetchFunction = isObservingStudent
-        ? fetchGradesForGradingPeriodAsObserver
-        : fetchGradesForGradingPeriod
-      fetchFunction(selectedGradingPeriodId, observedUserId)
+      fetchGradesForGradingPeriod(selectedGradingPeriodId)
         .then(results => {
           setSpecificPeriodGrades(results)
         })
@@ -202,7 +150,7 @@ export const GradesPage = ({visible, currentUserRoles, observedUserId, currentUs
           setGradesLoading(false)
         })
     }
-  }, [selectedGradingPeriodId, observedUserId, coursesByUser])
+  }, [selectedGradingPeriodId, courses])
 
   const handleSelectGradingPeriod = (_, {value}) => {
     setSelectedGradingPeriodId(value)
@@ -210,13 +158,13 @@ export const GradesPage = ({visible, currentUserRoles, observedUserId, currentUs
 
   // Override current grading period grades with selected period if they exist
   const selectedCourses = overrideCourseGradingPeriods(
-    coursesByUser,
+    courses,
     selectedGradingPeriodId,
     specificPeriodGrades,
   )
 
   // Only show the grading period selector if the user has student role
-  const hasStudentRole = currentUserRoles?.some(r => ['student', 'observer'].includes(r))
+  const hasStudentRole = currentUserRoles?.includes('student')
   const loading = initalLoading || gradesLoading
   return (
     <section
@@ -276,10 +224,4 @@ GradesPage.displayName = 'GradesPage'
 GradesPage.propTypes = {
   visible: PropTypes.bool.isRequired,
   currentUserRoles: PropTypes.arrayOf(PropTypes.string).isRequired,
-  observedUserId: PropTypes.string,
-  currentUser: PropTypes.shape({
-    id: PropTypes.string,
-    display_name: PropTypes.string,
-    avatar_image_url: PropTypes.string,
-  }).isRequired,
 }

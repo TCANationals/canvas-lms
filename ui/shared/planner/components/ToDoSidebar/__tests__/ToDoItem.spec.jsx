@@ -52,26 +52,6 @@ it('renders quiz icon for quizzes', () => {
   expect(container.querySelector('svg[name="IconQuiz"]')).toBeInTheDocument()
 })
 
-it('renders discussion icon for discussions', () => {
-  const {container} = render(<ToDoItem {...getDefaultProps({type: 'Discussion'})} />)
-  expect(container.querySelector('svg[name="IconDiscussion"]')).toBeInTheDocument()
-})
-
-it('renders discussion icon for discussion checkpoints', () => {
-  const {container} = render(<ToDoItem {...getDefaultProps({type: 'Discussion Checkpoint'})} />)
-  expect(container.querySelector('svg[name="IconDiscussion"]')).toBeInTheDocument()
-})
-
-it('renders announcement icon for announcements', () => {
-  const {container} = render(<ToDoItem {...getDefaultProps({type: 'Announcement'})} />)
-  expect(container.querySelector('svg[name="IconAnnouncement"]')).toBeInTheDocument()
-})
-
-it('renders calendar icon for calendar events', () => {
-  const {container} = render(<ToDoItem {...getDefaultProps({type: 'Calendar Event'})} />)
-  expect(container.querySelector('svg[name="IconCalendarMonth"]')).toBeInTheDocument()
-})
-
 it('renders page icon for pages', () => {
   const {container} = render(<ToDoItem {...getDefaultProps({type: 'Page'})} />)
   expect(container.querySelector('svg[name="IconDocument"]')).toBeInTheDocument()
@@ -159,9 +139,4 @@ it('calls the handleDismissClick prop when the dismiss X is clicked', () => {
   const btn = wrapper.getByRole('button', {name: /Dismiss Introduction to Board Games/i})
   fireEvent.click(btn)
   expect(handleDismissClick).toHaveBeenCalledWith(item)
-})
-
-it('does not render the dismiss button when isObserving', () => {
-  const wrapper = render(<ToDoItem {...getDefaultProps()} isObserving={true} />)
-  expect(wrapper.queryByTestId('todo-sidebar-item-close-button')).not.toBeInTheDocument()
 })

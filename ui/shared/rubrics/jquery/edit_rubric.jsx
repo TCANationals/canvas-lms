@@ -1388,16 +1388,6 @@ rubricEditing.init = function () {
           !data.rubric_association.skip_updating_points_possible
         ) {
           $('#assignment_show .points_possible').text(rubric.points_possible)
-          const discussion_points_text = I18n.t(
-            'discussion_points_possible',
-            {one: '%{count} point possible', other: '%{count} points possible'},
-            {
-              count: rubric.points_possible || 0,
-              precision: 2,
-              strip_insignificant_zeros: true,
-            },
-          )
-          $('.discussion-title .discussion-points').text(discussion_points_text)
         }
         if (!limitToOneRubric) {
           $('.add_rubric_link').show()

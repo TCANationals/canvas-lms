@@ -150,7 +150,6 @@ export interface RolePermissions {
   teacher: boolean
   ta: boolean
   student: boolean
-  observer: boolean
   designer: boolean
 }
 

@@ -54,10 +54,6 @@
   padding: 0;
 }
 
-.mobile .discussions-index-manage-menu {
-  margin-left: -9px;
-}
-
 .ic-button-line-right.mobile > span {
   padding: 0 8px;
 }
@@ -120,13 +116,7 @@
   }
 
   p,
-  h4,
-  .ic-announcement-row__content {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .ic-discussion-row__content {
+  h4 {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -173,100 +163,12 @@
   flex-shrink: 1;
 }
 
-.ic-discussion-content-container {
-  flex-grow: 1;
-  flex-shrink: 1;
-  box-sizing: border-box;
-  min-width: 0.0625rem;
-}
-
 .icon-blueprint-lock {
   margin-bottom: 3px;
   padding: direction-sides(8px 8px 7px 8px);
-}
-
-.ic-discussion-row {
-  .ic-item-row__meta-actions {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-
-    .ic-item-row__master-course-lock {
-      &:focus {
-        @include ic-focus-variant;
-      }
-      margin-#{direction(left)}: 2px;
-      margin-#{direction(right)}: 2px;
-    }
-  }
-}
-
-.ic-discussion-row-container {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: flex-start;
-}
-
-.mobile .discussions-index-manage-menu span button span {
-  border: none;
-  background: none;
-}
-
-.ic-discussion-row {
-  .ic-discussion-row__content {
-    p:not(:first-of-type) {
-      display: none;
-    }
-  }
-}
-.ic-announcement-row {
-  .ic-announcement-row__content {
-    p:not(:first-of-type) {
-      display: none;
-    }
-  }
-
-  .ic-item-row__meta-actions {
-    .ic-item-row__master-course-lock {
-      &:focus {
-        @include ic-focus-variant;
-      }
-      vertical-align: text-bottom;
-      margin-#{direction(left)}: 10px;
-      margin-#{direction(right)}: 2px;
-    }
-  }
-
-  .ic-item-row__meta-content {
-    svg {
-      transform: translateY(3px);
-      font-size: 1.2rem;
-    }
-  }
-}
-
-.discussion-title {
-  display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  &:hover {
-    text-decoration: none;
-  }
-  @include ic-focus-base;
-  &:focus {
-    @include ic-focus-variant;
-  }
 }
 
 .userMessage.mobile p:first-child {
   margin-top : 0px;
 }
 
-// TODO: We should try to not need this CSS
-.discussion-row-mastery-paths-pill {
-  margin-#{direction(left)}: 6px;
-  margin-#{direction(right)}: 6px;
-  margin-top: -4px;
-}

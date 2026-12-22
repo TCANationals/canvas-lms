@@ -44,11 +44,6 @@ module Lti
       Lti::VariableExpander.expansion_keys
     ).freeze
 
-    RESTRICTED_CAPABILITIES = [
-      "Canvas.placements.similarityDetection",
-      "#{Lti::OriginalityReportsApiController::ORIGINALITY_REPORT_SERVICE}.url"
-    ].freeze
-
     DEFAULT_SERVICES = [
       *Lti::IMS::ToolProxyController::SERVICE_DEFINITIONS,
       *Lti::IMS::AuthorizationController::SERVICE_DEFINITIONS,
@@ -56,10 +51,7 @@ module Lti
     ].freeze
 
     RESTRICTED_SERVICES = [
-      *Lti::OriginalityReportsApiController::SERVICE_DEFINITIONS,
-      *Lti::SubmissionsApiController::SERVICE_DEFINITIONS,
       *Lti::UsersApiController::SERVICE_DEFINITIONS,
-      *Lti::PlagiarismAssignmentsApiController::SERVICE_DEFINITIONS
     ].freeze
 
     class << self

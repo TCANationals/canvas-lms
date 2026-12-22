@@ -332,45 +332,6 @@ describe "RCE next tests", :ignore_js_errors do
         end
       end
 
-      it "clicks on sidebar announcements page to create link in body" do
-        title = "Announcement-Title"
-        message = "Announcement 1 detail"
-        @announcement = @course.announcements.create!(title:, message:)
-
-        visit_front_page_edit(@course)
-
-        click_course_links_toolbar_menuitem
-
-        click_announcements_accordion
-        click_course_item_link(title)
-
-        in_frame rce_page_body_ifr_id do
-          expect(wiki_body_anchor.attribute("href")).to include announcement_id_path(
-            @course,
-            @announcement
-          )
-        end
-      end
-
-      it "clicks on sidebar discussions page to create link in body" do
-        title = "Discussion-Title"
-        @discussion = @course.discussion_topics.create!(title:)
-
-        visit_front_page_edit(@course)
-
-        click_course_links_toolbar_menuitem
-
-        click_discussions_accordion
-        click_course_item_link(title)
-
-        in_frame rce_page_body_ifr_id do
-          expect(wiki_body_anchor.attribute("href")).to include discussion_id_path(
-            @course,
-            @discussion
-          )
-        end
-      end
-
       it "clicks on sidebar modules page to create link in body", :ignore_js_errors do
         title = "Module-Title"
         @module = @course.context_modules.create!(name: title)
@@ -387,25 +348,6 @@ describe "RCE next tests", :ignore_js_errors do
         end
       end
 
-      it "clicks on assignment in sidebar to create link to it in announcement page", :ignore_js_errors do
-        title = "Assignment-Title"
-        @assignment = @course.assignments.create!(name: title)
-
-        visit_new_announcement_page(@course)
-
-        click_course_links_toolbar_menuitem
-
-        click_assignments_accordion
-        click_course_item_link(title)
-
-        in_frame rce_page_body_ifr_id do
-          expect(wiki_body_anchor.attribute("href")).to include assignment_id_path(
-            @course,
-            @assignment
-          )
-        end
-      end
-
       it "clicks on module in sidebar to create link to it in assignment page", :ignore_js_errors do
         title = "Module-Title"
         @module = @course.context_modules.create!(name: title)
@@ -419,24 +361,6 @@ describe "RCE next tests", :ignore_js_errors do
 
         in_frame rce_page_body_ifr_id do
           expect(wiki_body_anchor.attribute("href")).to include module_id_path(@course, @module)
-        end
-      end
-
-      it "clicks on assignment in sidebar to create link to it in discussion page" do
-        title = "Assignment-Title"
-        @assignment = @course.assignments.create!(name: title)
-
-        visit_new_discussion_page(@course)
-
-        click_course_links_toolbar_menuitem
-        click_assignments_accordion
-        click_course_item_link(title)
-
-        in_frame rce_page_body_ifr_id do
-          expect(wiki_body_anchor.attribute("href")).to include assignment_id_path(
-            @course,
-            @assignment
-          )
         end
       end
 
@@ -484,7 +408,7 @@ describe "RCE next tests", :ignore_js_errors do
         title = "Assignment-Title"
         @assignment = @course.assignments.create!(name: title, workflow_state: "published")
 
-        visit_new_announcement_page(@course)
+        visit_front_page_edit(@course)
 
         click_course_links_toolbar_menuitem
         click_assignments_accordion
@@ -493,7 +417,7 @@ describe "RCE next tests", :ignore_js_errors do
 
         @assignment.workflow_state = "unpublished"
         @assignment.save!
-        visit_new_announcement_page(@course)
+        visit_front_page_edit(@course)
 
         click_course_links_toolbar_menuitem
 
@@ -506,7 +430,7 @@ describe "RCE next tests", :ignore_js_errors do
         @assignment =
           @course.assignments.create!(name: title, workflow_state: "published", due_at:)
 
-        visit_new_announcement_page(@course)
+        visit_front_page_edit(@course)
 
         click_course_links_toolbar_menuitem
         click_assignments_accordion
@@ -525,20 +449,20 @@ describe "RCE next tests", :ignore_js_errors do
         end
 
         it "still allows inserting course links" do
-          title = "Discussion-Title"
-          @discussion = @course.discussion_topics.create!(title:)
+          title = "Assignment-Title"
+          @assignment = @course.assignments.create!(name: title)
 
           visit_front_page_edit(@course)
 
           click_course_links_toolbar_menuitem
 
-          click_discussions_accordion
+          click_assignments_accordion
           click_course_item_link(title)
 
           in_frame rce_page_body_ifr_id do
-            expect(wiki_body_anchor.attribute("href")).to include discussion_id_path(
+            expect(wiki_body_anchor.attribute("href")).to include assignment_id_path(
               @course,
-              @discussion
+              @assignment
             )
           end
         end
@@ -938,72 +862,8 @@ describe "RCE next tests", :ignore_js_errors do
       expect(upload_image_modal).to be_displayed
     end
 
-    describe "kaltura interaction" do
-      it "includes media upload option if kaltura is enabled" do
-        instance_double(CanvasKaltura::ClientV3)
-        allow(CanvasKaltura::ClientV3).to receive(:config).and_return({})
-        visit_front_page_edit(@course)
-        media_button = media_toolbar_menubutton
-        media_toolbar_menubutton.click
-        wait_for_animations
-        menu_id = media_button.attribute("aria-owns")
-        expect(menu_item_by_menu_id(menu_id, "Upload/Record Media")).to be_displayed
-        expect(menu_item_by_menu_id(menu_id, "Course Media")).to be_displayed
-        expect(menu_item_by_menu_id(menu_id, "User Media")).to be_displayed
-        expect(menu_items_by_menu_id(menu_id).length).to be(3)
-      end
-
-      it "does not include media upload option if kaltura is disabled" do
-        instance_double(CanvasKaltura::ClientV3)
-        allow(CanvasKaltura::ClientV3).to receive(:config).and_return(nil)
-        visit_front_page_edit(@course)
-        media_button = media_toolbar_menubutton
-        media_toolbar_menubutton.click
-        wait_for_animations
-        menu_id = media_button.attribute("aria-owns")
-        expect(menu_item_by_menu_id(menu_id, "Course Media")).to be_displayed
-        expect(menu_item_by_menu_id(menu_id, "User Media")).to be_displayed
-        expect(menu_items_by_menu_id(menu_id).length).to be(2)
-      end
-
-      it "does not include media upload option if button is disabled" do
-        instance_double(CanvasKaltura::ClientV3)
-        allow(CanvasKaltura::ClientV3).to receive(:config).and_return({ "hide_rte_button" => true })
-        visit_front_page_edit(@course)
-        media_button = media_toolbar_menubutton
-        media_toolbar_menubutton.click
-        wait_for_animations
-        menu_id = media_button.attribute("aria-owns")
-        expect(menu_item_by_menu_id(menu_id, "Course Media")).to be_displayed
-        expect(menu_item_by_menu_id(menu_id, "User Media")).to be_displayed
-        expect(menu_items_by_menu_id(menu_id).length).to be(2)
-      end
-
-      it "opens upload document modal when clicking upload option" do
-        instance_double(CanvasKaltura::ClientV3)
-        allow(CanvasKaltura::ClientV3).to receive(:config).and_return({})
-        visit_front_page_edit(@course)
-
-        click_upload_document_toolbar_menuitem
-
-        expect(upload_document_modal).to be_displayed
-      end
-
-      it "opens upload media modal when clicking upload option" do
-        instance_double(CanvasKaltura::ClientV3)
-        allow(CanvasKaltura::ClientV3).to receive(:config).and_return({})
-        visit_front_page_edit(@course)
-
-        click_upload_media_toolbar_menuitem
-
-        expect(upload_media_modal).to be_displayed
-      end
-    end
-
     it "adds a title attribute to an inserted iframe" do
       # as typically happens when embedding media, like a youtube video
-      instance_double(CanvasKaltura::ClientV3)
-      allow(CanvasKaltura::ClientV3).to receive(:config).and_return({})
       visit_front_page_edit(@course)
 
       click_embed_toolbar_button
@@ -1239,8 +1099,6 @@ describe "RCE next tests", :ignore_js_errors do
 
     describe "Insert menubar menu" do
       it "shows content insertion menu items" do
-        instance_double(CanvasKaltura::ClientV3)
-        allow(CanvasKaltura::ClientV3).to receive(:config).and_return({})
         rce_wysiwyg_state_setup(@course)
         menubar_open_menu("Insert")
 

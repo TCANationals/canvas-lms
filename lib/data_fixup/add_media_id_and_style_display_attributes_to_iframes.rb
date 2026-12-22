@@ -24,8 +24,6 @@ module DataFixup::AddMediaIdAndStyleDisplayAttributesToIframes
     { AssessmentQuestion => :question_data },
     { Assignment => :description },
     { Course => :syllabus_body },
-    { DiscussionTopic => :message },
-    { DiscussionEntry => :message },
     { Quizzes::Quiz => :description },
     { Quizzes::QuizQuestion => :question_data },
     { Submission => :body },

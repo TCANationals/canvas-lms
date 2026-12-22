@@ -28,12 +28,9 @@ module Canvas::Migration::Helpers
       ["assignments", -> { I18n.t("lib.canvas.migration.assignments", "Assignments") }],
       ["quizzes", -> { I18n.t("lib.canvas.migration.quizzes", "Quizzes") }],
       ["assessment_question_banks", -> { I18n.t("lib.canvas.migration.assessment_question_banks", "Question Banks") }],
-      ["discussion_topics", -> { I18n.t("lib.canvas.migration.discussion_topics", "Discussion Topics") }],
       ["wiki_pages", -> { I18n.t("lib.canvas.migration.wikis", "Pages") }],
       ["context_external_tools", -> { I18n.t("lib.canvas.migration.external_tools", "External Tools") }],
       ["tool_profiles", -> { I18n.t("lib.canvas.migration.tool_profiles", "Tool Profiles") }],
-      ["announcements", -> { I18n.t("lib.canvas.migration.announcements", "Announcements") }],
-      ["calendar_events", -> { I18n.t("lib.canvas.migration.calendar_events", "Calendar Events") }],
       ["rubrics", -> { I18n.t("lib.canvas.migration.rubrics", "Rubrics") }],
       ["groups", -> { I18n.t("lib.canvas.migration.groups", "Student Groups") }],
       ["attachments", -> { I18n.t("lib.canvas.migration.attachments", "Files") }],
@@ -72,7 +69,6 @@ module Canvas::Migration::Helpers
       course_data = Rails.cache.fetch(["migration_selective_cache", @migration.shard, @migration].cache_key, expires_in: 5.minutes) do
         att = @migration.overview_attachment.open
         data = JSON.parse(att.read)
-        data = separate_announcements(data)
         data["attachments"] ||= data["file_map"]&.values
         data["quizzes"] ||= data["assessments"]
         data["context_modules"] ||= data["modules"]
@@ -210,12 +206,10 @@ module Canvas::Migration::Helpers
       if type == "assignments"
         if (mig_id = item["quiz_migration_id"])
           hash[:linked_resource] = { type: "quizzes", migration_id: mig_id }
-        elsif (mig_id = item["topic_migration_id"])
-          hash[:linked_resource] = { type: "discussion_topics", migration_id: mig_id }
         elsif (mig_id = item["page_migration_id"])
           hash[:linked_resource] = { type: "wiki_pages", migration_id: mig_id }
         end
-      elsif %w[discussion_topics quizzes wiki_pages].include?(type) &&
+      elsif %w[quizzes wiki_pages].include?(type) &&
             (mig_id = item["assignment_migration_id"])
         hash[:linked_resource] = { type: "assignments", migration_id: mig_id }
       end
@@ -237,10 +231,6 @@ module Canvas::Migration::Helpers
             course_attachments_data(content_list, source)
           when "wiki_pages"
             source.wiki_pages.not_deleted.select("id, title, assignment_id").each do |item|
-              content_list << course_item_hash(type, item)
-            end
-          when "discussion_topics"
-            source.discussion_topics.active.only_discussion_topics.select("id, title, user_id, assignment_id").except(:preload).each do |item|
               content_list << course_item_hash(type, item)
             end
           when "tool_profiles"
@@ -285,9 +275,7 @@ module Canvas::Migration::Helpers
             next if type2 == "groups"
 
             count = 0
-            if type2 == "discussion_topics"
-              count = source.discussion_topics.active.only_discussion_topics.count
-            elsif type2 == "tool_profiles"
+            if type2 == "tool_profiles"
               count = source.tool_proxies.active.count
             elsif source.respond_to?(type2) && source.send(type2).respond_to?(:count)
               scope = source.send(type2).except(:preload)
@@ -347,17 +335,12 @@ module Canvas::Migration::Helpers
           lr[:message] = I18n.t("linked_quiz_message",
                                 "linked with Quiz '%{title}'",
                                 title: item.quiz.title)
-        elsif item.discussion_topic
-          lr = course_item_hash("discussion_topics", item.discussion_topic, include_linked_resource: false)
-          lr[:message] = I18n.t("linked_discussion_topic_message",
-                                "linked with Discussion Topic '%{title}'",
-                                title: item.discussion_topic.title)
         elsif item.wiki_page
           lr = course_item_hash("wiki_pages", item.wiki_page, include_linked_resource: false)
           lr[:message] = I18n.t("linked with Wiki Page '%{title}'",
                                 title: item.wiki_page.title)
         end
-      elsif [DiscussionTopic, WikiPage, Quizzes::Quiz].any? { |t| item.is_a?(t) } && item.assignment
+      elsif [WikiPage, Quizzes::Quiz].any? { |t| item.is_a?(t) } && item.assignment
         lr = course_item_hash("assignments", item.assignment, include_linked_resource: false)
         lr[:message] = I18n.t("linked_assignment_message",
                               "linked with Assignment '%{title}'",
@@ -407,17 +390,5 @@ module Canvas::Migration::Helpers
       end
     end
 
-    def separate_announcements(course_data)
-      return course_data unless course_data["discussion_topics"]
-
-      announcements, topics = course_data["discussion_topics"].partition { |topic_hash| topic_hash["type"] == "announcement" }
-
-      if announcements.any?
-        course_data["announcements"] ||= []
-        course_data["announcements"] += announcements
-        course_data["discussion_topics"] = topics
-      end
-      course_data
-    end
   end
 end

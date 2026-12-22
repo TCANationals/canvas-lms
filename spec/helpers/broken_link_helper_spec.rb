@@ -60,19 +60,6 @@ describe BrokenLinkHelper, type: :controller do
     expect(send_broken_content!).to be true
   end
 
-  it "returns true for bad links in discussion topics" do
-    discussion_topic_model(context: @course, message: "<a href='/test_error'>bad link</a>")
-    allow(request).to receive_messages(referer: "/courses/#{@course.id}/discussion_topics/#{@topic.id}", path: "/test_error")
-    expect(send_broken_content!).to be true
-  end
-
-  it "returns false for bad links in discussion topic entries" do
-    discussion_topic_model(context: @course, message: "<a href='/good_page'>bad link</a>")
-    @topic.reply_from(user: @student, html: "<a href='/test_error'>bad link</a>")
-    allow(request).to receive_messages(referer: "/courses/#{@course.id}/discussion_topics/#{@topic.id}", path: "/test_error")
-    expect(send_broken_content!).to be false
-  end
-
   it "returns true for bad links in wiki pages" do
     wiki_page_model(context: @course, body: "<a href='/test_error'>bad link</a>")
     allow(request).to receive_messages(referer: "/courses/#{@course.id}/pages/#{@page.url}", path: "/test_error")

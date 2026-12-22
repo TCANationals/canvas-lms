@@ -18,7 +18,7 @@
 
 import React from 'react'
 import {render, screen, waitFor} from '@testing-library/react'
-import {http, HttpResponse} from 'msw'
+import {http} from 'msw'
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query'
 import {setupServer} from 'msw/node'
 import TodoListWidget from '../TodoListWidget'
@@ -81,10 +81,7 @@ afterEach(() => {
 })
 afterAll(() => server.close())
 
-const renderWithClient = (
-  ui: React.ReactElement,
-  {observedUserId = null}: {observedUserId?: string | null} = {},
-) => {
+const renderWithClient = (ui: React.ReactElement) => {
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: {
@@ -95,10 +92,7 @@ const renderWithClient = (
   return render(
     <PlatformTestWrapper>
       <QueryClientProvider client={queryClient}>
-        <WidgetDashboardProvider
-          sharedCourseData={mockSharedCourseData}
-          observedUserId={observedUserId}
-        >
+        <WidgetDashboardProvider sharedCourseData={mockSharedCourseData}>
           <WidgetDashboardEditProvider>
             <WidgetLayoutProvider>{ui}</WidgetLayoutProvider>
           </WidgetDashboardEditProvider>
@@ -170,26 +164,6 @@ describe('TodoListWidget', () => {
       expect(screen.getByText('Quiz')).toBeInTheDocument()
     })
 
-    it('renders discussion topic item', async () => {
-      renderWithClient(<TodoListWidget {...buildDefaultProps()} />)
-
-      await waitFor(() => {
-        expect(screen.getByText('Discuss: Shakespeare Analysis')).toBeInTheDocument()
-      })
-
-      expect(screen.getByText('Discussion')).toBeInTheDocument()
-    })
-
-    it('renders announcement item', async () => {
-      renderWithClient(<TodoListWidget {...buildDefaultProps()} />)
-
-      await waitFor(() => {
-        expect(screen.getByText('Important: Exam Schedule')).toBeInTheDocument()
-      })
-
-      expect(screen.getByText('Announcement')).toBeInTheDocument()
-    })
-
     it('renders wiki page item', async () => {
       renderWithClient(<TodoListWidget {...buildDefaultProps()} />)
 
@@ -201,58 +175,9 @@ describe('TodoListWidget', () => {
     })
   })
 
-  describe('observer mode', () => {
-    it('passes observed_user_id to planner API when observing a student', async () => {
-      const observedUserId = 'student-123'
-      let capturedUrl: string | null = null
-
-      server.use(
-        http.get('/api/v1/planner/items', ({request}) => {
-          capturedUrl = request.url
-          return HttpResponse.json([], {
-            headers: {Link: '</api/v1/planner/items?per_page=5>; rel="first"'},
-          })
-        }),
-      )
-
-      renderWithClient(<TodoListWidget {...buildDefaultProps()} />, {observedUserId})
-
-      await waitFor(() => {
-        expect(screen.queryByText('Loading to-do items...')).not.toBeInTheDocument()
-      })
-
-      expect(capturedUrl).not.toBeNull()
-      const url = new URL(capturedUrl!)
-      expect(url.searchParams.get('observed_user_id')).toBe(observedUserId)
-      expect(url.searchParams.getAll('include[]')).toContain('all_courses')
-    })
-
-    it('hides the New To-do button when observing a student', async () => {
-      renderWithClient(<TodoListWidget {...buildDefaultProps()} />, {observedUserId: 'student-123'})
-
-      await waitFor(() => {
-        expect(screen.queryByText('Loading to-do items...')).not.toBeInTheDocument()
-      })
-
-      expect(screen.queryByTestId('new-todo-button')).not.toBeInTheDocument()
-    })
-
-    it('disables the complete checkbox when observing a student', async () => {
-      renderWithClient(<TodoListWidget {...buildDefaultProps()} />, {observedUserId: 'student-123'})
-
-      await waitFor(() => {
-        expect(screen.queryByText('Loading to-do items...')).not.toBeInTheDocument()
-      })
-
-      const checkbox = screen.getByTestId('todo-checkbox-1')
-      expect(checkbox).toBeDisabled()
-    })
-  })
-
   describe('checkboxes', () => {
     it('renders checkboxes as enabled', async () => {
       renderWithClient(<TodoListWidget {...buildDefaultProps()} />)
-
       await waitFor(() => {
         expect(screen.queryByText('Loading to-do items...')).not.toBeInTheDocument()
       })

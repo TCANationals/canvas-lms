@@ -67,19 +67,6 @@
   }
 }
 
-#assignment_turnitin_settings {
-  min-width: 400px;
-  label {
-    width: 95%;
-  }
-  .js-exclude-small-matches-options {
-    margin-#{direction(left)}: 21px;
-    input[type="radio"] {
-      margin-top: 13px;
-    }
-  }
-}
-
 #assignment_show {
   .assignment-title {
     margin-bottom: $ic-sp * 2;

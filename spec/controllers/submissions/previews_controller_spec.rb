@@ -83,31 +83,6 @@ describe Submissions::PreviewsController do
     end
 
     context "anonymous assignments" do
-      let(:observer) do
-        course_with_observer(
-          course: @course,
-          associated_user_id: @student.id,
-          active_all: true
-        ).user
-      end
-
-      it "allows observers of the submission's owner to view the preview" do
-        assignment = @course.assignments.create!(title: "shhh", anonymous_grading: true)
-        user_session(observer)
-
-        get :show, params: { course_id: @course.id, assignment_id: assignment.id, id: @student.id, preview: true }
-        expect(response).to be_successful
-      end
-
-      it "does not allow observers not observing the submission's owner to view the preview" do
-        new_student = User.create!
-        @course.enroll_student(new_student, enrollment_state: "active")
-        assignment = @course.assignments.create!(title: "shhh", anonymous_grading: true)
-        user_session(observer)
-
-        get :show, params: { course_id: @course.id, assignment_id: assignment.id, id: new_student.id, preview: true }
-        expect(response).to be_unauthorized
-      end
 
       it "returns unauthorized when the viewer is a teacher and the assignment is currently anonymizing students" do
         assignment = @course.assignments.create!(title: "shhh", anonymous_grading: true)
@@ -125,31 +100,6 @@ describe Submissions::PreviewsController do
 
         get :show, params: { course_id: @course.id, assignment_id: assignment.id, id: @student.id, preview: true }
         expect(response).to be_unauthorized
-      end
-    end
-
-    context "when Asset Processor is attached and submission type is online_upload" do
-      render_views
-
-      before do
-        @attachment1 = attachment_with_context @student, { display_name: "a1.txt", uploaded_data: StringIO.new("hello") }
-        @attachment2 = attachment_with_context @student, { display_name: "a2.txt", uploaded_data: StringIO.new("world") }
-        @submission = @assignment.submit_homework(@student, attachments: [@attachment1, @attachment2], submission_type: "online_upload")
-        @context = @course
-        user_session(@student)
-      end
-
-      it "renders show_preview with asset processor data attributes for uploaded files" do
-        get :show, params: { course_id: @context.id, assignment_id: @assignment.id, id: @student.id, preview: true }
-
-        body = response.body
-
-        # Verify asset report status containers have all required data attributes
-        [@attachment1, @attachment2].each do |attachment|
-          expect(body).to include('data-attachment-id="' + attachment.id.to_s + '"')
-          expect(body).to include('data-submission-id="' + @submission.id.to_s + '"')
-          expect(body).to include('data-submission-type="online_upload"')
-        end
       end
     end
   end

@@ -165,12 +165,6 @@ class Quizzes::QuizSubmission < ApplicationRecord
     given { |user, session| quiz.grants_right?(user, session, :review_grades) }
     can :read
 
-    given do |user|
-      user &&
-        quiz.context.observer_enrollments.where(user_id: user, associated_user_id: user_id, workflow_state: "active").exists?
-    end
-    can :read
-
     given { |user, session| quiz.context.grants_right?(user, session, :manage_grades) }
     can :update_scores and can :add_attempts and can :view_log
   end
@@ -866,7 +860,7 @@ class Quizzes::QuizSubmission < ApplicationRecord
     # submissions, not quiz submissions.  The necessary delegations
     # are at the bottom of this class.
     p.dispatch :submission_graded
-    p.to { ([user] + User.observing_students_in_course(user, context)).uniq(&:id) }
+    p.to { [user] }
     p.whenever do |q_sub|
       BroadcastPolicies::QuizSubmissionPolicy.new(q_sub)
                                              .should_dispatch_submission_graded?
@@ -874,7 +868,7 @@ class Quizzes::QuizSubmission < ApplicationRecord
     p.data { course_broadcast_data }
 
     p.dispatch :submission_grade_changed
-    p.to { ([user] + User.observing_students_in_course(user, context)).uniq(&:id) }
+    p.to { [user] }
     p.whenever do |q_sub|
       BroadcastPolicies::QuizSubmissionPolicy.new(q_sub)
                                              .should_dispatch_submission_grade_changed?

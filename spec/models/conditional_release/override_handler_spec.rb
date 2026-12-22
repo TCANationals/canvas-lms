@@ -250,38 +250,6 @@ module ConditionalRelease
         expect(progression.workflow_state).to eq("unlocked")
       end
 
-      it "evaluates module progressions when mastery path assignment is added as a discussion topic" do
-        discussion = @course.discussion_topics.create!(
-          title: "Graded Discussion",
-          assignment: @course.assignments.create!(
-            title: "Graded Discussion",
-            submission_types: "discussion_topic",
-            only_visible_to_overrides: true
-          )
-        )
-
-        @set1_assmt1.destroy!
-        @rule.scoring_ranges.first.assignment_sets.first.assignment_set_associations.create!(
-          assignment: discussion.assignment,
-          root_account_id: @course.root_account_id
-        )
-
-        module_with_sequential = @course.context_modules.create!(
-          name: "Sequential Module",
-          require_sequential_progress: true
-        )
-        tag = module_with_sequential.add_item(type: "discussion_topic", id: discussion.id)
-        module_with_sequential.completion_requirements = [{ id: tag.id, type: "must_submit" }]
-        module_with_sequential.save!
-
-        @trigger_assmt.grade_student(@student, grade: 9, grader: @teacher)
-        run_jobs
-
-        progression = module_with_sequential.evaluate_for(@student)
-        expect(progression.current_position).to eq(1)
-        expect(progression.workflow_state).to eq("unlocked")
-      end
-
       it "evaluates module progressions when mastery path assignment is added as a quiz" do
         quiz = @course.quizzes.create!(title: "Quiz 1", quiz_type: "assignment", only_visible_to_overrides: true)
         quiz.workflow_state = "available"
@@ -339,39 +307,7 @@ module ConditionalRelease
         expect(adhoc_override).to be_present
         expect(adhoc_override.due_at).to be_present
       end
-
-      it "assigns due dates to graded discussions with course pacing enabled" do
-        discussion = @course.discussion_topics.create!(
-          title: "Discussion 1",
-          assignment: @course.assignments.create!(title: "Discussion 1", submission_types: "discussion_topic")
-        )
-
-        @set1_assmt1.destroy!
-        @rule.scoring_ranges.first.assignment_sets.first.assignment_set_associations.create!(
-          assignment: discussion.assignment,
-          root_account_id: @course.root_account_id
-        )
-
-        module1 = @course.context_modules.create!(name: "Module 1")
-        module1.add_item(type: "discussion_topic", id: discussion.id)
-
-        course_pace = course_pace_model(course: @course)
-        course_pace.course_pace_module_items.create!(
-          duration: 5,
-          module_item: discussion.context_module_tags.first,
-          root_account_id: @course.root_account_id
-        )
-        course_pace.publish
-
-        @trigger_assmt.grade_student(@student, grade: 9, grader: @teacher)
-        run_jobs
-
-        adhoc_override = discussion.assignment.assignment_overrides.where(set_type: "ADHOC").first
-        expect(adhoc_override).to be_present
-        expect(adhoc_override.due_at).to be_present
-      end
     end
-
     context "handle_assignment_set_selection" do
       before :once do
         @trigger_assmt.grade_student(@student, grade: 2, grader: @teacher) # set up the choice

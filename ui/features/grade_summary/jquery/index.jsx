@@ -42,16 +42,9 @@ import GradeSummaryManager from '../react/GradeSummary/GradeSummaryManager'
 import SelectMenuGroup from '../react/SelectMenuGroup'
 import SubmissionCommentsTray from '../react/SubmissionCommentsTray'
 import ClearBadgeCountsButton from '../react/ClearBadgeCountsButton'
-import {
-  LtiAssetProcessorCellWithData,
-  AssetProcessorHeaderForGrades,
-  ZLtiAssetProcessorCellWithDataProps,
-} from '../react/LtiAssetProcessorCellWithData'
-import {renderAPComponent} from '@canvas/lti-asset-processor/react/util/renderToElements'
 import {scoreToPercentage, scoreToScaledPoints} from '@canvas/grading/GradeCalculationHelper'
 import useStore from '../react/stores'
 import replaceTags from '@canvas/util/replaceTags'
-import {ZUseCourseAssignmentsAssetReportsParams} from '@canvas/lti-asset-processor/react/hooks/useCourseAssignmentsAssetReports'
 
 const I18n = createI18nScope('gradingGradeSummary')
 
@@ -673,19 +666,10 @@ function bindShowAllDetailsButton($ariaAnnouncer) {
       $button.text(I18n.t('Show All Details'))
       $('tr.rubric_assessments').hide()
       $('tr.comments').hide()
-      $('tr.sub_assignment_row').hide()
-      $(`.toggle_sub_assignments i`)
-        .removeClass('icon-arrow-open-down')
-        .addClass('icon-arrow-open-end')
       $ariaAnnouncer.text(I18n.t('assignment details collapsed'))
     }
   })
 }
-
-$(window).on('beforeprint', function () {
-  $('tr.sub_assignment_row').show()
-  $(`.toggle_sub_assignments i`).removeClass('icon-arrow-open-end').addClass('icon-arrow-open-down')
-})
 
 function displayPageContent() {
   document.getElementById('grade-summary-content').style.display = ''
@@ -717,7 +701,6 @@ function getSelectMenuGroupProps() {
     selectedCourseID: getCourseId(),
     selectedGradingPeriodID: ENV.current_grading_period_id,
     selectedStudentID: ENV.student_id,
-    students: ENV.students,
   }
 }
 
@@ -821,36 +804,6 @@ function renderClearBadgeCountsButton() {
   }
 }
 
-function addAssetProcessorToLegacyTable() {
-  if (!ENV.FEATURES?.lti_asset_processor) {
-    return
-  }
-
-  const fetchParams = {
-    courseId: ENV.course_id,
-    studentId: ENV.student_id,
-    gradingPeriodId: GradeSummary.getSelectedGradingPeriodId(),
-  }
-
-  if (!fetchParams.courseId || !fetchParams.studentId) {
-    return
-  }
-
-  renderAPComponent(
-    '#asset_processors_header',
-    AssetProcessorHeaderForGrades,
-    ZUseCourseAssignmentsAssetReportsParams,
-    _element => fetchParams,
-  )
-
-  renderAPComponent(
-    '.asset_processors_cell',
-    LtiAssetProcessorCellWithData,
-    ZLtiAssetProcessorCellWithDataProps,
-    element => ({...fetchParams, assignmentId: element.dataset.assignmentId}),
-  )
-}
-
 function setup() {
   $(document).ready(function () {
     GradeSummary.updateStudentGrades()
@@ -913,26 +866,6 @@ function setup() {
         $unreadIcon.remove()
       }
     })
-    $('.toggle_sub_assignments').on('click', function (event) {
-      event.preventDefault()
-      const assignmentcode = $(this).prop('id')
-      if ($(`#${assignmentcode} i`).prop('class').includes('icon-arrow-open-end')) {
-        $(`.${assignmentcode}`).show()
-        $(`.${assignmentcode}`).prop('aria-expanded', true)
-        $(`#${assignmentcode} i`)
-          .removeClass('icon-arrow-open-end')
-          .addClass('icon-arrow-open-down')
-        $('#aria-announcer').text(I18n.t('Sub Assignment details expanded'))
-      } else {
-        $(`.${assignmentcode}`).hide()
-        $(`.${assignmentcode}`).prop('aria-expanded', true)
-        $(`#${assignmentcode} i`)
-          .removeClass('icon-arrow-open-down')
-          .addClass('icon-arrow-open-end')
-        $('#aria-announcer').text(I18n.t('Sub Assignment details collapsed'))
-      }
-    })
-
     if (ENV.assignments_2_student_enabled && $('.unread_dot.grade_dot').length) {
       const unreadSubmissions = $('.unread_dot.grade_dot').toArray()
       const unreadSubmissionIds = unreadSubmissions.map(x => {
@@ -1089,5 +1022,4 @@ export default lodashExtend(GradeSummary, {
   updateScoreForAssignment,
   updateStudentGrades,
   bindShowAllDetailsButton,
-  addAssetProcessorToLegacyTable,
 })

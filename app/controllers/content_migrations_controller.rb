@@ -330,7 +330,7 @@ class ContentMigrationsController < ApplicationController
   # @argument settings[import_blueprint_settings] [Boolean]
   #   Import the "use as blueprint course" setting as well as the list of locked items
   #   from the source course or package. The destination course must not be associated
-  #   with an existing blueprint course and cannot have any student or observer enrollments.
+  #   with an existing blueprint course and cannot have any student enrollments.
   #
   # @argument date_shift_options[shift_dates] [Boolean]
   #   Whether to shift dates in the copied course
@@ -365,7 +365,7 @@ class ContentMigrationsController < ApplicationController
   #   {api:ContentMigrationsController#update Update endpoint} and provide these
   #   copy parameters to start the import.
   #
-  # @argument select [Optional, Hash, "folders"|"files"|"attachments"|"quizzes"|"assignments"|"announcements"|"calendar_events"|"discussion_topics"|"modules"|"module_items"|"pages"|"rubrics"]
+  # @argument select [Optional, Hash, "folders"|"files"|"attachments"|"quizzes"|"assignments"|"announcements"|"discussion_topics"|"modules"|"module_items"|"pages"|"rubrics"]
   #   For +course_copy_importer+ migrations, this parameter allows you to select
   #   the objects to copy without using the +selective_import+ argument and
   #   +waiting_for_select+ state as is required for uploaded imports (though that
@@ -550,7 +550,7 @@ class ContentMigrationsController < ApplicationController
   #
   # You can include multiple copy parameters to selectively import multiple items or groups of items.
   #
-  # @argument type ["context_modules"|"assignments"|"quizzes"|"assessment_question_banks"|"discussion_topics"|"wiki_pages"|"context_external_tools"|"tool_profiles"|"announcements"|"calendar_events"|"rubrics"|"groups"|"attachments"]
+  # @argument type ["context_modules"|"assignments"|"quizzes"|"assessment_question_banks"|"discussion_topics"|"wiki_pages"|"context_external_tools"|"tool_profiles"|"announcements"|"rubrics"|"groups"|"attachments"]
   #   The type of content to enumerate.
   #
   # @returns list of content items

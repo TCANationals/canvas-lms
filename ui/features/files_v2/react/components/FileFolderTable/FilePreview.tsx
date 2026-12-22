@@ -17,9 +17,8 @@
  */
 
 import {Flex} from '@instructure/ui-flex'
-import StudioMediaPlayer from '@canvas/canvas-studio-player'
+import LocalMediaPlayer from '@canvas/media-comments/LocalMediaPlayer'
 import {type File} from '../../../interfaces/File'
-import {isLockedBlueprintItem} from '../../../utils/fileFolderUtils'
 import NoFilePreviewAvailable from './NoFilePreviewAvailable'
 import FilePreviewIframe from './FilePreviewIframe'
 
@@ -36,12 +35,8 @@ export const FilePreview = ({item}: FilePreviewProps) => {
   if (isMediaPreview) {
     return (
       <Flex as="div" alignItems="center" height="100%" justifyItems="center">
-        <StudioMediaPlayer
-          is_attachment={true}
+        <LocalMediaPlayer
           attachment_id={item.id}
-          show_loader={true}
-          isInverseVariant={true}
-          hideUploadCaptions={isLockedBlueprintItem(item)}
           explicitSize={{
             width: '100%',
             height: '100%',

@@ -22,8 +22,8 @@ import React, {forwardRef, useEffect, useLayoutEffect, useRef, useState} from 'r
 import {Provider, connect} from 'react-redux'
 
 import {store} from '@canvas/planner'
-import {AccessibleContent, ScreenReaderContent} from '@instructure/ui-a11y-content'
-import {Button, IconButton} from '@instructure/ui-buttons'
+import {AccessibleContent} from '@instructure/ui-a11y-content'
+import {Button} from '@instructure/ui-buttons'
 import {Flex} from '@instructure/ui-flex'
 import {Heading} from '@instructure/ui-heading'
 import {
@@ -46,7 +46,6 @@ import {View} from '@instructure/ui-view'
 import {showFlashError} from '@instructure/platform-alerts'
 import {InstUIModal as Modal} from '@instructure/platform-instui-bindings'
 import GroupsPage from '@canvas/k5/react/GroupsPage'
-import K5Announcement from '@canvas/k5/react/K5Announcement'
 import K5DashboardContext from '@canvas/k5/react/K5DashboardContext'
 import K5Tabs, {scrollElementIntoViewIfCoveredByHeader} from '@canvas/k5/react/K5Tabs'
 import ResourcesPage from '@canvas/k5/react/ResourcesPage'
@@ -58,14 +57,8 @@ import {
   MOBILE_NAV_BREAKPOINT_PX,
   TAB_IDS,
   dropCourse,
-  parseAnnouncementDetails,
 } from '@canvas/k5/react/utils'
 import {mapStateToProps} from '@canvas/k5/redux/redux-helpers'
-import ObserverOptions, {
-  ObservedUsersListShape,
-  shouldShowObserverOptions,
-} from '@canvas/observer-picker'
-import {savedObservedId} from '@canvas/observer-picker/ObserverGetObservee'
 import {reloadWindow} from '@canvas/util/globalUtils'
 import EmptyCourse from './EmptyCourse'
 import EmptyHome from './EmptyHome'
@@ -220,7 +213,6 @@ export const CourseHeaderHero = forwardRef(
       image,
       selfEnrollment,
       showingMobileNav,
-      observerMode,
       shouldShrink,
     },
     ref,
@@ -259,7 +251,7 @@ export const CourseHeaderHero = forwardRef(
             <Flex alignItems="center" padding="small medium" height="100%">
               {!showingMobileNav && (
                 <Flex.Item shouldGrow={true} shouldShrink={true} margin="0 small 0 0">
-                  <Heading as="h1" aria-hidden={observerMode} color="primary-inverse">
+                  <Heading as="h1" color="primary-inverse">
                     {possiblyTruncatedName}
                   </Heading>
                 </Flex.Item>
@@ -299,7 +291,6 @@ CourseHeaderHero.propTypes = {
   image: PropTypes.string,
   selfEnrollment: PropTypes.object,
   showingMobileNav: PropTypes.bool.isRequired,
-  observerMode: PropTypes.bool.isRequired,
   shouldShrink: PropTypes.bool.isRequired,
 }
 
@@ -311,11 +302,7 @@ export const CourseHeaderOptions = forwardRef(
       studentViewPath,
       canReadAsAdmin,
       courseContext,
-      observedUsersList,
-      currentUser,
-      handleChangeObservedUser,
       showingMobileNav,
-      showObserverOptions,
       isMasterCourse,
       windowWidth,
     },
@@ -329,15 +316,11 @@ export const CourseHeaderOptions = forwardRef(
         renderIcon: <IconEditSolid />,
       }
       const altText = I18n.t('Manage Subject: %{courseContext}', {courseContext})
-      if (showingMobileNav && showObserverOptions) {
-        return <IconButton {...buttonProps} screenReaderLabel={altText} margin="0 small 0 0" />
-      } else {
-        return (
-          <Button {...buttonProps}>
-            <AccessibleContent alt={altText}>{I18n.t('Manage Subject')}</AccessibleContent>
-          </Button>
-        )
-      }
+      return (
+        <Button {...buttonProps}>
+          <AccessibleContent alt={altText}>{I18n.t('Manage Subject')}</AccessibleContent>
+        </Button>
+      )
     }
 
     const StudentViewButton = () => (
@@ -365,7 +348,7 @@ export const CourseHeaderOptions = forwardRef(
 
     const showManageButton = canReadAsAdmin
     const showStudentViewButton = showStudentView && !showingMobileNav
-    return showManageButton || showObserverOptions || showStudentViewButton ? (
+    return showManageButton || showStudentViewButton ? (
       <div ref={ref}>
         <View
           id="k5-course-header-options"
@@ -377,19 +360,6 @@ export const CourseHeaderOptions = forwardRef(
           <Flex alignItems="center" justifyItems="space-between">
             <Flex.Item>{showManageButton && <ManageButton />}</Flex.Item>
             <Flex.Item textAlign="end" shouldGrow={true} margin={`0 ${rightOptionsMargin} 0 0`}>
-              {showObserverOptions && (
-                <View as="div" display="inline-block" width={showingMobileNav ? '100%' : '16em'}>
-                  <ScreenReaderContent>
-                    <Heading as="h1">{courseContext}</Heading>
-                  </ScreenReaderContent>
-                  <ObserverOptions
-                    observedUsersList={observedUsersList}
-                    currentUser={currentUser}
-                    handleChangeObservedUser={handleChangeObservedUser}
-                    canAddObservee={false}
-                  />
-                </View>
-              )}
               {showStudentViewButton && <StudentViewButton />}
             </Flex.Item>
           </Flex>
@@ -405,11 +375,7 @@ CourseHeaderOptions.propTypes = {
   studentViewPath: PropTypes.string.isRequired,
   canReadAsAdmin: PropTypes.bool.isRequired,
   courseContext: PropTypes.string.isRequired,
-  observedUsersList: ObservedUsersListShape.isRequired,
-  handleChangeObservedUser: PropTypes.func.isRequired,
-  currentUser: PropTypes.object.isRequired,
   showingMobileNav: PropTypes.bool.isRequired,
-  showObserverOptions: PropTypes.bool.isRequired,
   isMasterCourse: PropTypes.bool.isRequired,
   windowWidth: PropTypes.number.isRequired,
 }
@@ -429,7 +395,6 @@ export function K5Course({
   canManage = false,
   canManageGroups,
   canReadAsAdmin,
-  canReadAnnouncements,
   plannerEnabled = false,
   hideFinalGrades,
   currentUser,
@@ -439,11 +404,9 @@ export function K5Course({
   tabs,
   settingsPath,
   groupsPath,
-  latestAnnouncement,
   pagesPath,
   hasWikiPages,
   hasSyllabusBody,
-  observedUsersList,
   selfEnrollment,
   tabContentOnly,
   isMasterCourse,
@@ -453,9 +416,6 @@ export function K5Course({
   restrictQuantitativeData,
   scalingFactor,
 }) {
-  const initialObservedId = observedUsersList.find(o => o.id === savedObservedId(currentUser.id))
-    ? savedObservedId(currentUser.id)
-    : null
 
   const renderTabs = toRenderTabs(tabs, hasSyllabusBody)
   const customLinks = tabs
@@ -468,16 +428,11 @@ export function K5Course({
     .filter(link => link.url && /^https?:\/\//i.test(link.url))
   const {activeTab, currentTab, handleTabChange} = useTabState(defaultTab, renderTabs)
   const [tabsRef, setTabsRef] = useState(null)
-  const [observedUserId, setObservedUserId] = useState(initialObservedId)
   const plannerInitialized = usePlanner({
     plannerEnabled,
     isPlannerActive: () => activeTab.current === TAB_IDS.SCHEDULE,
     focusFallback: tabsRef,
     singleCourse: true,
-    observedUserId,
-    isObserver:
-      observedUsersList.length > 1 ||
-      (observedUsersList.length === 1 && observedUsersList[0].id !== currentUser.id),
   })
 
   /* Rails renders the modules partial into #k5-modules-container. After the first render, we hide that div and
@@ -490,7 +445,6 @@ export function K5Course({
   const tabsPaddingRef = useRef(null)
   const [modulesExist, setModulesExist] = useState(true)
   const [windowSize, setWindowSize] = useState(() => getWindowSize())
-  const showObserverOptions = shouldShowObserverOptions(observedUsersList, currentUser)
   const showingMobileNav = windowSize.width < MOBILE_NAV_BREAKPOINT_PX
   useEffect(() => {
     modulesRef.current = document.getElementById('k5-modules-container')
@@ -568,7 +522,6 @@ export function K5Course({
           selfEnrollment={selfEnrollment}
           showingMobileNav={showingMobileNav}
           ref={headerRef}
-          observerMode={showObserverOptions}
           shouldShrink={shouldShrink}
         />
       </View>
@@ -589,14 +542,6 @@ export function K5Course({
   ) : (
     courseHeader()
   )
-
-  const announcementDetails = parseAnnouncementDetails(latestAnnouncement, {
-    id,
-    shortName: name,
-    href: `/courses/${id}`,
-    canManage,
-    canReadAnnouncements,
-  })
 
   return (
     <K5DashboardContext.Provider
@@ -619,24 +564,13 @@ export function K5Course({
           showStudentView={showStudentView}
           studentViewPath={`${studentViewPath + window.location.hash}`}
           courseContext={name}
-          observedUsersList={observedUsersList}
-          currentUser={currentUser}
-          handleChangeObservedUser={setObservedUserId}
           showingMobileNav={showingMobileNav}
-          showObserverOptions={showObserverOptions}
           ref={headerOptionsRef}
           isMasterCourse={isMasterCourse}
           windowWidth={windowSize?.width}
         />
         {!tabContentOnly && courseTabs}
         {!renderTabs?.length && <EmptyCourse name={name} id={id} canManage={canManage} />}
-        {currentTab === renderTabs?.[0]?.id && (
-          <K5Announcement
-            showCourseDetails={false}
-            {...announcementDetails}
-            firstAnnouncement={announcementDetails.announcement}
-          />
-        )}
         {currentTab === TAB_IDS.HOME &&
           (courseOverview.body || courseOverview.body?.length === 0 ? (
             <OverviewPage
@@ -660,7 +594,6 @@ export function K5Course({
           userHasEnrollments={true}
           visible={currentTab === TAB_IDS.SCHEDULE}
           singleCourse={true}
-          observedUserId={observedUserId}
           contextCodes={[`course_${id}`]}
         />
         {currentTab === TAB_IDS.GRADES && (
@@ -671,7 +604,6 @@ export function K5Course({
             currentUser={currentUser}
             userIsStudent={userIsStudent}
             userIsCourseAdmin={canReadAsAdmin}
-            observedUserId={showObserverOptions ? observedUserId : null}
             gradingScheme={gradingScheme}
             pointsBasedGradingScheme={pointsBasedGradingScheme}
             restrictQuantitativeData={restrictQuantitativeData}
@@ -712,7 +644,6 @@ K5Course.propTypes = {
   canManage: PropTypes.bool,
   canManageGroups: PropTypes.bool,
   canReadAsAdmin: PropTypes.bool.isRequired,
-  canReadAnnouncements: PropTypes.bool.isRequired,
   color: PropTypes.string,
   defaultTab: PropTypes.string,
   plannerEnabled: PropTypes.bool,
@@ -729,11 +660,9 @@ K5Course.propTypes = {
   tabs: PropTypes.arrayOf(PropTypes.object).isRequired,
   groupsPath: PropTypes.string.isRequired,
   settingsPath: PropTypes.string.isRequired,
-  latestAnnouncement: PropTypes.object,
   pagesPath: PropTypes.string.isRequired,
   hasWikiPages: PropTypes.bool.isRequired,
   hasSyllabusBody: PropTypes.bool.isRequired,
-  observedUsersList: ObservedUsersListShape.isRequired,
   selfEnrollment: PropTypes.object,
   tabContentOnly: PropTypes.bool,
   isMasterCourse: PropTypes.bool.isRequired,

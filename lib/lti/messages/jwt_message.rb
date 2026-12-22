@@ -60,7 +60,6 @@ module Lti::Messages
 
       add_security_claims! if include_claims?(:security)
       add_public_claims! if @tool.public? && include_claims?(:public)
-      add_mentorship_claims! if @tool.public? && include_claims?(:mentorship)
       add_include_email_claims! if @tool.include_email? && include_claims?(:email)
       add_include_name_claims! if @tool.include_name? && include_claims?(:name)
       add_context_claims! if include_claims?(:context)
@@ -74,7 +73,6 @@ module Lti::Messages
       add_names_and_roles_service_claims! if include_names_and_roles_service_claims?
       add_lti11_legacy_user_id! if include_claims?(:lti11_legacy_user_id)
       add_lti1p1_claims! if include_lti1p1_claims?
-      add_eulaservice_claims! if include_eulaservice_claims?
       add_extension("placement", @opts[:resource_type])
       add_extension("lti_student_id", @opts[:student_id].to_s) if @opts[:student_id].present?
       add_extension("student_context", { "id" => @opts[:student_lti_id] }) if @opts[:student_lti_id].present?
@@ -188,10 +186,6 @@ module Lti::Messages
       @message.picture = @user&.avatar_url
     end
 
-    def add_mentorship_claims!
-      @message.role_scope_mentor = current_observee_list if current_observee_list.present?
-    end
-
     def add_lti11_legacy_user_id!
       @message.lti11_legacy_user_id = @tool.opaque_identifier_for(@user) || ""
     end
@@ -225,11 +219,6 @@ module Lti::Messages
         @tool.developer_key.scopes.include?(TokenScopes::LTI_PNS_SCOPE)
     end
 
-    def include_eulaservice_claims?
-      include_claims?(:eulaservice) &&
-        @tool.root_account.feature_enabled?(:lti_asset_processor)
-    end
-
     # Follows the spec at https://www.imsglobal.org/spec/lti-ags/v2p0/#assignment-and-grade-service-claim
     # see ResourceLinkRequest#add_line_item_url_to_ags_claim! for adding the 'lineitem' properties
     def add_assignment_and_grade_service_claims!
@@ -261,11 +250,6 @@ module Lti::Messages
           host: @context.root_account.environment_specific_domain
         )
       end
-    end
-
-    def add_eulaservice_claims!
-      @message.eulaservice.url = @tool.asset_processor_eula_url
-      @message.eulaservice.scope = [TokenScopes::LTI_EULA_USER_SCOPE, TokenScopes::LTI_EULA_DEPLOYMENT_SCOPE]
     end
 
     def associated_1_1_tool
@@ -307,20 +291,9 @@ module Lti::Messages
       expanded
     end
 
-    def current_observee_list
-      return nil unless @context.is_a?(Course)
-      return nil if @user.blank?
-
-      @_current_observee_list ||= @user.observer_enrollments.current
-                                       .where(course_id: @context.id)
-                                       .preload(:associated_user)
-                                       .filter_map { |e| e.try(:associated_user).try(:lti_id) }
-    end
-
     def custom_parameters
       @expander.expand_variables!(unexpanded_custom_parameters)
     end
-
     def unexpanded_custom_parameters
       @tool.set_custom_fields(@opts[:resource_type]).transform_keys do |k|
         key = k.dup
@@ -343,11 +316,6 @@ module Lti::Messages
       return unless include_extension?(key.to_sym)
 
       @message.extensions["#{JwtMessage::EXTENSION_PREFIX}#{key}"] = value
-    end
-
-    def add_activity_claim!(assignment)
-      @message.activity.id = assignment.lti_context_id
-      @message.activity.title = assignment.title
     end
   end
 end

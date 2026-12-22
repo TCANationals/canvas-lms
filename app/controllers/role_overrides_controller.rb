@@ -242,7 +242,6 @@ class RoleOverridesController < ApplicationController
                COURSE_ROLES: course_role_data,
                ACCOUNT_PERMISSIONS: account_permissions(@context),
                COURSE_PERMISSIONS: course_permissions(@context),
-               ACCOUNT_ENABLE_ALERTS: @context.settings[:enable_alerts],
                PERMISSION_GROUPS: permission_groups
              })
 
@@ -284,7 +283,7 @@ class RoleOverridesController < ApplicationController
   # @argument role [String, Deprecated]
   #   Deprecated alias for label.
   #
-  # @argument base_role_type [String, "AccountMembership"|"StudentEnrollment"|"TeacherEnrollment"|"TaEnrollment"|"ObserverEnrollment"|"DesignerEnrollment"]
+  # @argument base_role_type [String, "AccountMembership"|"StudentEnrollment"|"TeacherEnrollment"|"TaEnrollment"|"DesignerEnrollment"]
   #   Specifies the role type that will be used as a base
   #   for the permissions granted to this role.
   #
@@ -480,7 +479,6 @@ class RoleOverridesController < ApplicationController
   # * TeacherEnrollment
   # * StudentEnrollment
   # * TaEnrollment
-  # * ObserverEnrollment
   # * DesignerEnrollment
   # * AccountAdmin
   # * Any previously created custom role
@@ -513,8 +511,8 @@ class RoleOverridesController < ApplicationController
   #     -F 'permissions[manage_groups][explicit]=1' \
   #     -F 'permissions[manage_groups][enabled]=1' \
   #     -F 'permissions[manage_groups][locked]=1' \
-  #     -F 'permissions[send_messages][explicit]=1' \
-  #     -F 'permissions[send_messages][enabled]=0'
+  #     -F 'permissions[read_roster][explicit]=1' \
+  #     -F 'permissions[read_roster][enabled]=0'
   #
   # @returns Role
   def update

@@ -20,12 +20,9 @@ import React, {useContext, useEffect, useState, useRef} from 'react'
 import $ from 'jquery'
 import {Tray} from '@instructure/ui-tray'
 import {View} from '@instructure/ui-view'
-import {useQuery} from '@tanstack/react-query'
 import {Spinner} from '@instructure/ui-spinner'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {getUnreadCount} from './queries/unreadCountQuery'
 import {AlertManagerContext} from '@instructure/platform-alerts'
-import {sessionStoragePersister} from '@instructure/platform-query'
 
 declare global {
   interface Window {
@@ -34,8 +31,6 @@ declare global {
 }
 
 const I18n = createI18nScope('MobileNavigation')
-
-const mobileHeaderInboxUnreadBadge = document.getElementById('mobileHeaderInboxUnreadBadge')
 
 const MobileContextMenu = React.lazy(() => import('./MobileContextMenu'))
 const MobileGlobalMenu = React.lazy(() => import('./MobileGlobalMenu'))
@@ -46,24 +41,6 @@ const MobileNavigation: React.FC<{navIsOpen?: boolean}> = ({navIsOpen = false}) 
   const [globalNavIsOpen, setGlobalNavIsOpen] = useState(navIsOpen)
   const [contextNavIsOpen, setContextNavIsOpen] = useState(false)
   const firstRender = useRef(true)
-
-  const countsEnabled = Boolean(
-    window.ENV.current_user_id && !window.ENV.current_user?.fake_student,
-  )
-
-  const {data: unreadConversationsCount, isSuccess: hasUnreadConversationsCount} = useQuery({
-    queryKey: ['unread_count', 'conversations'],
-    queryFn: getUnreadCount,
-    staleTime: 2 * 60 * 1000, // two minutes
-    enabled: countsEnabled && !ENV.current_user_disabled_inbox,
-    persister: sessionStoragePersister.persisterFn,
-  })
-
-  useEffect(() => {
-    if (hasUnreadConversationsCount && mobileHeaderInboxUnreadBadge) {
-      mobileHeaderInboxUnreadBadge.style.display = unreadConversationsCount > 0 ? '' : 'none'
-    }
-  }, [hasUnreadConversationsCount, unreadConversationsCount])
 
   useEffect(() => {
     $('.mobile-header-hamburger').on('touchstart click', event => {

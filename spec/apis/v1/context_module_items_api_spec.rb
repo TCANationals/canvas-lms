@@ -33,9 +33,8 @@ describe "Module Items API", type: :request do
     @quiz.publish!
     @quiz_tag = @module1.add_item(id: @quiz.id, type: "quiz")
 
-    @topic = @course.discussion_topics.create!(message: "pls contribute")
-    @topic.publish! if @topic.unpublished?
-    @topic_tag = @module1.add_item(id: @topic.id, type: "discussion_topic")
+    @contribution_page = @course.wiki_pages.create!(title: "Please contribute", workflow_state: "active")
+    @contribution_page_tag = @module1.add_item(id: @contribution_page.id, type: "wiki_page")
 
     @subheader_tag = @module1.add_item(type: "context_module_sub_header", title: "external resources")
     @subheader_tag.publish! if @subheader_tag.unpublished?
@@ -52,7 +51,7 @@ describe "Module Items API", type: :request do
     @module1.completion_requirements = {
       @assignment_tag.id => { type: "must_submit" },
       @quiz_tag.id => { type: "min_score", min_score: 10 },
-      @topic_tag.id => { type: "must_contribute" },
+      @contribution_page_tag.id => { type: "must_contribute" },
       @external_url_tag.id => { type: "must_view" },
       @assignment_percentage_tag.id => { type: "min_percentage", min_percentage: 60 }
     }
@@ -157,13 +156,14 @@ describe "Module Items API", type: :request do
           "quiz_lti" => false
         },
         {
-          "type" => "Discussion",
-          "id" => @topic_tag.id,
-          "content_id" => @topic.id,
-          "html_url" => "http://www.example.com/courses/#{@course.id}/modules/items/#{@topic_tag.id}",
+          "type" => "Page",
+          "id" => @contribution_page_tag.id,
+          "page_url" => @contribution_page.url,
+          "publish_at" => nil,
+          "html_url" => "http://www.example.com/courses/#{@course.id}/modules/items/#{@contribution_page_tag.id}",
           "position" => 3,
-          "url" => "http://www.example.com/api/v1/courses/#{@course.id}/discussion_topics/#{@topic.id}",
-          "title" => @topic_tag.title,
+          "url" => "http://www.example.com/api/v1/courses/#{@course.id}/pages/#{@contribution_page.url}",
+          "title" => @contribution_page_tag.title,
           "indent" => 0,
           "completion_requirement" => { "type" => "must_contribute" },
           "published" => true,
@@ -1534,44 +1534,6 @@ describe "Module Items API", type: :request do
         expect(json["modules"].pluck("id").sort).to eq [@module1.id, @module2.id].sort
       end
 
-      context "section specific discussions" do
-        before do
-          @topic_section = @course.course_sections.create!
-          @topic.is_section_specific = true
-          @topic.course_sections = [@topic_section]
-          @topic.save!
-        end
-
-        it "skips discussions invisible by section assignment" do
-          other_section = @course.course_sections.create!
-          @course.enroll_student(user_factory(active_all: true), section: other_section, enrollment_state: "active")
-
-          json = api_call(:get,
-                          "/api/v1/courses/#{@course.id}/module_item_sequence?asset_type=ModuleItem&asset_id=#{@quiz_tag.id}",
-                          controller: "context_module_items_api",
-                          action: "item_sequence",
-                          format: "json",
-                          course_id: @course.to_param,
-                          asset_type: "ModuleItem",
-                          asset_id: @quiz_tag.to_param)
-          expect(json["items"].first["next"]["id"]).to eq @assignment_percentage_tag.id
-        end
-
-        it "still shows visible section-specific discussions" do
-          @course.enroll_student(user_factory(active_all: true), section: @topic_section, enrollment_state: "active")
-
-          json = api_call(:get,
-                          "/api/v1/courses/#{@course.id}/module_item_sequence?asset_type=ModuleItem&asset_id=#{@quiz_tag.id}",
-                          controller: "context_module_items_api",
-                          action: "item_sequence",
-                          format: "json",
-                          course_id: @course.to_param,
-                          asset_type: "ModuleItem",
-                          asset_id: @quiz_tag.to_param)
-          expect(json["items"].first["next"]["id"]).to eq @topic_tag.id
-        end
-      end
-
       it "finds a (non-deleted) wiki page by url" do
         json = api_call(:get,
                         "/api/v1/courses/#{@course.id}/module_item_sequence?asset_type=Page&asset_id=#{@wiki_page.url}",
@@ -1647,7 +1609,7 @@ describe "Module Items API", type: :request do
                         asset_id: @assignment.to_param)
         expect(json["items"].size).to be 1
         expect(json["items"][0]["current"]["id"]).to eq @assignment_tag.id
-        expect(json["items"][0]["next"]["id"]).to eq @topic_tag.id
+        expect(json["items"][0]["next"]["id"]).to eq @contribution_page_tag.id
       end
 
       it "finds an item containing the assignment associated with a quiz" do
@@ -1666,22 +1628,6 @@ describe "Module Items API", type: :request do
         expect(json["items"][0]["current"]["id"]).to eql wacky_tag.id
       end
 
-      it "finds an item containing the assignment associated with a graded discussion topic" do
-        discussion_assignment = @course.assignments.create!
-        other_topic = @course.discussion_topics.create! assignment: discussion_assignment
-        wacky_tag = @module3.add_item(type: "assignment", id: other_topic.assignment.id)
-        json = api_call(:get,
-                        "/api/v1/courses/#{@course.id}/module_item_sequence?asset_type=discussioN&asset_id=#{other_topic.id}",
-                        controller: "context_module_items_api",
-                        action: "item_sequence",
-                        format: "json",
-                        course_id: @course.to_param,
-                        asset_type: "discussioN",
-                        asset_id: other_topic.to_param)
-        expect(json["items"].size).to be 1
-        expect(json["items"][0]["current"]["id"]).to eql wacky_tag.id
-      end
-
       it "deals with multiple modules having the same position" do
         @module2.update_attribute(:position, 1)
         json = api_call(:get,
@@ -1694,19 +1640,19 @@ describe "Module Items API", type: :request do
                         asset_id: @quiz.to_param)
         expect(json["items"].size).to be 1
         expect(json["items"][0]["prev"]["id"]).to eql @assignment_tag.id
-        expect(json["items"][0]["next"]["id"]).to eql @topic_tag.id
+        expect(json["items"][0]["next"]["id"]).to eql @contribution_page_tag.id
       end
 
       it "treats a nil position as sort-last" do
         @external_url_tag.update_attribute(:position, nil)
         json = api_call(:get,
-                        "/api/v1/courses/#{@course.id}/module_item_sequence?asset_type=discussion&asset_id=#{@topic.id}",
+                        "/api/v1/courses/#{@course.id}/module_item_sequence?asset_type=page&asset_id=#{@contribution_page.url}",
                         controller: "context_module_items_api",
                         action: "item_sequence",
                         format: "json",
                         course_id: @course.to_param,
-                        asset_type: "discussion",
-                        asset_id: @topic.to_param)
+                        asset_type: "page",
+                        asset_id: @contribution_page.to_param)
         expect(json["items"].size).to be 1
         expect(json["items"][0]["prev"]["id"]).to eql @quiz_tag.id
         expect(json["items"][0]["next"]["id"]).to eql @assignment_percentage_tag.id
@@ -1729,7 +1675,7 @@ describe "Module Items API", type: :request do
           expect(json["items"].size).to be 2
           expect(json["items"][0]["prev"]["id"]).to eq @assignment_tag.id
           expect(json["items"][0]["current"]["id"]).to eq @quiz_tag.id
-          expect(json["items"][0]["next"]["id"]).to eq @topic_tag.id
+          expect(json["items"][0]["next"]["id"]).to eq @contribution_page_tag.id
           expect(json["items"][1]["prev"]["id"]).to eq @attachment_tag.id
           expect(json["items"][1]["current"]["id"]).to eq @other_quiz_tag.id
           expect(json["items"][1]["next"]).to be_nil
@@ -1765,7 +1711,7 @@ describe "Module Items API", type: :request do
           expect(json["items"].size).to be 1
           expect(json["items"][0]["prev"]["id"]).to eq @assignment_tag.id
           expect(json["items"][0]["current"]["id"]).to eq @quiz_tag.id
-          expect(json["items"][0]["next"]["id"]).to eq @topic_tag.id
+          expect(json["items"][0]["next"]["id"]).to eq @contribution_page_tag.id
         end
       end
     end
@@ -1829,16 +1775,12 @@ describe "Module Items API", type: :request do
         end
 
         it "returns a list of associated module items" do
-          @graded_topic = group_discussion_assignment
-          @graded_topic.publish!
-          @graded_topic_tag = @module1.add_item(id: @graded_topic.id, type: "discussion_topic")
-
-          assignment_ids = [@quiz.assignment_id] + create_assignments([@course.id], 3) + [@graded_topic.assignment_id]
+          assignment_ids = [@quiz.assignment_id] + create_assignments([@course.id], 3) + [@assignment_percentage.id]
           cyoe_returns assignment_ids
           json = call_select_mastery_path @assignment_tag, 100, @student.id
           items = json["items"]
           expect(items.length).to eq 2
-          expect(items.pluck("id")).to match_array [@quiz_tag.id, @graded_topic_tag.id]
+          expect(items.pluck("id")).to match_array [@quiz_tag.id, @assignment_percentage_tag.id]
         end
 
         it "returns assignments in the same order as cyoe" do
@@ -2068,7 +2010,7 @@ describe "Module Items API", type: :request do
         [@cyoe_module1, @cyoe_module2, @cyoe_module3].each do |mod|
           mod.add_item(id: @assignment.id, type: "assignment")
           mod.add_item(id: @quiz.id, type: "quiz")
-          mod.add_item(id: @topic.id, type: "discussion_topic")
+          mod.add_item(id: @contribution_page.id, type: "wiki_page")
           mod.add_item(id: @wiki_page.id, type: "wiki_page")
           mod.add_item(type: "external_url",
                        url: "http://example.com/cyoe",
@@ -2513,16 +2455,16 @@ describe "Module Items API", type: :request do
                           course_id: @course.to_param,
                           asset_type: "Assignment",
                           asset_id: @assignment.to_param)
-          expect(json["items"][0]["next"]["id"]).to eql @topic_tag.id
+          expect(json["items"][0]["next"]["id"]).to eql @contribution_page_tag.id
 
           json = api_call(:get,
-                          "/api/v1/courses/#{@course.id}/module_item_sequence?asset_type=Discussion&asset_id=#{@topic.id}",
+                          "/api/v1/courses/#{@course.id}/module_item_sequence?asset_type=Page&asset_id=#{@contribution_page.url}",
                           controller: "context_module_items_api",
                           action: "item_sequence",
                           format: "json",
                           course_id: @course.to_param,
-                          asset_type: "Discussion",
-                          asset_id: @topic.to_param)
+                          asset_type: "Page",
+                          asset_id: @contribution_page.to_param)
           expect(json["items"][0]["prev"]["id"]).to eql @assignment_tag.id
         end
       end

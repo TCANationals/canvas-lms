@@ -95,20 +95,6 @@ describe('Bridge additional functionality', () => {
     })
   })
 
-  describe('media server functionality', () => {
-    it('sets and gets media server session', () => {
-      const mockSession = {id: 'session1'}
-      bridge.setMediaServerSession(mockSession)
-      expect(bridge.mediaServerSession).toBe(mockSession)
-    })
-
-    it('creates a new uploader when setting session', () => {
-      const mockSession = {id: 'session1'}
-      bridge.setMediaServerSession(mockSession)
-      expect(bridge.mediaServerUploader).toBeTruthy()
-    })
-  })
-
   describe('canvas origin', () => {
     it('sets and gets canvas origin', () => {
       const origin = 'https://canvas.test'

@@ -82,9 +82,6 @@
             </div>
           {{/if}}
         {{/if}}
-        {{#if isCheckpoint}}
-          <div id="assignment_teacher_checkpoint_info_{{id}}"></div>
-        {{/if}}
         {{#if hasPeerReviewInfo}}
           <div id="assignment_peer_review_info_{{id}}" class="peer-review-info-container"></div>
         {{else}}
@@ -96,7 +93,7 @@
           <div class="ig-details__item assignment-date-due" data-view="date-due">
           </div>
         {{/if}}
-        {{#if (or isCheckpoint restrict_quantitative_data)}}
+        {{#if restrict_quantitative_data}}
           <div class="ig-details__item js-score">
           </div>
         {{else}}
@@ -234,8 +231,7 @@
                       data-assignment-name="{{name}}"
                       data-assignment-context-id="{{courseId}}"
                       data-assignment-id="{{id}}"
-                      data-assignment-type="{{item_assignment_type}}"
-                      data-assignment-has-checkpoint="{{isCheckpoint}}"></span>{{#t}}Assign To...{{/t}}</a>
+                      data-assignment-type="{{item_assignment_type}}"></span>{{#t}}Assign To...{{/t}}</a>
                   </li>
                 {{/if}}
             {{/if}}
@@ -407,8 +403,7 @@
                       data-assignment-name="{{name}}"
                       data-assignment-context-id="{{courseId}}"
                       data-assignment-id="{{id}}"
-                      data-assignment-type="{{item_assignment_type}}"
-                      data-assignment-has-checkpoint="{{isCheckpoint}}"></span>{{#t}}Assign To...{{/t}}</a>
+                      data-assignment-type="{{item_assignment_type}}"></span>{{#t}}Assign To...{{/t}}</a>
                   </li>
                 {{/if}}
                 {{#if canMove}}
@@ -488,7 +483,6 @@
 
   {{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}
 </div>
-<div id="assignment_student_checkpoints_{{id}}"></div>
 <div id="assignment_student_peer_review_{{id}}">
 <div id="assign-to-mount-point"></div>
 <div id="create-edit-mount-point"></div>

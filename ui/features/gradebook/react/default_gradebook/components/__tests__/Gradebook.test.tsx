@@ -262,7 +262,6 @@ describe('student-names-filter', () => {
           type: 'StudentEnrollment',
           created_at: '2022-07-05T20:11:49Z',
           updated_at: '2022-07-05T20:11:51Z',
-          associated_user_id: null,
           start_at: null,
           end_at: null,
           course_section_id: '10',

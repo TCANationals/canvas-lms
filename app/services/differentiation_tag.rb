@@ -20,6 +20,6 @@
 module DifferentiationTag
   class DifferentiationTagServiceError < StandardError; end
 
-  OVERRIDABLE_LEARNING_OBJECTS = %w[ContextModule Assignment Quizzes::Quiz WikiPage DiscussionTopic].freeze
+  OVERRIDABLE_LEARNING_OBJECTS = %w[ContextModule Assignment Quizzes::Quiz WikiPage].freeze
   DELAYED_JOB_TAG = "convert_tag_overrides_to_adhoc_overrides"
 end

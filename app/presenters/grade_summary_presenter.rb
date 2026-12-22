@@ -44,16 +44,8 @@ class GradeSummaryPresenter
     user_has_elevated_permissions? && !@id_param
   end
 
-  def user_an_observer_of_student?
-    observed_students.key? student
-  end
-
   def student_is_user?
     student == @current_user
-  end
-
-  def multiple_observed_students?
-    observed_students && observed_students.keys.length > 1
   end
 
   def has_courses_with_grades?
@@ -62,33 +54,6 @@ class GradeSummaryPresenter
 
   def editable?
     student_is_user? && !no_calculations?
-  end
-
-  def turnitin_enabled?
-    unless defined?(@turnitin_enabled)
-      @turnitin_enabled = @context.turnitin_enabled? && assignments.any?(&:turnitin_enabled)
-    end
-    @turnitin_enabled
-  end
-
-  def vericite_enabled?
-    unless defined?(@vericite_enabled)
-      @vericite_enabled = @context.vericite_enabled? && assignments.any?(&:vericite_enabled)
-    end
-    @vericite_enabled
-  end
-
-  def observed_students
-    @observed_students ||= ObserverEnrollment.observed_students(@context, @current_user, include_restricted_access: false, grade_summary: true)
-  end
-
-  def observed_student
-    # be consistent about which student we return by default
-    observed_students.to_a.min_by { |e| e[0].sortable_name }[1].first
-  end
-
-  def linkable_observed_students
-    observed_students.keys.select { |student| observed_students[student].all? { |e| e.grants_right?(@current_user, :read_grades) } }
   end
 
   def student_enrollment_for(course, user)
@@ -102,19 +67,9 @@ class GradeSummaryPresenter
                               validate_id
                               user_id = Shard.relative_id_for(@id_param, @context.shard, @context.shard)
                               @context.shard.activate { student_enrollment_for(@context, user_id) }
-                            elsif observed_students.present? # otherwise try to find an observed student
-                              observed_student
                             else # or just fall back to @current_user
                               @context.shard.activate { student_enrollment_for(@context, @current_user) }
                             end
-  end
-
-  def students
-    if multiple_observed_students?
-      linkable_observed_students
-    else
-      Array.wrap(student)
-    end
   end
 
   def validate_id
@@ -152,16 +107,12 @@ class GradeSummaryPresenter
   def assignments_for_student
     includes = [
       :assignment_overrides,
-      :assignment_configuration_tool_lookups,
-      :discussion_topic,
       :grading_standard,
-      :lti_asset_processors,
       :post_policy,
       :rubric_association,
       :quiz,
       :wiki_page,
       { external_tool_tag: :content },
-      { sub_assignments: [{ context: :active_course_sections }, :discussion_topic, :quiz] }
     ]
 
     includes << :assignment_group if @assignment_order == :assignment_group
@@ -207,7 +158,6 @@ class GradeSummaryPresenter
     includes = [
       :assignment_overrides,
       :context,
-      :discussion_topic,
       :grading_standard,
       :parent_assignment,
       :post_policy,
@@ -251,9 +201,8 @@ class GradeSummaryPresenter
   def submissions
     preload_params = [
       :content_participations,
-      { originality_reports: [:lti_link, :attachment] },
       :user,
-      { assignment: %i[context post_policy assignment_configuration_tool_lookups] },
+      { assignment: %i[context post_policy] },
       { rubric_assessments: [:assessor, :rubric, :user, { rubric_association: [:context, { association_object: :context }] }] },
       { submission_comments: :viewed_submission_comments },
       { visible_submission_comments: :author }
@@ -325,23 +274,9 @@ class GradeSummaryPresenter
       course_list = if student_is_user?
                       Course.preload(:enrollment_term, :grading_period_groups)
                             .where(id: student.participating_student_current_and_unrestricted_concluded_course_ids).to_a
-                    elsif user_an_observer_of_student?
-                      observed_courses = []
-                      Shard.partition_by_shard(student.participating_student_current_and_concluded_course_ids) do |course_ids|
-                        observed_course_ids = ObserverEnrollment
-                                              .not_deleted
-                                              .where(course_id: course_ids, user_id: @current_user, associated_user_id: student)
-                                              .pluck(:course_id)
-                        next unless observed_course_ids.any?
-
-                        observed_courses += Course.preload(:enrollment_term, :grading_period_groups)
-                                                  .where(id: observed_course_ids).to_a
-                      end
-                      observed_courses
                     else
                       []
                     end
-
       course_list.select { |c| c.grants_right?(student, :read) }
     end
   end
@@ -388,10 +323,6 @@ class GradeSummaryPresenter
 
   def grading_periods
     @all_grading_periods ||= GradingPeriod.for(@context).order(:start_date).to_a
-  end
-
-  def show_updated_plagiarism_icons?(plagiarism_data)
-    plagiarism_data.present? && @context.root_account.feature_enabled?(:new_gradebook_plagiarism_indicator)
   end
 
   private

@@ -32,7 +32,6 @@ class Enrollment::BatchStateUpdater
   # after_save :restore_submissions_and_scores - not needed for destroy
   # after_save :clear_email_caches - handled in clear_email_caches
   # after_save :cancel_future_appointments - handled in cancel_future_appointments
-  # after_save :update_linked_enrollments - handled in update_linked_enrollments
   # after_save :set_update_cached_due_dates - handled in update_cached_due_dates
   # after_save :touch_graders_if_needed - handled in touch_all_graders_if_needed
   # after_save :reset_notifications_cache - handled in reset_notifications_cache
@@ -51,7 +50,7 @@ class Enrollment::BatchStateUpdater
     Enrollment.transaction do
       # cache some data before the destroy that is needed after the destroy
       @invited_user_ids = Enrollment.where(id: batch, workflow_state: "invited").distinct.pluck(:user_id)
-      @students = Enrollment.of_student_type.where(id: batch).preload({ user: :linked_observers }, :root_account).to_a
+      @students = Enrollment.of_student_type.where(id: batch).to_a
       @students.each do |e|
         e.workflow_state = "deleted"
         e.readonly!
@@ -62,11 +61,8 @@ class Enrollment::BatchStateUpdater
       @root_account = @courses.first.root_account
       mark_enrollments_as_deleted(batch)
       remove_group_memberships(batch, @courses, @user_ids)
-      # touch users after removing group_memberships to invalidate the cache.
-      cancel_future_appointments(@courses, @user_ids)
       disassociate_cross_shard_users(@user_ids)
     end
-    update_linked_enrollments(@students)
     update_assignment_overrides(batch, @courses, @user_ids)
     touch_and_update_associations(@user_ids)
     clear_email_caches(@invited_user_ids) unless @invited_user_ids.empty?
@@ -124,23 +120,7 @@ class Enrollment::BatchStateUpdater
     end
   end
 
-  def self.cancel_future_appointments(courses, user_ids)
-    courses.each do |c|
-      user_ids -= c.all_enrollments.active.where(user_id: user_ids).pluck(:user_id)
-      next if user_ids.empty?
-
-      c.appointment_participants.active.current
-       .where(context_id: user_ids, context_type: "User")
-       .update_all(workflow_state: "deleted", updated_at: Time.zone.now)
-    end
-  end
-
   def self.disassociate_cross_shard_users(user_ids); end
-
-  def self.update_linked_enrollments(students, restore: false)
-    students.each { |e| e.update_linked_enrollments(restore:) }
-  end
-
   def self.touch_all_graders_if_needed(students)
     courses_to_touch_admins = students.map(&:course_id).uniq
     admin_ids = Enrollment.where(course_id: courses_to_touch_admins,

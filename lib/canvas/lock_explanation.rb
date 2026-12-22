@@ -32,8 +32,6 @@ module Canvas
           I18n.t("messages.quiz_locked_at", "This quiz was locked %{at}.", at: datetime_string(hash[:lock_at]))
         when "assignment"
           I18n.t("messages.assignment_locked_at", "This assignment was locked %{at}.", at: datetime_string(hash[:lock_at]))
-        when "topic"
-          I18n.t("messages.topic_locked_at", "This topic was locked %{at}.", at: datetime_string(hash[:lock_at]))
         when "file"
           I18n.t("messages.file_locked_at", "This file was locked %{at}.", at: datetime_string(hash[:lock_at]))
         when "page"
@@ -47,8 +45,6 @@ module Canvas
           I18n.t("messages.quiz_locked_until", "This quiz is locked until %{date}.", date: datetime_string(hash[:unlock_at]))
         when "assignment"
           I18n.t("messages.assignment_locked_until", "This assignment is locked until %{date}.", date: datetime_string(hash[:unlock_at]))
-        when "topic"
-          I18n.t("messages.topic_locked_until", "This topic is locked until %{date}.", date: datetime_string(hash[:unlock_at]))
         when "file"
           I18n.t("messages.file_locked_until", "This file is locked until %{date}.", date: datetime_string(hash[:unlock_at]))
         when "page"
@@ -64,8 +60,6 @@ module Canvas
                    I18n.t("messages.quiz_unpublished_module", "This quiz is part of an unpublished module and is not available yet.")
                  when "assignment"
                    I18n.t("messages.assignment_unpublished_module", "This assignment is part of an unpublished module and is not available yet.")
-                 when "topic"
-                   I18n.t("messages.topic_unpublished_module", "This topic is part of an unpublished module and is not available yet.")
                  when "file"
                    I18n.t("messages.file_unpublished_module", "This file is part of an unpublished module and is not available yet.")
                  when "page"
@@ -85,12 +79,6 @@ module Canvas
                  when "assignment"
                    I18n.t("messages.assignment_module_time_locked",
                           "This assignment is part of the module *%{module}*, which is locked until %{time}.",
-                          module: obj.name,
-                          time: unlock_time,
-                          wrapper: '<b>\1</b>')
-                 when "topic"
-                   I18n.t("messages.topic_module_time_locked",
-                          "This topic is part of the module *%{module}*, which is locked until %{time}.",
                           module: obj.name,
                           time: unlock_time,
                           wrapper: '<b>\1</b>')
@@ -123,11 +111,6 @@ module Canvas
                  when "assignment"
                    I18n.t("messages.assignment_locked_module",
                           "This assignment is part of the module *%{module}* and hasn't been unlocked yet.",
-                          module: obj.name,
-                          wrapper: '<b>\1</b>')
-                 when "topic"
-                   I18n.t("messages.topic_locked_module",
-                          "This topic is part of the module *%{module}* and hasn't been unlocked yet.",
                           module: obj.name,
                           wrapper: '<b>\1</b>')
                  when "file"
@@ -171,8 +154,6 @@ module Canvas
           I18n.t("messages.quiz_locked", "This quiz is currently locked.")
         when "assignment"
           I18n.t("messages.assignment_locked", "This assignment is currently locked.")
-        when "topic"
-          I18n.t("This topic is closed for comments.")
         when "file"
           I18n.t("messages.file_locked", "This file is currently locked.")
         when "page"

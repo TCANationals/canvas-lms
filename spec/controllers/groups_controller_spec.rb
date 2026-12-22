@@ -18,7 +18,6 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 #
 
-require "feedjira"
 
 describe GroupsController do
   before :once do
@@ -1202,46 +1201,6 @@ describe GroupsController do
     end
   end
 
-  describe "GET 'public_feed.atom'" do
-    before :once do
-      group_with_user(active_all: true)
-      @dt = @group.discussion_topics.create!(title: "hi", message: "intros", user: @user)
-      @wp = @group.wiki_pages.create! title: "a page"
-    end
-
-    it "requires authorization" do
-      get "public_feed", params: { feed_code: @group.feed_code + "x" }, format: "atom"
-      expect(assigns[:problem]).to match(/The verification code is invalid/)
-    end
-
-    it "includes absolute path for rel='self' link" do
-      get "public_feed", params: { feed_code: @group.feed_code }, format: "atom"
-      feed = Feedjira.parse(response.body)
-      expect(feed).not_to be_nil
-      expect(feed.feed_url).to match(%r{http://})
-    end
-
-    it "includes an author for each entry" do
-      get "public_feed", params: { feed_code: @group.feed_code }, format: "atom"
-      feed = Feedjira.parse(response.body)
-      expect(feed).not_to be_nil
-      expect(feed.entries).not_to be_empty
-      expect(feed.entries.all? { |e| e.author.present? }).to be_truthy
-    end
-
-    it "excludes unpublished things" do
-      get "public_feed", params: { feed_code: @group.feed_code }, format: "atom"
-      feed = Feedjira.parse(response.body)
-      expect(feed.entries.size).to eq 2
-
-      @wp.unpublish
-      @dt.unpublish! # yes, you really have to shout to unpublish a discussion topic :(
-
-      get "public_feed", params: { feed_code: @group.feed_code }, format: "atom"
-      feed = Feedjira.parse(response.body)
-      expect(feed.entries.size).to eq 0
-    end
-  end
 
   describe "GET 'accept_invitation'" do
     before :once do
@@ -1948,38 +1907,6 @@ describe GroupsController do
       end
     end
 
-    describe "GET 'public_feed'" do
-      it "returns unauthorized when accessing non_collaborative group without permissions" do
-        RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS.each do |permission|
-          @course.account.role_overrides.create!(
-            permission:,
-            role: teacher_role,
-            enabled: false
-          )
-        end
-        get "public_feed", params: { feed_code: @non_collaborative_group.feed_code }, format: "atom"
-        expect(response).to have_http_status(:unauthorized)
-        json = response.parsed_body
-        expect(json["message"]).to eq "Not authorized to manage differentiation tag."
-      end
-
-      it "allows access to non_collaborative group with proper permissions" do
-        get "public_feed", params: { feed_code: @non_collaborative_group.feed_code }, format: "atom"
-        expect(response).to be_successful
-      end
-
-      it "allows access to collaborative group without permissions" do
-        RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS.each do |permission|
-          @course.account.role_overrides.create!(
-            permission:,
-            role: teacher_role,
-            enabled: false
-          )
-        end
-        get "public_feed", params: { feed_code: @collaborative_group.feed_code }, format: "atom"
-        expect(response).to be_successful
-      end
-    end
 
     describe "GET 'activity_stream'" do
       it "returns unauthorized when accessing non_collaborative group without permissions" do

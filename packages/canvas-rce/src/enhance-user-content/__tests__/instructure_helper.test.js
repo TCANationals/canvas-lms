@@ -18,7 +18,6 @@
 
 import fetchMock from 'fetch-mock'
 import {
-  youTubeID,
   isExternalLink,
   getTld,
   showFilePreview,
@@ -41,23 +40,6 @@ function mockFetchPreview(href) {
 const canvasOrigin = 'http://localhost'
 
 describe('enhanced_user_content/instructure_helpers', () => {
-  describe('youTubeID', () => {
-    it('finds video id in shortened form of a youtube url', () => {
-      const id = youTubeID('https://youtu.be/xyzzy')
-      expect(id).toEqual('xyzzy')
-    })
-
-    it('finds the video id in the long form url', () => {
-      const id = youTubeID('https://www.youtube.com/watch?v=xyzzy')
-      expect(id).toEqual('xyzzy')
-    })
-
-    it('returns null for a non-youtube url', () => {
-      const id = youTubeID('https://example.com/xyzzy')
-      expect(id).toBeNull()
-    })
-  })
-
   describe('isExternalLink', () => {
     // in jsdom, window.location is http://localhost/
 

@@ -40,28 +40,28 @@ describe "student dashboard Recent grades & feedback widget", :ignore_js_errors 
   end
 
   context "recent grades & feedback widget smoke tests" do
-    it "displays graded and feedback assignment, discussion, and quiz submissions" do
+    it "displays graded and feedback assignment and quiz submissions" do
       go_to_dashboard
 
       expect(all_recent_grade_course_name.size).to eq(5)
       expect(recent_grades_widget.text).to include(@graded_assignment.name)
-      expect(recent_grades_widget.text).to include(@graded_discussion.title)
+      expect(recent_grades_widget.text).to include(@graded_extra_assignment.title)
       expect(recent_grades_widget.text).to include(@graded_quiz.title)
       expect(recent_grades_widget.text).to include(@submitted_assignment.name)
-      expect(recent_grades_widget.text).to include(@submitted_discussion.title)
+      expect(recent_grades_widget.text).to include(@submitted_extra_assignment.title)
     end
 
     it "can filter items in course" do
       go_to_dashboard
       filter_recent_grades_by_course(@course1.name)
       expect(recent_grades_widget.text).to include(@submitted_assignment.name)
-      expect(recent_grades_widget.text).to include(@graded_discussion.title)
+      expect(recent_grades_widget.text).to include(@graded_extra_assignment.title)
       expect(recent_grades_widget.text).to include(@graded_quiz.title)
       expect(all_recent_grade_course_name.size).to eq(3)
 
       filter_recent_grades_by_course(@course2.name)
       expect(recent_grades_widget.text).to include(@graded_assignment.name)
-      expect(recent_grades_widget.text).to include(@submitted_discussion.title)
+      expect(recent_grades_widget.text).to include(@submitted_extra_assignment.title)
       expect(all_recent_grade_course_name.size).to eq(2)
     end
   end
@@ -125,22 +125,6 @@ describe "student dashboard Recent grades & feedback widget", :ignore_js_errors 
       expect(recent_grade_whatif_link(submission.id)).to be_displayed
       recent_grade_whatif_link(submission.id).click
       expect(driver.current_url).to include("/courses/#{@course1.id}/grades")
-    end
-
-    it "navigates to conversations with compose modal when clicking message instructor" do
-      submission = @graded_discussion.submission_for_student(@student)
-
-      go_to_dashboard
-      expand_feedback_on_recent_grade(submission.id)
-
-      expect(recent_grade_message_instructor_link(submission.id)).to be_displayed
-      recent_grade_message_instructor_link(submission.id).click
-
-      expect(driver.current_url).to include("/conversations")
-      # Verifying pre-filled with the correct course context
-      expect(driver.current_url).to include("context_id=course_#{@course1.id}")
-      # Verifying opened the compose modal
-      expect(driver.current_url).to include("compose=true")
     end
 
     it "navigates to assignment with feedback when clicking view inline feedback link" do

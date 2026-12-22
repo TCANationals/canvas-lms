@@ -21,9 +21,9 @@
 module Api::V1::AssignmentOverride
   include Api::V1::Json
 
-  OVERRIDABLE_ID_FIELDS = %i[assignment_id quiz_id context_module_id discussion_topic_id wiki_page_id attachment_id].freeze
+  OVERRIDABLE_ID_FIELDS = %i[assignment_id quiz_id context_module_id wiki_page_id attachment_id].freeze
 
-  def assignment_override_json(override, visible_users = nil, student_names: nil, module_names: nil, include_child_override_due_dates: nil, include_child_peer_review_override_dates: nil, peer_review_override: nil)
+  def assignment_override_json(override, visible_users = nil, student_names: nil, module_names: nil, include_child_peer_review_override_dates: nil, peer_review_override: nil)
     fields = %i[id title unassign_item]
     fields << :parent_override_id if override.parent_override_id.present?
     OVERRIDABLE_ID_FIELDS.each { |f| fields << f if override.send(f).present? }
@@ -61,9 +61,6 @@ module Api::V1::AssignmentOverride
       when "Noop"
         json[:noop_id] = override.set_id
       end
-      if include_child_override_due_dates
-        json[:sub_assignment_due_dates] = override.sub_assignment_due_dates
-      end
       if include_child_peer_review_override_dates
         json[:peer_review_dates] = if peer_review_override
                                      {
@@ -79,22 +76,7 @@ module Api::V1::AssignmentOverride
     end
   end
 
-  # temporary function to convert discussion_topic_section_visibilities to section overrides
-  # will be able to remove once we deprecate the old section visibilities table
-  def section_visibility_to_override_json(section_visibilities, discussion)
-    section_visibilities.map do |section_visibility|
-      fields = %i[]
-      api_json(section_visibility, @current_user, session, only: fields).tap do |json|
-        json[:discussion_topic_id] = section_visibility.discussion_topic_id
-        json[:course_section_id] = section_visibility.course_section_id
-        json[:unlock_at] = discussion.unlock_at if discussion.unlock_at
-        json[:lock_at] = discussion.lock_at if discussion.lock_at
-        json[:unassign_item] = false
-      end
-    end
-  end
-
-  def assignment_overrides_json(overrides, user = nil, include_names: false, include_child_override_due_dates: false, include_child_peer_review_override_dates: false)
+  def assignment_overrides_json(overrides, user = nil, include_names: false, include_child_peer_review_override_dates: false)
     visible_users_ids = ::AssignmentOverride.visible_enrollments_for(overrides.compact, user).select(:user_id)
     # we most likely already have the student_ids preloaded here because of overridden_for, but just in case
     if overrides.any? { |ov| ov.present? && ov.set_type == "ADHOC" && !ov.preloaded_student_ids }
@@ -127,7 +109,7 @@ module Api::V1::AssignmentOverride
                                nil
                              end
 
-      assignment_override_json(override, visible_users_ids, student_names:, module_names:, include_child_override_due_dates:, include_child_peer_review_override_dates:, peer_review_override:)
+      assignment_override_json(override, visible_users_ids, student_names:, module_names:, include_child_peer_review_override_dates:, peer_review_override:)
     end
   end
 
@@ -594,8 +576,6 @@ module Api::V1::AssignmentOverride
       AssignmentOverride.new(assignment_id: learning_object.id, dont_touch_assignment: true)
     when Quizzes::Quiz
       AssignmentOverride.new(quiz_id: learning_object.id, dont_touch_assignment: true)
-    when DiscussionTopic
-      AssignmentOverride.new(discussion_topic_id: learning_object.id, dont_touch_assignment: true)
     when WikiPage
       AssignmentOverride.new(wiki_page_id: learning_object.id)
     when Attachment

@@ -44,26 +44,8 @@ describe "Tutorials" do
       element = f(".NewUserTutorialTray")
       expect(element).to include_text("Assignments")
       expect(element).to include_text("Reinforce student understanding")
-      expect(element).to include_text("Assignments include quizzes, graded discussions")
+      expect(element).to include_text("Assignments include quizzes and many types")
       expect(element).to include_text("Create assignment groups to organize your assignments")
-    end
-
-    it "the tutorial tray appears on the announcements page", priority: "1" do
-      get "/courses/#{@course.id}/announcements"
-      element = f(".NewUserTutorialTray")
-      expect(element).to include_text("Announcements")
-      expect(element).to include_text("Keep students informed")
-      expect(element).to include_text("Share important information about your course with all users")
-      expect(element).to include_text("Announcements can include text, multimedia, and files")
-    end
-
-    it "the tutorial tray appears on the discussions page", priority: "1" do
-      get "/courses/#{@course.id}/discussion_topics"
-      element = f(".NewUserTutorialTray")
-      expect(element).to include_text("Discussions")
-      expect(element).to include_text("Encourage student discourse")
-      expect(element).to include_text("Discussions allow students and instructors to communicate")
-      expect(element).to include_text("Focused discussions are best suited")
     end
 
     it "the tutorial tray appears on the grades page", priority: "1" do

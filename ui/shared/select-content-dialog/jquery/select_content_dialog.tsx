@@ -32,7 +32,6 @@ import UploadQueue from '@canvas/files/react/modules/UploadQueue'
 import iframeAllowances from '@canvas/external-apps/iframeAllowances'
 import SelectContent from '../select_content'
 import setDefaultToolValues from '../setDefaultToolValues'
-import {findLinkForService, getUserServices} from '@canvas/services/findLinkForService'
 import '@canvas/jquery/jquery.ajaxJSON'
 import '@canvas/jquery/jquery.instructure_forms' /* formSubmit, ajaxJSONFiles, getFormData, errorBox */
 import 'jqueryui/dialog'
@@ -82,17 +81,10 @@ type SelectContentPlacementType =
   | 'resource_selection'
   | 'assignment_selection'
   | 'link_selection'
-  | 'ActivityAssetProcessor'
-  | 'ActivityAssetProcessorContribution'
 
 export type LtiLaunchDefinition = {
   definition_type: 'ContextExternalTool' | 'Lti::MessageHandler'
   definition_id: string
-  /**
-   * Context name where the tool is deployed.
-   * Only present when include_context_name=true is passed to the API. (AssetProcessor)
-   */
-  context_name?: string
   name: string
   url: string
   description: string
@@ -564,44 +556,12 @@ export const selectContentDialog = function (options?: SelectContentDialogOption
   const holder_name = options.holder_name || 'module'
   const dialog_title =
     options.dialog_title || I18n.t('titles.add_item_to_module', 'Add Item to Module')
-  const allow_external_urls = for_modules
   $dialog.data('context_module_id', options.context_module_id || null)
   $dialog.data('submitted_function', options.submit || null)
   $dialog.find('.context_module_content').showIf(for_modules)
   $dialog.find('.holder_name').text(holder_name)
   $dialog.find('.add_item_button').text(select_button_text)
   $dialog.find('.select_item_name').showIf(!options.no_name_input)
-  if (allow_external_urls) {
-    const $services = $('#content_tag_services').empty()
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore - getUserServices callback type mismatch
-    getUserServices('BookmarkService', function (data: any) {
-      for (const idx in data) {
-        const service = data[idx].user_service
-        const $service = $("<a href='#' class='bookmark_service no-hover'/>")
-        $service.addClass(service.service)
-        $service.data('service', service)
-        $service.attr(
-          'title',
-          I18n.t('titles.find_links_using_service', 'Find links using %{service}', {
-            service: service.service,
-          }),
-        )
-        const $img = $('<img/>')
-        $img.attr('src', '/images/' + service.service + '_small_icon.png')
-        $service.append($img)
-        $service.click(function (event) {
-          event.preventDefault()
-          findLinkForService($(this).data('service').service, (data_: any) => {
-            $('#content_tag_create_url').val(data_.url)
-            $('#content_tag_create_title').val(data_.title)
-          })
-        })
-        $services.append($service)
-        $services.append('&nbsp;&nbsp;')
-      }
-    })
-  }
   $('#select_context_content_dialog #external_urls_select :text').val('')
   $('#select_context_content_dialog #context_module_sub_headers_select :text').val('')
   $('#add_module_item_select').change()
@@ -822,7 +782,6 @@ $(document).ready(function () {
 
             // discussion_topics will come from real api v1 and so wont be nested behind a `discussion_topic` or 'wiki_page' root object
             if (
-              item_data['item[type]'] === 'discussion_topic' ||
               item_data['item[type]'] === 'wiki_page' ||
               item_data['item[type]'] === 'attachment'
             ) {

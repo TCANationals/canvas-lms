@@ -15,33 +15,12 @@
  * You should have received a copy of the GNU Affero General Public License along
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-import {keyBy} from 'es-toolkit/compat'
-import {mapValues} from 'es-toolkit/compat'
 import {Submission as ApiSubmission, GradingType, WorkflowState} from 'api.d'
-import {SubmissionWithOriginalityReport} from '@canvas/grading/grading'
 import {Submission} from './getSubmissions'
 
 const parseDateOrNull = (date: string | null) => (date ? new Date(date) : null)
 
 export const transformSubmission = (it: Submission): ApiSubmission => {
-  const turnitinData: Record<
-    string,
-    NonNullable<SubmissionWithOriginalityReport['turnitin_data']>
-  > = mapValues(keyBy(it.turnitinData ?? [], 'assetString'), x => ({
-    status: x.status ?? '',
-    state: x.state ?? '',
-    similarity_score: x.score ?? 0,
-    provider: 'turnitin',
-  }))
-  const vericiteData: Record<
-    string,
-    NonNullable<SubmissionWithOriginalityReport['vericite_data']>
-  > = mapValues(keyBy(it.vericiteData ?? [], 'assetString'), x => ({
-    status: x.status ?? '',
-    state: x.state ?? '',
-    similarity_score: x.score ?? 0,
-    provider: 'vericite' as const,
-  }))
   return {
     id: it._id,
     anonymous_id: it.anonymousId ?? undefined,
@@ -73,35 +52,9 @@ export const transformSubmission = (it: Submission): ApiSubmission => {
     submitted_at: parseDateOrNull(it.submittedAt),
     updated_at: it.updatedAt ?? '',
     user_id: it.userId ?? '',
-    sub_assignment_submissions:
-      it.subAssignmentSubmissions?.map(sub => ({
-        custom_grade_status_id: sub.customGradeStatusId,
-        entered_grade: sub.enteredGrade,
-        entered_score: sub.enteredScore,
-        excused: sub.excused ?? false,
-        grade: sub.grade,
-        grade_matches_current_submission: sub.gradeMatchesCurrentSubmission ?? false,
-        late: sub.late,
-        late_policy_status: sub.latePolicyStatus === 'none' ? null : sub.latePolicyStatus,
-        missing: sub.missing,
-        published_grade: sub.publishedGrade,
-        // scores are stored as floats, for some reason it is typed as string | null in the code
-        published_score: sub.publishedScore?.toString() ?? null,
-        score: sub.score,
-        seconds_late: sub.secondsLate,
-        sub_assignment_tag: sub.subAssignmentTag ?? '',
-      })) ?? [],
     workflow_state: it.state as WorkflowState,
     // @ts-expect-error
     attachments: it.attachments.map(x => ({id: x._id})),
-    // adding these keys both camel and snake cased, not sure when and how the
-    // transformation happens, if ever
-    has_originality_report: it.hasOriginalityReport,
-    hasOriginalityReport: it.hasOriginalityReport,
-    turnitin_data: turnitinData as any,
-    turnitinData: turnitinData as any,
-    vericite_data: vericiteData as any,
-    vericiteData: vericiteData as any,
     // The following attributes are either set by gradebook or not used
     assignedAssessments: undefined,
     assignment_visible: undefined,
@@ -110,10 +63,8 @@ export const transformSubmission = (it: Submission): ApiSubmission => {
     rawGrade: null,
     graded_at: null,
     provisional_grade_id: undefined as unknown as string,
-    similarityInfo: null,
     word_count: null,
     hidden: undefined as unknown as boolean,
     submission_comments: undefined as unknown as [],
-    has_sub_assignment_submissions: it.hasSubAssignmentSubmissions,
   }
 }

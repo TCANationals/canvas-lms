@@ -199,7 +199,6 @@ vi.mock('../Gradebook', () => {
         }),
         options: {
           custom_grade_statuses_enabled: false,
-          show_similarity_score: false,
           show_total_grade_as_points: false,
         },
         props,

@@ -33,8 +33,7 @@ module LtiOutbound
                   :last_name,
                   :login_id,
                   :name,
-                  :timezone,
-                  :current_observee_ids
+                  :timezone
 
     def current_role_types
       roles = current_roles.join(",") if current_roles.present?
@@ -56,15 +55,6 @@ module LtiOutbound
 
     def learner?
       current_roles.any? { |e| e == LtiOutbound::LTIRoles::ContextNotNamespaced::LEARNER || e == LtiOutbound::LTIRoles::Context::LEARNER }
-    end
-
-    def observer?
-      return false unless current_roles
-
-      current_roles.any? do |e|
-        LtiOutbound::LTIRoles::ContextNotNamespaced::OBSERVER.split(",").include?(e) ||
-          LtiOutbound::LTIRoles::Context::OBSERVER.split(",").include?(e)
-      end
     end
   end
 end

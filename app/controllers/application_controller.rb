@@ -32,7 +32,6 @@ class ApplicationController < ActionController::Base
   include Api::V1::User
   include Api::V1::WikiPage
   include LegalInformationHelper
-  include ObserverEnrollmentsHelper
 
   helper :all
 
@@ -271,9 +270,6 @@ class ApplicationController < ActionController::Base
           current_user_roles: @current_user&.roles(@domain_root_account),
           current_user_is_student: @context.respond_to?(:user_is_student?) && @context.user_is_student?(@current_user),
           current_user_types: @current_user.try { |u| u.account_users.active.map { |au| au.role.name } },
-          current_user_disabled_inbox: @current_user&.disabled_inbox?,
-          current_user_visited_tabs: @current_user&.get_preference(:visited_tabs),
-          discussions_reporting: react_discussions_post_enabled_for_preferences_use?,
           files_domain: HostUrl.file_host(@domain_root_account || Account.default, request.host_with_port),
           group_information:,
           DOMAIN_ROOT_ACCOUNT_ID: @domain_root_account&.global_id,
@@ -283,7 +279,6 @@ class ApplicationController < ActionController::Base
           k12: k12?,
           help_link_name:,
           help_link_icon:,
-          ADA_CHATBOT_ENABLED: @domain_root_account&.feature_enabled?(:ada_chatbot),
           use_high_contrast: @current_user&.prefers_high_contrast?,
           auto_show_cc: @current_user&.auto_show_cc?,
           disable_celebrations: @current_user&.prefers_no_celebrations?,
@@ -338,8 +333,7 @@ class ApplicationController < ActionController::Base
         @js_env[:DIRECT_SHARE_ENABLED] = @context.respond_to?(:grants_right?) && @context.grants_right?(@current_user, session, :direct_share)
         @js_env[:CAN_VIEW_CONTENT_SHARES] = @current_user&.can_view_content_shares?
         @js_env[:FEATURES] = cached_features.merge(
-          canvas_k6_theme: @context.try(:feature_enabled?, :canvas_k6_theme),
-          lti_asset_processor_course: @context.try(:feature_enabled?, :lti_asset_processor_course)
+          canvas_k6_theme: @context.try(:feature_enabled?, :canvas_k6_theme)
         )
 
         @js_env[:PRE_COOKIE_CONSENT] = "null"
@@ -412,7 +406,6 @@ class ApplicationController < ActionController::Base
           I18n.set_locale_with_localizer
           @js_env[:LOCALES] = I18n.fallbacks[I18n.locale].map(&:to_s)
           @js_env[:BIGEASY_LOCALE] = I18n.bigeasy_locale
-          @js_env[:FULLCALENDAR_LOCALE] = I18n.fullcalendar_locale
           @js_env[:MOMENT_LOCALE] = I18n.moment_locale
         end
 
@@ -482,10 +475,6 @@ class ApplicationController < ActionController::Base
         end
 
         if @context.is_a?(Course)
-          @js_env[:FEATURES][:youtube_overlay] = @context.account.feature_enabled?(:youtube_overlay)
-          @js_env[:FEATURES][:rce_studio_embed_improvements] = @context.feature_enabled?(:rce_studio_embed_improvements)
-          @js_env[:FEATURES][:a11y_checker_ai_table_caption_generation] = @context.a11y_checker_ai_table_caption_generation?
-          @js_env[:FEATURES][:a11y_checker_ai_alt_text_generation] = @context.a11y_checker_ai_alt_text_generation?
           @js_env[:FEATURES][:a11y_checker_close_issues] = @context.a11y_checker_close_issues?
           @js_env[:FEATURES][:a11y_checker_additional_resources] = @context.a11y_checker_additional_resources?
           @js_env[:FEATURES][:peer_review_allocation_and_grading] = @context.feature_enabled?(:peer_review_allocation_and_grading)
@@ -533,8 +522,6 @@ class ApplicationController < ActionController::Base
   # put feature checks on Account.site_admin and @domain_root_account that we're loading for every page in here
   # so altogether we can get them faster the vast majority of the time
   JS_ENV_SITE_ADMIN_FEATURES = %i[
-    account_level_blackout_dates
-    assignment_edit_placement_not_on_announcements
     a11y_checker_ga2_features
     block_content_editor_toolbar_reorder
     commons_new_quizzes
@@ -542,11 +529,6 @@ class ApplicationController < ActionController::Base
     create_external_apps_side_tray_overrides
     dashboard_graphql_integration
     developer_key_user_agent_alert
-    disallow_threaded_replies_fix_alert
-    disallow_threaded_replies_manage
-    discussion_ai_survey_link
-    discussion_checkpoints
-    discussion_permalink
     enhanced_course_creation_account_fetching
     explicit_latex_typesetting
     feature_flag_ui_sorting
@@ -556,7 +538,6 @@ class ApplicationController < ActionController::Base
     horizon_course_setting
     instui_for_import_page
     instui_header
-    media_links_use_attachment_id
     multiselect_gradebook_filters
     new_quizzes_media_type
     new_quizzes_navigation_updates
@@ -565,9 +546,7 @@ class ApplicationController < ActionController::Base
     rce_find_replace
     render_both_to_do_lists
     scheduled_feedback_releases
-    speedgrader_studio_media_capture
     validate_call_to_action
-    block_content_editor_ai_alt_text
     ux_list_concluded_courses_in_bp
   ].freeze
   JS_ENV_ROOT_ACCOUNT_FEATURES = %i[
@@ -590,13 +569,10 @@ class ApplicationController < ActionController::Base
     extended_submission_state
     file_verifiers_for_quiz_links
     grading_rubrics_pagination
-    institutional_tags
     instui_nav
     login_registration_ui_identity
     lock_lti_registrations
     lti_apps_page_instructors
-    lti_asset_processor
-    lti_asset_processor_discussions
     lti_deactivate_registrations
     lti_link_to_apps_from_developer_keys
     lti_registrations_next
@@ -613,10 +589,8 @@ class ApplicationController < ActionController::Base
     non_scoring_rubrics
     pendo_extended
     product_tours
-    rce_asr_captioning_improvements
     rce_lite_enabled_speedgrader_comments
     rce_transform_loaded_content
-    react_discussions_post
     restrict_student_access
     rubric_criterion_range
     scheduled_page_publication
@@ -625,12 +599,10 @@ class ApplicationController < ActionController::Base
     top_navigation_placement
     educator_dashboard
     widget_dashboard
-    default_discussion_options
     course_navigation_and_feature_options_permissions
   ].freeze
   JS_ENV_ROOT_ACCOUNT_SERVICES = %i[account_survey_notifications].freeze
   JS_ENV_BRAND_ACCOUNT_FEATURES = %i[
-    discussion_checkpoints
     embedded_release_notes
   ].freeze
   JS_ENV_FEATURES_HASH = Digest::SHA256.hexdigest(
@@ -667,19 +639,7 @@ class ApplicationController < ActionController::Base
   end
 
   def js_env_root_account_settings
-    default_settings = %i[calendar_contexts_limit open_registration]
-    if Account.site_admin.feature_enabled?(:inbox_settings)
-      inbox_settings = %i[
-        enable_inbox_signature_block
-        disable_inbox_signature_block_for_students
-        enable_inbox_auto_response
-        disable_inbox_auto_response_for_students
-      ]
-    end
-    settings = default_settings
-    settings += inbox_settings if inbox_settings
-
-    settings.uniq.freeze
+    %i[open_registration].freeze
   end
 
   def cached_js_env_root_account_settings
@@ -1517,7 +1477,7 @@ class ApplicationController < ActionController::Base
           params[:context_id] = params[:assessment_question_id]
           params[:context_type] = "AssessmentQuestion"
           @context = api_find(AssessmentQuestion, params[:assessment_question_id])
-        elsif request.path.start_with?("/profile") || request.path == "/" || request.path.start_with?("/dashboard/files") || request.path.start_with?("/calendar") || request.path.start_with?("/assignments") || request.path.start_with?("/files") || request.path == "/api/v1/calendar_events/visible_contexts"
+        elsif request.path.start_with?("/profile") || request.path == "/" || request.path.start_with?("/dashboard/files") || request.path.start_with?("/assignments") || request.path.start_with?("/files")
           # ^ this should be split out into things on the individual controllers
           @context_is_current_user = true
           @context = @current_user
@@ -1579,7 +1539,6 @@ class ApplicationController < ActionController::Base
                          .for_user(@context)
                          .current
                          .active_by_date
-      enrollment_scope = enrollment_scope.where(course_id: @observed_course_ids) if @observed_course_ids
       include_groups = !!opts[:include_groups]
       group_ids = nil
 
@@ -1610,7 +1569,6 @@ class ApplicationController < ActionController::Base
       groups = []
       if include_groups
         group_scope = @context.current_groups
-        group_scope = group_scope.where(context_type: "Course", context_id: @observed_course_ids) if @observed_course_ids
         if group_ids
           Shard.partition_by_shard(group_ids) do |shard_group_ids|
             groups += group_scope.shard(Shard.current).where(id: shard_group_ids).to_a
@@ -1621,12 +1579,6 @@ class ApplicationController < ActionController::Base
       end
       groups = @context.filter_visible_groups_for_user(groups)
 
-      if opts[:include_accounts]
-        # reload @current_user to make sure we get a current value for their :enabled_account_calendars preference
-        @current_user.reload
-        accounts = @current_user.enabled_account_calendars
-      end
-
       if opts[:favorites_first]
         favorite_course_ids = @context.favorite_context_ids("Course")
         courses = courses.sort_by { |c| [favorite_course_ids.include?(c.id) ? 0 : 1, Canvas::ICU.collation_key(c.name)] }
@@ -1634,7 +1586,6 @@ class ApplicationController < ActionController::Base
 
       @contexts.concat courses
       @contexts.concat groups
-      @contexts.concat(accounts || [])
     end
 
     include_contexts = opts[:include_contexts] || params[:include_contexts]
@@ -1701,12 +1652,10 @@ class ApplicationController < ActionController::Base
   end
 
   def get_upcoming_assignments(course)
-    include_discussion_checkpoints = course.discussion_checkpoints_enabled?
     visible_assignments = AssignmentGroup.visible_assignments(
       @current_user,
       course,
-      course.assignment_groups.active,
-      include_discussion_checkpoints:
+      course.assignment_groups.active
     )
 
     log_course(course)
@@ -1714,8 +1663,7 @@ class ApplicationController < ActionController::Base
       assignments_scope: visible_assignments,
       user: @current_user,
       session:,
-      course:,
-      include_discussion_checkpoints:
+      course:
     )
     sorter.assignments(:upcoming) do |assignments|
       assignments.group("assignments.id").order("MIN(submissions.cached_due_date) ASC").to_a
@@ -1762,72 +1710,6 @@ class ApplicationController < ActionController::Base
       return true
     end
     false
-  end
-
-  # Used to retrieve the context from a :feed_code parameter.  These
-  # :feed_code attributes are keyed off the object type and the object's
-  # uuid.  Using the uuid attribute gives us an unguessable url so
-  # that we can offer the feeds without requiring password authentication.
-  def get_feed_context(opts = {})
-    pieces = params[:feed_code].split("_", 2)
-    if params[:feed_code].start_with?("group_membership")
-      pieces = ["group_membership", params[:feed_code].split("_", 3)[-1]]
-    end
-    @context = nil
-    @problem = nil
-    case pieces[0]
-    when "enrollment"
-      @enrollment = Enrollment.where(uuid: pieces[1]).first if pieces[1]
-      @context_type = "Course"
-      if !@enrollment
-        @problem = t "#application.errors.mismatched_verification_code", "The verification code does not match any currently enrolled user."
-      elsif @enrollment.course && !@enrollment.course.available?
-        @problem = t "#application.errors.feed_unpublished_course", "Feeds for this course cannot be accessed until it is published."
-      end
-      @context = @enrollment.course unless @problem
-      @current_user = @enrollment.user unless @problem
-    when "group_membership"
-      @membership = GroupMembership.active.where(uuid: pieces[1]).first if pieces[1]
-      @context_type = "Group"
-      if !@membership
-        @problem = t "#application.errors.mismatched_verification_code", "The verification code does not match any currently enrolled user."
-      elsif @membership.group && !@membership.group.available?
-        @problem = t "#application.errors.feed_unpublished_group", "Feeds for this group cannot be accessed until it is published."
-      end
-      @context = @membership.group unless @problem
-      @current_user = @membership.user unless @problem
-    when "user"
-      find_user_from_uuid(pieces[1])
-      @problem = t "#application.errors.invalid_verification_code", "The verification code is invalid." unless @current_user
-      @context = @current_user
-    else
-      @context_type = pieces[0].classify
-      if Context::CONTEXT_TYPES.include?(@context_type.to_sym)
-        @context_class = Object.const_get(@context_type, false)
-        @context = @context_class.where(uuid: pieces[1]).first if pieces[1]
-      end
-      if !@context
-        @problem = t "#application.errors.invalid_verification_code", "The verification code is invalid."
-      elsif @context.respond_to?(:is_public) && !@context.is_public && (!@context.respond_to?(:uuid) || pieces[1] != @context.uuid)
-        @problem = case @context_type
-                   when "course"
-                     t "#application.errors.feed_private_course", "The matching course has gone private, so public feeds like this one will no longer be visible."
-                   when "group"
-                     t "#application.errors.feed_private_group", "The matching group has gone private, so public feeds like this one will no longer be visible."
-                   else
-                     t "#application.errors.feed_private", "The matching context has gone private, so public feeds like this one will no longer be visible."
-                   end
-      end
-      @context = nil if @problem
-      @current_user = @context if @context.is_a?(User)
-    end
-    if !@context || (opts[:only] && !opts[:only].include?(@context.class.to_s.underscore.to_sym))
-      @problem ||= t("#application.errors.invalid_feed_parameters", "Invalid feed parameters.") if opts[:only] && !opts[:only].include?(@context.class.to_s.underscore.to_sym)
-      @problem ||= t "#application.errors.feed_not_found", "Could not find feed."
-      render template: "shared/unauthorized_feed", status: :bad_request, formats: [:html]
-      return false
-    end
-    @context
   end
 
   def find_user_from_uuid(uuid)
@@ -2371,8 +2253,6 @@ class ApplicationController < ActionController::Base
       redirect_to named_context_url(context, :context_file_url, tag.content_id, url_params)
     elsif tag.content_type_quiz?
       redirect_to named_context_url(context, :context_quiz_url, tag.content_id, url_params)
-    elsif tag.content_type == "DiscussionTopic"
-      redirect_to named_context_url(context, :context_discussion_topic_url, tag.content_id, url_params)
     elsif tag.content_type == "Rubric"
       redirect_to named_context_url(context, :context_rubric_url, tag.content_id, url_params)
     elsif tag.content_type == "AssessmentQuestionBank"
@@ -2590,7 +2470,7 @@ class ApplicationController < ActionController::Base
   public :set_return_url
 
   def lti_launch_params(adapter)
-    adapter.generate_post_payload_for_assignment(@assignment, lti_grade_passback_api_url(@tool), blti_legacy_grade_passback_api_url(@tool), lti_turnitin_outcomes_placement_url(@tool.id))
+    adapter.generate_post_payload_for_assignment(@assignment, lti_grade_passback_api_url(@tool), blti_legacy_grade_passback_api_url(@tool))
   end
   private :lti_launch_params
 
@@ -2620,18 +2500,6 @@ class ApplicationController < ActionController::Base
   private :render_external_tool_append_template?
 
   # pass it a context or an array of contexts and it will give you a link to the
-  # person's calendar with only those things checked.
-  def calendar_url_for(contexts_to_link_to = nil, options = {})
-    options[:query] ||= {}
-    contexts_to_link_to = Array(contexts_to_link_to)
-    if (event = options.delete(:event))
-      options[:query][:event_id] = event.id
-    end
-    options[:query][:include_contexts] = contexts_to_link_to.map(&:asset_string).join(",") unless contexts_to_link_to.empty?
-    calendar_url(options[:query])
-  end
-
-  # pass it a context or an array of contexts and it will give you a link to the
   # person's files browser for the supplied contexts.
   def files_url_for(contexts_to_link_to = nil, options = {})
     options[:query] ||= {}
@@ -2653,20 +2521,7 @@ class ApplicationController < ActionController::Base
               end))
     )
   end
-  helper_method :calendar_url_for, :files_url_for
-
-  def conversations_path(params = {})
-    if @current_user
-      query_string = params.slice(:context_id, :user_id, :user_name).each_with_object([]) do |(k, v), res|
-        res << "#{k}=#{v}"
-      end.join("&")
-      "/conversations?#{query_string}"
-    else
-      hash = params.keys.empty? ? "" : "##{params.to_json.unpack1("H*")}"
-      "/conversations#{hash}"
-    end
-  end
-  helper_method :conversations_path
+  helper_method :files_url_for
 
   # escape everything but slashes, see http://code.google.com/p/phusion-passenger/issues/detail?id=113
   FILE_PATH_ESCAPE_PATTERN = Regexp.new("[^#{URI::PATTERN::UNRESERVED}/]")
@@ -2733,10 +2588,6 @@ class ApplicationController < ActionController::Base
 
     @features_enabled[feature] ||= if [:question_banks].include?(feature)
                                      true
-                                   elsif feature == :diigo
-                                     !!Diigo::Connection.config
-                                   elsif feature == :kaltura
-                                     !!CanvasKaltura::ClientV3.config
                                    elsif feature == :vericite
                                      Canvas::Plugin.find(:vericite).try(:enabled?)
                                    elsif feature == :lockdown_browser
@@ -2751,11 +2602,6 @@ class ApplicationController < ActionController::Base
     @domain_root_account&.service_enabled?(service)
   end
   helper_method :service_enabled?
-
-  def feature_and_service_enabled?(feature)
-    feature_enabled?(feature) && service_enabled?(feature)
-  end
-  helper_method :feature_and_service_enabled?
 
   def random_lti_tool_form_id
     rand(0..999).to_s
@@ -3220,46 +3066,41 @@ class ApplicationController < ActionController::Base
       request.user_agent.to_s.match?(%r{Word/\d+\.\d+})
   end
 
-  def profile_data(profile, viewer, session, includes)
+  def profile_data(profile, viewer, session)
     extend Api::V1::UserProfile
     extend Api::V1::Course
     extend Api::V1::Group
 
-    includes ||= []
     profile_owner = profile.user
     is_profile_owner = viewer == profile_owner
     profile_permissions = profile_owner.details_editable_by_user
     profile_permissions = profile_permissions.transform_values { false } unless is_profile_owner
 
-    data = user_profile_json(profile, viewer, session, includes, profile)
+    data = user_profile_json(profile, viewer, session, [], profile)
     data = data.merge(profile_permissions)
     data[:can_edit_avatar] = data[:can_edit] && profile_owner.avatar_state != :locked
-    data[:known_user] = viewer.address_book.known_user(profile_owner)
-    if data[:known_user] && viewer != profile_owner
-      common_courses = viewer.address_book.common_courses(profile_owner)
-      # address book can return a fake record in common courses with course_id
-      # 0 which represents an admin -> user commonality.
-      common_courses.delete(0)
-      common_groups = viewer.address_book.common_groups(profile.user)
-    else
-      common_courses = {}
-      common_groups = {}
+    data[:known_user] = is_profile_owner || profile_owner.grants_right?(viewer, session, :read_profile)
+    unless is_profile_owner
+      shared_courses = viewer.courses.where(id: profile_owner.courses.select(:id))
+      common_courses = shared_courses.each_with_object({}) do |course, roles|
+        next unless course.grants_right?(viewer, session, :read_roster)
+
+        types = course.enrollments_visible_to(viewer).where(user: profile_owner).distinct.pluck(:type)
+        roles[course] = types if types.present?
+      end
+      common_groups = viewer.current_active_groups.where(id: profile_owner.current_active_groups.select(:id))
+      data[:common_contexts] = common_contexts(common_courses, common_groups, viewer, session)
+      data[:known_user] ||= data[:common_contexts].present?
     end
-    data[:common_contexts] = common_contexts(common_courses, common_groups, @current_user, session)
     data
   end
 
   def common_contexts(common_courses, common_groups, current_user, session)
-    courses = Course.active.where(id: common_courses.keys).to_a
-    groups = Group.active.where(id: common_groups.keys).collaborative.to_a
-
-    common_courses = courses.map do |course|
-      course_json(course, current_user, session, ["html_url"], false).merge({
-                                                                              roles: common_courses[course.id].map { |role| Enrollment.readable_type(role) }
-                                                                            })
+    common_courses = common_courses.map do |course, types|
+      course_json(course, current_user, session, ["html_url"], false).merge(roles: types.map { |role| Enrollment.readable_type(role) })
     end
 
-    common_groups = groups.map do |group|
+    common_groups = common_groups.map do |group|
       group_json(group, current_user, session, include: ["html_url"]).merge({
                                                                               # in the future groups will have more roles and we'll need soemthing similar to
                                                                               # the roles.map above in courses
@@ -3322,7 +3163,7 @@ class ApplicationController < ActionController::Base
 
   ASSIGNMENT_GROUPS_TO_FETCH_PER_PAGE_ON_ASSIGNMENTS_INDEX = 50
   def set_js_assignment_data
-    rights = [*RoleOverride::GRANULAR_MANAGE_ASSIGNMENT_PERMISSIONS, :manage_grades, :read_grades, :manage, :moderate_forum]
+    rights = [*RoleOverride::GRANULAR_MANAGE_ASSIGNMENT_PERMISSIONS, :manage_grades, :read_grades, :manage]
     permissions = @context.rights_status(@current_user, *rights)
     permissions[:manage_course] = permissions[:manage]
     permissions[:manage] = permissions[:manage_assignments_edit]
@@ -3335,21 +3176,12 @@ class ApplicationController < ActionController::Base
        }]
     end
 
-    current_user_has_been_observer_in_this_course = @context.user_has_been_observer?(@current_user)
-
-    # as of the time of this writing, there are only 2 places where set_js_assignment_data is called:
-    # 1. assignments_controller (context of this will be Course)
-    # 2. courses_controller (context of this will be Account)
-    # discussion_checkpoints_enabled? works for either context
-    account_has_discussion_checkpoints_enabled = @context.discussion_checkpoints_enabled?
     course_has_peer_reviews_enabled = @context.is_a?(Course) && @context.feature_enabled?(:peer_review_allocation_and_grading)
     prefetch_xhr(api_v1_course_assignment_groups_url(
                    @context,
                    include: [
                      "assignments",
-                     "discussion_topic",
-                     account_has_discussion_checkpoints_enabled && "checkpoints",
-                     (permissions[:manage] || current_user_has_been_observer_in_this_course) && "all_dates",
+                     permissions[:manage] && "all_dates",
                      permissions[:manage] && "module_ids",
                      peer_reviews_for_a2_enabled? && "assessment_requests",
                      course_has_peer_reviews_enabled && "peer_review"
@@ -3378,12 +3210,8 @@ class ApplicationController < ActionController::Base
              assignment_menu_tools: external_tools_display_hashes(:assignment_menu),
              assignment_index_menu_tools: external_tools_display_hashes(:assignment_index_menu),
              assignment_group_menu_tools: external_tools_display_hashes(:assignment_group_menu),
-             discussion_topic_menu_tools: external_tools_display_hashes(:discussion_topic_menu),
              quiz_menu_tools: external_tools_display_hashes(:quiz_menu),
-             current_user_has_been_observer_in_this_course:,
-             observed_student_ids: ObserverEnrollment.observed_student_ids(@context, @current_user),
              apply_assignment_group_weights: @context.apply_group_weights?,
-             DISCUSSION_CHECKPOINTS_ENABLED: account_has_discussion_checkpoints_enabled
            })
 
     conditional_release_js_env(includes: :active_rules)
@@ -3405,7 +3233,6 @@ class ApplicationController < ActionController::Base
                                override_course_and_term_dates: section.restrict_enrollments_to_section_dates
                              }
                            end,
-             DISCUSSION_CHECKPOINTS_ENABLED: @context.discussion_checkpoints_enabled?,
            })
     js_env({ active_grading_periods: GradingPeriod.json_for(@context, @current_user) }) if @context.grading_periods?
   end
@@ -3452,12 +3279,8 @@ class ApplicationController < ActionController::Base
   # Show Student View button on the following controller/action pages, as long as defined tabs are not hidden
   STUDENT_VIEW_PAGES = {
     "courses#show" => nil,
-    "announcements#index" => Course::TAB_ANNOUNCEMENTS,
-    "announcements#show" => nil,
     "assignments#index" => Course::TAB_ASSIGNMENTS,
     "assignments#show" => nil,
-    "discussion_topics#index" => Course::TAB_DISCUSSIONS,
-    "discussion_topics#show" => nil,
     "context_modules#index" => Course::TAB_MODULES,
     "context#roster" => Course::TAB_PEOPLE,
     "context#roster_user" => nil,
@@ -3522,11 +3345,11 @@ class ApplicationController < ActionController::Base
   helper_method :should_show_migration_limitation_message
 
   def k5_disabled?
-    K5::UserService.new(@current_user, @domain_root_account, @selected_observed_user).k5_disabled?
+    K5::UserService.new(@current_user, @domain_root_account).k5_disabled?
   end
 
   def k5_user?(check_disabled: true)
-    K5::UserService.new(@current_user, @domain_root_account, @selected_observed_user).k5_user?(check_disabled:)
+    K5::UserService.new(@current_user, @domain_root_account).k5_user?(check_disabled:)
   end
   helper_method :k5_user?
 
@@ -3552,19 +3375,13 @@ class ApplicationController < ActionController::Base
   def widget_dashboard_eligible?
     return false unless @current_user
 
-    @current_user.observer_enrollments.active_or_pending.any? || (!@current_user.active_non_student_enrollment? && !@current_user.account_membership?)
+    !@current_user.active_non_student_enrollment? && !@current_user.account_membership?
   end
 
   def use_classic_font?
-    observed_users(@current_user, session) if @current_user&.roles(@domain_root_account)&.include?("observer")
-    K5::UserService.new(@current_user, @domain_root_account, @selected_observed_user).use_classic_font?
+    K5::UserService.new(@current_user, @domain_root_account).use_classic_font?
   end
   helper_method :use_classic_font?
-
-  def react_discussions_post_enabled_for_preferences_use?
-    !!@domain_root_account&.feature_enabled?(:discussions_reporting)
-  end
-  helper_method :react_discussions_post_enabled_for_preferences_use?
 
   def captcha_site_key
     Rails.application.credentials.dig(:recaptcha_keys, :client_key)
@@ -3586,10 +3403,6 @@ class ApplicationController < ActionController::Base
     send_file(full_path.to_s, options)
   end
 
-  def inject_ai_feedback_link
-    js_env({ AI_FEEDBACK_LINK: Setting.get("ai_feedback_link", "https://inst.bid/ai/feedback") })
-  end
-
   private
 
   def recursively_transform_errors(obj)
@@ -3605,11 +3418,4 @@ class ApplicationController < ActionController::Base
     end
   end
 
-  def study_assist_enabled_tools
-    tools = []
-    tools << "Summarize" if @context.feature_enabled?(:study_assist_summarize)
-    tools << "Quiz me" if @context.feature_enabled?(:study_assist_quiz_me)
-    tools << "Flashcards" if @context.feature_enabled?(:study_assist_flashcards)
-    tools
-  end
 end

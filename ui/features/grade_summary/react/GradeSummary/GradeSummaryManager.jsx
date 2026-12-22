@@ -18,7 +18,7 @@
 
 // import PropTypes from 'prop-types'
 import React, {useEffect, useState} from 'react'
-import {ApolloProvider, createClient, createPersistentCache} from '@canvas/apollo-v3'
+import {ApolloProvider, createClient} from '@canvas/apollo-v3'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {ErrorBoundary} from '@instructure/platform-error-boundary'
 import {GenericErrorPage} from '@instructure/platform-generic-error-page'
@@ -27,33 +27,17 @@ import errorShipUrl from '@instructure/platform-images/assets/ErrorShip.svg'
 
 import GradeSummaryContainer from './GradeSummaryContainer'
 
-import {LoadingIndicator} from '@instructure/platform-loading-indicator'
 import {queryClient} from '@instructure/platform-query'
 import {QueryClientProvider} from '@tanstack/react-query'
 
 const I18n = createI18nScope('grade_summary')
 
 const GradeSummaryManager = () => {
-  const [client, setClient] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const [client] = useState(() => createClient())
 
   useEffect(() => {
     document.querySelector('div.ic-Layout-contentMain').classList.remove('ic-Layout-contentMain')
-    const setupApolloClient = async () => {
-      if (ENV.apollo_caching) {
-        const cache = await createPersistentCache(ENV.conversation_cache_key)
-        setClient(createClient({cache}))
-      } else {
-        setClient(createClient())
-      }
-      setLoading(false)
-    }
-    setupApolloClient()
   }, [])
-
-  if (loading) {
-    return <LoadingIndicator />
-  }
 
   return (
     <QueryClientProvider client={queryClient}>

@@ -65,7 +65,6 @@ module Quizzes
                :permissions,
                :quiz_reports_url,
                :quiz_statistics_url,
-               :message_students_url,
                :quiz_submission_html_url,
                :section_count,
                :moderate_url,
@@ -97,7 +96,6 @@ module Quizzes
                    :api_v1_course_quiz_statistics_url,
                    :course_quiz_submission_html_url,
                    :api_v1_course_quiz_submission_users_url,
-                   :api_v1_course_quiz_submission_users_message_url,
                    :api_v1_course_quiz_extensions_create_url,
                    :course_quiz_moderate_url,
                    :course_quiz_take_url,
@@ -166,10 +164,6 @@ module Quizzes
     #   @student_quiz_submissions ||= quiz.quiz_submissions
     # end
 
-    def message_students_url
-      api_v1_course_quiz_submission_users_message_url(context, quiz)
-    end
-
     def speed_grader_url
       return nil unless show_speedgrader?
 
@@ -234,11 +228,10 @@ module Quizzes
       "quiz"
     end
 
-    # Teacher or Observer?
+    # Teacher?
     def include_all_dates?
       !serializer_option(:skip_date_overrides) && due_dates == all_dates
     end
-
     def include_permissions?
       !serializer_option(:skip_permissions)
     end
@@ -252,7 +245,6 @@ module Quizzes
           user_may_manage?
         when :section_count,
              :speed_grader_url,
-             :message_students_url,
              :submitted_students,
              :only_visible_to_overrides
           user_may_grade?

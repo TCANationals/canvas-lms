@@ -49,7 +49,6 @@ describe('GradebookGrid AssignmentGroupColumnHeader', () => {
         gradebookElements.splice(gradebookElements.indexOf($el), 1)
       },
 
-      showMessageStudentsWithObserversDialog: true,
 
       sortBySetting: {
         direction: 'ascending',
@@ -60,17 +59,11 @@ describe('GradebookGrid AssignmentGroupColumnHeader', () => {
         settingKey: 'grade',
       },
 
-      getAllStudents: () => [
-        {id: '1', name: 'Student 1'},
-        {id: '2', name: 'Student 2'},
-      ],
-
       isRunningScoreToUngraded: false,
 
       userId: '123',
       courseId: '1',
 
-      pointsBasedGradingScheme: true,
       viewUngradedAsZero: false,
       weightedGroups: true,
     }
@@ -349,26 +342,6 @@ describe('GradebookGrid AssignmentGroupColumnHeader', () => {
           getSortByOption('Grade - High to Low').click()
           expect(props.sortBySetting.onSortByGradeDescending).toHaveBeenCalledTimes(1)
         })
-      })
-    })
-  })
-
-  describe('"Options" > "Message Students Who" action', () => {
-    it('is present when "showMessageStudentsWithObserversDialog" is true', () => {
-      mountAndOpenOptionsMenu()
-      expect(getMenuItem($menuContent, 'Message Students Who')).toBeTruthy()
-    })
-
-    it('is not present when "showMessageStudentsWithObserversDialog" is false', () => {
-      mountAndOpenOptionsMenu({showMessageStudentsWithObserversDialog: false})
-      expect(getMenuItem($menuContent, 'Message Students Who')).toBeFalsy()
-    })
-
-    describe('when clicked', () => {
-      it('does not restore focus to the "Options" menu trigger', () => {
-        mountAndOpenOptionsMenu()
-        getMenuItem($menuContent, 'Message Students Who').click()
-        expect(document.activeElement).not.toBe(getOptionsMenuTrigger())
       })
     })
   })

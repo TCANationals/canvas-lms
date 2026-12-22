@@ -84,7 +84,6 @@ module CourseTabPage
 
   def course_tab_setup
     dashboard_student_setup
-    dashboard_announcement_setup
     dashboard_course_assignment_setup
     course_with_files_setup
     set_widget_dashboard_flag(feature_status: true)

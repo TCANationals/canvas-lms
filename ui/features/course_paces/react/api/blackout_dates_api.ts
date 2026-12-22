@@ -19,22 +19,19 @@
 import moment from 'moment-timezone'
 import type {BlackoutDate} from '../shared/types'
 import * as DateHelpers from '../utils/date_stuff/date_helpers'
-import doFetchApi, {type DoFetchApiResults} from '@canvas/do-fetch-api-effect'
-import {initialCalendarEventBlackoutDates} from '../reducers/original'
+import doFetchApi from '@canvas/do-fetch-api-effect'
 
 /* API methods */
 
-export const sync = (course_id: string | number) => {
+export const sync = (course_id: string | number, blackoutDates: BlackoutDate[]) => {
   if (!course_id) return
-  const path = course_id
-    ? `/api/v1/courses/${course_id}/blackout_dates`
-    : '/api/v1/acccounts/???/blackout_dates' // this hasn't been worked out yet.
+  const path = `/api/v1/courses/${course_id}/blackout_dates`
 
   return doFetchApi<ApiFormattedBlackoutDate[]>({
     path,
     method: 'PUT',
     body: {
-      blackout_dates: [],
+      blackout_dates: transformBlackoutDatesForApi(blackoutDates),
     },
   })
     .then(result => {
@@ -50,114 +47,17 @@ export const sync = (course_id: string | number) => {
     })
 }
 
-export const calendarEventsSync = (
-  blackoutDates: BlackoutDate[],
-  course_id: string,
-): BlackoutDate[] => {
-  if (!course_id) return []
-
-  const originalEvents = initialCalendarEventBlackoutDates
-
-  const deletedBlackoutDates = originalEvents.filter(bd => !blackoutDates.includes(bd))
-
-  for (const event of deletedBlackoutDates) {
-    deleteCalendarEvent(event)
-  }
-
-  const addedBlackoutDates = blackoutDates.filter(bd => !originalEvents.includes(bd))
-
-  for (const event of addedBlackoutDates) {
-    addCalendarEvent(event, course_id)
-  }
-
-  return blackoutDates
-}
-
-const deleteCalendarEvent = (event: BlackoutDate) => {
-  const path = `/api/v1/calendar_events/${event.id}`
-
-  return doFetchApi<ApiFormattedCalendarEventBlackoutDate>({
-    path,
-    method: 'DELETE',
-    body: {
-      calendar_event: event,
-    },
-  })
-    .then(result => {
-      if (!result.response.ok) {
-        throw new Error(result.response.statusText)
-      }
-      return result
-    })
-    .then(result => {
-      return toBlackoutDate(result)
-    })
-}
-
-const addCalendarEvent = (event: BlackoutDate, course_id: string) => {
-  const path = `/api/v1/calendar_events`
-
-  return doFetchApi<ApiFormattedCalendarEventBlackoutDate>({
-    path,
-    method: 'POST',
-    body: {
-      calendar_event: toCalendarEvent(event, course_id),
-    },
-  })
-    .then(result => {
-      if (!result.response.ok) {
-        throw new Error(result.response.statusText)
-      }
-      return result
-    })
-    .then(result => {
-      return toBlackoutDate(result)
-    })
-}
-
-const toBlackoutDate = (
-  result: DoFetchApiResults<ApiFormattedCalendarEventBlackoutDate>,
-): BlackoutDate => {
-  const event_title = result.json?.title || ''
-  const start_date = moment(result.json?.start_at)
-  const end_date = moment(result.json?.end_at)
-  return {
-    event_title,
-    start_date,
-    end_date,
-    is_calendar_event: true,
-    title: event_title,
-    start_at: start_date,
-    end_at: end_date,
-  }
-}
-
-const toCalendarEvent = (blackoutDate: BlackoutDate, course_id: string) => {
-  return {
-    title: blackoutDate.event_title,
-    start_at: blackoutDate.start_date,
-    end_at: blackoutDate.end_date,
-    blackout_date: true,
-    context_code: `course_${course_id}`,
-    all_day: true,
-  }
-}
-
 /* API transformers */
 interface ApiFormattedBlackoutDate {
+  id?: number | string
   event_title: string
   start_date: string
   end_date: string
 }
 
-interface ApiFormattedCalendarEventBlackoutDate {
-  title: string
-  start_at: string
-  end_at: string
-}
-
 function transformBlackoutDateForApi(blackoutDate: BlackoutDate): ApiFormattedBlackoutDate {
   const formattedBlackoutDate: ApiFormattedBlackoutDate = {
+    id: blackoutDate.id,
     event_title: blackoutDate.event_title,
     start_date: DateHelpers.formatDate(blackoutDate.start_date),
     end_date: DateHelpers.formatDate(blackoutDate.end_date),

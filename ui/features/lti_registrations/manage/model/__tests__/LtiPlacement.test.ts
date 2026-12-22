@@ -30,8 +30,6 @@ describe('LtiPlacement Feature Flag Filtering', () => {
     fakeENV.setup({
       FEATURES: {
         top_navigation_placement: true,
-        lti_asset_processor: true,
-        lti_asset_processor_discussions: true,
       },
     })
   })
@@ -51,109 +49,17 @@ describe('LtiPlacement Feature Flag Filtering', () => {
       expect(isPlacementEnabledByFeatureFlag(LtiPlacements.TopNavigation)).toBe(true)
     })
 
-    it('returns true for ActivityAssetProcessor when feature flag is enabled', () => {
-      expect(isPlacementEnabledByFeatureFlag(LtiPlacements.ActivityAssetProcessor)).toBe(true)
-    })
-
-    it('returns true for ActivityAssetProcessorContribution when feature flag is enabled', () => {
-      expect(
-        isPlacementEnabledByFeatureFlag(LtiPlacements.ActivityAssetProcessorContribution),
-      ).toBe(true)
-    })
-
     describe('when top_navigation_placement feature flag is disabled', () => {
       beforeEach(() => {
         fakeENV.setup({
           FEATURES: {
             top_navigation_placement: false,
-            lti_asset_processor: true,
-            lti_asset_processor_discussions: true,
           },
         })
       })
 
       it('returns false for top_navigation placement', () => {
         expect(isPlacementEnabledByFeatureFlag(LtiPlacements.TopNavigation)).toBe(false)
-      })
-
-      it('still returns true for placements without feature flag requirements', () => {
-        expect(isPlacementEnabledByFeatureFlag(LtiPlacements.AccountNavigation)).toBe(true)
-        expect(isPlacementEnabledByFeatureFlag(LtiPlacements.CourseNavigation)).toBe(true)
-      })
-
-      it('still returns true for other feature-flagged placements', () => {
-        expect(isPlacementEnabledByFeatureFlag(LtiPlacements.ActivityAssetProcessor)).toBe(true)
-        expect(
-          isPlacementEnabledByFeatureFlag(LtiPlacements.ActivityAssetProcessorContribution),
-        ).toBe(true)
-      })
-    })
-
-    describe('when lti_asset_processor feature flag is disabled', () => {
-      beforeEach(() => {
-        fakeENV.setup({
-          FEATURES: {
-            top_navigation_placement: true,
-            lti_asset_processor: false,
-            lti_asset_processor_discussions: true,
-          },
-        })
-      })
-
-      it('returns false for ActivityAssetProcessor placement', () => {
-        expect(isPlacementEnabledByFeatureFlag(LtiPlacements.ActivityAssetProcessor)).toBe(false)
-      })
-
-      it('still returns true for other placements', () => {
-        expect(isPlacementEnabledByFeatureFlag(LtiPlacements.TopNavigation)).toBe(true)
-        expect(
-          isPlacementEnabledByFeatureFlag(LtiPlacements.ActivityAssetProcessorContribution),
-        ).toBe(true)
-        expect(isPlacementEnabledByFeatureFlag(LtiPlacements.CourseNavigation)).toBe(true)
-      })
-    })
-
-    describe('when lti_asset_processor_discussions feature flag is disabled', () => {
-      beforeEach(() => {
-        fakeENV.setup({
-          FEATURES: {
-            top_navigation_placement: true,
-            lti_asset_processor: true,
-            lti_asset_processor_discussions: false,
-          },
-        })
-      })
-
-      it('returns false for ActivityAssetProcessorContribution placement', () => {
-        expect(
-          isPlacementEnabledByFeatureFlag(LtiPlacements.ActivityAssetProcessorContribution),
-        ).toBe(false)
-      })
-
-      it('still returns true for other placements', () => {
-        expect(isPlacementEnabledByFeatureFlag(LtiPlacements.TopNavigation)).toBe(true)
-        expect(isPlacementEnabledByFeatureFlag(LtiPlacements.ActivityAssetProcessor)).toBe(true)
-        expect(isPlacementEnabledByFeatureFlag(LtiPlacements.CourseNavigation)).toBe(true)
-      })
-    })
-
-    describe('when all placement feature flags are disabled', () => {
-      beforeEach(() => {
-        fakeENV.setup({
-          FEATURES: {
-            top_navigation_placement: false,
-            lti_asset_processor: false,
-            lti_asset_processor_discussions: false,
-          },
-        })
-      })
-
-      it('returns false for all feature-flagged placements', () => {
-        expect(isPlacementEnabledByFeatureFlag(LtiPlacements.TopNavigation)).toBe(false)
-        expect(isPlacementEnabledByFeatureFlag(LtiPlacements.ActivityAssetProcessor)).toBe(false)
-        expect(
-          isPlacementEnabledByFeatureFlag(LtiPlacements.ActivityAssetProcessorContribution),
-        ).toBe(false)
       })
 
       it('still returns true for placements without feature flag requirements', () => {
@@ -171,7 +77,6 @@ describe('LtiPlacement Feature Flag Filtering', () => {
 
       it('returns false for feature-flagged placements', () => {
         expect(isPlacementEnabledByFeatureFlag(LtiPlacements.TopNavigation)).toBe(false)
-        expect(isPlacementEnabledByFeatureFlag(LtiPlacements.ActivityAssetProcessor)).toBe(false)
       })
 
       it('returns true for placements without feature flag requirements', () => {
@@ -185,8 +90,6 @@ describe('LtiPlacement Feature Flag Filtering', () => {
       const result = filterPlacementsByFeatureFlags(AllLtiPlacements)
       expect(result).toHaveLength(AllLtiPlacements.length)
       expect(result).toContain(LtiPlacements.TopNavigation)
-      expect(result).toContain(LtiPlacements.ActivityAssetProcessor)
-      expect(result).toContain(LtiPlacements.ActivityAssetProcessorContribution)
     })
 
     it('filters out only disabled placements', () => {
@@ -205,8 +108,6 @@ describe('LtiPlacement Feature Flag Filtering', () => {
         fakeENV.setup({
           FEATURES: {
             top_navigation_placement: false,
-            lti_asset_processor: true,
-            lti_asset_processor_discussions: true,
           },
         })
       })
@@ -224,50 +125,10 @@ describe('LtiPlacement Feature Flag Filtering', () => {
         expect(result).toContain(LtiPlacements.CourseNavigation)
       })
 
-      it('keeps other feature-flagged placements', () => {
-        const placements = [
-          LtiPlacements.TopNavigation,
-          LtiPlacements.ActivityAssetProcessor,
-          LtiPlacements.ActivityAssetProcessorContribution,
-        ]
-        const result = filterPlacementsByFeatureFlags(placements)
-        expect(result).toHaveLength(2)
-        expect(result).not.toContain(LtiPlacements.TopNavigation)
-        expect(result).toContain(LtiPlacements.ActivityAssetProcessor)
-        expect(result).toContain(LtiPlacements.ActivityAssetProcessorContribution)
-      })
-
       it('filters out top_navigation from AllLtiPlacements', () => {
         const result = filterPlacementsByFeatureFlags(AllLtiPlacements)
         expect(result).toHaveLength(AllLtiPlacements.length - 1)
         expect(result).not.toContain(LtiPlacements.TopNavigation)
-      })
-    })
-
-    describe('when multiple feature flags are disabled', () => {
-      beforeEach(() => {
-        fakeENV.setup({
-          FEATURES: {
-            top_navigation_placement: false,
-            lti_asset_processor: false,
-            lti_asset_processor_discussions: true,
-          },
-        })
-      })
-
-      it('filters out all disabled feature-flagged placements', () => {
-        const placements = [
-          LtiPlacements.TopNavigation,
-          LtiPlacements.ActivityAssetProcessor,
-          LtiPlacements.ActivityAssetProcessorContribution,
-          LtiPlacements.CourseNavigation,
-        ]
-        const result = filterPlacementsByFeatureFlags(placements)
-        expect(result).toHaveLength(2)
-        expect(result).not.toContain(LtiPlacements.TopNavigation)
-        expect(result).not.toContain(LtiPlacements.ActivityAssetProcessor)
-        expect(result).toContain(LtiPlacements.ActivityAssetProcessorContribution)
-        expect(result).toContain(LtiPlacements.CourseNavigation)
       })
     })
 
@@ -319,8 +180,6 @@ describe('LtiPlacement Feature Flag Filtering', () => {
         fakeENV.setup({
           FEATURES: {
             top_navigation_placement: false,
-            lti_asset_processor: true,
-            lti_asset_processor_discussions: true,
           },
         })
       })
@@ -335,50 +194,6 @@ describe('LtiPlacement Feature Flag Filtering', () => {
         expect(result).toHaveLength(2)
         expect(result.some(p => p.placement === LtiPlacements.TopNavigation)).toBe(false)
         expect(result.some(p => p.placement === LtiPlacements.AccountNavigation)).toBe(true)
-        expect(result.some(p => p.placement === LtiPlacements.CourseNavigation)).toBe(true)
-      })
-
-      it('keeps other feature-flagged placement objects', () => {
-        const placements: PlacementConfig[] = [
-          {placement: LtiPlacements.TopNavigation, enabled: true},
-          {placement: LtiPlacements.ActivityAssetProcessor, enabled: true},
-          {placement: LtiPlacements.ActivityAssetProcessorContribution, enabled: false},
-        ]
-        const result = filterPlacementObjectsByFeatureFlags(placements)
-        expect(result).toHaveLength(2)
-        expect(result.some(p => p.placement === LtiPlacements.TopNavigation)).toBe(false)
-        expect(result.some(p => p.placement === LtiPlacements.ActivityAssetProcessor)).toBe(true)
-        expect(
-          result.some(p => p.placement === LtiPlacements.ActivityAssetProcessorContribution),
-        ).toBe(true)
-      })
-    })
-
-    describe('when multiple feature flags are disabled', () => {
-      beforeEach(() => {
-        fakeENV.setup({
-          FEATURES: {
-            top_navigation_placement: false,
-            lti_asset_processor: false,
-            lti_asset_processor_discussions: true,
-          },
-        })
-      })
-
-      it('filters out all objects with disabled feature-flagged placements', () => {
-        const placements: PlacementConfig[] = [
-          {placement: LtiPlacements.TopNavigation, enabled: true},
-          {placement: LtiPlacements.ActivityAssetProcessor, enabled: true},
-          {placement: LtiPlacements.ActivityAssetProcessorContribution, enabled: true},
-          {placement: LtiPlacements.CourseNavigation, enabled: true},
-        ]
-        const result = filterPlacementObjectsByFeatureFlags(placements)
-        expect(result).toHaveLength(2)
-        expect(result.some(p => p.placement === LtiPlacements.TopNavigation)).toBe(false)
-        expect(result.some(p => p.placement === LtiPlacements.ActivityAssetProcessor)).toBe(false)
-        expect(
-          result.some(p => p.placement === LtiPlacements.ActivityAssetProcessorContribution),
-        ).toBe(true)
         expect(result.some(p => p.placement === LtiPlacements.CourseNavigation)).toBe(true)
       })
     })

@@ -115,19 +115,15 @@ describe Types::ModuleItemType do
 
     context "with different content types" do
       let_once(:quiz) { course.quizzes.create!(title: "Test Quiz") }
-      let_once(:discussion) { course.discussion_topics.create!(title: "Test Discussion") }
       let_once(:quiz_item) { module1.add_item({ type: "quiz", id: quiz.id }, nil, position: 5) }
-      let_once(:discussion_item) { module1.add_item({ type: "discussion_topic", id: discussion.id }, nil, position: 6) }
 
       it "handles mixed content types correctly" do
         # Test that wiki pages use the loader while other types use their own logic
         resolver_wiki = GraphQLTypeTester.new(wiki_item, current_user: @teacher)
         resolver_quiz = GraphQLTypeTester.new(quiz_item, current_user: @teacher)
-        resolver_discussion = GraphQLTypeTester.new(discussion_item, current_user: @teacher)
 
         expect(resolver_wiki.resolve("content { canUnpublish }")).to be(true)
         expect(resolver_quiz.resolve("content { canUnpublish }")).to be(true)
-        expect(resolver_discussion.resolve("content { canUnpublish }")).to be(true)
       end
     end
   end
@@ -208,12 +204,6 @@ describe Types::ModuleItemType do
     it "works for assignments" do
       assignment = assignment_model({ context: course })
       module_item = module1.add_item({ type: "Assignment", id: assignment.id }, nil, position: 1)
-      verify_module_item_works(module_item)
-    end
-
-    it "works for discussions" do
-      discussion = discussion_topic_model({ context: course })
-      module_item = module1.add_item({ type: "DiscussionTopic", id: discussion.id }, nil, position: 1)
       verify_module_item_works(module_item)
     end
 
@@ -301,34 +291,6 @@ describe Types::ModuleItemType do
       expect(resolver.resolve("content { published }")).to eq module_item.content.published?
       expect(resolver.resolve("content { canUnpublish }")).to eq module_item.content.can_unpublish?
       expect(resolver.resolve("content { canDuplicate }")).to eq module_item.content.can_duplicate?
-    end
-  end
-
-  context "discussions" do
-    let_once(:discussion_topic) { discussion_topic_model({ context: course }) }
-    let_once(:module_item) { module1.add_item({ type: "DiscussionTopic", id: discussion_topic.id }, nil, position: 1) }
-
-    it "works" do
-      resolver = GraphQLTypeTester.new(module_item, current_user: @teacher)
-      expect(resolver.resolve("content { title }")).to eq module_item.title
-      expect(resolver.resolve("content { type }")).to eq "DiscussionTopic"
-      expect(resolver.resolve("content { published }")).to eq module_item.content.published?
-      expect(resolver.resolve("content { canUnpublish }")).to eq module_item.content.can_unpublish?
-      expect(resolver.resolve("content { canDuplicate }")).to be true
-    end
-
-    context "graded discussions" do
-      it "works" do
-        assignment = assignment_model({ context: course })
-        discussion_topic.assignment = assignment
-        discussion_topic.save!
-        module_item.reload
-        resolver = GraphQLTypeTester.new(module_item, current_user: @teacher)
-        expect(resolver.resolve("content { title }")).to eq module_item.title
-        expect(resolver.resolve("content { type }")).to eq "DiscussionTopic"
-        expect(resolver.resolve("content { pointsPossible }")).to eq module_item.content.assignment.points_possible
-        expect(resolver.resolve("content { canDuplicate }")).to be true
-      end
     end
   end
 

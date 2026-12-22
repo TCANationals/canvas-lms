@@ -101,7 +101,6 @@ describe('assignToUtils', () => {
           moduleItemContentId: '1',
           pointsPossible: 10,
           moduleId: '1',
-          isCheckpointed: false,
           isGraded: true,
           cursor: null,
         },

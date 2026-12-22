@@ -20,7 +20,6 @@ import React from 'react'
 import {render} from '@testing-library/react'
 import UserLastActivity from '../UserLastActivity'
 import {timeEventToString} from '../../../../util/utils'
-import {OBSERVER_ENROLLMENT} from '../../../../util/constants'
 import {mockEnrollment} from '../../../../graphql/Mocks'
 
 vi.mock('../../../../util/utils', () => ({
@@ -43,17 +42,6 @@ describe('UserLastActivity', () => {
     const activities = getAllByText(mockedLastActivity)
     expect(activities).toHaveLength(2)
     expect(timeEventToString).toHaveBeenCalledTimes(2)
-  })
-
-  it('filters out observer enrollments', () => {
-    const enrollmentsWithObserver = [
-      mockEnrollment({enrollmentId: '1'}),
-      mockEnrollment({enrollmentId: '2', enrollmentType: OBSERVER_ENROLLMENT}),
-    ]
-    const {getAllByText} = render(<UserLastActivity enrollments={enrollmentsWithObserver} />)
-    const activities = getAllByText(mockedLastActivity)
-    expect(activities).toHaveLength(1)
-    expect(timeEventToString).toHaveBeenCalledTimes(1)
   })
 
   it('skips enrollments without last activity', () => {

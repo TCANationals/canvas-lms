@@ -50,41 +50,7 @@ describe UserLearningObjectScopes do
         expect(@teacher_enrollment.user.assignments_visible_in_course(@course)).to include @unpublished_assignment
       end
     end
-
-    context "as observer" do
-      before do
-        @observer = User.create
-        @observer_enrollment = @course.enroll_user(@observer,
-                                                   "ObserverEnrollment",
-                                                   section: @section2,
-                                                   enrollment_state: "active",
-                                                   allow_multiple_enrollments: true)
-      end
-
-      context "observer watching student with visibility" do
-        before { @observer_enrollment.update_attribute(:associated_user_id, @student1.id) }
-
-        it "is true" do
-          expect(@observer.assignments_visible_in_course(@course)).to include @assignment
-        end
-      end
-
-      context "observer watching student without visibility" do
-        before { @observer_enrollment.update_attribute(:associated_user_id, @student2.id) }
-
-        it "is false" do
-          expect(@observer.assignments_visible_in_course(@course)).not_to include @assignment
-        end
-      end
-
-      context "observer watching a only section" do
-        it "is true" do
-          expect(@observer.assignments_visible_in_course(@course)).to include @assignment
-        end
-      end
-    end
   end
-
   describe "assignments_for_student" do
     before :once do
       course_with_student(active_all: true)
@@ -367,44 +333,6 @@ describe UserLearningObjectScopes do
       SubmissionLifecycleManager.recompute(@quiz.assignment)
       assignments = @student.assignments_for_student("submitting", contexts: [@course])
       expect(assignments[0]).to have_attribute :only_visible_to_overrides
-    end
-
-    context "sub_assignments" do
-      let(:root_account) { Account.default }
-
-      before :once do
-        @sub_account1 = root_account.sub_accounts.create!(name: "sub-account1")
-        @sub_account2 = root_account.sub_accounts.create!(name: "sub-account2")
-        root_account.allow_feature!(:discussion_checkpoints)
-      end
-
-      it "returns sub_assignments from root account with discussion checkpoints FF enabled" do
-        root_account.enable_feature!(:discussion_checkpoints)
-        course_with_student(active_all: true, account: root_account)
-        reply_to_topic, reply_to_entry = graded_discussion_topic_with_checkpoints(context: @course)
-        list = @student.assignments_for_student("submitting", is_sub_assignment: true, contexts: [@course])
-        expect(list.size).to be 2
-        expect(list.pluck(:id)).to match_array([reply_to_topic.id, reply_to_entry.id])
-      end
-
-      it "returns sub_assignments only from sub-accounts with discussion checkpoints FF enabled" do
-        # sub_account1 has FF enabled
-        @sub_account1.enable_feature!(:discussion_checkpoints)
-        course_with_student(active_all: true, account: @sub_account1)
-        @course1 = @course
-        reply_to_topic, reply_to_entry = graded_discussion_topic_with_checkpoints(context: @course1)
-
-        # temporary enable FF for sub_account2 to create discussion with checkpoints
-        course_with_student(active_all: true, account: @sub_account2, user: @student)
-        @sub_account2.enable_feature!(:discussion_checkpoints)
-        graded_discussion_topic_with_checkpoints(context: @course)
-        # sub_account2 has FF disabled
-        @sub_account2.disable_feature!(:discussion_checkpoints)
-
-        list = @student.assignments_for_student("submitting", is_sub_assignment: true, contexts: [@course1, @course])
-        expect(list.size).to be 2
-        expect(list.pluck(:id)).to match_array([reply_to_topic.id, reply_to_entry.id])
-      end
     end
   end
 
@@ -816,47 +744,6 @@ describe UserLearningObjectScopes do
       expect(@teacher.assignments_needing_grading).to all(have_attribute(:only_visible_to_overrides))
     end
 
-    context "is_sub_assignment" do
-      before do
-        @course1.account.enable_feature!(:discussion_checkpoints)
-        @reply_to_topic, @reply_to_entry = graded_discussion_topic_with_checkpoints(context: @course1)
-        @reply_to_topic.submit_homework @student_a, body: "checkpoint submission for #{@student_a.name}"
-      end
-
-      it "default false and does not return checkpointed sub-assignments" do
-        expect(@teacher.assignments_needing_grading).not_to include(@reply_to_topic)
-      end
-
-      it "returns only checkpointed sub-assignments when true" do
-        expect(@teacher.assignments_needing_grading(is_sub_assignment: true)).to eq([@reply_to_topic])
-      end
-
-      it "returns only checkpointed sub-assignments from the given course" do
-        @course2.account.enable_feature!(:discussion_checkpoints)
-        reply_to_topic2, _reply_to_entry2 = graded_discussion_topic_with_checkpoints(context: @course2)
-        reply_to_topic2.submit_homework @student_a, body: "checkpoint submission for #{@student_a.name}"
-
-        expect(@teacher.assignments_needing_grading(is_sub_assignment: true, course_ids: [@course1.id])).to eq([@reply_to_topic])
-      end
-
-      it "returns only active checkpointed sub-assignments" do
-        reply_to_topic2, _reply_to_entry2 = graded_discussion_topic_with_checkpoints(context: @course1)
-        reply_to_topic2.submit_homework @student_a, body: "checkpoint submission for #{@student_a.name}"
-
-        expect(@teacher.assignments_needing_grading(is_sub_assignment: true)).to eq([@reply_to_topic, reply_to_topic2])
-
-        reply_to_topic2.parent_assignment.workflow_state = "deleted"
-        reply_to_topic2.parent_assignment.save!
-
-        expect(@teacher.assignments_needing_grading(is_sub_assignment: true)).to eq([@reply_to_topic])
-      end
-
-      it "when false does not return parent assignments of sub-assignments" do
-        @reply_to_entry.submit_homework @student_a, body: "checkpoint submission for #{@student_a.name}"
-        expect(@teacher.assignments_needing_grading).not_to include(@reply_to_topic.parent_assignment)
-      end
-    end
-
     context "sharding" do
       specs_require_sharding
 
@@ -1113,237 +1000,6 @@ describe UserLearningObjectScopes do
     end
   end
 
-  describe "discussion_topics_needing_viewing" do
-    let(:opts) { { due_after: 1.day.ago, due_before: 2.days.from_now } }
-
-    context "course discussions" do
-      before do
-        course_with_student(active_all: true)
-        discussion_topic_model(context: @course)
-        group_discussion_topic_model(context: @course)
-        announcement_model(context: @course)
-        @topic.publish!
-        @group_topic.publish!
-        @a.publish!
-      end
-
-      it "shows for ungraded discussion topics with todo dates within the opts date range" do
-        @topic.todo_date = 1.day.from_now
-        @topic.save!
-        @group_topic.todo_date = 1.day.from_now
-        @group_topic.save!
-        expect(@student.discussion_topics_needing_viewing(**opts).sort_by(&:id)).to eq [@topic, @group_topic, @a]
-      end
-
-      it "does not show for ungraded discussion topics with todo dates outside the range" do
-        @topic.todo_date = 3.days.ago
-        @topic.save!
-        @group_topic.todo_date = 3.days.ago
-        @group_topic.save!
-        @a.posted_at = 3.days.ago
-        @a.save!
-        expect(@student.discussion_topics_needing_viewing(**opts)).to eq []
-      end
-
-      it "does not show for ungraded discussion topics without todo dates" do
-        expect(@student.discussion_topics_needing_viewing(**opts)).to eq [@a]
-      end
-
-      it "does not show unpublished discussion topics" do
-        teacher_in_course(course: @course)
-        @topic.workflow_state = "unpublished"
-        @topic.todo_date = 1.day.from_now
-        @topic.save!
-        @group_topic.workflow_state = "unpublished"
-        @group_topic.todo_date = 1.day.from_now
-        @group_topic.save!
-        @a.delayed_post_at = 1.day.from_now
-        @a.workflow_state = "post_delayed"
-        @a.save!
-        expect(@student.discussion_topics_needing_viewing(**opts)).to eq []
-        expect(@teacher.discussion_topics_needing_viewing(**opts)).to eq []
-      end
-
-      it "does not show for users not enrolled in course" do
-        @topic.todo_date = 1.day.from_now
-        @topic.save!
-        @group_topic.todo_date = 1.day.from_now
-        @group_topic.save!
-        user1 = @student
-        course_with_student(active_all: true)
-        expect(user1.discussion_topics_needing_viewing(**opts).sort_by(&:id)).to eq [@topic, @group_topic, @a]
-        expect(@student.discussion_topics_needing_viewing(**opts)).to eq []
-      end
-
-      it "does not show discussions that are graded" do
-        a = @course.assignments.create!(title: "some assignment", points_possible: 5, due_at: 1.day.from_now)
-        t = @course.discussion_topics.build(assignment: a, title: "some topic", message: "a little bit of content")
-        t.save
-        expect(t.assignment_id).to eql(a.id)
-        expect(t.assignment).to eql(a)
-        expect(@student.discussion_topics_needing_viewing(**opts)).not_to include t
-      end
-
-      context "locked discussion topics" do
-        it "shows for ungraded discussion topics with unlock dates and todo dates within the opts date range" do
-          @topic.delayed_post_at = 1.day.from_now
-          @topic.todo_date = 1.day.from_now
-          @topic.save!
-          @group_topic.delayed_post_at = 1.day.from_now
-          @group_topic.todo_date = 1.day.from_now
-          @group_topic.save!
-          expect(@student.discussion_topics_needing_viewing(**opts).sort_by(&:id)).to eq [@topic, @group_topic, @a]
-        end
-
-        it "shows for ungraded discussion topics with lock dates and todo dates within the opts date range" do
-          @topic.lock_at = 1.day.ago
-          @topic.todo_date = 1.day.from_now
-          @topic.save!
-          @group_topic.lock_at = 1.day.ago
-          @group_topic.todo_date = 1.day.from_now
-          @group_topic.save!
-          expect(@student.discussion_topics_needing_viewing(**opts).sort_by(&:id)).to eq [@topic, @group_topic, @a]
-        end
-
-        it "does not show for locked announcements" do
-          @a.lock_at = 1.day.ago
-          @a.save!
-          a2 = announcement_model(context: @course)
-          a2.lock_at = nil
-          a2.save!
-          a3 = announcement_model(context: @course)
-          a3.lock_at = 1.day.from_now
-          a3.save!
-          expect(@student.discussion_topics_needing_viewing(**opts)).to eq [a2, a3]
-        end
-      end
-
-      context "include_concluded" do
-        before :once do
-          @u = User.create!
-
-          @c1 = course_with_student(active_all: true, user: @u).course
-          @dt1 = discussion_topic_model(context: @c1)
-          @dt1.todo_date = Time.zone.now
-          @dt1.save!
-          @dt1.publish!
-
-          @e2 = course_with_student(active_all: true, user: @u)
-          @c2 = @e2.course
-          @dt2 = discussion_topic_model(context: @c2)
-          @dt2.todo_date = Time.zone.now
-          @dt2.save!
-          @dt2.publish!
-          @e2.conclude
-        end
-
-        it "does not include topics from concluded enrollments by default" do
-          expect(@u.discussion_topics_needing_viewing(**opts).count).to eq 1
-        end
-
-        it "includes topics from concluded enrollments if requested" do
-          expect(@u.discussion_topics_needing_viewing(**opts, include_concluded: true).count).to eq 2
-          expect(@u.discussion_topics_needing_viewing(**opts, include_concluded: true).map(&:id).sort).to eq [@dt1.id, @dt2.id].sort
-        end
-      end
-
-      context "context_codes" do
-        before :once do
-          @opts = opts.merge({ scope_only: true })
-          @course1 = course_with_student(active_all: true).course
-          @course2 = course_with_student(active_all: true, user: @student).course
-          group_with_user(active_all: true, user: @student)
-          @discussion1 = discussion_topic_model(context: @course1, todo_date: 1.day.from_now)
-          @discussion2 = discussion_topic_model(context: @course2, todo_date: 1.day.from_now)
-          @group_discussion = discussion_topic_model(context: @group, todo_date: 1.day.from_now)
-        end
-
-        it "includes assignments from active courses by default" do
-          expect(@student.discussion_topics_needing_viewing(**@opts).order(:id)).to eq [@discussion1, @discussion2, @group_discussion]
-        end
-
-        it "only includes assignments from given course/group ids" do
-          expect(@student.discussion_topics_needing_viewing(**@opts, course_ids: [], group_ids: []).order(:id)).to eq []
-          opts = @opts.merge({ course_ids: [@course1.id], group_ids: [@group.id] })
-          expect(@student.discussion_topics_needing_viewing(**opts).order(:id)).to eq [@discussion1, @group_discussion]
-        end
-      end
-    end
-
-    context "discussions made within groups" do
-      before do
-        course_with_student(active_all: true)
-        @group_category = @course.group_categories.create(name: "Project Group")
-        @group1 = group_model(name: "Project Group 1", group_category: @group_category, context: @course)
-        group_membership_model(group: @group1, user: @student)
-        @course_topic = discussion_topic_model(context: @group1)
-        @course_announcement = announcement_model(context: @group1)
-        @account = @course.account
-        @group_category = @account.group_categories.create(name: "Project Group")
-        @group2 = group_model(name: "Project Group 2", group_category: @group_category, context: @account)
-        group_membership_model(group: @group2, user: @student)
-        @account_topic = discussion_topic_model(context: @group2)
-        @account_announcement = announcement_model(context: @group2)
-      end
-
-      it "shows discussions with dates in the range" do
-        @course_topic.todo_date = 1.day.from_now
-        @course_topic.save!
-        @account_topic.todo_date = 1.day.from_now
-        @account_topic.save!
-        topics = [@course_topic, @course_announcement, @account_topic, @account_announcement]
-        expect(@student.discussion_topics_needing_viewing(**opts).sort_by(&:id)).to eq topics
-      end
-
-      it "does not show for ungraded discussion topics with todo dates outside the range" do
-        @course_topic.todo_date = 3.days.ago
-        @course_topic.save!
-        @course_announcement.posted_at = 3.days.ago
-        @course_announcement.save!
-        @account_topic.todo_date = 3.days.ago
-        @account_topic.save!
-        @account_announcement.posted_at = 3.days.ago
-        @account_announcement.save!
-        expect(@student.discussion_topics_needing_viewing(**opts)).to eq []
-      end
-
-      it "does not show for ungraded discussion topics without todo dates" do
-        topics = [@course_announcement, @account_announcement]
-        expect(@student.discussion_topics_needing_viewing(**opts).sort_by(&:id)).to eq topics
-      end
-
-      it "does not show unpublished discussion topics" do
-        teacher_in_course(course: @course)
-        group_membership_model(group: @group1, user: @teacher)
-        group_membership_model(group: @group2, user: @teacher)
-        @course_topic.workflow_state = "unpublished"
-        @course_topic.todo_date = 1.day.from_now
-        @account_topic.workflow_state = "unpublished"
-        @account_topic.todo_date = 1.day.from_now
-        @course_announcement.delayed_post_at = 1.day.from_now
-        @course_announcement.workflow_state = "post_delayed"
-        @account_announcement.delayed_post_at = 1.day.from_now
-        @account_announcement.workflow_state = "post_delayed"
-        topics = [@course_topic, @account_topic, @course_announcement, @account_announcement]
-        topics.each(&:save!)
-        expect(@student.discussion_topics_needing_viewing(**opts)).to eq []
-        expect(@teacher.discussion_topics_needing_viewing(**opts)).to eq []
-      end
-
-      it "does not show for users not in group" do
-        @course_topic.todo_date = 1.day.from_now
-        @course_topic.save!
-        @account_topic.todo_date = 1.day.from_now
-        @account_topic.save!
-        user1 = @student
-        course_with_student(active_all: true)
-        topics = [@course_topic, @course_announcement, @account_topic, @account_announcement]
-        expect(user1.discussion_topics_needing_viewing(**opts).sort_by(&:id)).to eq topics
-        expect(@student.discussion_topics_needing_viewing(**opts)).to eq []
-      end
-    end
-  end
-
   describe "wiki_pages_needing_viewing" do
     before do
       course_with_student(active_all: true)
@@ -1464,19 +1120,19 @@ describe UserLearningObjectScopes do
         @course1 = course_with_student(active_all: true).course
         @course2 = course_with_student(active_all: true, user: @student).course
         group_with_user(active_all: true, user: @student)
-        @discussion1 = wiki_page_model(course: @course1, todo_date: 1.day.from_now)
-        @discussion2 = wiki_page_model(course: @course2, todo_date: 1.day.from_now)
-        @group_discussion = wiki_page_model(course: @group, todo_date: 1.day.from_now)
+        @page1 = wiki_page_model(course: @course1, todo_date: 1.day.from_now)
+        @page2 = wiki_page_model(course: @course2, todo_date: 1.day.from_now)
+        @group_page = wiki_page_model(course: @group, todo_date: 1.day.from_now)
       end
 
       it "includes assignments from active courses by default" do
-        expect(@student.wiki_pages_needing_viewing(**@opts).order(:id)).to eq [@discussion1, @discussion2, @group_discussion]
+        expect(@student.wiki_pages_needing_viewing(**@opts).order(:id)).to eq [@page1, @page2, @group_page]
       end
 
       it "only includes assignments from given course/group ids" do
         expect(@student.wiki_pages_needing_viewing(**@opts, course_ids: [], group_ids: []).order(:id)).to eq []
         opts = @opts.merge({ course_ids: [@course1.id], group_ids: [@group.id] })
-        expect(@student.wiki_pages_needing_viewing(**opts).order(:id)).to eq [@discussion1, @group_discussion]
+        expect(@student.wiki_pages_needing_viewing(**opts).order(:id)).to eq [@page1, @group_page]
       end
     end
 

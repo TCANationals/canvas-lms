@@ -45,10 +45,6 @@ describe Loaders::ModuleItemMasterCourseRestrictionsLoader do
     @page_tag.update(restrictions: { content: true })
     @master_page_tag = @master_module.add_item(type: "page", id: @original_page.id)
 
-    @original_discussion = @master_course.discussion_topics.create!(title: "blah", message: "bloo")
-    @discussion_tag = @template.create_content_tag_for!(@original_discussion)
-    @discussion_tag.update(restrictions: { settings: true })
-    @master_discussion_tag = @master_module.add_item(type: "discussion", id: @original_discussion.id)
 
     @original_quiz = @master_course.quizzes.create!(title: "blah")
     @quiz_tag = @template.create_content_tag_for!(@original_quiz)
@@ -71,7 +67,6 @@ describe Loaders::ModuleItemMasterCourseRestrictionsLoader do
     @child_content_tags = @child_module.content_tags
     @child_assignment_tag = @child_content_tags.find { |tag| tag.content_type == @assignment_tag.content_type }
     @child_page_tag = @child_content_tags.find { |tag| tag.content_type == @page_tag.content_type }
-    @child_discussion_tag = @child_content_tags.find { |tag| tag.content_type == @discussion_tag.content_type }
     @child_quiz_tag = @child_content_tags.find { |tag| tag.content_type == @quiz_tag.content_type }
     @child_attachment_tag = @child_content_tags.find { |tag| tag.content_type == @attachment_tag.content_type }
   end
@@ -97,7 +92,7 @@ describe Loaders::ModuleItemMasterCourseRestrictionsLoader do
       results = {}
       promises = {}
       GraphQL::Batch.batch do
-        [@child_assignment_tag, @child_page_tag, @child_discussion_tag, @child_quiz_tag, @child_attachment_tag].each do |tag|
+        [@child_assignment_tag, @child_page_tag, @child_quiz_tag, @child_attachment_tag].each do |tag|
           promises[tag.id] = loader.load(tag)
         end
       end
@@ -108,7 +103,6 @@ describe Loaders::ModuleItemMasterCourseRestrictionsLoader do
 
       expect(results[@child_assignment_tag.id]).to eq({ content: true })
       expect(results[@child_page_tag.id]).to eq({ content: true })
-      expect(results[@child_discussion_tag.id]).to eq({ settings: true })
       expect(results[@child_quiz_tag.id]).to eq({ content: true })
       expect(results[@child_attachment_tag.id]).to eq({ content: true })
     end
@@ -155,7 +149,7 @@ describe Loaders::ModuleItemMasterCourseRestrictionsLoader do
       results = {}
       promises = {}
       GraphQL::Batch.batch do
-        [@master_assignment_tag, @master_page_tag, @master_discussion_tag, @master_quiz_tag, @master_attachment_tag].each do |tag|
+        [@master_assignment_tag, @master_page_tag, @master_quiz_tag, @master_attachment_tag].each do |tag|
           promises[tag.id] = loader.load(tag)
         end
       end
@@ -166,7 +160,6 @@ describe Loaders::ModuleItemMasterCourseRestrictionsLoader do
 
       expect(results[@master_assignment_tag.id]).to eq({ content: true })
       expect(results[@master_page_tag.id]).to eq({ content: true })
-      expect(results[@master_discussion_tag.id]).to eq({ settings: true })
       expect(results[@master_quiz_tag.id]).to eq({ content: true })
       expect(results[@master_attachment_tag.id]).to eq({ content: true })
     end

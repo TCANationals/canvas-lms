@@ -20,7 +20,6 @@ import {Flex} from '@instructure/ui-flex'
 import {Heading} from '@instructure/ui-heading'
 import {IconWarningLine} from '@instructure/ui-icons'
 import {Text} from '@instructure/ui-text'
-import {Discussions} from './Discussions'
 import {Groups} from './Groups'
 import {View} from '@instructure/ui-view'
 import {Outcomes} from './Outcomes'
@@ -38,10 +37,9 @@ export const ContentUnsupported = () => {
       </Flex>
       <Text as="p">
         {I18n.t(
-          'These content types will not be available in Canvas Career. You may modify these items to a supported format or proceed without including them. Discussions will be removed from your course. Outcomes will be hidden. Classic Quizzes must be converted to New Quizzes.',
+          'These content types will not be available in Canvas Career. You may modify these items to a supported format or proceed without including them. Outcomes will be hidden. Classic Quizzes must be converted to New Quizzes.',
         )}
       </Text>
-      <Discussions />
       <Outcomes />
       <Groups />
       <Quizzes />

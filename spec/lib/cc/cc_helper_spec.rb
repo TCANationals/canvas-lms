@@ -44,43 +44,9 @@ describe CC::CCHelper do
   end
 
   describe CC::CCHelper::HtmlContentExporter do
-    let :flavor_asset do
-      [
-        {
-          isOriginal: 1,
-          containerFormat: "mp4",
-          fileExt: "mp4",
-          id: "one",
-          size: 15,
-        },
-        {
-          containerFormat: "flash video",
-          fileExt: "flv",
-          id: "smaller",
-          size: 3,
-        },
-        {
-          containerFormat: "flash video",
-          fileExt: "flv",
-          id: "two",
-          size: 5,
-        },
-      ]
-    end
-
-    before :once do
-      course_with_teacher
-      @obj = @course.media_objects.create!(media_id: "abcde", title: "some_media.mp4")
-    end
-
     before do
-      @kaltura = instance_double(CanvasKaltura::ClientV3)
-      allow(CC::CCHelper).to receive(:kaltura_admin_session).and_return(@kaltura)
-      allow(@kaltura).to receive(:flavorAssetGetByEntryId).with("m-noattachment").and_return(flavor_asset)
-      allow(@kaltura).to receive(:flavorAssetGetByEntryId).with("abcde").and_return(flavor_asset)
-      allow(@kaltura).to receive(:flavorAssetGetOriginalAsset).and_return(@kaltura.flavorAssetGetByEntryId("abcde").first)
-      allow(CanvasKaltura::ClientV3).to receive_messages(new: @kaltura)
-      allow(@kaltura).to receive_messages(media_sources: {})
+      course_with_teacher(active_all: true)
+      @obj = media_object(context: @course, media_id: "abcde", title: "some_media.mp4")
     end
 
     shared_examples "media_attachments_iframes examples" do
@@ -108,7 +74,6 @@ describe CC::CCHelper do
         orig = %(<iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" src="/media_attachments_iframe/#{att.id}?type=video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="zzzz"></iframe>)
         translated = @exporter.html_content(orig)
         expect(translated).to include %(<source src="$IMS-CC-FILEBASE$/Uploaded%20Media/lolcats.mp4?canvas_=1&amp;canvas_qs_type=video" data-media-id="zzzz" data-media-type="video">)
-        expect(@exporter.media_object_infos.count).to eq 0
       end
 
       it "are not translated on export when pointing at media in another course" do
@@ -120,18 +85,8 @@ describe CC::CCHelper do
         orig = %(<iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" src="/media_attachments_iframe/#{att.id}?type=video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="zzzz"></iframe>)
         translated = @exporter.html_content(orig)
         expect(translated).to include %(<source src="/media_attachments_iframe/#{att.id}?type=video" data-media-id="zzzz" data-media-type="video">)
-        expect(@exporter.media_object_infos.count).to eq 0
       end
 
-      it "does not fail when attachment content_type is video" do
-        @obj.attachment.update!(content_type: "video", filename: "some_media", display_name: "some_media")
-        @exporter = CC::CCHelper::HtmlContentExporter.new(@course, @user)
-
-        html = %(<a id="media_comment_abcde" class="instructure_inline_media_comment video_comment" href="/media_objects/abcde" data-media_comment_type="video" data-alt=""></a>)
-        exported_html = @exporter.html_content(html).split("\n").map(&:strip).compact_blank
-        expect(@exporter.media_object_infos[@obj.id]).not_to be_nil
-        expect(exported_html[0]).to eq(%(<a id="media_comment_abcde" class="instructure_inline_media_comment video_comment" href="$IMS-CC-FILEBASE$/Uploaded Media/some_media" data-media_comment_type="video" data-alt=""></a>))
-      end
     end
 
     context "media_attachments_iframes" do
@@ -148,16 +103,14 @@ describe CC::CCHelper do
       end
     end
 
-    it "translates media links using the original flavor" do
+    it "translates links to the original file" do
       @exporter = CC::CCHelper::HtmlContentExporter.new(@course, @user)
       @exporter.html_content(<<~HTML)
         <p><a id="media_comment_abcde" class="instructure_inline_media_comment">this is a media comment</a></p>
       HTML
-      expect(@exporter.media_object_infos[@obj.id]).not_to be_nil
-      expect(@exporter.media_object_infos[@obj.id][:asset][:id]).to eq "one"
+      expect(@exporter.referenced_files.values).to include(@obj.attachment)
     end
 
-    # TODO: tests for media_comment_ links can be removed after the datafix up for LF-1335 is complete
     it "does not touch links to deleted media objects" do
       @exporter = CC::CCHelper::HtmlContentExporter.new(@course, @user)
       @obj.destroy
@@ -166,28 +119,19 @@ describe CC::CCHelper do
       HTML
       translated = @exporter.html_content(orig)
       expect(translated).to eq orig
-      expect(@exporter.media_object_infos[@obj.id]).to be_nil
+      expect(@exporter.referenced_files.values).not_to include(@obj.attachment)
     end
 
     it "handles media comments with no attachments" do
       MediaObject.create! media_id: "m-noattachment"
       @exporter = CC::CCHelper::HtmlContentExporter.new(@course, @user)
       orig = '<a id="media_comment_m-noattachment" class="instructure_inline_media_comment"></a>'
-      expect { @exporter.html_content(orig) }.not_to raise_error
-    end
-
-    it "translates media links using an alternate flavor" do
-      @exporter = CC::CCHelper::HtmlContentExporter.new(@course, @user, media_object_flavor: "flash video")
-      @exporter.html_content(<<~HTML)
-        <p><a id='media_comment_abcde' class='instructure_inline_media_comment'>this is a media comment</a></p>
-      HTML
-      expect(@exporter.media_object_infos[@obj.id]).not_to be_nil
-      expect(@exporter.media_object_infos[@obj.id][:asset][:id]).to eq "two"
+      expect(@exporter.html_content(orig)).to eq orig
     end
 
     it "ignores media links with no media comment id" do
-      @exporter = CC::CCHelper::HtmlContentExporter.new(@course, @user, media_object_flavor: "flash video")
-      html = %(<a class="youtubed instructure_inline_media_comment" href="http://www.youtube.com/watch?v=dCIP3x5mFmw">McDerp Enterprises</a>)
+      @exporter = CC::CCHelper::HtmlContentExporter.new(@course, @user)
+      html = %(<a class="instructure_inline_media_comment" href="#notes">McDerp Enterprises</a>)
       translated = @exporter.html_content(html)
       expect(translated).to eq html
     end
@@ -197,32 +141,19 @@ describe CC::CCHelper do
       html = %(<iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" src="http://example.com/media_objects_iframe/abcde?type=video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="abcde"></iframe>)
       translated = @exporter.html_content(html)
       expect(translated).to include %(<source src="$IMS-CC-FILEBASE$/Uploaded Media/some_media.mp4" data-media-id="abcde" data-media-type="video">)
-      expect(@exporter.media_object_infos[@obj.id]).not_to be_nil
-      expect(@exporter.media_object_infos[@obj.id][:asset][:id]).to eq "one"
+      expect(@exporter.referenced_files.values).to include(@obj.attachment)
     end
 
     it "links media to exported file if it exists" do
       folder = folder_model(name: "something", context: @course)
       att = attachment_model(display_name: "lolcats.mp4", context: @course, folder:, uploaded_data: stub_file_data("lolcats_.mp4", "...", "video/mp4"))
-      @obj.attachment = att
-      @obj.save!
+      @obj.attachment.destroy
+      att.update!(media_entry_id: @obj.media_id)
+      @obj.update!(attachment: att)
       @exporter = CC::CCHelper::HtmlContentExporter.new(@course, @user)
       html = %(<iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" src="http://example.com/media_objects_iframe/abcde?type=video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="abcde"></iframe>)
       translated = @exporter.html_content(html)
       expect(translated).to include %(src="$IMS-CC-FILEBASE$/something/lolcats.mp4")
-    end
-
-    it "links media to proper file via related_attachment links" do
-      disposable_course = Course.create!
-      folder = folder_model(name: "something", context: disposable_course)
-      att = attachment_model(display_name: "lolcats.mp4", context: disposable_course, folder:, uploaded_data: stub_file_data("lolcats_.mp4", "...", "video/mp4"))
-      @obj.attachment = att
-      @obj.save!
-      attachment_model(root_attachment: att, display_name: "lolcats.mp4", context: @course, folder:, uploaded_data: stub_file_data("lolcats_.mp4", "...", "video/mp4"))
-      @exporter = CC::CCHelper::HtmlContentExporter.new(@course, @user)
-      html = %(<iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" src="http://example.com/media_objects_iframe/abcde?type=video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="abcde"></iframe>)
-      translated = @exporter.html_content(html)
-      expect(translated).to include %(src="$IMS-CC-FILEBASE$/unfiled/lolcats.mp4")
     end
 
     it "does not link media to file in another course" do
@@ -230,13 +161,14 @@ describe CC::CCHelper do
       other_course = course_factory
       folder = folder_model(name: "something", context: other_course)
       att = attachment_model(display_name: "lolcats.mp4", context: other_course, folder:, uploaded_data: stub_file_data("lolcats_.mp4", "...", "video/mp4"))
-      @obj.attachment = att
-      @obj.save!
+      @obj.attachment.destroy
+      att.update!(media_entry_id: @obj.media_id)
+      @obj.update!(attachment: att)
       @course = temp
       @exporter = CC::CCHelper::HtmlContentExporter.new(@course, @user)
       html = %(<iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" src="http://example.com/media_objects_iframe/abcde?type=video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="abcde"></iframe>)
       translated = @exporter.html_content(html)
-      expect(translated).to include %(src="$IMS-CC-FILEBASE$/Uploaded Media/some_media.mp4")
+      expect(translated).not_to include("$IMS-CC-FILEBASE$")
     end
 
     it "leaves sources unchanged for media iframes with unknown media id" do
@@ -244,16 +176,16 @@ describe CC::CCHelper do
       html = %(<iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" src="http://example.com/media_objects_iframe/deadbeef?type=video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="deadbeef"></iframe>)
       translated = @exporter.html_content(html)
       expect(translated).to include %(src="http://example.com/media_objects_iframe/deadbeef?type=video")
-      expect(@exporter.media_object_infos).to be_empty
+      expect(@exporter.referenced_files.values).not_to include(@obj.attachment)
     end
 
-    it "finds media objects outside the context (because course copy)" do
+    it "does not export private media from another course" do
       other_course = course_factory
       @exporter = CC::CCHelper::HtmlContentExporter.new(other_course, @user)
       @exporter.html_content(<<~HTML)
         <p><a id='media_comment_abcde' class='instructure_inline_media_comment'>this is a media comment</a></p>
       HTML
-      expect(@exporter.used_media_objects.map(&:media_id)).to eql(["abcde"])
+      expect(@exporter.referenced_files.values).not_to include(@obj.attachment)
     end
 
     it "exports html with a utf-8 charset" do
@@ -357,7 +289,6 @@ describe CC::CCHelper do
 
       it "will ignore links if the file is locked for the exporting user" do
         student_in_course(active_all: true, course: @course)
-        @course.offer!
         attachment_model(uploaded_data: stub_png_data, context: @course, unlock_at: 1.year.from_now)
         question_text = "<p><img src=\"/assessment_questions/0/files/#{@attachment.id}\"/></p>"
         @exporter = CC::CCHelper::HtmlContentExporter.new(@course, @student, for_course_copy: false)
@@ -509,17 +440,6 @@ describe CC::CCHelper do
       expect(translated).to include "$WIKI_REFERENCE$/pages/#{CC::CCHelper.create_key(other_page)}?embedded=true"
       expect(translated).to include "$CANVAS_OBJECT_REFERENCE$/assignments/#{CC::CCHelper.create_key(assignment)}?bamboozled=true"
       expect(translated).to include "$CANVAS_COURSE_REFERENCE$/modules/items/#{CC::CCHelper.create_key(tag)}?seriously=0"
-    end
-
-    it "deals with a missing media object on kaltura" do
-      allow(@kaltura).to receive(:flavorAssetGetByEntryId).with("xyzzy").and_return(nil)
-      @course.media_objects.create!(media_id: "xyzzy")
-      @exporter = CC::CCHelper::HtmlContentExporter.new(@course, @user, media_object_flavor: "flash video")
-      expect do
-        @exporter.html_content(<<~HTML)
-          <p><a id='media_comment_xyzzy' class='instructure_inline_media_comment'>this is a media comment</a></p>
-        HTML
-      end.not_to raise_error
     end
 
     context "disable_content_rewriting is truthy" do

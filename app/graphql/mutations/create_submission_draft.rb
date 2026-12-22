@@ -73,6 +73,10 @@ class Mutations::CreateSubmissionDraft < Mutations::BaseMutation
       submission_draft.lti_launch_url = input[:lti_launch_url]
       submission_draft.resource_link_lookup_uuid = input[:resource_link_lookup_uuid]
     when "media_recording"
+      if input[:media_id].present?
+        media = MediaObject.active.by_media_id(input[:media_id]).first
+        raise ActiveRecord::RecordNotFound unless media&.attachment&.media_accessible_to?(current_user, session)
+      end
       submission_draft.media_object_id = input[:media_id]
     when "online_text_entry"
       submission_draft.body = input[:body]

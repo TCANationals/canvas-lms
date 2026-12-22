@@ -76,10 +76,8 @@ describe "student dashboard", :ignore_js_errors do
 
       expect(element_exists?(hide_single_grade_button_selector(@course3.id))).to be_falsey
 
-      expect(no_announcements_message).to be_displayed
-
-      expect(all_message_buttons.size).to eq(4)
-      expect(element_exists?(message_instructor_button_selector(@teacher1.id))).to be_truthy
+      expect(ff("#{widget_container_selector('people')} [data-testid^='instructor-avatar-']").size).to eq(4)
+      expect(element_exists?(instructor_list_item_selector(@teacher1.name))).to be_truthy
     end
   end
 
@@ -113,22 +111,9 @@ describe "student dashboard", :ignore_js_errors do
 
       go_to_dashboard
       expect(element_exists?(enrollment_invitation_selector)).to be_falsey
-      expect(no_announcements_message).to be_displayed
       expect(no_instructors_message).to be_displayed
-
       go_to_course_tab
       expect(no_enrolled_courses_message).to be_displayed
-    end
-
-    it "displays only active courses for observed courses and students" do
-      observer_w_inactive_courses_setup # enrolls in inactive courses and @course1
-      enable_widget_dashboard_for(@observer)
-      user_session(@observer)
-      go_to_dashboard
-
-      select_observed_student(@student_w_inactive.name)
-      expect(message_instructor_button(@teacher1.id)).to be_displayed
-      expect(all_message_buttons.size).to eq(2)
     end
 
     context "todo widget" do
@@ -164,25 +149,6 @@ describe "student dashboard", :ignore_js_errors do
 
       expect(recent_grades_empty_message).to be_displayed
       expect(recent_grades_empty_message.text).to include("No recent grades available")
-    end
-
-    it "shows empty state message when no messages exist" do
-      add_widget_to_dashboard(@student, :inbox, 1)
-      go_to_dashboard
-
-      expect(inbox_no_messages_message).to be_displayed
-      expect(inbox_show_all_messages_link).to be_displayed
-    end
-
-    it "shows empty state for unread filter when only read messages exist" do
-      # Create student with only read messages
-      create_multiple_conversations(@student, @teacher2, 3, "read")
-      add_widget_to_dashboard(@student, :inbox, 1)
-      go_to_dashboard
-
-      expect(inbox_no_messages_message).to be_displayed
-      filter_inbox_messages_by("All")
-      expect(all_inbox_message_items.size).to eq(3)
     end
 
     it "shows empty state for all todo filter options when no items exist" do

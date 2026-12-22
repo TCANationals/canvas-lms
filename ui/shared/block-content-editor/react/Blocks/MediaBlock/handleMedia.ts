@@ -16,7 +16,6 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 import saveMediaRecording from '@instructure/canvas-media/es/saveMediaRecording'
-import {getRCSOriginFromHost} from '@instructure/canvas-rce'
 import {MediaSources} from './types'
 
 export type StoreProp = {
@@ -29,10 +28,8 @@ export type UploadData = {
   theFile?: File
   fileUrl?: string
 }
-export const panels = ['COMPUTER', 'VIDEO_URL', 'course_media', 'user_media']
+export const panels = ['COMPUTER', 'course_media', 'user_media']
 export type UploadFilePanelIds = (typeof panels)[number]
-
-const progressCallBack = () => {}
 
 const handleComputerUpload = async (uploadData: UploadData, storeProps: StoreProp) => {
   const {theFile} = uploadData
@@ -42,25 +39,18 @@ const handleComputerUpload = async (uploadData: UploadData, storeProps: StorePro
   }
 
   try {
-    const {jwt, host, contextId, contextType} = storeProps
-
-    const rcsConfig = {
-      contextId,
-      contextType,
-      origin: getRCSOriginFromHost(host),
-      headers: {Authorization: `Bearer ${jwt}`},
-    }
+    const {contextId, contextType} = storeProps
 
     const result = await new Promise<any>((resolve, reject) => {
       const doneCallback = (err: any, data: any) => (err ? reject(err) : resolve(data))
-      saveMediaRecording(theFile, rcsConfig, doneCallback, progressCallBack)
+      saveMediaRecording(theFile, {contextId, contextType}, doneCallback)
     })
     if (!result.mediaObject?.embedded_iframe_url) {
       throw new Error('No iframe media URL given')
     }
     const mediaId = result.mediaObject.media_object.media_id
     const src = result.mediaObject.embedded_iframe_url
-    return {mediaId, src}
+    return {mediaId, src, attachment_id: result.mediaObject.media_object.attachment_id}
   } catch (error) {
     console.error('Media upload error details:', error)
     throw new Error('Failed to upload the media file, please try again')
@@ -69,7 +59,7 @@ const handleComputerUpload = async (uploadData: UploadData, storeProps: StorePro
 
 const handleCourseMediaUpload = async (uploadData: UploadData) => {
   const {fileUrl} = uploadData
-  const attachment_id = fileUrl?.split('/').pop()
+  const attachment_id = fileUrl?.match(/^\/media_attachments_iframe\/(\d+)$/)?.[1]
   if (!attachment_id) {
     throw new Error('No attachment ID found in the file URL')
   }
@@ -84,19 +74,14 @@ export const handleMediaSubmit = async (
 ): Promise<MediaSources> => {
   switch (selectedPanel) {
     case 'COMPUTER': {
-      const {mediaId, src} = await handleComputerUpload(uploadData, storeProps)
-      return {mediaId, src} // save both mediaId and src for now
+      return handleComputerUpload(uploadData, storeProps)
     }
     case 'user_media':
     case 'course_media': {
       const attachment_id = await handleCourseMediaUpload(uploadData)
       return {attachment_id, src: uploadData.fileUrl} // save both attachment_id and src for now
     }
-    default: {
-      if (!uploadData.fileUrl) {
-        throw new Error('No iframe media URL given')
-      }
-      return {src: uploadData.fileUrl || ''}
-    }
+    default:
+      throw new Error('Expected a local media attachment')
   }
 }

@@ -503,11 +503,6 @@ module Types
       Loaders::AssignmentLoaders::HasRubricLoader.load(object.id)
     end
 
-    field :has_plagiarism_tool, Boolean, "Indicates if the assignment has LTI 2.0 plagiarism detection tool configured", null: false
-    def has_plagiarism_tool
-      assignment.has_non_migrated_tool?
-    end
-
     field :muted, Boolean, null: true
 
     field :assignment_visibility, [ID], null: true do
@@ -519,13 +514,6 @@ module Types
       Loaders::DatesOverridableLoader.for.load(object).then do |assignment|
         Loaders::AssignmentVisibilityLoader.load(assignment)
       end
-    end
-
-    field :originality_report_visibility, String, null: true
-    def originality_report_visibility
-      return nil if object.turnitin_settings.empty?
-
-      object.turnitin_settings[:originality_report_visibility]
     end
 
     field :rubric, RubricType, null: true
@@ -552,7 +540,6 @@ module Types
     def load_locked_for
       Promise.all([
                     load_association(:context),
-                    load_association(:discussion_topic),
                     load_association(:quiz),
                     load_association(:wiki_page),
                   ]).then do
@@ -599,21 +586,11 @@ module Types
       end
     end
 
-    field :discussion, Types::DiscussionType, null: true
-    def discussion
-      load_association(:discussion_topic)
-    end
-
     field :html_url, UrlType, null: true
     def html_url
-      object_for_url = if object.is_a?(SubAssignment) && object.parent_assignment&.discussion_topic
-                         object.parent_assignment
-                       else
-                         assignment
-                       end
       GraphQLHelpers::UrlHelpers.course_assignment_url(
-        course_id: object_for_url.context_id,
-        id: object_for_url.id,
+        course_id: assignment.context_id,
+        id: assignment.id,
         host: context[:request].host_with_port
       )
     end
@@ -788,18 +765,6 @@ module Types
       SubmissionSearch.new(assignment, current_user, session, filter).search
     end
 
-    field :my_sub_assignment_submissions_connection, SubmissionType.connection_type, null: true do
-      description "submissions for sub-assignments belonging to the current user"
-    end
-    def my_sub_assignment_submissions_connection
-      return nil if current_user.nil?
-      return nil unless object.is_a?(Assignment)
-
-      load_association(:sub_assignment_submissions).then do |submissions|
-        submissions.active.where(user_id: current_user)
-      end
-    end
-
     field :grading_standard_id, ID, null: true
 
     field :grading_standard, GradingStandardType, null: true
@@ -822,15 +787,6 @@ module Types
                   ]).then do
         students = assignment.representatives(user: current_user)
         scope.where(user_id: students)
-      end
-    end
-
-    field :lti_asset_processors_connection, LtiAssetProcessorType.connection_type, null: true
-    def lti_asset_processors_connection
-      load_association(:context).then do |course|
-        next unless course.root_account.feature_enabled?(:lti_asset_processor)
-
-        load_association(:lti_asset_processors)
       end
     end
 
@@ -872,17 +828,6 @@ module Types
     def sis_id
       load_association(:context).then do |course|
         assignment.sis_source_id if course.grants_any_right?(current_user, :read_sis, :manage_sis)
-      end
-    end
-
-    field :has_sub_assignments, Boolean, "Boolean: returns true if the assignment is checkpointed. A checkpointed assignment has checkpoints ( also known as sub_assignments)", null: false
-
-    field :checkpoints, [CheckpointType], "A list of checkpoints (also known as sub_assignments) that are associated with this assignment", null: true
-    def checkpoints
-      load_association(:context).then do |course|
-        if course.discussion_checkpoints_enabled?
-          load_association(:ordered_sub_assignments)
-        end
       end
     end
 
@@ -937,33 +882,6 @@ module Types
       assignment.anonymous_student_identities.values
     end
 
-    field :auto_grade_assignment_issues, Types::EligibilityIssueType, null: true, description: "Issues related to the assignment", deprecation_reason: "Use autoGradeEligibility instead"
-    def auto_grade_assignment_issues
-      load_association(:context).then do |course|
-        next nil unless course.feature_enabled?(:project_lhotse)
-
-        GraphQLHelpers::AutoGradeEligibilityHelper.validate_assignment(assignment:).first
-      end
-    end
-
-    field :auto_grade_assignment_errors, [String], null: false, description: "Errors related to the assignment", deprecation_reason: "Use autoGradeEligibility instead"
-    def auto_grade_assignment_errors
-      load_association(:context).then do |course|
-        next [] unless course.feature_enabled?(:project_lhotse)
-
-        GraphQLHelpers::AutoGradeEligibilityHelper.validate_assignment(assignment:).pluck(:message)
-      end
-    end
-
-    field :auto_grade_eligibility, Types::AutoGradeEligibilityType, null: true, description: "Eligibility for auto-grading"
-    def auto_grade_eligibility
-      load_association(:context).then do |course|
-        next nil unless course.feature_enabled?(:project_lhotse)
-
-        { issues: GraphQLHelpers::AutoGradeEligibilityHelper.validate_assignment(assignment:) }
-      end
-    end
-
     field :is_new_quiz, Boolean, null: false, description: "Assignment is connected to a New Quiz"
     def is_new_quiz
       assignment.quiz_lti?
@@ -977,13 +895,6 @@ module Types
           next unless quiz
 
           Loaders::AssociationLoader.for(QuizType, :context_module_tags).load(quiz)
-        end
-
-      when "discussion_topic"
-        load_association(:discussion_topic).then do |discussion|
-          next unless discussion
-
-          Loaders::AssociationLoader.for(DiscussionType, :context_module_tags).load(discussion)
         end
       else
         load_association(:context_module_tags)

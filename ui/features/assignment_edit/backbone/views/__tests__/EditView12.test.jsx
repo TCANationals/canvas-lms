@@ -32,8 +32,6 @@ import React from 'react'
 import EditView from '../EditView'
 import '@canvas/jquery/jquery.simulate'
 import ExternalToolModalLauncher from '@canvas/external-tools/react/components/ExternalToolModalLauncher'
-import {waitFor} from '@testing-library/react'
-import {createRoot} from 'react-dom/client'
 import {setupServer} from 'msw/node'
 import {http, HttpResponse} from 'msw'
 import {getUrlWithHorizonParams} from '@canvas/horizon/utils'
@@ -55,30 +53,6 @@ vi.mock('jquery-ui', () => {
     sortable: vi.fn(),
   }
   return $
-})
-
-vi.mock('../../../react/AssetProcessorsForAssignment', () => {
-  const rootMap = new WeakMap()
-  return {
-    attach: ({container, initialAttachedProcessors, courseId, secureParams}) => {
-      const initialJson = JSON.stringify(initialAttachedProcessors)
-      const el = (
-        <div>
-          AssetProcessorsForAssignment initialAttachedProcessors={initialJson} courseId={courseId}{' '}
-          secureParams=
-          {secureParams}
-        </div>
-      )
-
-      // Reuse existing root or create new one
-      let root = rootMap.get(container)
-      if (!root) {
-        root = createRoot(container)
-        rootMap.set(container, root)
-      }
-      root.render(el)
-    },
-  }
 })
 
 // MSW server setup
@@ -132,7 +106,6 @@ afterAll(() => {
   server.close()
 })
 
-const s_params = 'some super secure params'
 
 // Mock RCE initialization
 EditView.prototype._attachEditorToDescription = () => {}
@@ -140,7 +113,6 @@ EditView.prototype._attachEditorToDescription = () => {}
 const createEditView = (assignmentOpts = {}) => {
   const defaultAssignmentOpts = {
     name: 'Test Assignment',
-    secure_params: s_params,
     assignment_overrides: [],
   }
   const mergedOpts = {...defaultAssignmentOpts, ...assignmentOpts}
@@ -189,7 +161,7 @@ const createEditView = (assignmentOpts = {}) => {
   return app.render()
 }
 
-describe('EditView - External Tools and Asset Processors', () => {
+describe('EditView - External Tools', () => {
   let fixtures
 
   beforeEach(() => {
@@ -303,70 +275,6 @@ describe('EditView - External Tools and Asset Processors', () => {
       window.postMessage(message, window.origin)
 
       expect(view.$el).toBeTruthy()
-    })
-  })
-
-  describe('Asset Processors', () => {
-    function createEditViewOnlineSubmission({textEntry, onlineUpload, onlineUrl} = {}) {
-      const view = createEditView()
-      view.$('#assignment_submission_type').val('online')
-      view.$('#assignment_online_upload').prop('checked', !!onlineUpload)
-      view.$('#assignment_text_entry').prop('checked', !!textEntry)
-      view.$('#assignment_online_url').prop('checked', !!onlineUrl)
-      view.handleSubmissionTypeChange()
-      return view
-    }
-
-    it('attaches AssetProcessors component when FF is on', async () => {
-      window.ENV.FEATURES = {lti_asset_processor: true, lti_asset_processor_course: true}
-      const view = createEditViewOnlineSubmission({onlineUpload: true})
-      view.afterRender()
-      await waitFor(() => {
-        expect(view.$assetProcessorsContainer.children()).toHaveLength(1)
-      })
-      await waitFor(() => {
-        expect(view.$assetProcessorsContainer.text()).toBe(
-          'AssetProcessorsForAssignment initialAttachedProcessors=[] courseId=1 secureParams=some super secure params',
-        )
-      })
-    })
-
-    // frequently fails in CI
-    it.skip('contains the correct initialAttachedProcessors', async () => {
-      window.ENV.FEATURES = {lti_asset_processor: true, lti_asset_processor_course: true}
-      window.ENV.ASSET_PROCESSORS = [{id: 1}] // rest of the fields omitted here for brevity
-      const view = createEditViewOnlineSubmission({onlineUpload: true})
-      view.afterRender()
-      await waitFor(() => {
-        expect(view.$assetProcessorsContainer.text()).toBe(
-          'AssetProcessorsForAssignment initialAttachedProcessors=[{"id":1}] courseId=1 secureParams=some super secure params',
-        )
-      })
-    })
-
-    it('does not attach AssetProcessors component when FF is off', async () => {
-      window.ENV.FEATURES = {lti_asset_processor: false}
-      const view = createEditViewOnlineSubmission({onlineUpload: true})
-      view.afterRender()
-      expect(view.$assetProcessorsContainer.children()).toHaveLength(0)
-    })
-
-    it('does not attach AssetProcessors component when lti_asset_processor is on but lti_asset_processor_course is off', async () => {
-      window.ENV.FEATURES = {lti_asset_processor: true, lti_asset_processor_course: false}
-      const view = createEditViewOnlineSubmission({onlineUpload: true})
-      view.afterRender()
-      expect(view.$assetProcessorsContainer.children()).toHaveLength(0)
-    })
-
-    it('is hidden if submission type does not include online with a file upload', () => {
-      window.ENV.FEATURES = {lti_asset_processor: true, lti_asset_processor_course: true}
-      let view = createEditViewOnlineSubmission({onlineUpload: true})
-      view.afterRender()
-      expect(view.$assetProcessorsContainer.css('display')).toBe('block')
-
-      view = createEditViewOnlineSubmission({onlineTextEntry: true, onlineUrl: true})
-      view.afterRender()
-      expect(view.$assetProcessorsContainer.css('display')).toBe('none')
     })
   })
 })

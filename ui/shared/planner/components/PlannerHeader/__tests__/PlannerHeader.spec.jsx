@@ -117,13 +117,6 @@ it('renders the base component correctly with buttons and trays', () => {
   expect(getByText('opportunities popup')).toBeInTheDocument()
 })
 
-it('does not render the Add To Do option when isObserving', () => {
-  const {queryByText} = render(<PlannerHeader {...defaultProps()} isObserving={true} />)
-  const addToDoButton = queryByText('Add To Do')
-
-  expect(addToDoButton).toBeNull()
-})
-
 it('toggles the new item tray', async () => {
   const mockCancel = vi.fn()
   const {getByTestId, getByRole, queryByRole} = render(

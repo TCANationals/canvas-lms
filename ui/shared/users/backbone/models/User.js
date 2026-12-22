@@ -147,11 +147,5 @@ export default (function (superClass) {
     }
   }
 
-  User.prototype.sectionEditableEnrollments = function () {
-    return filter(this.get('enrollments'), function (e) {
-      return e.type !== 'ObserverEnrollment'
-    })
-  }
-
   return User
 })(Backbone.Model)

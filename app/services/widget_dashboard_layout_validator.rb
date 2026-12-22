@@ -47,9 +47,9 @@
 #       Unique identifier for the widget instance
 #
 #     type: String (required, non-empty)
-#       Widget type identifier (e.g., "course_work", "announcements")
+#       Widget type identifier (e.g., "course_work", "course_grades")
 #       Valid types: course_work_summary, course_work, course_work_combined,
-#                    course_grades, announcements, people
+#                    course_grades, people
 #
 #     position: Position (required)
 #       Widget placement in the grid
@@ -84,16 +84,13 @@ class WidgetDashboardLayoutValidator
     course_work
     course_work_combined
     course_grades
-    announcements
     people
     todo_list
     progress_overview
     recent_grades
-    inbox
   ].freeze
 
   EDUCATOR_WIDGET_TYPES = %w[
-    educator_announcement_creation
     educator_todo_list
     educator_content_quality
   ].freeze
@@ -116,21 +113,15 @@ class WidgetDashboardLayoutValidator
       "columns" => 2,
       "widgets" => [
         {
-          "id" => "educator-announcement-creation-widget",
-          "type" => "educator_announcement_creation",
-          "position" => { "col" => 1, "row" => 1, "relative" => 1 },
-          "title" => I18n.t("Announcement Creation")
-        },
-        {
           "id" => "educator-todo-list-widget",
           "type" => "educator_todo_list",
-          "position" => { "col" => 2, "row" => 1, "relative" => 2 },
+          "position" => { "col" => 1, "row" => 1, "relative" => 1 },
           "title" => I18n.t("Todo List")
         },
         {
           "id" => "educator-content-quality-widget",
           "type" => "educator_content_quality",
-          "position" => { "col" => 1, "row" => 2, "relative" => 3 },
+          "position" => { "col" => 2, "row" => 1, "relative" => 2 },
           "title" => I18n.t("Content Quality")
         }
       ]

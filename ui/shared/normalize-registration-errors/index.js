@@ -18,7 +18,6 @@
 
 import User from '@canvas/users/backbone/models/User'
 import Pseudonym from '@canvas/pseudonyms/backbone/models/Pseudonym'
-import ObserverPairingCode from './backbone/models/ObserverPairingCodeModel'
 import flatten from './obj-flatten'
 
 // normalize errors we get from POST /user (user creation API)
@@ -30,8 +29,6 @@ export default function (errors, passwordPolicy) {
     {
       user: User.prototype.normalizeErrors(errors.user),
       pseudonym: Pseudonym.prototype.normalizeErrors(errors.pseudonym, passwordPolicy),
-      observee: Pseudonym.prototype.normalizeErrors(errors.observee, passwordPolicy),
-      pairing_code: ObserverPairingCode.prototype.normalizeErrors(errors.pairing_code),
     },
     {arrays: false},
   )

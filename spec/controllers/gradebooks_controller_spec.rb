@@ -38,17 +38,7 @@ describe GradebooksController do
       before do
         user_session(@student)
         @assignment = @course.assignments.create!(title: "Example Assignment")
-        @media_object = MediaObject.create!(media_id: "m-someid", media_type: "video", title: "Example Media Object", context: @course)
-        @mock_kaltura = instance_double(CanvasKaltura::ClientV3)
-        allow(CanvasKaltura::ClientV3).to receive(:new).and_return(@mock_kaltura)
-        @media_sources = [{
-          height: "240",
-          width: "336",
-          content_type: "video/mp4",
-          url: "https://kaltura.example.com/some/url",
-        }]
-        allow(@mock_kaltura).to receive_messages(startSession: nil, media_sources: @media_sources)
-        @media_track = @media_object.media_tracks.create!(kind: "subtitles", locale: "en", content: "English").as_json["media_track"]
+        @media_object = media_object(context: @student, user: @student, media_id: "m-someid", title: "Example Media Object")
       end
 
       it "includes muted assignments" do
@@ -81,38 +71,13 @@ describe GradebooksController do
         end
       end
 
-      it "includes auto_grade_result_present in submissions_json when auto grade result exists" do
-        @assignment.grade_student(@student, grade: 10, grader: @teacher)
-        allow_any_instance_of(Submission).to receive(:auto_grade_result_present?).and_return(true)
-
-        get "grade_summary", params: { course_id: @course.id, id: @student.id }
-
-        submission = assigns[:js_env][:submissions].find { |s| s[:assignment_id] == @assignment.id }
-        expect(submission).to have_key(:auto_grade_result_present)
-        expect(submission[:auto_grade_result_present]).to be true
-      end
-
-      it "includes auto_grade_result_present as false in submissions_json when no auto grade result exists" do
-        @assignment.grade_student(@student, grade: 10, grader: @teacher)
-        allow_any_instance_of(Submission).to receive(:auto_grade_result_present).and_return(false)
-
-        get "grade_summary", params: { course_id: @course.id, id: @student.id }
-
-        submission = assigns[:js_env][:submissions].find { |s| s[:assignment_id] == @assignment.id }
-        expect(submission).to have_key(:auto_grade_result_present)
-        expect(submission[:auto_grade_result_present]).to be false
-      end
-
       it "includes submission_comments of posted submissions" do
         @assignment.anonymous_peer_reviews = true
         @assignment.save!
         attachment = attachment_model(context: @assignment)
         attachment2 = attachment_model(context: @assignment)
         other_student = @course.enroll_user(User.create!(name: "some other user")).user
-        deleted_media_object = MediaObject.create!(media_id: "m-someid2",
-                                                   media_type: "video",
-                                                   title: "Example Media Object 2",
-                                                   context: @course)
+        deleted_media_object = media_object(context: @student, user: @student, media_id: "m-someid2")
         submission_to_comment = @assignment.grade_student(@student, grade: 10, grader: @teacher).first
         comment_1 = submission_to_comment.add_comment(comment: "a student comment", author: @teacher, attachments: [attachment])
         comment_2 = submission_to_comment.add_comment(comment: "another student comment", author: @teacher, attachments: [attachment, attachment2])
@@ -186,23 +151,7 @@ describe GradebooksController do
                                                     "attachments" => [],
                                                     "media_object" => {
                                                       "id" => @media_object.media_id,
-                                                      "title" => @media_object.title,
-                                                      "media_sources" => [
-                                                        {
-                                                          "height" => @media_sources.first[:height],
-                                                          "width" => @media_sources.first[:width],
-                                                          "content_type" => @media_sources.first[:content_type],
-                                                          "url" => @media_sources.first[:url]
-                                                        }
-                                                      ],
-                                                      "media_tracks" => [
-                                                        {
-                                                          "id" => @media_track["id"],
-                                                          "locale" => @media_track["locale"],
-                                                          "content" => @media_track["content"],
-                                                          "kind" => @media_track["kind"],
-                                                        }
-                                                      ]
+                                                      "title" => @media_object.title
 
                                                     }
                                                   })
@@ -304,18 +253,6 @@ describe GradebooksController do
       get "grade_summary", params: { course_id: @course.id, id: @student.id }
       assert_unauthorized
     end
-
-    it "does not allow access for a linked student" do
-      user_factory(active_all: true)
-      user_session(@user)
-      @se = @course.enroll_student(@user)
-      @se.accept
-      @se.update_attribute(:associated_user_id, @student.id)
-      @user.reload
-      get "grade_summary", params: { course_id: @course.id, id: @student.id }
-      assert_unauthorized
-    end
-
     it "allows concluded teachers to see a student grades pages" do
       user_session(@teacher)
       @teacher_enrollment.conclude
@@ -360,16 +297,6 @@ describe GradebooksController do
       get "grade_summary", params: { course_id: @course.id, id: @student.id }
       expect(assigns[:js_env][:submissions]).not_to be_nil
       expect(assigns[:js_env][:assignment_groups]).not_to be_nil
-    end
-
-    it "does not include assignment discussion information in grade calculator ENV data" do
-      user_session(@teacher)
-      assignment1 = @course.assignments.create(title: "Assignment 1")
-      assignment1.submission_types = "discussion_topic"
-      assignment1.save!
-
-      get "grade_summary", params: { course_id: @course.id, id: @student.id }
-      expect(assigns[:js_env][:assignment_groups].first[:assignments].first["discussion_topic"]).to be_nil
     end
 
     it "includes assignment sort options in the ENV" do
@@ -1229,17 +1156,6 @@ describe GradebooksController do
       it "includes grading_schemes" do
         get :show, params: { course_id: @course.id }
         expect(gradebook_options).to have_key :grading_schemes
-      end
-
-      it "sets show_similarity_score to true when the New Gradebook Plagiarism Indicator feature flag is enabled" do
-        @course.root_account.enable_feature!(:new_gradebook_plagiarism_indicator)
-        get :show, params: { course_id: @course.id }
-        expect(gradebook_options[:show_similarity_score]).to be(true)
-      end
-
-      it "sets show_similarity_score to false when the New Gradebook Plagiarism Indicator feature flag is not enabled" do
-        get :show, params: { course_id: @course.id }
-        expect(gradebook_options[:show_similarity_score]).to be(false)
       end
 
       describe "performance_controls" do
@@ -2266,6 +2182,7 @@ describe GradebooksController do
 
       context "media comments" do
         before do
+          media_object(context: @teacher, user: @teacher, media_id: "asdfqwerty", media_type: "audio")
           post "update_submission",
                params: {
                  course_id: @course.id,
@@ -2613,120 +2530,6 @@ describe GradebooksController do
 
         post "update_submission", params: invalid_request_params, format: :json
         expect(response_json.dig("errors", "error_code")).to eq "PROVISIONAL_GRADE_INVALID_SCORE"
-      end
-    end
-
-    describe "checkpointed discussions" do
-      before do
-        @course.account.enable_feature!(:discussion_checkpoints)
-        assignment = @course.assignments.create!(has_sub_assignments: true)
-        @sub1 = assignment.sub_assignments.create!(context: @course, sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC, due_at: 2.days.from_now)
-        @sub2 = assignment.sub_assignments.create!(context: @course, sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY, due_at: 3.days.from_now)
-        @topic = @course.discussion_topics.create!(assignment:, reply_to_entry_required_count: 1)
-      end
-
-      let(:post_params) do
-        {
-          course_id: @course.id,
-          submission: {
-            assignment_id: @topic.assignment_id,
-            user_id: @student.id,
-            grade: 10
-          }
-        }
-      end
-
-      let(:reply_to_topic_submission) do
-        @topic.reply_to_topic_checkpoint.submissions.find_by(user: @student)
-      end
-
-      it "supports grading checkpoints" do
-        user_session(@teacher)
-        post(
-          "update_submission",
-          params: post_params.merge(sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC),
-          format: :json
-        )
-        expect(response).to be_successful
-        expect(reply_to_topic_submission.score).to eq 10
-      end
-
-      it "ignores checkpoints when the feature flag is disabled" do
-        @course.account.disable_feature!(:discussion_checkpoints)
-        user_session(@teacher)
-        post(
-          "update_submission",
-          params: post_params.merge(sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC),
-          format: :json
-        )
-        expect(response).to be_successful
-        expect(reply_to_topic_submission.score).to be_nil
-        expect(@topic.assignment.submissions.find_by(user: @student).score).to eq 10
-      end
-
-      it "returns SubAssignment submissions for active submissions" do
-        user_session(@teacher)
-        post(
-          "update_submission",
-          params: post_params.merge(sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC),
-          format: :json
-        )
-        expect(response).to be_successful
-        json = response.parsed_body
-        submission_json = json.first["submission"]
-        expect(submission_json["sub_assignment_submissions"]).to be_an(Array)
-        expect(submission_json["sub_assignment_submissions"].length).to eq 2
-      end
-
-      it "does not return deleted sub assignment submissions" do
-        user_session(@teacher)
-        @sub1.destroy
-        post(
-          "update_submission",
-          params: post_params.merge(sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY),
-          format: :json
-        )
-        expect(response).to be_successful
-        json = response.parsed_body
-        submission_json = json.first["submission"]
-        expect(submission_json["sub_assignment_submissions"].length).to eq 1
-        expect(submission_json["has_sub_assignment_submissions"]).to be true
-      end
-
-      it "returns empty array for sub_assignment_submissions and false for has_sub_assignment_submissions when there are no sub assignment submissions" do
-        user_session(@teacher)
-        @sub1.destroy
-        @sub2.destroy
-        post(
-          "update_submission",
-          params: post_params.merge(sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC),
-          format: :json
-        )
-        expect(response).to be_successful
-        json = response.parsed_body
-        submission_json = json.first["submission"]
-        expect(submission_json["sub_assignment_submissions"]).to eq []
-        expect(submission_json["has_sub_assignment_submissions"]).to be false
-      end
-
-      describe "SubAssignmentSubmissionSerializer integration" do
-        before do
-          user_session(@teacher)
-        end
-
-        it "uses the serializer to process sub-assignment submissions" do
-          expect(Checkpoints::SubAssignmentSubmissionSerializer).to receive(:serialize).with(
-            assignment: @topic.assignment,
-            user_id: @student.id
-          ).and_call_original
-
-          post(
-            "update_submission",
-            params: post_params.merge(sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC),
-            format: :json
-          )
-          expect(response).to be_successful
-        end
       end
     end
 
@@ -3538,19 +3341,6 @@ describe GradebooksController do
       it "is not set if the assignment is not moderated" do
         get "speed_grader", params: { course_id: @course, assignment_id: @assignment }
         expect(assigns[:js_env]).not_to include(:current_anonymous_id)
-      end
-    end
-
-    describe "new_gradebook_plagiarism_icons_enabled" do
-      it "is set to true if New Gradebook Plagiarism Icons are on" do
-        @course.root_account.enable_feature!(:new_gradebook_plagiarism_indicator)
-        get "speed_grader", params: { course_id: @course, assignment_id: @assignment }
-        expect(assigns[:js_env][:new_gradebook_plagiarism_icons_enabled]).to be true
-      end
-
-      it "is not set if the New Gradebook Plagiarism Icons are off" do
-        get "speed_grader", params: { course_id: @course, assignment_id: @assignment }
-        expect(assigns[:js_env]).not_to include(:new_gradebook_plagiarism_icons_enabled)
       end
     end
 

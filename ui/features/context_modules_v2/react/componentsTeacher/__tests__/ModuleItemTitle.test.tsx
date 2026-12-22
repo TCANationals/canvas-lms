@@ -29,7 +29,6 @@ const setUp = ({
   type?:
     | 'Assignment'
     | 'Quiz'
-    | 'Discussion'
     | 'File'
     | 'Page'
     | 'ExternalUrl'

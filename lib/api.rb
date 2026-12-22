@@ -562,19 +562,16 @@ module Api
     end
   end
 
-  def media_comment_json(media_object_or_hash, location: nil)
-    media_object_or_hash = OpenStruct.new(media_object_or_hash) if media_object_or_hash.is_a?(Hash)
-    convert_media_type = Attachment.mime_class(media_object_or_hash.media_type)
+  def media_comment_json(media_id)
+    content_type = MediaObject.active.by_media_id(media_id).joins(:attachment).pick("attachments.content_type")
+    return unless content_type
+
     {
-      "content-type" => "#{convert_media_type}/mp4",
-      "display_name" => media_object_or_hash.title.presence || media_object_or_hash.user_entered_title,
-      "media_id" => media_object_or_hash.media_id,
-      "media_type" => convert_media_type,
-      "url" => user_media_download_url(user_id: @current_user.id,
-                                       entryId: media_object_or_hash.media_id,
-                                       type: "mp4",
-                                       redirect: "1",
-                                       location: (location if @domain_root_account&.feature_enabled?(:file_association_access))),
+      "content-type" => content_type,
+      "display_name" => nil,
+      "media_id" => media_id,
+      "media_type" => content_type.split("/").first,
+      "url" => media_object_redirect_url(media_id),
     }
   end
 
@@ -688,13 +685,11 @@ module Api
     account = Context.get_account(context) || @domain_root_account
     include_mobile = !(respond_to?(:in_app?, true) && in_app?)
     # Native mobile apps are detected via User-Agent strings
-    is_native_mobile_app = respond_to?(:native_app?, true) && native_app?
     Html::Content.rewrite_outgoing(
       html,
       account,
       url_helper,
       include_mobile:,
-      is_native_mobile_app:,
       rewrite_api_urls: options[:rewrite_api_urls]
     )
   end
@@ -741,7 +736,6 @@ module Api
   # maps a Canvas data type to an API-friendly type name
   API_DATA_TYPE = { "Attachment" => "File",
                     "WikiPage" => "Page",
-                    "DiscussionTopic" => "Discussion",
                     "Assignment" => "Assignment",
                     "Quizzes::Quiz" => "Quiz",
                     "ContextModuleSubHeader" => "SubHeader",

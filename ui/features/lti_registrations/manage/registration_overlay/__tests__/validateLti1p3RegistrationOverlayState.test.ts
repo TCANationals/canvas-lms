@@ -313,7 +313,7 @@ describe('validateLti1p3RegistrationOverlayState', () => {
           defaultIconUrl: '',
           placements: {
             file_index_menu: 'https://example.com/course_nav_icon.png',
-            ActivityAssetProcessor: 'https://example.com/account_nav_icon.png',
+            global_navigation: 'https://example.com/account_nav_icon.png',
             editor_button: 'https://example.com/editor_icon.png',
           },
         },
@@ -353,8 +353,8 @@ describe('validateLti1p3RegistrationOverlayState', () => {
         icons: {
           defaultIconUrl: 'bad-default-url',
           placements: {
-            ActivityAssetProcessor: 'invalid-course-nav',
-            discussion_topic_menu: 'invalid-account-nav',
+            global_navigation: 'invalid-course-nav',
+            assignment_menu: 'invalid-account-nav',
             editor_button: 'ftp://not-http',
           },
         },
@@ -367,8 +367,8 @@ describe('validateLti1p3RegistrationOverlayState', () => {
 
       expect(errors).toHaveLength(4)
       expect(errors.some(e => e.field === 'default_icon_url')).toBe(true)
-      expect(errors.some(e => e.field === 'icon_uri_ActivityAssetProcessor')).toBe(true)
-      expect(errors.some(e => e.field === 'icon_uri_discussion_topic_menu')).toBe(true)
+      expect(errors.some(e => e.field === 'icon_uri_global_navigation')).toBe(true)
+      expect(errors.some(e => e.field === 'icon_uri_assignment_menu')).toBe(true)
       expect(errors.some(e => e.field === 'icon_uri_editor_button')).toBe(true)
     })
 
@@ -377,8 +377,8 @@ describe('validateLti1p3RegistrationOverlayState', () => {
         icons: {
           defaultIconUrl: '',
           placements: {
-            ActivityAssetProcessor: '',
-            discussion_topic_index_menu: '',
+            global_navigation: '',
+            wiki_page_menu: '',
           },
         },
       })
@@ -396,8 +396,8 @@ describe('validateLti1p3RegistrationOverlayState', () => {
         icons: {
           defaultIconUrl: 'https://example.com/default.png',
           placements: {
-            ActivityAssetProcessor: 'invalid-url',
-            discussion_topic_index_menu: 'https://example.com/account.png',
+            global_navigation: 'invalid-url',
+            wiki_page_menu: 'https://example.com/account.png',
           },
         },
       })
@@ -408,7 +408,7 @@ describe('validateLti1p3RegistrationOverlayState', () => {
       })
 
       expect(errors).toHaveLength(1)
-      expect(errors[0].field).toBe('icon_uri_ActivityAssetProcessor')
+      expect(errors[0].field).toBe('icon_uri_global_navigation')
     })
 
     it('returns no errors for whitespace-only icon URL (treated as empty)', () => {
@@ -443,7 +443,7 @@ describe('validateLti1p3RegistrationOverlayState', () => {
         icons: {
           defaultIconUrl: 'invalid-icon-url',
           placements: {
-            ActivityAssetProcessorContribution: 'another-invalid-url',
+            global_navigation: 'another-invalid-url',
           },
         },
       })
@@ -456,7 +456,7 @@ describe('validateLti1p3RegistrationOverlayState', () => {
       expect(errors).toHaveLength(3)
       expect(errors.some(e => e.field === 'override_uri_course_navigation')).toBe(true)
       expect(errors.some(e => e.field === 'default_icon_url')).toBe(true)
-      expect(errors.some(e => e.field === 'icon_uri_ActivityAssetProcessorContribution')).toBe(true)
+      expect(errors.some(e => e.field === 'icon_uri_global_navigation')).toBe(true)
     })
 
     it('validates all three validation groups together', () => {

@@ -29,11 +29,9 @@ module CoursesHelper
     show_assignment_type_icon = opts[:show_assignment_type_icon]
 
     return [nil, "Quiz", "icon-quiz"] if recent_event.is_a?(Quizzes::Quiz)
-    return [nil, "Event", "icon-calendar-day"] unless recent_event.is_a?(Assignment) || recent_event.is_a?(SubAssignment) || recent_event.is_a?(PeerReviewSubAssignment)
 
     event_type = ["Assignment", "icon-assignment"]
     event_type = ["Quiz", "icon-quiz"] if recent_event.submission_types == "online_quiz"
-    event_type = ["Discussion", "icon-discussion"] if recent_event.submission_types == "discussion_topic"
     event_type = ["Peer Review", "icon-peer-review"] if recent_event.submission_types == "peer_review"
 
     # because this happens in a sidebar, the context may be wrong. check and fix
@@ -83,13 +81,10 @@ module CoursesHelper
     context = recent_event.context
     if recent_event.is_a?(Assignment)
       context_url(context, :context_assignment_url, id: recent_event.id)
-    elsif recent_event.is_a?(SubAssignment) || recent_event.is_a?(PeerReviewSubAssignment)
+    elsif recent_event.is_a?(PeerReviewSubAssignment)
       context_url(context, :context_assignment_url, id: recent_event.parent_assignment_id)
-    else
-      calendar_url_for(nil, {
-                         query: { month: recent_event.start_at.month, year: recent_event.start_at.year },
-                         anchor: "calendar_event_" + recent_event.id.to_s
-                       })
+    elsif recent_event.is_a?(Quizzes::Quiz)
+      context_url(context, :context_quiz_url, id: recent_event.id)
     end
   end
 
@@ -140,7 +135,7 @@ module CoursesHelper
     end
 
     type = enrollment.type.remove(/Enrollment/).downcase
-    type = "student" if %w[studentview observer].include?(type)
+    type = "student" if type == "studentview"
 
     type
   end
@@ -154,8 +149,6 @@ module CoursesHelper
       I18n.t("Course is already associated with a blueprint")
     elsif course.student_enrollments.not_fake.exists?
       I18n.t("Cannot have a blueprint course with students")
-    elsif course.observer_enrollments.exists?
-      I18n.t("Cannot have a blueprint course with observers")
     else
       nil
     end
@@ -170,7 +163,7 @@ module CoursesHelper
       I18n.t("courses.settings.tab_hidden_if_disabled_k5", "Tab disabled, won't appear in subject navigation")
     elsif tab[:external]
       I18n.t("courses.settings.tab_hidden_if_disabled", "Page disabled, won't appear in navigation")
-    elsif [Course::TAB_GRADES, Course::TAB_DISCUSSIONS].include?(tab[:id])
+    elsif tab[:id] == Course::TAB_GRADES
       I18n.t("courses.settings.tab_cant_disable", "This page can't be disabled, only hidden")
     else
       I18n.t("courses.settings.tab_disabled", "Page disabled, will redirect to course home page")

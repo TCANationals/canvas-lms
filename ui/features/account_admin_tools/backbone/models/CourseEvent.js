@@ -186,8 +186,6 @@ export default class CourseEvent extends Backbone.Model {
         return I18n.t('field_label.tab_configuration', 'Tab Configuration')
       case 'allow_wiki_comments':
         return I18n.t('field_label.allow_wiki_comments', 'Allow Wiki Comments')
-      case 'turnitin_comments':
-        return I18n.t('field_label.turnitin_comments', 'Turnitin Comments')
       case 'self_enrollment':
         return I18n.t('field_label.self_enrollment', 'Self Enrollment')
       case 'license':
@@ -217,18 +215,6 @@ export default class CourseEvent extends Backbone.Model {
         return I18n.t('field_label.hide_final_grade', 'Hide Final Grade')
       case 'hide_distribution_graphs':
         return I18n.t('field_label.hide_distribution_graphs', 'Hide Distribution Graphs')
-      case 'allow_student_discussion_topics':
-        return I18n.t(
-          'field_label.allow_student_discussion_topics',
-          'Allow Student Discussion Topics',
-        )
-      case 'allow_student_discussion_editing':
-        return I18n.t(
-          'field_label.allow_student_discussion_editing',
-          'Allow Student Discussion Editing',
-        )
-      case 'lock_all_announcements':
-        return I18n.t('field_label.lock_all_announcements', 'Lock All Announcements')
       case 'large_roster':
         return I18n.t('field_label.large_roster', 'Large Roster')
       case 'public_syllabus':

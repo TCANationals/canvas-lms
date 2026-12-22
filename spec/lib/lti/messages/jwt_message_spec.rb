@@ -1025,47 +1025,6 @@ describe Lti::Messages::JwtMessage do
     end
   end
 
-  describe "mentorship claims" do
-    before { tool.update!(workflow_state: "public") }
-
-    shared_examples "sets role scope mentor" do
-      let(:student) { user_factory }
-
-      before do
-        course.enroll_student(student)
-        enrollment = course.enroll_user(user, "ObserverEnrollment", associated_user_id: student)
-        enrollment.update!(workflow_state: "active")
-        course.update!(workflow_state: "available")
-      end
-
-      it "adds role scope mentor" do
-        expect(decoded_jwt["https://purl.imsglobal.org/spec/lti/claim/role_scope_mentor"]).to match_array [
-          student.lti_id
-        ]
-      end
-    end
-
-    shared_examples "skips role scope mentor" do
-      it "does not add role scope mentor" do
-        expect(decoded_jwt).not_to include "https://purl.imsglobal.org/spec/lti/claim/role_scope_mentor"
-      end
-    end
-
-    it_behaves_like "sets role scope mentor"
-
-    context "when mentorship claim group disabled" do
-      let(:opts) { super().merge({ claim_group_blacklist: [:mentorship] }) }
-
-      it_behaves_like "skips role scope mentor"
-    end
-
-    context "when tool privacy policy does not allow mentorship claim release" do
-      before { tool.update!(workflow_state: "name_only") }
-
-      it_behaves_like "skips role scope mentor"
-    end
-  end
-
   describe "legacy user id claims" do
     subject { decoded_jwt["https://purl.imsglobal.org/spec/lti/claim/lti11_legacy_user_id"] }
 
@@ -1164,40 +1123,6 @@ describe Lti::Messages::JwtMessage do
 
     it "generate_post_payload_message does not raise an error" do
       expect { jwt_message.generate_post_payload_message }.not_to raise_error
-    end
-  end
-
-  describe "#include_eulaservice_claims?" do
-    context "when the feature is enabled" do
-      before do
-        tool.context.root_account.enable_feature!(:lti_asset_processor)
-      end
-
-      it "returns true" do
-        expect(jwt_message.send(:include_eulaservice_claims?)).to be true
-      end
-    end
-
-    context "when the feature is disabled" do
-      before do
-        tool.context.root_account.disable_feature!(:lti_asset_processor)
-      end
-
-      it "returns false" do
-        expect(jwt_message.send(:include_eulaservice_claims?)).to be false
-      end
-    end
-  end
-
-  describe "#add_eulaservice_claims!" do
-    subject { decoded_jwt["https://purl.imsglobal.org/spec/lti/claim/eulaservice"] }
-
-    it "adds the EULA service claims to the message" do
-      expect(subject).to eq({
-                              "url" => "http://localhost/api/lti/asset_processor_eulas/#{tool.id}",
-                              "scope" => ["https://purl.imsglobal.org/spec/lti/scope/eula/user",
-                                          "https://purl.imsglobal.org/spec/lti/scope/eula/deployment"]
-                            })
     end
   end
 end

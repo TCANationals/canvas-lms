@@ -39,16 +39,6 @@ const buildProps = options =>
         }[options.page],
         itemIdPath: 'QUIZ.id',
       },
-      discussion_topic: {
-        toggleWrapperSelector: {
-          show: '.form-inline .pull-right',
-          edit: '.discussion-edit-header .text-right',
-        }[options.page],
-        itemIdPath: {
-          show: 'DISCUSSION.TOPIC.ID',
-          edit: 'DISCUSSION_TOPIC.ATTRIBUTES.id',
-        }[options.page],
-      },
       wiki_page: {
         toggleWrapperSelector: {
           show: '.blueprint-label',

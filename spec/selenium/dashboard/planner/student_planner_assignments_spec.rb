@@ -78,13 +78,6 @@ describe "student planner" do
     it "shows points possible for graded items only when restrict_quantitative_data? is falsy for user" do
       @assignment.points_possible = 150
       @assignment.save!
-      gd_assignment = @course.assignments.create({ name: "my gd", due_at: 1.day.from_now, points_possible: "150" })
-      gd = @course.discussion_topics.create!(
-        user: @teacher,
-        title: "graded discussion topic",
-        message: "assignment topic message",
-        assignment: gd_assignment
-      )
       my_quiz = quiz_model(course: @course)
       my_quiz.generate_quiz_data
       my_quiz.due_at = 1.day.from_now
@@ -110,9 +103,7 @@ describe "student planner" do
 
       go_to_list_view
       expect(fj("div.planner-item:contains('#{@assignment.name}') .PlannerItem-styles__score").text).to eq "150 PTS"
-      expect(fj("div.planner-item:contains('#{gd.title}') .PlannerItem-styles__score").text).to eq "150 PTS"
       expect(fj("div.planner-item:contains('#{my_quiz.title}') .PlannerItem-styles__score").text).to eq "1 PTS"
-
       # now truthy setting
       Account.default.settings[:restrict_quantitative_data] = { value: true, locked: true }
       Account.default.save!

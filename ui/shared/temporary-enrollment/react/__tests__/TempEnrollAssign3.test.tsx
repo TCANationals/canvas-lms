@@ -36,7 +36,6 @@ const truePermissions = {
   teacher: true,
   ta: true,
   student: true,
-  observer: true,
   designer: true,
 }
 

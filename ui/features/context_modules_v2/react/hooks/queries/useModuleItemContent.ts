@@ -30,7 +30,6 @@ export type ModuleItemContentType =
   | 'quiz'
   | 'file'
   | 'page'
-  | 'discussion'
   | 'context_module_sub_header'
   | 'external_url'
   | 'external_tool'
@@ -111,19 +110,6 @@ export interface GraphQLResponse {
         _id: string
         title: string
         order: number
-      }>
-      pageInfo: {
-        hasNextPage: boolean
-        hasPreviousPage: boolean
-        endCursor: string | null
-        startCursor: string | null
-      }
-    }
-    discussionsConnection?: {
-      nodes: Array<{
-        _id: string
-        title: string
-        published: boolean
       }>
       pageInfo: {
         hasNextPage: boolean
@@ -293,28 +279,6 @@ const PAGES_QUERY = gql`
 `
 
 // Discussions query
-const DISCUSSIONS_QUERY = gql`
-  query GetDiscussionsQuery($courseId: ID!, $searchTerm: String, $after: String) {
-    course: legacyNode(_id: $courseId, type: Course) {
-      ... on Course {
-        discussionsConnection(first: 25, after: $after, filter: {searchTerm: $searchTerm}) {
-          nodes {
-            _id
-            id
-            title
-            published
-          }
-          pageInfo {
-            hasNextPage
-            hasPreviousPage
-            endCursor
-            startCursor
-          }
-        }
-      }
-    }
-  }
-`
 
 // External tools query
 const EXTERNAL_TOOLS_QUERY = gql`
@@ -374,8 +338,6 @@ function getQueryForContentType(contentType: ModuleItemContentType) {
       return FILES_QUERY
     case 'page':
       return PAGES_QUERY
-    case 'discussion':
-      return DISCUSSIONS_QUERY
     case 'external_tool':
       return EXTERNAL_TOOLS_QUERY
     default:
@@ -453,16 +415,6 @@ function transformQueryResult(
             published: node.published,
           })) || [],
         pageInfo: course?.pagesConnection?.pageInfo,
-      }
-    case 'discussion':
-      return {
-        items:
-          course?.discussionsConnection?.nodes?.map((node: any) => ({
-            id: node._id,
-            name: node.title,
-            published: node.published,
-          })) || [],
-        pageInfo: course?.discussionsConnection?.pageInfo,
       }
     case 'external_tool':
       return {

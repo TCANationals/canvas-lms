@@ -38,20 +38,12 @@ export function assignmentType(itemType) {
   switch (itemType) {
     case 'Quiz':
       return I18n.t('Quiz')
-    case 'Discussion':
-      return I18n.t('Discussion')
-    case 'Discussion Checkpoint':
-      return I18n.t('Discussion')
     case 'Assignment':
       return I18n.t('Assignment')
     case 'Page':
       return I18n.t('Page')
-    case 'Announcement':
-      return I18n.t('Announcement')
     case 'To Do':
       return I18n.t('To Do')
-    case 'Calendar Event':
-      return I18n.t('Calendar Event')
     case 'Peer Review':
       return I18n.t('Peer Review')
     case 'Peer Review Sub Assignment':

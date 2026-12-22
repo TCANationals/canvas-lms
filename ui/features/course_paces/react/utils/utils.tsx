@@ -64,8 +64,6 @@ export const calculatePaceItemDuration = (
     switch (itemType) {
       case 'Assignment':
         return assignmentWeightedDuration.assignment
-      case 'DiscussionTopic':
-        return assignmentWeightedDuration.discussion
       case 'Quizzes::Quiz':
         return assignmentWeightedDuration.quiz
       case 'Page':

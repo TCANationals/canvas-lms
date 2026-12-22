@@ -25,14 +25,6 @@ module K5ScheduleTabPageObject
 
   #------------------------- Selectors --------------------------
 
-  def calendar_event_modal_selector
-    "[aria-label='Calendar Event Details']"
-  end
-
-  def close_calendar_event_modal_selector
-    "//button[.//*[. = 'Close']]"
-  end
-
   def close_editor_modal_selector
     "[data-testid='close-editor-modal']"
   end
@@ -106,14 +98,6 @@ module K5ScheduleTabPageObject
   def beginning_of_week_date
     date_block = ff(week_date_selector)
     (date_block[0].text == "Today") ? date_block[1].text : date_block[0].text
-  end
-
-  def calendar_event_modal
-    f(calendar_event_modal_selector)
-  end
-
-  def close_calendar_event_modal
-    fxpath(close_calendar_event_modal_selector)
   end
 
   def close_editor_modal
@@ -192,10 +176,6 @@ module K5ScheduleTabPageObject
 
   #----------------------- Click Items -------------------------------
 
-  def click_close_calendar_event_modal
-    close_calendar_event_modal.click
-  end
-
   def click_close_editor_modal_button
     close_editor_modal.click
   end
@@ -234,9 +214,6 @@ module K5ScheduleTabPageObject
 
   #----------------------------Element Management---------------------#
 
-  def calendar_modal_exists?
-    element_exists?(calendar_event_modal_selector)
-  end
 
   def missing_assignments_exist?
     element_exists?(missing_assignments_selector)

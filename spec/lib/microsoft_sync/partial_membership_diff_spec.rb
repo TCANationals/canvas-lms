@@ -189,7 +189,7 @@ describe MicrosoftSync::PartialMembershipDiff do
       end
     end
 
-    %w[StudentEnrollment ObserverEnrollment].each do |member_enrollment|
+    %w[StudentEnrollment].each do |member_enrollment|
       context "when an enrollment is of type #{member_enrollment}" do
         let(:student_enrollment_type) { member_enrollment }
 

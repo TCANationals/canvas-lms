@@ -281,20 +281,6 @@ describe('CommentsTrayBody', () => {
     expect(await waitFor(() => queryByLabelText('Comment'))).not.toBeInTheDocument()
   })
 
-  it('does not render CommentTextArea when an observer is viewing the submission', async () => {
-    const mocks = [await mockSubmissionCommentQuery()]
-    const props = await mockAssignmentAndSubmission()
-    const {queryByLabelText} = render(
-      // @ts-expect-error
-      <StudentViewContext.Provider value={{allowChangesToSubmission: false, isObserver: true}}>
-        <MockedProvider mocks={mocks}>
-          <CommentsTrayBody {...props} />
-        </MockedProvider>
-      </StudentViewContext.Provider>,
-    )
-    expect(await waitFor(() => queryByLabelText('Comment'))).not.toBeInTheDocument()
-  })
-
   it('notifies user when comment successfully sent', async () => {
     const mocks = await Promise.all([mockSubmissionCommentQuery(), mockCreateSubmissionComment()])
     const props = await mockAssignmentAndSubmission()

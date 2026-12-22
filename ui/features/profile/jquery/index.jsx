@@ -25,14 +25,13 @@ import '@canvas/jquery/jquery.ajaxJSON'
 import {datetimeString} from '@canvas/datetime/date-functions'
 import {renderDatetimeField} from '@canvas/datetime/jquery/DatetimeField'
 import '@canvas/jquery/jquery.instructure_forms' /* formSubmit, formErrors, errorBox */
-import '@canvas/jquery/jquery.instructure_misc_plugins' /* confirmDelete, fragmentChange, showIf */
+import '@canvas/jquery/jquery.instructure_misc_plugins' /* confirmDelete, showIf */
 import '@canvas/loading-image'
 import '@canvas/util/templateData'
 import 'jqueryui/sortable'
 import '@canvas/rails-flash-notifications'
 import AccessTokenDetails from '../react/AccessTokenDetails'
 import NewAccessToken from '../react/NewAccessToken'
-import RegisterService from '../react/RegisterService'
 
 const I18n = createI18nScope('profile')
 
@@ -156,70 +155,6 @@ $('#default_email_id').change(function () {
   }
 })
 
-$('#unregistered_services li.service').click(function (event) {
-  event.preventDefault()
-
-  const mountPoint = document.getElementById('register_service_mount_point')
-  const serviceName = $(this).attr('id').replace('unregistered_service_', '')
-
-  const root = render(
-    <RegisterService
-      serviceName={serviceName}
-      onSubmit={() => {
-        root.unmount()
-
-        document.location.reload()
-      }}
-      onClose={() => root.unmount()}
-    />,
-    mountPoint,
-  )
-})
-$('#registered_services li.service .delete_service_link').click(function (event) {
-  event.preventDefault()
-  $(this)
-    .parents('li.service')
-    .confirmDelete({
-      message: I18n.t(
-        'confirms.unregister_service',
-        'Are you sure you want to unregister this service?',
-      ),
-      url: $(this).attr('href'),
-      success() {
-        $(this).slideUp(function () {
-          $('#unregistered_services')
-            .find('#unregistered_' + $(this).attr('id'))
-            .slideDown()
-        })
-      },
-    })
-})
-$('.service').hover(
-  function () {
-    $(this).addClass('service-hover')
-  },
-  function () {
-    $(this).removeClass('service-hover')
-  },
-)
-$('#show_user_services').change(function () {
-  $.ajaxJSON(
-    $('#update_profile_form').attr('action'),
-    'PUT',
-    {'user[show_user_services]': $(this).prop('checked')},
-    _data => {},
-    _data => {},
-  )
-})
-$('#disable_inbox').change(function () {
-  $.ajaxJSON(
-    '/profile/toggle_disable_inbox',
-    'POST',
-    {'user[disable_inbox]': $(this).prop('checked')},
-    _data => {},
-    _data => {},
-  )
-})
 $('.delete_pseudonym_link').click(function (event) {
   event.preventDefault()
   $(this)
@@ -338,18 +273,6 @@ $('.add_access_token_link').click(function (event) {
     mountPoint,
   )
 })
-$(document)
-  .fragmentChange((event, hash) => {
-    let type = hash.substring(1)
-    if (type.match(/^register/)) {
-      type = type.substring(9)
-    }
-    if ($('#unregistered_service_' + type + ':visible').length > 0) {
-      $('#unregistered_service_' + type + ':visible').click()
-    }
-  })
-  .fragmentChange()
-
 $('#disable_mfa_link').click(function (event) {
   const $disable_mfa_link = $(this)
   $.ajaxJSON($disable_mfa_link.attr('href'), 'DELETE', {}, () => {

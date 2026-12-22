@@ -31,8 +31,6 @@ describe "estimated duration editor for module items" do
       @quiz = @course.quizzes.create!(title: "quizz")
       @assignment = @course.assignments.create!(title: "assignment 1", submission_types: "online_text_entry")
       @attachment = @course.attachments.create!(display_name: "file_name", uploaded_data: default_uploaded_data)
-      @discussion_topic = @course.discussion_topics.create!(title: "assignment topic title",
-                                                            message: "assignment topic message")
       @wiki_page = @course.wiki_pages.create!(title: "title", body: "")
 
       @module_1 = @course.context_modules.create!(name: "First module")
@@ -41,7 +39,6 @@ describe "estimated duration editor for module items" do
       @assignment_tag = @module_1.add_item({ id: @assignment.id, type: "assignment" })
       @attachment_tag = @module_1.add_item({ id: @attachment.id, type: "attachment" })
       @wiki_page_tag = @module_1.add_item(id: @wiki_page.id, type: "wiki_page")
-      @discussion_topic_tag = @module_1.add_item({ id: @discussion_topic.id, type: "discussion_topic" })
       @subheader_tag = @module_1.add_item(type: "context_module_sub_header", title: "subheader")
       @external_url_tag = @module_1.add_item(type: "external_url",
                                              url: "http://example.com/lolcats",
@@ -66,7 +63,6 @@ describe "estimated duration editor for module items" do
           @wiki_page_tag,
           @external_url_tag,
           @subheader_tag,
-          @discussion_topic_tag,
           @attachment_tag
         ]
       end
@@ -93,8 +89,6 @@ describe "estimated duration editor for module items" do
         get "/courses/#{@course.id}/modules"
       end
 
-      # add back discussion topic to test if it's available for horizon courses
-      # { tag: @discussion_topic_tag, visible: true, duration: 60 },
       let(:editor_items) do
         [
           { tag: @quiz_tag, visible: true, duration: 34 },
@@ -106,8 +100,6 @@ describe "estimated duration editor for module items" do
         ]
       end
 
-      # add back discussion topic to test if it's available for horizon courses
-      # { tag: @discussion_topic_tag, duration: 60, change_duration: 6, selector: ".discussion_topic" }
       let(:editor_items_for_copy) do
         [
           { tag: @wiki_page_tag, duration: 34, change_duration: 43, selector: ".wiki_page" },

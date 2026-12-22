@@ -20,13 +20,12 @@
 
 import {useScope as createI18nScope} from '@canvas/i18n'
 import htmlEscape from '@instructure/html-escape'
-import {extractDataTurnitin} from '@canvas/grading/Turnitin'
 import GradeFormatHelper from '@canvas/grading/GradeFormatHelper'
-import {extractSimilarityInfo, isPostable, similarityIcon} from '@canvas/grading/SubmissionHelper'
+import {isPostable} from '@canvas/grading/SubmissionHelper'
 import {classNamesForAssignmentCell} from './CellStyles'
 import type Gradebook from '../../Gradebook'
 import type {PendingGradeInfo} from '../../gradebook.d'
-import type {SubmissionData, SubmissionWithOriginalityReport} from '@canvas/grading/grading.d'
+import type {SubmissionData} from '@canvas/grading/grading.d'
 import type {GradingStandard} from '@instructure/grading-utils'
 import type {Assignment, Student, Submission} from '../../../../../../api.d'
 import type {GradeStatusUnderscore} from '@canvas/grading/accountGradingStatus'
@@ -43,8 +42,6 @@ type Options = {
   hidden?: boolean
   invalid?: boolean
   showUnpostedIndicator?: boolean
-  turnitinState?: ReturnType<typeof getTurnitinState>
-  similarityData?: ReturnType<typeof extractSimilarityInfo>
   statusIcon?: StatusIconInfo
 }
 
@@ -62,17 +59,8 @@ type Getters = {
   getSubmissionState(
     submission: Submission,
   ): ReturnType<Gradebook['submissionStateMap']['getSubmissionState']>
-  showUpdatedSimilarityScore(): boolean
   getViewHiddenGradesIndicator(): boolean
   getViewStatusForColorblindness(): boolean
-}
-
-function getTurnitinState(submission: SubmissionWithOriginalityReport) {
-  const turnitin = extractDataTurnitin(submission)
-  if (turnitin) {
-    return htmlEscape(turnitin.state)
-  }
-  return null
 }
 
 function needsGrading(submission: Submission, pendingGradeInfo: PendingGradeInfo | null) {
@@ -113,7 +101,6 @@ function formatGrade(
 function renderStartContainer(options: {
   showUnpostedIndicator?: boolean
   invalid?: boolean
-  similarityData?: ReturnType<typeof extractSimilarityInfo>
   statusIcon?: StatusIconInfo
 }) {
   let content = ''
@@ -131,10 +118,6 @@ function renderStartContainer(options: {
 
   if (options.invalid) {
     content += '<div class="Grid__GradeCell__InvalidGrade"><i class="icon-warning"></i></div>'
-  } else if (options.similarityData != null) {
-    // xsslint safeString.function renderSimilarityIcon
-    const similarityIconHtml = similarityIcon(options.similarityData.entries[0].data)
-    content += `<div class="Grid__GradeCell__OriginalityScore">${similarityIconHtml}</div>`
   }
 
   // xsslint safeString.identifier content
@@ -143,7 +126,6 @@ function renderStartContainer(options: {
 
 function renderTemplate(grade: string, options: Options = {}) {
   let classNames = ['Grid__GradeCell', 'gradebook-cell']
-  let content: string = grade
 
   if (options.classNames) {
     classNames = [...classNames, ...options.classNames]
@@ -157,21 +139,12 @@ function renderTemplate(grade: string, options: Options = {}) {
     classNames.push('cannot_edit')
   }
 
-  // This is the "old" turnitin visualization (the grade-like indicator with
-  // plagiarism levels indicated by different colors); the updated version is
-  // rendered in renderStartContainer if the feature flag is set
-  if (options.turnitinState) {
-    classNames.push('turnitin')
-    // xsslint safeString.property turnitinState
-    content += `<span class="gradebook-cell-turnitin ${options.turnitinState}-score" />`
-  }
-
-  // xsslint safeString.identifier content
+  // xsslint safeString.identifier grade
   // xsslint safeString.function renderStartContainer
   return `<div class="${htmlEscape(classNames.join(' '))}">
     ${renderStartContainer(options)}
     <div class="Grid__GradeCell__Content">
-      <span class="Grade">${content}</span>
+      <span class="Grade">${grade}</span>
     </div>
     <div class="Grid__GradeCell__EndContainer"></div>
   </div>`
@@ -210,9 +183,6 @@ export default class AssignmentCellFormatter {
       getSubmissionState(submission: Submission) {
         return gradebook.submissionStateMap.getSubmissionState(submission)
       },
-      showUpdatedSimilarityScore() {
-        return gradebook.options.show_similarity_score
-      },
       getViewHiddenGradesIndicator() {
         return gradebook.gridDisplaySettings.viewHiddenGradesIndicator
       },
@@ -227,7 +197,7 @@ export default class AssignmentCellFormatter {
   render = (
     _row: number,
     _cell: number,
-    submission: SubmissionWithOriginalityReport,
+    submission: Submission,
     columnDef: {
       postAssignmentGradesTrayOpenForAssignmentId?: string
     },
@@ -295,12 +265,6 @@ export default class AssignmentCellFormatter {
       invalid: !!pendingGradeInfo && !pendingGradeInfo.valid,
       showUnpostedIndicator,
       statusIcon,
-    }
-
-    if (this.options.showUpdatedSimilarityScore()) {
-      options.similarityData = extractSimilarityInfo(submission)
-    } else {
-      options.turnitinState = getTurnitinState(submission)
     }
 
     if (needsGrading(submission, pendingGradeInfo)) {

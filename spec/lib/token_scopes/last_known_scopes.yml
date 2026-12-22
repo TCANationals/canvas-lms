@@ -4,29 +4,9 @@
 - verb: GET
   path: '/api/v1/acceptable_use_policy'
 - verb: GET
-  path: '/api/v1/account_calendars'
-- verb: GET
-  path: '/api/v1/account_calendars/:account_id'
-- verb: PUT
-  path: '/api/v1/account_calendars/:account_id'
-- verb: GET
   path: '/api/v1/accounts'
 - verb: GET
   path: '/api/v1/accounts/:account_id/accessibility_issue_summary'
-- verb: GET
-  path: '/api/v1/accounts/:account_id/account_calendars'
-- verb: PUT
-  path: '/api/v1/accounts/:account_id/account_calendars'
-- verb: GET
-  path: '/api/v1/accounts/:account_id/account_notifications'
-- verb: POST
-  path: '/api/v1/accounts/:account_id/account_notifications'
-- verb: DELETE
-  path: '/api/v1/accounts/:account_id/account_notifications/:id'
-- verb: GET
-  path: '/api/v1/accounts/:account_id/account_notifications/:id'
-- verb: PUT
-  path: '/api/v1/accounts/:account_id/account_notifications/:id'
 - verb: GET
   path: '/api/v1/accounts/:account_id/admins'
 - verb: POST
@@ -37,12 +17,6 @@
   path: '/api/v1/accounts/:account_id/admins/self'
 - verb: GET
   path: '/api/v1/accounts/:account_id/app_center/apps'
-- verb: GET
-  path: '/api/v1/accounts/:account_id/asset_processors/tii_migrations'
-- verb: POST
-  path: '/api/v1/accounts/:account_id/asset_processors/tii_migrations'
-- verb: POST
-  path: '/api/v1/accounts/:account_id/asset_processors/tii_migrations/migrate_all'
 - verb: GET
   path: '/api/v1/accounts/:account_id/authentication_providers'
 - verb: POST
@@ -313,8 +287,6 @@
   path: '/api/v1/accounts/:account_id/rubrics/upload/:id/rubrics'
 - verb: GET
   path: '/api/v1/accounts/:account_id/scopes'
-- verb: POST
-  path: '/api/v1/accounts/:account_id/self_registration'
 - verb: GET
   path: '/api/v1/accounts/:account_id/settings'
 - verb: POST
@@ -377,42 +349,16 @@
   path: '/api/v1/accounts/:account_id/users'
 - verb: DELETE
   path: '/api/v1/accounts/:account_id/users/:user_id'
-- verb: GET
-  path: '/api/v1/accounts/:account_id/users/:user_id/account_notifications'
-- verb: DELETE
-  path: '/api/v1/accounts/:account_id/users/:user_id/account_notifications/:id'
-- verb: GET
-  path: '/api/v1/accounts/:account_id/users/:user_id/account_notifications/:id'
 - verb: PUT
   path: '/api/v1/accounts/:account_id/users/:user_id/restore'
 - verb: PUT
   path: '/api/v1/accounts/:account_id/users/bulk_update'
-- verb: GET
-  path: '/api/v1/accounts/:account_id/visible_calendars_count'
 - verb: POST
   path: '/api/v1/accounts/:current_account_id/lti_registrations/:registration_id/controls'
 - verb: GET
   path: '/api/v1/accounts/:id'
 - verb: PUT
   path: '/api/v1/accounts/:id'
-- verb: GET
-  path: '/api/v1/announcements'
-- verb: GET
-  path: '/api/v1/appointment_groups'
-- verb: POST
-  path: '/api/v1/appointment_groups'
-- verb: DELETE
-  path: '/api/v1/appointment_groups/:id'
-- verb: GET
-  path: '/api/v1/appointment_groups/:id'
-- verb: PUT
-  path: '/api/v1/appointment_groups/:id'
-- verb: GET
-  path: '/api/v1/appointment_groups/:id/groups'
-- verb: GET
-  path: '/api/v1/appointment_groups/:id/users'
-- verb: GET
-  path: '/api/v1/appointment_groups/next_appointment'
 - verb: GET
   path: '/api/v1/audit/authentication/accounts/:account_id'
 - verb: GET
@@ -450,28 +396,6 @@
 - verb: GET
   path: '/api/v1/brand_variables'
 - verb: GET
-  path: '/api/v1/calendar_events'
-- verb: POST
-  path: '/api/v1/calendar_events'
-- verb: DELETE
-  path: '/api/v1/calendar_events/:id'
-- verb: GET
-  path: '/api/v1/calendar_events/:id'
-- verb: PUT
-  path: '/api/v1/calendar_events/:id'
-- verb: GET
-  path: '/api/v1/calendar_events/:id/participants'
-- verb: POST
-  path: '/api/v1/calendar_events/:id/reservations'
-- verb: POST
-  path: '/api/v1/calendar_events/:id/reservations/:participant_id'
-- verb: POST
-  path: '/api/v1/calendar_events/save_enabled_account_calendars'
-- verb: POST
-  path: '/api/v1/calendar_events/save_selected_contexts'
-- verb: GET
-  path: '/api/v1/calendar_events/visible_contexts'
-- verb: GET
   path: '/api/v1/career/enabled'
 - verb: GET
   path: '/api/v1/career/experience_summary'
@@ -486,38 +410,6 @@
 - verb: GET
   path: '/api/v1/comm_messages'
 - verb: GET
-  path: '/api/v1/conversations'
-- verb: POST
-  path: '/api/v1/conversations'
-- verb: PUT
-  path: '/api/v1/conversations'
-- verb: DELETE
-  path: '/api/v1/conversations/:id'
-- verb: GET
-  path: '/api/v1/conversations/:id'
-- verb: PUT
-  path: '/api/v1/conversations/:id'
-- verb: POST
-  path: '/api/v1/conversations/:id/add_message'
-- verb: POST
-  path: '/api/v1/conversations/:id/add_recipients'
-- verb: DELETE
-  path: '/api/v1/conversations/:id/delete_for_all'
-- verb: POST
-  path: '/api/v1/conversations/:id/remove_messages'
-- verb: GET
-  path: '/api/v1/conversations/batches'
-- verb: GET
-  path: '/api/v1/conversations/deleted'
-- verb: GET
-  path: '/api/v1/conversations/find_recipients'
-- verb: POST
-  path: '/api/v1/conversations/mark_all_as_read'
-- verb: PUT
-  path: '/api/v1/conversations/restore'
-- verb: GET
-  path: '/api/v1/conversations/unread_count'
-- verb: GET
   path: '/api/v1/course_accounts'
 - verb: GET
   path: '/api/v1/course_creation_accounts'
@@ -528,45 +420,7 @@
 - verb: GET
   path: '/api/v1/courses/:course_id/activity_stream/summary'
 - verb: GET
-  path: '/api/v1/courses/:course_id/ai_experiences'
-- verb: POST
-  path: '/api/v1/courses/:course_id/ai_experiences'
-- verb: GET
-  path: '/api/v1/courses/:course_id/ai_experiences/:ai_experience_id/conversations'
-- verb: POST
-  path: '/api/v1/courses/:course_id/ai_experiences/:ai_experience_id/conversations'
-- verb: DELETE
-  path: '/api/v1/courses/:course_id/ai_experiences/:ai_experience_id/conversations/:id'
-- verb: GET
-  path: '/api/v1/courses/:course_id/ai_experiences/:ai_experience_id/conversations/:id'
-- verb: GET
-  path: '/api/v1/courses/:course_id/ai_experiences/:ai_experience_id/conversations/:id/evaluation'
-- verb: POST
-  path: '/api/v1/courses/:course_id/ai_experiences/:ai_experience_id/conversations/:id/messages'
-- verb: POST
-  path: '/api/v1/courses/:course_id/ai_experiences/:ai_experience_id/conversations/:id/messages/:message_id/feedback'
-- verb: DELETE
-  path: '/api/v1/courses/:course_id/ai_experiences/:ai_experience_id/conversations/:id/messages/:message_id/feedback/:feedback_id'
-- verb: DELETE
-  path: '/api/v1/courses/:course_id/ai_experiences/:id'
-- verb: GET
-  path: '/api/v1/courses/:course_id/ai_experiences/:id'
-- verb: PUT
-  path: '/api/v1/courses/:course_id/ai_experiences/:id'
-- verb: GET
-  path: '/api/v1/courses/:course_id/ai_experiences/:id/ai_conversations'
-- verb: GET
-  path: '/api/v1/courses/:course_id/ai_experiences/:id/ai_conversations/:conversation_id'
-- verb: GET
-  path: '/api/v1/courses/:course_id/ai_experiences/:id/edit'
-- verb: GET
-  path: '/api/v1/courses/:course_id/ai_experiences/new'
-- verb: GET
   path: '/api/v1/courses/:course_id/all_quizzes'
-- verb: POST
-  path: '/api/v1/courses/:course_id/announcements/:announcement_id/accessibility/queue_scan'
-- verb: POST
-  path: '/api/v1/courses/:course_id/announcements/:announcement_id/accessibility/scan'
 - verb: GET
   path: '/api/v1/courses/:course_id/app_center/apps'
 - verb: PUT
@@ -754,12 +608,6 @@
 - verb: GET
   path: '/api/v1/courses/:course_id/bulk_user_tags'
 - verb: GET
-  path: '/api/v1/courses/:course_id/calendar_events/timetable'
-- verb: POST
-  path: '/api/v1/courses/:course_id/calendar_events/timetable'
-- verb: POST
-  path: '/api/v1/courses/:course_id/calendar_events/timetable_events'
-- verb: GET
   path: '/api/v1/courses/:course_id/content_exports'
 - verb: POST
   path: '/api/v1/courses/:course_id/content_exports'
@@ -844,88 +692,6 @@
 - verb: POST
   path: '/api/v1/courses/:course_id/custom_gradebook_columns/reorder'
 - verb: GET
-  path: '/api/v1/courses/:course_id/discussion_topics'
-- verb: POST
-  path: '/api/v1/courses/:course_id/discussion_topics'
-- verb: GET
-  path: '/api/v1/courses/:course_id/discussion_topics/:discussion_topic_id/date_details'
-- verb: PUT
-  path: '/api/v1/courses/:course_id/discussion_topics/:discussion_topic_id/date_details'
-- verb: PUT
-  path: '/api/v1/courses/:course_id/discussion_topics/:discussion_topic_id/date_details/convert_tag_overrides'
-- verb: DELETE
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id'
-- verb: GET
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id'
-- verb: PUT
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id'
-- verb: POST
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id/accessibility/queue_scan'
-- verb: POST
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id/accessibility/scan'
-- verb: POST
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id/duplicate'
-- verb: GET
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id/entries'
-- verb: POST
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id/entries'
-- verb: POST
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id/entries/:entry_id/rating'
-- verb: DELETE
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id/entries/:entry_id/read'
-- verb: PUT
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id/entries/:entry_id/read'
-- verb: GET
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id/entries/:entry_id/replies'
-- verb: POST
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id/entries/:entry_id/replies'
-- verb: DELETE
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id/entries/:id'
-- verb: PUT
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id/entries/:id'
-- verb: GET
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id/entry_list'
-- verb: GET
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id/insights'
-- verb: POST
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id/insights'
-- verb: GET
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id/insights/entries'
-- verb: PUT
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id/insights/entries/:entry_id'
-- verb: GET
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id/messageable_users'
-- verb: DELETE
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id/read'
-- verb: PUT
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id/read'
-- verb: DELETE
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id/read_all'
-- verb: PUT
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id/read_all'
-- verb: DELETE
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id/subscribed'
-- verb: PUT
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id/subscribed'
-- verb: GET
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id/summaries'
-- verb: POST
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id/summaries'
-- verb: POST
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id/summaries/:summary_id/feedback'
-- verb: PUT
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id/summaries/disable'
-- verb: GET
-  path: '/api/v1/courses/:course_id/discussion_topics/:topic_id/view'
-- verb: PUT
-  path: '/api/v1/courses/:course_id/discussion_topics/migrate_disallow'
-- verb: PUT
-  path: '/api/v1/courses/:course_id/discussion_topics/read_all'
-- verb: POST
-  path: '/api/v1/courses/:course_id/discussion_topics/reorder'
-- verb: PUT
-  path: '/api/v1/courses/:course_id/discussion_topics/update_discussion_types'
-- verb: GET
   path: '/api/v1/courses/:course_id/effective_due_dates'
 - verb: GET
   path: '/api/v1/courses/:course_id/enrollments'
@@ -939,16 +705,6 @@
   path: '/api/v1/courses/:course_id/enrollments/:id/reactivate'
 - verb: POST
   path: '/api/v1/courses/:course_id/enrollments/:id/reject'
-- verb: POST
-  path: '/api/v1/courses/:course_id/epub_exports'
-- verb: GET
-  path: '/api/v1/courses/:course_id/epub_exports/:id'
-- verb: GET
-  path: '/api/v1/courses/:course_id/external_feeds'
-- verb: POST
-  path: '/api/v1/courses/:course_id/external_feeds'
-- verb: DELETE
-  path: '/api/v1/courses/:course_id/external_feeds/:external_feed_id'
 - verb: GET
   path: '/api/v1/courses/:course_id/external_tools'
 - verb: POST
@@ -1193,8 +949,6 @@
   path: '/api/v1/courses/:course_id/pages/:url_or_id/revisions/:revision_id'
 - verb: GET
   path: '/api/v1/courses/:course_id/pages/:url_or_id/revisions/latest'
-- verb: POST
-  path: '/api/v1/courses/:course_id/pages_ai/alt_text'
 - verb: GET
   path: '/api/v1/courses/:course_id/permissions'
 - verb: POST
@@ -1217,8 +971,6 @@
   path: '/api/v1/courses/:course_id/quizzes/:id/reorder'
 - verb: GET
   path: '/api/v1/courses/:course_id/quizzes/:id/submission_users'
-- verb: POST
-  path: '/api/v1/courses/:course_id/quizzes/:id/submission_users/message'
 - verb: POST
   path: '/api/v1/courses/:course_id/quizzes/:id/validate_access_code'
 - verb: GET
@@ -1337,8 +1089,6 @@
   path: '/api/v1/courses/:course_id/search_users'
 - verb: GET
   path: '/api/v1/courses/:course_id/sections'
-- verb: POST
-  path: '/api/v1/courses/:course_id/sections'
 - verb: DELETE
   path: '/api/v1/courses/:course_id/sections/:course_section_id/pace'
 - verb: GET
@@ -1353,12 +1103,6 @@
   path: '/api/v1/courses/:course_id/settings'
 - verb: PUT
   path: '/api/v1/courses/:course_id/settings'
-- verb: GET
-  path: '/api/v1/courses/:course_id/smartsearch'
-- verb: GET
-  path: '/api/v1/courses/:course_id/smartsearch/index_status'
-- verb: GET
-  path: '/api/v1/courses/:course_id/smartsearch/log'
 - verb: DELETE
   path: '/api/v1/courses/:course_id/student_enrollments/:student_enrollment_id/pace'
 - verb: GET
@@ -1373,8 +1117,6 @@
   path: '/api/v1/courses/:course_id/students'
 - verb: GET
   path: '/api/v1/courses/:course_id/students/submissions'
-- verb: POST
-  path: '/api/v1/courses/:course_id/study_assist'
 - verb: PUT
   path: '/api/v1/courses/:course_id/submissions/:user_id/clear_unread'
 - verb: PUT
@@ -1413,10 +1155,6 @@
   path: '/api/v1/courses/:course_id/users/:user_id/last_attended'
 - verb: GET
   path: '/api/v1/courses/:course_id/users/:user_id/progress'
-- verb: GET
-  path: '/api/v1/courses/:course_id/web_zip_exports'
-- verb: GET
-  path: '/api/v1/courses/:course_id/web_zip_exports/:id'
 - verb: PUT
   path: '/api/v1/courses/:course_id/what_if_grades/reset'
 - verb: DELETE
@@ -1441,14 +1179,6 @@
   path: '/api/v1/developer_keys/:id'
 - verb: PUT
   path: '/api/v1/developer_keys/:id'
-- verb: GET
-  path: '/api/v1/discovery_pages'
-- verb: PUT
-  path: '/api/v1/discovery_pages'
-- verb: POST
-  path: '/api/v1/discovery_pages/token'
-- verb: GET
-  path: '/api/v1/epub_exports'
 - verb: POST
   path: '/api/v1/error_reports'
 - verb: GET
@@ -1560,84 +1290,6 @@
 - verb: GET
   path: '/api/v1/groups/:group_id/content_migrations/migrators'
 - verb: GET
-  path: '/api/v1/groups/:group_id/discussion_topics'
-- verb: POST
-  path: '/api/v1/groups/:group_id/discussion_topics'
-- verb: DELETE
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id'
-- verb: GET
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id'
-- verb: PUT
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id'
-- verb: POST
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id/accessibility/queue_scan'
-- verb: POST
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id/accessibility/scan'
-- verb: POST
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id/duplicate'
-- verb: GET
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id/entries'
-- verb: POST
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id/entries'
-- verb: POST
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id/entries/:entry_id/rating'
-- verb: DELETE
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id/entries/:entry_id/read'
-- verb: PUT
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id/entries/:entry_id/read'
-- verb: GET
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id/entries/:entry_id/replies'
-- verb: POST
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id/entries/:entry_id/replies'
-- verb: DELETE
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id/entries/:id'
-- verb: PUT
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id/entries/:id'
-- verb: GET
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id/entry_list'
-- verb: GET
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id/insights'
-- verb: POST
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id/insights'
-- verb: GET
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id/insights/entries'
-- verb: PUT
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id/insights/entries/:entry_id'
-- verb: GET
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id/messageable_users'
-- verb: DELETE
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id/read'
-- verb: PUT
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id/read'
-- verb: DELETE
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id/read_all'
-- verb: PUT
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id/read_all'
-- verb: DELETE
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id/subscribed'
-- verb: PUT
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id/subscribed'
-- verb: GET
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id/summaries'
-- verb: POST
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id/summaries'
-- verb: POST
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id/summaries/:summary_id/feedback'
-- verb: PUT
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id/summaries/disable'
-- verb: GET
-  path: '/api/v1/groups/:group_id/discussion_topics/:topic_id/view'
-- verb: PUT
-  path: '/api/v1/groups/:group_id/discussion_topics/read_all'
-- verb: POST
-  path: '/api/v1/groups/:group_id/discussion_topics/reorder'
-- verb: GET
-  path: '/api/v1/groups/:group_id/external_feeds'
-- verb: POST
-  path: '/api/v1/groups/:group_id/external_feeds'
-- verb: DELETE
-  path: '/api/v1/groups/:group_id/external_feeds/:external_feed_id'
-- verb: GET
   path: '/api/v1/groups/:group_id/external_tools'
 - verb: GET
   path: '/api/v1/groups/:group_id/files'
@@ -1703,8 +1355,6 @@
   path: '/api/v1/groups/:group_id/pages/:url_or_id/revisions/:revision_id'
 - verb: GET
   path: '/api/v1/groups/:group_id/pages/:url_or_id/revisions/latest'
-- verb: POST
-  path: '/api/v1/groups/:group_id/pages_ai/alt_text'
 - verb: GET
   path: '/api/v1/groups/:group_id/permissions'
 - verb: POST
@@ -1773,24 +1423,16 @@
   path: '/api/v1/manually_created_courses_account'
 - verb: GET
   path: '/api/v1/media_attachments'
-- verb: POST
-  path: '/api/v1/media_attachments'
 - verb: PUT
   path: '/api/v1/media_attachments/:attachment_id'
-- verb: POST
-  path: '/api/v1/media_attachments/:attachment_id/asr'
 - verb: GET
   path: '/api/v1/media_attachments/:attachment_id/media_tracks'
 - verb: PUT
   path: '/api/v1/media_attachments/:attachment_id/media_tracks'
 - verb: GET
-  path: '/api/v1/media_objects'
-- verb: POST
   path: '/api/v1/media_objects'
 - verb: PUT
   path: '/api/v1/media_objects/:media_object_id'
-- verb: POST
-  path: '/api/v1/media_objects/:media_object_id/asr'
 - verb: GET
   path: '/api/v1/media_objects/:media_object_id/media_tracks'
 - verb: PUT
@@ -1914,23 +1556,11 @@
 - verb: GET
   path: '/api/v1/rubrics/upload_template'
 - verb: GET
-  path: '/api/v1/search/all_courses'
-- verb: GET
-  path: '/api/v1/search/recipients'
-- verb: GET
   path: '/api/v1/search/rubrics'
 - verb: GET
   path: '/api/v1/sections/:course_section_id/assignments/:assignment_id/override'
-- verb: DELETE
-  path: '/api/v1/sections/:id'
 - verb: GET
   path: '/api/v1/sections/:id'
-- verb: PUT
-  path: '/api/v1/sections/:id'
-- verb: DELETE
-  path: '/api/v1/sections/:id/crosslist'
-- verb: POST
-  path: '/api/v1/sections/:id/crosslist/:new_course_id'
 - verb: GET
   path: '/api/v1/sections/:id/users'
 - verb: GET
@@ -1986,12 +1616,6 @@
 - verb: POST
   path: '/api/v1/sections/:section_id/submissions/update_grades'
 - verb: GET
-  path: '/api/v1/services/kaltura'
-- verb: POST
-  path: '/api/v1/services/kaltura_session'
-- verb: GET
-  path: '/api/v1/services/rce_config'
-- verb: GET
   path: '/api/v1/settings/environment'
 - verb: DELETE
   path: '/api/v1/shared_brand_configs/:id'
@@ -1999,32 +1623,8 @@
   path: '/api/v1/show_k5_dashboard'
 - verb: PUT
   path: '/api/v1/submissions/:id/what_if_grades'
-- verb: POST
-  path: '/api/v1/support_helpers/asset_processor/bulk_resubmit'
-- verb: GET
-  path: '/api/v1/support_helpers/asset_processor/submission_details'
-- verb: POST
-  path: '/api/v1/support_helpers/asset_processor_discussion/bulk_resubmit'
-- verb: GET
-  path: '/api/v1/support_helpers/plagiarism_platform/add_service'
-- verb: GET
-  path: '/api/v1/support_helpers/plagiarism_platform/resubmit_for_assignment/:assignment_id'
 - verb: GET
   path: '/api/v1/support_helpers/submission_lifecycle_manage/course'
-- verb: GET
-  path: '/api/v1/support_helpers/turnitin/assignment'
-- verb: GET
-  path: '/api/v1/support_helpers/turnitin/error2305'
-- verb: GET
-  path: '/api/v1/support_helpers/turnitin/expired'
-- verb: GET
-  path: '/api/v1/support_helpers/turnitin/md5'
-- verb: GET
-  path: '/api/v1/support_helpers/turnitin/pending'
-- verb: GET
-  path: '/api/v1/support_helpers/turnitin/refresh_lti_attachment'
-- verb: GET
-  path: '/api/v1/support_helpers/turnitin/shard'
 - verb: GET
   path: '/api/v1/temporary_enrollment_status'
 - verb: DELETE
@@ -2071,8 +1671,6 @@
   path: '/api/v1/users/:id/text_editor_preference'
 - verb: GET
   path: '/api/v1/users/:user_id/avatars'
-- verb: GET
-  path: '/api/v1/users/:user_id/calendar_events'
 - verb: GET
   path: '/api/v1/users/:user_id/communication_channels'
 - verb: POST
@@ -2186,38 +1784,6 @@
 - verb: GET
   path: '/api/v1/users/:user_id/missing_submissions'
 - verb: GET
-  path: '/api/v1/users/:user_id/observees'
-- verb: POST
-  path: '/api/v1/users/:user_id/observees'
-- verb: DELETE
-  path: '/api/v1/users/:user_id/observees/:observee_id'
-- verb: GET
-  path: '/api/v1/users/:user_id/observees/:observee_id'
-- verb: PUT
-  path: '/api/v1/users/:user_id/observees/:observee_id'
-- verb: GET
-  path: '/api/v1/users/:user_id/observer_alert_thresholds'
-- verb: POST
-  path: '/api/v1/users/:user_id/observer_alert_thresholds'
-- verb: DELETE
-  path: '/api/v1/users/:user_id/observer_alert_thresholds/:observer_alert_threshold_id'
-- verb: GET
-  path: '/api/v1/users/:user_id/observer_alert_thresholds/:observer_alert_threshold_id'
-- verb: PUT
-  path: '/api/v1/users/:user_id/observer_alert_thresholds/:observer_alert_threshold_id'
-- verb: PUT
-  path: '/api/v1/users/:user_id/observer_alerts/:observer_alert_id/:workflow_state'
-- verb: GET
-  path: '/api/v1/users/:user_id/observer_alerts/:student_id'
-- verb: GET
-  path: '/api/v1/users/:user_id/observer_alerts/unread_count'
-- verb: POST
-  path: '/api/v1/users/:user_id/observer_pairing_codes'
-- verb: GET
-  path: '/api/v1/users/:user_id/observers'
-- verb: GET
-  path: '/api/v1/users/:user_id/observers/:observer_id'
-- verb: GET
   path: '/api/v1/users/:user_id/page_views'
 - verb: POST
   path: '/api/v1/users/:user_id/page_views/query'
@@ -2315,8 +1881,6 @@
   path: '/api/v1/users/self/todo/:asset_string/:purpose'
 - verb: GET
   path: '/api/v1/users/self/todo_item_count'
-- verb: GET
-  path: '/api/v1/users/self/upcoming_events'
 - verb: GET
   path: '/assessment_questions/:assessment_question_id/files/:file_id/download'
 - verb: GET

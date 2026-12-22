@@ -17,7 +17,6 @@
  */
 
 import {Submission} from '@canvas/assignments/graphql/student/Submission'
-import {getOriginalityData} from '@canvas/grading/originalityReportHelper'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {LoadingIndicator} from '@instructure/platform-loading-indicator'
 import {getIconByType} from '@canvas/mime/react/mimeClassIconHelper'
@@ -29,24 +28,14 @@ import {IconDownloadLine} from '@instructure/ui-icons'
 import {Link} from '@instructure/ui-link'
 import {Table} from '@instructure/ui-table'
 import {Text as UIText} from '@instructure/ui-text'
-import {bool} from 'prop-types'
 import React, {useEffect, useState} from 'react'
 import previewUnavailable from '@canvas/assignments/images/PreviewUnavailable.svg'
 import elideString from '../../helpers/elideString'
-import OriginalityReport from '../OriginalityReport'
-import {LtiAssetReportsForStudentSubmission} from '@canvas/lti-asset-processor/react/LtiAssetReportsForStudentSubmission'
-import {useShouldShowLtiAssetReportsForStudent} from '@canvas/lti-asset-processor/react/hooks/useLtiAssetProcessorsAndReportsForStudent'
 
 const I18n = createI18nScope('assignments_2')
 
-export default function FilePreview({submission, isOriginalityReportVisible}) {
+export default function FilePreview({submission}) {
   const [selectedFileIndex, setSelectedFileIndex] = useState(0)
-  const showDocumentProcessorsColumn = useShouldShowLtiAssetReportsForStudent({
-    submissionId: submission._id,
-    submissionType: submission.submissionType,
-    attempt: submission.attempt,
-    attachmentIds: submission.attachments?.map(f => f._id) ?? [],
-  })
 
   useEffect(() => {
     setSelectedFileIndex(0)
@@ -105,12 +94,6 @@ export default function FilePreview({submission, isOriginalityReportVisible}) {
             <Table.ColHeader id="size" themeOverride={cellTheme}>
               {I18n.t('Size')}
             </Table.ColHeader>
-            <Table.ColHeader id="originality_report" themeOverride={cellTheme} />
-            {showDocumentProcessorsColumn && (
-              <Table.ColHeader id="document_processors" themeOverride={cellTheme}>
-                {I18n.t('Document Processors')}
-              </Table.ColHeader>
-            )}
             <Table.ColHeader id="download-file" width="1rem" themeOverride={cellTheme} />
           </Table.Row>
         </Table.Head>
@@ -138,25 +121,6 @@ export default function FilePreview({submission, isOriginalityReportVisible}) {
               <Table.Cell themeOverride={cellTheme} data-testid="file-size">
                 {file.size}
               </Table.Cell>
-              <Table.Cell themeOverride={cellTheme}>
-                {submission.originalityData &&
-                  isOriginalityReportVisible &&
-                  getOriginalityData(submission, index) && (
-                    <Flex.Item>
-                      <OriginalityReport originalityData={getOriginalityData(submission, index)} />
-                    </Flex.Item>
-                  )}
-              </Table.Cell>
-              {showDocumentProcessorsColumn && (
-                <Table.Cell themeOverride={cellTheme}>
-                  <LtiAssetReportsForStudentSubmission
-                    submissionId={submission._id}
-                    submissionType={submission.submissionType}
-                    attempt={submission.attempt}
-                    attachmentId={file._id}
-                  />
-                </Table.Cell>
-              )}
               <Table.Cell themeOverride={cellTheme} data-testid="download-file">
                 <Button
                   size="small"
@@ -261,5 +225,4 @@ export default function FilePreview({submission, isOriginalityReportVisible}) {
 
 FilePreview.propTypes = {
   submission: Submission.shape,
-  isOriginalityReportVisible: bool,
 }

@@ -40,8 +40,7 @@ module Schemas::Lti::IMS
         # Required properties
         "type" => {
           "type" => "string",
-          "enum" => Lti::ResourcePlacement::PLACEMENT_BASED_MESSAGE_TYPES +
-                    Lti::ResourcePlacement::PLACEMENTLESS_MESSAGE_TYPES
+          "enum" => Lti::ResourcePlacement::PLACEMENT_BASED_MESSAGE_TYPES
         }.freeze,
 
         # Optional properties

@@ -149,10 +149,8 @@ class ContentParticipationCount < ApplicationRecord
   end
 
   # Things we know of that will only get updated by a refresh:
-  # - delayed_post announcements
-  # - unlocking discussions/announcements from a module
   # - unmuting an assignment with submissions
-  # - deleting a discussion/announcement/assignment/submission
+  # - deleting a assignment/submission
   # - marking a previously graded assignment as not_graded
   def ttl
     Setting.get("content_participation_count_ttl", 30.minutes).to_i

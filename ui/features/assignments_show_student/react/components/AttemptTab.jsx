@@ -46,7 +46,6 @@ import {uploadFile} from '@canvas/upload-file'
 import {useQuery} from '@apollo/client'
 import {View} from '@instructure/ui-view'
 import theme from '@instructure/canvas-theme'
-import {isOriginalityReportVisible} from '@canvas/grading/originalityReportHelper'
 
 const I18n = createI18nScope('assignments_2_attempt_tab')
 
@@ -152,9 +151,7 @@ function SubmissionTypeSelector({
       {context => (
         <View as="div" data-testid="submission-type-selector" margin="0 auto small">
           <Text as="p" weight="bold">
-            {context.isObserver
-              ? I18n.t('Available submission types')
-              : I18n.t('Choose a submission type')}
+              {I18n.t('Choose a submission type')}
           </Text>
 
           <Flex wrap="wrap">
@@ -196,7 +193,6 @@ export default class AttemptTab extends Component {
     createSubmissionDraft: func,
     focusAttemptOnInit: bool.isRequired,
     onContentsChanged: func,
-    originalityReportsForA2: bool,
     selectedExternalTool: ExternalTool.shape,
     submission: Submission.shape.isRequired,
     updateActiveSubmissionType: func,
@@ -209,7 +205,6 @@ export default class AttemptTab extends Component {
 
   state = {
     filesToUpload: [],
-    mediaRecordingIframURL: '',
   }
 
   renderFileUpload = () => {
@@ -349,16 +344,7 @@ export default class AttemptTab extends Component {
   renderFileAttempt = () => {
     return isSubmitted(this.props.submission) ? (
       <LazyLoad errorCategory="Assignments 2 FilePreview on AttemptTab">
-        <FilePreview
-          submission={this.props.submission}
-          isOriginalityReportVisible={
-            isOriginalityReportVisible(
-              this.props.assignment.originalityReportVisibility,
-              this.props.assignment.dueAt,
-              this.props.submission.gradingStatus,
-            ) && this.props.originalityReportsForA2
-          }
-        />
+        <FilePreview submission={this.props.submission} />
       </LazyLoad>
     ) : (
       this.renderFileUpload()
@@ -367,7 +353,7 @@ export default class AttemptTab extends Component {
 
   renderTextAttempt = context => {
     const readOnly =
-      (!context.allowChangesToSubmission && !context.isObserver) ||
+      !context.allowChangesToSubmission ||
       isSubmitted(this.props.submission)
     return (
       <LazyLoad errorCategory="Assignments 2 TextEntry on AttemptTab">
@@ -411,16 +397,10 @@ export default class AttemptTab extends Component {
           submission={this.props.submission}
           updateUploadingFiles={this.props.updateUploadingFiles}
           uploadingFiles={this.props.uploadingFiles}
-          iframeURL={this.state.mediaRecordingIframURL}
-          setIframeURL={this.setMediaRecordingIframeURL}
           submitButtonRef={this.props.submitButtonRef}
         />
       </LazyLoad>
     )
-  }
-
-  setMediaRecordingIframeURL = url => {
-    this.setState({mediaRecordingIframURL: url})
   }
 
   renderStudentAnnotationAttempt = () => {
@@ -516,7 +496,7 @@ export default class AttemptTab extends Component {
               <GroupSubmissionReminder groupSet={assignment.groupSet} />
             )}
 
-            {(context.allowChangesToSubmission || context.isObserver) &&
+            {context.allowChangesToSubmission &&
               !isSubmitted(submission) && (
                 <SubmissionTypeSelector
                   activeSubmissionType={this.props.activeSubmissionType}

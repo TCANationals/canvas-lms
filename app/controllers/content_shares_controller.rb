@@ -39,7 +39,7 @@
 #           "type": "string"
 #         },
 #         "content_type": {
-#           "description": "The type of content that was shared. Can be assignment, discussion_topic, page, quiz, module, or module_item.",
+#           "description": "The type of content that was shared. Can be assignment, page, quiz, module, or module_item.",
 #           "example": "assignment",
 #           "type": "string"
 #         },
@@ -109,7 +109,7 @@ class ContentSharesController < ApplicationController
   # @argument receiver_ids [Required, Array]
   #   IDs of users to share the content with.
   #
-  # @argument content_type [Required, String, "assignment"|"discussion_topic"|"page"|"quiz"|"module"|"module_item"]
+  # @argument content_type [Required, String, "assignment"|"page"|"quiz"|"module"|"module_item"]
   #   Type of content you are sharing.
   #
   # @argument content_id [Required, Integer]
@@ -127,7 +127,7 @@ class ContentSharesController < ApplicationController
   # @returns ContentShare
   def create
     create_params = params.permit(:content_type, :content_id, :include_module)
-    allowed_types = %w[assignment attachment discussion_topic page quiz module module_item]
+    allowed_types = %w[assignment attachment page quiz module module_item]
     unless create_params[:content_type] && create_params[:content_id]
       return render(json: { message: "Content type and id required" }, status: :bad_request)
     end
@@ -172,7 +172,7 @@ class ContentSharesController < ApplicationController
 
   # @API List content shares
   # Return a paginated list of content shares a user has sent or received. Use +self+ as the user_id
-  # to retrieve your own content shares. Only linked observers and administrators may view other users'
+  # to retrieve your own content shares. Only administrators may view other users'
   # content shares.
   #
   # @example_request
@@ -194,7 +194,7 @@ class ContentSharesController < ApplicationController
 
   # @API Get unread shares count
   # Return the number of content shares a user has received that have not yet been read. Use +self+ as the user_id
-  # to retrieve your own content shares. Only linked observers and administrators may view other users'
+  # to retrieve your own content shares. Only administrators may view other users'
   # content shares.
   #
   # @example_request

@@ -37,7 +37,6 @@ describe('resourceTypeUtil', () => {
       expect(result).toEqual([
         'assignment',
         'audio',
-        'discussion_topic',
         'document',
         'image',
         'module',
@@ -54,7 +53,6 @@ describe('resourceTypeUtil', () => {
       expect(result).toEqual([
         'assignment',
         'audio',
-        'discussion_topic',
         'document',
         'image',
         'module',

@@ -131,7 +131,6 @@ module Lti::MembershipService
         @course.enroll_user(@teacher, "DesignerEnrollment", enrollment_state: "active")
         @course.enroll_user(@teacher, "StudentEnrollment", enrollment_state: "active")
         @course.enroll_user(@teacher, "TeacherEnrollment", enrollment_state: "active")
-        @course.enroll_user(@teacher, "ObserverEnrollment", enrollment_state: "active")
       end
 
       it "properly outputs multiple membership roles for membership" do
@@ -145,7 +144,6 @@ module Lti::MembershipService
                                                  ::IMS::LIS::Roles::Context::URNs::TeachingAssistant,
                                                  ::IMS::LIS::Roles::Context::URNs::ContentDeveloper,
                                                  ::IMS::LIS::Roles::Context::URNs::Learner,
-                                                 ::IMS::LIS::Roles::Context::URNs::Learner_NonCreditLearner
                                                ])
       end
 
@@ -161,7 +159,6 @@ module Lti::MembershipService
                                                  ::IMS::LIS::Roles::Context::URNs::TeachingAssistant,
                                                  ::IMS::LIS::Roles::Context::URNs::ContentDeveloper,
                                                  ::IMS::LIS::Roles::Context::URNs::Learner,
-                                                 ::IMS::LIS::Roles::Context::URNs::Learner_NonCreditLearner
                                                ])
       end
     end
@@ -183,33 +180,28 @@ module Lti::MembershipService
                                                sis_user_id: user_sis_id,
                                                integration_id: "int1")
         @course.enroll_user(@student, "StudentEnrollment", enrollment_state: "active")
-        @observer = user_model
-        @course.enroll_user(@observer, "ObserverEnrollment", enrollment_state: "active")
       end
 
       it "outputs the users in a course with their respective roles" do
         collator = CourseLisPersonCollator.new(@course, @teacher)
         memberships = collator.memberships
 
-        expect(memberships.size).to eq(5)
+        expect(memberships.size).to eq(4)
 
         @teacher.reload
         @ta.reload
         @designer.reload
         @student.reload
-        @observer.reload
 
         teacher = memberships.find { |m| m.member.user_id == @teacher.lti_context_id }
         ta = memberships.find { |m| m.member.user_id == @ta.lti_context_id }
         designer = memberships.find { |m| m.member.user_id == @designer.lti_context_id }
         student = memberships.find { |m| m.member.user_id == @student.lti_context_id }
-        observer = memberships.find { |m| m.member.user_id == @observer.lti_context_id }
 
         expect(teacher.role).to match_array([::IMS::LIS::Roles::Context::URNs::Instructor])
         expect(ta.role).to match_array([::IMS::LIS::Roles::Context::URNs::TeachingAssistant])
         expect(designer.role).to match_array([::IMS::LIS::Roles::Context::URNs::ContentDeveloper])
         expect(student.role).to match_array([::IMS::LIS::Roles::Context::URNs::Learner])
-        expect(observer.role).to match_array([::IMS::LIS::Roles::Context::URNs::Learner_NonCreditLearner])
       end
 
       it "adds the sis_id to the payload if present" do
@@ -236,8 +228,8 @@ module Lti::MembershipService
       @course.enroll_user(@designer, "DesignerEnrollment", enrollment_state: "active")
       @student = user_model
       @course.enroll_user(@student, "StudentEnrollment", enrollment_state: "active")
-      @observer = user_model
-      @course.enroll_user(@observer, "ObserverEnrollment", enrollment_state: "active")
+      @second_student = user_model
+      @course.enroll_user(@second_student, "StudentEnrollment", enrollment_state: "active")
       allow(Api).to receive(:per_page).and_return(1)
     end
 

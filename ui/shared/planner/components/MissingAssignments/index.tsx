@@ -39,8 +39,6 @@ const I18n = createI18nScope('planner')
 export const convertSubmissionType = submissionTypes => {
   if (submissionTypes?.length > 0) {
     switch (submissionTypes[0]) {
-      case 'discussion_topic':
-        return 'Discussion'
       case 'online_quiz':
         return 'Quiz'
     }

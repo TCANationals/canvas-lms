@@ -50,11 +50,9 @@ describe('RCE "Links" Plugin > Link', () => {
   describe('object type variant', () => {
     const linkTypes = [
       {type: 'assignments', icon: 'IconAssignment'},
-      {type: 'discussions', icon: 'IconDiscussion'},
       {type: 'modules', icon: 'IconModule'},
       {type: 'quizzes', icon: 'IconQuiz', quiz_type: 'assignment'},
       {type: 'quizzes', icon: 'IconQuiz', quiz_type: 'quizzes.next'},
-      {type: 'announcements', icon: 'IconAnnouncement'},
       {type: 'wikiPages', icon: 'IconDocument'},
       {type: 'navigation', icon: 'IconBlank'},
     ]
@@ -158,7 +156,7 @@ describe('RCE "Links" Plugin > Link', () => {
         date: value,
         date_type: 'posted',
       }
-      const {getByText} = renderComponent({type: 'announcements', link})
+      const {getByText} = renderComponent({type: 'wikiPages', link})
 
       expect(getByText(`Posted: ${formattedValue}`)).toBeInTheDocument()
     })
@@ -171,7 +169,7 @@ describe('RCE "Links" Plugin > Link', () => {
         date: value,
         date_type: 'delayed_post',
       }
-      const {getByText} = renderComponent({type: 'announcements', link})
+      const {getByText} = renderComponent({type: 'wikiPages', link})
 
       expect(getByText(`To Be Posted: ${formattedValue}`)).toBeInTheDocument()
     })
@@ -241,7 +239,7 @@ describe('RCE "Links" Plugin > Link', () => {
         date: value,
         date_type: 'posted',
       }
-      const {getByText} = renderComponent({type: 'announcements', link})
+      const {getByText} = renderComponent({type: 'wikiPages', link})
 
       expect(getByText(`Posted: ${formattedValue}`)).toBeInTheDocument()
     })
@@ -254,7 +252,7 @@ describe('RCE "Links" Plugin > Link', () => {
         date: value,
         date_type: 'delayed_post',
       }
-      const {getByText} = renderComponent({type: 'announcements', link})
+      const {getByText} = renderComponent({type: 'wikiPages', link})
 
       expect(getByText(`To Be Posted: ${formattedValue}`)).toBeInTheDocument()
     })

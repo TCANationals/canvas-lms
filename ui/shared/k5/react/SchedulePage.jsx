@@ -25,7 +25,6 @@ import {
   renderWeeklyPlannerHeader,
   JumpToHeaderButton,
   preloadInitialItems,
-  reloadPlannerForObserver,
 } from '@canvas/planner'
 import {InstUISettingsProvider} from '@instructure/emotion'
 
@@ -41,7 +40,6 @@ const SchedulePage = ({
   userHasEnrollments,
   visible,
   singleCourse,
-  observedUserId,
 }) => {
   const [isPlannerCreated, setPlannerCreated] = useState(false)
   const [hasPreloadedItems, setHasPreloadedItems] = useState(false)
@@ -60,17 +58,11 @@ const SchedulePage = ({
   // Only preload the previous and next weeks' items once the schedule tab is active
   // The present week's items are loaded regardless of tab state
   useEffect(() => {
-    if (showPlanner && !hasPreloadedItems && !observedUserId) {
+    if (showPlanner && !hasPreloadedItems) {
       preloadInitialItems()
       setHasPreloadedItems(true)
     }
-  }, [showPlanner, hasPreloadedItems, observedUserId])
-
-  useEffect(() => {
-    if (plannerReady) {
-      reloadPlannerForObserver(observedUserId)
-    }
-  }, [plannerReady, observedUserId])
+  }, [showPlanner, hasPreloadedItems])
 
   let content = <></>
   if (plannerInitialized && isPlannerCreated) {
@@ -110,7 +102,6 @@ SchedulePage.propTypes = {
   userHasEnrollments: PropTypes.bool.isRequired,
   visible: PropTypes.bool.isRequired,
   singleCourse: PropTypes.bool.isRequired,
-  observedUserId: PropTypes.string,
 }
 
 export default SchedulePage

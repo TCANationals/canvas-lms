@@ -19,7 +19,6 @@
 export function getPrimaryRole(currentUserRoles: string[]): string {
   const roleScores: Record<string, number> = {
     user: 1,
-    observer: 2,
     student: 3,
     designer: 4,
     ta: 5,

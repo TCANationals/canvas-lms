@@ -46,7 +46,7 @@ export default class LockManager {
     this.props = buildProps(options)
     this.setupState()
     if (this.state.itemId !== undefined) {
-      // will be undefined if creating a new assignment, discussion, etc.
+      // will be undefined if creating a new assignment.
       this.render()
     }
   }

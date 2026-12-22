@@ -537,9 +537,9 @@ describe('Gradebook#filterAssignments', () => {
         assignment_group: {position: 1},
         id: '2304',
         position: 4,
-        name: 'attendance',
+        name: 'on_paper',
         published: true,
-        submission_types: ['attendance'],
+        submission_types: ['on_paper'],
         assignment_group_id: '1',
         module_ids: ['1'],
       },
@@ -619,7 +619,6 @@ describe('Gradebook#filterAssignments', () => {
       ],
     }
     gradebook.gridDisplaySettings.showUnpublishedAssignments = true
-    gradebook.show_attendance = true
     gradebook.setAssignmentsLoaded()
     gradebook.setSubmissionsLoaded(true)
   })
@@ -653,18 +652,6 @@ describe('Gradebook#filterAssignments', () => {
     gradebook.gridDisplaySettings.showUnpublishedAssignments = true
     const filteredAssignments = gradebook.filterAssignments(assignments)
     expect(filteredAssignments.findIndex(assignment => assignment.id === '2302')).not.toBe(-1)
-  })
-
-  test('excludes "attendance" assignments when "show_attendance" is false', () => {
-    gradebook.show_attendance = false
-    const filteredAssignments = gradebook.filterAssignments(assignments)
-    expect(filteredAssignments.findIndex(assignment => assignment.id === '2304')).toBe(-1)
-  })
-
-  test('includes "attendance" assignments when "show_attendance" is true', () => {
-    gradebook.show_attendance = true
-    const filteredAssignments = gradebook.filterAssignments(assignments)
-    expect(filteredAssignments.findIndex(assignment => assignment.id === '2304')).not.toBe(-1)
   })
 
   test('includes assignments from all grading periods when not filtering by grading period', () => {

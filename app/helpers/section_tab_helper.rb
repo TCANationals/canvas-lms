@@ -20,7 +20,6 @@
 module SectionTabHelper
   # This should contain all the permissions that are checked in Course#uncached_tabs_available
   PERMISSIONS_TO_PRECALCULATE = [
-    :create_forum,
     :manage_assignments_add,
     :manage_assignments_edit,
     :manage_assignments_delete,
@@ -29,11 +28,7 @@ module SectionTabHelper
     :manage_files_delete,
     :manage_grades,
     :manage_students,
-    :moderate_forum,
-    :post_to_forum,
-    :read_announcements,
     :read_course_content,
-    :read_forum,
     :read_roster,
     :view_all_grades,
     *RoleOverride::GRANULAR_MANAGE_USER_PERMISSIONS
@@ -42,7 +37,6 @@ module SectionTabHelper
   # if a tab depends on a Course FF, it should be included here so that the cache is busted
   FLAGS_FOR_CACHE_KEY = %i[
     new_quizzes_native_experience
-    smart_search
   ].freeze
 
   def available_section_tabs
@@ -234,7 +228,6 @@ module SectionTabHelper
 
     def a_tag
       content_tag(:a, a_attributes) do
-        concat(indicate_new)
         concat(@tab.label)
         concat(indicate_external_link)
         concat(indicate_hidden)
@@ -255,16 +248,6 @@ module SectionTabHelper
       return unless @tab.hide? || @tab.unused?
 
       tag.i class: %w[nav-icon icon-off], aria: { hidden: true }, role: "presentation"
-    end
-
-    # include the css_class of tabs here to show a "new" pill in the nav
-    # hide the "new" pill by adding the css_class to the :visited_tabs user preference
-    NEW_TABS = %w[account_calendars].freeze
-
-    def indicate_new
-      return unless NEW_TABS.include? @tab.css_class
-
-      tag.span class: "new-tab-indicator nav-icon", data: { tabname: @tab.css_class }
     end
 
     def to_html

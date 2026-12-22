@@ -246,65 +246,13 @@ describe AttachmentHelper do
       )
     end
 
-    context "with Kaltura media files" do
-      before do
-        kaltura_config = {
-          "domain" => "www.instructuremedia.com",
-          "partner_id" => "100"
-        }
-        allow(CanvasKaltura::ClientV3).to receive_messages(config: kaltura_config)
-        @media_object = @course.media_objects.create!(
-          media_id: "0_feedbeef",
-          attachment: attachment_model(context: @course)
-        )
-        @kaltura_attachment = attachment_model(
-          context: @course,
-          media_entry_id: @media_object.media_id,
-          display_name: "test_video.mp4"
-        )
-
-        kaltura_client = instance_double(CanvasKaltura::ClientV3)
-        allow(CanvasKaltura::ClientV3).to receive_messages(new: kaltura_client)
-        allow(kaltura_client).to receive(:media_download_url)
-          .with("0_feedbeef")
-          .and_return("https://kaltura.example.com/download/asset1")
-        allow(@kaltura_attachment).to receive(:kaltura_manifest_file?).and_return(true)
-      end
-
-      it "redirects to Kaltura URL when downloading Kaltura media" do
-        expect(self).to receive(:redirect_to)
-          .with(a_string_including("https://kaltura.example.com/download/asset1"))
-        render_or_redirect_to_stored_file(attachment: @kaltura_attachment, inline: false)
-      end
-
-      it "does not redirect for inline viewing of Kaltura media" do
-        allow(@kaltura_attachment).to receive(:stored_locally?).and_return(true)
-        expect(self).not_to receive(:redirect_to)
-          .with(a_string_including("kaltura.example.com"))
-        expect(self).to receive(:send_file)
-        render_or_redirect_to_stored_file(attachment: @kaltura_attachment, inline: true)
-      end
-
-      it "does not redirect to Kaltura URL when file is not a manifest" do
-        allow(@kaltura_attachment).to receive_messages(
-          kaltura_manifest_file?: false,
-          stored_locally?: true
-        )
-        expect(self).not_to receive(:redirect_to)
-          .with(a_string_including("kaltura.example.com"))
-        expect(self).to receive(:send_file)
-        render_or_redirect_to_stored_file(attachment: @kaltura_attachment, inline: false)
-      end
-    end
-
-    context "with non-Kaltura files" do
+    context "with local files" do
       before do
         allow(@attachment).to receive(:stored_locally?).and_return(true)
       end
 
-      it "does not redirect to Kaltura for regular files" do
+      it "serves regular files directly" do
         expect(self).not_to receive(:redirect_to)
-          .with(a_string_including("kaltura"))
         expect(self).to receive(:send_file)
         render_or_redirect_to_stored_file(attachment: @attachment, inline: false)
       end
@@ -329,9 +277,8 @@ describe AttachmentHelper do
         )
       end
 
-      it "handles InstFS files correctly without Kaltura redirect" do
+      it "handles InstFS files correctly" do
         expect(self).not_to receive(:redirect_to)
-          .with(a_string_including("kaltura"))
         expect(self).to receive(:render_file_location)
         render_or_redirect_to_stored_file(attachment: @attachment, inline: false)
       end

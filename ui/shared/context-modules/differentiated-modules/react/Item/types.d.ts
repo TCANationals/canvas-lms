@@ -25,8 +25,6 @@ export interface BaseDateDetails {
   due_at: string | null
   unlock_at: string | null
   lock_at: string | null
-  reply_to_topic_due_at: string | null
-  required_replies_due_at: string | null
   peer_review_available_to: string | null
   peer_review_available_from: string | null
   peer_review_due_at: string | null
@@ -67,8 +65,6 @@ export interface DateDetailsOverride {
   group_id?: string
   due_at: string | null
   unlock_at: string | null
-  reply_to_topic_due_at: string | null
-  required_replies_due_at: string | null
   lock_at: string | null
   all_day?: boolean
   all_day_date?: string | null
@@ -125,8 +121,6 @@ export interface ItemAssignToCardSpec {
   hasAssignees: boolean
   due_at: string | null
   unlock_at: string | null
-  reply_to_topic_due_at: string | null
-  required_replies_due_at: string | null
   lock_at: string | null
   peer_review_available_from: string | null
   peer_review_due_at: string | null

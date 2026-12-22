@@ -571,36 +571,4 @@ describe('WidgetGrid', () => {
     })
   })
 
-  describe('observer filtering', () => {
-    const configWithInbox: WidgetConfig = {
-      columns: 2,
-      widgets: [
-        {
-          id: 'inbox-widget-1',
-          type: 'inbox',
-          position: {col: 1, row: 1, relative: 1},
-          title: 'Inbox',
-        },
-        {
-          id: 'other-widget-1',
-          type: 'test-widget',
-          position: {col: 2, row: 1, relative: 2},
-          title: 'Other Widget',
-        },
-      ],
-    }
-
-    it('hides pre-existing inbox widget for observers', () => {
-      setUp({config: configWithInbox, currentUserRoles: ['observer', 'user']})
-
-      expect(screen.queryByTestId('widget-container-inbox-widget-1')).not.toBeInTheDocument()
-      expect(screen.getByTestId('widget-container-other-widget-1')).toBeInTheDocument()
-    })
-
-    it('shows inbox widget for non-observers', () => {
-      setUp({config: configWithInbox})
-
-      expect(screen.getByTestId('widget-container-inbox-widget-1')).toBeInTheDocument()
-    })
-  })
 })

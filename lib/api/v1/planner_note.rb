@@ -21,9 +21,7 @@ module Api::V1::PlannerNote
   include Api::V1::Json
 
   LINKED_OBJECT_TYPES = {
-    "announcement" => "Announcement",
     "assignment" => "Assignment",
-    "discussion_topic" => "DiscussionTopic",
     "wiki_page" => "WikiPage",
     "quiz" => "Quizzes::Quiz"
   }.freeze

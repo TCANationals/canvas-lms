@@ -78,7 +78,6 @@ interface Props {
     can_add_teacher: boolean
     can_add_ta: boolean
     can_add_student: boolean
-    can_add_observer: boolean
     can_add_designer: boolean
     can_read_sis: boolean
     can_allow_course_admin_actions: boolean
@@ -116,8 +115,7 @@ export default function TempEnrollUsersListRow(props: Props) {
     teacher: props.permissions.can_add_teacher,
     ta: props.permissions.can_add_ta,
     student: props.permissions.can_add_student,
-    observer: props.permissions.can_add_observer,
-    designer: props.permissions.can_add_observer,
+    designer: props.permissions.can_add_designer,
   }
 
   useFetchApi(

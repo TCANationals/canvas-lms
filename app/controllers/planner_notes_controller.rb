@@ -236,7 +236,7 @@ class PlannerNotesController < ApplicationController
   # @argument linked_object_type [Optional, String]
   #   The type of a learning object to link to this planner note. Must be used in conjunction wtih linked_object_id
   #   and course_id. Valid linked_object_type values are:
-  #   'announcement', 'assignment', 'discussion_topic', 'wiki_page', 'quiz'
+  #   'assignment', 'wiki_page', 'quiz'
   # @argument linked_object_id [Optional, Integer]
   #   The id of a learning object to link to this planner note. Must be used in conjunction with linked_object_type
   #   and course_id. The object must be in the same course as specified by course_id. If the title argument is not

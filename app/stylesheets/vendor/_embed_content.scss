@@ -30,17 +30,6 @@
     padding-#{direction(left)}: 22px;
     background: url(/images/binder.png) no-repeat 3px 3px;
 	}
-	.embed_content > table td.search .search_result.search_result_discussion_topic,
-	.embed_content > table td.search .search_result.search_result_discussion_entry,
-	.embed_content > table td.search .search_result.search_result_announcement
-  {
-    padding-#{direction(left)}: 22px;
-    background: url(/images/word_bubble.png) no-repeat 3px 3px;
-	}
-	.embed_content > table td.search .search_result.search_result_calendar_event {
-    padding-#{direction(left)}: 22px;
-    background: url(/images/history.png) no-repeat 3px 3px;
-  }
 	.embed_content > table td.search .search_result.search_result_wiki_page {
     padding-#{direction(left)}: 22px;
     background: url(/images/file.png) no-repeat 3px 3px;

@@ -100,27 +100,6 @@ describe('PlannerItem', () => {
     expect(container.querySelector('[name="IconQuiz"]')).toBeInTheDocument()
   })
 
-  it('renders discussion with icon', () => {
-    const props = defaultProps({associated_item: 'Discussion'})
-    const {container} = render(<PlannerItem {...props} />)
-
-    expect(container.querySelector('[name="IconDiscussion"]')).toBeInTheDocument()
-  })
-
-  it('renders announcement with icon', () => {
-    const props = defaultProps({associated_item: 'Announcement'})
-    const {container} = render(<PlannerItem {...props} />)
-
-    expect(container.querySelector('[name="IconAnnouncement"]')).toBeInTheDocument()
-  })
-
-  it('renders calendar event with icon', () => {
-    const props = defaultProps({associated_item: 'Calendar Event'})
-    const {container} = render(<PlannerItem {...props} />)
-
-    expect(container.querySelector('[name="IconCalendarMonth"]')).toBeInTheDocument()
-  })
-
   it('renders page with icon', () => {
     const props = defaultProps({associated_item: 'Page'})
     const {container} = render(<PlannerItem {...props} />)
@@ -152,28 +131,17 @@ describe('PlannerItem', () => {
     expect(getByText('some course')).toBeInTheDocument()
   })
 
-  it('renders calendar event with location', () => {
-    const props = defaultProps({
-      associated_item: 'Calendar Event',
-      location: 'A fine location',
-    })
-    const {getByText} = render(<PlannerItem {...props} />)
-
-    expect(getByText('A fine location')).toBeInTheDocument()
-  })
-
   it('renders new activity badge', () => {
     const props = defaultProps({
-      associated_item: 'Discussion',
-      title: 'I am a Discussion',
+      associated_item: 'Assignment',
+      title: 'I am a Assignment',
       newActivity: true,
       showNotificationBadge: true,
     })
     const {getByText} = render(<PlannerItem {...props} />)
 
-    expect(getByText('New activity for I am a Discussion')).toBeInTheDocument()
+    expect(getByText('New activity for I am a Assignment')).toBeInTheDocument()
   })
-
   it('renders missing badge', () => {
     const props = defaultProps({
       associated_item: 'Assignment',
@@ -253,13 +221,4 @@ describe('PlannerItem', () => {
     expect(getByText('pts')).toBeInTheDocument()
   })
 
-  it('renders all day events correctly', () => {
-    const props = defaultProps({
-      associated_item: 'Calendar Event',
-      allDay: true,
-    })
-    const {getByText} = render(<PlannerItem {...props} />)
-
-    expect(getByText('All Day')).toBeInTheDocument()
-  })
 })

@@ -49,12 +49,6 @@ enhanced_gradebook_filters:
   environments:
     development:
       state: on # enable for local development
-message_observers_of_students_who:
-  state: hidden
-  applies_to: SiteAdmin
-  display_name: Message Observers of Students Who...
-  description: Enables a redesigned Message Students Who... dialog that allows
-    for messaging observers in addition to students.
 apply_score_to_ungraded:
   state: hidden
   applies_to: Account
@@ -90,18 +84,6 @@ assignment_missing_shortcut:
   applies_to: SiteAdmin
   display_name: Keyboard Shortcut for Missing Assignment
   description: Allows graders to type MI in the Gradebook or SpeedGrader to manually tag an assignment as missing
-originality_reports_for_a2:
-  state: hidden
-  applies_to: SiteAdmin
-  display_name: Originality Reports with Assignment Enhancements
-  description: If set, displays originality reports with Assignment Enhancements turned on
-  environments:
-    ci:
-      state: on # enable for automated testings builds and local testing
-    development:
-      state: on # enable for local development
-    test:
-      state: on # enable for the deployed 'test' environment
 single_new_quiz_session_in_speedgrader:
   state: hidden
   applies_to: SiteAdmin
@@ -332,16 +314,6 @@ grading_periods_filter_dates:
       state: allowed_on
     development:
       state: allowed_on
-speedgrader_studio_media_capture:
-  state: hidden
-  applies_to: SiteAdmin
-  display_name: SpeedGrader Studio Media Capture
-  description: This feature provides the ability to capture media in SpeedGrader using Studio Screen Capture.
-  environments:
-    ci:
-      state: allowed
-    development:
-      state: allowed
 rce_lite_enabled_speedgrader_comments:
   state: hidden
   applies_to: RootAccount
@@ -404,24 +376,6 @@ graphql_honor_anonymous_grading:
       state: on
     development:
       state: on
-submission_comment_media_auto_captioning:
-  state: allowed_on
-  applies_to: Account
-  display_name: Auto Captioning of Media Submission Comments
-  description: This feature enables automatic captioning of media submission comments.
-  environments:
-    ci:
-      state: allowed
-    development:
-      state: allowed
-project_lhotse:
-  state: hidden
-  applies_to: Course
-  display_name: IgniteAI Grading Assistance for SpeedGrader
-  root_opt_in: true
-  description: Enables the new IgniteAI-assisted grading tool inside of the Modernized Speedgrader for assignments in this course.
-  hidden: true
-  visible_on: project_lhotse_visible_on_hook
 performance_improvements_for_gradebook:
   state: hidden
   applies_to: Course
@@ -433,12 +387,6 @@ performance_improvements_for_gradebook:
       state: allowed_on # enable for automated testings builds and local testing
     development:
       state: allowed_on # enable for local development
-grading_assistance_file_uploads:
-  state: hidden
-  applies_to: SiteAdmin
-  display_name: Grading Assistance File Uploads
-  description: Enables support for uploading files as part of the AI-assisted grading tool in the Modernized Speedgrader.
-  shadow: true
 comment_bank_per_assignment:
   state: hidden
   applies_to: SiteAdmin

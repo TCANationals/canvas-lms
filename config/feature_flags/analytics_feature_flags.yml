@@ -195,17 +195,6 @@ intelligent_insights_modernisation:
   beta: true
   shadow: true
 
-# Intelligent Insights - Provided through Ask Your Data LTI App
-advanced_analytics_ask_questions:
-  state: hidden
-  applies_to: Account
-  display_name: Intelligent Insights - Ask Your Data
-  description:
-    advanced_analytics_ask_questions: Enables the Intelligent Insights - Ask Your Data feature and accompanying permission.
-  root_opt_in: true
-  beta: true
-  shadow: true
-
 # Admin Analytics - Contextual Messaging
 intelligent_insights_contextual_messaging:
   state: hidden

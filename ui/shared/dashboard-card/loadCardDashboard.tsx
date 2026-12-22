@@ -49,11 +49,8 @@ export function createDashboardCards(
   )
 }
 export class CardDashboardLoader {
-  static observedUsersDashboardCards: Record<string, Card[]> = {}
 
   errorShown = false
-
-  observedUserId?: string = undefined
 
   promiseToGetDashboardCards?: Promise<Card[]> = undefined
 
@@ -61,28 +58,21 @@ export class CardDashboardLoader {
     const dashboardContainer = document.getElementById('DashboardCard_Container')
 
     legacyRender(
-      createDashboardCards(dashboardCards, DashboardCard, {observedUserId: this.observedUserId}),
+      createDashboardCards(dashboardCards, DashboardCard, {}),
       dashboardContainer,
     )
   }
 
   async loadCardDashboard(
     renderFn = this.renderIntoDOM,
-    observedUserId: string,
     preloadedCards?: Card[] | null,
   ) {
-    if (observedUserId) {
-      this.observedUserId = observedUserId
-    }
-
     if (window?.ENV?.FEATURES?.dashboard_graphql_integration && preloadedCards) {
       try {
         renderFn(preloadedCards)
       } catch (e) {
         this.showError(e as Error)
       }
-    } else if (observedUserId && CardDashboardLoader.observedUsersDashboardCards[observedUserId]) {
-      renderFn(CardDashboardLoader.observedUsersDashboardCards[observedUserId], true)
     } else if (this.promiseToGetDashboardCards) {
       this.promiseToGetDashboardCards
         .then(cards => {
@@ -95,10 +85,7 @@ export class CardDashboardLoader {
       let xhrHasReturned = false
       let sessionStorageTimeout: number
       const sessionStorageKey = `dashcards_for_user_${ENV && ENV.current_user_id}`
-      let urlString = '/api/v1/dashboard/dashboard_cards'
-      if (observedUserId) {
-        urlString += `?observed_user_id=${observedUserId}`
-      }
+      const urlString = '/api/v1/dashboard/dashboard_cards'
       this.promiseToGetDashboardCards =
         asJson(getPrefetchedXHR(urlString)) ||
         axios
@@ -144,8 +131,6 @@ export class CardDashboardLoader {
 
       // Cache the fetched dashcards in sessionStorage so we can render instantly next
       // time they come to their dashboard (while still fetching the most current data)
-      // Also save the observed user's cards if observing so observer can switch between students
-      // without any delay
       this.promiseToGetDashboardCards
         .then((dashboardCards: Card[]) => {
           try {
@@ -155,9 +140,6 @@ export class CardDashboardLoader {
             // will still be fetched and displayed on the next load. Telling the user probably doesn't
             // make sense since it doesn't change the way the app works, nor does it make sense to log
             // the error since it could happen in normal circumstances (like using Safari in private mode).
-          }
-          if (observedUserId) {
-            CardDashboardLoader.observedUsersDashboardCards[observedUserId] = dashboardCards
           }
         })
         .catch((e: Error) => {

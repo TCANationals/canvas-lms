@@ -32,7 +32,7 @@ module Lti
       return false unless current_user.roles(context.root_account).exclude?("admin")
 
       current_user_enrollments = context.enrollments.where(user: current_user)
-      scoped_enrollments = current_user_enrollments.where(type: %w[StudentEnrollment StudentViewEnrollment ObserverEnrollment])
+      scoped_enrollments = current_user_enrollments.where(type: %w[StudentEnrollment StudentViewEnrollment])
       scoped_enrollments = if NewQuizzesFeaturesHelper.results_visible_after_conclusion?(context)
                              scoped_enrollments.where(workflow_state: ["active", "completed"])
                            else

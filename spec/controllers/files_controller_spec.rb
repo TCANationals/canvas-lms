@@ -1288,72 +1288,6 @@ describe FilesController do
     end
   end
 
-  describe "GET 'show' study_assist feature" do
-    before :once do
-      course_file
-    end
-
-    before do
-      user_session(@student)
-    end
-
-    context "when enabled" do
-      before { @course.enable_feature!(:study_assist) }
-
-      it "sets study_assist in FEATURES" do
-        get "show", params: { course_id: @course.id, id: @file.id }
-        expect(assigns[:js_env][:FEATURES][:study_assist]).to be true
-      end
-
-      it "sets FILE_ID to the attachment id" do
-        get "show", params: { course_id: @course.id, id: @file.id }
-        expect(assigns[:js_env][:FILE_ID]).to eq @file.id.to_s
-      end
-
-      it "sets COURSE_ID to the course id" do
-        get "show", params: { course_id: @course.id, id: @file.id }
-        expect(assigns[:js_env][:COURSE_ID]).to eq @course.id.to_s
-      end
-
-      it "sets STUDY_ASSIST_TOOLS with all tools enabled by default" do
-        get "show", params: { course_id: @course.id, id: @file.id }
-        expect(assigns[:js_env][:STUDY_ASSIST_TOOLS]).to eq ["Summarize", "Quiz me", "Flashcards"]
-      end
-
-      it "excludes tools when their feature flag is disabled" do
-        @course.disable_feature!(:study_assist_quiz_me)
-        get "show", params: { course_id: @course.id, id: @file.id }
-        expect(assigns[:js_env][:STUDY_ASSIST_TOOLS]).to eq %w[Summarize Flashcards]
-      end
-
-      it "returns empty array when all tool flags are disabled" do
-        @course.disable_feature!(:study_assist_summarize)
-        @course.disable_feature!(:study_assist_quiz_me)
-        @course.disable_feature!(:study_assist_flashcards)
-        get "show", params: { course_id: @course.id, id: @file.id }
-        expect(assigns[:js_env][:STUDY_ASSIST_TOOLS]).to eq []
-      end
-
-      it "does not set study_assist for teachers" do
-        user_session(@teacher)
-        get "show", params: { course_id: @course.id, id: @file.id }
-        expect(assigns[:js_env].to_h.dig(:FEATURES, :study_assist)).to be_nil
-      end
-    end
-
-    context "when disabled" do
-      it "does not set FILE_ID" do
-        get "show", params: { course_id: @course.id, id: @file.id }
-        expect(assigns[:js_env].to_h).not_to have_key :FILE_ID
-      end
-
-      it "does not set STUDY_ASSIST_TOOLS" do
-        get "show", params: { course_id: @course.id, id: @file.id }
-        expect(assigns[:js_env].to_h).not_to have_key :STUDY_ASSIST_TOOLS
-      end
-    end
-  end
-
   describe "GET 'api_create_success'" do
     before do
       category = group_category
@@ -1613,25 +1547,6 @@ describe FilesController do
           expect(response.location).to include "/files/stuff/doc.doc?download=1&token="
         end
       end
-
-      context "Asset Processor Asset download" do
-        before do
-          @dk = developer_key_model
-        end
-
-        it "allows access if the sf_verifier includes the file authorization information" do
-          enable_cache do
-            sf_verifier = AccessVerifier.generate(
-              developer_key: @dk,
-              authorization: { attachment: @file, permission: "download" },
-              root_account: @dk.root_account
-            )
-            get "show_relative", params: { course_id: @course.id, file_id: @file.id, file_path: @file.full_display_path, **sf_verifier }
-            expect(response).to be_redirect
-            expect(response.location).to include "/files/stuff/doc.doc?download=1&token="
-          end
-        end
-      end
     end
 
     it "uses the secondary database for read queries" do
@@ -1852,33 +1767,26 @@ describe FilesController do
       expect(assigns[:quota_used]).to be > assigns[:quota]
     end
 
+    it "does not grant a pending upload for a retired attachment intent or a mismatched assignment" do
+      user_session(@teacher)
+      assignment = Course.create!.assignments.create!(submission_types: "online_upload")
+      %w[attach_discussion_file submit comment].each do |intent|
+        expect do
+          post "create_pending", params: { attachment: {
+            context_code: @course.asset_string,
+            asset_string: assignment.asset_string,
+            filename: "test.txt",
+            intent:
+          } }, format: :json
+        end.not_to change(Attachment, :count)
+        expect(response).to have_http_status(:bad_request)
+      end
+    end
+
     it "allows going over quota for homework submissions" do
       s3_storage!
       user_session(@student)
       @assignment = @course.assignments.create!(title: "upload_assignment", submission_types: "online_upload")
-      Setting.set("user_default_quota", -1)
-      post "create_pending", params: { attachment: {
-                                         context_code: @assignment.context_code,
-                                         asset_string: @assignment.asset_string,
-                                         intent: "submit",
-                                         filename: "bob.txt"
-                                       },
-                                       format: :json }
-      expect(response).to be_successful
-      expect(assigns[:attachment]).not_to be_nil
-      expect(assigns[:attachment].id).not_to be_nil
-      json = json_parse
-      expect(json).not_to be_nil
-      expect(json["upload_url"]).not_to be_nil
-      expect(json["upload_params"]).to be_present
-      expect(json["upload_params"]["x-amz-credential"]).to start_with("stub_id")
-    end
-
-    # This test verifies that an attachment on a graded discussion will not affect the files quota
-    it "allows going over quota for graded discussions submissions" do
-      s3_storage!
-      user_session(@student)
-      @assignment = @course.assignments.create!(title: "discussion assignment", submission_types: "discussion_topic")
       Setting.set("user_default_quota", -1)
       post "create_pending", params: { attachment: {
                                          context_code: @assignment.context_code,
@@ -2328,34 +2236,26 @@ describe FilesController do
           let(:progress_params) do
             assignment_params.merge(
               progress_id: progress.id,
-              comment:,
-              eula_agreement_timestamp:
+              comment:
             )
           end
-          let(:eula_agreement_timestamp) { "1522419910" }
           let(:comment) { "my assignment comment" }
           let(:request) { post "api_capture", params: progress_params }
 
 
           it "submits the attachment if the submit_assignment flag is not provided" do
-            expect(homework_service).to receive(:submit).with(eula_agreement_timestamp, comment)
+            expect(homework_service).to receive(:submit).with(comment)
             request
           end
 
           it "submits the attachment if the submit_assignment param is set to true" do
-            expect(homework_service).to receive(:submit).with(eula_agreement_timestamp, comment)
+            expect(homework_service).to receive(:submit).with(comment)
             post "api_capture", params: progress_params.merge(submit_assignment: true)
           end
 
           it "does not submit the attachment if the submit_assignment param is set to false" do
             expect(homework_service).not_to receive(:submit)
             post "api_capture", params: progress_params.merge(submit_assignment: false)
-          end
-
-          it "saves the eula_agreement_timestamp" do
-            request
-            submission = Submission.where(assignment_id: assignment.id)
-            expect(submission.first.turnitin_data[:eula_agreement_timestamp]).to eq(eula_agreement_timestamp)
           end
 
           it "saves the comment" do

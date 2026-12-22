@@ -34,8 +34,6 @@ class ContentImportsController < ApplicationController
                   folders
                   attachments
                   wiki_pages
-                  discussion_topics
-                  calendar_events
                   context_external_tools
                   rubrics].freeze
 
@@ -104,11 +102,11 @@ class ContentImportsController < ApplicationController
   # @argument source_course [String]
   #   ID or SIS-ID of the course to copy the content from
   #
-  # @argument except[] [String, "course_settings"|"assignments"|"external_tools"|"files"|"topics"|"calendar_events"|"quizzes"|"wiki_pages"|"modules"]
+  # @argument except[] [String, "course_settings"|"assignments"|"external_tools"|"files"|"quizzes"|"wiki_pages"|"modules"]
   #   A list of the course content types to exclude, all areas not listed will
   #   be copied.
   #
-  # @argument only[] [String, "course_settings"|"assignments"|"external_tools"|"files"|"topics"|"calendar_events"|"quizzes"|"wiki_pages"|"modules"]
+  # @argument only[] [String, "course_settings"|"assignments"|"external_tools"|"files"|"quizzes"|"wiki_pages"|"modules"]
   #   A list of the course content types to copy, all areas not listed will not
   #   be copied.
   #
@@ -178,7 +176,6 @@ class ContentImportsController < ApplicationController
   SELECTION_CONVERSIONS = {
     "external_tools" => "context_external_tools",
     "files" => "attachments",
-    "topics" => "discussion_topics",
     "modules" => "context_modules"
   }.freeze
   private_constant :SELECTION_CONVERSIONS

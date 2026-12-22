@@ -67,7 +67,6 @@ const ignoredErrors = [
   /Invalid prop `images.searchString` of type `string` supplied to `SavedIconMakerList`/,
   /Invalid prop `media.searchString` of type `string` supplied to `MediaPanel`/,
   /Can't call %s on a component that is not yet mounted./,
-  /The prop `videoOptions.naturalHeight` is marked as required in `VideoOptionsTray`/,
   /The prop `sortBy.order` is marked as required in `MediaPanel`/,
   /Invalid prop `images.searchString` of type `string` supplied to `Images`/,
   /failed updating video captions/,

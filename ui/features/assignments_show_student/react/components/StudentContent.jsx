@@ -46,7 +46,6 @@ import {arrayOf, func, bool} from 'prop-types'
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query'
 import {LtiToolIframe} from './LtiToolIframe'
 import AssignmentExternalTools from '@canvas/assignments/react/AssignmentExternalTools'
-import DocumentProcessorsSection from './DocumentProcessorsSection'
 import {SelfAssessmentButton} from './RubricSelfAssessment/SelfAssessmentButton'
 import {SelfAssessmentTrayClient} from './RubricSelfAssessment/SelfAssessmentTrayClient'
 import useStore from './stores/index'
@@ -214,9 +213,6 @@ function renderContentBaseOnAvailability(
     const onMarkAsDoneError = () =>
       alertContext.setOnFailure(I18n.t('Error updating status of module item'))
 
-    // I don't know why, but using the global queryClient with Rubrics seems to
-    // break the page in the Selenium specs. But we need to use global one for
-    // AssetProcessor to avoid duplicate fetching with other components.
     const rubricsQueryClient = new QueryClient()
 
     return (
@@ -234,22 +230,6 @@ function renderContentBaseOnAvailability(
                 )}
               />
             )}
-            {
-              // For submissions with multiple files, this is shown in FilePreview
-              (submission?.attachments?.length ?? 0) <= 1 && (
-                <DocumentProcessorsSection
-                  submission={{
-                    submissionId: submission._id,
-                    submissionType: submission.submissionType,
-                    attempt: submission.attempt,
-                    attachmentId: submission.attachments?.[0]?._id,
-                    attachmentIds: submission.attachments?.[0]?._id
-                      ? [submission.attachments[0]._id]
-                      : undefined,
-                  }}
-                />
-              )
-            }
             <AssignmentToggleDetails description={assignment.description} />
             {assignment.rubric && (
               <Suspense fallback={<LoadingIndicator />}>

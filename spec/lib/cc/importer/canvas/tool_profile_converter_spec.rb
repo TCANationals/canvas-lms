@@ -45,7 +45,7 @@ describe CC::Importer::Canvas::ToolProfileConverter do
                                               "product_info" => {
                                                 "product_version" => "1.0",
                                                 "product_family" => {
-                                                  "code" => "similarity detection reference tool",
+                                                  "code" => "course navigation reference tool",
                                                   "vendor" => {
                                                     "code" => "Instructure.com",
                                                     "vendor_name" => {
@@ -60,13 +60,13 @@ describe CC::Importer::Canvas::ToolProfileConverter do
                                                   "default_value" => "LTI 2.1 tool provider reference implementation"
                                                 },
                                                 "product_name" => {
-                                                  "default_value" => "similarity detection reference tool"
+                                                  "default_value" => "course navigation reference tool"
                                                 }
                                               }
                                             },
                                             "base_url_choice" => [
                                               {
-                                                "default_base_url" => "http://originality.docker",
+                                                "default_base_url" => "https://tool.example.org",
                                                 "selector" => {
                                                   "applies_to" => [
                                                     "MessageHandler"
@@ -80,7 +80,7 @@ describe CC::Importer::Canvas::ToolProfileConverter do
                                                   "code" => "sumbissionsz"
                                                 },
                                                 "resource_name" => {
-                                                  "default_value" => "Similarity Detection Tool",
+                                                  "default_value" => "Course Navigation Tool",
                                                   "key" => ""
                                                 },
                                                 "message" => [
@@ -99,15 +99,15 @@ describe CC::Importer::Canvas::ToolProfileConverter do
                                                   "code" => "placements"
                                                 },
                                                 "resource_name" => {
-                                                  "default_value" => "Similarity Detection Tool",
+                                                  "default_value" => "Course Navigation Tool",
                                                   "key" => ""
                                                 },
                                                 "message" => [
                                                   {
                                                     "message_type" => "basic-lti-launch-request",
-                                                    "path" => "/assignments/configure",
+                                                    "path" => "/navigation",
                                                     "enabled_capability" => [
-                                                      "Canvas.placements.similarityDetection"
+                                                      "Canvas.placements.userNavigation"
                                                     ]
                                                   }
                                                 ]
@@ -115,11 +115,11 @@ describe CC::Importer::Canvas::ToolProfileConverter do
                                             ],
                                             "service_offered" => [
                                               {
-                                                "endpoint" => "http://originality.docker/event/submission",
+                                                "endpoint" => "https://tool.example.org/activity",
                                                 "action" => [
                                                   "POST"
                                                 ],
-                                                "@id" => "http://originality.docker/lti/v2/services#vnd.Canvas.SubmissionEvent",
+                                                "@id" => "https://tool.example.org/lti/v2/services#example.Activity",
                                                 "@type" => "RestService"
                                               }
                                             ]

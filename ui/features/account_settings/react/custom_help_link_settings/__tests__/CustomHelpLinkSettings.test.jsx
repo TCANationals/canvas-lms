@@ -27,9 +27,9 @@ function makeProps(overrides = {}) {
   const defaultLinks = [
     {
       available_to: ['student'],
-      text: 'Ask Your Instructor a Question',
-      subtext: 'Questions are submitted to your instructor',
-      url: '#teacher_feedback',
+      text: 'Student Resources',
+      subtext: 'Resources for students',
+      url: 'https://example.com/resources',
       type: 'default',
       is_featured: false,
       is_new: false,
@@ -195,13 +195,13 @@ describe('<CustomHelpLinkSettings/>', () => {
 
   it('allows only one featured link', () => {
     const props = makeProps()
-    props.links[0].is_featured = true // Ask your instructor
+    props.links[0].is_featured = true // Student Resources
     const {getByText, getByLabelText, queryAllByText} = render(
       <CustomHelpLinkSettings {...props} />,
     )
     expect(queryAllByText('Featured')).toHaveLength(1)
     expect(
-      within(getByText('Ask Your Instructor a Question').closest('li')).getByText('Featured'),
+      within(getByText('Student Resources').closest('li')).getByText('Featured'),
     ).toBeInTheDocument()
 
     fireEvent.click(getByText('Edit Report a Problem'))
@@ -215,7 +215,7 @@ describe('<CustomHelpLinkSettings/>', () => {
 
   it('reorders links so that featured is first', () => {
     const props = makeProps()
-    props.links[0].is_featured = true // Ask your instructor
+    props.links[0].is_featured = true // Student Resources
     const {container, getByText, getByLabelText} = render(<CustomHelpLinkSettings {...props} />)
 
     fireEvent.click(getByText('Edit Report a Problem'))
@@ -228,11 +228,11 @@ describe('<CustomHelpLinkSettings/>', () => {
 
   it('allows only one new link', () => {
     const props = makeProps()
-    props.links[0].is_new = true // Ask your instructor
+    props.links[0].is_new = true // Student Resources
     const {getByText, getByLabelText} = render(<CustomHelpLinkSettings {...props} />)
     expect(getByText('New')).toBeInTheDocument()
     expect(
-      within(getByText('Ask Your Instructor a Question').closest('li')).getByText('New'),
+      within(getByText('Student Resources').closest('li')).getByText('New'),
     ).toBeInTheDocument()
 
     fireEvent.click(getByText('Edit Report a Problem'))
@@ -244,7 +244,7 @@ describe('<CustomHelpLinkSettings/>', () => {
 
   it('adds link at second position when featured link exists', async () => {
     const props = makeProps()
-    props.links[0].is_featured = true // Ask your instructor
+    props.links[0].is_featured = true // Student Resources
     const rendered = render(<CustomHelpLinkSettings {...props} />)
 
     await addCustomLink(rendered, 'This is not featured')
@@ -256,7 +256,7 @@ describe('<CustomHelpLinkSettings/>', () => {
 
   it('adds featured link at top position', async () => {
     const props = makeProps()
-    props.links[0].is_featured = true // Ask your instructor
+    props.links[0].is_featured = true // Student Resources
     const rendered = render(<CustomHelpLinkSettings {...props} />)
 
     await addCustomLink(rendered, 'This is newly featured', () => {

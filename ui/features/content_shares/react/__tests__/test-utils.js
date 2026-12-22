@@ -53,12 +53,12 @@ export const attachmentShare = mockShare({
   name: 'attachment.pdf',
 })
 
-export const readDiscussionShare = mockShare({
+export const readPageShare = mockShare({
   id: '2',
-  name: 'A Course Discussion',
+  name: 'A Course Page',
   read_state: 'read',
-  content_type: 'discussion_topic',
+  content_type: 'wiki_page',
   created_at: '2019-07-05T12:00:00Z',
   updated_at: '2019-07-25T12:00:00Z',
 })
-export const unreadDiscussionShare = {...readDiscussionShare, read_state: 'unread'}
+export const unreadPageShare = {...readPageShare, read_state: 'unread'}

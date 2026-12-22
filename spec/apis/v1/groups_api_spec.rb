@@ -54,8 +54,6 @@ describe "Groups API", type: :request do
     if opts[:include_permissions]
       json["permissions"] = {
         "join" => group.grants_right?(@user, nil, :join),
-        "create_discussion_topic" => DiscussionTopic.context_allows_user_to_create?(group, @user, nil),
-        "create_announcement" => Announcement.context_allows_user_to_create?(group, @user, nil)
       }
     end
     if opts[:include_category]
@@ -399,25 +397,10 @@ describe "Groups API", type: :request do
     expect(json).to have_key("permissions")
   end
 
-  it "includes permission create_discussion_topic" do
-    json = api_call(:get, "#{@community_path}.json?include[]=permissions", @category_path_options.merge(group_id: @community.to_param, action: "show", format: "json", include: ["permissions"]))
-
-    expect(json).to have_key("permissions")
-    expect(json["permissions"]).to have_key("create_discussion_topic")
-  end
-
-  it "includes permission create_student_announcements" do
-    json = api_call(:get, "#{@community_path}.json?include[]=permissions", @category_path_options.merge(group_id: @community.to_param, action: "show", format: "json", include: ["permissions"]))
-
-    expect(json).to have_key("permissions")
-    expect(json["permissions"]).to have_key("create_announcement")
-    expect(json["permissions"]["create_announcement"]).to be_truthy
-  end
-
   it "includes tabs if requested" do
     json = api_call(:get, "#{@community_path}.json?include[]=tabs", @category_path_options.merge(group_id: @community.to_param, action: "show", format: "json", include: ["tabs"]))
     expect(json).to have_key "tabs"
-    expect(json["tabs"].pluck("id")).to eq(%w[home announcements pages people discussions files])
+    expect(json["tabs"].pluck("id")).to eq(%w[home pages people files])
   end
 
   it "allows searching by SIS ID" do
@@ -1312,7 +1295,7 @@ describe "Groups API", type: :request do
     @group = @course.groups.create!(name: "Group 1")
     @group.users << @user
     @context = @group
-    @topic1 = discussion_topic_model
+    message_model(user: @user, to: "dashboard", context: @group.wiki_pages.create!(title: "Update"), notification: notification_model)
     json = api_call(:get,
                     "/api/v1/groups/#{@group.id}/activity_stream.json",
                     { controller: "groups", group_id: @group.id.to_s, action: "activity_stream", format: "json" })
@@ -1324,13 +1307,12 @@ describe "Groups API", type: :request do
     @group = @course.groups.create!(name: "Group 1")
     @group.users << @user
     @context = @group
-    @topic1 = discussion_topic_model
+    message_model(user: @user, to: "dashboard", context: @group.wiki_pages.create!(title: "Update"), notification: notification_model)
     json = api_call(:get,
                     "/api/v1/groups/#{@group.id}/activity_stream/summary.json",
                     { controller: "groups", group_id: @group.id.to_s, action: "activity_stream_summary", format: "json" })
-    expect(json).to eq [{ "type" => "DiscussionTopic", "count" => 1, "unread_count" => 1, "notification_category" => nil }]
+    expect(json).to eq [{ "type" => "Message", "count" => 1, "unread_count" => 0, "notification_category" => "TestImmediately" }]
   end
-
   describe "/preview_html" do
     before :once do
       course_with_teacher(active_all: true)
@@ -1382,23 +1364,23 @@ describe "Groups API", type: :request do
     it "returns permissions" do
       @group.add_user(@student)
       json = api_call(:get,
-                      "/api/v1/groups/#{@group.id}/permissions?permissions[]=send_messages&permissions[]=manage_blarghs",
+                      "/api/v1/groups/#{@group.id}/permissions?permissions[]=read_roster&permissions[]=manage_blarghs",
                       controller: "groups",
                       action: "permissions",
                       group_id: @group.to_param,
                       format: "json",
-                      permissions: %w[send_messages manage_blarghs])
-      expect(json).to eq({ "send_messages" => true, "manage_blarghs" => false })
+                      permissions: %w[read_roster manage_blarghs])
+      expect(json).to eq({ "read_roster" => true, "manage_blarghs" => false })
     end
 
     it "requires :read permission on the group" do
       api_call(:get,
-               "/api/v1/groups/#{@group.id}/permissions?permissions[]=send_messages",
+               "/api/v1/groups/#{@group.id}/permissions?permissions[]=read_roster",
                { controller: "groups",
                  action: "permissions",
                  group_id: @group.to_param,
                  format: "json",
-                 permissions: %w[send_messages] },
+                 permissions: %w[read_roster] },
                {},
                {},
                { expected_status: 403 })

@@ -25,18 +25,14 @@ module Context
   CONTEXT_TYPES = %i[Account Course CourseSection User Group].freeze
 
   ASSET_TYPES = {
-    Announcement: :Announcement,
     AssessmentQuestion: :AssessmentQuestion,
     AssessmentQuestionBank: :AssessmentQuestionBank,
     Assignment: :Assignment,
     AssignmentGroup: :AssignmentGroup,
     Attachment: :Attachment,
-    CalendarEvent: :CalendarEvent,
     ContentTag: :ContentTag,
     ContextExternalTool: :ContextExternalTool,
     ContextModule: :ContextModule,
-    DiscussionEntry: :DiscussionEntry,
-    DiscussionTopic: :DiscussionTopic,
     Folder: :Folder,
     MediaObject: :MediaObject,
     Progress: :Progress,
@@ -54,28 +50,6 @@ module Context
   def clear_cached_short_name
     self.class.connection.after_transaction_commit do
       Rails.cache.delete(["short_name_lookup", asset_string].cache_key)
-    end
-  end
-
-  def add_aggregate_entries(entries, feed)
-    entries.each do |entry|
-      user = entry.user || feed.user
-      # If already existed and has been updated
-      if entry.entry_changed? && entry.asset
-        entry.asset.update(
-          title: entry.title,
-          message: entry.message
-        )
-      elsif !entry.asset
-        announcement = announcements.build(
-          title: entry.title,
-          message: entry.message
-        )
-        announcement.external_feed_id = feed.id
-        announcement.user = user
-        announcement.save
-        entry.update(asset: announcement)
-      end
     end
   end
 
@@ -236,9 +210,7 @@ module Context
                    ams_integration_enabled?
                end,
       assignments: -> { respond_to?(:assignments) && assignments.active.exists? },
-      pages: -> { respond_to?(:wiki_pages) && wiki_pages.active.exists? },
-      announcements: -> { respond_to?(:announcements) && announcements.active.exists? },
-      discussions: -> { respond_to?(:discussion_topics) && discussion_topics.only_discussion_topics.except(:preload).exists? }
+      pages: -> { respond_to?(:wiki_pages) && wiki_pages.active.exists? }
     }
 
     types_to_check = if only_check
@@ -432,8 +404,6 @@ module Context
 
   def self.api_type_name(klass)
     case klass.to_s
-    when "Announcement"
-      "announcements"
     when "Attachment"
       "files"
     when "ContextModule"
@@ -449,8 +419,6 @@ module Context
 
   def self.translated_content_type(content_type)
     case content_type
-    when "Announcement"
-      I18n.t("Announcement")
     when "Assignment"
       I18n.t("Assignment")
     when "Attachment"
@@ -459,8 +427,6 @@ module Context
       I18n.t("External Tool")
     when "ContextModuleSubHeader"
       I18n.t("Context Module Sub Header")
-    when "DiscussionTopic"
-      I18n.t("Discussion Topic")
     when "ExternalUrl"
       I18n.t("External Url")
     when "Quizzes::Quiz", "Quiz"

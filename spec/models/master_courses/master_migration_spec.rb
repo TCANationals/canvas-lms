@@ -16,11 +16,8 @@
 #
 # You should have received a copy of the GNU Affero General Public License along
 # with this program. If not, see <http://www.gnu.org/licenses/>.
-require_relative "../../lti2_spec_helper"
 
 describe MasterCourses::MasterMigration do
-  include_context "lti2_spec_helper"
-
   before :once do
     course_factory
     @template = MasterCourses::MasterTemplate.set_as_master_course(@course)
@@ -296,103 +293,6 @@ describe MasterCourses::MasterMigration do
     end
   end
 
-  describe "Assignment Configuration Tool Lookup migration" do
-    before :once do
-      account_admin_user(active_all: true)
-      @copy_from = @course
-      @copy_to = course_factory
-      @sub = @template.add_child_course!(@copy_to)
-      @assignment_original = @copy_from.assignments.create!(title: "some assignment", submission_types: "external_tool", points_possible: 10)
-      @assignment_original.assignment_configuration_tool_lookups.create!(
-        context_type: "Account",
-        tool_id: message_handler.id,
-        tool_type: "Lti::MessageHandler"
-      )
-    end
-
-    before do
-      allow(Lti::ToolProxy).to receive(:find_active_proxies_for_context_by_vendor_code_and_product_code).and_return([true])
-      run_master_migration
-      @assignment_copy = @copy_to.assignments.where(migration_id: mig_id(@assignment_original)).first
-    end
-
-    context "when there is an ACTL on original assignment" do
-      it "migrates the ACTL over" do
-        expect(@assignment_copy.assignment_configuration_tool_lookups.last.tool_vendor_code).to eq("com.instructure.test")
-      end
-    end
-
-    context "when there is no ACTL on original assignment" do
-      before do
-        @assignment_original.assignment_configuration_tool_lookups.destroy_all
-        @assignment_original.touch
-      end
-
-      it "clears out the child ACTL" do
-        Timecop.travel(1.minute.from_now) { run_master_migration }
-        expect(@assignment_copy.assignment_configuration_tool_lookups.count).to eq(0)
-      end
-    end
-
-    context "when there is an extra ACTL on copied assignment" do
-      before do
-        @assignment_copy.assignment_configuration_tool_lookups.create!(context_type: "Course", tool_id: message_handler.id, tool_type: "Lti::MessageHandler", tool_vendor_code: "remove_me")
-        @assignment_original.touch
-      end
-
-      it "clears out the extra ACTL" do
-        expect(@assignment_copy.assignment_configuration_tool_lookups.count).to eq(2)
-        Timecop.travel(1.minute.from_now) { run_master_migration }
-        expect(@assignment_copy.assignment_configuration_tool_lookups.count).to eq(1)
-        expect(@assignment_copy.assignment_configuration_tool_lookups.last.tool_vendor_code).to eq("com.instructure.test")
-      end
-    end
-
-    context "with downstream changes" do
-      before do
-        @assignment_copy.assignment_configuration_tool_lookups.last.update! tool_vendor_code: "altered"
-      end
-
-      context "when there is no ACTL on original assignment" do
-        before do
-          @assignment_original.assignment_configuration_tool_lookups.destroy_all
-          @assignment_original.touch
-        end
-
-        it "clears out the child ACTL" do
-          Timecop.travel(1.minute.from_now) { run_master_migration }
-          expect(@assignment_copy.assignment_configuration_tool_lookups.count).to eq 0
-        end
-      end
-
-      context "when there is an ACTL on original assignment" do
-        before do
-          @assignment_original.tool_settings_tool.resource_handler.tool_proxy.product_family.update! vendor_code: "BP change"
-          @assignment_original.touch
-        end
-
-        it "overwrites child assignment's ACTL" do
-          Timecop.travel(1.minute.from_now) { run_master_migration }
-          expect(@assignment_copy.assignment_configuration_tool_lookups.count).to eq(1)
-          expect(@assignment_copy.assignment_configuration_tool_lookups.last.tool_vendor_code).to eq "BP change"
-        end
-      end
-
-      context "when downstream removes ACTL" do
-        before do
-          @assignment_copy.assignment_configuration_tool_lookups.last.destroy
-          @assignment_original.touch
-        end
-
-        it "recreates downstream assignment's ACTL" do
-          Timecop.travel(1.minute.from_now) { run_master_migration }
-          expect(@assignment_copy.assignment_configuration_tool_lookups.count).to eq(1)
-          expect(@assignment_copy.assignment_configuration_tool_lookups.last.tool_vendor_code).to eq("com.instructure.test")
-        end
-      end
-    end
-  end
-
   describe "Course pace migration" do
     before :once do
       account_admin_user(active_all: true)
@@ -508,21 +408,21 @@ describe MasterCourses::MasterMigration do
       @copy_to = course_factory
       @sub = @template.add_child_course!(@copy_to)
 
-      topic = @copy_from.discussion_topics.create!(title: "some title")
-      DiscussionTopic.where(id: topic).update_all(updated_at: 5.seconds.ago) # just in case, to fool the selective export
+      assignment = @copy_from.assignments.create!(title: "some title")
+      Assignment.where(id: assignment).update_all(updated_at: 5.seconds.ago) # just in case, to fool the selective export
       att = Attachment.create!(filename: "1.txt", uploaded_data: StringIO.new("1"), folder: Folder.root_folders(@copy_from).first, context: @copy_from)
       Attachment.where(id: att).update_all(updated_at: 5.seconds.ago) # ditto
 
       run_master_migration
       expect(@migration.export_results.keys).to eq [:full]
 
-      topic_to = @copy_to.discussion_topics.where(migration_id: mig_id(topic)).first
-      expect(topic_to).to be_present
+      assignment_to = @copy_to.assignments.where(migration_id: mig_id(assignment)).first
+      expect(assignment_to).to be_present
       att_to = @copy_to.attachments.where(migration_id: mig_id(att)).first
       expect(att_to).to be_present
       cm1 = @migration.migration_results.first.content_migration
       expect(cm1.source_course_id).to eq @copy_from.id
-      expect(cm1.migration_settings[:imported_assets]["DiscussionTopic"]).to eq topic_to.id.to_s
+      expect(cm1.migration_settings[:imported_assets]["Assignment"]).to eq assignment_to.id.to_s
       expect(cm1.migration_settings[:imported_assets]["Attachment"]).to eq att_to.id.to_s
 
       page = @copy_from.wiki_pages.create!(title: "another title")
@@ -534,7 +434,7 @@ describe MasterCourses::MasterMigration do
       expect(page_to).to be_present
 
       cm2 = @migration.migration_results.first.content_migration
-      expect(cm2.migration_settings[:imported_assets]["DiscussionTopic"]).to be_blank # should have excluded it from the selective export
+      expect(cm2.migration_settings[:imported_assets]["Assignment"]).to be_blank # should have excluded it from the selective export
       expect(cm2.migration_settings[:imported_assets]["Attachment"]).to be_blank
       expect(cm2.migration_settings[:imported_assets]["WikiPage"]).to eq page_to.id.to_s
     end
@@ -590,8 +490,6 @@ describe MasterCourses::MasterMigration do
 
       assmt = @copy_from.assignments.create!
       @template.content_tag_for(assmt).update_attribute(:restrictions, { points: true })
-      topic = @copy_from.discussion_topics.create!(message: "hi", title: "discussion title")
-      ann = @copy_from.announcements.create!(message: "goodbye")
       page = @copy_from.wiki_pages.create!(title: "wiki", body: "ohai")
       page2 = @copy_from.wiki_pages.create!(title: "wiki", body: "bluh")
       quiz = @copy_from.quizzes.create!
@@ -599,7 +497,6 @@ describe MasterCourses::MasterMigration do
       bank = @copy_from.assessment_question_banks.create!(title: "bank")
       bank.assessment_questions.create!(question_data: { "question_name" => "test question", "question_type" => "essay_question" })
       file = @copy_from.attachments.create!(filename: "blah", uploaded_data: default_uploaded_data)
-      event = @copy_from.calendar_events.create!(title: "thing", description: "blargh", start_at: 1.day.from_now)
       tool = @copy_from.context_external_tools.create!(name: "new tool",
                                                        consumer_key: "key",
                                                        shared_secret: "secret",
@@ -609,15 +506,12 @@ describe MasterCourses::MasterMigration do
       run_master_migration
 
       assmt_to = @copy_to.assignments.where(migration_id: mig_id(assmt)).first
-      topic_to = @copy_to.discussion_topics.where(migration_id: mig_id(topic)).first
-      ann_to = @copy_to.announcements.where(migration_id: mig_id(ann)).first
       page_to = @copy_to.wiki_pages.where(migration_id: mig_id(page)).first
       page2_to = @copy_to.wiki_pages.where(migration_id: mig_id(page2)).first
       quiz_to = @copy_to.quizzes.where(migration_id: mig_id(quiz)).first
       quiz2_to = @copy_to.quizzes.where(migration_id: mig_id(quiz2)).first
       bank_to = @copy_to.assessment_question_banks.where(migration_id: mig_id(bank)).first
       file_to = @copy_to.attachments.where(migration_id: mig_id(file)).first
-      event_to = @copy_to.calendar_events.where(migration_id: mig_id(event)).first
       tool_to = @copy_to.context_external_tools.where(migration_id: mig_id(tool)).first
 
       Timecop.freeze(10.minutes.from_now) do
@@ -626,15 +520,12 @@ describe MasterCourses::MasterMigration do
         assmt_to.update_attribute(:title, "blergh!")
 
         assmt.destroy
-        topic.destroy
-        ann.destroy
         page.destroy
         page2.destroy
         quiz.destroy
         quiz2.destroy
         bank.destroy
         file.destroy
-        event.destroy
         tool.destroy
       end
 
@@ -642,7 +533,7 @@ describe MasterCourses::MasterMigration do
         mm = run_master_migration
 
         deletions = mm.export_results[:selective][:deleted]
-        expect(deletions.keys).to match_array(["AssessmentQuestionBank", "Assignment", "Attachment", "CalendarEvent", "DiscussionTopic", "ContextExternalTool", "Quizzes::Quiz", "WikiPage"])
+        expect(deletions.keys).to match_array(["AssessmentQuestionBank", "Assignment", "Attachment", "ContextExternalTool", "Quizzes::Quiz", "WikiPage"])
         expect(deletions["Assignment"]).to match_array([mig_id(assmt)])
         expect(deletions["Attachment"]).to match_array([mig_id(file)])
         expect(deletions["WikiPage"]).to match_array([mig_id(page), mig_id(page2)])
@@ -652,33 +543,27 @@ describe MasterCourses::MasterMigration do
         expect(skips).to match_array([mig_id(quiz2), mig_id(page2)])
 
         expect(assmt_to.reload).to be_deleted
-        expect(topic_to.reload).to be_deleted
-        expect(ann_to.reload).to be_deleted
         expect(page_to.reload).to be_deleted
         expect(page2_to.reload).not_to be_deleted
         expect(quiz_to.reload).to be_deleted
         expect(quiz2_to.reload).not_to be_deleted
         expect(bank_to.reload).to be_deleted
         expect(file_to.reload).to be_deleted
-        expect(event_to.reload).to be_deleted
         expect(tool_to.reload).to be_deleted
       end
     end
 
-    it "doesn't cause spurious sync exceptions when deleting graded quizzes and discussions from the blueprint" do
+    it "doesn't cause spurious sync exceptions when deleting graded quizzes from the blueprint" do
       @copy_to = course_factory
       @template.add_child_course!(@copy_to)
 
-      topic = @copy_from.assignments.create!(submission_types: "discussion_topic").discussion_topic
       quiz = @copy_from.quizzes.create!(quiz_type: "assignment")
 
       run_master_migration
 
-      topic_to = @copy_to.discussion_topics.where(migration_id: mig_id(topic)).first
       quiz_to = @copy_to.quizzes.where(migration_id: mig_id(quiz)).first
 
       Timecop.freeze(10.minutes.from_now) do
-        topic.destroy
         quiz.destroy
       end
 
@@ -686,11 +571,9 @@ describe MasterCourses::MasterMigration do
         run_master_migration
       end
 
-      expect(topic_to.reload).to be_deleted
       expect(quiz_to.reload).to be_deleted
 
       child_sub = @copy_to.master_course_subscriptions.take
-      expect(child_sub.content_tag_for(topic_to).downstream_changes).to be_empty
       expect(child_sub.content_tag_for(quiz_to).downstream_changes).to be_empty
     end
 
@@ -1259,7 +1142,6 @@ describe MasterCourses::MasterMigration do
       @template.add_child_course!(@copy_to)
 
       assmt = @copy_from.assignments.create!
-      @copy_from.discussion_topics.create!(message: "hi", title: "discussion title")
       page = nil
       file = nil
 
@@ -1410,7 +1292,7 @@ describe MasterCourses::MasterMigration do
       @template.add_child_course!(@copy_to)
 
       media_id = "m-you_know_what_you_did"
-      media_object = @copy_from.media_objects.create!(title: "video.mp4", media_id:)
+      media_object = media_object_model(context: @copy_from, title: "video.mp4", media_id:)
       copy_from_track = media_object.media_tracks.create!(kind: "subtitles", locale: "en", content: "en subs")
 
       run_master_migration
@@ -1428,7 +1310,7 @@ describe MasterCourses::MasterMigration do
       @template.add_child_course!(@copy_to)
 
       media_id = "m-you_know_what_you_did"
-      media_object = @copy_from.media_objects.create!(title: "video.mp4", media_id:)
+      media_object = media_object_model(context: @copy_from, title: "video.mp4", media_id:)
       copy_from_track = media_object.media_tracks.create!(kind: "subtitles", locale: "en", content: "en subs")
 
       run_master_migration
@@ -1453,7 +1335,7 @@ describe MasterCourses::MasterMigration do
       @template.add_child_course!(@copy_to)
 
       media_id = "m-you_know_what_you_did"
-      media_object = @copy_from.media_objects.create!(title: "video.mp4", media_id:)
+      media_object = media_object_model(context: @copy_from, title: "video.mp4", media_id:)
       copy_from_track = media_object.media_tracks.create!(kind: "subtitles", locale: "en", content: "en subs")
 
       run_master_migration
@@ -1480,7 +1362,7 @@ describe MasterCourses::MasterMigration do
       @template.add_child_course!(@copy_to)
 
       media_id = "m-you_know_what_you_did"
-      media_object = @copy_from.media_objects.create!(title: "video.mp4", media_id:)
+      media_object = media_object_model(context: @copy_from, title: "video.mp4", media_id:)
       media_object.media_tracks.create!(kind: "subtitles", locale: "en", content: "en subs")
 
       run_master_migration
@@ -1508,7 +1390,7 @@ describe MasterCourses::MasterMigration do
       @template.add_child_course!(@copy_to)
 
       media_id = "m-you_know_what_you_did"
-      media_object = @copy_from.media_objects.create!(title: "video.mp4", media_id:)
+      media_object = media_object_model(context: @copy_from, title: "video.mp4", media_id:)
       media_object.media_tracks.create!(kind: "subtitles", locale: "en", content: "orig subs")
       att_from = media_object.attachment
 
@@ -1550,14 +1432,14 @@ describe MasterCourses::MasterMigration do
       @copy_to1 = course_factory
       @template.add_child_course!(@copy_to1)
 
-      topic = @copy_from.discussion_topics.create!(title: "some title")
+      assignment = @copy_from.assignments.create!(title: "some title")
 
       run_master_migration
       expect(@migration.export_results.keys).to eq [:full]
-      topic_to1 = @copy_to1.discussion_topics.where(migration_id: mig_id(topic)).first
-      expect(topic_to1).to be_present
+      assignment_to1 = @copy_to1.assignments.where(migration_id: mig_id(assignment)).first
+      expect(assignment_to1).to be_present
       new_title = "new title"
-      topic_to1.update_attribute(:title, new_title)
+      assignment_to1.update_attribute(:title, new_title)
 
       page = @copy_from.wiki_pages.create!(title: "another title")
 
@@ -1568,9 +1450,9 @@ describe MasterCourses::MasterMigration do
       expect(@migration.export_results.keys).to match_array([:selective, :full]) # should create both
 
       expect(@copy_to1.wiki_pages.where(migration_id: mig_id(page)).first).to be_present # should bring the wiki page in the selective
-      expect(topic_to1.reload.title).to eq new_title # should not have have overwritten the new change in the child course
+      expect(assignment_to1.reload.title).to eq new_title # should not have have overwritten the new change in the child course
 
-      expect(@copy_to2.discussion_topics.where(migration_id: mig_id(topic)).first).to be_present # should bring both in the full
+      expect(@copy_to2.assignments.where(migration_id: mig_id(assignment)).first).to be_present # should bring both in the full
       expect(@copy_to2.wiki_pages.where(migration_id: mig_id(page)).first).to be_present
     end
 
@@ -1579,15 +1461,12 @@ describe MasterCourses::MasterMigration do
       @template.add_child_course!(@copy_to)
 
       assmt = @copy_from.assignments.create!
-      topic = @copy_from.discussion_topics.create!(message: "hi", title: "discussion title")
-      ann = @copy_from.announcements.create!(message: "goodbye")
       page = @copy_from.wiki_pages.create!(title: "wiki", body: "ohai")
       quiz = @copy_from.quizzes.create!
       qq = quiz.quiz_questions.create!(question_data: { "question_name" => "test question", "question_type" => "essay_question" })
       bank = @copy_from.assessment_question_banks.create!(title: "bank")
       aq = bank.assessment_questions.create!(question_data: { "question_name" => "test question", "question_type" => "essay_question" })
       file = @copy_from.attachments.create!(filename: "blah", uploaded_data: default_uploaded_data)
-      event = @copy_from.calendar_events.create!(title: "thing", description: "blargh", start_at: 1.day.from_now)
       tool = @copy_from.context_external_tools.create!(name: "new tool",
                                                        consumer_key: "key",
                                                        shared_secret: "secret",
@@ -1602,25 +1481,19 @@ describe MasterCourses::MasterMigration do
       run_master_migration
 
       copied_assmt = @copy_to.assignments.where(migration_id: mig_id(assmt)).first
-      copied_topic = @copy_to.discussion_topics.where(migration_id: mig_id(topic)).first
-      copied_ann = @copy_to.announcements.where(migration_id: mig_id(ann)).first
       copied_page = @copy_to.wiki_pages.where(migration_id: mig_id(page)).first
       copied_quiz = @copy_to.quizzes.where(migration_id: mig_id(quiz)).first
       copied_qq = copied_quiz.quiz_questions.where(migration_id: mig_id(qq)).first
       copied_bank = @copy_to.assessment_question_banks.where(migration_id: mig_id(bank)).first
       copied_aq = copied_bank.assessment_questions.where(migration_id: mig_id(aq)).first
       copied_file = @copy_to.attachments.where(migration_id: mig_id(file)).first
-      copied_event = @copy_to.calendar_events.where(migration_id: mig_id(event)).first
       copied_tool = @copy_to.context_external_tools.where(migration_id: mig_id(tool)).first
 
       copied_things = [copied_assmt,
-                       copied_topic,
-                       copied_ann,
                        copied_page,
                        copied_quiz,
                        copied_bank,
                        copied_file,
-                       copied_event,
                        copied_tool]
       copied_things.each do |copy|
         expect(MasterCourses::ChildContentTag.where(content: copy).first.migration_id).to eq copy.migration_id
@@ -1628,11 +1501,8 @@ describe MasterCourses::MasterMigration do
 
       new_text = "<p>some text here</p>"
       assmt.update_attribute(:description, new_text)
-      topic.update_attribute(:message, new_text)
-      ann.update_attribute(:message, new_text)
       page.update_attribute(:body, new_text)
       quiz.update_attribute(:description, new_text)
-      event.update_attribute(:description, new_text)
 
       plain_text = "plain text"
       qq.question_data = qq.question_data.tap { |qd| qd["question_text"] = plain_text }
@@ -1643,20 +1513,17 @@ describe MasterCourses::MasterMigration do
       file.update_attribute(:display_name, plain_text)
       tool.update_attribute(:name, plain_text)
 
-      [assmt, topic, ann, page, quiz, bank, file, event, tool].each { |c| c.class.where(id: c).update_all(updated_at: 2.seconds.from_now) } # ensure it gets copied
+      [assmt, page, quiz, bank, file, tool].each { |c| c.class.where(id: c).update_all(updated_at: 2.seconds.from_now) } # ensure it gets copied
 
       run_master_migration # re-copy all the content and overwrite the locked stuff
 
       expect(copied_assmt.reload.description).to eq new_text
-      expect(copied_topic.reload.message).to eq new_text
-      expect(copied_ann.reload.message).to eq new_text
       expect(copied_page.reload.body).to eq new_text
       expect(copied_quiz.reload.description).to eq new_text
       expect(copied_qq.reload.question_data["question_text"]).to eq plain_text
       expect(copied_bank.reload.title).to eq plain_text
       expect(copied_aq.reload.question_data["question_text"]).to eq plain_text
       expect(copied_file.reload.display_name).to eq plain_text
-      expect(copied_event.reload.description).to eq new_text
       expect(copied_tool.reload.name).to eq plain_text
     end
 
@@ -2037,7 +1904,7 @@ describe MasterCourses::MasterMigration do
       expect(copied_quiz.reload.quiz_data).to include(hash_including("question_text" => new_master_text))
     end
 
-    it "handles graded quizzes/discussions/etc better" do
+    it "respects downstream changes and restrictions for graded quizzes" do
       @copy_to = course_factory
       sub = @template.add_child_course!(@copy_to)
 
@@ -2045,65 +1912,44 @@ describe MasterCourses::MasterMigration do
 
       quiz_assmt = @copy_from.assignments.create!(due_at: old_due_at, submission_types: "online_quiz").reload
       quiz = quiz_assmt.quiz
-      topic = @copy_from.discussion_topics.new
-      topic.assignment = @copy_from.assignments.build(due_at: old_due_at)
-      topic.save!
-      topic_assmt = topic.assignment
 
       run_master_migration
 
       copied_quiz = @copy_to.quizzes.where(migration_id: mig_id(quiz)).first
       copied_quiz_assmt = copied_quiz.assignment
       expect(copied_quiz_assmt.migration_id).to eq copied_quiz.migration_id # should use the same migration id = same restrictions
-      copied_topic = @copy_to.discussion_topics.where(migration_id: mig_id(topic)).first
-      copied_topic_assmt = copied_topic.assignment
-      expect(copied_topic_assmt.migration_id).to eq copied_topic.migration_id # should use the same migration id = same restrictions
 
       new_title = "new master title"
       quiz.update_attribute(:title, new_title)
-      topic.update_attribute(:title, new_title)
-      [quiz, topic].each { |c| c.class.where(id: c).update_all(updated_at: 2.seconds.from_now) } # ensure it gets copied
+      quiz.class.where(id: quiz).update_all(updated_at: 2.seconds.from_now)
 
       run_master_migration
 
       expect(copied_quiz_assmt.reload.title).to eq new_title # should carry the new title over to the assignments
-      expect(copied_topic_assmt.reload.title).to eq new_title
 
       quiz_child_tag = sub.child_content_tags.where(content: copied_quiz).first
-      topic_child_tag = sub.child_content_tags.where(content: copied_topic).first
-      [quiz_child_tag, topic_child_tag].each do |tag|
-        expect(tag.downstream_changes).to be_empty
-      end
+      expect(quiz_child_tag.downstream_changes).to be_empty
 
       new_child_due_at = 7.days.from_now
       copied_quiz.update_attribute(:due_at, new_child_due_at)
-      copied_topic_assmt.update_attribute(:due_at, new_child_due_at)
 
-      [quiz_child_tag, topic_child_tag].each do |tag|
-        expect(tag.reload.downstream_changes).to include("due_at") # store the downstream changes on
-      end
+      expect(quiz_child_tag.reload.downstream_changes).to include("due_at")
 
       new_master_due_at = 10.days.from_now
       quiz.update_attribute(:due_at, new_master_due_at)
-      topic_assmt.update_attribute(:due_at, new_master_due_at)
-      [quiz, topic].each { |c| c.class.where(id: c).update_all(updated_at: 2.seconds.from_now) } # ensure it gets copied
+      quiz.class.where(id: quiz).update_all(updated_at: 2.seconds.from_now)
 
       run_master_migration # re-copy all the content - but don't actually overwrite anything because it got changed downstream
 
       expect(copied_quiz_assmt.reload.due_at.to_i).to eq new_child_due_at.to_i # didn't get overwritten
-      expect(copied_topic_assmt.reload.due_at.to_i).to eq new_child_due_at.to_i # didn't get overwritten
 
-      [quiz, topic].each do |c|
-        mtag = @template.content_tag_for(c)
-        Timecop.freeze(2.seconds.from_now) do
-          mtag.update_attribute(:restrictions, { due_dates: true }) # lock the quiz/topic master tags
-        end
-      end
+      Timecop.freeze(2.seconds.from_now) do
+      @template.content_tag_for(quiz).update_attribute(:restrictions, { due_dates: true })
+    end
 
       run_master_migration # now, overwrite the due_at's because the tags are locked
 
       expect(copied_quiz_assmt.reload.due_at.to_i).to eq new_master_due_at.to_i # should have gotten overwritten
-      expect(copied_topic_assmt.reload.due_at.to_i).to eq new_master_due_at.to_i
     end
 
     it "does not copy only_visible_to_overrides for quizzes by default" do
@@ -2118,61 +1964,6 @@ describe MasterCourses::MasterMigration do
 
       copied_quiz = @copy_to.quizzes.where(migration_id: mig_id(quiz)).first
       expect(copied_quiz.only_visible_to_overrides).to be false
-    end
-
-    it "allows a minion course's change of the graded status of a discussion topic to stick" do
-      @copy_to = course_factory
-      @template.add_child_course!(@copy_to)
-
-      topic = @copy_from.discussion_topics.new
-      topic.assignment = @copy_from.assignments.build(due_at: 1.month.from_now)
-      topic.save!
-      run_master_migration
-
-      topic_to = @copy_to.discussion_topics.find_by(migration_id: mig_id(topic))
-      assignment_to = topic_to.assignment
-      topic_to.assignment = nil
-      topic_to.save!
-
-      expect(assignment_to.reload).to be_deleted
-      topic_tag = MasterCourses::ChildContentTag.find_by(content_type: "DiscussionTopic", content_id: topic_to.id)
-      expect(topic_tag.downstream_changes).to include "assignment_id"
-      assign_tag = MasterCourses::ChildContentTag.find_by(content_type: "Assignment", content_id: assignment_to.id)
-      expect(assign_tag.downstream_changes).to include "workflow_state"
-
-      Timecop.travel(1.hour.from_now) do
-        topic.message = "content updated"
-        topic.save!
-      end
-      run_master_migration
-
-      expect(topic_to.reload.assignment).to be_nil
-      expect(assignment_to.reload).to be_deleted
-    end
-
-    it "allows a minion course's change of the graded status of a discussion topic to stick in the opposite direction too" do
-      # should be able to make it graded downstream
-      @copy_to = course_factory
-      @template.add_child_course!(@copy_to)
-
-      topic = @copy_from.discussion_topics.create!
-      run_master_migration
-
-      topic_to = @copy_to.discussion_topics.find_by(migration_id: mig_id(topic))
-      topic_to.assignment = @copy_to.assignments.build(due_at: 1.month.from_now)
-      topic_to.save!
-
-      topic_tag = MasterCourses::ChildContentTag.find_by(content_type: "DiscussionTopic", content_id: topic_to.id)
-      expect(topic_tag.downstream_changes).to include "assignment_id"
-
-      Timecop.travel(1.hour.from_now) do
-        topic.message = "content updated"
-        topic.save!
-      end
-      run_master_migration
-
-      expect(topic_to.reload.assignment).not_to be_nil
-      expect(topic_to.assignment).not_to be_deleted
     end
 
     it "ignores course settings on selective export unless requested" do
@@ -2509,32 +2300,30 @@ describe MasterCourses::MasterMigration do
       @copy_to = course_factory
       @template.add_child_course!(@copy_to)
 
-      topic = @copy_from.discussion_topics.new
-      topic.assignment = @copy_from.assignments.build
-      topic.save!
+      quiz = @copy_from.assignments.create!(submission_types: "online_quiz").reload.quiz
       normal_assmt = @copy_from.assignments.create!
 
       run_master_migration
 
-      copied_topic = @copy_to.discussion_topics.where(migration_id: mig_id(topic)).first
-      copied_topic_assmt = copied_topic.assignment
+      copied_quiz = @copy_to.quizzes.where(migration_id: mig_id(quiz)).first
+      copied_quiz_assmt = copied_quiz.assignment
       copied_normal_assmt = @copy_to.assignments.where(migration_id: mig_id(normal_assmt)).first
 
-      topic_override = create_section_override_for_assignment(copied_topic_assmt)
+      quiz_override = create_section_override_for_assignment(copied_quiz_assmt)
       normal_override = create_section_override_for_assignment(copied_normal_assmt)
 
       new_title = "new master title"
-      topic.update_attribute(:title, new_title)
+      quiz.update_attribute(:title, new_title)
       normal_assmt.update_attribute(:title, new_title)
-      [topic, normal_assmt].each { |c| c.class.where(id: c).update_all(updated_at: 2.seconds.from_now) } # ensure it gets copied
+      [quiz, normal_assmt].each { |c| c.class.where(id: c).update_all(updated_at: 2.seconds.from_now) } # ensure it gets copied
 
       run_master_migration
 
-      expect(copied_topic_assmt.reload.title).to eq new_title
+      expect(copied_quiz_assmt.reload.title).to eq new_title
       expect(copied_normal_assmt.reload.title).to eq new_title
-      [topic_override, normal_override].each { |ao| expect(ao.reload).to be_active } # leave the overrides alone
+      [quiz_override, normal_override].each { |ao| expect(ao.reload).to be_active } # leave the overrides alone
 
-      [topic, normal_assmt].each do |c|
+      [quiz, normal_assmt].each do |c|
         Timecop.freeze(3.seconds.from_now) do
           @template.content_tag_for(c).update(restrictions: { content: true, availability_dates: true }) # tightening the restrictions should touch it by default
         end
@@ -2542,13 +2331,13 @@ describe MasterCourses::MasterMigration do
 
       run_master_migration
 
-      [topic_override, normal_override].each { |ao| expect(ao.reload).to be_deleted }
+      [quiz_override, normal_override].each { |ao| expect(ao.reload).to be_deleted }
     end
 
     it "works with a single full export for a new association" do
       @copy_to1 = course_factory
       sub1 = @template.add_child_course!(@copy_to1)
-      @copy_from.discussion_topics.create!(title: "some title")
+      @copy_from.assignments.create!(title: "some title")
 
       run_master_migration
 
@@ -2557,40 +2346,7 @@ describe MasterCourses::MasterMigration do
       @template.add_child_course!(@copy_to2)
 
       run_master_migration
-      expect(@copy_to2.discussion_topics.first).to be_present
-    end
-
-    it "is able to unset group discussions (unless posted to already)" do
-      @copy_to1 = course_factory
-      @copy_to2 = course_factory(active_all: true)
-      @template.add_child_course!(@copy_to1)
-      sub2 = @template.add_child_course!(@copy_to2)
-
-      group_category = @copy_from.group_categories.create!(name: "a set")
-      topic = @copy_from.discussion_topics.create!(title: "a group dis", group_category:)
-
-      run_master_migration
-
-      topic_to1 = @copy_to1.discussion_topics.where(migration_id: mig_id(topic)).first
-      topic_to2 = @copy_to2.discussion_topics.where(migration_id: mig_id(topic)).first
-      [topic_to1, topic_to2].each do |topic_to|
-        expect(topic_to.group_category).to be_present
-      end
-
-      student_in_course(course: @copy_to2, active_all: true)
-      group2 = @copy_to2.groups.create!(group_category: topic_to2.group_category, name: "a group")
-      group2.add_user(@student)
-      topic_to2.child_topic_for(@student).reply_from(user: @student, text: "a entry")
-
-      Timecop.freeze(1.minute.from_now) do
-        topic.update_attribute(:group_category_id, nil)
-        run_master_migration
-      end
-      expect(topic_to1.reload.group_category).to be_nil
-      expect(topic_to2.reload.group_category).to be_present # has a reply so can't be unset
-
-      result2 = @migration.migration_results.where(child_subscription_id: sub2).first
-      expect(result2.skipped_items).to eq [mig_id(topic)]
+      expect(@copy_to2.assignments.first).to be_present
     end
 
     it "links assignment rubrics on update" do
@@ -2987,7 +2743,6 @@ describe MasterCourses::MasterMigration do
       @sub = @template.add_child_course!(@copy_to)
 
       assmt = @copy_from.assignments.create!
-      topic = @copy_from.discussion_topics.create!(message: "hi", title: "discussion title")
       page = @copy_from.wiki_pages.create!(title: "wiki", body: "ohai")
       quiz = @copy_from.quizzes.create!(workflow_state: "available")
       file = @copy_from.attachments.create!(filename: "blah", uploaded_data: default_uploaded_data)
@@ -2998,19 +2753,18 @@ describe MasterCourses::MasterMigration do
       run_master_migration
 
       copied_assmt = @copy_to.assignments.where(migration_id: mig_id(assmt)).first
-      copied_topic = @copy_to.discussion_topics.where(migration_id: mig_id(topic)).first
       copied_page = @copy_to.wiki_pages.where(migration_id: mig_id(page)).first
       copied_quiz = @copy_to.quizzes.where(migration_id: mig_id(quiz)).first
       copied_file = @copy_to.attachments.where(migration_id: mig_id(file)).first
       copied_mod = @copy_to.context_modules.where(migration_id: mig_id(mod)).first
       copied_tag = @copy_to.context_module_tags.where(migration_id: mig_id(tag)).first
-      copied_things = [copied_assmt, copied_topic, copied_page, copied_quiz, copied_file, copied_mod, copied_tag]
+      copied_things = [copied_assmt, copied_page, copied_quiz, copied_file, copied_mod, copied_tag]
 
       expect(copied_things).to all(be_published)
 
       # unpublish everything
       Timecop.freeze(1.minute.from_now) do
-        [assmt, topic, page, quiz, mod, tag].each do |obj|
+        [assmt, page, quiz, mod, tag].each do |obj|
           obj.update_attribute(:workflow_state, "unpublished")
         end
         file.update_attribute(:locked, true)
@@ -3027,7 +2781,7 @@ describe MasterCourses::MasterMigration do
       Timecop.freeze(2.minutes.from_now) do
         assmt.update_attribute(:workflow_state, "published")
         quiz.update_attribute(:workflow_state, "available")
-        [topic, page, mod, tag].each do |obj|
+        [page, mod, tag].each do |obj|
           obj.update_attribute(:workflow_state, "active")
         end
         file.update_attribute(:locked, false)
@@ -3041,12 +2795,12 @@ describe MasterCourses::MasterMigration do
       end
 
       # unpublish everything on child side
-      [copied_assmt, copied_topic, copied_page, copied_quiz, copied_mod, copied_tag].each do |obj|
+      [copied_assmt, copied_page, copied_quiz, copied_mod, copied_tag].each do |obj|
         obj.update_attribute(:workflow_state, "unpublished")
       end
       copied_file.update_attribute(:locked, true)
       Timecop.freeze(3.minutes.from_now) do
-        [assmt, topic, page, quiz, mod, tag, file].each(&:touch) # retouch
+        [assmt, page, quiz, mod, tag, file].each(&:touch) # retouch
       end
 
       run_master_migration
@@ -3167,12 +2921,12 @@ describe MasterCourses::MasterMigration do
       expect(@att_copy).to be_present
 
       Timecop.freeze(1.minute.from_now) do
-        @topic = @copy_from.discussion_topics.create!(title: "some topic", message: "<img src='/courses/#{@copy_from.id}/files/#{@att.id}/download?wrap=1'>", user: @user, saving_user: @user)
+        @link_assignment = @copy_from.assignments.create!(title: "some link_assignment", description: "<img src='/courses/#{@copy_from.id}/files/#{@att.id}/download?wrap=1'>")
       end
       run_master_migration
 
-      @topic_copy = @copy_to.discussion_topics.where(migration_id: mig_id(@topic)).first
-      expect(@topic_copy.message).to include("/courses/#{@copy_to.id}/files/#{@att_copy.id}/download?wrap=1")
+      @link_assignment_copy = @copy_to.assignments.where(migration_id: mig_id(@link_assignment)).first
+      expect(@link_assignment_copy.description).to include("/courses/#{@copy_to.id}/files/#{@att_copy.id}/download?wrap=1")
     end
 
     it "replaces module item contents when file is replaced" do
@@ -3288,38 +3042,6 @@ describe MasterCourses::MasterMigration do
       expect(sub.reload.cached_due_date.to_i).to eq due_at.to_i
     end
 
-    it "handles downstream changes of ungraded discussion dates correctly" do
-      date1 = 1.week.ago.at_noon
-      date2 = 2.weeks.ago.at_noon
-      copy_to = course_factory
-      sub = @template.add_child_course!(copy_to)
-      topic = @copy_from.discussion_topics.create!(lock_at: date1)
-      run_master_migration
-      topic_to = copy_to.discussion_topics.find_by(migration_id: mig_id(topic))
-
-      # ensure schedule_delayed_transitions does not cause a spurious downstream change record
-      expect(sub.child_content_tags.find_by(content: topic_to).downstream_changes).to eq([])
-
-      Timecop.travel(5.minutes.from_now) do
-        # now actually make a downstream change
-        topic.touch
-        topic_to.lock_at = date2
-        topic_to.save!
-        run_master_migration
-        expect(topic_to.reload.lock_at).to eq date2
-        expect(sub.child_content_tags.find_by(content: topic_to).downstream_changes).to eq(["lock_at"])
-      end
-
-      # lock the availability dates and ensure the downstream change is overwritten
-      Timecop.travel(10.minutes.from_now) do
-        @template.content_tag_for(topic).update_attribute(:restrictions, { availability_dates: true })
-        topic.touch
-        run_master_migration
-        expect(sub.child_content_tags.find_by(content: topic_to).downstream_changes).to eq([])
-        expect(topic_to.reload.lock_at).to eq date1
-      end
-    end
-
     context "attachment migration id preservation" do
       it "does not overwrite blueprint attachment migration ids from other course copies" do
         att = Attachment.create!(filename: "first.txt", uploaded_data: StringIO.new("ohai"), folder: Folder.unfiled_folder(@copy_from), context: @copy_from)
@@ -3425,8 +3147,8 @@ describe MasterCourses::MasterMigration do
 
         body = %(<p>Link to assignment module item: <a href="/courses/%s/assignments/%s?module_item_id=%s">some assignment</a></p>
           <p>Link to page module item: <a href="/courses/%s/pages/%s?module_item_id=%s">some page</a></p>)
-        topic = @copy_from.discussion_topics.create!(title: "some topic",
-                                                     message: body % [@copy_from.id, asmnt.id, assmt_tag.id, @copy_from.id, page.url, page_tag.id])
+        link_assignment = @copy_from.assignments.create!(title: "some link_assignment",
+                                                     description: body % [@copy_from.id, asmnt.id, assmt_tag.id, @copy_from.id, page.url, page_tag.id])
 
         @copy_to = course_factory
         @sub = @template.add_child_course!(@copy_to)
@@ -3438,8 +3160,8 @@ describe MasterCourses::MasterMigration do
         assmt_tag_to = mod1_to.content_tags.where(content_type: "Assignment").first
         page_to = @copy_to.wiki_pages.where(migration_id: mig_id(page)).first
         page_tag_to = mod1_to.content_tags.where(content_type: "WikiPage").first
-        topic_to = @copy_to.discussion_topics.where(migration_id: mig_id(topic)).first
-        expect(topic_to.message).to eq body % [@copy_to.id, asmnt_to.id, assmt_tag_to.id, @copy_to.id, page_to.url, page_tag_to.id]
+        link_assignment_to = @copy_to.assignments.where(migration_id: mig_id(link_assignment)).first
+        expect(link_assignment_to.description).to eq body % [@copy_to.id, asmnt_to.id, assmt_tag_to.id, @copy_to.id, page_to.url, page_tag_to.id]
       end
     end
 
@@ -3467,8 +3189,6 @@ describe MasterCourses::MasterMigration do
         @template.add_child_course!(@copy_to)
 
         assmt = @copy_from.assignments.create!
-        topic = @copy_from.discussion_topics.create!(message: "hi", title: "discussion title")
-        ann = @copy_from.announcements.create!(message: "goodbye")
         cm = @copy_from.context_modules.create!(name: "some module")
         item = cm.add_item(id: assmt.id, type: "assignment")
         att = Attachment.create!(filename: "first.txt", uploaded_data: StringIO.new("ohai"), folder: Folder.unfiled_folder(@copy_from), context: @copy_from)
@@ -3477,8 +3197,6 @@ describe MasterCourses::MasterMigration do
 
         data = {
           "$canvas_assignment_id" => assmt.id,
-          "$canvas_discussion_topic_id" => topic.id,
-          "$canvas_announcement_id" => ann.id,
           "$canvas_context_module_id" => cm.id,
           "$canvas_context_module_item_id" => item.id,
           "$canvas_file_id" => att.id, # $canvas_attachment_id works too
@@ -3494,8 +3212,6 @@ describe MasterCourses::MasterMigration do
         run_master_migration
 
         copied_assmt = @copy_to.assignments.where(migration_id: mig_id(assmt)).first
-        copied_topic = @copy_to.discussion_topics.where(migration_id: mig_id(topic)).first
-        copied_ann = @copy_to.announcements.where(migration_id: mig_id(ann)).first
         copied_cm = @copy_to.context_modules.where(migration_id: mig_id(cm)).first
         copied_item = @copy_to.context_module_tags.where(migration_id: mig_id(item)).first
         copied_att = @copy_to.attachments.where(migration_id: mig_id(att)).first
@@ -3506,8 +3222,6 @@ describe MasterCourses::MasterMigration do
 
         expected_data = {
           "$canvas_assignment_id" => copied_assmt.id,
-          "$canvas_discussion_topic_id" => copied_topic.id,
-          "$canvas_announcement_id" => copied_ann.id,
           "$canvas_context_module_id" => copied_cm.id,
           "$canvas_context_module_item_id" => copied_item.id,
           "$canvas_file_id" => copied_att.id, # $canvas_attachment_id works too

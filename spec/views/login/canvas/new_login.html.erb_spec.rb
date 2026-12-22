@@ -56,7 +56,6 @@ describe "login/canvas/new_login" do
       "data-require-aup" => "true",
       "data-custom-message-login" => "Welcome to our platform!",
       "data-custom-message-registration" => "Register to get started!",
-      "data-custom-message-registration-parent" => "Please fill out the registration form below."
     }
   end
 
@@ -100,7 +99,6 @@ describe "login/canvas/new_login" do
     allow(view).to receive_messages(
       custom_message_login: "Welcome to our platform!",
       custom_message_registration: "Register to get started!",
-      custom_message_registration_parent: "Please fill out the registration form below."
     )
   end
 
@@ -195,7 +193,6 @@ describe "login/canvas/new_login" do
         },
         custom_message_login: xss_attribute_injection,
         custom_message_registration: unicode_with_emoji,
-        custom_message_registration_parent: "#{xss_attribute_injection} #{unicode_with_emoji}"
       )
       render template: "login/canvas/new_login"
     end
@@ -270,13 +267,6 @@ describe "login/canvas/new_login" do
         attr_value = rendered[/data-custom-message-registration="([^"]+)"/, 1]
         expect(attr_value).to be_present
         expect(CGI.unescapeHTML(attr_value)).to eq(unicode_with_emoji)
-      end
-
-      it "escapes and preserves mixed content in custom_message_registration_parent" do
-        attr_value = rendered[/data-custom-message-registration-parent="([^"]+)"/, 1]
-        expect(attr_value).to be_present
-        expect(attr_value).to include("&quot;")
-        expect(CGI.unescapeHTML(attr_value)).to eq("#{xss_attribute_injection} #{unicode_with_emoji}")
       end
     end
   end

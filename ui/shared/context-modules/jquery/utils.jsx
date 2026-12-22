@@ -37,7 +37,6 @@ const I18n = createI18nScope('context_modulespublic')
 
 const content_type_map = {
   page: 'wiki_page',
-  discussion: 'discussion_topic',
   external_tool: 'context_external_tool',
   sub_header: 'context_module_sub_header',
 }

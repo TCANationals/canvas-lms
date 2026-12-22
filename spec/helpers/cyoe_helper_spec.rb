@@ -27,10 +27,9 @@ describe CyoeHelper do
 
   describe "cyoeable item" do
     it "returns false if an item is not a quiz or assignment" do
-      topic = fake_item_class.new(1, "DiscussionTopic", false)
-      expect(helper.cyoe_able?(topic)).to be false
+      page = fake_item_class.new(1, "WikiPage", false)
+      expect(helper.cyoe_able?(page)).to be false
     end
-
     context "graded" do
       it "returns true for quizzes and assignments" do
         quiz = fake_item_class.new(1, "Quizzes::Quiz", true, fake_content_class.new(true))

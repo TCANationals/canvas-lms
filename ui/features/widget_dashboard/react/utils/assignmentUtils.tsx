@@ -20,7 +20,6 @@ import React from 'react'
 import {
   IconAssignmentLine,
   IconQuizLine,
-  IconDiscussionLine,
   IconDocumentLine,
   IconPeerReviewLine,
 } from '@instructure/ui-icons'
@@ -28,12 +27,11 @@ import {useScope as createI18nScope} from '@canvas/i18n'
 
 const I18n = createI18nScope('widget_dashboard')
 
-export type AssignmentType = 'assignment' | 'quiz' | 'discussion' | 'peer_review'
+export type AssignmentType = 'assignment' | 'quiz' | 'peer_review'
 
 export interface AssignmentData {
   submissionTypes?: string[]
   quiz?: {_id: string; title: string} | null
-  discussion?: {_id: string; title: string} | null
 }
 
 export function determineItemType(assignment: AssignmentData): AssignmentType {
@@ -41,9 +39,7 @@ export function determineItemType(assignment: AssignmentData): AssignmentType {
     return 'peer_review'
   }
   if (assignment.quiz) return 'quiz'
-  if (assignment.discussion) return 'discussion'
   if (assignment.submissionTypes?.includes('online_quiz')) return 'quiz'
-  if (assignment.submissionTypes?.includes('discussion_topic')) return 'discussion'
   return 'assignment'
 }
 
@@ -60,14 +56,6 @@ export function getTypeIcon(type: AssignmentType, isMobile: boolean = false) {
       )
     case 'quiz':
       return <IconQuizLine title={I18n.t('Quiz')} size={iconSize} data-testid="quiz-icon" />
-    case 'discussion':
-      return (
-        <IconDiscussionLine
-          title={I18n.t('Discussion')}
-          size={iconSize}
-          data-testid="discussion-icon"
-        />
-      )
     case 'peer_review':
       return (
         <IconPeerReviewLine

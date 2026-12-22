@@ -35,8 +35,7 @@ class PermissionsMarkdownCreator
     "StudentEnrollment" => "s",
     "TeacherEnrollment" => "t",
     "TaEnrollment" => "a",
-    "DesignerEnrollment" => "d",
-    "ObserverEnrollment" => "o"
+    "DesignerEnrollment" => "d"
   }.freeze
 
   def self.available_defaults(permission_info)

@@ -48,11 +48,9 @@ class PeerReviewSubAssignment < AbstractAssignment
             presence: true,
             uniqueness: { conditions: -> { where.not(workflow_state: "deleted") } },
             comparison: { other_than: :id, message: ->(_object, _data) { I18n.t("cannot reference self") }, allow_blank: true }
-  validates :has_sub_assignments, inclusion: { in: [false], message: ->(_object, _data) { I18n.t("cannot have sub assignments") } }
   validates :grading_type, exclusion: { in: ["not_graded"], message: ->(_object, _data) { I18n.t("cannot be not_graded for peer review sub assignments") } }
-  validates :sub_assignment_tag, absence: { message: ->(_object, _data) { I18n.t("cannot have sub assignment tag") } }
   validate  :context_matches_parent_assignment, if: :context_explicitly_provided?
-  validate  :parent_assignment_not_discussion_topic_or_external_tool
+  validate  :parent_assignment_not_external_tool
   validate  :points_possible_changes_ok?
 
   after_initialize :set_default_context
@@ -113,14 +111,6 @@ class PeerReviewSubAssignment < AbstractAssignment
     end
   end
 
-  def checkpoint?
-    false
-  end
-
-  def checkpoints_parent?
-    false
-  end
-
   def effective_group_category_id
     group_category_id
   end
@@ -176,12 +166,10 @@ class PeerReviewSubAssignment < AbstractAssignment
     errors.add(:context, I18n.t("must match parent assignment context"))
   end
 
-  def parent_assignment_not_discussion_topic_or_external_tool
+  def parent_assignment_not_external_tool
     return if will_save_change_to_workflow_state?(to: "deleted")
 
-    if parent_assignment&.submission_types == "discussion_topic"
-      errors.add(:parent_assignment, I18n.t("cannot be a discussion topic"))
-    elsif parent_assignment&.external_tool?
+    if parent_assignment&.external_tool?
       errors.add(:parent_assignment, I18n.t("cannot be an external tool"))
     end
   end

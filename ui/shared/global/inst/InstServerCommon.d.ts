@@ -16,7 +16,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-export type InstServerCommon = InstServerCommonBasic & InstServerCommonKaltura
+export type InstServerCommon = InstServerCommonBasic
 
 /**
  * Common properties in INST from ApplicationHelper#inst_env.
@@ -24,6 +24,7 @@ export type InstServerCommon = InstServerCommonBasic & InstServerCommonKaltura
  * NOTE: These are all possibly undefined because falsey values are removed in ruby.
  */
 export type InstServerCommonBasic = {
+  allowMediaComments?: boolean
   environment?: string
   logPageViews?: boolean
   editorButtons?: EditorToolInfo[]
@@ -32,28 +33,6 @@ export type InstServerCommonBasic = {
     push_url: string
     // May not be complete
   }>
-}
-
-/**
- * Kaltura-specific properties in INST from ApplicationHelper#inst_env.
- *
- * NOTE: These are all possibly undefined because falsey values are removed in ruby.
- */
-export type InstServerCommonKaltura = {
-  allowMediaComments?: boolean
-  kalturaSettings?: {
-    domain: string
-    resource_domain: string
-    rtmp_domain: string
-    partner_id: number
-    subpartner_id: number
-    player_ui_conf: number
-    kcw_ui_conf: number
-    upload_ui_conf: number
-    max_file_size_bytes: number
-    js_uploader: 'yes' | unknown
-    hide_rte_button?: boolean
-  }
 }
 
 export interface EditorToolInfo {

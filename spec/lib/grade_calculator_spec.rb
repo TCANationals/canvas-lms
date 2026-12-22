@@ -2098,23 +2098,4 @@ describe GradeCalculator do
     end
   end
 
-  context "include_discussion_checkpoints" do
-    before(:once) do
-      @course.account.enable_feature!(:discussion_checkpoints)
-      student_in_course(course: @course, active_all: true)
-      @reply_to_topic, @reply_to_entry = graded_discussion_topic_with_checkpoints(context: @course)
-    end
-
-    it "includes discussion checkpoints when true" do
-      calc = GradeCalculator.new([@student.id], @course, include_discussion_checkpoints: true)
-      expect(calc.submissions.pluck(:assignment_id)).to include(@reply_to_topic.id)
-      expect(calc.submissions.pluck(:assignment_id)).to include(@reply_to_entry.id)
-    end
-
-    it "does not include discussion checkpoints when false" do
-      calc = GradeCalculator.new([@student.id], @course, include_discussion_checkpoints: false)
-      expect(calc.submissions.pluck(:assignment_id)).not_to include(@reply_to_topic.id)
-      expect(calc.submissions.pluck(:assignment_id)).not_to include(@reply_to_entry.id)
-    end
-  end
 end

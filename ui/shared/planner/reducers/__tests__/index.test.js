@@ -30,7 +30,6 @@ it('sets the default state for all properties empty initial state', () => {
       isLoading: false,
     },
     firstNewActivityDate: null,
-    selectedObservee: null,
   })
 })
 

@@ -256,15 +256,13 @@ class ViewManager extends React.Component {
           allowChangesToSubmission:
             ENV.enrollment_state === 'active' &&
             ENV.can_submit_assignment_from_section &&
-            !ENV.ISOBSERVER &&
             submission.gradingStatus !== 'excused',
           // we want to continue allowing peer review commenting for excused assignments
-          allowPeerReviewComments: ENV.enrollment_state === 'active' && !ENV.ISOBSERVER,
+          allowPeerReviewComments: ENV.enrollment_state === 'active',
           cancelDraftAction: this.onCancelDraft,
           isLatestAttempt: !this.hasNextSubmission(),
           latestSubmission: this.getLatestSubmission(),
           lastSubmittedSubmission: this.props.initialQueryData.submission,
-          isObserver: ENV.ISOBSERVER,
           showDraftAction: () => {
             this.onChangeSubmission(this.getLatestSubmission().attempt)
           },

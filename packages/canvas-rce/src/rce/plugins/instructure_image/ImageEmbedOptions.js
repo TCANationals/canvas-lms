@@ -30,7 +30,6 @@ export const EXTRA_LARGE = 'extra-large'
 export const CUSTOM = 'custom'
 
 export const imageSizes = [SMALL, MEDIUM, LARGE, EXTRA_LARGE, CUSTOM]
-export const studioPlayerSizes = [SMALL, MEDIUM, LARGE, CUSTOM]
 
 const sizeByMaximumDimension = {
   200: SMALL,
@@ -38,15 +37,6 @@ const sizeByMaximumDimension = {
   400: LARGE,
   640: EXTRA_LARGE,
 }
-
-const studioPlayerDimensions = {
-  [SMALL]: {width: 320, height: 254},
-  [MEDIUM]: {width: 480, height: 300},
-  [LARGE]: {width: 700, height: 441},
-}
-
-export const MIN_WIDTH_STUDIO_PLAYER = studioPlayerDimensions[SMALL].width
-export const MIN_HEIGHT_STUDIO_PLAYER = studioPlayerDimensions[SMALL].height
 
 function parsedOrNull($element, attribute) {
   // when the image is first inserted into the rce, it's size
@@ -143,19 +133,6 @@ export function fromVideoEmbed($element) {
     source: $videoElem && $videoElem.querySelector('source'),
   }
 
-  try {
-    const trackjson = $videoDoc.querySelector('[data-tracks]')?.getAttribute('data-tracks')
-    if (trackjson) {
-      videoOptions.tracks = JSON.parse(trackjson)
-    }
-  } catch (_ignore) {
-    // bad json?
-  }
-
-  const width = videoOptions.appliedWidth || videoOptions.naturalWidth
-  videoOptions.videoSize =
-    [SMALL, MEDIUM, LARGE].find(size => width === studioPlayerDimensions[size].width) || CUSTOM
-
   const source = $videoIframe.getAttribute('src')
   const matches = source?.match(/\/media_attachments_iframe\/(\d+)/)
   if (matches) {
@@ -186,14 +163,6 @@ export function scaleToSize(imageSize, naturalWidth, naturalHeight) {
     height: Math.round(naturalHeight * scaleFactor),
     width: Math.round(naturalWidth * scaleFactor),
   }
-}
-
-export function scaleVideoSize(videoSize, naturalWidth, naturalHeight) {
-  if (videoSize === CUSTOM) {
-    return {width: naturalWidth, height: naturalHeight}
-  }
-  const {width, height} = studioPlayerDimensions[videoSize]
-  return {width, height}
 }
 
 export function labelForImageSize(imageSize) {

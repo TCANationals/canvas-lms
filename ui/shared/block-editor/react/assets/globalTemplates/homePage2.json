@@ -221,7 +221,7 @@
         },
         "isCanvas": false,
         "props": {
-          "text": "Announcements",
+          "text": "Course Files",
           "href": "",
           "size": "medium",
           "variant": "filled",

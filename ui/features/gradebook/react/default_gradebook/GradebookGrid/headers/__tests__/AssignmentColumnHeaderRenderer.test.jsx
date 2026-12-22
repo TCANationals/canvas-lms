@@ -639,17 +639,6 @@ describe('GradebookGrid AssignmentColumnHeaderRenderer', () => {
       expect(studentProp.isTestStudent).toBe(false)
     })
 
-    it('getCurrentlyShownStudents() fetches students using visibleStudentsThatCanSeeAssignment', () => {
-      buildGradebook()
-      gradebook.visibleStudentsThatCanSeeAssignment = vi
-        .fn()
-        .mockReturnValue({[student.id]: student})
-
-      renderComponent()
-      const visibleStudents = component.props.getCurrentlyShownStudents()
-      expect(visibleStudents.map(s => s.id)).toEqual([student.id])
-    })
-
     it('includes a callback for keyDown events', () => {
       buildGradebook()
       gradebook.handleHeaderKeyDown = vi.fn()
@@ -830,32 +819,6 @@ describe('GradebookGrid AssignmentColumnHeaderRenderer', () => {
       expect(component.props.sortBySetting.settingKey).toBe('grade')
     })
 
-    it('sets showMessageStudentsWithObserversDialog to true if enabled in gradebook', () => {
-      buildGradebook()
-      gradebook.options.show_message_students_with_observers_dialog = true
-      renderComponent()
-      expect(component.props.showMessageStudentsWithObserversDialog).toBe(true)
-    })
-
-    it('sets showMessageStudentsWithObserversDialog to false if not enabled in gradebook', () => {
-      buildGradebook()
-      gradebook.options.show_message_students_with_observers_dialog = false
-      renderComponent()
-      expect(component.props.showMessageStudentsWithObserversDialog).toBe(false)
-    })
-
-    it('sends message when handleSendMessageStudentsWho is executed', () => {
-      const recipientsIds = [1, 2, 3, 4]
-      const subject = 'foo'
-      const body = 'bar'
-      const contextCode = '1'
-
-      buildGradebook()
-      gradebook.sendMessageStudentsWho = vi.fn()
-      renderComponent()
-      component.props.onSendMessageStudentsWho(recipientsIds, subject, body, contextCode)
-      expect(gradebook.sendMessageStudentsWho).toHaveBeenCalledTimes(1)
-    })
   })
 
   describe('#destroy()', () => {

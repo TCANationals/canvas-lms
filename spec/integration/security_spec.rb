@@ -538,7 +538,7 @@ describe "security" do
       expect(session[:used_remember_me_token]).to be_truthy
 
       # accessing sensitive areas of canvas require a fresh login
-      get "/conversations?become_user_id=#{@student.id}"
+      get "/?become_user_id=#{@student.id}"
       expect(response).to redirect_to user_masquerade_url(@student)
 
       follow_redirect!
@@ -552,7 +552,7 @@ describe "security" do
       expect(session[:used_remember_me_token]).not_to be_truthy
 
       post "/users/#{@student.id}/masquerade"
-      expect(response).to redirect_to conversations_url
+      expect(response).to redirect_to root_url
 
       follow_redirect!
       expect(response).to be_successful

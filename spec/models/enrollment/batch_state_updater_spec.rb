@@ -94,27 +94,6 @@ describe "Enrollment::BatchStateUpdater" do
     end
   end
 
-  describe ".cancel_future_appointments" do
-    it "deletes appointment participants" do
-      ag = AppointmentGroup.create(title: "test", contexts: [@course], new_appointments: [[1.week.from_now, 8.days.from_now]])
-      appt = ag.appointments.first
-      participant = appt.reserve_for(@user, @user2)
-      Enrollment::BatchStateUpdater.mark_enrollments_as_deleted([@enrollment])
-      Enrollment::BatchStateUpdater.cancel_future_appointments([@course], [@user.id])
-      expect(participant.reload).to be_deleted
-    end
-
-    it "does not delete appointment participants if enrollment remains" do
-      StudentEnrollment.create!(user: @user, course: @course, course_section: @course.course_sections.create(name: "s"))
-      ag = AppointmentGroup.create(title: "test", contexts: [@course], new_appointments: [[1.week.from_now, 8.days.from_now]])
-      appt = ag.appointments.first
-      participant = appt.reserve_for(@user, @user2)
-      Enrollment::BatchStateUpdater.mark_enrollments_as_deleted([@enrollment])
-      Enrollment::BatchStateUpdater.cancel_future_appointments([@course], [@user.id])
-      expect(participant.reload).to be_locked
-    end
-  end
-
   describe ".update_assignment_overrides" do
     before(:once) do
       assignment = @course.assignments.create!
@@ -205,7 +184,6 @@ describe "Enrollment::BatchStateUpdater" do
       autosave_associated_records_for_temporary_enrollment_pairing
       around_save_collection_association
       broadcast_notifications
-      cancel_future_appointments
       clear_email_caches
       copy_scores_from_existing_enrollment
       disassociate_cross_shard_user
@@ -220,7 +198,6 @@ describe "Enrollment::BatchStateUpdater" do
       sync_microsoft_group
       touch_graders_if_needed
       update_assignment_overrides_if_needed
-      update_linked_enrollments
       update_user_account_associations_if_necessary
       delete_student_allocation_rules_if_needed
     ]

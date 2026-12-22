@@ -118,7 +118,6 @@ import type GradebookGridType from './GradebookGrid/index'
 import type {StatusColors} from './constants/colors'
 import type {ProxyDetails} from '@canvas/proxy-submission/react/ProxyUploadModal'
 import type TotalGradeColumnHeader from './GradebookGrid/headers/TotalGradeColumnHeader'
-import type {SendMessageArgs} from '@canvas/message-students-dialog/react/MessageStudentsWhoDialog'
 import KeyboardNavDialog from '@canvas/keyboard-nav-dialog'
 import KeyboardNavTemplate from '@canvas/keyboard-nav-dialog/jst/KeyboardNavDialog.handlebars'
 import GradingPeriodSetsApi from '@canvas/grading/jquery/gradingPeriodSetsApi'
@@ -127,7 +126,6 @@ import CourseGradeCalculator from '@canvas/grading/CourseGradeCalculator'
 import * as EffectiveDueDates from '@canvas/grading/EffectiveDueDates'
 import GradeFormatHelper from '@canvas/grading/GradeFormatHelper'
 import {isGradingConflict, showGradingConflict} from '@canvas/grading/GradingConflict'
-import MessageStudentsWhoHelper from '@canvas/grading/messageStudentsWhoHelper'
 import AssignmentOverrideHelper from '@canvas/due-dates/AssignmentOverrideHelper'
 import UserSettings from '@canvas/user-settings'
 import {View} from '@instructure/ui-view'
@@ -408,7 +406,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
 
   sections_enabled = false
 
-  show_attendance: boolean
 
   studentGroups: StudentGroupMap = {}
 
@@ -473,7 +470,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
   gradebookColumnSizeSettings: ColumnSizeSettings = {}
 
   scoreToUngradedManager: ScoreToUngradedManager | null
-
 
   has_suppressed_assignments: boolean = false
 
@@ -543,7 +539,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
 
     this.checkForUploadComplete()
 
-    this.show_attendance = Boolean(UserSettings.contextGet<boolean>('show_attendance'))
     // preferences serialization causes these to always come
     // from the database as strings
     if (
@@ -1161,11 +1156,8 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
 
   filterAssignmentBySubmissionTypes = (assignment: Pick<Assignment, 'submission_types'>) => {
     const submissionType = '' + assignment.submission_types
-    return (
-      submissionType !== 'not_graded' && (submissionType !== 'attendance' || this.show_attendance)
-    )
+    return submissionType !== 'not_graded'
   }
-
   filterAssignmentByPublishedStatus = (assignment: Pick<Assignment, 'published'>) => {
     return assignment.published || this.gridDisplaySettings.showUnpublishedAssignments
   }
@@ -3702,7 +3694,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
       selectPreviousAssignment: () => this.loadTrayAssignment('previous'),
       selectNextStudent: () => this.loadTrayStudent('next'),
       selectPreviousStudent: () => this.loadTrayStudent('previous'),
-      showSimilarityScore: this.options.show_similarity_score,
       speedGraderEnabled: this.options.speed_grader_enabled,
       stickersEnabled: !!this.options.stickers_enabled,
       student: {
@@ -4084,7 +4075,7 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
 
   isGradeEditable = (studentId: string, assignmentId: string) => {
     const assignment = this.getAssignment(assignmentId)
-    if (assignment.has_sub_assignments || !this.isStudentGradeable(studentId)) {
+    if (!this.isStudentGradeable(studentId)) {
       return false
     }
     const submissionState = this.submissionStateMap.getSubmissionState({
@@ -4708,7 +4699,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
       grade: string | null
       score: number | null
       valid: boolean
-      subAssignmentTag?: string
     },
     enterGradesAs?: string,
     gradingRevision?: string,
@@ -4725,7 +4715,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
       userId,
       submission,
       enterGradesAs,
-      gradeInfo.subAssignmentTag,
       gradingRevision ?? '0',
     )
       .then(response => {
@@ -4889,7 +4878,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
       grade: submission.entered_grade,
       score: submission.entered_score,
       valid: true,
-      subAssignmentTag: submissionData?.subAssignmentTag,
     }
     return this.apiUpdateSubmission(submissionData, gradeInfo, undefined, submission.grading_revision)
   }
@@ -4931,8 +4919,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
       this.getStudentGroupToShow() === '0'
     )
   }
-
-  showSimilarityScore = (_assignment?: Assignment) => !!this.options.show_similarity_score
 
   viewUngradedAsZero = () => {
     return !!(
@@ -5038,25 +5024,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
           })
           .catch(FlashAlert.showFlashError(I18n.t('Score to ungraded process failed')))
       })
-  }
-
-  sendMessageStudentsWho = ({
-    recipientsIds,
-    subject,
-    body,
-    mediaFile,
-    attachmentIds,
-  }: SendMessageArgs) => {
-    return MessageStudentsWhoHelper.sendMessageStudentsWho(
-      recipientsIds,
-      subject,
-      body,
-      `course_${this.options.context_id}`,
-      mediaFile,
-      attachmentIds,
-    )
-      .then(FlashAlert.showFlashSuccess(I18n.t('Message sent successfully')))
-      .catch(FlashAlert.showFlashError(I18n.t('There was an error sending the message')))
   }
 
   destroy = () => {

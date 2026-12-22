@@ -298,20 +298,20 @@ describe InfoController do
       allow(account.help_links_builder).to receive(:default_links).and_return([
                                                                                 {
                                                                                   available_to: ["student"],
-                                                                                  text: "Ask Your Instructor a Question",
-                                                                                  subtext: "Questions are submitted to your instructor",
-                                                                                  url: "#teacher_feedback",
+                                                                                  text: "Report a Problem",
+                                                                                  subtext: "If Canvas misbehaves, tell us about it.",
+                                                                                  url: "#create_ticket",
                                                                                   is_default: "true"
                                                                                 },
                                                                                 {
-                                                                                  available_to: %w[user student teacher admin observer unenrolled],
+                                                                                  available_to: %w[user student teacher admin unenrolled],
                                                                                   text: "Search the Canvas Guides",
                                                                                   subtext: "Find answers to common questions",
                                                                                   url: "https://community.canvaslms.test/t5/Canvas/ct-p/canvas",
                                                                                   is_default: "true"
                                                                                 },
                                                                                 {
-                                                                                  available_to: %w[user student teacher admin observer unenrolled],
+                                                                                  available_to: %w[user student teacher admin unenrolled],
                                                                                   text: "Report a Problem",
                                                                                   subtext: "If Canvas misbehaves, tell us about it",
                                                                                   url: "#create_ticket",
@@ -324,7 +324,7 @@ describe InfoController do
 
       get "help_links"
       links = json_parse(response.body)
-      expect(links.count { |link| link[:text] == "Ask Your Instructor a Question" }).to eq 0
+      expect(links.count { |link| link[:text] == "Report a Problem" }).to eq 0
     end
   end
 

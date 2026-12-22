@@ -26,7 +26,6 @@ import {render as testingLibraryRender} from '@testing-library/react'
 import {http, HttpResponse} from 'msw'
 import {setupServer} from 'msw/node'
 import React from 'react'
-import K5Dashboard from '../K5Dashboard'
 import {createPlannerMocks, defaultEnv, defaultK5DashboardProps as defaultProps} from './mocks'
 
 vi.mock('@canvas/util/globalUtils', () => ({
@@ -44,13 +43,8 @@ beforeEach(() => {
   server.use(
     ...createPlannerMocks(),
     // Use minimal mocks - empty arrays to avoid unnecessary async work
-    http.get(/\/api\/v1\/announcements.*/, () => HttpResponse.json([])),
     http.get(/\/api\/v1\/users\/self\/courses.*/, () => HttpResponse.json([])),
     http.get(/\/api\/v1\/external_tools\/visible_course_nav_tools.*/, () => HttpResponse.json([])),
-    http.get('/api/v1/calendar_events', () => HttpResponse.json([])),
-    http.post(/\/api\/v1\/calendar_events\/save_selected_contexts.*/, () =>
-      HttpResponse.json({status: 'ok'}),
-    ),
     http.put(/\/api\/v1\/users\/\d+\/colors.*/, () => HttpResponse.json([])),
   )
   fakeENV.setup(defaultEnv)

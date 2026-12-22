@@ -20,7 +20,7 @@ import {PlacementsConfirmation} from '../../registration_wizard_forms/Placements
 import type {Lti1p3RegistrationOverlayStore} from '../../registration_overlay/Lti1p3RegistrationOverlayStore'
 import type {InternalLtiConfiguration} from '../../model/internal_lti_configuration/InternalLtiConfiguration'
 import type {LtiRegistrationUpdateRequest} from '../../model/lti_ims_registration/LtiRegistrationUpdateRequest'
-import {AllLtiPlacements, InternalOnlyLtiPlacements, LtiPlacement} from '../../model/LtiPlacement'
+import {AllLtiPlacements, LtiPlacement} from '../../model/LtiPlacement'
 import {filterPlacementsByFeatureFlags} from '@canvas/lti/model/LtiPlacementFilter'
 import {RegistrationModalBody} from '../../registration_wizard/RegistrationModalBody'
 import {LtiRegistrationWithConfiguration} from '../../model/LtiRegistration'
@@ -44,10 +44,7 @@ export const PlacementsConfirmationWrapper = ({
 }: PlacementsConfirmationProps) => {
   const {state, ...actions} = overlayStore()
 
-  const internalConfigPlacements = internalConfig.placements.map(p => p.placement)
-  const availablePlacements = (supportedPlacements || allPlacements).filter(
-    p => !InternalOnlyLtiPlacements.includes(p as any) || internalConfigPlacements.includes(p),
-  )
+  const availablePlacements = supportedPlacements || allPlacements
 
   return (
     <RegistrationModalBody>

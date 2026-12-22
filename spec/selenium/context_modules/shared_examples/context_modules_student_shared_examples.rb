@@ -81,23 +81,6 @@ shared_examples "context modules for students" do
       expect(driver.execute_script("return document.querySelector('[data-testid=\"modules-rewrite-student-container\"]')")).to be_nil # rubocop:disable Specs/NoExecuteScript
     end
 
-    it "does not lock modules for observers" do
-      @course.enroll_user(user_factory, "ObserverEnrollment", enrollment_state: "active", associated_user_id: @student.id)
-      user_session(@user)
-
-      go_to_modules
-
-      # shouldn't show the teacher's "show student progression" button
-      expect(f("#content")).not_to contain_css(".module_progressions_link")
-
-      # initial check to make sure everything was setup correctly
-      ff(".context_module .progression_container").each do |item|
-        expect(item.text.strip).to be_blank
-      end
-      get "/courses/#{@course.id}/assignments/#{@assignment_2.id}"
-      expect(f("#content")).not_to include_text("hasn't been unlocked yet")
-    end
-
     it "shows overridden due dates for assignments" do
       override = assignment_override_model(assignment: @assignment_2)
       override.override_due_at(4.days.from_now)
@@ -252,14 +235,6 @@ shared_examples "context modules for students" do
       expect(fj("#context_module_content_#{mod_lock.id} .unlock_details")).to include_text "Will unlock"
     end
 
-    it "does not show the description of a discussion locked by module", priority: "1" do
-      module1 = @course.context_modules.create! name: "a_locked_mod", unlock_at: 1.day.from_now
-      discussion = @course.discussion_topics.create!(title: "discussion", message: "discussion description")
-      module1.add_item type: "discussion_topic", id: discussion.id
-      get "/courses/#{@course.id}/discussion_topics/#{discussion.id}?module_item_id=#{ContentTag.last.id}"
-      expect(f('[data-testid="discussion-topic-container"]')).not_to include_text("discussion description")
-    end
-
     context "next and previous buttons", priority: "2" do
       before do
         user_session(@teacher)
@@ -284,11 +259,6 @@ shared_examples "context modules for students" do
         verify_next_and_previous_buttons_display
       end
 
-      it "shows previous and next buttons for discussions" do
-        get "/courses/#{@course.id}/discussion_topics/#{@discussion.id}"
-        verify_next_and_previous_buttons_display
-      end
-
       it "shows previous and next buttons for external tools", custom_timeout: 25, priority: "2" do
         get_page_with_footer("/courses/#{@course.id}/modules/items/#{@external_tool_tag.id}")
         verify_next_and_previous_buttons_display
@@ -297,31 +267,6 @@ shared_examples "context modules for students" do
       it "shows previous and next buttons for external urls", custom_timeout: 25 do
         get_page_with_footer("/courses/#{@course.id}/modules/items/#{@external_url_tag.id}")
         verify_next_and_previous_buttons_display
-      end
-    end
-
-    context "shows previous and next buttons buttons on the discussion page in student view", priority: "2" do
-      before do
-        user_session(@teacher)
-      end
-
-      before :once do
-        @course = course_model.tap(&:offer!)
-        @discussion1 = @course.discussion_topics.create!(title: "Test Discussion 1", message: "Discussion Content 1")
-        @discussion2 = @course.discussion_topics.create!(title: "Test Discussion 2", message: "Discussion Content 2")
-        @discussion3 = @course.discussion_topics.create!(title: "Test Discussion 3", message: "Discussion Content 3")
-        @module = create_context_module("Test Module")
-        @module.add_item(id: @discussion1.id, type: "discussion_topic")
-        @module.add_item(id: @discussion2.id, type: "discussion_topic")
-        @module.add_item(id: @discussion3.id, type: "discussion_topic")
-        @module.save!
-      end
-
-      it "shows previous and next buttons for discussions" do
-        enter_student_view
-        get "/courses/#{@course.id}/discussion_topics/#{@discussion2.id}"
-        expect(f(".module-sequence-footer-left")).to be_displayed
-        expect(f(".module-sequence-footer-right")).to be_displayed
       end
     end
 
@@ -445,7 +390,6 @@ shared_examples "context modules for students" do
                                                     consumer_key: "12345",
                                                     shared_secret: "secret")
       @assignment = @course.assignments.create!
-      @assignment.tool_settings_tool = tool
       @assignment.submission_types = "external_tool"
       @assignment.external_tool_tag_attributes = { url: tool.url }
       @assignment.save!
@@ -639,34 +583,29 @@ shared_examples "context modules for students" do
       expect(fj("#context_module_content_#{@module.id} .unlock_details")).not_to include_text "Will unlock"
     end
 
-    it "marks locked but visible assignments/quizzes/discussions as read" do
-      # setting lock_at in the past will cause assignments/quizzes/discussions to still be visible
+    it "marks locked but visible assignments and quizzes as read" do
+      # setting lock_at in the past will cause assignments and quizzes to still be visible
       # they just can't be submitted to anymore
 
       asmt = @course.assignments.create!(title: "assmt", lock_at: 1.day.ago)
-      topic_asmt = @course.assignments.create!(title: "topic assmt", lock_at: 2.days.ago)
 
-      topic = @course.discussion_topics.create!(title: "topic", assignment: topic_asmt)
       quiz = @course.quizzes.create!(title: "quiz", lock_at: 3.days.ago)
       quiz.publish!
 
       tag1 = @module.add_item({ id: asmt.id, type: "assignment" })
-      tag2 = @module.add_item({ id: topic.id, type: "discussion_topic" })
       tag3 = @module.add_item({ id: quiz.id, type: "quiz" })
 
-      @module.completion_requirements = { tag1.id => { type: "must_view" }, tag2.id => { type: "must_view" }, tag3.id => { type: "must_view" } }
+      @module.completion_requirements = { tag1.id => { type: "must_view" }, tag3.id => { type: "must_view" } }
       @module.save!
 
       get "/courses/#{@course.id}/assignments/#{asmt.id}"
       expect(f("#assignment_show")).to include_text("This assignment was locked")
-      get "/courses/#{@course.id}/discussion_topics/#{topic.id}"
-      expect(f('[data-testid="discussion-topic-container"]')).to include_text("This topic is closed for comments")
       get "/courses/#{@course.id}/quizzes/#{quiz.id}"
       expect(f(".lock_explanation")).to include_text("This quiz was locked")
 
       prog = @module.evaluate_for(@student)
       expect(prog).to be_completed
-      expect(prog.requirements_met.count).to eq 3
+      expect(prog.requirements_met.count).to eq 2
     end
 
     it "does not show past due when due date changed for already submitted quizzes", priority: "2" do
@@ -713,154 +652,6 @@ shared_examples "context modules for students" do
         expect(f("#context_modules")).not_to include_text "module 2"
         expect(f("#context_modules")).to include_text "module 3"
       end
-    end
-  end
-
-  context "discussion_checkpoints" do
-    before :once do
-      sub_account = Account.create!(name: "sub account", parent_account: Account.default)
-      @course.update!(account: sub_account)
-      @course.account.enable_feature!(:discussion_checkpoints)
-      @modules = create_modules(1, published: true)
-
-      @topic = DiscussionTopic.create_graded_topic!(course: @course, title: "checkpointed topic")
-      @c1 = Checkpoints::DiscussionCheckpointCreatorService.call(
-        discussion_topic: @topic,
-        checkpoint_label: CheckpointLabels::REPLY_TO_TOPIC,
-        dates: [{ type: "everyone", due_at: 5.years.ago }, { type: "override", set_type: "ADHOC", student_ids: [@student.id], due_at: 10.days.from_now }],
-        points_possible: 5
-      )
-      @c2 = Checkpoints::DiscussionCheckpointCreatorService.call(
-        discussion_topic: @topic,
-        checkpoint_label: CheckpointLabels::REPLY_TO_ENTRY,
-        dates: [{ type: "everyone", due_at: 5.years.ago }, { type: "override", set_type: "ADHOC", student_ids: [@student.id], due_at: 10.days.from_now }],
-        points_possible: 5,
-        replies_required: 2
-      )
-      @ck_item = @modules[0].add_item({ id: @topic.id, type: "discussion_topic" })
-    end
-
-    it "shows checkpoints with a submitted icon only when student has submitted" do
-      rtt = @topic.discussion_entries.create!(user: @student, message: "my reply to topic")
-      2.times do |i|
-        @topic.discussion_entries.create!(
-          user: @student, message: "my reply to entry #{i}", parent_entry: rtt
-        )
-      end
-      user_session(@student)
-      go_to_modules
-      checkpoints = ff("div[data-testid='checkpoint']")
-      expect(checkpoints[0].text).to include("submitted")
-      expect(checkpoints[1].text).to include("submitted")
-    end
-
-    it "shows checkpoints with completed icon when teacher grades the discussion" do
-      rtt = @topic.discussion_entries.create!(user: @student, message: "my reply to topic")
-      2.times do |i|
-        @topic.discussion_entries.create!(
-          user: @student, message: "my reply to entry #{i}", parent_entry: rtt
-        )
-      end
-
-      @c1.grade_student(@student, grade: 5, grader: @teacher)
-      @c2.grade_student(@student, grade: 5, grader: @teacher)
-      @modules[0].completion_requirements = { @ck_item.id => { type: "must_submit" } }
-      @modules[0].save!
-      user_session(@student)
-
-      go_to_modules
-
-      validate_context_module_item_icon(@ck_item.id, "icon-check")
-    end
-
-    it "shows checkpoints (with applicable override for student) as child items in checkpointed discussions" do
-      user_session(@student)
-      go_to_modules
-      checkpoints = ff("div[data-testid='checkpoint']")
-      expect(checkpoints[0].text).to include("Reply to Topic\n#{datetime_string(@c1.overridden_for(@student).due_at)}")
-      expect(checkpoints[0].text).not_to include("submitted")
-      expect(checkpoints[1].text).to include("Required Replies (#{@topic.reply_to_entry_required_count})\n#{datetime_string(@c2.overridden_for(@student).due_at)}")
-      expect(checkpoints[1].text).not_to include("submitted")
-    end
-
-    it "shows checkpoints (with default due date only when applicable) as child items in checkpointed discussions" do
-      Checkpoints::DiscussionCheckpointUpdaterService.call(
-        discussion_topic: @topic,
-        checkpoint_label: CheckpointLabels::REPLY_TO_TOPIC,
-        dates: [{ type: "everyone", due_at: 5.years.ago }],
-        points_possible: 6
-      )
-
-      Checkpoints::DiscussionCheckpointUpdaterService.call(
-        discussion_topic: @topic,
-        checkpoint_label: CheckpointLabels::REPLY_TO_ENTRY,
-        dates: [{ type: "everyone", due_at: 5.years.ago }],
-        points_possible: 6
-      )
-
-      user_session(@student)
-      go_to_modules
-
-      checkpoints = ff("div[data-testid='checkpoint']")
-      expect(checkpoints[0].text).to include("Reply to Topic\n#{datetime_string(@c1.reload.due_at)}")
-      expect(checkpoints[1].text).to include("Required Replies (#{@topic.reply_to_entry_required_count})\n#{datetime_string(@c2.reload.due_at)}")
-    end
-
-    it "shows checkpoints (with applicable due date override when there is nothing but overrides)" do
-      Checkpoints::DiscussionCheckpointDeleterService.call(
-        discussion_topic: @topic
-      )
-
-      @c1 = Checkpoints::DiscussionCheckpointCreatorService.call(
-        discussion_topic: @topic,
-        checkpoint_label: CheckpointLabels::REPLY_TO_TOPIC,
-        dates: [{ type: "override", set_type: "ADHOC", student_ids: [@student.id], due_at: 10.days.from_now }],
-        points_possible: 5
-      )
-      @c2 = Checkpoints::DiscussionCheckpointCreatorService.call(
-        discussion_topic: @topic,
-        checkpoint_label: CheckpointLabels::REPLY_TO_ENTRY,
-        dates: [{ type: "override", set_type: "ADHOC", student_ids: [@student.id], due_at: 10.days.from_now }],
-        points_possible: 5,
-        replies_required: 2
-      )
-
-      # verify the setup is correct
-      expect([@c1, @c2].none?(&:due_at)).to be_truthy
-
-      user_session(@student)
-      go_to_modules
-
-      checkpoints = ff("div[data-testid='checkpoint']")
-      expect(checkpoints[0].text).to include("Reply to Topic\n#{datetime_string(@c1.overridden_for(@student).due_at)}")
-      expect(checkpoints[1].text).to include("Required Replies (#{@topic.reply_to_entry_required_count})\n#{datetime_string(@c2.overridden_for(@student).due_at)}")
-    end
-
-    it "shows checkpoints with proper due dates when an override is updated" do
-      everyone_override = { type: "everyone", due_at: 5.years.ago }
-      student_override = { type: "override", set_type: "ADHOC", student_ids: [@student.id], due_at: nil }
-      reply_to_topic_new_due_date = 15.days.from_now
-      reply_to_entry_new_due_date = 20.days.from_now
-      Checkpoints::DiscussionCheckpointUpdaterService.call(
-        discussion_topic: @topic,
-        checkpoint_label: CheckpointLabels::REPLY_TO_TOPIC,
-        dates: [everyone_override, student_override.merge({ due_at: reply_to_topic_new_due_date })],
-        points_possible: 5
-      )
-
-      Checkpoints::DiscussionCheckpointUpdaterService.call(
-        discussion_topic: @topic,
-        checkpoint_label: CheckpointLabels::REPLY_TO_ENTRY,
-        dates: [everyone_override, student_override.merge({ due_at: reply_to_entry_new_due_date })],
-        points_possible: 5
-      )
-
-      user_session(@student)
-      go_to_modules
-
-      checkpoints = ff("div[data-testid='checkpoint']")
-      expect(checkpoints[0].text).to include("Reply to Topic\n#{datetime_string(reply_to_topic_new_due_date)}")
-      expect(checkpoints[1].text).to include("Required Replies (#{@topic.reply_to_entry_required_count})\n#{datetime_string(reply_to_entry_new_due_date)}")
     end
   end
 

@@ -26,7 +26,7 @@ import {getWidgetsForRole} from '../WidgetRegistry'
 import {useWidgetLayout} from '../../hooks/useWidgetLayout'
 import {useResponsiveContext} from '../../hooks/useResponsiveContext'
 import {useWidgetDashboard} from '../../hooks/useWidgetDashboardContext'
-import {WIDGET_TYPES, EDUCATOR_CANVAS_ROLES, EDUCATOR_WIDGET_ROLE} from '../../constants'
+import {EDUCATOR_CANVAS_ROLES, EDUCATOR_WIDGET_ROLE} from '../../constants'
 import WidgetCard from './WidgetCard'
 
 const I18n = createI18nScope('widget_dashboard')
@@ -47,16 +47,11 @@ const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
   const {addWidget, config} = useWidgetLayout()
   const {isMobile} = useResponsiveContext()
   const {currentUserRoles} = useWidgetDashboard()
-  const isObserver = currentUserRoles?.includes('observer') ?? false
   const widgetRole = EDUCATOR_CANVAS_ROLES.some(r => currentUserRoles?.includes(r))
     ? EDUCATOR_WIDGET_ROLE
     : undefined
 
-  const visibleWidgets = useMemo(() => {
-    const widgets = Object.entries(getWidgetsForRole(widgetRole))
-    // TODO: observer INBOX exclusion owned by learner dashboard team — remove when they add role tagging to INBOX
-    return isObserver ? widgets.filter(([type]) => type !== WIDGET_TYPES.INBOX) : widgets
-  }, [widgetRole, isObserver])
+  const visibleWidgets = useMemo(() => Object.entries(getWidgetsForRole(widgetRole)), [widgetRole])
 
   const isWidgetOnDashboard = useCallback(
     (widgetType: string): boolean => {

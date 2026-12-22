@@ -92,7 +92,6 @@ describe('convertModuleSettingsForApi', () => {
         minimumScore: '50',
         pointsPossible: '120',
       },
-      {type: 'contribute', id: '6', name: 'Mod 6', resource: 'discussion'},
     ] as Requirement[],
     requirementCount: 'all' as const,
     requireSequentialProgress: false,
@@ -218,30 +217,6 @@ describe('requirementTypesForResource', () => {
         resource: 'page',
       }),
     ).toEqual(['view', 'mark', 'contribute'])
-  })
-
-  it('returns types for graded discussion', () => {
-    expect(
-      requirementTypesForResource({
-        ...baseRequirement,
-        resource: 'discussion',
-        graded: true,
-        minimumScore: '0',
-        pointsPossible: '100',
-      }),
-    ).toEqual(['view', 'contribute', 'submit', 'score'])
-  })
-
-  it('returns types for ungraded discussion', () => {
-    expect(
-      requirementTypesForResource({
-        ...baseRequirement,
-        resource: 'discussion',
-        graded: false,
-        minimumScore: '0',
-        pointsPossible: '100',
-      }),
-    ).toEqual(['view', 'contribute'])
   })
 
   it('returns types for externalUrl', () => {

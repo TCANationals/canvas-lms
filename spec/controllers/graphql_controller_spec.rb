@@ -154,68 +154,6 @@ describe GraphQLController do
       end
     end
 
-    context "discussions" do
-      def mutation_str(
-        discussion_topic_id: nil,
-        message: nil
-      )
-        <<~GQL
-          mutation {
-            createDiscussionEntry(input: {
-              discussionTopicId: #{discussion_topic_id}
-              message: "#{message}"
-              }) {
-              discussionEntry {
-                _id
-                message
-                parentId
-                attachment {
-                  _id
-                }
-              }
-              errors {
-                message
-                attribute
-              }
-            }
-          }
-        GQL
-      end
-
-      def create_discussion_entry(message)
-        post :execute,
-             params: {
-               query: mutation_str(discussion_topic_id: @topic.id, message:),
-               operationName: "CreateDiscussionEntry",
-               variables: {
-                 courseID: @course.id,
-                 discussionTopicId: @topic.id
-               }
-             },
-             format: :json
-      end
-
-      it "increments participate_score on participate for DiscussionTopic" do
-        course_with_teacher(active_all: true)
-        student_in_course(active_all: true)
-        dt = discussion_topic_model({ context: @course, discussion_type: DiscussionTopic::DiscussionTypes::THREADED })
-
-        user_session(@student)
-
-        create_discussion_entry("Post 1")
-        expect(AssetUserAccess.last.participate_score).to eq 1.0
-
-        create_discussion_entry("Post 2")
-        expect(AssetUserAccess.last.participate_score).to eq 2.0
-
-        dt.locked = true
-        dt.save!
-        create_discussion_entry("failure")
-        expect(AssetUserAccess.last.participate_score).to eq 2.0
-      end
-
-    end
-
     context "datadog metrics" do
       before { allow(InstStatsd::Statsd).to receive(:increment).and_call_original }
 
@@ -306,33 +244,9 @@ describe GraphQLController do
         end
       end
 
-      context "on creating discussion entries" do
-        before do
-          @course = Course.create!
-          @group = Group.create!(context: @course)
-
-          @course_discussion_topic = DiscussionTopic.create!(context: @course)
-          @group_discussion_topic = DiscussionTopic.create!(context: @group)
-        end
-
-        context "when the discussion is under a course" do
-          it "sets context based on the course" do
-            params = { operationName: "CreateDiscussionEntry", variables: { discussionTopicId: @course_discussion_topic.id } }
-            expect { post :execute, params:, format: :json }.to change { subject.context }.from(nil).to(@course)
-          end
-        end
-
-        context "when the discussion is under a group" do
-          it "sets context based on the group" do
-            params = { operationName: "CreateDiscussionEntry", variables: { discussionTopicId: @group_discussion_topic.id } }
-            expect { post :execute, params:, format: :json }.to change { subject.context }.from(nil).to(@group)
-          end
-        end
-      end
-
       context "on other operations" do
         it "does not change the context" do
-          params = { operationName: "CreateDiscussionTopic" }
+          params = { operationName: "CreateAssignment" }
           expect { post :execute, params:, format: :json }.not_to change { subject.context }
         end
       end

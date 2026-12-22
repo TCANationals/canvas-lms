@@ -40,7 +40,6 @@ class AssignmentOverride < ApplicationRecord
   belongs_to :quiz, class_name: "Quizzes::Quiz", inverse_of: :assignment_overrides
   belongs_to :context_module, inverse_of: :assignment_overrides
   belongs_to :wiki_page, inverse_of: :assignment_overrides
-  belongs_to :discussion_topic, inverse_of: :assignment_overrides
   belongs_to :attachment, inverse_of: :assignment_overrides
   belongs_to :set, polymorphic: %i[group course_section course], exhaustive: false
   belongs_to :parent_override, class_name: "AssignmentOverride", optional: true
@@ -61,8 +60,6 @@ class AssignmentOverride < ApplicationRecord
                                    if: ->(override) { override.context_module? && override.active? && concrete_set.call(override) } }
   validates :set_id, uniqueness: { scope: %i[wiki_page_id set_type workflow_state],
                                    if: ->(override) { override.wiki_page? && override.active? && concrete_set.call(override) } }
-  validates :set_id, uniqueness: { scope: %i[discussion_topic_id set_type workflow_state],
-                                   if: ->(override) { override.discussion_topic? && override.active? && concrete_set.call(override) } }
   validates :set_id, uniqueness: { scope: %i[attachment_id set_type workflow_state],
                                    if: ->(override) { override.attachment? && override.active? && concrete_set.call(override) } }
 
@@ -98,7 +95,7 @@ class AssignmentOverride < ApplicationRecord
 
   validate do |record|
     if record.overridable.nil?
-      record.errors.add :base, "assignment, quiz, module, page, discussion, or file required"
+      record.errors.add :base, "assignment, quiz, module, page, or file required"
     end
   end
 
@@ -121,17 +118,17 @@ class AssignmentOverride < ApplicationRecord
   end
 
   validate do |record|
-    if record.due_at && (record.wiki_page || record.discussion_topic || record.attachment)
-      record.errors.add :due_at, "cannot be set for pages, discussions, or files"
+    if record.due_at && (record.wiki_page || record.attachment)
+      record.errors.add :due_at, "cannot be set for pages, or files"
     end
   end
 
   validate do |record|
-    association_count = [record.assignment, record.quiz, record.context_module, record.wiki_page, record.discussion_topic, record.attachment].compact.count
+    association_count = [record.assignment, record.quiz, record.context_module, record.wiki_page, record.attachment].compact.count
     has_assignment_and_quiz = association_count == 2 && record.assignment && record.quiz
     # assignment+quiz can be set simultaneously, but otherwise there should only be 1 association
     if association_count > 1 && !has_assignment_and_quiz
-      record.errors.add :base, "only one of assignment, quiz, module, page, discussion, or file may be set (except assignment and quiz may both be set)"
+      record.errors.add :base, "only one of assignment, quiz, module, page, or file may be set (except assignment and quiz may both be set)"
     end
   end
 
@@ -144,7 +141,6 @@ class AssignmentOverride < ApplicationRecord
 
   after_save :touch_assignment, if: :assignment
   after_save :update_grading_period_grades
-  after_save :update_due_date_smart_alerts, if: :update_cached_due_dates?
   after_commit :update_cached_due_dates
 
   def set_not_empty?
@@ -153,12 +149,12 @@ class AssignmentOverride < ApplicationRecord
   end
 
   def validate_parent_override_for_sub_assignment
-    if assignment.is_a?(SubAssignment) || assignment.is_a?(PeerReviewSubAssignment)
+    if assignment.is_a?(PeerReviewSubAssignment)
       if parent_override_id.blank?
-        errors.add(:parent_override_id, "must be present for overrides belonging to SubAssignment or PeerReviewSubAssignment")
+        errors.add(:parent_override_id, "must be present for overrides belonging to PeerReviewSubAssignment")
       end
     elsif parent_override_id.present?
-      errors.add(:parent_override_id, "can only be set for overrides belonging to SubAssignment or PeerReviewSubAssignment")
+      errors.add(:parent_override_id, "can only be set for overrides belonging to PeerReviewSubAssignment")
     end
   end
 
@@ -218,23 +214,6 @@ class AssignmentOverride < ApplicationRecord
     end
   end
 
-  def update_due_date_smart_alerts
-    return unless assignment&.context&.active_now?
-    return if assignment&.workflow_state != "published"
-
-    if due_at.nil? || due_at < Time.zone.now
-      ScheduledSmartAlert.find_by(context_type: self.class.name, context_id: id, alert_type: :due_date_reminder)&.destroy
-    else
-      ScheduledSmartAlert.upsert(
-        context_type: self.class.name,
-        context_id: id,
-        alert_type: :due_date_reminder,
-        due_at:,
-        root_account_id:
-      )
-    end
-  end
-
   def touch_assignment
     return true if assignment.nil? || dont_touch_assignment
 
@@ -258,10 +237,6 @@ class AssignmentOverride < ApplicationRecord
     !!wiki_page_id
   end
 
-  def discussion_topic?
-    !!discussion_topic_id
-  end
-
   def attachment?
     !!attachment_id
   end
@@ -281,7 +256,6 @@ class AssignmentOverride < ApplicationRecord
       save!(validate: false)
     end
 
-    ScheduledSmartAlert.where(context_type: self.class.name, context_id: id).destroy_all
   end
 
   scope :active, -> { where(workflow_state: "active") }
@@ -363,7 +337,7 @@ class AssignmentOverride < ApplicationRecord
   end
 
   def overridable
-    assignment || quiz || context_module || discussion_topic || wiki_page || attachment
+    assignment || quiz || context_module || wiki_page || attachment
   end
 
   def for_nonactive_enrollment?
@@ -591,15 +565,6 @@ class AssignmentOverride < ApplicationRecord
 
   def set_root_account_id
     self.root_account_id = root_account_id unless self[:root_account_id]
-  end
-
-  def sub_assignment_due_dates
-    child_overrides.active.preload(:assignment).map do |child|
-      {
-        sub_assignment_tag: child.assignment&.sub_assignment_tag,
-        due_at: child.due_at
-      }
-    end
   end
 
   def peer_review_override

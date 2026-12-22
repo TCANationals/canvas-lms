@@ -25,9 +25,7 @@ import QuizzesTray from '../trays/QuizzesTray'
 import SettingsTray from '../trays/SettingsTray'
 import FilesTray from '../trays/FilesTray'
 import PeopleTray from '../trays/PeopleTray'
-import AnnouncementsTray from '../trays/AnnouncementsTray'
 import GradesTray from '../trays/GradesTray'
-import DiscussionsTray from '../trays/DiscussionsTray'
 import SyllabusTray from '../trays/SyllabusTray'
 import ImportTray from '../trays/ImportTray'
 import OutcomesTray from '../trays/OutcomesTray'
@@ -60,12 +58,8 @@ const getProperTray = (path = window.location.pathname) => {
     return generateObject(FilesTray, I18n.t('Files Tutorial Tray'), 'files')
   } else if (path.includes('users')) {
     return generateObject(PeopleTray, I18n.t('People Tutorial Tray'), 'people')
-  } else if (path.includes('announcements')) {
-    return generateObject(AnnouncementsTray, I18n.t('Announcements Tutorial Tray'), 'announcements')
   } else if (path.includes('gradebook')) {
     return generateObject(GradesTray, I18n.t('Gradebook Tutorial Tray'), 'grades')
-  } else if (path.includes('discussion_topics')) {
-    return generateObject(DiscussionsTray, I18n.t('Discussions Tutorial Tray'), 'discussions')
   } else if (path.includes('content_migrations')) {
     return generateObject(ImportTray, I18n.t('Import Tutorial Tray'), 'import')
   } else if (path.includes('outcomes')) {

@@ -32,7 +32,6 @@ gem "active_model_serializers", "~> 0.9.9"
 gem "addressable", "~> 2.8", require: false
 gem "authlogic", github: "binarylogic/authlogic", ref: "d155fff4672595af99cb3488d9731f1efc595049"
   gem "scrypt", "~> 3.0"
-gem "aws-sdk-bedrockruntime", "~> 1.7", require: false
 gem "aws-sdk-s3", "~> 1.119", require: false
 gem "aws-sdk-sns", "~> 1.60", require: false
 gem "aws-sdk-sqs", "~> 1.53", require: false
@@ -54,11 +53,8 @@ gem "hashdiff", "~> 1.1", require: false
 gem "highline", "~> 3.0", require: false
 gem "httparty", "~> 0.24"
 gem "i18nliner", "~> 0.3"
-gem "icalendar", "~> 2.9", require: false
 gem "diplomat", "~> 2.6", require: false
 gem "ims-lti", "~> 2.3", require: "ims"
-gem "rrule", "~> 0.5", require: false
-gem "inst_llm", "~> 0.2.4"
 
 gem "inst_access", "0.4.4"
 gem "inst_statsd", "~> 3.0"
@@ -86,7 +82,6 @@ gem "prosopite", "~> 2.1"
 gem "puma", "~> 7.0", require: false
 gem "rack3-brotli", "~> 1.0", require: "rack/brotli"
 gem "rails-observers", "0.1.5"
-gem "feedjira", "~> 4.0", require: false
 gem "redcarpet", "~> 3.6", require: false
 gem "retriable", "~> 3.1"
 gem "ritex", "1.0.1", require: false
@@ -102,7 +97,6 @@ gem "sentry-rails", "~> 6.0"
 gem "sentry-inst_jobs", "~> 6.0"
 gem "syslog", "~> 0.1"
 gem "vault", "~> 0.17", require: false
-gem "vericite_api", "1.5.3"
 gem "wcag_color_contrast", "0.1.0"
 gem "css_parser", "~> 2.0"
 
@@ -122,7 +116,6 @@ path "../gems" do
   gem "canvas_errors"
   gem "canvas_ext"
   gem "canvas_http"
-  gem "canvas_kaltura"
   gem "canvas_panda_pub"
   gem "canvas_partman"
   gem "canvas_mimetype_fu"
@@ -137,7 +130,6 @@ path "../gems" do
   gem "canvas_unzip"
   gem "config_file"
   gem "csv_diff"
-  gem "diigo"
   gem "dynamic_settings"
   gem "event_stream"
   gem "html_text_helper"
@@ -149,7 +141,6 @@ path "../gems" do
   gem "paginated_collection"
   gem "request_context"
   gem "stringify_ids"
-  gem "turnitin_api"
   gem "utf8_cleaner"
   gem "workflow"
 end

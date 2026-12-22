@@ -115,13 +115,6 @@ module CC::Importer::Standard
                      url: resource[:url]
                    }
                  end
-        when /\Aimsdt/
-          item = {
-            indent:,
-            linked_resource_type: "DISCUSSION",
-            linked_resource_id: resource[:migration_id],
-            linked_resource_title: get_node_val(item_node, "title")
-          }
         when /webcontent|learning-application-resource\z/
           item = { indent: }
           item[:linked_resource_id] = item_node["identifierref"]

@@ -184,17 +184,4 @@ describe Mutations::SetRubricSelfAssessment do
     end
   end
 
-  context "when executed on a discussion assignment" do
-    it "returns error for discussion topic assignments" do
-      discussion_assignment = assignment_model(course:, submission_types: "discussion_topic", title: "Discussion Assignment")
-      course.discussion_topics.create!(
-        title: "Discussion Topic",
-        assignment: discussion_assignment
-      )
-      rubric_association_model(user: teacher, context: course, association_object: discussion_assignment, purpose: "grading", rubric: @rubric)
-
-      result = CanvasSchema.execute(mutation_str(assignment_id: discussion_assignment.id), context:)
-      expect(result.dig("errors", 0, "message")).to eq "Cannot set rubric self assessment for discussion assignments"
-    end
-  end
 end

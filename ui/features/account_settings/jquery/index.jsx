@@ -22,7 +22,6 @@ import $ from 'jquery'
 import htmlEscape from '@instructure/html-escape'
 import RichContentEditor from '@canvas/rce/RichContentEditor'
 import 'jqueryui/tabs'
-import globalAnnouncements from './global_announcements'
 import '@canvas/jquery/jquery.ajaxJSON'
 import '@canvas/jquery/jquery.instructure_forms' // formSubmit, getFormData, validateForm
 import '@canvas/jquery/jquery.instructure_misc_helpers' // replaceTags
@@ -117,7 +116,6 @@ ready(function () {
     addHiddenInput: true,
   })
 
-  globalAnnouncements.bindDomEvents()
 
   function loadSecurityTab(targetId) {
     if (targetId !== 'tab-security-selected') return
@@ -220,12 +218,6 @@ ready(function () {
     })
   })
 
-  $('.turnitin_account_settings').change(() => {
-    $('.confirm_turnitin_settings_link').text(
-      I18n.t('links.turnitin.confirm_settings', 'confirm Turnitin settings'),
-    )
-  })
-
   $("input[name='account[services][avatars]']")
     .change(function () {
       if (this.checked) {
@@ -235,43 +227,6 @@ ready(function () {
       }
     })
     .change()
-
-  $('.confirm_turnitin_settings_link').click(function (event) {
-    event.preventDefault()
-    const $link = $(this)
-    const url = $link.attr('href')
-    const account = $('#account_settings').getFormData({object_name: 'account'})
-    const turnitin_data = {
-      turnitin_account_id: account.turnitin_account_id,
-      turnitin_shared_secret: account.turnitin_shared_secret,
-      turnitin_host: account.turnitin_host,
-    }
-    $link.text(I18n.t('notices.turnitin.checking_settings', 'checking Turnitin settings...'))
-    $.getJSON(
-      url,
-      turnitin_data,
-      data => {
-        if (data && data.success) {
-          $link.text(I18n.t('notices.turnitin.setings_confirmed', 'Turnitin settings confirmed!'))
-        } else {
-          $link.text(
-            I18n.t(
-              'notices.turnitin.invalid_settings',
-              'invalid Turnitin settings, please check your account id and shared secret from Turnitin',
-            ),
-          )
-        }
-      },
-      _data => {
-        $link.text(
-          I18n.t(
-            'notices.turnitin.invalid_settings',
-            'invalid Turnitin settings, please check your account id and shared secret from Turnitin',
-          ),
-        )
-      },
-    )
-  })
 
   // Admins tab
   $('.add_users_link').click(addUsersLink)
@@ -375,26 +330,6 @@ ready(function () {
     }
     onTermsTypeChange()
   }
-
-  $('#account_settings_enable_inbox_signature_block').click(event => {
-    const lockbox = $('#account_settings_disable_inbox_signature_block_for_students')
-    if (event.target.checked) {
-      lockbox.prop('disabled', false)
-    } else {
-      lockbox.prop('checked', false)
-      lockbox.prop('disabled', true)
-    }
-  })
-
-  $('#account_settings_enable_inbox_auto_response').click(event => {
-    const lockbox = $('#account_settings_disable_inbox_auto_response_for_students')
-    if (event.target.checked) {
-      lockbox.prop('disabled', false)
-    } else {
-      lockbox.prop('checked', false)
-      lockbox.prop('disabled', true)
-    }
-  })
 
   $('#account_settings_allow_assign_to_differentiation_tags_value').click(event => {
     const warningMsg = $('#differentiation_tags_account_settings_warning_message')

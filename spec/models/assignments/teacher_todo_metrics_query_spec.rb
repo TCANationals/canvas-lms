@@ -81,15 +81,6 @@ describe Assignments::TeacherTodoMetricsQuery do
       end
     end
 
-    context "when the user has no grading visibility" do
-      it "returns zero metrics for an observer" do
-        observer = user_factory(active_all: true)
-        course.enroll_user(observer, "ObserverEnrollment", enrollment_state: "active")
-        expect(metrics_for(assignment, observer))
-          .to eq Assignments::TeacherTodoMetricsQuery::ZERO_METRICS
-      end
-    end
-
     context "with two sections and a section-limited TA" do
       let_once(:section_b) { course.course_sections.create!(name: "Section B") }
       let_once(:section_a_student) { student_in_course(course:, active_all: true).user }
@@ -195,65 +186,6 @@ describe Assignments::TeacherTodoMetricsQuery do
         expect(metrics_for(moderated_assignment, teacher)).to include(
           on_time_needs_grading_count: 3,
           total_submissions_count: 3
-        )
-      end
-    end
-
-    context "for checkpointed parent assignments" do
-      let_once(:parent) { course.assignments.create!(title: "Discussion", has_sub_assignments: true) }
-      let_once(:reply_to_topic) do
-        parent.sub_assignments.create!(
-          context: course,
-          title: "Reply to Topic",
-          submission_types: "online_text_entry",
-          sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC,
-          due_at: 1.day.from_now,
-          points_possible: 5
-        )
-      end
-      let_once(:reply_to_entry) do
-        parent.sub_assignments.create!(
-          context: course,
-          title: "Reply to Entry",
-          submission_types: "online_text_entry",
-          sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY,
-          due_at: 1.day.from_now,
-          points_possible: 5
-        )
-      end
-      let_once(:student) { student_in_course(course:, active_all: true).user }
-
-      before(:once) do
-        reply_to_topic
-        reply_to_entry
-      end
-
-      it "counts submissions to the children when the parent is queried" do
-        reply_to_topic.submit_homework(student, submission_type: "online_text_entry", body: "topic")
-        reply_to_entry.submit_homework(student, submission_type: "online_text_entry", body: "entry")
-
-        expect(metrics_for(parent, teacher)).to include(
-          on_time_needs_grading_count: 2,
-          submitted_submissions_count: 2,
-          total_submissions_count: 2
-        )
-      end
-
-      # When a student submits only one of two checkpoints, the parent submission's
-      # submission_type aggregates to NULL, which would fail needs_grading_conditions
-      # if we queried the parent row instead of the children.
-      it "counts a partial submission to one checkpoint" do
-        reply_to_topic.submit_homework(student, submission_type: "online_text_entry", body: "topic")
-
-        expect(metrics_for(parent, teacher)).to include(on_time_needs_grading_count: 1)
-      end
-
-      it "computes metrics for a sub_assignment directly" do
-        reply_to_topic.submit_homework(student, submission_type: "online_text_entry", body: "topic")
-
-        expect(metrics_for(reply_to_topic, teacher)).to include(
-          on_time_needs_grading_count: 1,
-          total_submissions_count: 1
         )
       end
     end

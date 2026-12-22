@@ -23,7 +23,6 @@ class UserProfile < ApplicationRecord
 
   delegate :short_name, :name, :asset_string, :opaque_identifier, to: :user
 
-  has_many :links, inverse_of: :user_profile, class_name: "UserProfileLink", dependent: :destroy
 
   validates :title,
             length: {
@@ -45,7 +44,6 @@ class UserProfile < ApplicationRecord
   TAB_FILES = 2
   TAB_PROFILE_SETTINGS = 4
   TAB_QR_MOBILE_LOGIN = 6
-  TAB_PAST_GLOBAL_ANNOUNCEMENTS = 7
   TAB_CONTENT_SHARES = 8
 
   BASE_TABS = [
@@ -89,7 +87,6 @@ class UserProfile < ApplicationRecord
         insert_lti_tool_tabs(tabs, user, opts) if user && opts[:root_account]
         tabs = tabs.slice(0, 2) if user&.fake_student?
         insert_qr_mobile_login_tab(tabs, user, opts)
-        insert_past_global_announcements(tabs, user, opts)
         insert_nav_menu_link_tabs(tabs, opts)
         tabs
       end
@@ -145,19 +142,6 @@ class UserProfile < ApplicationRecord
           css_class: "qr_mobile_login",
           href: :qr_mobile_login_path,
           no_args: true
-        }
-    end
-  end
-
-  def insert_past_global_announcements(tabs, user, _opts)
-    if user
-      tabs <<
-        {
-          id: TAB_PAST_GLOBAL_ANNOUNCEMENTS,
-          label: I18n.t("#tabs.past_global_announcements", "Global Announcements"),
-          css_class: "past_global_announcements",
-          href: :account_notifications_path,
-          no_args: { include_past: true }
         }
     end
   end

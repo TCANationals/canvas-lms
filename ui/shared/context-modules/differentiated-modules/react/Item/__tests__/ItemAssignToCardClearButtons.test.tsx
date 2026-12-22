@@ -43,10 +43,7 @@ const props: ItemAssignToCardProps = {
   peer_review_due_at: null,
   onDelete: undefined,
   removeDueDateInput: false,
-  isCheckpointed: false,
   onValidityChange: () => {},
-  required_replies_due_at: null,
-  reply_to_topic_due_at: null,
 }
 
 const renderComponent = (overrides: Partial<ItemAssignToCardProps> = {}) =>
@@ -168,83 +165,4 @@ describe('ItemAssignToCard Clear Buttons', () => {
     labels.forEach(label => expect(screen.getByText(label)).toBeInTheDocument())
   })
 
-  describe('isCheckpointed is true', () => {
-    beforeEach(() => {
-      window.ENV.DISCUSSION_CHECKPOINTS_ENABLED = true
-    })
-
-    afterEach(() => {
-      window.ENV.DISCUSSION_CHECKPOINTS_ENABLED = false
-    })
-
-    it('labels the clear buttons on cards with no pills', () => {
-      renderComponent({isCheckpointed: true})
-      const labels = ['Clear reply to topic due date/time', 'Clear required replies due date/time']
-      labels.forEach(label => expect(screen.getByText(label)).toBeInTheDocument())
-    })
-
-    it('labels the clear buttons on cards with 1 pill', () => {
-      renderComponent({
-        customAllOptions: [{id: 'student-1', value: 'John'}],
-        selectedAssigneeIds: ['student-1'],
-        isCheckpointed: true,
-      })
-      const labels = [
-        'Clear reply to topic due date/time for John',
-        'Clear required replies due date/time for John',
-      ]
-      labels.forEach(label => expect(screen.getByText(label)).toBeInTheDocument())
-    })
-
-    it('labels the clear buttons on cards with 2 pills', () => {
-      renderComponent({
-        customAllOptions: [
-          {id: 'student-1', value: 'John'},
-          {id: 'student-2', value: 'Alice'},
-        ],
-        selectedAssigneeIds: ['student-1', 'student-2'],
-        isCheckpointed: true,
-      })
-      const labels = [
-        'Clear reply to topic due date/time for John and Alice',
-        'Clear required replies due date/time for John and Alice',
-      ]
-      labels.forEach(label => expect(screen.getByText(label)).toBeInTheDocument())
-    })
-
-    it('labels the clear buttons on cards with 3 pills', () => {
-      renderComponent({
-        customAllOptions: [
-          {id: 'student-1', value: 'John'},
-          {id: 'student-2', value: 'Alice'},
-          {id: 'student-3', value: 'Linda'},
-        ],
-        selectedAssigneeIds: ['student-1', 'student-2', 'student-3'],
-        isCheckpointed: true,
-      })
-      const labels = [
-        'Clear reply to topic due date/time for John, Alice, and Linda',
-        'Clear required replies due date/time for John, Alice, and Linda',
-      ]
-      labels.forEach(label => expect(screen.getByText(label)).toBeInTheDocument())
-    })
-
-    it('labels the clear buttons on cards with more than 3 pills', () => {
-      renderComponent({
-        customAllOptions: [
-          {id: 'student-1', value: 'John'},
-          {id: 'student-2', value: 'Alice'},
-          {id: 'student-3', value: 'Linda'},
-          {id: 'student-4', value: 'Bob'},
-        ],
-        selectedAssigneeIds: ['student-1', 'student-2', 'student-3', 'student-4'],
-        isCheckpointed: true,
-      })
-      const labels = [
-        'Clear reply to topic due date/time for John, Alice, and 2 others',
-        'Clear required replies due date/time for John, Alice, and 2 others',
-      ]
-      labels.forEach(label => expect(screen.getByText(label)).toBeInTheDocument())
-    })
-  })
 })

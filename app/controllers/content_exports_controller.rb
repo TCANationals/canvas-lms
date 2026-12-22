@@ -31,7 +31,7 @@ class ContentExportsController < ApplicationController
   end
 
   def index
-    scope = @context.content_exports_visible_to(@current_user).without_epub
+    scope = @context.content_exports_visible_to(@current_user)
     @exports = scope.active.not_for_copy.order("content_exports.created_at DESC")
     @current_export_id = scope.running.first.try(:id)
     @warning_messages = @context.export_warnings if @context.is_a?(Course)

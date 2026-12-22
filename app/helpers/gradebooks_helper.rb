@@ -61,11 +61,6 @@ module GradebooksHelper
         icon_class: "icon-document",
         screenreader_text: I18n.t("icons.file_upload_submission", "File Upload Submission")
       }
-    when "discussion_topic"
-      {
-        icon_class: "icon-discussion",
-        screenreader_text: I18n.t("icons.discussion_submission", "Discussion Submission")
-      }
     when "online_quiz"
       {
         icon_class: "icon-quiz",
@@ -197,18 +192,7 @@ module GradebooksHelper
       return I18n.t("Due: %{assignment_due_date_time}", assignment_due_date_time: datetime_string(force_zone(override_dates.first)))
     end
 
-    if assignment.has_sub_assignments?
-      latest_due_date = assignment.sub_assignments.active.filter_map { |sub_assignment| sub_assignment.overridden_for(@current_user).due_at }.max
-      if latest_due_date
-        return I18n.t("Due: %{assignment_due_date_time}", assignment_due_date_time: datetime_string(force_zone(latest_due_date)))
-      end
-    end
-
     I18n.t("Due: No Due Date")
-  end
-
-  def show_message_students_with_observers_dialog?
-    Account.site_admin.feature_enabled?(:message_observers_of_students_who)
   end
 
   # EVAL-3711 Remove ICE Evaluate feature flag

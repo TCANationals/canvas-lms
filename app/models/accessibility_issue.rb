@@ -25,7 +25,7 @@ class AccessibilityIssue < ApplicationRecord
   belongs_to :course
   belongs_to :updated_by, class_name: "User", optional: true
   belongs_to :accessibility_resource_scan
-  belongs_to :context, polymorphic: %i[assignment attachment wiki_page discussion_topic announcement], separate_columns: true, optional: true
+  belongs_to :context, polymorphic: %i[assignment attachment wiki_page], separate_columns: true, optional: true
 
   enum :workflow_state, %i[active resolved dismissed closed], validate: true
 

@@ -31,9 +31,6 @@ const I18n = createI18nScope('Navigation')
 const unreadReleaseNotesCountElement = document.querySelector(
   '#global_nav_help_link .menu-item__badge',
 )
-const unreadInboxCountElement = document.querySelector(
-  '#global_nav_conversations_link .menu-item__badge',
-)
 const unreadSharesCountElement = document.querySelector(
   '#global_nav_profile_link .menu-item__badge',
 )
@@ -63,19 +60,6 @@ export default function NavigationBadges() {
     queryKey: ['unread_count', 'content_shares'],
   })
 
-  const {data: unreadConversationsCount, isSuccess: hasUnreadConversationsCount} = useQuery({
-    queryKey: ['unread_count', 'conversations'],
-    queryFn: getUnreadCount,
-    staleTime: 2 * 60 * 1000, // two minutes
-    enabled: countsEnabled && !ENV.current_user_disabled_inbox,
-    persister: sessionStoragePersister.persisterFn,
-    refetchOnWindowFocus: true,
-  })
-
-  useBroadcastQuery({
-    queryKey: ['unread_count', 'conversations'],
-  })
-
   const {data: unreadReleaseNotesCount, isSuccess: hasUnreadReleaseNotesCount} = useQuery({
     queryKey: ['unread_count', 'release_notes'],
     queryFn: getUnreadCount,
@@ -101,24 +85,6 @@ export default function NavigationBadges() {
           </>
         </ScreenReaderContent>
         <PresentationContent>{unreadContentSharesCount}</PresentationContent>
-      </Portal>
-
-      <Portal
-        open={hasUnreadConversationsCount && unreadConversationsCount > 0}
-        mountNode={unreadInboxCountElement}
-      >
-        <ScreenReaderContent>
-          <>
-            {I18n.t(
-              {
-                one: 'One unread message.',
-                other: '%{count} unread messages.',
-              },
-              {count: unreadConversationsCount},
-            )}
-          </>
-        </ScreenReaderContent>
-        <PresentationContent>{unreadConversationsCount}</PresentationContent>
       </Portal>
 
       <Portal

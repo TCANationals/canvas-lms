@@ -144,10 +144,7 @@ module UserContent
   class HtmlRewriter
     ASSET_TYPES = {
       "assignments" => :Assignment,
-      "announcements" => :Announcement,
-      "calendar_events" => :CalendarEvent,
       "courses" => :Course,
-      "discussion_topics" => :DiscussionTopic,
       "files" => :Attachment,
       "media_attachments_iframe" => :Attachment,
       "quizzes" => :"Quizzes::Quiz",

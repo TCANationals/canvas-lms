@@ -88,8 +88,6 @@ class Accessibility::CourseScanService < ApplicationService
     scan_resources(@course.assignments.active.not_excluded_from_accessibility_scan.except(:order), :assignment_id)
 
     if @course.a11y_checker_additional_resources?
-      scan_resources(@course.discussion_topics.scannable.except(:order), :discussion_topic_id)
-      scan_resources(@course.announcements.active.except(:order), :announcement_id)
       scan_syllabus
     end
   end

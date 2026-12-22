@@ -19,7 +19,6 @@
 const RESOURCE_TYPES = [
   'assignment',
   'audio',
-  'discussion_topic',
   'document',
   'image',
   'module',

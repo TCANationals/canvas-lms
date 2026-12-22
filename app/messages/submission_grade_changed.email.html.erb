@@ -22,11 +22,7 @@
   </a>
 <% end %>
 
-<% if send_student_names(asset, user) %>
-  <p><%= t "The grade on assignment %{assignment_title} has been changed for %{name}.", :assignment_title => assignment.title, name: asset.user.name %></p>
-<% else %>
   <p><%= t :body, "The grade on your assignment %{assignment_title} has been changed.", :assignment_title => assignment.title %></p>
-<% end %>
 
 <p><%= t :regraded_date, "re-graded: %{date}", :date => (datetime_string(force_zone(asset.graded_at)) rescue t(:no_date_set, "No Date Set")) %></p>
 

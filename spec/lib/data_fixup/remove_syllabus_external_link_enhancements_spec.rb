@@ -207,12 +207,12 @@ describe DataFixup::RemoveSyllabusExternalLinkEnhancements do
       end
     end
 
-    context "with Kaltura media comment thumbnail enhancements" do
+    context "with legacy media comment thumbnail enhancements" do
       let(:html) do
         <<~HTML
           <p>
             <a class="instructure_inline_media_comment" href="#" data-download="/media_objects/m-abc123" data-media_comment_id="m-abc123">
-              <span class="media_comment_thumbnail media_comment_thumbnail-normal" style="background-image: url(https://kaltura.example.com/thumbnail);">
+              <span class="media_comment_thumbnail media_comment_thumbnail-normal" style="background-image: url(https://example.com/thumbnail);">
                 <span class="media_comment_thumbnail_play_button">
                   <span class="screenreader-only">Play media comment.</span>
                 </span>

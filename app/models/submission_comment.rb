@@ -70,8 +70,7 @@ class SubmissionComment < ApplicationRecord
   before_save :set_root_account_id
   before_save :set_edited_at
   after_save :update_participation
-  after_save :check_for_media_object
-  after_save :request_captions, if: -> { context.account.feature_enabled?(:submission_comment_media_auto_captioning) }
+  validate :validate_local_recording, if: -> { media_comment_id.present? && will_save_change_to_media_comment_id? }
   after_update :publish_other_comments_in_this_group
   after_update :post_submission_for_finalized_draft, if: -> { saved_change_to_draft?(from: true, to: false) }
   after_destroy :delete_other_comments_in_this_group
@@ -173,30 +172,16 @@ class SubmissionComment < ApplicationRecord
     media_object = MediaObject.by_media_id(media_comment_id).first
     return nil unless media_object.present?
 
-    media_tracks = media_object&.media_tracks&.map { |media_track| media_track.as_json(only: %i[id locale content kind], include_root: false) }
-    media_sources = media_object.media_sources
-    {
-      id: media_object.media_id,
-      media_tracks:,
-      media_sources:,
-      title: media_object.title,
-    }
+    { id: media_object.media_id, title: media_object.title }
   end
 
-  def check_for_media_object
-    if media_comment? && saved_change_to_media_comment_id?
-      MediaObject.ensure_media_object(media_comment_id,
-                                      user: author,
-                                      context: author)
+  def validate_local_recording
+    file = MediaObject.active.by_media_id(media_comment_id).first&.attachment
+    if author && file&.context == author && file.media_accessible_to?(author, nil)
+      self.media_comment_type = file.content_type.split("/").first
+    else
+      errors.add(:media_comment_id, :invalid)
     end
-  end
-
-  def request_captions
-    obj = media_object
-    return unless obj.present? && obj.auto_caption_status.nil? && obj.media_id.present? && obj.media_type.include?("video") && obj.media_tracks.where(kind: "subtitles").none?
-
-    InstStatsd::Statsd.distributed_increment("submission_comment.request_captions")
-    obj&.generate_captions
   end
 
   on_create_send_to_streams do
@@ -239,7 +224,7 @@ class SubmissionComment < ApplicationRecord
       active_participant =
         Enrollment.where(user_id: submission.user.id, course_id: submission.course_id).active_by_date.exists?
       if active_participant
-        ([submission.user] + User.observing_students_in_course(submission.user, submission.assignment.context)) - [author]
+        [submission.user] - [author]
       end
     end
     p.whenever do |record|
@@ -302,13 +287,11 @@ class SubmissionComment < ApplicationRecord
     end
 
     # The student who owns the submission can't see draft or hidden comments (or,
-    # generally, any instructor comments if the assignment is muted); the same
-    # holds for anyone observing the student
-    if submission.user_id == user.id || User.observing_students_in_course(submission.user, assignment.context).include?(user)
+    # generally, any instructor comments if the assignment is muted)
+    if submission.user_id == user.id
       # For scheduled comment releases, return true if they have been posted
       return true if submission.posted_comments_at.present?
       return false if draft? || hidden? || !submission.posted?
-
       # Generally the student should see only non-provisional comments--but they should
       # also see provisional comments from the final grader if grades are published
       return !provisional || (assignment.grades_published? && author_id == assignment.final_grader_id)

@@ -82,8 +82,6 @@ const mockPreferences = {
 const renderWithProvider = (ui: React.ReactElement, overrides = {}) => {
   const defaultProps = {
     preferences: mockPreferences,
-    observedUsersList: [],
-    canAddObservee: false,
     currentUser: null,
     currentUserRoles: [],
     sharedCourseData: mockSharedCourseData,

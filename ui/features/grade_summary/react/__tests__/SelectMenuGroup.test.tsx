@@ -57,11 +57,6 @@ describe('SelectMenuGroup', () => {
       {id: '12', title: 'Spring Semester'},
     ]
 
-    const students = [
-      {id: '7', name: 'Bob Smith', sortable_name: 'Z, Smith, Bob'},
-      {id: '11', name: 'Jane Doe', sortable_name: 'A, Doe, Jane'},
-    ]
-
     props = {
       assignmentSortOptions,
       courses,
@@ -74,7 +69,6 @@ describe('SelectMenuGroup', () => {
       selectedCourseID: '2',
       selectedGradingPeriodID: '9',
       selectedStudentID: '11',
-      students,
     }
   })
 
@@ -82,28 +76,6 @@ describe('SelectMenuGroup', () => {
   //     wrapper.unmount()
   //     document.getElementById('fixtures').innerHTML = ''
   //   })
-
-  test('renders a student select menu if the students prop has more than 1 student', () => {
-    wrapper = render(<SelectMenuGroup {...props} />)
-    expect(wrapper.container.querySelector('#student_select_menu')).toBeInTheDocument()
-  })
-
-  test('does not render a student select menu if the students prop has only 1 student', () => {
-    wrapper = render(
-      <SelectMenuGroup
-        {...props}
-        students={[{id: '11', name: 'Jane Doe', sortable_name: 'Doe, Jane'}]}
-      />,
-    )
-    expect(wrapper.container.querySelector('#student_select_menu')).not.toBeInTheDocument()
-  })
-
-  test('disables the student select menu if the course select menu has changed', async () => {
-    const user = userEvent.setup({delay: null})
-    wrapper = render(<SelectMenuGroup {...props} />)
-    await selectOptionFromMenu(user, '#course_select_menu', '14')
-    expect(wrapper.container.querySelector('#student_select_menu')).toBeDisabled()
-  })
 
   test('renders a grading period select menu if passed any grading periods', () => {
     wrapper = render(<SelectMenuGroup {...props} />)
@@ -143,13 +115,6 @@ describe('SelectMenuGroup', () => {
       />,
     )
     expect(wrapper.container.querySelector('#course_select_menu')).not.toBeInTheDocument()
-  })
-
-  test('disables the course select menu if the student select menu has changed', async () => {
-    const user = userEvent.setup()
-    wrapper = render(<SelectMenuGroup {...props} />)
-    await selectOptionFromMenu(user, '#student_select_menu', '7')
-    expect(wrapper.container.querySelector('#course_select_menu')).toBeDisabled()
   })
 
   test('disables the course select menu if the grading period select menu has changed', async () => {
@@ -196,7 +161,7 @@ describe('SelectMenuGroup', () => {
     const submitButton = wrapper.container.querySelector('button#apply_select_menus')
 
     expect(submitButton).toBeDisabled()
-    await selectOptionFromMenu(user, '#student_select_menu', '7')
+    await selectOptionFromMenu(user, '#course_select_menu', '14')
     expect(submitButton).not.toBeDisabled()
   })
 
@@ -204,7 +169,7 @@ describe('SelectMenuGroup', () => {
     const user = userEvent.setup()
     wrapper = render(<SelectMenuGroup {...props} />)
     const submitButton = wrapper.container.querySelector('button#apply_select_menus')
-    await selectOptionFromMenu(user, '#student_select_menu', '7')
+    await selectOptionFromMenu(user, '#course_select_menu', '14')
     await user.click(submitButton)
     expect(submitButton).toBeDisabled()
   })
@@ -223,19 +188,10 @@ describe('SelectMenuGroup', () => {
     const user = userEvent.setup()
     props.saveAssignmentOrder = vi.fn()
     wrapper = render(<SelectMenuGroup {...props} />)
-    await selectOptionFromMenu(user, '#student_select_menu', '7')
+    await selectOptionFromMenu(user, '#course_select_menu', '14')
     const submitButton = wrapper.container.querySelector('button#apply_select_menus')
     await user.click(submitButton)
     expect(props.saveAssignmentOrder).toHaveBeenCalledTimes(0)
-  })
-
-  test('sorts by sortable name', async () => {
-    const user = userEvent.setup()
-    wrapper = render(<SelectMenuGroup {...props} />)
-    await user.click(wrapper.container.querySelector('#student_select_menu'))
-    const options = screen.getAllByTestId('select-menu-option')
-    expect(options[0]).toHaveTextContent('Jane Doe')
-    expect(options[1]).toHaveTextContent('Bob Smith')
   })
 
   describe('clicking the submit button', () => {
@@ -247,26 +203,6 @@ describe('SelectMenuGroup', () => {
 
     beforeEach(() => {
       props.goToURL = vi.fn()
-    })
-
-    describe('when the student has changed', () => {
-      test('reloads the page', async () => {
-        const user = userEvent.setup()
-        wrapper = mountComponent()
-        submitButton = wrapper.container.querySelector('button#apply_select_menus')
-        await selectOptionFromMenu(user, '#student_select_menu', '7')
-        await user.click(submitButton)
-        expect(props.goToURL).toHaveBeenCalledTimes(1)
-      })
-
-      test('takes you to the grades page for that student', async () => {
-        const user = userEvent.setup()
-        wrapper = mountComponent()
-        submitButton = wrapper.container.querySelector('button#apply_select_menus')
-        await selectOptionFromMenu(user, '#student_select_menu', '7')
-        await user.click(submitButton)
-        expect(props.goToURL).toHaveBeenCalledWith('/courses/2/grades/7')
-      })
     })
 
     describe('when the current course has no grading period set', () => {

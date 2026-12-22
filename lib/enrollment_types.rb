@@ -43,12 +43,6 @@ module EnrollmentTypes
       name: "DesignerEnrollment",
       label: -> { I18n.t("roles.designer", "Designer") },
       plural_label: -> { I18n.t("roles.designers", "Designers") }
-    },
-    "ObserverEnrollment" => {
-      base_role_name: "ObserverEnrollment",
-      name: "ObserverEnrollment",
-      label: -> { I18n.t("roles.observer", "Observer") },
-      plural_label: -> { I18n.t("roles.observers", "Observers") }
     }
   }.freeze
 

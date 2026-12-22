@@ -35,8 +35,5 @@ module SpecComponents
       @component_course_module.add_item(id: quiz.id, type: "quiz")
     end
 
-    def add_discussion(discussion)
-      @component_course_module.add_item(id: discussion.id, type: "discussion")
-    end
   end
 end

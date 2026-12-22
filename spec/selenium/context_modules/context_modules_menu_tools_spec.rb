@@ -67,7 +67,7 @@ describe "context modules" do
           Account.site_admin.disable_feature!(:new_quizzes_media_type)
         end
 
-        it_behaves_like "launches the index menu tool via the tray", %w[assignment audio discussion_topic document image module quiz page video]
+        it_behaves_like "launches the index menu tool via the tray", %w[assignment audio document image module quiz page video]
       end
 
       context "new_quizzes_media_type feature flag is enabled" do
@@ -75,7 +75,7 @@ describe "context modules" do
           Account.site_admin.enable_feature!(:new_quizzes_media_type)
         end
 
-        it_behaves_like "launches the index menu tool via the tray", %w[assignment audio discussion_topic document image module quiz page video quizzesnext]
+        it_behaves_like "launches the index menu tool via the tray", %w[assignment audio document image module quiz page video quizzesnext]
       end
     end
 
@@ -152,7 +152,7 @@ describe "context modules" do
           Account.site_admin.disable_feature!(:new_quizzes_media_type)
         end
 
-        it_behaves_like "launches the individual module menu tool via the tray", %w[assignment audio discussion_topic document image module quiz page video]
+        it_behaves_like "launches the individual module menu tool via the tray", %w[assignment audio document image module quiz page video]
       end
 
       context "new_quizzes_media_type feature flag is enabled" do
@@ -160,7 +160,7 @@ describe "context modules" do
           Account.site_admin.enable_feature!(:new_quizzes_media_type)
         end
 
-        it_behaves_like "launches the individual module menu tool via the tray", %w[assignment audio discussion_topic document image module quiz page video quizzesnext]
+        it_behaves_like "launches the individual module menu tool via the tray", %w[assignment audio document image module quiz page video quizzesnext]
       end
     end
   end
@@ -223,12 +223,6 @@ describe "context modules" do
 
       context "when the user is a student" do
         before { user_session(student_in_course(course: @course, name: "student", active_all: true).user) }
-
-        it_behaves_like "does not show the module_index_tools menu"
-      end
-
-      context "when the user is a observer" do
-        before { user_session(observer_in_course(course: @course, name: "observer", active_all: true).user) }
 
         it_behaves_like "does not show the module_index_tools menu"
       end

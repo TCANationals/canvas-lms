@@ -29,10 +29,6 @@ describe Api::V1::CourseEvent do
     URI::DEFAULT_PARSER.escape("#{url_root}/api/v1/courses/#{course}")
   end
 
-  def feeds_calendar_url(feed_code)
-    "feed_calendar_url(#{feed_code.inspect})"
-  end
-
   def service_enabled?(_type)
     false
   end

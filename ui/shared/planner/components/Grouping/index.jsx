@@ -55,7 +55,6 @@ export class Grouping extends Component {
     responsiveSize: sizeShape,
     simplifiedControls: bool,
     singleCourseView: bool,
-    isObserving: bool,
   }
 
   static defaultProps = {
@@ -64,7 +63,6 @@ export class Grouping extends Component {
     responsiveSize: 'large',
     simplifiedControls: false,
     singleCourseView: false,
-    isObserving: false,
   }
 
   constructor(props) {
@@ -195,7 +193,6 @@ export class Grouping extends Component {
           simplifiedControls={this.props.simplifiedControls}
           readOnly={item.readOnly}
           responsiveSize={this.props.responsiveSize}
-          isObserving={this.props.isObserving}
           newActivityTestId="item-new-activity-indicator"
           missingIndicatorTestId="item-missing-indicator"
         />

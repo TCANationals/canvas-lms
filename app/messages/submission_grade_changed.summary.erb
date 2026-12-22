@@ -12,9 +12,6 @@
   <%= t :subject, "Grade Changed: %{title}, %{context}", :title => assignment.title, :context => assignment.context.name %>
 <% end %>
 
-<% if send_student_names(asset, user) %>
-  <%= t "For %{name}", name: asset.user.name %>
-<% end %>
 <%= t :regraded_date, "re-graded: %{date}", :date => (datetime_string(force_zone(asset.graded_at)) rescue t(:no_date_set, "No Date Set")) %>
 <% if asset.score && user.try(:send_scores_in_emails?, assignment.context) %>
   <% if assignment.restrict_quantitative_data?(user)%>

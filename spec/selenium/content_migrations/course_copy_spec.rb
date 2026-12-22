@@ -18,12 +18,10 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 
 require_relative "../common"
-require_relative "../helpers/calendar2_common"
 require_relative "page_objects/course_copy_page"
 require_relative "page_objects/content_migration_page"
 describe "course copy" do
   include_context "in-process server selenium tests"
-  include Calendar2Common
 
   def validate_course_main_page
     expect(CourseCopyPage.header).to be_displayed
@@ -167,41 +165,6 @@ describe "course copy" do
     expect(CourseCopyPage.create_course_button).not_to be_disabled
   end
 
-  context "with calendar events" do
-    around do |example|
-      Timecop.freeze(Time.zone.local(2016, 5, 1, 10, 5, 0)) do
-        Auditors::ActiveRecord::Partitioner.process
-        example.call
-      end
-    end
-
-    before do
-      course_with_admin_logged_in
-      @date_to_use = 2.weeks.from_now.monday.strftime("%Y-%m-%d")
-      @course.start_at = Time.zone.now
-      @course.save!
-    end
-
-    # this test requires jobs to run in the middle of it and course_copys
-    # need to check a lot of things, a longer timeout is reasonable.
-    it "shifts the dates a week later", custom_timeout: 30, priority: "2" do
-      event = @course.calendar_events.create! title: "Monday Event", start_at: @date_to_use
-
-      get "/courses/#{@course.id}/copy"
-      new_course_name = "copied course"
-      replace_content(CourseCopyPage.course_name_input, new_course_name)
-      replace_content(CourseCopyPage.course_code_input, "copied")
-      CourseCopyPage.date_adjust_checkbox.click
-      date = 1.week.from_now.strftime("%Y-%m-%d")
-      replace_content(CourseCopyPage.new_start_date_input, date, tab_out: true)
-      expect_new_page_load { submit_form("#copy_course_form") }
-      run_jobs
-
-      new_course = Course.where(name: new_course_name).last
-      new_event = new_course.calendar_events.where(title: "Monday Event").last
-      expect(new_event.all_day_date).to eq event.all_day_date + 7.days
-    end
-  end
 
   context "with LTI context controls" do
     before do

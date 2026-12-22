@@ -132,7 +132,6 @@ afterAll(() => {
   server.close()
 })
 
-const s_params = 'some super secure params'
 
 // Mock RCE initialization
 EditView.prototype._attachEditorToDescription = () => {}
@@ -140,7 +139,6 @@ EditView.prototype._attachEditorToDescription = () => {}
 const createEditView = (assignmentOpts = {}) => {
   const defaultAssignmentOpts = {
     name: 'Test Assignment',
-    secure_params: s_params,
     assignment_overrides: [],
   }
   assignmentOpts = {

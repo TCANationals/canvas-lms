@@ -23,7 +23,7 @@ module Api
     describe TrackTag do
       describe "#to_node" do
         subject(:node) do
-          track_tag.to_node(url_helper)
+          track_tag.to_node(url_helper, "m-video")
         end
 
         let(:url_helper) do
@@ -51,7 +51,10 @@ module Api
 
         specify { expect(node["kind"]).to eq "subtitles" }
         specify { expect(node["srclang"]).to eq "en" }
-        specify { expect(node["src"]).not_to be_nil }
+        it "uses the public media ID rather than the database ID" do
+          expect(url_helper).to receive(:show_media_tracks_url).with("m-video", 1).and_return("media/track/vtt")
+          expect(node["src"]).to eq "media/track/vtt"
+        end
         specify { expect(node["label"]).to match(/English/) }
       end
     end

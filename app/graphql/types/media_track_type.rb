@@ -37,11 +37,13 @@ module Types
 
     field :workflow_state, WorkflowStateType, null: false
 
-    field :asr, Boolean, null: false, method: :asr?
+    def self.authorized?(track, context)
+      super && track.attachment&.media_accessible_to?(context[:current_user], context[:session])
+    end
 
     field :media_object, Types::MediaObjectType, null: true
     def media_object
-      Loaders::MediaObjectLoader.load(object.media_object_id)
+      load_association(:media_object)
     end
 
     field :webvtt_content, String, null: true

@@ -63,7 +63,6 @@ describe "account authentication" do
         expect(config.login_attribute).to eq "NameID"
         expect(config.identifier_format).to eq "urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified"
         expect(config.requested_authn_context).to be_nil
-        expect(config.parent_registration).to be_falsey
       end
 
       it "allows update of config", priority: "1" do
@@ -87,7 +86,6 @@ describe "account authentication" do
         expect(config.login_attribute).to eq "NameID"
         expect(config.identifier_format).to eq "urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified"
         expect(config.requested_authn_context).to be_nil
-        expect(config.parent_registration).to be_falsey
       end
 
       it "allows deletion of config", priority: "1" do

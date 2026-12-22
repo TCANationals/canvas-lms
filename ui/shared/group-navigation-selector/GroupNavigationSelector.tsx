@@ -88,7 +88,7 @@ export default function GroupNavigationSelector(props: Props) {
     const path = window.location.pathname.split('/')
     path[2] = id
 
-    // we don't want anything after index 4 (i.e. a specific discussion or announcement)
+    // we don't want anything after index 4 (i.e. a specific assignment)
     const newPath = path.length >= 5 ? path.slice(0, 4) : path
     window.location.href = newPath.join('/')
   }

@@ -32,7 +32,6 @@ vi.mock('../../utilities/apiUtils', async () => ({
     transformedToInternal: true,
   })),
   transformInternalToApiItem: vi.fn(internal => ({...internal, transformedToApi: true})),
-  observedUserId: (await vi.importActual('../../utilities/apiUtils')).observedUserId,
 }))
 
 const getBasicState = () => ({
@@ -54,7 +53,6 @@ const getBasicState = () => ({
     thisWeek: moment.tz('UTC').startOf('week'),
     weeks: {},
   },
-  selectedObservee: null,
   currentUser: {id: '1'},
 })
 

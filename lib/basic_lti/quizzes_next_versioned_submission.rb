@@ -32,7 +32,6 @@ module BasicLTI
       updated_at
       grade_matches_current_submission
       graded_at
-      turnitin_data
       excused
       points_deducted
       grading_period_id

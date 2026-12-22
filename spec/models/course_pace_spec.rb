@@ -379,15 +379,6 @@ describe CoursePace do
       expect(@assignment.assignment_overrides.active.count).to eq(1)
     end
 
-    it "sets overrides for graded discussions" do
-      topic = graded_discussion_topic(context: @course)
-      topic_tag = @module.add_item type: "discussion_topic", id: topic.id
-      @course_pace.course_pace_module_items.create! module_item: topic_tag
-      expect(topic.assignment.assignment_overrides.count).to eq 0
-      expect(@course_pace.publish).to be(true)
-      expect(topic.assignment.assignment_overrides.count).to eq 1
-    end
-
     it "does not change overrides for students that have course paces if the course pace is published" do
       expect(@course_pace.publish).to be(true)
       expect(@assignment.assignment_overrides.active.count).to eq(1)
@@ -957,115 +948,6 @@ describe CoursePace do
       course_pace.publish
 
       expect(InstStatsd::Statsd).to have_received(:count).with("course_pacing.average_assignment_duration", 0)
-    end
-  end
-
-  context "course pace blackout date counts logging" do
-    before do
-      Account.site_admin.enable_feature! :account_level_blackout_dates
-      course_with_student active_all: true
-      @course.enable_course_paces = true
-      @course.save!
-      @module = @course.context_modules.create!
-      @assignment = @course.assignments.create!
-      @tag = @assignment.context_module_tags.create! context_module: @module, context: @course, tag_type: "context_module"
-    end
-
-    it "logs the count of course blackout dates when pace is created" do
-      allow(InstStatsd::Statsd).to receive(:count)
-      CalendarEvent.create!({
-                              title: "calendar event blackout event",
-                              start_at: Time.zone.now.beginning_of_day,
-                              end_at: Time.zone.now.beginning_of_day,
-                              context: @course,
-                              blackout_date: true
-                            })
-      @course.course_paces.create!(workflow_state: "active")
-      expect(InstStatsd::Statsd).to have_received(:count).with("course_pacing.course_blackout_dates.count", 1)
-    end
-
-    it "logs course and account logs separately when course pace is created" do
-      allow(InstStatsd::Statsd).to receive(:count)
-      CalendarEvent.create!({
-                              title: "calendar event blackout event",
-                              start_at: Time.zone.now.beginning_of_day,
-                              end_at: Time.zone.now.beginning_of_day,
-                              context: @course,
-                              blackout_date: true
-                            })
-      CalendarEvent.create!({
-                              title: "account event blackout event",
-                              start_at: Time.zone.now.beginning_of_day,
-                              end_at: Time.zone.now.beginning_of_day,
-                              context: Account.find(@course.root_account.id),
-                              blackout_date: true
-                            })
-      @course.course_paces.create!(workflow_state: "active")
-      expect(InstStatsd::Statsd).to have_received(:count).with("course_pacing.course_blackout_dates.count", 1).once
-      expect(InstStatsd::Statsd).to have_received(:count).with("course_pacing.account_blackout_dates.count", 1).once
-    end
-
-    it "logs a zero value if no course blackout dates" do
-      allow(InstStatsd::Statsd).to receive(:count)
-
-      @course.course_paces.create!(workflow_state: "active")
-      expect(InstStatsd::Statsd).to have_received(:count).with("course_pacing.course_blackout_dates.count", 0)
-    end
-
-    it "logs the count of account blackout dates when pace is created" do
-      allow(InstStatsd::Statsd).to receive(:count)
-      CalendarEvent.create!({
-                              title: "calendar event blackout event",
-                              start_at: Time.zone.now.beginning_of_day,
-                              end_at: Time.zone.now.beginning_of_day,
-                              context: Account.find(@course.root_account.id),
-                              blackout_date: true
-                            })
-      @course.course_paces.create!(workflow_state: "active")
-      expect(InstStatsd::Statsd).to have_received(:count).with("course_pacing.account_blackout_dates.count", 1)
-    end
-
-    it "logs a zero value if no account blackout dates" do
-      allow(InstStatsd::Statsd).to receive(:count)
-
-      @course.course_paces.create!(workflow_state: "active")
-      expect(InstStatsd::Statsd).to have_received(:count).with("course_pacing.account_blackout_dates.count", 0)
-    end
-
-    it "creates a course in a subaccount with its own calendar events and counts all the account calendar events" do
-      allow(InstStatsd::Statsd).to receive(:count)
-      @subaccount1 = Account.find(@course.root_account.id).sub_accounts.create!
-      @course1 = course_factory(account: @subaccount1, active_all: true)
-      @course1.enable_course_paces = true
-      @course1.save!
-      @module1 = @course1.context_modules.create!
-      @assignment1 = @course1.assignments.create!
-      @tag = @assignment1.context_module_tags.create! context_module: @module1, context: @course1, tag_type: "context_module"
-
-      CalendarEvent.create!({
-                              title: "calendar event blackout event",
-                              start_at: Time.zone.now.beginning_of_day,
-                              end_at: Time.zone.now.beginning_of_day,
-                              context: @course1,
-                              blackout_date: true
-                            })
-      CalendarEvent.create!({
-                              title: "account event blackout event",
-                              start_at: Time.zone.now.beginning_of_day,
-                              end_at: Time.zone.now.beginning_of_day,
-                              context: Account.find(@course1.root_account.id),
-                              blackout_date: true
-                            })
-      CalendarEvent.create!({
-                              title: "subaccount event blackout event",
-                              start_at: Time.zone.now.beginning_of_day,
-                              end_at: Time.zone.now.beginning_of_day,
-                              context: @subaccount1,
-                              blackout_date: true
-                            })
-      @course1.course_paces.create!(workflow_state: "active")
-      expect(InstStatsd::Statsd).to have_received(:count).with("course_pacing.course_blackout_dates.count", 1).once
-      expect(InstStatsd::Statsd).to have_received(:count).with("course_pacing.account_blackout_dates.count", 2).once
     end
   end
 

@@ -693,20 +693,6 @@ describe ExternalToolsController do
         expect(placement["placementOf"]["title"]).to eq "an assignment"
       end
 
-      it "sends content item json for a discussion topic" do
-        user_session(@teacher)
-        topic = @course.discussion_topics.create!(title: "blah")
-        get :show, params: { course_id: @course.id, id: @tool.id, discussion_topics: [topic.id] }
-        placement = JSON.parse(assigns[:lti_launch].params["content_items"])["@graph"].first
-        migration_url = placement["placementOf"]["@id"]
-        params = migration_url.split("?").last.split("&")
-
-        expect(migration_url).to start_with api_v1_course_content_exports_url(@course)
-        expect(params).to include "select%5Bdiscussion_topics%5D%5B%5D=#{topic.id}"
-        expect(placement["placementOf"]["mediaType"]).to eq "application/vnd.instructure.api.content-exports.discussion_topic"
-        expect(placement["placementOf"]["title"]).to eq "blah"
-      end
-
       it "sends content item json for a file" do
         user_session(@teacher)
         attachment_model
@@ -2180,7 +2166,7 @@ describe ExternalToolsController do
           reg = lti_registration_with_tool(account: @course.account)
           t = reg.new_external_tool(@course)
           t.editor_button = { message_type:, icon_url: "http://example.com/icon" }
-          t.custom_fields = { contents: "$com.instructure.Editor.contents", selection: "$com.instructure.Editor.selection", assignment_history: "$Activity.id.history" }
+          t.custom_fields = { contents: "$com.instructure.Editor.contents", selection: "$com.instructure.Editor.selection", assignment_id: "$com.instructure.Assignment.lti.id" }
           t.save!
           t
         end
@@ -2231,7 +2217,7 @@ describe ExternalToolsController do
             post "resource_selection", params: { course_id: @course.id, external_tool_id: tool.id, secure_params: jwt, editor: true }
 
             expect(response).to be_successful
-            expect(launch_params["post_payload"]["https://purl.imsglobal.org/spec/lti/claim/custom"]["assignment_history"]).to eq ""
+            expect(launch_params["post_payload"]["https://purl.imsglobal.org/spec/lti/claim/custom"]["assignment_id"]).to eq assignment.lti_context_id
           end
 
           context "when the parent_frame_context param is sent" do

@@ -601,54 +601,6 @@ describe Course do
       end
     end
 
-    describe "allow_student_forum_attachments" do
-      it "defaults to true" do
-        expect(@course.allow_student_forum_attachments).to be true
-      end
-
-      it "allows setting and getting" do
-        @course.allow_student_forum_attachments = false
-        @course.save!
-        expect(@course.allow_student_forum_attachments).to be false
-      end
-    end
-
-    describe "allow_student_discussion_reporting" do
-      it "defaults to true" do
-        expect(@course.allow_student_discussion_reporting).to be true
-      end
-
-      it "allows setting and getting" do
-        @course.allow_student_discussion_reporting = false
-        @course.save!
-        expect(@course.allow_student_discussion_reporting).to be false
-      end
-    end
-
-    describe "allow_student_anonymous_discussion_topics" do
-      it "defaults to false" do
-        expect(@course.allow_student_anonymous_discussion_topics).to be false
-      end
-
-      it "allows setting and getting" do
-        @course.allow_student_anonymous_discussion_topics = true
-        @course.save!
-        expect(@course.allow_student_anonymous_discussion_topics).to be true
-      end
-    end
-
-    describe "allow_student_discussion_topics" do
-      it "defaults true" do
-        expect(@course.allow_student_discussion_topics).to be true
-      end
-
-      it "sets and get" do
-        @course.allow_student_discussion_topics = false
-        @course.save!
-        expect(@course.allow_student_discussion_topics).to be false
-      end
-    end
-
     describe "#grading_periods?" do
       it "returns true if course has grading periods" do
         @course.save!
@@ -1119,11 +1071,10 @@ describe Course do
           @course
         end
 
-        it "grants read_as_admin and read_forum to date-completed teacher" do
+        it "grants read_as_admin to date-completed teacher" do
           make_date_completed
           expect(c.prior_enrollments).to eq []
           expect(c.grants_right?(@teacher, :read_as_admin)).to be_truthy
-          expect(c.grants_right?(@teacher, :read_forum)).to be_truthy
         end
 
         it "grants read_as_admin and read to date-completed teacher of unpublished course" do
@@ -1212,7 +1163,6 @@ describe Course do
 
           expect(@course.grants_right?(test_student, :read)).to be_truthy
           expect(@course.grants_right?(test_student, :read_grades)).to be_truthy
-          expect(@course.grants_right?(test_student, :read_forum)).to be_truthy
         end
       end
 
@@ -1222,20 +1172,11 @@ describe Course do
           @course
         end
 
-        it "grants read_grades read_forum to date-completed student" do
+        it "grants read_grades to date-completed student" do
           c.offer!
           make_date_completed
           expect(c.prior_enrollments).to eq []
           expect(c.grants_right?(@student, :read_grades)).to be_truthy
-          expect(c.grants_right?(@student, :read_forum)).to be_truthy
-        end
-
-        it "does not grant read_forum to date-completed student if disabled by role override" do
-          c.root_account.role_overrides.create!(role: student_role, permission: :read_forum, enabled: false)
-          c.offer!
-          make_date_completed
-          expect(c.prior_enrollments).to eq []
-          expect(c.grants_right?(@student, :read_forum)).to be_falsey
         end
 
         it "does not grant permissions to active students of an unpublished course" do
@@ -1245,7 +1186,6 @@ describe Course do
 
           expect(c.grants_right?(@student, :read)).to be_falsey
           expect(c.grants_right?(@student, :read_grades)).to be_falsey
-          expect(c.grants_right?(@student, :read_forum)).to be_falsey
         end
 
         it "does not grant read to completed students of an unpublished course" do
@@ -1279,7 +1219,6 @@ describe Course do
 
       it "clears content" do
 
-        @course.discussion_topics.create!
         @course.quizzes.create!
         @course.assignments.create!
         @course.wiki.set_front_page_url!("front-page")
@@ -1313,7 +1252,6 @@ describe Course do
         expect(@new_course).to be_created
         expect(@new_course.course_sections).not_to be_empty
         expect(@new_course.students).to eq [@student]
-        expect(@new_course.discussion_topics).to be_empty
         expect(@new_course.quizzes).to be_empty
         expect(@new_course.assignments).to be_empty
         expect(@new_course.sis_source_id).to eq "sis_id"
@@ -1435,14 +1373,6 @@ describe Course do
         category1.destroy
         course.reload
         expect(course.all_group_categories.count).to eq 2
-      end
-    end
-
-    context "turnitin" do
-      it "returns turnitin_originality" do
-        @course.account.turnitin_originality = "after_grading"
-        @course.account.save!
-        expect(@course.turnitin_originality).to eq("after_grading")
       end
     end
 
@@ -1616,38 +1546,6 @@ describe Course do
       @user3.save
       users = @course.users_not_in_groups([], order: User.sortable_name_order_by_clause("users"))
       expect(users.map(&:id)).to eq [@user2.id, @user1.id, @user3.id]
-    end
-  end
-
-  context "events_for" do
-    before :once do
-      course_with_teacher(active_all: true)
-      @event1 = @course.calendar_events.create
-      @event2 = @course.calendar_events.build child_event_data: [{ start_at: "2012-01-01", end_at: "2012-01-02", context_code: @course.default_section.asset_string }]
-      @event2.updating_user = @teacher
-      @event2.save!
-      @event3 = @event2.child_events.first
-      @appointment_group = AppointmentGroup.create! title: "ag", contexts: [@course]
-      @appointment_group.publish!
-      @assignment = @course.assignments.create!
-    end
-
-    it "returns appropriate events" do
-      events = @course.events_for(@teacher)
-      expect(events).to include @event1
-      expect(events).not_to include @event2
-      expect(events).to include @event3
-      expect(events).to include @appointment_group
-      expect(events).to include @assignment
-    end
-
-    it "returns appropriate events when no user is supplied" do
-      events = @course.events_for(nil)
-      expect(events).to include @event1
-      expect(events).not_to include @event2
-      expect(events).not_to include @event3
-      expect(events).not_to include @appointment_group
-      expect(events).to include @assignment
     end
   end
 
@@ -1886,39 +1784,9 @@ describe Course do
       end
     end
 
-    context "including obervers" do
-      before :once do
-        oe = @course.enroll_user(user_with_pseudonym, "ObserverEnrollment", enrollment_state: "active")
-        @course_level_observer = oe.user
-
-        oe = @course.enroll_user(user_with_pseudonym, "ObserverEnrollment", enrollment_state: "active")
-        oe.associated_user_id = @student.id
-        oe.save!
-        @student_following_observer = oe.user
-      end
-
-      it "returns participating_admins, participating_students, and observers" do
-        participants = @course.participants(include_observers: true)
-        [@student, @ta, @teach, @course_level_observer, @student_following_observer].each do |usr|
-          expect(participants).to include(usr)
-        end
-      end
-
-      context "excluding specific students" do
-        it "rejects observers only following one of the excluded students" do
-          partic = @course.participants(include_observers: true, excluded_user_ids: [@student.id, @student_following_observer.id])
-          [@student, @student_following_observer].each { |usr| expect(partic).not_to include(usr) }
-        end
-
-        it "includes admins and course level observers" do
-          partic = @course.participants(include_observers: true, excluded_user_ids: [@student.id, @student_following_observer.id])
-          [@ta, @teach, @course_level_observer].each { |usr| expect(partic).to include(usr) }
-        end
-      end
-    end
 
     it "excludes some student when passed their id" do
-      partic = @course.participants(include_observers: false, excluded_user_ids: [@student.id])
+      partic = @course.participants(excluded_user_ids: [@student.id])
       [@ta, @teach].each { |usr| expect(partic).to include(usr) }
       expect(partic).not_to include(@student)
     end
@@ -2680,19 +2548,14 @@ describe Course do
 
       it "returns the defaults if nothing specified" do
         tab_ids = @course.tabs_available(@user).pluck(:id)
-        # Reject AI Experiences tab since it's added dynamically when feature flag is enabled
-        tab_ids_without_ai = tab_ids.reject { |id| id == Course::TAB_AI_EXPERIENCES }
-        expect(tab_ids_without_ai).to eql(default_tab_ids)
-        expect(tab_ids.length).to be >= default_tab_ids.length
+        expect(tab_ids).to eql(default_tab_ids)
       end
 
       it "returns K-6 tabs if feature flag is enabled for teachers" do
         @course.enable_feature!(:canvas_k6_theme)
         tabs = @course.tabs_available(@user)
-        # Reject AI Experiences tab since it's added dynamically when feature flag is enabled
-        tabs_without_ai = tabs.reject { |t| t[:id] == Course::TAB_AI_EXPERIENCES }
-        expect(tabs_without_ai.count { |t| !t[:hidden] }).to eq 5
-        expect(tabs_without_ai.count { |t| t[:hidden] }).to eq 12
+        expect(tabs.count { |t| !t[:hidden] }).to eq 5
+        expect(tabs.count { |t| t[:hidden] }).to eq 12
       ensure
         @course.disable_feature!(:canvas_k6_theme)
       end
@@ -2724,210 +2587,6 @@ describe Course do
       end
 
 
-      describe "TAB_AI_EXPERIENCES" do
-        before do
-          @course.enable_feature!(:ai_experiences)
-        end
-
-        after do
-          @course.disable_feature!(:ai_experiences)
-        end
-
-        it "includes AI Experiences tab when feature flag is enabled and user has permissions" do
-          tabs = @course.tabs_available(@user)
-          ai_tab = tabs.find { |t| t[:id] == Course::TAB_AI_EXPERIENCES }
-
-          expect(ai_tab).not_to be_nil
-          expect(ai_tab[:label]).to eq("AI Experiences")
-          expect(ai_tab[:css_class]).to eq("ai_experiences")
-          expect(ai_tab[:href]).to eq(:course_ai_experiences_path)
-        end
-
-        it "positions AI Experiences tab before Settings tab" do
-          tabs = @course.tabs_available(@user)
-          settings_tab_index = tabs.pluck(:id).index(Course::TAB_SETTINGS)
-          ai_tab_index = tabs.pluck(:id).index(Course::TAB_AI_EXPERIENCES)
-
-          expect(ai_tab_index).not_to be_nil
-          expect(settings_tab_index).not_to be_nil
-          expect(ai_tab_index).to be < settings_tab_index
-        end
-
-        it "does not include AI Experiences tab when feature flag is disabled" do
-          @course.disable_feature!(:ai_experiences)
-          tabs = @course.tabs_available(@user)
-          ai_tab = tabs.find { |t| t[:id] == Course::TAB_AI_EXPERIENCES }
-
-          expect(ai_tab).to be_nil
-        end
-
-        it "includes AI Experiences tab for students when feature flag is enabled" do
-          student = user_factory(active_all: true)
-          @course.enroll_student(student, enrollment_state: "active")
-
-          tabs = @course.tabs_available(student)
-          ai_tab = tabs.find { |t| t[:id] == Course::TAB_AI_EXPERIENCES }
-
-          # Tab is visible to all users when feature flag is enabled
-          # Permission checks happen at controller level for what content they can see
-          expect(ai_tab).not_to be_nil
-          expect(ai_tab[:label]).to eq("AI Experiences")
-        end
-
-        it "includes AI Experiences tab for users with manage_course_content permissions" do
-          ta = user_factory(active_all: true)
-          @course.enroll_ta(ta, enrollment_state: "active")
-
-          tabs = @course.tabs_available(ta)
-          ai_tab = tabs.find { |t| t[:id] == Course::TAB_AI_EXPERIENCES }
-
-          expect(ai_tab).not_to be_nil
-        end
-
-        it "includes AI Experiences tab for users with manage_assignments permissions" do
-          # Create a custom role with only assignment permissions
-          role = @course.account.roles.create!(name: "Grader", base_role_type: "TaEnrollment")
-          @course.account.role_overrides.create!(
-            role:,
-            permission: "manage_assignments_add",
-            enabled: true
-          )
-
-          grader = user_factory(active_all: true)
-          @course.enroll_user(grader, "TaEnrollment", role:, enrollment_state: "active")
-
-          tabs = @course.tabs_available(grader)
-          ai_tab = tabs.find { |t| t[:id] == Course::TAB_AI_EXPERIENCES }
-
-          expect(ai_tab).not_to be_nil
-        end
-
-        it "can be reordered and persists the custom position" do
-          # Move AI Experiences to the second position (after home)
-          @course.tab_configuration = [
-            { id: Course::TAB_AI_EXPERIENCES },
-            { id: Course::TAB_ANNOUNCEMENTS },
-            { id: Course::TAB_ASSIGNMENTS },
-            { id: Course::TAB_DISCUSSIONS },
-            { id: Course::TAB_GRADES },
-            { id: Course::TAB_PEOPLE },
-            { id: Course::TAB_PAGES },
-            { id: Course::TAB_FILES },
-            { id: Course::TAB_SYLLABUS },
-            { id: Course::TAB_QUIZZES },
-            { id: Course::TAB_MODULES }
-          ]
-          @course.save!
-
-          tabs = @course.tabs_available(@user)
-          tab_ids = tabs.pluck(:id)
-
-          # Home should be first, AI Experiences should be second
-          expect(tab_ids[0]).to eq(Course::TAB_HOME)
-          expect(tab_ids[1]).to eq(Course::TAB_AI_EXPERIENCES)
-        end
-      end
-
-      describe "TAB_NOTEBOOK" do
-        let(:student) do
-          user_factory(active_all: true).tap do |s|
-            @course.enroll_student(s, enrollment_state: "active")
-          end
-        end
-
-        before do
-          @course.account.enable_feature!(:notebook)
-        end
-
-        after do
-          @course.account.disable_feature!(:notebook)
-        end
-
-        it "includes Notebook tab for students when feature flag is enabled" do
-          tabs = @course.tabs_available(student)
-          notebook_tab = tabs.find { |t| t[:id] == Course::TAB_NOTEBOOK }
-
-          expect(notebook_tab).not_to be_nil
-        end
-
-        it "does not include Notebook tab when feature flag is disabled" do
-          @course.account.disable_feature!(:notebook)
-
-          tabs = @course.tabs_available(student)
-          expect(tabs.find { |t| t[:id] == Course::TAB_NOTEBOOK }).to be_nil
-        end
-
-        it "does not include Notebook tab for teachers" do
-          tabs = @course.tabs_available(@user)
-          expect(tabs.find { |t| t[:id] == Course::TAB_NOTEBOOK }).to be_nil
-        end
-
-        it "respects a custom tab position when reordered" do
-          @course.tab_configuration = [
-            { id: Course::TAB_NOTEBOOK },
-            { id: Course::TAB_ANNOUNCEMENTS },
-            { id: Course::TAB_ASSIGNMENTS },
-            { id: Course::TAB_DISCUSSIONS },
-            { id: Course::TAB_GRADES },
-            { id: Course::TAB_PAGES },
-            { id: Course::TAB_FILES },
-            { id: Course::TAB_SYLLABUS },
-            { id: Course::TAB_QUIZZES },
-            { id: Course::TAB_MODULES }
-          ]
-          @course.save!
-
-          tab_ids = @course.tabs_available(student).pluck(:id)
-          expect(tab_ids[0]).to eq(Course::TAB_HOME)
-          expect(tab_ids[1]).to eq(Course::TAB_NOTEBOOK)
-        end
-      end
-
-      describe "TAB_SEARCH" do
-        before do
-          allow(SmartSearch).to receive(:bedrock_client).and_return(double)
-          @course.root_account.set_feature_flag!(:smart_search, "on")
-          @course.set_feature_flag!(:smart_search, "off")
-        end
-
-        after do
-          @course.tab_configuration = []
-        end
-
-        it "does not include Search tab when course feature flag is off" do
-          tabs = @course.tabs_available(@user)
-          search_tab = tabs.find { |t| t[:id] == Course::TAB_SEARCH }
-
-          expect(search_tab).to be_nil
-        end
-
-        it "includes Search tab when course feature flag is on" do
-          @course.set_feature_flag!(:smart_search, "on")
-          @course.tab_configuration = []
-          tabs = @course.tabs_available(@user)
-          search_tab = tabs.find { |t| t[:id] == Course::TAB_SEARCH }
-
-          expect(search_tab).not_to be_nil
-          expect(tabs.index(search_tab)).to eq(1)
-        end
-
-        it "search tab renders below home tab when tab configuration is not empty" do
-          @course.set_feature_flag!(:smart_search, "on")
-          @course.tab_configuration = [
-            { id: Course::TAB_HOME },
-            { id: Course::TAB_ANNOUNCEMENTS },
-            { id: Course::TAB_MODULES },
-            { id: Course::TAB_GRADES },
-            { id: Course::TAB_SETTINGS },
-            { id: Course::TAB_GROUPS },
-          ]
-
-          tabs = @course.tabs_available(@user)
-          search_tab = tabs.find { |t| t[:id] == Course::TAB_SEARCH }
-          expect(tabs.index(search_tab)).to eq(1)
-        end
-      end
-
       it "defaults tab configuration to an empty array" do
         course = Course.new
         expect(course.tab_configuration).to eq []
@@ -2936,17 +2595,14 @@ describe Course do
       it "overwrites the order of tabs if configured" do
         @course.tab_configuration = [{ id: Course::TAB_FILES }]
         available_tabs = @course.tabs_available(@user).pluck(:id)
-        # Reject AI Experiences tab since it's added dynamically when feature flag is enabled.
-        # TODO: Determine if AI Experiences should be excluded - see Jira ticket LLMA-94
-        available_tabs_filtered = available_tabs.reject { |id| id == Course::TAB_AI_EXPERIENCES }
         custom_tabs    = @course.tab_configuration.pluck(:id)
         expected_tabs  = (custom_tabs + default_tab_ids).uniq
         # Home tab always comes first
         home_tab = default_tab_ids[0]
         expected_tabs.insert(0, expected_tabs.delete(home_tab))
 
-        expect(available_tabs_filtered).to        eq expected_tabs
-        expect(available_tabs_filtered.length).to eq default_tab_ids.length
+        expect(available_tabs).to eq expected_tabs
+        expect(available_tabs.length).to eq default_tab_ids.length
       end
 
       it "does not blow up if somehow nils got in there" do
@@ -2992,9 +2648,7 @@ describe Course do
         @course.tab_configuration = [{ "id" => 912 }]
         expect(@course.tabs_available(@user).pluck(:id)).not_to include(912)
         tab_ids = @course.tabs_available(@user).pluck(:id)
-        # Reject AI Experiences tab since it's added dynamically when feature flag is enabled
-        tab_ids_without_ai = tab_ids.reject { |id| id == Course::TAB_AI_EXPERIENCES }
-        expect(tab_ids_without_ai).to eql(default_tab_ids)
+        expect(tab_ids).to eql(default_tab_ids)
         expect(tab_ids.length).to be > 0
         expect(@course.tabs_available(@user).filter_map { |t| t[:label] }.length).to eql(tab_ids.length)
       end
@@ -3149,40 +2803,10 @@ describe Course do
         end
       end
 
-      it "handles hidden_unused correctly for discussions" do
-        tabs = @course.uncached_tabs_available(@teacher, include_hidden_unused: true)
-        dtab = tabs.detect { |t| t[:id] == Course::TAB_DISCUSSIONS }
-        expect(dtab[:hidden_unused]).to be_falsey
-
-        @course.allow_student_discussion_topics = false
-        tabs = @course.uncached_tabs_available(@teacher, include_hidden_unused: true)
-        dtab = tabs.detect { |t| t[:id] == Course::TAB_DISCUSSIONS }
-        expect(dtab[:hidden_unused]).to be_truthy
-
-        @course.allow_student_discussion_topics = true
-        discussion_topic_model
-        tabs = @course.uncached_tabs_available(@teacher, include_hidden_unused: true)
-        dtab = tabs.detect { |t| t[:id] == Course::TAB_DISCUSSIONS }
-        expect(dtab[:hidden_unused]).to be_falsey
-      end
-
-      # TODO: Remove this context when ai_experiences hits GA
-      context "without ai_experiences feature" do
-        before do
-          @course.root_account.disable_feature!(:ai_experiences)
-        end
-
-        it "does not hide tabs for completed teacher enrollments" do
-          @user.enrollments.where(course_id: @course).first.complete!
-          tab_ids = @course.tabs_available(@user).pluck(:id)
-          expect(tab_ids).to eql(default_tab_ids)
-        end
-      end
-
-      it "does not include Announcements without read_announcements rights" do
-        @course.account.role_overrides.create!(role: teacher_role, permission: "read_announcements", enabled: false)
-        tab_ids = @course.uncached_tabs_available(@teacher, include_hidden_unused: true).pluck(:id)
-        expect(tab_ids).not_to include(Course::TAB_ANNOUNCEMENTS)
+      it "does not hide tabs for completed teacher enrollments" do
+        @user.enrollments.where(course_id: @course).first.complete!
+        tab_ids = @course.tabs_available(@user).pluck(:id)
+        expect(tab_ids).to eql(default_tab_ids)
       end
 
       it "shows people tab with granular permissions if hidden" do
@@ -3286,10 +2910,8 @@ describe Course do
           end
 
           it "hides most tabs for homeroom courses" do
-            # Reject AI Experiences tab since it's added dynamically when feature flag is enabled.
-            # TODO: Determine if AI Experiences should be excluded from homeroom courses - see Jira ticket LLMA-94
-            tab_ids = @course.tabs_available(@user).pluck(:id).reject { |id| id == Course::TAB_AI_EXPERIENCES }
-            expect(tab_ids).to eq [Course::TAB_ANNOUNCEMENTS, Course::TAB_SYLLABUS, Course::TAB_PEOPLE, Course::TAB_FILES, Course::TAB_SETTINGS]
+            tab_ids = @course.tabs_available(@user).pluck(:id)
+            expect(tab_ids).to eq [Course::TAB_SYLLABUS, Course::TAB_PEOPLE, Course::TAB_FILES, Course::TAB_SETTINGS]
           end
 
           it "renames the syllabus tab to important info" do
@@ -3309,11 +2931,9 @@ describe Course do
                 default: false,
               }
             )
-            @course.tab_configuration = [{ id: Course::TAB_ANNOUNCEMENTS }, { id: "context_external_tool_8" }]
-            # Reject AI Experiences tab since it's added dynamically when feature flag is enabled.
-            # TODO: Determine if AI Experiences should be excluded from homeroom courses - see Jira ticket LLMA-94
-            tab_ids = @course.tabs_available(@user).pluck(:id).reject { |id| id == Course::TAB_AI_EXPERIENCES }
-            expect(tab_ids).to eq [Course::TAB_ANNOUNCEMENTS, Course::TAB_SYLLABUS, Course::TAB_PEOPLE, Course::TAB_FILES, Course::TAB_SETTINGS]
+            @course.tab_configuration = [{ id: Course::TAB_SYLLABUS }, { id: "context_external_tool_8" }]
+            tab_ids = @course.tabs_available(@user).pluck(:id)
+            expect(tab_ids).to eq [Course::TAB_SYLLABUS, Course::TAB_PEOPLE, Course::TAB_FILES, Course::TAB_SETTINGS]
           end
         end
 
@@ -3325,9 +2945,7 @@ describe Course do
           it "returns default course tabs without home if course_subject_tabs option is not passed" do
             course_elementary_nav_tabs = default_tab_ids.reject { |id| id == Course::TAB_HOME }
             length = course_elementary_nav_tabs.length
-            # Reject AI Experiences tab since it's added dynamically when feature flag is enabled.
-            # TODO: Determine if AI Experiences should be excluded from elementary courses - see Jira ticket LLMA-94
-            tab_ids = @course.tabs_available(@user).pluck(:id).reject { |id| id == Course::TAB_AI_EXPERIENCES }
+            tab_ids = @course.tabs_available(@user).pluck(:id)
             expect(tab_ids).to eql(course_elementary_nav_tabs)
             expect(tab_ids.length).to eql(length)
           end
@@ -3392,9 +3010,7 @@ describe Course do
           context "with course_subject_tabs option" do
             it "returns subject tabs only by default" do
               length = Course.course_subject_tabs.length
-              # Reject AI Experiences tab since it's added dynamically when feature flag is enabled.
-              # TODO: Determine if AI Experiences should be excluded from subject tabs - see Jira ticket LLMA-94
-              tab_ids = @course.tabs_available(@user, course_subject_tabs: true).pluck(:id).reject { |id| id == Course::TAB_AI_EXPERIENCES }
+              tab_ids = @course.tabs_available(@user, course_subject_tabs: true).pluck(:id)
               expect(tab_ids).to eql(Course.course_subject_tabs.pluck(:id))
               expect(tab_ids.length).to eql(length)
             end
@@ -3402,15 +3018,12 @@ describe Course do
             it "respects saved tab configuration ordering" do
               @course.tab_configuration = [
                 { id: Course::TAB_HOME },
-                { id: Course::TAB_ANNOUNCEMENTS },
                 { id: Course::TAB_MODULES },
                 { id: Course::TAB_GRADES },
                 { id: Course::TAB_SETTINGS },
                 { id: Course::TAB_GROUPS },
               ]
-              # Reject AI Experiences tab since it's added dynamically when feature flag is enabled.
-              # TODO: Determine if AI Experiences should be excluded from subject tabs - see Jira ticket LLMA-94
-              available_tabs = @course.tabs_available(@user, course_subject_tabs: true).pluck(:id).reject { |id| id == Course::TAB_AI_EXPERIENCES }
+              available_tabs = @course.tabs_available(@user, course_subject_tabs: true).pluck(:id)
               expected_tabs = [
                 Course::TAB_HOME,
                 Course::TAB_SCHEDULE,
@@ -3441,14 +3054,11 @@ describe Course do
               @course.tab_configuration = [
                 { id: Course::TAB_HOME },
                 { id: t1.asset_string },
-                { id: Course::TAB_ANNOUNCEMENTS, hidden: true },
                 { id: t2.asset_string, hidden: true }
               ]
               available_tabs = @course.tabs_available(@user, course_subject_tabs: true, include_external: true, for_reordering: true)
               expected_tab_ids = Course.course_subject_tabs.pluck(:id) + [t1.asset_string, t2.asset_string]
-              # Reject AI Experiences tab since it's added dynamically when feature flag is enabled.
-              # TODO: Determine if AI Experiences should be excluded from subject tabs - see Jira ticket LLMA-94
-              expect(available_tabs.pluck(:id).reject { |id| id == Course::TAB_AI_EXPERIENCES }).to eql(expected_tab_ids)
+              expect(available_tabs.pluck(:id)).to eql(expected_tab_ids)
             end
 
             it "includes modules tab even if there's no modules" do
@@ -3481,7 +3091,6 @@ describe Course do
                                                      shared_secret: "🤫",
                                                      domain: "example.com",
                                                      course_navigation: { text: "Blah", url: "https://google.com" })
-              # AI Experiences is excluded from subject tabs
               tabs = @course.tabs_available(@user, course_subject_tabs: true, include_external: true)
               last_tab_id = tabs.last[:id]
               expect(last_tab_id).to equal Course::TAB_GROUPS
@@ -3555,19 +3164,12 @@ describe Course do
       end
 
 
-      # TODO: Remove this context when ai_experiences hits GA
-      context "without ai_experiences feature" do
-        before do
-          @course.root_account.disable_feature!(:ai_experiences)
-        end
-
-        it "returns K-6 tabs if feature flag is enabled for students" do
-          @course.enable_feature!(:canvas_k6_theme)
-          tab_ids = @course.tabs_available(@user).pluck(:id)
-          expect(tab_ids).to eq [Course::TAB_HOME, Course::TAB_GRADES]
-        ensure
-          @course.disable_feature!(:canvas_k6_theme)
-        end
+      it "returns K-6 tabs if feature flag is enabled for students" do
+        @course.enable_feature!(:canvas_k6_theme)
+        tab_ids = @course.tabs_available(@user).pluck(:id)
+        expect(tab_ids).to eq [Course::TAB_HOME, Course::TAB_GRADES]
+      ensure
+        @course.disable_feature!(:canvas_k6_theme)
       end
 
       it "hides unused tabs if not an admin" do
@@ -3758,80 +3360,6 @@ describe Course do
       # no spec for student homeroom because students should never navigate to the homeroom course
     end
 
-    context "observers" do
-      before :once do
-        course_with_student(active_all: true)
-        @student = @user
-        user_factory(active_all: true)
-        @oe = @course.enroll_user(@user, "ObserverEnrollment")
-        @oe.accept
-        @oe.associated_user_id = @student.id
-        @oe.save!
-        @user.reload
-      end
-
-      it "does not show grades tab for observers" do
-        @oe.associated_user_id = nil
-        @oe.save!
-        @user.reload
-        tab_ids = @course.tabs_available(@user).pluck(:id)
-        expect(tab_ids).not_to include(Course::TAB_GRADES)
-      end
-
-      it "shows grades tab for observers if they are linked to a student" do
-        tab_ids = @course.tabs_available(@user).pluck(:id)
-        expect(tab_ids).to include(Course::TAB_GRADES)
-      end
-
-      it "shows discussion tab for observers by default" do
-        tab_ids = @course.tabs_available(@user).pluck(:id)
-        expect(tab_ids).to include(Course::TAB_DISCUSSIONS)
-      end
-
-      it "does not show discussion tab for observers without read_forum" do
-        RoleOverride.create!(context: @course.account,
-                             permission: "read_forum",
-                             role: observer_role,
-                             enabled: false)
-        tab_ids = @course.tabs_available(@user).pluck(:id)
-        expect(tab_ids).not_to include(Course::TAB_DISCUSSIONS)
-      end
-
-      it "recognizes active_course_level_observers" do
-        user = user_with_pseudonym
-        observer_enrollment = @course.enroll_user(user, "ObserverEnrollment", enrollment_state: "active")
-        @course_level_observer = observer_enrollment.user
-
-        course_observers = @course.active_course_level_observers
-        expect(course_observers).to include(@course_level_observer)
-        expect(course_observers).not_to include(@oe.user)
-      end
-    end
-
-    context "a public course" do
-      before :once do
-        course_factory(active_all: true).update(is_public: true, indexed: true)
-        @course.announcements.create!(title: "Title", message: "Message")
-      end
-
-      it "does not show announcements tabs without a current user" do
-        tab_ids = @course.tabs_available(nil).pluck(:id)
-        expect(tab_ids).not_to include(Course::TAB_ANNOUNCEMENTS)
-      end
-
-      it "does not show announcements to a user not enrolled in the class" do
-        user_factory
-        tab_ids = @course.tabs_available(@user).pluck(:id)
-        expect(tab_ids).not_to include(Course::TAB_ANNOUNCEMENTS)
-      end
-
-      it "shows the announcements tab to an enrolled user" do
-        @course.enroll_student(user_factory).accept!
-        tab_ids = @course.tabs_available(@user).pluck(:id)
-        expect(tab_ids).to include(Course::TAB_ANNOUNCEMENTS)
-      end
-
-    end
   end
 
   describe Course, "tabs_available" do
@@ -4253,33 +3781,6 @@ describe Course do
       expect(@course.rights_status(@user, :read, :participate_as_student)).to eq({ read: true, participate_as_student: false })
     end
 
-    context "appointment cancellation" do
-      before :once do
-        course_with_student(active_all: true)
-        @ag = AppointmentGroup.create!(title: "test", contexts: [@course], new_appointments: [["2010-01-01 13:00:00", "2010-01-01 14:00:00"], ["#{Time.zone.now.year + 1}-01-01 13:00:00", "#{Time.zone.now.year + 1}-01-01 14:00:00"]])
-        @ag.appointments.each do |a|
-          a.reserve_for(@user, @user)
-        end
-      end
-
-      it "cancels all future appointments when concluding an enrollment" do
-        @enrollment.conclude
-        expect(@ag.appointments_participants.size).to be 1
-        expect(@ag.appointments_participants.current.size).to be 0
-      end
-
-      it "cancels all future appointments when deleting an enrollment" do
-        @enrollment.destroy
-        expect(@ag.appointments_participants.size).to be 1
-        expect(@ag.appointments_participants.current.size).to be 0
-      end
-
-      it "cancels all future appointments when concluding all enrollments" do
-        @course.complete!
-        expect(@ag.appointments_participants.size).to be 1
-        expect(@ag.appointments_participants.current.size).to be 0
-      end
-    end
   end
 
   describe "#inherited_assessment_question_banks" do
@@ -4343,8 +3844,6 @@ describe Course do
       @student2 = User.create
       @course.enroll_user(@student2, "StudentEnrollment", section: @other_section, enrollment_state: "active")
 
-      @observer = User.create
-      @course.enroll_user(@observer, "ObserverEnrollment").update_attribute(:associated_user_id, @student1.id)
     end
 
     it "returns a scope from sections_visible_to" do
@@ -4395,8 +3894,8 @@ describe Course do
       end
 
       it "returns users from all sections" do
-        expect(@course.users_visible_to(@teacher).sort_by(&:id)).to eql [@teacher, @ta, @student1, @student2, @observer]
-        expect(@course.users_visible_to(@ta).sort_by(&:id)).to      eql [@teacher, @ta, @student1, @observer]
+        expect(@course.users_visible_to(@teacher).sort_by(&:id)).to eql [@teacher, @ta, @student1, @student2]
+        expect(@course.users_visible_to(@ta).sort_by(&:id)).to      eql [@teacher, @ta, @student1]
       end
 
       it "returns users including inactive when included from all sections" do
@@ -4427,27 +3926,6 @@ describe Course do
         expect(@course.users_visible_to(@teacher)).not_to include(@student2)
       end
 
-      it "does not return observers to section-restricted students" do
-        section2 = @course.course_sections.create!
-        limited_student = user_factory(active_all: true)
-        @course.enroll_user(limited_student,
-                            "StudentEnrollment",
-                            enrollment_state: "active",
-                            section: section2,
-                            limit_privileges_to_course_section: true)
-
-        limited_teacher = user_factory(active_all: true)
-        @course.enroll_user(limited_teacher,
-                            "TeacherEnrollment",
-                            enrollment_state: "active",
-                            section: section2,
-                            limit_privileges_to_course_section: true)
-
-        observer = user_factory(active_all: true)
-        @course.enroll_user(observer, "ObserverEnrollment", enrollment_state: "active", section: section2)
-        expect(@course.users_visible_to(limited_student)).not_to include(observer)
-        expect(@course.users_visible_to(limited_teacher)).to include(observer)
-      end
 
       it "returns student view students to account admins" do
         @course.student_view_student
@@ -4461,15 +3939,6 @@ describe Course do
         expect(visible_enrollments.count).to eq(0)
       end
 
-      it "returns student view students to account admins who are also observers for some reason" do
-        @course.student_view_student
-        @admin = account_admin_user
-
-        @course.enroll_user(@admin, "ObserverEnrollment")
-
-        visible_enrollments = @course.apply_enrollment_visibility(@course.student_enrollments, @admin)
-        expect(visible_enrollments.map(&:user)).to include(@course.student_view_student)
-      end
 
       it "returns student view students to student view students" do
         visible_enrollments = @course.apply_enrollment_visibility(@course.student_enrollments, @course.student_view_student)
@@ -4492,34 +3961,13 @@ describe Course do
     end
 
     context "restricted" do
-      it "returns no students except self and the observed" do
-        expect(@course.students_visible_to(@observer)).to eq [@student1]
-        RoleOverride.create!(context: @course.account,
-                             permission: "read_roster",
-                             role: student_role,
-                             enabled: false)
-        expect(@course.students_visible_to(@student1)).to eq [@student1]
-      end
 
       it "returns student's sections" do
-        expect(@course.sections_visible_to(@observer)).to eq [@course.default_section]
         RoleOverride.create!(context: @course.account,
                              permission: "read_roster",
                              role: student_role,
                              enabled: false)
         expect(@course.sections_visible_to(@student1)).to eq [@course.default_section]
-      end
-    end
-
-    context "require_message_permission" do
-      it "checks the message permission" do
-        expect(@course.enrollment_visibility_level_for(@teacher, @course.section_visibilities_for(@teacher), require_message_permission: true)).to be :full
-        expect(@course.enrollment_visibility_level_for(@observer, @course.section_visibilities_for(@observer), require_message_permission: true)).to be :restricted
-        RoleOverride.create!(context: @course.account,
-                             permission: "send_messages",
-                             role: student_role,
-                             enabled: false)
-        expect(@course.enrollment_visibility_level_for(@student1, @course.section_visibilities_for(@student1), require_message_permission: true)).to be :restricted
       end
     end
 
@@ -4696,8 +4144,6 @@ describe Course do
       @student = user_with_pseudonym
       @homeroom_course.enroll_user(@student, "StudentEnrollment").accept
 
-      @observer = user_with_pseudonym
-      @homeroom_course.enroll_user(@observer, "ObserverEnrollment", associated_user_id: @student.id).accept
 
       @course = course_factory(active_course: true, account: @homeroom_course.account)
       @course.sync_enrollments_from_homeroom = true
@@ -4709,13 +4155,10 @@ describe Course do
       expect(@course.user_is_instructor?(@teacher)).to be(false)
       expect(@course.user_is_instructor?(@ta)).to be(false)
       expect(@course.user_is_student?(@student)).to be(false)
-      expect(@course.user_has_been_observer?(@observer)).to be(false)
       @course.sync_homeroom_enrollments
       expect(@course.user_is_instructor?(@teacher)).to be(true)
       expect(@course.user_is_instructor?(@ta)).to be(true)
       expect(@course.user_is_student?(@student)).to be(true)
-      expect(@course.user_has_been_observer?(@observer)).to be(true)
-      expect(@course.observer_enrollments.first.associated_user_id).to eq(@student.id)
     end
 
     it "readds enrollments deleted on subject courses" do
@@ -4771,14 +4214,6 @@ describe Course do
       expect(@course.sync_homeroom_enrollments).to be(false)
     end
 
-    it "works with linked observers observing multiple students" do
-      student2 = user_with_pseudonym
-      UserObservationLink.create_or_restore(observer: @observer, student: @student, root_account: @course.root_account)
-      UserObservationLink.create_or_restore(observer: @observer, student: student2, root_account: @course.root_account)
-      @homeroom_course.enroll_user(student2, "StudentEnrollment").accept
-      @course.sync_homeroom_enrollments
-      expect(@observer.enrollments.where(course_id: @course).pluck(:associated_user_id)).to match_array([@student.id, student2.id])
-    end
 
     context "cross-shard" do
       specs_require_sharding
@@ -4798,12 +4233,10 @@ describe Course do
         expect(@cross_shard_course.user_is_instructor?(@teacher)).to be(false)
         expect(@cross_shard_course.user_is_instructor?(@ta)).to be(false)
         expect(@cross_shard_course.user_is_student?(@student)).to be(false)
-        expect(@cross_shard_course.user_has_been_observer?(@observer)).to be(false)
         @cross_shard_course.sync_homeroom_enrollments
         expect(@cross_shard_course.user_is_instructor?(@teacher)).to be(true)
         expect(@cross_shard_course.user_is_instructor?(@ta)).to be(true)
         expect(@cross_shard_course.user_is_student?(@student)).to be(true)
-        expect(@cross_shard_course.user_has_been_observer?(@observer)).to be(true)
       end
     end
   end
@@ -5053,22 +4486,6 @@ describe Course do
     end
   end
 
-  describe "#user_has_been_observer?" do
-    it "is false for teachers" do
-      course_with_teacher(active_all: true)
-      expect(@course.user_has_been_observer?(@teacher)).to be_falsey
-    end
-
-    it "is false for tas" do
-      course_with_ta(active_all: true)
-      expect(@course.user_has_been_observer?(@ta)).to be_falsey
-    end
-
-    it "is true for observers" do
-      course_with_observer(active_all: true)
-      expect(@course.user_has_been_observer?(@observer)).to be_truthy
-    end
-  end
 
   describe Course, "#student_view_student" do
     before :once do
@@ -5136,7 +4553,6 @@ describe Course do
     it "gives fake student active student permissions even if enrollment wouldn't otherwise be active" do
       @course.enrollment_term.update(start_at: 2.days.from_now, end_at: 4.days.from_now)
       @fake_student = @course.student_view_student
-      expect(@course.grants_right?(@fake_student, nil, :read_forum)).to be_truthy
     end
 
     it "does not update the fake student's enrollment state to 'invited' in a concluded course" do
@@ -5234,13 +4650,7 @@ describe Course do
 
       it "can be read by a prior user" do
         user.student_enrollments.create!(workflow_state: "completed", course: @course)
-        expect(@course.check_policy(user).sort).to eq %i[read read_announcements read_as_member read_files read_forum read_grades read_syllabus]
-      end
-
-      it "can have its forum read by an observer" do
-        enrollment = user.observer_enrollments.create!(workflow_state: "completed", course: @course)
-        enrollment.update_attribute(:associated_user_id, user.id)
-        expect(@course.check_policy(user)).to include :read_forum
+        expect(@course.check_policy(user).sort).to eq %i[read read_as_member read_files read_grades read_syllabus]
       end
 
       describe "an instructor policy" do
@@ -5381,11 +4791,11 @@ describe Course do
       student_in_course(user: @user, active_all: true)
 
       @shard1.activate do
-        expect(@course.grants_right?(@user, :send_messages)).to be_truthy
+        expect(@course.grants_right?(@user, :read_roster)).to be_truthy
       end
 
       @shard2.activate do
-        expect(@course.grants_right?(@user, :send_messages)).to be_truthy
+        expect(@course.grants_right?(@user, :read_roster)).to be_truthy
       end
     end
   end
@@ -6043,12 +5453,6 @@ describe Course do
         it_behaves_like "inherited setting should inherit"
       end
 
-      describe "lock_all_announcements" do
-        let(:setting) { :lock_all_announcements }
-
-        it_behaves_like "inherited setting should inherit"
-      end
-
       describe "usage_rights_required" do
         let(:setting) { :usage_rights_required }
 
@@ -6189,33 +5593,6 @@ describe Course do
     it "shows all items to teachers even when course is concluded" do
       @course.complete!
       expect(@course.module_items_visible_to(@teacher).map(&:title)).to match_array %w[published unpublished]
-    end
-
-    context "with section specific discussions" do
-      before :once do
-        @other_section = @course.course_sections.create!
-        @other_section_student = user_factory(active_all: true)
-        @course.enroll_user(@other_section_student, "StudentEnrollment", section: @other_section, enrollment_state: "active")
-        @topic = @course.discussion_topics.create!(course_sections: [@other_section], is_section_specific: true)
-        @topic_tag = @module.add_item(type: "discussion_topic", id: @topic.id)
-      end
-
-      it "shows to student in section" do
-        expect(@course.module_items_visible_to(@other_section_student)).to include(@topic_tag)
-      end
-
-      it "does not show to student not in section" do
-        expect(@course.module_items_visible_to(@student)).not_to include(@topic_tag)
-      end
-
-      it "does not show to student if visibiilty is deleted" do
-        @topic.discussion_topic_section_visibilities.destroy_all
-        expect(@course.module_items_visible_to(@other_section_student)).not_to include(@topic_tag)
-      end
-
-      it "shows to teacher" do
-        expect(@course.module_items_visible_to(@teacher)).to include(@topic_tag)
-      end
     end
 
     context "sharding" do
@@ -6411,7 +5788,7 @@ describe Course do
 
   describe "#filter_users_by_permission" do
     it "filters out course users that don't have a permission based on their enrollment roles" do
-      permission = :moderate_forum # happens to be true for ta's, but available to students
+      permission = :read_email_addresses # happens to be true for ta's, but available to students
       super_student_role = custom_student_role("superstudent", account: Account.default)
       Account.default.role_overrides.create!(role: super_student_role, permission:, enabled: true)
       unsuper_ta_role = custom_ta_role("unsuperta", account: Account.default)
@@ -6424,13 +5801,13 @@ describe Course do
       unsuper_ta = ta_in_course(course: @course, role: unsuper_ta_role).user
 
       users = [reg_student, super_student, reg_ta, unsuper_ta]
-      expect(@course.filter_users_by_permission(users, :read_forum)).to eq users # should be on by default for all
-      expect(@course.filter_users_by_permission(users, :moderate_forum)).to eq [super_student, reg_ta]
+      expect(@course.filter_users_by_permission(users, :read_roster)).to eq users # should be on by default for all
+      expect(@course.filter_users_by_permission(users, :read_email_addresses)).to eq [super_student, reg_ta]
 
       @course.complete!
 
-      expect(@course.filter_users_by_permission(users, :read_forum)).to eq users # should still work since it is a retroactive permission
-      expect(@course.filter_users_by_permission(users, :moderate_forum)).to be_empty # unlike this one
+      expect(@course.filter_users_by_permission(users, :read_roster)).to eq [reg_ta, unsuper_ta]
+      expect(@course.filter_users_by_permission(users, :read_email_addresses)).to eq [reg_ta]
     end
   end
 
@@ -6656,71 +6033,6 @@ describe Course do
       end
     end
 
-    describe "#snapshot_account_default_discussion_settings" do
-      let(:account) { Account.default }
-      let(:template_defaults) do
-        {
-          anonymous_state: "full_anonymity",
-          require_initial_post: false,
-          allow_rating: false,
-          sort_order: "desc"
-        }
-      end
-      let(:template_course) do
-        Course.create!(template: true).tap do |c|
-          c.default_discussion_settings = template_defaults
-          c.save!
-        end
-      end
-
-      before do
-        account.enable_feature!(:default_discussion_options)
-        account.update!(course_template: template_course)
-      end
-
-      it "snapshots template default discussion settings onto new course" do
-        course = account.courses.create!
-        expect(course.default_discussion_settings).to include(
-          anonymous_state: "full_anonymity",
-          require_initial_post: false,
-          allow_rating: false,
-          sort_order: "desc"
-        )
-      end
-
-      it "snapshots use_default_discussion_settings from template when true" do
-        template_course.use_default_discussion_settings = true
-        template_course.save!
-
-        course = account.courses.create!
-        expect(course.use_default_discussion_settings).to be true
-      end
-
-      it "snapshots use_default_discussion_settings from template when false" do
-        template_course.use_default_discussion_settings = false
-        template_course.save!
-
-        course = account.courses.create!
-        expect(course.use_default_discussion_settings).to be false
-      end
-
-      it "does not snapshot when template has no default_discussion_settings" do
-        template_course.default_discussion_settings = nil
-        template_course.save!
-
-        course = account.courses.create!
-        expect(course.default_discussion_settings).to be_nil
-      end
-
-      it "does not snapshot when account has no course template" do
-        account.update!(course_template_id: 0)
-
-        course = account.courses.create!
-        expect(course.default_discussion_settings).to be_nil
-        expect(course.use_default_discussion_settings).to be false
-      end
-    end
-
     describe "#copy_from_course_template" do
       it "copies unpublished content" do
         course = Course.create!(template: true)
@@ -6731,8 +6043,6 @@ describe Course do
         expect(q).to be_unpublished
         wp = course.wiki_pages.create!(title: "george", workflow_state: "unpublished")
         expect(wp).to be_unpublished
-        dt = course.discussion_topics.create!(title: "phil", workflow_state: "unpublished")
-        expect(dt).to be_unpublished
 
         course2 = Course.create!
         run_jobs
@@ -6740,7 +6050,6 @@ describe Course do
         expect(course2.assignments.pluck(:title)).to eq ["bob"]
         expect(course2.quizzes.pluck(:title)).to eq ["joe"]
         expect(course2.wiki_pages.pluck(:title)).to eq ["george"]
-        expect(course2.discussion_topics.pluck(:title)).to eq ["phil"]
       end
     end
   end
@@ -7409,8 +6718,6 @@ describe Course do
       @course.enroll_teacher(@teacher, enrollment_state: "active")
       @student = user_model
       @course.enroll_student(@student, enrollment_state: "active")
-      @observer = user_model
-      @course.enroll_user(@observer, "ObserverEnrollment").update_attribute(:associated_user_id, @student.id)
       @ta = user_model
       @course.enroll_ta(@ta, enrollment_state: "active")
       @designer = user_model
@@ -7563,9 +6870,6 @@ describe Course do
           expect(@course.restrict_quantitative_data?(@teacher)).to be true
         end
 
-        it "restricts quantitative data for observers" do
-          expect(@course.restrict_quantitative_data?(@observer)).to be true
-        end
 
         it "restricts quantitative data for designer" do
           expect(@course.restrict_quantitative_data?(@designer)).to be true
@@ -7575,15 +6879,12 @@ describe Course do
           expect(@course.restrict_quantitative_data?(@ta)).to be true
         end
 
-        # By default, only students and observers should be restricted when extra permissions are checked
+        # By default, only students should be restricted when extra permissions are checked
         context "with check_extra_permissions" do
           it "restricts quantitative data for students" do
             expect(@course.restrict_quantitative_data?(@student, check_extra_permissions: true)).to be true
           end
 
-          it "restricts quantitative data for observers" do
-            expect(@course.restrict_quantitative_data?(@observer, check_extra_permissions: true)).to be true
-          end
 
           it "does not restrict quantitative data for admin" do
             expect(@course.restrict_quantitative_data?(@admin, check_extra_permissions: true)).to be false
@@ -7802,17 +7103,12 @@ describe Course do
   end
 
   describe "#all_dates" do
-    let(:calendar_event_start_date) { 1.day.from_now }
-    let(:calendar_event_end_date) { 2.days.from_now }
     let(:assignment_due_at_date) { 3.days.from_now }
     let(:context_module_unlock_at_date) { 4.days.from_now }
 
     before do
       @course = Account.default.courses.build
       @course.save!
-      @course.calendar_events.create!(title: "an event",
-                                      start_at: calendar_event_start_date,
-                                      end_at: calendar_event_end_date)
       @course.assignments.create!(due_at: assignment_due_at_date)
       cm = @course.context_modules.build(name: "some module", unlock_at: context_module_unlock_at_date)
       cm.save!
@@ -7821,8 +7117,6 @@ describe Course do
     it "should return all dates" do
       dates = @course.all_dates
 
-      expect(dates).to include(calendar_event_start_date.to_date)
-      expect(dates).to include(calendar_event_end_date.to_date)
       expect(dates).to include(assignment_due_at_date.to_date)
       expect(dates).to include(context_module_unlock_at_date.to_date)
     end
@@ -8171,131 +7465,6 @@ describe Course do
     end
   end
 
-  describe "horizon content ingestion" do
-    let(:horizon_account) do
-      account = Account.create!
-      account.enable_feature!(:horizon_course_setting)
-      account.horizon_account = true
-      account.save!
-      account
-    end
-
-    let(:regular_account) { Account.create! }
-    let(:pine_client_mock) { class_double(PineClient) }
-
-    before do
-      allow(pine_client_mock).to receive_messages(enabled?: true, ingest_url: true, ingest_html: true)
-      stub_const("PineClient", pine_client_mock)
-    end
-
-    describe "#handle_horizon_activation" do
-      it "enqueues content discovery job when course becomes a horizon course" do
-        course = regular_account.courses.create!
-
-        # Allow other delay calls but expect our specific one
-        allow(course).to receive(:delay).and_call_original
-        expect(course).to receive(:delay).with(
-          n_strand: ["horizon_content_discovery", horizon_account.global_id],
-          singleton: "horizon_content_discovery:#{course.global_id}"
-        ).and_return(course)
-        expect(course).to receive(:ingest_horizon_content)
-
-        course.account = horizon_account
-        course.save!
-      end
-
-      it "does not enqueue job when course is already a horizon course" do
-        course = horizon_account.courses.create!
-        course.save!
-
-        expect(course).not_to receive(:ingest_horizon_content)
-
-        course.name = "Updated Name"
-        course.save!
-      end
-
-      it "does not enqueue job when course stops being a horizon course" do
-        course = horizon_account.courses.create!
-        course.save!
-
-        expect(course).not_to receive(:ingest_horizon_content)
-
-        course.account = regular_account
-        course.save!
-      end
-    end
-
-    describe "#ingest_horizon_content" do
-      let(:course) { horizon_account.courses.create! }
-      let(:pdf_file) { attachment_model(context: course, content_type: "application/pdf") }
-      let(:txt_file) { attachment_model(context: course, content_type: "text/plain") }
-      let(:image_file) { attachment_model(context: course, content_type: "image/png") }
-      let(:wiki_page) { course.wiki_pages.create!(title: "Test Page", body: "<p>Content</p>") }
-
-      before do
-        allow(PineClient).to receive(:allowed_attachment_content_types).and_return([
-                                                                                     "application/pdf",
-                                                                                     "text/plain",
-                                                                                     "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                                                                                   ])
-      end
-
-      it "enqueues jobs for allowed file types" do
-        pdf_file
-        txt_file
-        image_file
-
-        indexed_files = []
-        allow_any_instance_of(Attachment).to receive(:index_in_pine) do |attachment|
-          indexed_files << attachment
-        end
-
-        course.ingest_horizon_content
-
-        expect(indexed_files.map(&:id)).to match_array([pdf_file.id, txt_file.id])
-      end
-
-      it "enqueues jobs for wiki pages" do
-        wiki_page
-
-        indexed_pages = []
-        allow_any_instance_of(WikiPage).to receive(:index_in_pine) do |page|
-          indexed_pages << page
-        end
-
-        course.ingest_horizon_content
-
-        expect(indexed_pages.map(&:id)).to eq([wiki_page.id])
-      end
-
-      it "does not enqueue jobs for non-horizon courses" do
-        regular_course = regular_account.courses.create!
-
-        expect(regular_course).not_to receive(:delay)
-
-        regular_course.ingest_horizon_content
-      end
-
-      it "only processes active attachments" do
-        deleted_file = attachment_model(context: course, content_type: "application/pdf")
-        deleted_file.destroy
-
-        expect(course).not_to receive(:delay)
-
-        course.ingest_horizon_content
-      end
-
-      it "only processes active wiki pages" do
-        deleted_page = course.wiki_pages.create!(title: "Deleted", body: "Content")
-        deleted_page.destroy
-
-        expect(course).not_to receive(:delay)
-
-        course.ingest_horizon_content
-      end
-    end
-  end
-
   describe "copied assets" do
     it "returns courses that copied a page" do
       source_course = Course.create!
@@ -8316,15 +7485,11 @@ describe Course do
         not_excluded = instance_double(ActiveRecord::Relation, count: assignment_count)
         active_assignments = class_double(Assignment, not_excluded_from_accessibility_scan: not_excluded)
         allow(course.assignments).to receive(:active).and_return(active_assignments)
-        allow(course.discussion_topics).to receive(:scannable).and_return(instance_double(ActiveRecord::Relation, count: discussion_topic_count))
-        allow(course.announcements).to receive(:active).and_return(instance_double(ActiveRecord::Relation, count: announcement_count))
       end
 
       context "when total resources exceed limit" do
         let(:wiki_count) { 500 }
-        let(:assignment_count) { 300 }
-        let(:discussion_topic_count) { 300 }
-        let(:announcement_count) { 200 }
+        let(:assignment_count) { 800 }
 
         it "returns true" do
           expect(course.exceeds_accessibility_scan_limit?).to be true
@@ -8334,8 +7499,6 @@ describe Course do
       context "when total resources are within limit" do
         let(:wiki_count) { 500 }
         let(:assignment_count) { 200 }
-        let(:discussion_topic_count) { 200 }
-        let(:announcement_count) { 50 }
 
         it "returns false" do
           expect(course.exceeds_accessibility_scan_limit?).to be false
@@ -8344,9 +7507,7 @@ describe Course do
 
       context "when total resources equal limit" do
         let(:wiki_count) { 500 }
-        let(:assignment_count) { 200 }
-        let(:discussion_topic_count) { 200 }
-        let(:announcement_count) { 100 }
+        let(:assignment_count) { 500 }
 
         it "returns false" do
           expect(course.exceeds_accessibility_scan_limit?).to be false
@@ -8604,39 +7765,6 @@ describe Course do
         expect do
           course.update!(syllabus_body: "Initial syllabus content", name: "Updated Course Name")
         end.not_to change { course.versions.count }
-      end
-    end
-  end
-
-  describe "a11y_checker_ai feature methods" do
-    let(:course) { Course.create! }
-    let(:account) { course.account }
-
-    describe "#a11y_checker_ai_table_caption_generation?" do
-      it "delegates to account" do
-        allow(account).to receive(:a11y_checker_ai_table_caption_generation?).and_return(true)
-
-        expect(course.a11y_checker_ai_table_caption_generation?).to be true
-      end
-
-      it "returns false when account returns false" do
-        allow(account).to receive(:a11y_checker_ai_table_caption_generation?).and_return(false)
-
-        expect(course.a11y_checker_ai_table_caption_generation?).to be false
-      end
-    end
-
-    describe "#a11y_checker_ai_alt_text_generation?" do
-      it "delegates to account" do
-        allow(account).to receive(:a11y_checker_ai_alt_text_generation?).and_return(true)
-
-        expect(course.a11y_checker_ai_alt_text_generation?).to be true
-      end
-
-      it "returns false when account returns false" do
-        allow(account).to receive(:a11y_checker_ai_alt_text_generation?).and_return(false)
-
-        expect(course.a11y_checker_ai_alt_text_generation?).to be false
       end
     end
   end

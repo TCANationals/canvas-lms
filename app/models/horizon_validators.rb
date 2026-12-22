@@ -51,14 +51,6 @@ module HorizonValidators
     end
   end
 
-  class DiscussionsValidator < ActiveModel::Validator
-    def validate(record)
-      unless record.is_announcement
-        record.errors.add(:discussion_type, "Discussions are not supported")
-      end
-    end
-  end
-
   class QuizzesValidator < ActiveModel::Validator
     def validate(record)
       if record.published

@@ -44,7 +44,7 @@ export default function RQDModal(props: Props) {
       <Modal.Body>
         <Text data-testid="rqd-modal-text">
           {I18n.t(
-            "When selected, this setting will limit the view of new courses' quantitative (numeric) grading data. Students and observers will only see qualitative data, which includes letter grades and comments.",
+            "When selected, this setting will limit the view of new courses' quantitative (numeric) grading data. Students will only see qualitative data, which includes letter grades and comments.",
           )}
         </Text>
       </Modal.Body>

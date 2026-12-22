@@ -181,29 +181,18 @@ class GroupMembership < ApplicationRecord
 
     assignments = []
     wiki_pages = []
-    discussion_topics = []
     quizzes = []
     context_modules = []
 
     if group.non_collaborative
       overrides = AssignmentOverride.active.where(set_type: "Group", set_id: group.id)
-      parent_assignment_ids = overrides.where.not(assignment_id: nil).pluck(:assignment_id)
-      assignments += parent_assignment_ids
-      if parent_assignment_ids.any?
-        assignments += SubAssignment.active.where(parent_assignment_id: parent_assignment_ids).pluck(:id)
-      end
+      assignments += overrides.where.not(assignment_id: nil).pluck(:assignment_id)
       wiki_pages += overrides.where.not(wiki_page_id: nil).pluck(:wiki_page_id)
-      discussion_topics += overrides.where.not(discussion_topic_id: nil).pluck(:discussion_topic_id)
       quizzes += overrides.where.not(quiz_id: nil).pluck(:quiz_id)
       context_modules += overrides.where.not(context_module_id: nil).pluck(:context_module_id)
     else
-      parent_assignment_ids = Assignment.where(context_type: group.context_type, context_id: group.context_id)
+      assignments += Assignment.where(context_type: group.context_type, context_id: group.context_id)
                                         .where(group_category_id: group.group_category_id).pluck(:id)
-      parent_assignment_ids += DiscussionTopic.where(context_type: group.context_type, context_id: group.context_id)
-                                              .where.not(assignment_id: nil).where(group_category_id: group.group_category_id).pluck(:assignment_id)
-      parent_assignment_ids.uniq!
-      assignments += parent_assignment_ids
-      assignments += SubAssignment.active.where(parent_assignment_id: parent_assignment_ids).pluck(:id) if parent_assignment_ids.any?
     end
 
     process_cache_for_assignments(assignments)
@@ -211,7 +200,6 @@ class GroupMembership < ApplicationRecord
     RequestCache.clear if RequestCache.instance_variable_get(:@enabled)
 
     process_cache_for_wiki_pages(wiki_pages)
-    process_cache_for_discussion_topics(discussion_topics)
     process_cache_for_quizzes(quizzes)
     process_cache_for_context_modules(context_modules)
 
@@ -326,13 +314,11 @@ class GroupMembership < ApplicationRecord
 
     overrides = AssignmentOverride.active.where(set_type: "Group", set_id: group.id)
     wiki_pages = overrides.where.not(wiki_page_id: nil).pluck(:wiki_page_id)
-    discussion_topics = overrides.where.not(discussion_topic_id: nil).pluck(:discussion_topic_id)
     quizzes = overrides.where.not(quiz_id: nil).pluck(:quiz_id)
     context_modules = overrides.where.not(context_module_id: nil).pluck(:context_module_id)
 
     Array(user_ids).each do |user_id|
       process_wiki_page_visibility_cache(group, user_id, wiki_pages)
-      process_discussion_visibility_cache(group, user_id, discussion_topics)
       process_quiz_visibility_cache(group, user_id, quizzes)
       process_module_visibility_cache(group, user_id, context_modules)
     end
@@ -352,21 +338,6 @@ class GroupMembership < ApplicationRecord
     )
   end
   private_class_method :process_wiki_page_visibility_cache
-
-  def self.process_discussion_visibility_cache(group, user_id, discussion_topics)
-    return if discussion_topics.empty?
-
-    DiscussionTopic.where(id: discussion_topics).touch_and_clear_cache_keys(:availability)
-    active_ids = DiscussionTopic.where(context_type: "Course", context_id: group.context_id, workflow_state: "active").pluck(:id)
-    invalidate_visibility_cache(
-      group:,
-      user_id:,
-      service_class: UngradedDiscussionVisibility::UngradedDiscussionVisibilityService,
-      id_sets: [discussion_topics, active_ids].uniq,
-      id_param: :discussion_topic_ids
-    )
-  end
-  private_class_method :process_discussion_visibility_cache
 
   def self.process_quiz_visibility_cache(group, user_id, quizzes)
     return if quizzes.empty?
@@ -449,10 +420,6 @@ class GroupMembership < ApplicationRecord
 
   def process_cache_for_wiki_pages(wiki_pages)
     self.class.send(:process_wiki_page_visibility_cache, group, user.id, wiki_pages)
-  end
-
-  def process_cache_for_discussion_topics(discussion_topics)
-    self.class.send(:process_discussion_visibility_cache, group, user.id, discussion_topics)
   end
 
   def process_cache_for_quizzes(quizzes)

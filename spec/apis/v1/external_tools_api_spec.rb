@@ -934,8 +934,6 @@ describe ExternalToolsController, type: :request do
     et.custom_fields = { key1: "val1", key2: "val2" }
     et.course_navigation = { :url => "http://www.example.com/ims/lti/course", :visibility => "admins", :text => "Course nav", "default" => "disabled" }
     et.account_navigation = { url: "http://www.example.com/ims/lti/account", text: "Account nav", custom_fields: { "key" => "value" } }
-    et.ActivityAssetProcessor = { url: "http://www.example.com/ims/lti/resource", text: "assignment document processor", display_type: "full_width" }
-    et.ActivityAssetProcessorContribution = { url: "http://www.example.com/ims/lti/resource", text: "discussion document processor", display_type: "full_width" }
     et.user_navigation = { url: "http://www.example.com/ims/lti/user", text: "User nav" }
     et.editor_button = { url: "http://www.example.com/ims/lti/editor", icon_url: "/images/delete.png", selection_width: 50, selection_height: 50, text: "editor button" }
     et.homework_submission = { url: "http://www.example.com/ims/lti/editor", selection_width: 50, selection_height: 50, text: "homework submission" }
@@ -947,8 +945,6 @@ describe ExternalToolsController, type: :request do
     et.assignment_menu = { url: "http://www.example.com/ims/lti/resource", text: "assignment menu", display_type: "full_width", visibility: "admins" }
     et.assignment_index_menu = { url: "http://www.example.com/ims/lti/resource", text: "assignment index menu", display_type: "full_width", visibility: "admins" }
     et.assignment_group_menu = { url: "http://www.example.com/ims/lti/resource", text: "assignment group menu", display_type: "full_width", visibility: "admins" }
-    et.discussion_topic_menu = { url: "http://www.example.com/ims/lti/resource", text: "discussion topic menu", display_type: "full_width", visibility: "admins" }
-    et.discussion_topic_index_menu = { url: "http://www.example.com/ims/lti/resource", text: "discussion topic index menu", display_type: "full_width", visibility: "admins" }
     et.file_menu = { url: "http://www.example.com/ims/lti/resource", text: "file menu", display_type: "full_width", visibility: "admins" }
     et.file_index_menu = { url: "http://www.example.com/ims/lti/resource", text: "file index menu", display_type: "full_width", visibility: "admins" }
     et.module_menu = { url: "http://www.example.com/ims/lti/resource", text: "module menu", display_type: "full_width", visibility: "admins" }
@@ -968,7 +964,6 @@ describe ExternalToolsController, type: :request do
     et.context_external_tool_placements.new(placement_type: opts[:placement]) if opts[:placement]
     et.allow_membership_service_access = opts[:allow_membership_service_access] if opts[:allow_membership_service_access]
     et.unified_tool_id = "utid_12345"
-    et.message_settings = [{ type: "LtiEulaRequest", enabled: true, target_link_uri: "http://www.example.com/ims/lti/eula" }]
     et.save!
     et
   end
@@ -1039,7 +1034,6 @@ describe ExternalToolsController, type: :request do
       "workflow_state" => "public",
       "version" => "1.1",
       "unified_tool_id" => "utid_12345",
-      "message_settings" => [{ "type" => "LtiEulaRequest", "enabled" => true, "target_link_uri" => "http://www.example.com/ims/lti/eula" }],
       "deployment_id" => et&.deployment_id,
       "resource_selection" => {
         "enabled" => true,
@@ -1093,24 +1087,6 @@ describe ExternalToolsController, type: :request do
         "url" => "http://www.example.com/ims/lti/account",
         "custom_fields" => { "key" => "value" },
         "label" => "Account nav",
-        "selection_height" => 400,
-        "selection_width" => 800
-      },
-      "ActivityAssetProcessor" => {
-        "enabled" => true,
-        "text" => "assignment document processor",
-        "url" => "http://www.example.com/ims/lti/resource",
-        "label" => "assignment document processor",
-        "display_type" => "full_width",
-        "selection_height" => 400,
-        "selection_width" => 800
-      },
-      "ActivityAssetProcessorContribution" => {
-        "enabled" => true,
-        "text" => "discussion document processor",
-        "url" => "http://www.example.com/ims/lti/resource",
-        "label" => "discussion document processor",
-        "display_type" => "full_width",
         "selection_height" => 400,
         "selection_width" => 800
       },
@@ -1176,26 +1152,6 @@ describe ExternalToolsController, type: :request do
         "enabled" => true,
         "text" => "assignment group menu",
         "label" => "assignment group menu",
-        "url" => "http://www.example.com/ims/lti/resource",
-        "visibility" => "admins",
-        "display_type" => "full_width",
-        "selection_height" => 400,
-        "selection_width" => 800,
-      },
-      "discussion_topic_menu" => {
-        "enabled" => true,
-        "text" => "discussion topic menu",
-        "label" => "discussion topic menu",
-        "url" => "http://www.example.com/ims/lti/resource",
-        "visibility" => "admins",
-        "display_type" => "full_width",
-        "selection_height" => 400,
-        "selection_width" => 800,
-      },
-      "discussion_topic_index_menu" => {
-        "enabled" => true,
-        "text" => "discussion topic index menu",
-        "label" => "discussion topic index menu",
         "url" => "http://www.example.com/ims/lti/resource",
         "visibility" => "admins",
         "display_type" => "full_width",
@@ -1334,7 +1290,6 @@ describe ExternalToolsController, type: :request do
       },
       "link_selection" => nil,
       "assignment_selection" => nil,
-      "similarity_detection" => nil,
       "assignment_edit" => nil,
       "assignment_view" => nil,
       "course_assignments_menu" => if et&.course_assignments_menu

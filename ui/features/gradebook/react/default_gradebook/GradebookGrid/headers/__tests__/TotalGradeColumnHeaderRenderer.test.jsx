@@ -45,7 +45,6 @@ describe('GradebookGrid TotalGradeColumnHeaderRenderer', () => {
       show_total_grade_as_points: true,
       context_id: '1',
       currentUserId: '1',
-      message_attachment_upload_folder_id: '1',
     }
 
     vi.spyOn(gradebook, 'saveSettings')

@@ -94,7 +94,6 @@ describe('CommentsTrayBody - group assignments', () => {
         value={{
           allowChangesToSubmission: true,
           allowPeerReviewComments: true,
-          isObserver: false,
         }}
       >
         <MockedProvider mocks={mocks}>
@@ -127,7 +126,7 @@ describe('CommentsTrayBody - group assignments', () => {
     ])
     const {queryByText} = render(
       // @ts-expect-error
-      <StudentViewContext.Provider value={{allowChangesToSubmission: true, isObserver: false}}>
+      <StudentViewContext.Provider value={{allowChangesToSubmission: true}}>
         <MockedProvider mocks={mocks}>
           <CommentsTrayBody {...props} />
         </MockedProvider>
@@ -143,7 +142,7 @@ describe('CommentsTrayBody - group assignments', () => {
     const props = await mockAssignmentAndSubmission()
     const {queryByText} = render(
       // @ts-expect-error
-      <StudentViewContext.Provider value={{allowChangesToSubmission: true, isObserver: false}}>
+      <StudentViewContext.Provider value={{allowChangesToSubmission: true}}>
         <MockedProvider mocks={mocks}>
           <CommentsTrayBody {...props} />
         </MockedProvider>

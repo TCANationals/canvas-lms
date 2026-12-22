@@ -49,11 +49,6 @@ module Lti
                 .arel.exists)
     }
 
-    scope :for_non_migrated_tool_proxies, lambda {
-      joins(resource_handler: :tool_proxy)
-        .where(lti_tool_proxies: { migrated_to_context_external_tool: nil })
-    }
-
     def self.lti_apps_tabs(context, placements, _opts)
       apps = Lti::MessageHandler.for_context(context)
                                 .has_placements(*placements)
@@ -94,10 +89,6 @@ module Lti
         resource_handler = possible_handlers.find { |rh| rh.tool_proxy.context == search_context }
       end
       resource_handler&.find_message_by_type(message_type)
-    end
-
-    def valid_resource_url?(resource_url)
-      URI.parse(resource_url).host == URI.parse(launch_path).host
     end
 
     def build_resource_link_id(context:, link_fragment: nil)

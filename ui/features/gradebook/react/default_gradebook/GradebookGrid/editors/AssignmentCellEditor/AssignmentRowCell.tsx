@@ -24,7 +24,6 @@ import {Text} from '@instructure/ui-text'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import AssignmentGradeInput from '../AssignmentGradeInput/index'
 import InvalidGradeIndicator from '../InvalidGradeIndicator'
-import SimilarityIndicator from '../SimilarityIndicator'
 import type {Submission} from '../../../../../../../api.d' // !!!! FIXME
 import type {CamelizedAssignment, GradeEntryMode} from '@canvas/grading/grading.d'
 
@@ -214,21 +213,12 @@ export default class AssignmentRowCell extends Component<Props> {
 
     const gradeIsInvalid = this.props.pendingGradeInfo && !this.props.pendingGradeInfo.valid
 
-    const {similarityInfo} = this.props.submission
-    const showSimilarityIcon = !gradeIsInvalid && similarityInfo != null
-
     return (
       <InstUISettingsProvider theme={{componentOverrides}}>
         <div className={`Grid__GradeCell ${this.props.enterGradesAs}`}>
           <div className="Grid__GradeCell__StartContainer">
             {gradeIsInvalid && (
               <InvalidGradeIndicator elementRef={this.bindStartContainerIndicatorRef} />
-            )}
-            {showSimilarityIcon && similarityInfo && (
-              <SimilarityIndicator
-                elementRef={this.bindStartContainerIndicatorRef}
-                similarityInfo={similarityInfo}
-              />
             )}
           </div>
 

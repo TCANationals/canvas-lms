@@ -30,7 +30,7 @@ import {Spinner} from '@instructure/ui-spinner'
 import {View} from '@instructure/ui-view'
 import {showFlashError, showFlashSuccess} from '@instructure/platform-alerts'
 
-const I18n = createI18nScope('link_to_students')
+const I18n = createI18nScope('edit_roles')
 
 export type RemovableEnrollment = Enrollment & {can_be_removed?: boolean}
 

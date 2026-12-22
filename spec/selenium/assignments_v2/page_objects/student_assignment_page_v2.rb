@@ -219,14 +219,6 @@ class StudentAssignmentPageV2
       f("button[data-testid='view-rubric-button']")
     end
 
-    def similarity_pledge_checkbox
-      f("input[data-testid='similarity-pledge-checkbox']")
-    end
-
-    def similarity_pledge
-      f("div[data-testid='similarity-pledge'] div div")
-    end
-
     def submit_button
       f("#submit-button")
     end

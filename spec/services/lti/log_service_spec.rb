@@ -19,10 +19,8 @@
 
 describe Lti::LogService do
   let(:service) do
-    Lti::LogService.new(tool:, context:, user:, session_id:, placement:, launch_type:, launch_url:, lti2:)
+    Lti::LogService.new(tool:, context:, user:, session_id:, placement:, launch_type:, launch_url:)
   end
-
-  let(:lti2) { false }
 
   let_once(:session_id) { SecureRandom.hex }
   let_once(:tool) { external_tool_model(opts: { unified_tool_id: "unified_tool_id" }) }
@@ -83,68 +81,6 @@ describe Lti::LogService do
       it "sends event without sub" do
         subject
         expect(PandataEvents).to have_received(:send_event).with(:lti_launch, data, for_user_id: nil)
-      end
-    end
-  end
-
-  describe "#call with lti2" do
-    subject { service.call }
-
-    let(:lti2) { true }
-
-    before do
-      allow(PandataEvents).to receive(:send_event)
-    end
-
-    context "when log_lti_launches setting is disabled" do
-      before do
-        allow(Setting).to receive(:get).with("log_lti_launches", "true").and_return("false")
-      end
-
-      it "does not send an event to PandataEvents" do
-        subject
-        expect(PandataEvents).not_to have_received(:send_event)
-      end
-    end
-
-    context "when launch URL is not turnitin" do
-      let(:launch_url) { "https://example.com/launch" }
-
-      it "does not send an event to PandataEvents" do
-        subject
-        expect(PandataEvents).not_to have_received(:send_event)
-      end
-    end
-
-    context "when launch URL is turnitin" do
-      let(:launch_url) { "https://api.turnitin.com/api/lti/1p0/assignment" }
-      let(:unified_tool_id) { "777" }
-
-      before do
-        Setting.set("lti_v2_turnitin_utid", unified_tool_id)
-      end
-
-      it "sends an event to PandataEvents" do
-        expect(PandataEvents).to receive(:send_event).with(
-          :lti_launch,
-          hash_including(
-            unified_tool_id:,
-            tool_name: "Turnitin",
-            tool_version: "2.0",
-            account_id: account.id.to_s,
-            message_type: "basic-lti_launch-request",
-            root_account_uuid: account.uuid,
-            launch_type:,
-            launch_url:,
-            context_id: context.id.to_s,
-            context_type: context.class.name,
-            user_id: user.id.to_s,
-            session_id:,
-            shard_id: Shard.current.id.to_s
-          ),
-          for_user_id: user.global_id
-        )
-        subject
       end
     end
   end

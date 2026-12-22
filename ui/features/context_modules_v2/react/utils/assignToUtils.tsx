@@ -48,7 +48,6 @@ export const getIconType = (contentType?: string): IconType => {
 
   if (type.includes('assignment')) return 'assignment'
   if (type.includes('quiz')) return 'quiz'
-  if (type.includes('discussion')) return 'discussion'
   if (type.includes('wiki') || type.includes('page')) return 'page'
 
   return 'page'
@@ -61,7 +60,6 @@ export const getItemType = (contentType?: string): ItemType => {
 
   if (type.includes('assignment')) return 'assignment'
   if (type.includes('quiz')) return 'quiz'
-  if (type.includes('discussion')) return mapContentTypeForSharing('discussion') as ItemType
   if (type.includes('wiki') || type.includes('page'))
     return mapContentTypeForSharing('page') as ItemType
 
@@ -75,7 +73,6 @@ export interface ItemAssignToProps {
   moduleItemContentId?: string
   pointsPossible?: number
   moduleId?: string
-  isCheckpointed?: boolean
   isGraded?: boolean
   cursor: string | null
 }
@@ -176,7 +173,6 @@ export const renderItemAssignToManager = (
       iconType={getIconType(itemProps.moduleItemType)}
       itemContentId={itemProps.moduleItemContentId}
       pointsPossible={itemProps.pointsPossible}
-      isCheckpointed={itemProps.isCheckpointed}
       removeDueDateInput={!itemProps.isGraded}
       locale={ENV.LOCALE || 'en'}
       timezone={ENV.TIMEZONE || 'UTC'}

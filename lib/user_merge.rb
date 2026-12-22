@@ -75,8 +75,6 @@ class UserMerge
       target_user.save if target_user.changed?
 
       { access_token_ids: from_user.access_tokens.shard(from_user).pluck(:id),
-        conversation_messages_ids: ConversationMessage.where(author_id: from_user, conversation_id: nil).shard(from_user).pluck(:id),
-        conversation_ids: from_user.all_conversations.shard(from_user).pluck(:id),
         ignore_ids: from_user.ignores.shard(from_user).pluck(:id),
         user_past_lti_id_ids: from_user.past_lti_ids.shard(from_user).pluck(:id),
         "Polling::Poll_ids": from_user.polls.shard(from_user).pluck(:id) }.each do |k, ids|
@@ -103,7 +101,6 @@ class UserMerge
     handle_communication_channels
     destroy_conflicting_module_progressions
     move_enrollments
-    move_observees
 
     Shard.with_each_shard(from_user.associated_shards + from_user.associated_shards(:weak) + from_user.associated_shards(:shadow)) do
       max_position = Pseudonym.where(user_id: target_user).ordered.last.try(:position) || 0
@@ -121,18 +118,6 @@ class UserMerge
 
       handle_submissions
 
-      from_user.all_conversations.find_each { |c| c.move_to_user(target_user) }
-
-      # all topics changing ownership or with entries changing ownership need to be
-      # flagged as updated so the materialized views update
-      begin
-        entries = DiscussionEntry.where(user_id: from_user)
-        DiscussionTopic.where(id: entries.select(["discussion_topic_id"])).touch_all
-        entries.update_all(user_id: target_user.id)
-        DiscussionTopic.where(user_id: from_user).update_all(user_id: target_user.id, updated_at: Time.now.utc)
-      rescue => e
-        Rails.logger.error "migrating discussions failed: #{e}"
-      end
 
       account_users = AccountUser.where(user_id: from_user).to_a
       merge_data.add_more_data(account_users)
@@ -159,39 +144,34 @@ class UserMerge
       end
       target_user.clear_adminable_accounts_cache! if account_users.any?
 
-      handle_institutional_tag_associations
-
       attachments = Attachment.where(user_id: from_user)
       merge_data.add_more_data(attachments)
 
       updates = {}
       %w[access_tokens
          asset_user_accesses
-         calendar_events
          context_module_progressions
          group_memberships
          ignores
          Polling::Poll
          rubric_assessments
-         user_services
          wiki_pages].each do |key|
         updates[key] = "user_id"
       end
       updates["submission_comments"] = "author_id"
-      updates["conversation_messages"] = "author_id"
       updates = updates.to_a
       version_updates = ["rubric_assessments", "wiki_pages"]
       touching_updates = ["access_tokens", "group_memberships"]
       updates.each do |table, column|
         klass = table.classify.constantize
         if klass.new.respond_to?(:"#{column}=")
-          scope = klass.where(column => from_user)
+          scope = klass.where(user_id: from_user)
           klass.transaction do
             if version_updates.include?(table)
               update_versions(scope, table, column)
             end
 
-            update = { column => target_user.id }
+            update = { user_id: target_user.id }
             if touching_updates.include?(table) && klass.column_names.include?("updated_at")
               update[:updated_at] = Time.now.utc
             end
@@ -200,13 +180,6 @@ class UserMerge
         end
       rescue => e
         Rails.logger.error "migrating #{table} column #{column} failed: #{e}"
-      end
-
-      context_updates = ["calendar_events"]
-      context_updates.each do |table|
-        klass = table.classify.constantize
-        scope = klass.where(context_id: from_user, context_type: "User")
-        scope.update_all(context_id: target_user.id, context_code: target_user.asset_string)
       end
 
       merge_data.bulk_insert_merge_data(data) unless data.empty?
@@ -231,27 +204,6 @@ class UserMerge
     @merge_data&.items&.create!(user: target_user, item_type: "merge_error", item: e.backtrace.unshift(e.message))
     Canvas::Errors.capture(e, type: :user_merge, merge_data_id: @merge_data&.id, from_user_id: from_user&.id, target_user_id: target_user&.id)
     raise
-  end
-
-  def handle_institutional_tag_associations
-    tag_associations = from_user.institutional_tag_associations.active.to_a
-    return unless tag_associations.any?
-
-    merge_data.add_more_data(tag_associations, user: from_user)
-
-    target_tag_ids = target_user.institutional_tag_associations
-                                .active
-                                .pluck(:institutional_tag_id).to_set
-
-    conflict_ids = tag_associations.select { |a| target_tag_ids.include?(a.institutional_tag_id) }.map(&:id)
-    movable_ids  = tag_associations.map(&:id) - conflict_ids
-
-    if movable_ids.any?
-      InstitutionalTagAssociation.where(id: movable_ids)
-                                 .update_all(user_id: target_user.id, updated_at: Time.now.utc)
-    end
-
-    InstitutionalTagAssociation.where(id: conflict_ids).find_each(&:destroy) if conflict_ids.any?
   end
 
   def copy_favorites
@@ -462,16 +414,6 @@ class UserMerge
     ccs = from_user.communication_channels.where.not(workflow_state: "retired")
     merge_data.build_more_data(ccs, data:) unless ccs.empty?
     ccs.update_all(workflow_state: "retired") unless ccs.empty?
-
-    from_user.user_services.each do |us|
-      new_us = us.clone
-      new_us.shard = target_user.shard
-      new_us.user = target_user
-      new_us.save!
-      merge_data.build_more_data([new_us], user: target_user, workflow_state: "non_existent", data:)
-    end
-    merge_data.build_more_data(from_user.user_services, data:)
-    from_user.user_services.delete_all
   end
 
   def identify_to_retire(source_cc, target_cc, max_position)
@@ -511,73 +453,6 @@ class UserMerge
     to_retire
   end
 
-  def move_observees
-    merge_data.bulk_insert_merge_data(data) unless data.empty?
-    @data = []
-    observer_links = from_user.as_observer_observation_links.shard(from_user)
-    # record all the records before destroying them
-    # pass the from_user since user_id on observation_link is the student we are targeting the observer here
-    merge_data.build_more_data(observer_links, user: from_user, data:)
-
-    Shard.partition_by_shard(observer_links) do |shard_observer_links|
-      # restore user observation links that are deleted on the target user but active on the from_user
-      UserObservationLink.where(
-        observer_id: target_user,
-        workflow_state: "deleted",
-        user_id: shard_observer_links.map(&:user_id)
-      ).update_all(workflow_state: "active", updated_at: Time.now.utc)
-      # delete links that are now duplicates between the from_user and target_user
-      UserObservationLink.where(id: shard_observer_links).where(user_id: target_user.as_observer_observation_links.select(:user_id)).destroy_all
-      # delete what would be observing themselves.
-      UserObservationLink.where(id: shard_observer_links).where(user_id: target_user).destroy_all
-      to_delete = target_user.as_student_observation_links.where(observer_id: from_user)
-      merge_data.build_more_data(to_delete, data:)
-      to_delete.destroy_all
-      # update links to target_user
-      UserObservationLink.active.where(id: shard_observer_links).update_all(observer_id: target_user.id, updated_at: Time.now.utc)
-    end
-
-    student_links = from_user.as_student_observation_links.shard(from_user)
-    merge_data.build_more_data(student_links, data:)
-    Shard.partition_by_shard(student_links) do |shard_student_links|
-      # restore user observee links that are deleted on the target user but active on the from_user
-      UserObservationLink.where(
-        observer_id: shard_student_links.map(&:observer_id),
-        workflow_state: "deleted",
-        user_id: target_user
-      ).update_all(workflow_state: "active", updated_at: Time.now.utc)
-      # delete links that are now duplicates between the from_user and target_user
-      UserObservationLink.where(id: shard_student_links).where(observer_id: target_user.as_student_observation_links.select(:observer_id)).destroy_all
-      # delete what would be observing themselves.
-      UserObservationLink.where(id: shard_student_links).where(observer_id: target_user).destroy_all
-      to_delete = target_user.as_observer_observation_links.where(user_id: from_user)
-      merge_data.build_more_data(to_delete, data:)
-      to_delete.destroy_all
-      # update links to target_user
-      UserObservationLink.active.where(id: shard_student_links).update_all(user_id: target_user.id, updated_at: Time.now.utc)
-      target_user.as_student_observation_links.where(observer_id: shard_student_links).each(&:create_linked_enrollments)
-    end
-
-    # for any observers not already watching both users, make sure they have
-    # any missing observer enrollments added
-    if from_user.shard != target_user.shard
-      from_user.shard.activate do
-        UserObservationLink.where("user_id=?", target_user.id).where(id: data.map(&:context_id)).preload(:observer, :root_account).find_each do |link|
-          # if the target_user is the same as the observer we already have a record
-          next if Shard.shard_for(link.observer_id) == target_user.shard
-          next if target_user.as_student_observation_links.active.where(observer_id: link.observer).for_root_accounts(link.root_account).exists?
-
-          # create the record on the target users shard.
-          new_link = UserObservationLink.create_or_restore(student: target_user, observer: link.observer, root_account: link.root_account)
-          merge_data.build_more_data([new_link], user: target_user, workflow_state: "non_existent", data:)
-        end
-      end
-    end
-
-    merge_data.bulk_insert_merge_data(data) unless data.empty?
-    @data = []
-  end
-
   def destroy_conflicting_module_progressions
     # there is a unique index on the context_module_progressions table
     # we need to delete all the conflicting context_module_progressions
@@ -602,25 +477,20 @@ class UserMerge
     end
   end
 
-  def conflict_scope(column)
-    other_column = (column == :user_id) ? :associated_user_id : :user_id
+  def conflict_scope
     Enrollment
-      .select("type, role_id, course_section_id, #{other_column}")
-      .group("type, role_id, course_section_id, #{other_column}")
+      .select("type, role_id, course_section_id")
+      .group("type, role_id, course_section_id")
       .having("COUNT(*) > 1")
   end
 
-  def enrollment_conflicts(enrollment, column, users)
+  def enrollment_conflicts(enrollment, users)
     scope = Enrollment
             .where(type: enrollment.type,
                    role_id: enrollment.role_id,
                    course_section_id: enrollment.course_section_id)
 
-    if column == :user_id
-      scope.where(user_id: users, associated_user_id: enrollment.associated_user_id)
-    else
-      scope.where(user_id: enrollment.user_id, associated_user_id: users)
-    end
+    scope.where(user_id: users)
   end
 
   def enrollment_keeper(scope)
@@ -647,18 +517,18 @@ class UserMerge
     keeper.destroy
   end
 
-  def handle_conflicts(column)
+  def handle_conflicts
     users = [from_user, target_user]
 
     # get each pair of conflicts and "handle them"
-    conflict_scope(column).where(column => users).find_each do |e|
+    conflict_scope.where(user_id: users).find_each do |e|
       # identify the other record that is conflicting with this one.
-      scope = enrollment_conflicts(e, column, users)
+      scope = enrollment_conflicts(e, users)
       # get the highest state between the 2 users enrollments
       keeper = enrollment_keeper(scope)
 
       # identify if the target_users record needs promoted to better state
-      to_update = scope.where.not(id: keeper).where(column => target_user)
+      to_update = scope.where.not(id: keeper).where(user_id: target_user)
       # if the target_users enrollment state will be updated pass the scope so
       # both target and from users records will be recorded in case of a split.
       if to_update.exists?
@@ -668,7 +538,7 @@ class UserMerge
       end
 
       # identify if the from users records are worse states than target user
-      to_delete = scope.active.where.not(id: keeper).where(column => from_user)
+      to_delete = scope.active.where.not(id: keeper).where(user_id: from_user)
       # record the current state in case of split
       merge_data.build_more_data(to_delete, data:)
       # mark all conflicts on from_user as deleted so they will not be moved later
@@ -676,40 +546,27 @@ class UserMerge
     end
   end
 
-  def destroy_remaining_from_user_enrollments(column)
+  def destroy_remaining_from_user_enrollments
     # Safety net: soft-delete any from_user enrollments that are still active
     # after the move (e.g. if handle_conflicts missed a conflict ;) ).
-    remaining = Enrollment.active.where(column => from_user)
+    remaining = Enrollment.active.where(user_id: from_user)
     return unless remaining.exists?
 
     merge_data.build_more_data(remaining, data:)
     remaining.find_each(&:destroy)
   end
 
-  def remove_self_observers
-    # prevent observing self by marking them as deleted
-    to_delete = Enrollment.active.where("type = 'ObserverEnrollment' AND
-                                                   (associated_user_id = :target_user AND user_id = :from_user OR
-                                                   associated_user_id = :from_user AND user_id = :target_user)",
-                                        { target_user:, from_user: })
-    merge_data.build_more_data(to_delete, data:)
-    to_delete.destroy_all
-  end
-
   def move_enrollments
-    [:associated_user_id, :user_id].each do |column|
-      Shard.with_each_shard(from_user.associated_shards) do
-        Enrollment.transaction do
-          handle_conflicts(column)
-          remove_self_observers
-          # move all the enrollments that have not been marked as deleted to the target user
-          to_move = Enrollment.active.where(column => from_user)
-          # upgrade to strong association if there are any enrollments
-          target_user.associate_with_shard(from_user.shard) if to_move.exists?
-          merge_data.build_more_data(to_move, data:)
-          to_move.update_all(column => target_user.id, :updated_at => Time.now.utc)
-          destroy_remaining_from_user_enrollments(column)
-        end
+    Shard.with_each_shard(from_user.associated_shards) do
+      Enrollment.transaction do
+        handle_conflicts
+        # move all the enrollments that have not been marked as deleted to the target user
+        to_move = Enrollment.active.where(user_id: from_user)
+        # upgrade to strong association if there are any enrollments
+        target_user.associate_with_shard(from_user.shard) if to_move.exists?
+        merge_data.build_more_data(to_move, data:)
+        to_move.update_all(user_id: target_user.id, updated_at: Time.now.utc)
+        destroy_remaining_from_user_enrollments
       end
     end
     merge_data.bulk_insert_merge_data(data) unless data.empty?

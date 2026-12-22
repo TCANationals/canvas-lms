@@ -19,9 +19,10 @@
 #
 
 class Role < ApplicationRecord
+  RETIRED_ENROLLMENT_NAME = /\A\s*observer(?:enrollment)?\s*\z/i
   NULL_ROLE_TYPE = "NoPermissions"
 
-  ENROLLMENT_TYPES = %w[StudentEnrollment TeacherEnrollment TaEnrollment DesignerEnrollment ObserverEnrollment].freeze
+  ENROLLMENT_TYPES = %w[StudentEnrollment TeacherEnrollment TaEnrollment DesignerEnrollment].freeze
 
   DEFAULT_ACCOUNT_TYPE = "AccountMembership"
   ACCOUNT_TYPES = ["AccountAdmin", "AccountMembership"].freeze
@@ -33,8 +34,7 @@ class Role < ApplicationRecord
        teacher
        ta
        designer
-       student
-       observer]).freeze
+       student]).freeze
 
   module AssociationHelper
     # this is an override to take advantage of built-in role caching since those are by far the most common
@@ -70,6 +70,7 @@ class Role < ApplicationRecord
 
   validates :base_role_type, inclusion: { in: BASE_TYPES, message: ->(_object, _data) { t("is invalid") } }
   validates :name, exclusion: { in: KNOWN_TYPES, unless: :built_in?, message: ->(_object, _data) { t("is reserved") } }
+  validates :name, format: { without: RETIRED_ENROLLMENT_NAME, message: ->(_object, _data) { t("is reserved") } }
   validate :ensure_non_built_in_name
 
   def role_for_root_account_id(target_root_account_id)
@@ -288,12 +289,9 @@ class Role < ApplicationRecord
     deleteable += ["DesignerEnrollment"] if context.grants_right?(user, :remove_designer_from_course)
     addable += ["StudentEnrollment"] if context.grants_right?(user, :add_student_to_course) && !is_blueprint
     deleteable += ["StudentEnrollment"] if context.grants_right?(user, :remove_student_from_course)
-    addable += ["ObserverEnrollment"] if context.grants_right?(user, :add_observer_to_course) && !is_blueprint
-    deleteable += ["ObserverEnrollment"] if context.grants_right?(user, :remove_observer_from_course)
 
     [addable, deleteable]
   end
-
   def self.compile_manageable_roles(role_data, user, context)
     # for use with the old sad enrollment dialog
     addable, deleteable = add_delete_roles_by_user(user, context)

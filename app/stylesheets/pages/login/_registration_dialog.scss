@@ -57,12 +57,3 @@
 .terms-of-service__link {
   padding-#{direction(left)}: 4px;
 }
-
-.pairing-code-text {
-  display: flex;
-  justify-content: space-between;
-
-  a {
-    font-size: 14px;
-  }
-}

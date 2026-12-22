@@ -33,7 +33,6 @@ export type MasterCourseData = {
  */
 export interface EnvCoursePaces {
   BLACKOUT_DATES: unknown
-  CALENDAR_EVENT_BLACKOUT_DATES: unknown
   ENROLLMENTS: unknown
   SECTIONS: unknown
   COURSE: Course

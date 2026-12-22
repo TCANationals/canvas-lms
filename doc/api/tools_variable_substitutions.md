@@ -215,24 +215,6 @@ Returns "$ResourceLink.submission.endDateTime" otherwise.
 **Launch Parameter**: *resourcelink_submission_enddatetime*  
 
 
-## com.instructure.User.observees
-If the current user is an observer in the launch
-context, this substitution returns a comma-separated
-list of user IDs linked to the current user for
-observing. For LTI 1.3 tools, the user IDs will
-correspond to the "sub" claim made in LTI 1.3 launches
-(a UUIDv4), while for all other tools, the user IDs will
-be the user's typical LTI ID.
-
-Returns an empty string otherwise.
-
-**Availability**: *when launched in a course (or a Group within a course)*  
-**Launch Parameter**: *com_instructure_user_observees*  
-
-```
- LTI 1.3: "a6e2e413-4afb-4b60-90d1-8b0344df3e91",
- All Others: "c0ddd6c90cbe1ef0f32fbce5c3bf654204be186c"
-```
 ## com.instructure.User.sectionNames
 Returns an array of the section names in a JSON-escaped format that the user is enrolled in, if the
 context of the tool launch is within a course. The names are sorted by the course_section_id, so that
@@ -263,18 +245,8 @@ Returns true if the user is launching from student view.
 "true"
 "false"
 ```
-## com.instructure.Observee.sisIds
-returns all observee ids linked to this observer as an String separated by `,`.
-
-**Availability**: *when launched in a course (or a Group within a course)*  
-**Launch Parameter**: *com_instructure_observee_sis_ids*  
-
-```
-"A123,B456,..."
-```
 ## Context.title
 The title of the context.
-
 **Availability**: *always*  
 **Launch Parameter**: *context_title*  
 
@@ -1794,14 +1766,4 @@ If the account does not have a thousand separator set, it will return "$Canvas.a
 
 ```
 "period"
-```
-## Canvas.course.aiQuizGeneration
-Returns true if the AI quiz generation feature is enabled for the course.
-This is used to determine whether to display the "Generate With AI" button in the UI.
-
-**Availability**: *when launched in a course (or a Group within a course)*  
-
-
-```
-"true"
 ```

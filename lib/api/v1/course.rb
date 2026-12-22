@@ -30,13 +30,6 @@ module Api::V1::Course
   def course_settings_json(course)
     settings = {}
     settings[:allow_final_grade_override] = course.allow_final_grade_override?
-    settings[:allow_student_discussion_topics] = course.allow_student_discussion_topics?
-    settings[:allow_student_forum_attachments] = course.allow_student_forum_attachments?
-    settings[:allow_student_discussion_editing] = course.allow_student_discussion_editing?
-    settings[:allow_student_discussion_reporting] = course.allow_student_discussion_reporting?
-    settings[:allow_student_anonymous_discussion_topics] = course.allow_student_anonymous_discussion_topics?
-    settings[:use_default_discussion_settings] = course.use_default_discussion_settings?
-    settings[:default_discussion_settings] = course.default_discussion_settings || {}
     settings[:filter_speed_grader_by_student_group] = course.filter_speed_grader_by_student_group?
     settings[:grading_standard_enabled] = course.grading_standard_enabled?
     settings[:grading_standard_id] = course.grading_standard_id
@@ -44,13 +37,10 @@ module Api::V1::Course
     settings[:hide_final_grades] = course.hide_final_grades?
     settings[:hide_distribution_graphs] = course.hide_distribution_graphs?
     settings[:hide_sections_on_course_users_page] = course.hide_sections_on_course_users_page?
-    settings[:lock_all_announcements] = course.lock_all_announcements?
     settings[:usage_rights_required] = course.usage_rights_required?
     settings[:restrict_student_past_view] = course.restrict_student_past_view?
     settings[:restrict_student_future_view] = course.restrict_student_future_view?
     settings[:restrict_quantitative_data] = course.restrict_quantitative_data
-    settings[:show_announcements_on_home_page] = course.show_announcements_on_home_page?
-    settings[:home_page_announcement_limit] = course.home_page_announcement_limit
     settings[:syllabus_course_summary] = course.syllabus_course_summary?
     settings[:homeroom_course] = course.homeroom_course?
     settings[:image_url] = course.image_url
@@ -95,8 +85,7 @@ module Api::V1::Course
   #     "storage_quota_mb" => 500,
   #     "hide_final_grades" => false,
   #     "apply_assignment_group_weights" => false,
-  #     "calendar" => { "ics" => "http://localhost:3000/feeds/calendars/course_Y6uXZZPu965ziva2pqI7c0QR9v1yu2QZk9X0do2D.ics" },
-  #     "permissions" => { :create_discussion_topic => true },
+  #     "permissions" => { :manage_grades => true },
   #     "uuid" => "WvAHhY5FINzq5IyRIJybGeiXyFkG3SqHUPb7jZY5"
   #   }
   #
@@ -199,7 +188,6 @@ module Api::V1::Course
 
   def add_helper_dependant_entries(hash, course, builder)
     request = respond_to?(:request) ? self.request : nil
-    hash["calendar"] = { "ics" => "#{feeds_calendar_url(course.feed_code)}.ics" }
     hash["syllabus_body"] = api_user_content(course.syllabus_body, course, location: "course_syllabus_#{course.id}") if builder.include_syllabus
     hash["html_url"] = course_url(course, host: HostUrl.context_host(course, request.try(:host_with_port))) if builder.include_url
     hash["time_zone"] = course.time_zone&.tzinfo&.name

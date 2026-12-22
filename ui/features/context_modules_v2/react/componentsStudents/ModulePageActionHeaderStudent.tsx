@@ -24,7 +24,6 @@ import ContextModulesHeader from '@canvas/context-modules/react/ContextModulesHe
 import {Heading} from '@instructure/ui-heading'
 import {Text} from '@instructure/ui-text'
 import {useCourseStudent} from '../hooks/queriesStudent/useCourseStudent'
-import {useCourseObserver} from '../hooks/queriesStudent/useCourseObserver'
 import {useContextModule} from '../hooks/useModuleContext'
 import {Flex} from '@instructure/ui-flex'
 import {IconAssignmentLine, IconWarningLine} from '@instructure/ui-icons'
@@ -46,11 +45,9 @@ const ModulePageActionHeaderStudent: React.FC<ModulePageActionHeaderStudentProps
   anyModuleExpanded = true,
   disabled = false,
 }) => {
-  const {courseId, isObserver, observedStudent} = useContextModule()
+  const {courseId} = useContextModule()
 
-  // Only execute the appropriate query based on user type to avoid unnecessary API calls
   const studentQuery = useCourseStudent(courseId)
-  const observerQuery = useCourseObserver(courseId, observedStudent)
 
   const handleCollapseExpandClick = useCallback(() => {
     if (anyModuleExpanded) {
@@ -60,14 +57,10 @@ const ModulePageActionHeaderStudent: React.FC<ModulePageActionHeaderStudentProps
     }
   }, [anyModuleExpanded, onCollapseAll, onExpandAll])
 
-  const isLoading = isObserver ? observerQuery.isLoading : studentQuery.isLoading
-  const courseName = isObserver ? observerQuery.courseData?.name : studentQuery.data?.name
-  const dueThisWeekCount = isObserver
-    ? 0
-    : studentQuery.data?.submissionStatistics?.submissionsDueThisWeekCount || 0
-  const missingCount = isObserver
-    ? observerQuery.courseData?.submissionStatistics?.missingSubmissionsCount || 0
-    : studentQuery.data?.submissionStatistics?.missingSubmissionsCount || 0
+  const isLoading = studentQuery.isLoading
+  const courseName = studentQuery.data?.name
+  const dueThisWeekCount = studentQuery.data?.submissionStatistics?.submissionsDueThisWeekCount || 0
+  const missingCount = studentQuery.data?.submissionStatistics?.missingSubmissionsCount || 0
 
   return (
     !isLoading && (

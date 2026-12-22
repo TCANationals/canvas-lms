@@ -20,7 +20,6 @@ import {useScope as createI18nScope} from '@canvas/i18n'
 import type {AssignmentConnection, GradebookUserSubmissionDetails} from '../types'
 import {ApiCallStatus} from '../types'
 import DateHelper from '@canvas/datetime/dateHelper'
-import {REPLY_TO_ENTRY, REPLY_TO_TOPIC} from '../react/components/GradingResults'
 import {isInPastGradingPeriodAndNotAdmin} from './gradebookUtils'
 
 const I18n = createI18nScope('enhanced_individual_gradebook')
@@ -98,21 +97,4 @@ export function disableGrading(
     isInPastGradingPeriodAndNotAdmin(assignment) ||
     (assignment.moderatedGrading && !assignment.gradesPublished)
   )
-}
-
-export function assignmentHasCheckpoints(assignment: AssignmentConnection): boolean {
-  return (assignment.checkpoints?.length ?? 0) > 0
-}
-
-export const getCorrectSubmission = (
-  submission?: GradebookUserSubmissionDetails,
-  subAssignmentTag?: string | null,
-) => {
-  if (subAssignmentTag === REPLY_TO_TOPIC || subAssignmentTag === REPLY_TO_ENTRY) {
-    return submission?.subAssignmentSubmissions?.find(
-      subSubmission => subSubmission.subAssignmentTag === subAssignmentTag,
-    )
-  }
-
-  return submission
 }

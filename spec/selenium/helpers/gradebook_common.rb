@@ -25,7 +25,6 @@ module GradebookCommon
     let(:teacher)           { user_factory(active_all: true) }
     let(:student)           { user_factory(active_all: true) }
     let(:concluded_student) { user_factory(name: "Concluded Student", active_all: true) }
-    let(:observer)          { user_factory(active_all: true) }
     let(:enroll_teacher_and_students) do
       test_course.enroll_user(teacher, "TeacherEnrollment", enrollment_state: "active")
       test_course.enroll_user(student, "StudentEnrollment", enrollment_state: "active")
@@ -109,15 +108,6 @@ module GradebookCommon
     accept_alert
   end
 
-  def set_checkpoints_default_grade(reply_to_topic_value, reply_to_entry_value)
-    move_to_click('[data-menu-item-id="set-default-grade"]')
-    dialog = find_with_jquery(".ui-dialog:visible")
-    ff("[data-testid='default-grade-input']")[0].send_keys(reply_to_topic_value)
-    ff("[data-testid='default-grade-input']")[1].send_keys(reply_to_entry_value)
-    submit_dialog(dialog, ".ui-button")
-    accept_alert
-  end
-
   def select_pass_fail_type(value)
     if value == "Complete"
       "complete-dropdown-option"
@@ -126,26 +116,6 @@ module GradebookCommon
     elsif value == "---"
       "empty-dropdown-option"
     end
-  end
-
-  def set_checkpoints_default_grade_for_pass_fail(reply_to_topic_value, reply_to_entry_value)
-    move_to_click('[data-menu-item-id="set-default-grade"]')
-    dialog = find_with_jquery(".ui-dialog:visible")
-
-    reply_to_topic_select = ff("[data-testid='select-dropdown']")[0]
-    reply_to_topic_select_option = select_pass_fail_type(reply_to_topic_value)
-
-    reply_to_topic_select.click
-    f("[data-testid='#{reply_to_topic_select_option}'").click
-
-    reply_to_entry_select = ff("[data-testid='select-dropdown']")[1]
-    reply_to_entry_select_option = select_pass_fail_type(reply_to_entry_value)
-
-    reply_to_entry_select.click
-    f("[data-testid='#{reply_to_entry_select_option}']").click
-
-    submit_dialog(dialog, ".ui-button")
-    accept_alert
   end
 
   def find_slick_cells(row_index, element)
@@ -181,7 +151,6 @@ module GradebookCommon
     @assignment_1_points = "10"
     @assignment_2_points = "5"
     @assignment_3_points = "50"
-    @attendance_points = "15"
 
     @student_name_1 = "student1 last1"
     @student_name_2 = "student2 last2"
@@ -287,17 +256,6 @@ module GradebookCommon
                                          })
     @third_association = @rubric.associate_with(@third_assignment, @course, purpose: "grading")
 
-    # attendance assignment
-    @attendance_assignment = assignment_model({
-                                                course: @course,
-                                                name: "attendance assignment",
-                                                title: "attendance assignment",
-                                                due_at: nil,
-                                                points_possible: @attendance_points,
-                                                submission_types: "attendance",
-                                                assignment_group: @group,
-                                              })
-
     @ungraded_assignment = @course.assignments.create!(
       title: "not-graded assignment",
       submission_types: "not_graded",
@@ -356,13 +314,6 @@ module GradebookCommon
         due_at: 2.days.from_now,
         submission_types: "online_text_entry"
       )
-    end
-
-    def create_checkpoint_assignment
-      @topic = DiscussionTopic.create_graded_topic!(course: @course, title: "Checkpointed Discussion")
-      @topic.create_checkpoints(reply_to_topic_points: 5, reply_to_entry_points: 15, reply_to_entry_required_count: 3)
-
-      @checkpoint_assignment = @topic.assignment
     end
 
     def make_submissions

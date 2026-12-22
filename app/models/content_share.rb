@@ -22,7 +22,6 @@ class ContentShare < ApplicationRecord
   TYPE_TO_CLASS = {
     "assignment" => Assignment,
     "attachment" => Attachment,
-    "discussion_topic" => DiscussionTopic,
     "page" => WikiPage,
     "quiz" => Quizzes::Quiz,
     "module" => ContextModule,

@@ -107,9 +107,7 @@ const ModuleItemActionMenu: React.FC<ModuleItemActionMenuProps> = ({
   const isNotSpecialType = !isBasic && !isFile && !isExternalTool
   const showSpeedGrader =
     canManageSpeedGrader &&
-    (itemType === 'Assignment' ||
-      itemType === 'Quiz' ||
-      (content?.assignment && itemType === 'Discussion')) &&
+    (itemType === 'Assignment' || itemType === 'Quiz') &&
     published
   const showAssignTo = !!content?.canManageAssignTo
   const showDirectShare = canDirectShare && !isBasic && !isExternalTool

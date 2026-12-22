@@ -26,7 +26,7 @@ module Lti
       resource_selection
     ].freeze
 
-    def initialize(tool:, context:, user:, session_id:, launch_type:, launch_url: nil, placement: nil, message_type: nil, lti2: false)
+    def initialize(tool:, context:, user:, session_id:, launch_type:, launch_url: nil, placement: nil, message_type: nil)
       raise ArgumentError, "context must be a Course, Account, or Group" unless [Course, Account, Group].include? context.class
       raise ArgumentError, "launch_type must be one of #{LAUNCH_TYPES.join(", ")}" unless LAUNCH_TYPES.include?(launch_type.to_sym)
 
@@ -39,34 +39,18 @@ module Lti
       @placement = placement
       @session_id = session_id
       @message_type = message_type
-      @lti2 = lti2
     end
 
     def call
       return unless log_lti_launches?
 
-      if @lti2
-        log_lti2
-      else
-        PandataEvents.send_event(:lti_launch, log_data, for_user_id: @user&.global_id)
-      end
+      PandataEvents.send_event(:lti_launch, log_data, for_user_id: @user&.global_id)
     end
 
     private
 
-    def log_lti2
-      return unless turnitin_url?
-
-      PandataEvents.send_event(:lti_launch, log_lti2_data, for_user_id: @user&.global_id)
-    end
-
     def log_lti_launches?
       Setting.get("log_lti_launches", "true") == "true"
-    end
-
-    def turnitin_url?
-      uri = URI.parse(@launch_url)
-      uri.host.end_with?("turnitin.com")
     end
 
     def log_data
@@ -94,31 +78,6 @@ module Lti
       }
     end
 
-    def log_lti2_data
-      {
-        unified_tool_id: turnitin_utid,
-        tool_id: nil,
-        tool_provided_id: nil,
-        tool_domain: nil,
-        tool_url: nil,
-        tool_name: "Turnitin",
-        tool_version: "2.0",
-        tool_client_id: nil,
-        account_id: account_for_context.id.to_s,
-        message_type: "basic-lti_launch-request",
-        root_account_uuid: @context.root_account.uuid,
-        launch_type: @launch_type,
-        launch_url: @launch_url,
-        placement: nil,
-        context_id: @context.id.to_s,
-        context_type: @context.class.name,
-        user_id: Shard.relative_id_for(@user&.id, @user&.shard, Shard.current).to_s,
-        session_id: @session_id,
-        shard_id: Shard.current.id.to_s,
-        user_relationship:
-      }
-    end
-
     def message_type
       return @message_type if @message_type
       return @tool.extension_setting(@placement, :message_type) if @placement
@@ -136,7 +95,7 @@ module Lti
     # When context is a Course, includes enrollments for that user.
     # When context is a Group, includes memberships for that user.
     #
-    # Example: "GroupMembership,StudentEnrollment,ObserverEnrollment,AccountAdmin"
+    # Example: "GroupMembership,StudentEnrollment,AccountAdmin"
     def user_relationship
       return "" unless @user
 
@@ -182,10 +141,6 @@ module Lti
           @context.context
         end
       end
-    end
-
-    def turnitin_utid
-      Setting.get("lti_v2_turnitin_utid", "")
     end
   end
 end

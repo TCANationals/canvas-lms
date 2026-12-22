@@ -928,17 +928,6 @@ describe('AssignmentListItemViewSpec - mastery paths menu option', () => {
     expect(view.$('.icon-mastery-path')).toHaveLength(0)
   })
 
-  test('renders for graded discussion if cyoe on', () => {
-    const model = buildAssignment({
-      id: 1,
-      title: 'Foo',
-      can_update: true,
-      submission_types: ['discussion_topic'],
-    })
-    const view = createView(model)
-    expect(view.$('.ig-admin .al-options .icon-mastery-path')).toHaveLength(1)
-  })
-
   test('does not render for graded page if cyoe on', () => {
     const model = buildAssignment({
       id: 1,
@@ -1083,16 +1072,6 @@ describe('AssignmentListItemViewSpec - assignment icons', () => {
 
   afterEach(() => {
     genTeardown()
-  })
-
-  test('renders discussion icon for discussion topic', () => {
-    const model = buildAssignment({
-      id: 1,
-      title: 'Foo',
-      submission_types: ['discussion_topic'],
-    })
-    const view = createView(model)
-    expect(view.$('i.icon-discussion')).toHaveLength(1)
   })
 
   test('renders quiz icon for old quizzes', () => {

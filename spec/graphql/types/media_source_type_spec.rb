@@ -40,35 +40,10 @@ describe Types::MediaSourceType do
       )
     end
 
-    before do
-      allow(CanvasKaltura::ClientV3).to receive(:new) {
-        instance_double(
-          CanvasKaltura::ClientV3,
-          media_sources: [
-            {
-              bitrate: "644580",
-              content_type: "video/mp4",
-              fileExt: "mp4",
-              height: "360",
-              isOriginal: "0",
-              size: "8974",
-              url: "https://some-cool-url.com/",
-              width: "632",
-            },
-          ]
-        )
-      }
-    end
-
     [
-      ["bitrate", "644580"],
       ["contentType", "video/mp4"],
       ["fileExt", "mp4"],
-      ["height", "360"],
-      ["isOriginal", "0"],
-      ["size", "8974"],
-      ["url", "https://some-cool-url.com/"],
-      ["width", "632"],
+      ["isOriginal", "1"],
     ].each do |key, value|
       it "returns the correct #{key} for the media source" do
         expect(resolve_media_object_field(key)).to eq([value])

@@ -25,7 +25,6 @@ import {Button} from '@instructure/ui-buttons'
 import {IconSettingsLine} from '@instructure/ui-icons'
 import {Alert} from '@instructure/ui-alerts'
 import {InstUISettingsProvider} from '@instructure/emotion'
-import DashboardNotifications from './components/DashboardNotifications'
 import DashboardTabs from './components/DashboardTabs'
 import {useWidgetDashboard} from './hooks/useWidgetDashboardContext'
 import {useResponsiveContext} from './hooks/useResponsiveContext'
@@ -80,7 +79,6 @@ const EducatorDashboardContainer = () => {
   return (
     <InstUISettingsProvider theme={EDUCATOR_DASHBOARD_THEME}>
       <View as="div" data-testid="educator-widget-dashboard">
-        <DashboardNotifications />
         {saveError && (
           <Alert
             variant="error"
@@ -133,11 +131,6 @@ const EducatorDashboardContainer = () => {
               >
                 {I18n.t('Customize')}
               </Button>
-            </Flex.Item>
-          )}
-          {ENV.add_oak_mount_point && (
-            <Flex.Item>
-              <div id="oak-mount-point"></div>
             </Flex.Item>
           )}
         </Flex>

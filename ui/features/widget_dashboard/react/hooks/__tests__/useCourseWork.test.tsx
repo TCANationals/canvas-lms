@@ -22,9 +22,8 @@ import {waitFor} from '@testing-library/react'
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query'
 import {setupServer} from 'msw/node'
 import {http, HttpResponse} from 'msw'
-import {useCourseWork, useCourseWorkPaginated} from '../useCourseWork'
+import {useCourseWork} from '../useCourseWork'
 import type {CourseWorkItem} from '../useCourseWork'
-import {WidgetDashboardProvider} from '../useWidgetDashboardContext'
 import {clearWidgetDashboardCache} from '../../__tests__/testHelpers'
 
 const server = setupServer()
@@ -98,7 +97,6 @@ describe('useCourseWork', () => {
                         state: 'published',
                         published: true,
                         quiz: {_id: '2', title: 'Chapter 5 Quiz'},
-                        discussion: null,
                         course: {
                           _id: '101',
                           name: 'Biology',
@@ -123,7 +121,6 @@ describe('useCourseWork', () => {
                         state: 'published',
                         published: true,
                         quiz: null,
-                        discussion: null,
                         course: {
                           _id: '101',
                           name: 'Biology',
@@ -140,15 +137,14 @@ describe('useCourseWork', () => {
                       state: 'unsubmitted',
                       assignment: {
                         _id: '3',
-                        name: 'Discussion Assignment',
+                        name: 'Modern Art',
                         dueAt: threeDaysFromNow.toISOString(),
                         pointsPossible: 15,
                         htmlUrl: '/courses/102/assignments/3',
-                        submissionTypes: ['discussion_topic'],
+                        submissionTypes: ['online_upload'],
                         state: 'published',
                         published: true,
                         quiz: null,
-                        discussion: {_id: '3', title: 'WWI Discussion'},
                         course: {
                           _id: '102',
                           name: 'History',
@@ -204,12 +200,12 @@ describe('useCourseWork', () => {
       },
       {
         id: '3',
-        title: 'WWI Discussion',
+        title: 'Modern Art',
         course: {id: '102', name: 'History'},
         dueAt: threeDaysFromNow.toISOString(),
         points: 15,
         htmlUrl: '/courses/102/assignments/3',
-        type: 'discussion',
+        type: 'assignment',
         late: false,
         missing: false,
         state: 'unsubmitted',
@@ -246,7 +242,6 @@ describe('useCourseWork', () => {
                       state: 'published',
                       published: true,
                       quiz: null,
-                      discussion: null,
                       course: {
                         _id: '101',
                         name: 'Biology',
@@ -319,7 +314,6 @@ describe('useCourseWork', () => {
                         state: 'published',
                         published: true,
                         quiz: null,
-                        discussion: null,
                         course: {
                           _id: '101',
                           name: 'Biology',
@@ -444,7 +438,6 @@ describe('useCourseWork', () => {
                         state: 'published',
                         published: true,
                         quiz: null,
-                        discussion: null,
                         course: {
                           _id: '101',
                           name: 'Course 1',
@@ -469,7 +462,6 @@ describe('useCourseWork', () => {
                         state: 'published',
                         published: true,
                         quiz: null,
-                        discussion: null,
                         course: {
                           _id: '101',
                           name: 'Course 1',
@@ -494,7 +486,6 @@ describe('useCourseWork', () => {
                         state: 'published',
                         published: true,
                         quiz: null,
-                        discussion: null,
                         course: {
                           _id: '101',
                           name: 'Course 1',
@@ -608,7 +599,6 @@ describe('useCourseWork', () => {
                           state: 'published',
                           published: true,
                           quiz: null,
-                          discussion: null,
                           course: {_id: '1', name: 'Course 1'},
                         },
                       },
@@ -654,213 +644,4 @@ describe('useCourseWork', () => {
     })
   })
 
-  describe('observer scenarios', () => {
-    it('passes observedUserId to GraphQL query when observer views observee data', async () => {
-      let receivedVariables: any = null
-
-      server.use(
-        http.post('/api/graphql', async ({request}) => {
-          const body = (await request.json()) as {query: string; variables: any}
-          if (body.query.includes('GetUserCourseWork')) {
-            receivedVariables = body.variables
-            return HttpResponse.json({
-              data: {
-                legacyNode: {
-                  _id: '1',
-                  courseWorkSubmissionsConnection: {
-                    nodes: [
-                      {
-                        _id: 'sub1',
-                        cachedDueDate: tomorrow.toISOString(),
-                        submittedAt: null,
-                        late: false,
-                        missing: false,
-                        excused: false,
-                        state: 'unsubmitted',
-                        assignment: {
-                          _id: '1',
-                          name: 'Student Assignment',
-                          dueAt: tomorrow.toISOString(),
-                          pointsPossible: 25,
-                          htmlUrl: '/courses/101/assignments/1',
-                          submissionTypes: ['online_upload'],
-                          state: 'published',
-                          published: true,
-                          quiz: null,
-                          discussion: null,
-                          course: {
-                            _id: '101',
-                            name: 'Biology',
-                          },
-                        },
-                      },
-                    ],
-                    pageInfo: {
-                      hasNextPage: false,
-                      hasPreviousPage: false,
-                      endCursor: null,
-                      startCursor: null,
-                    },
-                  },
-                },
-              },
-            })
-          }
-          return HttpResponse.json({errors: [{message: 'Query not matched'}]}, {status: 400})
-        }),
-      )
-
-      const queryClient = new QueryClient({
-        defaultOptions: {queries: {retry: false}, mutations: {retry: false}},
-      })
-
-      const wrapper = ({children}: {children: React.ReactNode}) => (
-        <QueryClientProvider client={queryClient}>
-          <WidgetDashboardProvider observedUserId="student123">{children}</WidgetDashboardProvider>
-        </QueryClientProvider>
-      )
-
-      const {result} = renderHook(() => useCourseWork(), {wrapper})
-
-      await waitFor(() => {
-        expect(result.current.data?.pages?.[0]?.items).toBeDefined()
-      })
-
-      // Verify observedUserId was passed to the GraphQL query
-      expect(receivedVariables).toMatchObject({
-        observedUserId: 'student123',
-      })
-      expect(result.current.data?.pages?.[0]?.items).toHaveLength(1)
-      expect(result.current.data?.pages?.[0]?.items?.[0].title).toBe('Student Assignment')
-    })
-
-    it('useCourseWorkPaginated passes observedUserId to GraphQL query', async () => {
-      let receivedVariables: any = null
-
-      server.use(
-        http.post('/api/graphql', async ({request}) => {
-          const body = (await request.json()) as {query: string; variables: any}
-          if (body.query.includes('GetUserCourseWork')) {
-            receivedVariables = body.variables
-            return HttpResponse.json({
-              data: {
-                legacyNode: {
-                  _id: '1',
-                  courseWorkSubmissionsConnection: {
-                    nodes: [
-                      {
-                        _id: 'sub1',
-                        cachedDueDate: tomorrow.toISOString(),
-                        submittedAt: null,
-                        late: false,
-                        missing: false,
-                        excused: false,
-                        state: 'unsubmitted',
-                        assignment: {
-                          _id: '1',
-                          name: 'Observed Student Assignment',
-                          dueAt: tomorrow.toISOString(),
-                          pointsPossible: 50,
-                          htmlUrl: '/courses/101/assignments/1',
-                          submissionTypes: ['online_upload'],
-                          state: 'published',
-                          published: true,
-                          quiz: null,
-                          discussion: null,
-                          course: {
-                            _id: '101',
-                            name: 'Math',
-                          },
-                        },
-                      },
-                    ],
-                    pageInfo: {
-                      hasNextPage: false,
-                      hasPreviousPage: false,
-                      endCursor: null,
-                      startCursor: null,
-                      totalCount: 1,
-                    },
-                  },
-                },
-              },
-            })
-          }
-          return HttpResponse.json({errors: [{message: 'Query not matched'}]}, {status: 400})
-        }),
-      )
-
-      const queryClient = new QueryClient({
-        defaultOptions: {queries: {retry: false}, mutations: {retry: false}},
-      })
-
-      const wrapper = ({children}: {children: React.ReactNode}) => (
-        <QueryClientProvider client={queryClient}>
-          <WidgetDashboardProvider observedUserId="student456">{children}</WidgetDashboardProvider>
-        </QueryClientProvider>
-      )
-
-      const {result} = renderHook(() => useCourseWorkPaginated({pageSize: 4}), {wrapper})
-
-      await waitFor(() => {
-        expect(result.current.currentPage?.items).toBeDefined()
-      })
-
-      // Verify observedUserId was passed to the GraphQL query
-      expect(receivedVariables).toMatchObject({
-        observedUserId: 'student456',
-      })
-      expect(result.current.currentPage?.items).toHaveLength(1)
-      expect(result.current.currentPage?.items?.[0].title).toBe('Observed Student Assignment')
-    })
-
-    it('does not pass observedUserId when not in observer context', async () => {
-      let receivedVariables: any = null
-
-      server.use(
-        http.post('/api/graphql', async ({request}) => {
-          const body = (await request.json()) as {query: string; variables: any}
-          if (body.query.includes('GetUserCourseWork')) {
-            receivedVariables = body.variables
-            return HttpResponse.json({
-              data: {
-                legacyNode: {
-                  _id: '1',
-                  courseWorkSubmissionsConnection: {
-                    nodes: [],
-                    pageInfo: {
-                      hasNextPage: false,
-                      hasPreviousPage: false,
-                      endCursor: null,
-                      startCursor: null,
-                    },
-                  },
-                },
-              },
-            })
-          }
-          return HttpResponse.json({errors: [{message: 'Query not matched'}]}, {status: 400})
-        }),
-      )
-
-      const queryClient = new QueryClient({
-        defaultOptions: {queries: {retry: false}, mutations: {retry: false}},
-      })
-
-      const wrapper = ({children}: {children: React.ReactNode}) => (
-        <QueryClientProvider client={queryClient}>
-          <WidgetDashboardProvider observedUserId={null}>{children}</WidgetDashboardProvider>
-        </QueryClientProvider>
-      )
-
-      const {result} = renderHook(() => useCourseWork(), {wrapper})
-
-      await waitFor(() => {
-        expect(result.current.data?.pages?.[0]?.items).toBeDefined()
-      })
-
-      // Verify observedUserId is null (not observing anyone)
-      expect(receivedVariables.observedUserId).toBeNull()
-    })
-  })
 })

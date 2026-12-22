@@ -97,7 +97,7 @@ class SectionsController < ApplicationController
   # @API List course sections
   # A paginated list of the list of sections for this course.
   #
-  # @argument include[] [String, "students"|"avatar_url"|"enrollments"|"total_students"|"permissions"]
+  # @argument include[] [String, "students"|"avatar_url"|"enrollments"|"total_students"]
   #   - "students": Associations to include with the group. Note: this is only
   #     available if you have permission to view users or grades in the course
   #   - "avatar_url": Include the avatar URLs for students returned.
@@ -105,7 +105,6 @@ class SectionsController < ApplicationController
   #     enrollment for each student
   #   - "total_students": Returns the total amount of active and invited students
   #     for the course section
-  #   - "permissions": Include whether section grants :manage_calendar permission
   #     to the caller
   #
   # @argument search_term [Optional, String]
@@ -181,7 +180,7 @@ class SectionsController < ApplicationController
   # @API Get section information
   # Gets details about a specific section
   #
-  # @argument include[] [String, "students"|"avatar_url"|"enrollments"|"total_students"|"permissions"]
+  # @argument include[] [String, "students"|"avatar_url"|"enrollments"|"total_students"]
   #   - "students": Associations to include with the group. Note: this is only
   #     available if you have permission to view users or grades in the course
   #   - "avatar_url": Include the avatar URLs for students returned.
@@ -189,7 +188,6 @@ class SectionsController < ApplicationController
   #     enrollment for each student
   #   - "total_students": Returns the total amount of active and invited students
   #     for the course section
-  #   - "permissions": Include whether section grants :manage_calendar permission
   #     to the caller
   #
   # @returns Section
@@ -214,7 +212,7 @@ class SectionsController < ApplicationController
   #   Whether to filter out inactive users from the results. Defaults to
   #   false unless explicitly provided.
   #
-  # @argument enrollment_type [String, "teacher"|"student"|"ta"|"observer"|"designer"]
+  # @argument enrollment_type [String, "teacher"|"student"|"ta"|"designer"]
   #   When set, only return users with the specified enrollment type for the given section.
   #
   # @example_request

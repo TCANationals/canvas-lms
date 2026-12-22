@@ -29,7 +29,6 @@ const I18n = createI18nScope('assignments_2')
 
 ContentTabs.propTypes = {
   assignment: TeacherAssignmentShape.isRequired,
-  onMessageStudentsClick: func.isRequired,
   onChangeAssignment: func.isRequired,
   onValidate: func.isRequired,
   invalidMessage: func.isRequired,
@@ -40,7 +39,6 @@ ContentTabs.propTypes = {
 export default function ContentTabs(props) {
   const {
     assignment,
-    onMessageStudentsClick,
     onChangeAssignment,
     onValidate,
     invalidMessage,
@@ -92,7 +90,7 @@ export default function ContentTabs(props) {
         id="tab-panel-students"
         isSelected={tab === 'tab-panel-students'}
       >
-        <StudentsSearcher onMessageStudentsClick={onMessageStudentsClick} assignment={assignment} />
+        <StudentsSearcher assignment={assignment} />
       </Tabs.Panel>
     </Tabs>
   )

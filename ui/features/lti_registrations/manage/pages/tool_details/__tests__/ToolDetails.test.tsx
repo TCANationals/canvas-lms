@@ -28,7 +28,6 @@ import {BrowserRouter} from 'react-router-dom'
 import {http, HttpResponse} from 'msw'
 import {setupServer} from 'msw/node'
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query'
-import {ZDeveloperKeyId} from '../../../model/developer_key/DeveloperKeyId'
 import {ZAccountId} from '../../../model/AccountId'
 import fakeENV from '@canvas/test-utils/fakeENV'
 import {fireEvent, screen} from '@testing-library/dom'
@@ -131,40 +130,6 @@ describe('ToolDetailsInner', () => {
     const wrapper = renderToolDetailsInner(registration)
     const deleteButton = wrapper.getByTestId('delete-app')
     expect(deleteButton).not.toHaveAttribute('disabled')
-  })
-
-  it('shows the "Migrate from LTI 2.0" button when turnitinAPClientId matches developer_key_id', async () => {
-    const registration = mockRegistrationWithAllInformation({
-      n: 'test',
-      i: 1,
-      registration: {
-        developer_key_id: ZDeveloperKeyId.parse('12345'),
-      },
-    })
-    window.ENV.turnitinAPClientId = '12345'
-
-    const wrapper = renderToolDetailsInner(registration)
-
-    expect(wrapper.queryByText('Migrate from LTI 2.0')).toBeInTheDocument()
-
-    delete window.ENV.turnitinAPClientId
-  })
-
-  it('does not show the "Migrate from LTI 2.0" button when turnitinAPClientId does not match', async () => {
-    const registration = mockRegistrationWithAllInformation({
-      n: 'test',
-      i: 1,
-      registration: {
-        developer_key_id: ZDeveloperKeyId.parse('12345'),
-      },
-    })
-    window.ENV.turnitinAPClientId = '99999'
-
-    const wrapper = renderToolDetailsInner(registration)
-
-    expect(wrapper.queryByText('Migrate from LTI 2.0')).not.toBeInTheDocument()
-
-    delete window.ENV.turnitinAPClientId
   })
 
   it('shows the "Reinstall App" button when dynamic_registration_url is present and reinstall is not disabled', async () => {

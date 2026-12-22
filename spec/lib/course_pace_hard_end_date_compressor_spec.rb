@@ -201,11 +201,6 @@ describe CoursePaceHardEndDateCompressor do
           expect(compressed.pluck(:duration)).to eq([4, 0, 2])
         end
 
-        it "respects account blackout dates" do
-          @course.account.calendar_events.create!(title: "Blackout Test", start_at: "2021-09-01", end_at: "2021-09-01", blackout_date: true)
-          compressed = CoursePaceHardEndDateCompressor.compress(@course_pace, @course_pace.course_pace_module_items.order(:id))
-          expect(compressed.pluck(:duration)).to eq([4, 0, 2])
-        end
       end
 
       context "when add_selected_days_to_skip_param is disabled" do
@@ -249,11 +244,6 @@ describe CoursePaceHardEndDateCompressor do
           expect(compressed.pluck(:duration)).to eq([4, 0, 2])
         end
 
-        it "respects account blackout dates" do
-          @course.account.calendar_events.create!(title: "Blackout Test", start_at: "2021-09-01", end_at: "2021-09-01", blackout_date: true)
-          compressed = CoursePaceHardEndDateCompressor.compress(@course_pace, @course_pace.course_pace_module_items.order(:id))
-          expect(compressed.pluck(:duration)).to eq([4, 0, 2])
-        end
       end
 
       context "implicit end dates" do

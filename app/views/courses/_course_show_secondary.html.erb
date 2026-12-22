@@ -5,7 +5,6 @@
 
 <div id="course_show_secondary">
   <% @can_manage = can_do(@context, @current_user, :manage) %>
-  <% @can_create_announcements = @context.announcements.temp_record.grants_right?(@current_user, session, :create) %>
   <% if can_do(@context, @current_user, :manage_courses_publish) && (@context.unpublished? || @context.unpublishable?) %>
     <div id="course_status">
       <h3>
@@ -22,7 +21,7 @@
   </a>
   <% end %>
 
-  <% if @can_manage || @can_create_announcements || @course_home_view != 'feed' || @course_home_sub_navigation_tools.present? %>
+  <% if @can_manage || @course_home_view != 'feed' || @course_home_sub_navigation_tools.present? %>
   <div class="course-options">
     <%= external_tools_menu_items(@course_home_sub_navigation_tools, {link_id: "import_from_commons_btn", link_class: "btn button-sidebar-wide course-home-sub-navigation-lti", settings_key: :course_home_sub_navigation}) %>
     <% if can_do(@context, @current_user, *RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS) && !@context.elementary_homeroom_course? %>
@@ -51,7 +50,6 @@
               navigation_step: @context.tab_configuration.empty?,
               home_page_step: true,
               # The current wizard just always marks this as complete.
-              calendar_event_step: !@context.calendar_events.active.exists?,
               add_ta_step: !@context.tas.exists?,
               publish_step: @context.workflow_state === 'available'
             },
@@ -61,7 +59,6 @@
               add_students: course_users_path(course_id: @context),
               add_files: context_url(@context, :context_files_url, wizard: 1),
               select_navigation: context_url(@context, :context_details_url),
-              course_calendar: calendar_path(course_id: @context),
               add_tas: course_users_path(course_id: @context),
               publish_course: course_path(@context)
             },
@@ -88,24 +85,11 @@
         </a>
       <% end %>
 
-      <% if @can_create_announcements && !@context.elementary_homeroom_course? %>
-      <a class="btn button-sidebar-wide" href="<%= context_url(@context, :new_context_discussion_topic_url, :is_announcement => true) %>"><i class="icon-announcement"></i> <%= t('links.new_announcement', %{New Announcement}) %>
-      </a>
-      <% end %>
-
       <% course_custom_links.each do |link| %>
       <a class="btn button-sidebar-wide" href="<%= link[:url] %>"><i class="<%= link[:icon_class] %>" role="presentation"></i> <%= link[:text] %></a>
       <% end %>
     </div>
     <% end %>
-
-    <% if @context_enrollment&.student? %>
-    <a class="btn button-sidebar-wide" href="<%= calendar_url_for(@context) %>">
-      <i class="icon-calendar-day"></i>
-      <%= t('links.view_course_calendar', %{View Course Calendar}) %>
-    </a>
-    <% end %>
-
 
     <%#
       TODO: BUG - @context_enrollment is set via context_enrollment_scope.first which is non-deterministic

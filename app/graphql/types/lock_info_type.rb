@@ -23,7 +23,7 @@ module Types
 
     description "Types that can be locked"
 
-    possible_types AssignmentType, DiscussionType, QuizType, PageType, ModuleType
+    possible_types AssignmentType, QuizType, PageType, ModuleType
   end
 
   class LockInfoType < ApplicationObjectType

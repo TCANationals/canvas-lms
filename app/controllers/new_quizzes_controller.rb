@@ -21,7 +21,7 @@
 # This provides dedicated routes for New Quizzes workflows.
 #
 # Routes handled:
-# - Assignment-based: /courses/:course_id/assignments/:assignment_id/{build,reporting,moderation,exports,taking,observing}/*
+# - Assignment-based: /courses/:course_id/assignments/:assignment_id/{build,reporting,moderation,exports,taking}/*
 # - Item banks: /courses/:course_id/banks/*
 class NewQuizzesController < ApplicationController
   include NewQuizzesHelper

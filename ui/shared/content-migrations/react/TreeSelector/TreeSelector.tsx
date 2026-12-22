@@ -23,11 +23,8 @@ import {Text} from '@instructure/ui-text'
 import {ToggleGroup} from '@instructure/ui-toggle-details'
 import {useScope as useI18nScope} from '@canvas/i18n'
 import {
-  IconAnnouncementLine,
   IconAssignmentLine,
-  IconCalendarDaysLine,
   IconCollectionLine,
-  IconDiscussionLine,
   IconDocumentLine,
   IconFolderLine,
   IconGroupLine,
@@ -81,12 +78,9 @@ export type ItemType =
   | 'assignments'
   | 'quizzes'
   | 'assessment_question_banks'
-  | 'discussion_topics'
   | 'wiki_pages'
   | 'context_external_tools'
   | 'tool_profiles'
-  | 'announcements'
-  | 'calendar_events'
   | 'rubrics'
   | 'groups'
   | 'learning_outcomes'
@@ -104,12 +98,9 @@ const ICONS: Record<ItemType, ComponentClass<any>> = {
   assignments: IconAssignmentLine,
   quizzes: IconQuizLine,
   assessment_question_banks: IconCollectionLine,
-  discussion_topics: IconDiscussionLine,
   wiki_pages: IconNoteLine,
   context_external_tools: IconLtiLine,
   tool_profiles: IconLtiLine,
-  announcements: IconAnnouncementLine,
-  calendar_events: IconCalendarDaysLine,
   rubrics: IconRubricLine,
   groups: IconGroupLine,
   learning_outcomes: IconOutcomesLine,

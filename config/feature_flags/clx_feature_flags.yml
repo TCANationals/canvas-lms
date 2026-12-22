@@ -73,20 +73,6 @@ horizon_native_permissions_page:
   display_name: "Canvas Career: Permissions Page"
   description: |-
     Enables native permissions page instead of the Academic iframe in Canvas Career.
-horizon_native_inbox:
-  applies_to: RootAccount
-  state: hidden
-  shadow: true
-  display_name: "Canvas Career: Native Inbox"
-  description: |-
-    Enables the native inbox in Canvas Career.
-horizon_study_tools:
-  applies_to: RootAccount
-  state: hidden
-  shadow: true
-  display_name: "Canvas Career: Study Tools"
-  description: |-
-    Restricts AI study tools to Page and File learning object routes in Canvas Career.
 
 # Feature flags read by Canvas
 horizon_bulk_api_permission:

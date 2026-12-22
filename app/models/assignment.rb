@@ -31,19 +31,16 @@ class Assignment < AbstractAssignment
            dependent: :destroy,
            inverse_of: :assignment
 
-  validates :parent_assignment_id, :sub_assignment_tag, absence: true
+  validates :parent_assignment_id, absence: true
   validate :unpublish_ok?, if: -> { will_save_change_to_workflow_state?(to: "unpublished") }
   validate :peer_review_count_changes_ok?, if: :peer_review_count_changed?
   validate :peer_reviews_changes_ok?, if: :will_save_change_to_peer_reviews?
 
   before_save :before_soft_delete, if: -> { will_save_change_to_workflow_state?(to: "deleted") }
 
-  SUB_ASSIGNMENT_SYNC_ATTRIBUTES = %w[workflow_state grading_type].freeze
   after_update :delete_allocation_rules, if: :peer_reviews_changed?
-  after_save :sync_sub_assignments, if: :sync_attributes_changed?
   after_save :sync_peer_review_sub_assignment, if: :should_sync_peer_review_sub_assignment?
   after_save :sync_stream_items_hidden, if: :saved_change_to_suppress_assignment?
-  after_commit :sync_sub_assignments_after_commit, if: :sync_attributes_changed_after_commit?
 
   set_broadcast_policy do |p|
     p.dispatch :assignment_due_date_changed
@@ -100,73 +97,7 @@ class Assignment < AbstractAssignment
   end
 
   def effective_group_category_id
-    group_category_id || discussion_topic&.group_category_id
-  end
-
-  def find_checkpoint(sub_assignment_tag)
-    sub_assignments.find_by(sub_assignment_tag:)
-  end
-
-  include SmartSearchable
-
-  use_smart_search title_column: :title,
-                   body_column: :description,
-                   index_scope: ->(course) { course.assignments.active },
-                   search_scope: ->(course, user) { Assignments::ScopedToUser.new(course, user, course.assignments.active).scope }
-
-  def show_in_search_for_user?(user)
-    include_description?(user)
-  end
-
-  def checkpoints_parent?
-    has_sub_assignments? && context.discussion_checkpoints_enabled?
-  end
-
-  def update_from_sub_assignment(changed_attributes)
-    return unless changed_attributes.keys.intersect?(SubAssignment::SUB_ASSIGNMENT_SYNC_ATTRIBUTES)
-
-    self.saved_by = :sub_assignment
-    updates = changed_attributes.slice(*SubAssignment::SUB_ASSIGNMENT_SYNC_ATTRIBUTES)
-
-    updates.each do |attr, (_old_value, new_value)|
-      send(:"#{attr}=", new_value)
-    end
-
-    save!
-  end
-
-  def has_student_submissions_for_sub_assignments?
-    return false unless has_sub_assignments?
-
-    sub_assignments.active.any?(&:has_student_submissions?)
-  end
-
-  def self.assignment_ids_with_sub_assignment_submissions(assignment_ids)
-    Submission
-      .active
-      .having_submission
-      .joins(:assignment)
-      .where(assignment_id: SubAssignment.where(parent_assignment_id: assignment_ids))
-      .distinct
-      .pluck(:parent_assignment_id)
-  end
-
-  # AbstractAssignment method with added support for sub_assignment submisssions
-  def can_unpublish?
-    return true if new_record?
-    return @can_unpublish unless @can_unpublish.nil?
-
-    @can_unpublish = !has_student_submissions? && !has_student_submissions_for_sub_assignments?
-  end
-  attr_writer :can_unpublish
-
-  # AbstractAssignment method with added support for sub_assignment submisssions
-  def self.preload_can_unpublish(assignments, assmnt_ids_with_subs = nil)
-    return unless assignments.any?
-
-    assignment_ids = assignments.map(&:id)
-    assmnt_ids_with_subs ||= (assignment_ids_with_submissions(assignment_ids) + assignment_ids_with_sub_assignment_submissions(assignment_ids)).uniq
-    assignments.each { |a| a.can_unpublish = !assmnt_ids_with_subs.include?(a.id) }
+    group_category_id
   end
 
   # Preloads the peer_review_submissions flag for a collection of assignments.
@@ -243,13 +174,6 @@ class Assignment < AbstractAssignment
     AssessmentRequest.completed_for_assignment(id).exists?
   end
 
-  def ensure_post_policy(post_manually:)
-    super
-    return unless has_sub_assignments?
-
-    sub_assignments.each { |sa| sa.ensure_post_policy(post_manually:) }
-  end
-
   def restore(from = nil)
     transaction do
       super
@@ -272,7 +196,6 @@ class Assignment < AbstractAssignment
   private
 
   def before_soft_delete
-    sub_assignments.destroy_all
     peer_review_sub_assignment&.destroy
   end
 
@@ -310,42 +233,6 @@ class Assignment < AbstractAssignment
     true
   end
 
-  def sync_sub_assignments
-    return unless has_sub_assignments?
-
-    update_sub_assignments(previous_changes.slice(*SUB_ASSIGNMENT_SYNC_ATTRIBUTES))
-  end
-
-  def sync_sub_assignments_after_commit
-    return unless has_sub_assignments?
-
-    update_sub_assignments(previous_changes.slice(*SubAssignment::SUB_ASSIGNMENT_SYNC_ATTRIBUTES))
-  end
-
-  def update_sub_assignments(changed_attributes)
-    return unless has_sub_assignments?
-
-    sub_assignments.active.each do |checkpoint|
-      updates = {}
-      changed_attributes.each do |attr, (_, new_value)|
-        updates[attr] = new_value if checkpoint.respond_to?(:"#{attr}=")
-      end
-      next unless updates.any?
-
-      checkpoint.saved_by = :parent_assignment
-      checkpoint.update!(updates)
-      checkpoint.saved_by = nil
-    end
-  end
-
-  def sync_attributes_changed?
-    previous_changes.keys.intersect?(SUB_ASSIGNMENT_SYNC_ATTRIBUTES)
-  end
-
-  def sync_attributes_changed_after_commit?
-    previous_changes.keys.intersect?(SubAssignment::SUB_ASSIGNMENT_SYNC_ATTRIBUTES)
-  end
-
   def should_sync_peer_review_sub_assignment?
     return false if skip_peer_review_sub_assignment_sync
     return false unless context.feature_enabled?(:peer_review_allocation_and_grading)
@@ -373,8 +260,8 @@ class Assignment < AbstractAssignment
   end
 
   def unpublish_ok?
-    if has_student_submissions? || has_student_submissions_for_sub_assignments?
-      errors.add :workflow_state, I18n.t("Can't unpublish if there are student submissions for the assignment or its sub_assignments")
+    if has_student_submissions?
+      errors.add :workflow_state, I18n.t("Can't unpublish if there are student submissions for the assignment")
     end
   end
 

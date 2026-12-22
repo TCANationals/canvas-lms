@@ -524,7 +524,7 @@
         },
         "isCanvas": false,
         "props": {
-          "text": "<ol style=\"list-style-type: decimal;\">\n<li><strong>Watch</strong>: Watch the Digital Citizenship video and take notes on key ideas.</li>\n<li><strong>Discuss</strong>: Actively engage in the discussion about digital citizenship, sharing your thoughts and questions.</li>\n<li><strong>Read</strong>: Read and analyze real-life scenarios about online situations and discuss the best course of action.</li>\n<li><strong>Create</strong>: Design a personal pledge outlining your commitment to responsible online behavior.</li>\n<li><strong>Assess</strong>: Test your knowledge of digital citizenship concepts with a short online quiz.</li>\n</ol>",
+          "text": "<ol style=\"list-style-type: decimal;\">\n<li><strong>Watch</strong>: Watch the Digital Citizenship video and take notes on key ideas.</li>\n<li><strong>Reflect</strong>: Write down your thoughts and questions about digital citizenship.</li>\n<li><strong>Read</strong>: Read and analyze real-life scenarios about online situations and discuss the best course of action.</li>\n<li><strong>Create</strong>: Design a personal pledge outlining your commitment to responsible online behavior.</li>\n<li><strong>Assess</strong>: Test your knowledge of digital citizenship concepts with a short online quiz.</li>\n</ol>",
           "sizeVariant": "auto",
           "id": "us"
         },

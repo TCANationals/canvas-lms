@@ -33,12 +33,12 @@ vi.mock('@instructure/platform-query', () => ({
 describe('CourseActivitySummaryStore', () => {
   const stream = [
     {
-      type: 'DiscussionTopic',
+      type: 'Page',
       unread_count: 2,
       count: 7,
     },
     {
-      type: 'Conversation',
+      type: 'Submission',
       unread_count: 0,
       count: 3,
     },

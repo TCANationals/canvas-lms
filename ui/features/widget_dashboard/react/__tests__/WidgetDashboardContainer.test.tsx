@@ -17,7 +17,7 @@
  */
 
 import React from 'react'
-import {render, waitFor} from '@testing-library/react'
+import {render} from '@testing-library/react'
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query'
 import {setupServer} from 'msw/node'
 import {graphql, http, HttpResponse} from 'msw'
@@ -50,15 +50,6 @@ const mockStatisticsData = {
   },
 }
 
-const mockAnnouncementsData = {
-  data: {
-    legacyNode: {
-      _id: '123',
-      enrollments: [],
-    },
-  },
-}
-
 let queryClient: QueryClient
 
 const server = setupServer(
@@ -85,9 +76,6 @@ const server = setupServer(
         },
       },
     })
-  }),
-  graphql.query('GetUserAnnouncements', () => {
-    return HttpResponse.json(mockAnnouncementsData)
   }),
   http.get('/api/v1/dashboard/dashboard_cards', () => {
     return HttpResponse.json([])
@@ -130,194 +118,6 @@ const setup = (contextProps = {}) => {
     },
   }
 }
-
-describe('WidgetDashboardContainer - Observer Options', () => {
-  beforeAll(() => {
-    server.listen({onUnhandledRequest: 'error'})
-  })
-
-  beforeEach(() => {
-    fakeENV.setup({
-      current_user_id: '123',
-    })
-    clearWidgetDashboardCache()
-  })
-
-  afterEach(() => {
-    server.resetHandlers()
-    if (queryClient) {
-      queryClient.clear()
-    }
-    fakeENV.teardown()
-  })
-
-  afterAll(() => {
-    server.close()
-  })
-
-  it('should render dashboard heading', async () => {
-    const {getByTestId, cleanup} = setup()
-
-    expect(getByTestId('dashboard-heading')).toBeInTheDocument()
-
-    cleanup()
-  })
-
-  it('should render DashboardTabs component', async () => {
-    const {getByTestId, cleanup} = setup()
-
-    await waitFor(() => {
-      expect(getByTestId('dashboard-tabs')).toBeInTheDocument()
-    })
-
-    cleanup()
-  })
-
-  it('should not render ObserverOptions when no observed users', () => {
-    const {queryByTestId, cleanup} = setup({
-      observedUsersList: [],
-      currentUser: {
-        id: '123',
-        display_name: 'Test User',
-        avatar_image_url: 'test.jpg',
-      },
-    })
-
-    expect(queryByTestId('observed-student-dropdown')).not.toBeInTheDocument()
-
-    cleanup()
-  })
-
-  it('should not render ObserverOptions when currentUser is null', () => {
-    const {queryByTestId, cleanup} = setup({
-      observedUsersList: [
-        {id: '1', name: 'Student 1'},
-        {id: '2', name: 'Student 2'},
-      ],
-      currentUser: null,
-    })
-
-    expect(queryByTestId('observed-student-dropdown')).not.toBeInTheDocument()
-
-    cleanup()
-  })
-
-  it('should render ObserverOptions when observed users and currentUser exist', () => {
-    const {getByTestId, cleanup} = setup({
-      observedUsersList: [
-        {id: '1', name: 'Student 1', avatar_url: 'student1.jpg'},
-        {id: '2', name: 'Student 2'},
-      ],
-      currentUser: {
-        id: '123',
-        display_name: 'Observer User',
-        avatar_image_url: 'observer.jpg',
-      },
-      canAddObservee: true,
-      currentUserRoles: ['observer', 'user'],
-    })
-
-    // Multiple users should render dropdown
-    expect(getByTestId('observed-student-dropdown')).toBeInTheDocument()
-
-    cleanup()
-  })
-
-  it('should pass correct props to ObserverOptions', () => {
-    const observedUsersList = [
-      {id: '1', name: 'Student 1', avatar_url: 'student1.jpg'},
-      {id: '2', name: 'Student 2'},
-    ]
-    const currentUser = {
-      id: '123',
-      display_name: 'Observer User',
-      avatar_image_url: 'observer.jpg',
-    }
-    const currentUserRoles = ['observer']
-
-    const {getByTestId, cleanup} = setup({
-      observedUsersList,
-      currentUser,
-      canAddObservee: false,
-      currentUserRoles,
-    })
-
-    // Multiple users should render dropdown
-    const dropdown = getByTestId('observed-student-dropdown')
-    expect(dropdown).toBeInTheDocument()
-
-    // The ObserverOptions component should receive the correct props
-    // We can't easily test the props directly, but we can verify the component renders
-    // which means it received valid props without type errors
-
-    cleanup()
-  })
-
-  it('should handle single observed user scenario', () => {
-    const {getByTestId, cleanup} = setup({
-      observedUsersList: [{id: '1', name: 'Single Student'}],
-      currentUser: {
-        id: '123',
-        display_name: 'Observer User',
-        avatar_image_url: 'observer.jpg',
-      },
-    })
-
-    // For single user, ObserverOptions renders a label instead of dropdown
-    expect(getByTestId('observed-student-label')).toBeInTheDocument()
-
-    cleanup()
-  })
-
-  it('should maintain proper layout structure', () => {
-    const {container, cleanup} = setup({
-      observedUsersList: [
-        {id: '1', name: 'Student 1'},
-        {id: '2', name: 'Student 2'},
-      ],
-      currentUser: {
-        id: '123',
-        display_name: 'Observer User',
-        avatar_image_url: 'observer.jpg',
-      },
-    })
-
-    // Check that the layout uses Flex container
-    const flexContainer = container.querySelector('[class*="view"]')
-    expect(flexContainer).toBeInTheDocument()
-
-    cleanup()
-  })
-
-  it('should render without crashing when context provides minimal data', () => {
-    const {getByTestId, cleanup} = setup({
-      observedUsersList: [],
-      currentUser: null,
-      canAddObservee: false,
-      currentUserRoles: [],
-    })
-
-    expect(getByTestId('dashboard-heading')).toBeInTheDocument()
-
-    cleanup()
-  })
-
-  it('should handle empty avatar URLs gracefully', () => {
-    const {getByTestId, cleanup} = setup({
-      observedUsersList: [{id: '1', name: 'Student Without Avatar'}],
-      currentUser: {
-        id: '123',
-        display_name: 'Observer User',
-        avatar_image_url: '',
-      },
-    })
-
-    // Single user scenario renders label
-    expect(getByTestId('observed-student-label')).toBeInTheDocument()
-
-    cleanup()
-  })
-})
 
 describe('WidgetDashboardContainer - Dashboard Toggle Button', () => {
   beforeAll(() => {

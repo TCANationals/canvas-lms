@@ -123,10 +123,10 @@ describe EnrollmentTerm do
     it "returns the most favorable dates given multiple enrollments" do
       @term.set_overrides(@account,
                           "StudentEnrollment" => { start_at: "2014-12-01", end_at: "2015-01-31" },
-                          "ObserverEnrollment" => { start_at: "2014-11-01", end_at: "2014-12-31" })
+                          "TeacherEnrollment" => { start_at: "2014-11-01", end_at: "2014-12-31" })
       student_enrollment = student_in_course
-      observer_enrollment = @course.enroll_user(student_enrollment.user, "ObserverEnrollment")
-      expect(@term.overridden_term_dates([student_enrollment, observer_enrollment])).to eq([Date.parse("2014-11-01"), Date.parse("2015-01-31")])
+      teacher_enrollment = @course.enroll_user(student_enrollment.user, "TeacherEnrollment")
+      expect(@term.overridden_term_dates([student_enrollment, teacher_enrollment])).to eq([Date.parse("2014-11-01"), Date.parse("2015-01-31")])
     end
 
     it "prioritizes nil (unrestricted) dates if present" do

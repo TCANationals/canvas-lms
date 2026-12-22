@@ -41,7 +41,6 @@ vi.mock('@canvas/horizon/utils', () => ({
   getUrlWithHorizonParams: vi.fn(),
 }))
 
-const s_params = 'some super secure params'
 const currentOrigin = window.location.origin
 
 // Mock RCE initialization
@@ -66,7 +65,6 @@ const server = setupServer(
 const editView = (assignmentOpts = {}) => {
   const defaultAssignmentOpts = {
     name: 'Test Assignment',
-    secure_params: s_params,
     assignment_overrides: [],
   }
   assignmentOpts = {

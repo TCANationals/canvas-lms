@@ -782,10 +782,6 @@ class ContentMigration < ApplicationRecord
 
   def process_master_deletions(deletions)
     deletions.each_key do |klass|
-      if MasterCourses::SUB_TYPES_FOR_DELETIONS.include?(klass)
-        process_master_deletion_for_subtypes(deletions[klass], klass) if deletions[klass].present?
-        next
-      end
       next unless MasterCourses::CONTENT_TYPES_FOR_DELETIONS.include?(klass)
 
       mig_ids = deletions[klass]
@@ -839,28 +835,6 @@ class ContentMigration < ApplicationRecord
     end
   end
 
-  def process_master_deletion_for_subtypes(migration_ids, klass)
-    return unless context.is_a?(Course) # blueprint syncs works only for courses
-    return if klass == "Lti::AssetProcessor" && !root_account.feature_enabled?(:lti_asset_processor)
-
-    item_scope = case klass
-                 when "Lti::AssetProcessor"
-                   Lti::AssetProcessor.active.where(migration_id: migration_ids, assignment: context.assignments)
-                 end
-    item_scope.each do |subcontent|
-      content = case klass
-                when "Lti::AssetProcessor"
-                  subcontent.assignment.discussion_topic? ? subcontent.assignment.discussion_topic : subcontent.assignment
-                end
-      if skip_blueprint_sync_deletion?(content)
-        Rails.logger.debug { "skipping deletion sync for #{klass} #{subcontent.migration_id} due to downstream changes" }
-        add_skipped_item(subcontent.migration_id)
-        next
-      end
-      subcontent.destroy
-    end
-  end
-
   def skip_blueprint_sync_deletion?(content)
     child_tag = master_course_subscription.content_tag_for(content)
     child_tag&.downstream_changes&.any? && !content.editing_restricted?(:any)
@@ -900,58 +874,56 @@ class ContentMigration < ApplicationRecord
     attachments = source_course.attachments.not_deleted.to_a
     total = attachments.count + 1
 
-    Attachment.skip_media_object_creation do
-      attachments.each_with_index do |file, i|
-        update_import_progress((i.to_f / total) * 18.0) if i % 10 == 0
-        next if source_export && !source_export.export_object?(file)
+    attachments.each_with_index do |file, i|
+      update_import_progress((i.to_f / total) * 18.0) if i % 10 == 0
+      next if source_export && !source_export.export_object?(file)
 
-        begin
-          new_folder_id = merge_mapped_id(file.folder)
+      begin
+        new_folder_id = merge_mapped_id(file.folder)
 
-          if file.folder && file.folder.parent_folder_id.nil?
-            new_folder_id = root_folder.id
-          end
-          # make sure the file has somewhere to go
-          unless new_folder_id
-            # gather mapping of needed folders from old course to new course
-            old_folders = []
-            old_folders << file.folder
-            new_folders = []
-            new_folders << old_folders.last.clone_for(context, nil, { include_subcontent: false })
-            while old_folders.last.parent_folder&.parent_folder_id
-              old_folders << old_folders.last.parent_folder
-              new_folders << old_folders.last.clone_for(context, nil, { include_subcontent: false })
-            end
-            old_folders.reverse!
-            new_folders.reverse!
-            # try to use folders that already match if possible
-            final_new_folders = []
-            parent_folder = Folder.root_folders(context).first
-            old_folders.each_with_index do |folder, idx|
-              final_new_folders << if (f = parent_folder.active_sub_folders.where(name: folder.name).first)
-                                     f
-                                   else
-                                     new_folders[idx]
-                                   end
-              parent_folder = final_new_folders.last
-            end
-            # add or update the folder structure needed for the file
-            final_new_folders.first.parent_folder_id ||=
-              merge_mapped_id(old_folders.first.parent_folder) ||
-              Folder.root_folders(context).first.id
-            old_folders.each_with_index do |folder, idx|
-              final_new_folders[idx].save!
-              map_merge(folder, final_new_folders[idx])
-              final_new_folders[idx + 1].parent_folder_id ||= final_new_folders[idx].id if final_new_folders[idx + 1]
-            end
-            new_folder_id = merge_mapped_id(file.folder)
-          end
-          copy_attachment_to_destination_course(source_export, file, file.full_display_path.delete_prefix(root_folder_name), new_folder_id)
-        rescue => e
-          Canvas::Errors.capture(e) unless e.message.include?("Cannot create attachments in deleted folders")
-          Rails.logger.error "Couldn't copy file: #{e}"
-          add_warning(t(:file_copy_error, "Couldn't copy file \"%{name}\"", name: file.display_name || file.path_name), $!)
+        if file.folder && file.folder.parent_folder_id.nil?
+          new_folder_id = root_folder.id
         end
+        # make sure the file has somewhere to go
+        unless new_folder_id
+          # gather mapping of needed folders from old course to new course
+          old_folders = []
+          old_folders << file.folder
+          new_folders = []
+          new_folders << old_folders.last.clone_for(context, nil, { include_subcontent: false })
+          while old_folders.last.parent_folder&.parent_folder_id
+            old_folders << old_folders.last.parent_folder
+            new_folders << old_folders.last.clone_for(context, nil, { include_subcontent: false })
+          end
+          old_folders.reverse!
+          new_folders.reverse!
+          # try to use folders that already match if possible
+          final_new_folders = []
+          parent_folder = Folder.root_folders(context).first
+          old_folders.each_with_index do |folder, idx|
+            final_new_folders << if (f = parent_folder.active_sub_folders.where(name: folder.name).first)
+                                   f
+                                 else
+                                   new_folders[idx]
+                                 end
+            parent_folder = final_new_folders.last
+          end
+          # add or update the folder structure needed for the file
+          final_new_folders.first.parent_folder_id ||=
+            merge_mapped_id(old_folders.first.parent_folder) ||
+            Folder.root_folders(context).first.id
+          old_folders.each_with_index do |folder, idx|
+            final_new_folders[idx].save!
+            map_merge(folder, final_new_folders[idx])
+            final_new_folders[idx + 1].parent_folder_id ||= final_new_folders[idx].id if final_new_folders[idx + 1]
+          end
+          new_folder_id = merge_mapped_id(file.folder)
+        end
+        copy_attachment_to_destination_course(source_export, file, file.full_display_path.delete_prefix(root_folder_name), new_folder_id)
+      rescue => e
+        Canvas::Errors.capture(e) unless e.message.include?("Cannot create attachments in deleted folders")
+        Rails.logger.error "Couldn't copy file: #{e}"
+        add_warning(t(:file_copy_error, "Couldn't copy file \"%{name}\"", name: file.display_name || file.path_name), $!)
       end
     end
   end
@@ -1145,7 +1117,10 @@ class ContentMigration < ApplicationRecord
 
   def convert_block(block, context, migration_id)
     if block["type"]["resolvedName"] == "MediaBlock" && (url = block["props"]["src"])
-      block["props"]["src"] = convert_single_link(url, link_type: :media_object)
+      props = block["props"]
+      props["src"] = convert_single_link(url, link_type: :media_object)
+      props[props.key?("attachment_id") ? "attachment_id" : "attachmentId"] = props["src"].to_s[%r{\A/media_attachments_iframe/(\d+)(?:\?|\z)}, 1]
+      props.delete("mediaId")
     elsif block["type"]["resolvedName"] == "ImageBlock" && (url = block["props"]["src"])
       block["props"]["src"] = convert_single_link(url)
     elsif block["type"]["resolvedName"] == "RCETextBlock" && (html = block["props"]["text"])
@@ -1211,8 +1186,6 @@ class ContentMigration < ApplicationRecord
     case key
     when "quizzes"
       "quizzes:quiz"
-    when "announcements"
-      "discussion_topic"
     else
       key.singularize
     end
@@ -1389,7 +1362,7 @@ class ContentMigration < ApplicationRecord
     "!/blueprint/blueprint_subscriptions/#{child_subscription_id}/#{id}"
   end
 
-  ASSET_ID_MAP_TYPES = %w[Assignment Announcement Attachment ContentTag ContextModule DiscussionTopic Quizzes::Quiz WikiPage].freeze
+  ASSET_ID_MAP_TYPES = %w[Assignment Attachment ContentTag ContextModule Quizzes::Quiz WikiPage].freeze
 
   MIGRATION_DATA_FIELDS = {
     "WikiPage" => %i[url current_lookup_id],
@@ -1443,7 +1416,6 @@ class ContentMigration < ApplicationRecord
       context.shard.activate do
         scope = klass.select(:id, :migration_id, *fields)
         scope = scope.where(context:).where.not(migration_id: nil)
-        scope = scope.only_discussion_topics if asset_type == "DiscussionTopic"
       end
 
       scope.each do |o|
@@ -1574,7 +1546,6 @@ class ContentMigration < ApplicationRecord
       dest_ids = dest_ids.split(",").map(&:to_i)
       mig_id_to_dest_id = context.shard.activate do
         scope = klass.where(context:, id: dest_ids)
-        scope = scope.only_discussion_topics if asset_type == "DiscussionTopic"
         scope.where.not(migration_id: nil)
              .pluck(:migration_id, :id)
              .to_h

@@ -45,7 +45,6 @@ class Mutations::UpdateWidgetDashboardConfig < Mutations::BaseMutation
     { widget_id:, filters: }
   end
 
-  ANNOUNCEMENTS_WIDGET_ID = "announcements-widget"
   TODO_LIST_WIDGET_ID = "todo-list-widget"
   COURSE_WORK_WIDGET_IDS = %w[
     course-work-widget
@@ -53,7 +52,6 @@ class Mutations::UpdateWidgetDashboardConfig < Mutations::BaseMutation
     course-work-summary-widget
   ].freeze
 
-  VALID_ANNOUNCEMENT_FILTERS = %w[unread read all].freeze
   VALID_TODO_FILTERS = %w[incomplete_items complete_items all].freeze
   VALID_DATE_FILTERS = %w[not_submitted missing submitted].freeze
 
@@ -84,28 +82,12 @@ class Mutations::UpdateWidgetDashboardConfig < Mutations::BaseMutation
   end
 
   def validate_filter_structure!(widget_id, filters)
-    if widget_id == ANNOUNCEMENTS_WIDGET_ID
-      validate_announcements_filters!(filters)
-    elsif widget_id == TODO_LIST_WIDGET_ID
+    if widget_id == TODO_LIST_WIDGET_ID
       validate_todo_list_filters!(filters)
     elsif COURSE_WORK_WIDGET_IDS.include?(widget_id)
       validate_course_work_filters!(filters)
     else
       validate_generic_filters!(filters)
-    end
-  end
-
-  def validate_announcements_filters!(filters)
-    if filters.key?("filter")
-      filter_value = filters["filter"]
-      unless filter_value.is_a?(String) && VALID_ANNOUNCEMENT_FILTERS.include?(filter_value)
-        raise GraphQL::ExecutionError, "filter must be one of: #{VALID_ANNOUNCEMENT_FILTERS.join(", ")}"
-      end
-    end
-
-    invalid_keys = filters.keys - ["filter"]
-    unless invalid_keys.empty?
-      raise GraphQL::ExecutionError, "invalid filter keys for announcements widget: #{invalid_keys.join(", ")}"
     end
   end
 

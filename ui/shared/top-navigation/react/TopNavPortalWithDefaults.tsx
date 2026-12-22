@@ -26,9 +26,8 @@ import {render} from '@canvas/react'
 import {TopNavPortalBase, type WithProps, type Crumb, getMountPoint} from './TopNavPortalBase'
 import type {ItemChild} from '@instructure/ui-top-nav-bar/types/TopNavBar/props'
 
-const I18n = createI18nScope('discussions_v2')
+const I18n = createI18nScope('top_navigation')
 const STUDENT_VIEW_URL_TEMPLATE = '/courses/{courseId}/student_view?redirect_to_referer=1'
-
 type WindowEnvExtended = Window & {
   ENV: import('@canvas/global/env/EnvCommon').EnvCommon & {
     COURSE_ID?: string | number

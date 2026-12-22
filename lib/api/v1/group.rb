@@ -36,7 +36,7 @@ module Api::V1::Group
   }.freeze
 
   # permission keys need to be symbols
-  API_PERMISSIONS_TO_INCLUDE = %i[create_discussion_topic join create_announcement].freeze
+  API_PERMISSIONS_TO_INCLUDE = %i[join].freeze
 
   def group_json(group, user, session, options = {})
     options.reverse_merge!(include_inactive_users: false)
@@ -102,9 +102,6 @@ module Api::V1::Group
       hash["can_access"] = group.grants_right?(@current_user, :read)
     end
 
-    if includes.include?("can_message")
-      hash["can_message"] = group.grants_right?(@current_user, :send_messages)
-    end
 
     hash["non_collaborative"] = group.non_collaborative?
 

@@ -16,11 +16,4 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 %>
 
-<%# These all take care of their own conditions for showing/hiding %>
-<%# TODO: aria roles for these. maybe use list/listitem or region
-    http://www.w3.org/TR/wai-aria/roles#document_structure_roles %>
-<% js_bundle :past_global_alert %>
-<div id='announcementWrapper'>
-  <%= render :partial => 'shared/account_notification', :collection => @announcements %>
-</div>
 <%= render :partial => 'users/welcome' %>

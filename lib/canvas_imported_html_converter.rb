@@ -24,11 +24,8 @@ class CanvasImportedHtmlConverter < CanvasLinkMigrator::ImportedHtmlConverter
   include CanvasLinkMigrator
 
   LINK_TYPE_TO_CLASS = {
-    announcement: Announcement,
     assessment_question: AssessmentQuestion,
     assignment: Assignment,
-    calendar_event: CalendarEvent,
-    discussion_topic: DiscussionTopic,
     quiz: Quizzes::Quiz,
     wiki_page: WikiPage
   }.freeze
@@ -175,8 +172,12 @@ class CanvasImportedHtmlConverter < CanvasLinkMigrator::ImportedHtmlConverter
     updated_blocks = replaced_block_editor_record(field_links, item.block_editor.blocks)
 
     updated_blocks.each_value do |block|
-      media_block = block["type"]["resolvedName"] == "MediaBlock" && block["props"]["src"]
-      block["props"]["attachmentId"] = block["props"]["src"].split("/media_attachments_iframe/")[1].to_i.to_s if media_block
+      next unless block["type"]["resolvedName"] == "MediaBlock"
+
+      props = block["props"]
+      attachment_id = props["src"].to_s[%r{\A/media_attachments_iframe/(\d+)(?:\?|\z)}, 1]
+      props[props.key?("attachment_id") ? "attachment_id" : "attachmentId"] = attachment_id
+      props.delete("mediaId")
     end
 
     item.block_editor.update! blocks: updated_blocks
@@ -218,13 +219,10 @@ class CanvasImportedHtmlConverter < CanvasLinkMigrator::ImportedHtmlConverter
   def process_assignment_types!(item, links)
     case item
     when Assignment
-      if item.discussion_topic
-        replace_item_placeholders!({ item: item.discussion_topic }, { message: links }, skip_associations: true)
-      end
       if item.quiz
         replace_item_placeholders!({ item: item.quiz }, { description: links }, skip_associations: true)
       end
-    when DiscussionTopic, Quizzes::Quiz
+    when Quizzes::Quiz
       if item.assignment
         replace_item_placeholders!({ item: item.assignment }, { description: links }, skip_associations: true)
       end
@@ -287,12 +285,7 @@ class CanvasImportedHtmlConverter < CanvasLinkMigrator::ImportedHtmlConverter
       next unless item.respond_to?(:update_attachment_associations)
 
       item.update_attachment_associations(migration: @migration)
-      # Announcements are a sub-class of discussion topic and for some reason, it deletes
-      # all of the attachment associations it makes if I let it run on the "discussion_topic"
-      # object for the announcement.  Plus it's would be doing duplicate work, so we're skipping it.
-      next if item.is_a?(Announcement)
-
-      (item.try(:assignment) || item.try(:discussion_topic) || item.try(:quiz))&.tap do |assoc_item|
+      (item.try(:assignment) || item.try(:quiz))&.tap do |assoc_item|
         assoc_item.copy_attachment_associations_from(item)
       end
       item.try(:quiz_questions)&.each do |question|

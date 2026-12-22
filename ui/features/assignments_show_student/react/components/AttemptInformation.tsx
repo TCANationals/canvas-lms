@@ -19,7 +19,6 @@
 import React from 'react'
 import AttemptSelect from './AttemptSelect'
 import CommentsTray from '@canvas/assignments/react/CommentsTray/index'
-import OriginalityReport from './OriginalityReport'
 import SubmissionWorkflowTracker from './SubmissionWorkflowTracker'
 import GradeFormatHelper from '@canvas/grading/GradeFormatHelper'
 import {Flex} from '@instructure/ui-flex'
@@ -34,10 +33,6 @@ import {useScope as createI18nScope} from '@canvas/i18n'
 import {Link} from '@instructure/ui-link'
 import {Popover} from '@instructure/ui-popover'
 import type {Assignment, Submission} from '../../assignments_show_student'
-import {
-  getOriginalityData,
-  isOriginalityReportVisible,
-} from '@canvas/grading/originalityReportHelper'
 
 const I18n = createI18nScope('assignments_2_student_content')
 
@@ -220,23 +215,6 @@ export default ({
                   <SubmissionWorkflowTracker submission={submission} />
                 </Flex.Item>
               )}
-
-              {assignment.env.currentUser &&
-                !lockAssignment &&
-                (submission.submissionType === 'online_text_entry' ||
-                  submission.attachments.length === 1) &&
-                submission.originalityData &&
-                assignment.env.originalityReportsForA2Enabled &&
-                isOriginalityReportVisible(
-                  assignment.originalityReportVisibility,
-                  assignment.dueAt,
-                  submission.gradingStatus,
-                ) &&
-                getOriginalityData(submission, 0) && (
-                  <Flex.Item>
-                    <OriginalityReport originalityData={getOriginalityData(submission, 0)} />
-                  </Flex.Item>
-                )}
             </Flex>
           )}
         </Flex.Item>

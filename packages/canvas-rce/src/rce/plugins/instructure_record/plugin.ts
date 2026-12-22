@@ -19,14 +19,12 @@
 import clickCallback from './clickCallback'
 import bridge from '../../../bridge'
 import formatMessage from '../../../format-message'
-import VideoTrayController from './VideoOptionsTray/TrayController'
-import AudioTrayController from './AudioOptionsTray/TrayController'
+import MediaTrayController from './MediaOptionsTray/TrayController'
 import {isAudioElement, isVideoElement} from '../shared/ContentSelection'
 import {isOKToLink} from '../../contentInsertionUtils'
 import tinymce from 'tinymce'
 
-const videoTrayController = new VideoTrayController()
-const audioTrayController = new AudioTrayController()
+const mediaTrayController = new MediaTrayController()
 
 const COURSE_PLUGIN_KEY = 'course_media'
 const USER_PLUGIN_KEY = 'user_media'
@@ -140,7 +138,7 @@ tinymce.PluginManager.add('instructure_record', function (ed) {
   ed.ui.registry.addButton('instructure-video-options', {
     onAction() {
       // show the tray
-      videoTrayController.showTrayForEditor(ed)
+      mediaTrayController.showTrayForEditor(ed)
     },
 
     text: formatMessage('Video Options'),
@@ -155,7 +153,7 @@ tinymce.PluginManager.add('instructure_record', function (ed) {
 
   ed.ui.registry.addButton('instructure-audio-options', {
     onAction() {
-      audioTrayController.showTrayForEditor(ed)
+      mediaTrayController.showTrayForEditor(ed, true)
     },
     text: formatMessage('Audio Options'),
   })
@@ -167,8 +165,5 @@ tinymce.PluginManager.add('instructure_record', function (ed) {
     scope: 'node',
   })
 
-  ed.on('remove', editor => {
-    audioTrayController.hideTrayForEditor(editor)
-    videoTrayController.hideTrayForEditor(editor)
-  })
+  ed.on('remove', () => mediaTrayController.hideTrayForEditor(ed))
 })

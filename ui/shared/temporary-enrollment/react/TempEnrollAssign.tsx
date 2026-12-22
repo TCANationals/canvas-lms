@@ -121,15 +121,13 @@ type RoleName =
   | 'TaEnrollment'
   | 'TeacherEnrollment'
   | 'DesignerEnrollment'
-  | 'ObserverEnrollment'
-type PermissionName = 'teacher' | 'ta' | 'student' | 'observer' | 'designer'
+type PermissionName = 'teacher' | 'ta' | 'student' | 'designer'
 
 const rolePermissionMapping: Record<RoleName, PermissionName> = {
   StudentEnrollment: 'student',
   TaEnrollment: 'ta',
   TeacherEnrollment: 'teacher',
   DesignerEnrollment: 'designer',
-  ObserverEnrollment: 'observer',
 }
 
 export const tempEnrollAssignData = 'tempEnrollAssignData'

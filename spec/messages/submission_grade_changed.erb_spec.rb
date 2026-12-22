@@ -54,17 +54,6 @@ describe "submission_grade_changed" do
       message = generate_message(:submission_grade_changed, :summary, asset, user:)
       expect(message.body).not_to match(/score:/)
     end
-
-    it "includes the submission's submitter name if receiver is not the submitter and has the setting turned on" do
-      observer = user_model
-      message = generate_message(:submission_grade_changed, :summary, asset, user: observer)
-      expect(message.body).not_to match("For #{@submission.user.name}")
-
-      observer.preferences[:send_observed_names_in_notifications] = true
-      observer.save!
-      message = generate_message(:submission_grade_changed, :summary, asset, user: observer)
-      expect(message.body).to match("For #{@submission.user.name}")
-    end
   end
 
   context "Restrict Quantitative Data" do

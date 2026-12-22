@@ -24,7 +24,7 @@ describe DataFixup::BackfillNewDefaultHelpLink do
       available_to: ["student"],
       text: -> { I18n.t("#help_dialog.stuff", "Stuff") },
       subtext: -> { I18n.t("#help_dialog.things", "Things") },
-      url: "#teacher_feedback",
+      url: "#create_ticket",
       type: "default",
       id: :covid
     }.freeze
@@ -35,7 +35,7 @@ describe DataFixup::BackfillNewDefaultHelpLink do
       available_to: ["student"],
       text: -> { I18n.t("#help_dialog.hi", "Hi") },
       subtext: -> { I18n.t("#help_dialog.hello", "Hello") },
-      url: "#teacher_feedback",
+      url: "#create_ticket",
       type: "default",
       id: :hi_and_hello
     }.freeze

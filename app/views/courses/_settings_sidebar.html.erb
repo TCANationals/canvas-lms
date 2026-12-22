@@ -53,12 +53,6 @@
     <% end %>
   <% end %>
 
-  <% if can_do(@context, @current_user, :read) %>
-    <%= link_to calendar_url_for(@context), :class => 'Button Button--link Button--link--has-divider Button--course-settings', :id => 'course_calendar_link' do %>
-      <i class="icon-calendar-day"></i><%= t('links.calendar', 'Course Calendar') %>
-    <% end %>
-  <% end %>
-
   <% if can_do(@context, @current_user, :manage_courses_conclude) %>
     <% if @context.completed? %>
       <%= form_tag context_url(@context, :context_unconclude_url) do %>
@@ -103,7 +97,7 @@
     <% end %>
 
     <div <%= hidden(include_style: true) %> id="reset_course_content_dialog">
-      <p><%= mt('help.reset_course_content', 'Resetting course content will permanently delete all associated assignments, discussions, quizzes, modules, rubrics, pages, files, learning outcomes, question banks, or any other content. This action is irreversible, and the data *cannot* be recovered. Are you sure you wish to continue?') %></p>
+      <p><%= mt('help.reset_course_content', 'Resetting course content will permanently delete all associated assignments, quizzes, modules, rubrics, pages, files, learning outcomes, question banks, or any other content. This action is irreversible, and the data *cannot* be recovered. Are you sure you wish to continue?') %></p>
 
       <%= form_for @context, :url => context_url(@context, :course_reset_url), :html => { :method => :post } do %>
         <div class="button-container">

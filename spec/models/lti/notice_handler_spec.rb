@@ -20,7 +20,7 @@
 RSpec.describe Lti::NoticeHandler do
   let(:account) { account_model }
   let(:tool) { external_tool_1_3_model }
-  let(:notice_type) { "LtiAssetProcessorSubmissionNotice" }
+  let(:notice_type) { "LtiHelloWorldNotice" }
   let(:url) { tool.url + "/handler" }
 
   describe "validations" do

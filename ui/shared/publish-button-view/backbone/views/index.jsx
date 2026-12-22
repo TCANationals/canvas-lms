@@ -184,22 +184,11 @@ export default (function (superClass) {
         (function (_this) {
           return function () {
             _this.hideOverlayLoadingSpinner()
-            let ref, ref1
             _this.trigger('publish')
             _this.enable()
             _this.render()
             _this.setFocusToElement()
-            if (
-              !['discussion_topic', 'quiz', 'assignment'].includes(
-                _this.model.attributes.module_type,
-              ) ||
-              (_this.model.attributes.module_type === 'discussion_topic' &&
-                !((ref = _this.$el[0]) != null
-                  ? (ref1 = ref.dataset) != null
-                    ? ref1.assignmentId
-                    : void 0
-                  : void 0))
-            ) {
+              if (!['quiz', 'assignment'].includes(_this.model.attributes.module_type)) {
               return false
             }
             const $sgLink = $(

@@ -26,8 +26,6 @@ import type {Widget, WidgetConfig} from '../types'
 import {getWidget} from './WidgetRegistry'
 import {useResponsiveContext} from '../hooks/useResponsiveContext'
 import {useWidgetLayout} from '../hooks/useWidgetLayout'
-import {useWidgetDashboard} from '../hooks/useWidgetDashboardContext'
-import {WIDGET_TYPES} from '../constants'
 import {Flex} from '@instructure/ui-flex'
 import {DragDropContext, Droppable, Draggable, type DropResult} from 'react-beautiful-dnd'
 import AddWidgetModal from './AddWidgetModal/AddWidgetModal'
@@ -59,12 +57,7 @@ interface WidgetGridProps {
 const WidgetGrid: React.FC<WidgetGridProps> = ({config, isEditMode = false}) => {
   const {matches} = useResponsiveContext()
   const {moveWidgetToPosition} = useWidgetLayout()
-  const {currentUserRoles} = useWidgetDashboard()
-  const isObserver = currentUserRoles?.includes('observer') ?? false
-  const visibleWidgets = useMemo(
-    () => config.widgets.filter(w => !(isObserver && w.type === WIDGET_TYPES.INBOX)),
-    [config.widgets, isObserver],
-  )
+  const visibleWidgets = config.widgets
   const widgetsByColumn = useMemo(() => widgetsAsColumns(visibleWidgets), [visibleWidgets])
   const [addModalOpen, setAddModalOpen] = useState(false)
   const [addPosition, setAddPosition] = useState<{col: number; row: number} | null>(null)

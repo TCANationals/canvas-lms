@@ -67,47 +67,8 @@ export interface EnvCourseSettings {
    */
   COURSE_ROOT_URL: string
 
-  /**
-   * Example: https://school.instructure.com/search/recipients"
-   */
-  SEARCH_URL: string
-
-  /**
-   *
-   */
-  CONTEXTS: {
-    courses: Record<
-      string,
-      {
-        id: string
-        url: string
-        name: string
-        type: string
-        term: unknown | null
-        state: string
-        available: boolean
-        default_section_id: string
-        permissions: Record<string, boolean>
-      }
-    >
-    groups: Record<string, object>
-    sections: Record<
-      string,
-      {
-        id: string
-        name: string
-        type: string
-        term: unknown | null
-        state: string
-        parent: {
-          course: number
-        }
-        context_name: string
-      }
-    >
-  }
   USER_PARAMS: {
-    include: Array<'email' | 'enrollments' | 'locked' | 'observed_users' | string>
+    include: Array<'email' | 'enrollments' | 'locked' | string>
   }
   PERMISSIONS: {
     can_manage_courses: boolean
@@ -198,7 +159,4 @@ export interface EnvCourseSettings {
 
   USE_BLUEPRINT_RESTRICTIONS_BY_OBJECT_TYPE: boolean
   BLUEPRINT_RESTRICTIONS_BY_OBJECT_TYPE: Record<string, boolean>
-
-  SHOW_ANNOUNCEMENTS?: boolean | null
-  ANNOUNCEMENT_LIMIT?: number | null
 }

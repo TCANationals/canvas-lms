@@ -577,23 +577,6 @@ describe TokensController do
           it_behaves_like "access token creation and update denied"
         end
 
-        context "as an observer" do
-          before do
-            course_with_observer(active_all: true, user: @user)
-          end
-
-          it_behaves_like "access token creation and update denied"
-        end
-
-        context "as both a student and an observer" do
-          before do
-            course_with_student(active_all: true, user: @user)
-            course_with_observer(active_all: true, user: @user)
-          end
-
-          it_behaves_like "access token creation and update denied"
-        end
-
         context "as a teacher" do
           before do
             course_with_teacher(active_all: true, user: @user)

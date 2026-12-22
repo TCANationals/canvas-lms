@@ -189,94 +189,6 @@ describe Accessibility::CourseScanService do
       end
     end
 
-    context "when scanning additional resources" do
-      let!(:discussion_topic1) { discussion_topic_model(context: course) }
-      let!(:discussion_topic2) { discussion_topic_model(context: course) }
-      let!(:discussion_topic3) { discussion_topic_model(context: course) }
-      let!(:announcement) { course.announcements.create!(title: "Test Announcement", message: "Test message") }
-      let!(:delayed_announcement) { course.announcements.create!(title: "Test Announcement", message: "Test message", workflow_state: "post_delayed") }
-      let!(:deleted_announcement) { course.announcements.create!(title: "Test Announcement", message: "Test message") }
-      let!(:graded_discussion) do
-        assignment = course.assignments.create!(title: "Graded Discussion")
-        course.discussion_topics.create!(title: "Graded Discussion", assignment:)
-      end
-
-      before do
-        discussion_topic2.unpublish!
-        discussion_topic3.destroy!
-        deleted_announcement.destroy!
-      end
-
-      context "when a11y_checker_additional_resources feature flag is enabled" do
-        before do
-          Account.site_admin.enable_feature!(:a11y_checker_additional_resources)
-          Account.site_admin.enable_feature!(:a11y_checker_ga2_features)
-          subject.scan_course
-        end
-
-        it "scans the published and unpublished discussion topics" do
-          expect(Accessibility::ResourceScannerService).to have_received(:new).with(resource: discussion_topic1)
-          expect(Accessibility::ResourceScannerService).to have_received(:new).with(resource: discussion_topic2)
-        end
-
-        it "does not scan the deleted discussion topic" do
-          expect(Accessibility::ResourceScannerService).not_to have_received(:new).with(resource: discussion_topic3)
-        end
-
-        it "scans announcements and delayed announcements" do
-          expect(Accessibility::ResourceScannerService).to have_received(:new).with(resource: announcement)
-          expect(Accessibility::ResourceScannerService).to have_received(:new).with(resource: delayed_announcement)
-        end
-
-        it "does not scan deleted announcements" do
-          expect(Accessibility::ResourceScannerService).not_to have_received(:new).with(resource: deleted_announcement)
-        end
-
-        it "does not scan graded discussions" do
-          expect(Accessibility::ResourceScannerService).not_to have_received(:new).with(resource: graded_discussion)
-        end
-
-        it "creates scan records with announcement_id filled and not discussion_topic_id" do
-          # Override parent stubs to allow real implementation
-          allow(Accessibility::ResourceScannerService).to receive(:new).and_call_original
-          allow_any_instance_of(Accessibility::ResourceScannerService).to receive(:call_sync).and_call_original
-          allow_any_instance_of(Accessibility::ResourceScannerService).to receive(:scan_resource).and_wrap_original do |_, scan:|
-            scan.update!(
-              workflow_state: :completed,
-              resource_workflow_state: :published,
-              issue_count: 0
-            )
-          end
-
-          subject.scan_course
-
-          scan = AccessibilityResourceScan.find_by(announcement_id: announcement.id)
-          expect(scan.announcement_id).to eq(announcement.id)
-          expect(scan.discussion_topic_id).to be_nil
-          expect(scan.context).to eq(announcement)
-          expect(scan.context_type).to eq("Announcement")
-        end
-      end
-
-      context "when a11y_checker_additional_resources feature flag is disabled" do
-        before do
-          subject.scan_course
-        end
-
-        it "does not scan any discussion topics" do
-          expect(Accessibility::ResourceScannerService).not_to have_received(:new).with(resource: discussion_topic1)
-          expect(Accessibility::ResourceScannerService).not_to have_received(:new).with(resource: discussion_topic2)
-          expect(Accessibility::ResourceScannerService).not_to have_received(:new).with(resource: discussion_topic3)
-        end
-
-        it "does not scan any announcements" do
-          expect(Accessibility::ResourceScannerService).not_to have_received(:new).with(resource: announcement)
-          expect(Accessibility::ResourceScannerService).not_to have_received(:new).with(resource: delayed_announcement)
-          expect(Accessibility::ResourceScannerService).not_to have_received(:new).with(resource: deleted_announcement)
-        end
-      end
-    end
-
     context "when scanning syllabus" do
       context "when a11y_checker_additional_resources feature flag is enabled" do
         before do
@@ -396,8 +308,6 @@ describe Accessibility::CourseScanService do
 
       let!(:wiki_page) { wiki_page_model(course:) }
       let!(:assignment) { assignment_model(course:) }
-      let!(:discussion_topic) { discussion_topic_model(context: course) }
-      let!(:announcement) { course.announcements.create!(title: "Test Announcement", message: "Test message") }
 
       before do
         course.update!(syllabus_body: "<p>Course syllabus content</p>")
@@ -412,16 +322,6 @@ describe Accessibility::CourseScanService do
         it "scans the assignment" do
           subject.scan_course
           expect(Accessibility::ResourceScannerService).to have_received(:new).with(resource: assignment)
-        end
-
-        it "scans the discussion topic" do
-          subject.scan_course
-          expect(Accessibility::ResourceScannerService).to have_received(:new).with(resource: discussion_topic)
-        end
-
-        it "scans the announcement" do
-          subject.scan_course
-          expect(Accessibility::ResourceScannerService).to have_received(:new).with(resource: announcement)
         end
 
         it "scans the syllabus" do
@@ -453,24 +353,6 @@ describe Accessibility::CourseScanService do
               issue_count: 0
             )
           end
-          Timecop.freeze(discussion_topic.updated_at + 1.hour) do
-            AccessibilityResourceScan.create!(
-              course:,
-              context: discussion_topic,
-              workflow_state: :completed,
-              resource_workflow_state: :published,
-              issue_count: 0
-            )
-          end
-          Timecop.freeze(announcement.updated_at + 1.hour) do
-            AccessibilityResourceScan.create!(
-              course:,
-              context: announcement,
-              workflow_state: :completed,
-              resource_workflow_state: :published,
-              issue_count: 0
-            )
-          end
           Timecop.freeze(course.updated_at + 1.hour) do
             AccessibilityResourceScan.create!(
               course:,
@@ -490,16 +372,6 @@ describe Accessibility::CourseScanService do
         it "does not scan the assignment" do
           subject.scan_course
           expect(Accessibility::ResourceScannerService).not_to have_received(:new).with(resource: assignment)
-        end
-
-        it "does not scan the discussion topic" do
-          subject.scan_course
-          expect(Accessibility::ResourceScannerService).not_to have_received(:new).with(resource: discussion_topic)
-        end
-
-        it "does not scan the announcement" do
-          subject.scan_course
-          expect(Accessibility::ResourceScannerService).not_to have_received(:new).with(resource: announcement)
         end
 
         it "does not scan the syllabus" do
@@ -531,24 +403,6 @@ describe Accessibility::CourseScanService do
               issue_count: 0
             )
           end
-          Timecop.freeze(discussion_topic.updated_at - 1.hour) do
-            AccessibilityResourceScan.create!(
-              course:,
-              context: discussion_topic,
-              workflow_state: :completed,
-              resource_workflow_state: :published,
-              issue_count: 0
-            )
-          end
-          Timecop.freeze(announcement.updated_at - 1.hour) do
-            AccessibilityResourceScan.create!(
-              course:,
-              context: announcement,
-              workflow_state: :completed,
-              resource_workflow_state: :published,
-              issue_count: 0
-            )
-          end
           Timecop.freeze(course.updated_at - 1.hour) do
             AccessibilityResourceScan.create!(
               course:,
@@ -568,16 +422,6 @@ describe Accessibility::CourseScanService do
         it "scans the assignment" do
           subject.scan_course
           expect(Accessibility::ResourceScannerService).to have_received(:new).with(resource: assignment)
-        end
-
-        it "scans the discussion topic" do
-          subject.scan_course
-          expect(Accessibility::ResourceScannerService).to have_received(:new).with(resource: discussion_topic)
-        end
-
-        it "scans the announcement" do
-          subject.scan_course
-          expect(Accessibility::ResourceScannerService).to have_received(:new).with(resource: announcement)
         end
 
         it "scans the syllabus" do

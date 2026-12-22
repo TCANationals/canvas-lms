@@ -249,52 +249,6 @@ describe PlannerNotesController do
             expect(note.linked_object_id).to eq a.id
           end
 
-          it "links to an announcement" do
-            a = @course_1.announcements.create!(title: "Bar", message: "eh")
-
-            post :create, params: { course_id: @course_1.to_param,
-                                    details: "bar",
-                                    todo_date: 1.day.from_now,
-                                    linked_object_type: "announcement",
-                                    linked_object_id: a.to_param }
-            expect(response).to have_http_status(:created)
-
-            json = response.parsed_body
-            expect(json["title"]).to eq "Bar"
-            expect(json["details"]).to eq "bar"
-            expect(json["linked_object_type"]).to eq "discussion_topic"
-            expect(json["linked_object_id"]).to eq a.id
-            expect(json["linked_object_url"]).to eq "http://test.host/api/v1/courses/#{@course_1.id}/discussion_topics/#{a.id}"
-            expect(json["linked_object_html_url"]).to eq "http://test.host/courses/#{@course_1.id}/discussion_topics/#{a.id}"
-
-            note = PlannerNote.find(json["id"])
-            expect(note.linked_object_type).to eq "DiscussionTopic"
-            expect(note.linked_object_id).to eq a.id
-          end
-
-          it "links to a discussion topic" do
-            dt = @course_1.discussion_topics.create!(title: "Baz")
-
-            post :create, params: { course_id: @course_1.to_param,
-                                    details: "baz",
-                                    todo_date: 1.day.from_now,
-                                    linked_object_type: "discussion_topic",
-                                    linked_object_id: dt.to_param }
-            expect(response).to have_http_status(:created)
-
-            json = response.parsed_body
-            expect(json["title"]).to eq "Baz"
-            expect(json["details"]).to eq "baz"
-            expect(json["linked_object_type"]).to eq "discussion_topic"
-            expect(json["linked_object_id"]).to eq dt.id
-            expect(json["linked_object_url"]).to eq "http://test.host/api/v1/courses/#{@course_1.id}/discussion_topics/#{dt.id}"
-            expect(json["linked_object_html_url"]).to eq "http://test.host/courses/#{@course_1.id}/discussion_topics/#{dt.id}"
-
-            note = PlannerNote.find(json["id"])
-            expect(note.linked_object_type).to eq "DiscussionTopic"
-            expect(note.linked_object_id).to eq dt.id
-          end
-
           it "links to a wiki page" do
             wp = @course_1.wiki_pages.create!(title: "Quux")
 
@@ -346,7 +300,7 @@ describe PlannerNotesController do
             post :create, params: { course_id: @course_1.to_param,
                                     details: "quuux",
                                     todo_date: 1.day.from_now,
-                                    linked_object_type: "discussion_topic",
+                                    linked_object_type: "assignment",
                                     linked_object_id: 0 }
             expect(response).to have_http_status(:not_found)
           end

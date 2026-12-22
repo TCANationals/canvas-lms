@@ -206,29 +206,6 @@ describe UsersController, type: :request do
         metrics_keys.each { |key| expect(submitting_item).not_to have_key(key) }
       end
 
-      it "includes metrics on checkpoint grading todos" do
-        @teacher_course.account.enable_feature!(:discussion_checkpoints)
-        reply_to_topic_checkpoint, = graded_discussion_topic_with_checkpoints(context: @teacher_course)
-        student = @teacher_course.students.first
-        reply_to_topic_checkpoint.submit_homework(student, body: "checkpoint submission")
-
-        json = api_call(:get,
-                        "/api/v1/users/self/todo?include[]=grading_counts",
-                        controller: "users",
-                        action: "todo_items",
-                        format: "json",
-                        include: ["grading_counts"])
-
-        checkpoint_grading_todo = json.find do |item|
-          item["type"] == "grading" && item["checkpoint_label"] == CheckpointLabels::REPLY_TO_TOPIC
-        end
-        expect(checkpoint_grading_todo).to be_present
-        expect(checkpoint_grading_todo["on_time_needs_grading_count"]).to eq 1
-        expect(checkpoint_grading_todo["late_needs_grading_count"]).to eq 0
-        expect(checkpoint_grading_todo["resubmitted_needs_grading_count"]).to eq 0
-        expect(checkpoint_grading_todo["submitted_submissions_count"]).to eq 1
-        expect(checkpoint_grading_todo["total_submissions_count"]).to eq 1
-      end
     end
 
     context "when educator_dashboard flag is disabled" do
@@ -383,25 +360,6 @@ describe UsersController, type: :request do
     @a2_json["assignment"]["needs_grading_count"] = 2
     update_assignment_json
     expect(strip_secure_params(json.first)).to eq strip_secure_params(@a2_json)
-  end
-
-  it "supports ignore for sub assignments" do
-    @teacher_course.account.enable_feature!(:discussion_checkpoints)
-    rtt, _ = graded_discussion_topic_with_checkpoints(context: @teacher_course)
-    student = @teacher_course.students.first
-    rtt.submit_homework(student, body: "checkpoint submission for #{student.name}")
-    api_call(:delete,
-             "/api/v1/users/self/todo/sub_assignment_#{rtt.id}/grading",
-             controller: "users",
-             action: "ignore_item",
-             format: "json",
-             purpose: "grading",
-             asset_string: "sub_assignment_#{rtt.id}",
-             permanent: "0")
-
-    expect(response).to be_successful
-    ignored_asset = Ignore.last.asset
-    expect(ignored_asset).to eq rtt
   end
 
   it "supports ignore for peer review sub assignments" do
@@ -587,16 +545,6 @@ describe UsersController, type: :request do
                     format: "json",
                     include: %w[ungraded_quizzes]
     expect(json.filter_map { |el| el["quiz"] && el["quiz"]["id"] }).to eql([survey.id])
-  end
-
-  it "works correctly when turnitin is enabled" do
-    expect_any_instantiation_of(@a2.context).to receive(:turnitin_enabled?).and_return true
-    api_call(:get,
-             "/api/v1/users/self/todo",
-             controller: "users",
-             action: "todo_items",
-             format: "json")
-    expect(response).to be_successful
   end
 
   it "doesnt include anything over 4 weeks old" do
@@ -876,90 +824,6 @@ describe UsersController, type: :request do
     end
   end
 
-  context "with discussion checkpoints" do
-    before :once do
-      @teacher_course.account.enable_feature!(:discussion_checkpoints)
-    end
-
-    it "includes discussion checkpoint assignments in todo list for grading" do
-      # Create checkpointed discussion topic
-      reply_to_topic_checkpoint, reply_to_entry_checkpoint = graded_discussion_topic_with_checkpoints(context: @teacher_course)
-      student = @teacher_course.students.first
-
-      # Submit to both checkpoints
-      reply_to_topic_checkpoint.submit_homework(student, body: "checkpoint submission for topic")
-      reply_to_entry_checkpoint.submit_homework(student, body: "checkpoint submission for entry")
-
-      json = api_call(:get,
-                      "/api/v1/users/self/todo",
-                      controller: "users",
-                      action: "todo_items",
-                      format: "json")
-
-      checkpoint_todos = json.select { |item| item["checkpoint_label"].present? }
-      expect(checkpoint_todos.length).to eq 2
-
-      # Verify checkpoint-specific data is included
-      reply_to_topic_todo = checkpoint_todos.find { |item| item["checkpoint_label"] == CheckpointLabels::REPLY_TO_TOPIC }
-      reply_to_entry_todo = checkpoint_todos.find { |item| item["checkpoint_label"] == CheckpointLabels::REPLY_TO_ENTRY }
-
-      expect(reply_to_topic_todo).to be_present
-      expect(reply_to_topic_todo["parent_assignment_id"]).to eq reply_to_topic_checkpoint.parent_assignment_id
-      expect(reply_to_topic_todo["type"]).to eq "grading"
-      expect(reply_to_topic_todo["needs_grading_count"]).to eq 1
-
-      expect(reply_to_entry_todo).to be_present
-      expect(reply_to_entry_todo["parent_assignment_id"]).to eq reply_to_entry_checkpoint.parent_assignment_id
-      expect(reply_to_entry_todo["type"]).to eq "grading"
-      expect(reply_to_entry_todo["needs_grading_count"]).to eq 1
-    end
-
-    it "includes discussion checkpoint assignments in todo list for submitting" do
-      @teacher_course.enroll_student(@user).accept!
-
-      # Create checkpointed discussion topic
-      reply_to_topic_checkpoint, reply_to_entry_checkpoint = graded_discussion_topic_with_checkpoints(context: @teacher_course)
-
-      json = api_call(:get,
-                      "/api/v1/users/self/todo",
-                      controller: "users",
-                      action: "todo_items",
-                      format: "json")
-
-      checkpoint_todos = json.select { |item| item["checkpoint_label"].present? && item["type"] == "submitting" }
-      expect(checkpoint_todos.length).to eq 2
-
-      # Verify checkpoint-specific data is included
-      reply_to_topic_todo = checkpoint_todos.find { |item| item["checkpoint_label"] == CheckpointLabels::REPLY_TO_TOPIC }
-      reply_to_entry_todo = checkpoint_todos.find { |item| item["checkpoint_label"] == CheckpointLabels::REPLY_TO_ENTRY }
-
-      expect(reply_to_topic_todo).to be_present
-      expect(reply_to_topic_todo["parent_assignment_id"]).to eq reply_to_topic_checkpoint.parent_assignment_id
-      expect(reply_to_topic_todo["type"]).to eq "submitting"
-
-      expect(reply_to_entry_todo).to be_present
-      expect(reply_to_entry_todo["parent_assignment_id"]).to eq reply_to_entry_checkpoint.parent_assignment_id
-      expect(reply_to_entry_todo["type"]).to eq "submitting"
-    end
-
-    it "only includes checkpoint assignments for courses with checkpoints enabled" do
-      # Create a course without checkpoints enabled
-      course_without_checkpoints = course_factory(active_course: true)
-      course_without_checkpoints.enroll_teacher(@user).accept!
-      graded_discussion_topic_with_checkpoints(context: course_without_checkpoints)
-
-      json = api_call(:get,
-                      "/api/v1/users/self/todo",
-                      controller: "users",
-                      action: "todo_items",
-                      format: "json")
-
-      # Should not include any checkpoint todos from the course without feature enabled
-      checkpoint_todos = json.select { |item| item["checkpoint_label"].present? }
-      expect(checkpoint_todos).to be_empty
-    end
-  end
-
   describe "filtering" do
     before :once do
       me = @user
@@ -1028,45 +892,6 @@ describe UsersController, type: :request do
         assignment_ids = json.map { |item| item["assignment"]["id"] }
         expect(assignment_ids).to include(@a2.id)
         expect(assignment_ids).not_to include(@a3.id)
-      end
-    end
-
-    context "with checkpoints" do
-      before :once do
-        me = @user
-        @teacher_course.account.enable_feature!(:discussion_checkpoints)
-        @rtt, @rte = graded_discussion_topic_with_checkpoints(context: @teacher_course)
-        ckpt_student = @teacher_course.students.first
-        @rtt.submit_homework(ckpt_student, body: "topic submission")
-        @rte.submit_homework(ckpt_student, body: "entry submission")
-        @student_rtt, @student_rte = graded_discussion_topic_with_checkpoints(context: @student_course)
-        @user = me
-      end
-
-      def checkpoint_grading_ids(json)
-        json.select { |item| item["checkpoint_label"].present? && item["type"] == "grading" }
-            .map { |item| item["assignment"]["id"] }
-      end
-
-      def checkpoint_submitting_ids(json)
-        json.select { |item| item["checkpoint_label"].present? && item["type"] == "submitting" }
-            .map { |item| item["assignment"]["id"] }
-      end
-
-      it "filters checkpoint grading items by course" do
-        in_scope = todo_call(course_ids: [@teacher_course.id])
-        expect(checkpoint_grading_ids(in_scope)).to match_array([@rtt.id, @rte.id])
-
-        out_of_scope = todo_call(course_ids: [@other_teacher_course.id])
-        expect(checkpoint_grading_ids(out_of_scope)).to be_empty
-      end
-
-      it "filters checkpoint submitting items by course" do
-        in_scope = todo_call(course_ids: [@student_course.id])
-        expect(checkpoint_submitting_ids(in_scope)).to match_array([@student_rtt.id, @student_rte.id])
-
-        out_of_scope = todo_call(course_ids: [@teacher_course.id])
-        expect(checkpoint_submitting_ids(out_of_scope)).to be_empty
       end
     end
 

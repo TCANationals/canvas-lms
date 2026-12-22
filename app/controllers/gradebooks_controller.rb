@@ -23,7 +23,6 @@ class GradebooksController < ApplicationController
   include ActionView::Helpers::NumberHelper
   include GradebooksHelper
   include SubmissionCommentsHelper
-  include KalturaHelper
   include Api::V1::AssignmentGroup
   include Api::V1::Group
   include Api::V1::GroupCategory
@@ -120,7 +119,6 @@ class GradebooksController < ApplicationController
     end
 
     ActiveRecord::Associations.preload(@presenter.submissions, :visible_submission_comments)
-    Submission.preload_auto_grade_result_present(@presenter.submissions)
     custom_gradebook_statuses_enabled = Account.site_admin.feature_enabled?(:custom_gradebook_statuses)
     submissions_json = @presenter.submissions.map do |submission|
       json = {
@@ -131,8 +129,7 @@ class GradebooksController < ApplicationController
                       excused: submission.excused?,
                       score: submission.score,
                       workflow_state: submission.workflow_state,
-                      submission_type: submission.submission_type,
-                      auto_grade_result_present: submission.auto_grade_result_present?
+                      submission_type: submission.submission_type
                     })
         json[:custom_grade_status_id] = submission.custom_grade_status_id if custom_gradebook_statuses_enabled
       end
@@ -156,7 +153,7 @@ class GradebooksController < ApplicationController
           comment: comment.comment,
           display_updated_at: datetime_string(comment.updated_at),
           # this is causing multiple N+1 query problems and should be fixed
-          is_read: comment.read?(@current_user) || (!@presenter.student_is_user? && !@presenter.user_an_observer_of_student?),
+          is_read: comment.read?(@current_user) || !@presenter.student_is_user?,
         }
         if comment.media_comment? && (media_object = SubmissionComment.serialize_media_comment(comment.media_comment_id))
           comment_map[:media_object] = media_object
@@ -193,8 +190,7 @@ class GradebooksController < ApplicationController
       rubric_assessments: rubric_assessments_json(@presenter.rubric_assessments, @current_user, session, style: "full"),
       rubrics: rubrics_json(@presenter.rubrics, @current_user, session, style: "full"),
       save_assignment_order_url: course_save_assignment_order_url(@context),
-      student_id: @presenter.student_id,
-      students: @presenter.students.as_json(include_root: false)
+      student_id: @presenter.student_id
     }
 
     course_active_grading_standard = if @context.grading_standard_id.nil?
@@ -514,7 +510,6 @@ class GradebooksController < ApplicationController
       has_modules: @context.has_modules?,
       late_policy: @context.late_policy.as_json(include_root: false),
       login_handle_name: root_account.settings[:login_handle_name],
-      message_attachment_upload_folder_id: @current_user.conversation_attachments_folder.id.to_s,
       multiselect_gradebook_filters_enabled: multiselect_filters_enabled?,
       performance_controls: gradebook_performance_controls,
       post_manually: @context.post_manually?,
@@ -527,8 +522,6 @@ class GradebooksController < ApplicationController
       setting_update_url: api_v1_course_settings_url(@context),
       settings: gradebook_settings(@context.global_id),
       settings_update_url: api_v1_course_gradebook_settings_update_url(@context),
-      show_message_students_with_observers_dialog: show_message_students_with_observers_dialog?,
-      show_similarity_score: root_account.feature_enabled?(:new_gradebook_plagiarism_indicator),
       show_total_grade_as_points: @context.show_total_grade_as_points?,
       speed_grader_enabled: @context.allows_speed_grader?,
       student_groups: gradebook_group_categories_json,
@@ -562,7 +555,7 @@ class GradebooksController < ApplicationController
       active_grading_periods: active_grading_periods_json,
       assignment_enhancements_enabled: @context.feature_enabled?(:assignments_2_student),
       attachment_url: authenticated_download_url(last_exported_attachment),
-      change_grade_url: api_v1_course_assignment_submission_url(@context, ":assignment", ":submission", include: [:visibility, :sub_assignment_submissions]),
+      change_grade_url: api_v1_course_assignment_submission_url(@context, ":assignment", ":submission", include: [:visibility]),
       course_settings: {
         allow_final_grade_override: @context.allow_final_grade_override?,
         filter_speed_grader_by_student_group: @context.filter_speed_grader_by_student_group?
@@ -594,7 +587,6 @@ class GradebooksController < ApplicationController
       show_total_grade_as_points: @context.show_total_grade_as_points?,
       stickers_enabled: @context.feature_enabled?(:submission_stickers),
       teacher_notes: teacher_notes && custom_gradebook_column_json(teacher_notes, @current_user, session),
-      message_attachment_upload_folder_id: @current_user.conversation_attachments_folder.id.to_s,
       download_assignment_submissions_url: named_context_url(@context, :context_assignment_submissions_url, ":assignment", zip: 1),
     }
     js_env({
@@ -697,9 +689,6 @@ class GradebooksController < ApplicationController
 
             submission[:dont_overwrite_grade] = dont_overwrite_grade
             submission.delete(:final) if submission[:final] && !@assignment.permits_moderation?(@current_user)
-            if params.key?(:sub_assignment_tag) && @context.discussion_checkpoints_enabled?
-              submission[:sub_assignment_tag] = params[:sub_assignment_tag]
-            end
 
             opts = submission.merge(
               skip_grader_check: is_default_grade_for_missing,
@@ -796,22 +785,6 @@ class GradebooksController < ApplicationController
           current_user: @current_user,
           course: @context
         ).map { |c| { submission_comment: c } }
-
-        if assignment.context.discussion_checkpoints_enabled?
-          if assignment.has_sub_assignments
-            result = Checkpoints::SubAssignmentSubmissionSerializer.serialize(assignment:, user_id: submission.user_id)
-
-            sub_assignment_submissions = result[:submissions]&.filter_map do |sub_assignment_submission|
-              sub_assignment_submission_json(sub_assignment_submission, sub_assignment_submission.assignment, @current_user, @session, @context)
-            end
-
-            submission_json[:has_sub_assignment_submissions] = result[:has_active_submissions]
-            submission_json[:sub_assignment_submissions] = sub_assignment_submissions || []
-          else
-            submission_json[:has_sub_assignment_submissions] = false
-            submission_json[:sub_assignment_submissions] = []
-          end
-        end
       end
       json
     end
@@ -922,9 +895,6 @@ class GradebooksController < ApplicationController
         late_policy: @context.late_policy&.as_json(include_root: false),
         gradebook_group_filter_id: @current_user.get_latest_preference_setting_by_key(:gradebook_settings, @context.global_id, "filter_rows_by", "student_group_ids"),
         can_view_audit_trail: @assignment.present? && @assignment.can_view_audit_trail?(@current_user),
-        PROJECT_LHOTSE_ENABLED: @context.feature_enabled?(:project_lhotse),
-        GRADING_ASSISTANCE_FILE_UPLOADS_ENABLED: Account.site_admin.feature_enabled?(:grading_assistance_file_uploads),
-        DISCUSSION_INSIGHTS_ENABLED: @context.feature_enabled?(:discussion_insights),
         MULTISELECT_FILTERS_ENABLED: multiselect_filters_enabled?,
         gradebook_section_filter_id: filtered_sections,
         COMMENT_BANK_PER_ASSIGNMENT_ENABLED: Account.site_admin.feature_enabled?(:comment_bank_per_assignment),
@@ -1036,9 +1006,6 @@ class GradebooksController < ApplicationController
 
         env[:selected_section_id] = gradebook_settings(@context.global_id)&.dig("filter_rows_by", "section_id")
         env[:selected_section_ids] = gradebook_settings(@context.global_id)&.dig("filter_rows_by", "section_ids")
-        if @context.root_account.feature_enabled?(:new_gradebook_plagiarism_indicator)
-          env[:new_gradebook_plagiarism_icons_enabled] = true
-        end
 
         if @assignment.quiz
           env[:quiz_history_url] = course_quiz_history_path @context.id,
@@ -1090,7 +1057,6 @@ class GradebooksController < ApplicationController
           )
         end
 
-        append_sis_data(env)
         @entry_id = params[:entry_id]
 
         js_env(env)

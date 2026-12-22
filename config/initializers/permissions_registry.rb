@@ -17,7 +17,6 @@
 # You should have received a copy of the GNU Affero General Public License along
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 #
-# NOTE: manage_alerts = Global Announcements and manage_interaction_alerts = Alerts for legacy reasons
 # `group` values are keys into PERMISSION_GROUPS defined in permissions_groups.rb.
 # help text can be provided in `details` or `considerations` (which will apply in both account and course contexts)
 # and or `account_` / `course_` prefixed versions, which will only apply in those contexts.
@@ -147,16 +146,6 @@ BASE_PERMISSIONS = {
         description: -> { I18n.t("To manage the Feature Options tab, Feature Options - enable disable - must also be enabled.") } },
       { title: -> { I18n.t("Subaccount Navigation (Account Settings)") },
         description: -> { I18n.t("Not all settings options are available at the subaccount level, including the Notifications tab.") } }
-    ]
-  },
-  manage_alerts: {
-    label: -> { I18n.t("Global Announcements - add / edit / delete") },
-    account_only: true,
-    true_for: %w[AccountAdmin],
-    available_to: %w[AccountAdmin AccountMembership],
-    account_details: [
-      { title: -> { I18n.t("Announcements (Account)") },
-        description: -> { I18n.t("Allows user to add, edit, and delete global announcements.") } }
     ]
   },
   manage_catalog: {
@@ -497,16 +486,6 @@ BASE_PERMISSIONS = {
       { description: -> { I18n.t("Allows user to download completed DSR exports.") } }
     ]
   },
-  manage_user_observers: {
-    label: -> { I18n.t("Users - manage observers") },
-    account_only: :root,
-    true_for: %w[AccountAdmin],
-    available_to: %w[AccountAdmin AccountMembership],
-    account_details: [
-      { title: -> { I18n.t("People") },
-        description: -> { I18n.t("Allows user to manage observers associated with students in the account.") } }
-    ]
-  },
   read_course_content: {
     label: -> { I18n.t("Course Content - view") },
     true_for: %w[AccountAdmin],
@@ -634,61 +613,6 @@ BASE_PERMISSIONS = {
         description: -> { I18n.t("Not available at the subaccount level.") } }
     ]
   },
-  create_forum: {
-    label: -> { I18n.t("Discussions - create") },
-    available_to: %w[StudentEnrollment
-                     TaEnrollment
-                     DesignerEnrollment
-                     TeacherEnrollment
-                     ObserverEnrollment
-                     AccountAdmin
-                     AccountMembership],
-    true_for: %w[StudentEnrollment TaEnrollment DesignerEnrollment TeacherEnrollment AccountAdmin],
-    restrict_future_enrollments: true,
-    details: [
-      { title: -> { I18n.t("Discussions") },
-        description: -> { I18n.t("Allows user to add discussions in the Discussions page.") } }
-    ],
-    considerations: [
-      { title: -> { I18n.t("Announcements") },
-        description: -> { I18n.t("To create announcements, Discussions - moderate must also be enabled.") } },
-      { title: -> { I18n.t("Discussions") },
-        description: -> { I18n.t("To view discussions in a course, Discussions - view must be enabled.") } },
-      { description: -> { I18n.t("Both Discussions - create and Discussions - moderate allow the user to create a discussion in the Discussions page.") } },
-      { description: -> { I18n.t("To manage discussions, Discussions - moderate must also be enabled.") } }
-    ]
-  },
-  generate_observer_pairing_code: {
-    label: -> { I18n.t("Users - generate observer pairing codes for students") },
-    true_for: %w[AccountAdmin],
-    available_to: %w[TeacherEnrollment
-                     ObserverEnrollment
-                     TaEnrollment
-                     AccountAdmin
-                     AccountMembership
-                     DesignerEnrollment],
-    account_details: [
-      { title: -> { I18n.t("People (Course)") },
-        description: -> { I18n.t("Allows user to generate a pairing code on behalf of a student to share with an observer.") } }
-    ],
-    account_considerations: [
-      { title: -> { I18n.t("People (Course)") },
-        description: -> { I18n.t("To generate a pairing code from a student`s User Settings page, the User - act as permission must also be enabled.") } },
-      { description: -> { I18n.t("To generate a pairing code from a student`s User Details page, the Users - allow administrative actions in courses permission must also be enabled.") } },
-      { description: -> { I18n.t("Pairing codes are only supported when self registration is enabled for the account.") } },
-      { description: -> { I18n.t("QR codes are not the same as pairing codes and are only used to help users log into their own accounts via the Canvas mobile apps. To disable QR code logins for all users in your account, please contact your Customer Success Manager.") } }
-    ],
-    course_details: [
-      { title: -> { I18n.t("People") },
-        description: -> { I18n.t("Allows user to generate a pairing code on behalf of a student to share with an observer.") } }
-    ],
-    course_considerations: [
-      { title: -> { I18n.t("People") },
-        description: -> { I18n.t("To generate a pairing code from a student`s User Details page, the Users - allow administrative actions in courses permission must also be enabled.") } },
-      { description: -> { I18n.t("Pairing codes are only supported when self registration is enabled for the course.") } },
-      { description: -> { I18n.t("QR codes are not the same as pairing codes and are only used to help users log into their own accounts via the Canvas mobile apps.") } }
-    ]
-  },
   manage_lti_add: {
     label: -> { I18n.t("LTI - add") },
     group: :manage_lti,
@@ -723,21 +647,13 @@ BASE_PERMISSIONS = {
       { title: -> { I18n.t("People (Course)") },
         description: -> { I18n.t("To view the People page, Courses - view list must be enabled.") } },
       { description: -> { I18n.t("To add or remove users to a course, the appropriate Users permission must be enabled (e.g. Users - Teachers).") } },
-      { description: -> { I18n.t("To view SIS IDs, SIS Data - read must be enabled.") } },
-      { description: -> { I18n.t("To edit a user’s section, Conversations - send to individual course members must be enabled.") } },
-      { title: -> { I18n.t("Observers (Course)") },
-        description: -> { I18n.t("To link an observer to a student, Users - manage login details and Conversations - send to individual course members must be enabled.") } },
-      { description: -> { I18n.t("To generate a pairing code on behalf of a student to share with an observer, Users - Generate observer pairing code for students must also be enabled.") } }
+      { description: -> { I18n.t("To view SIS IDs, SIS Data - read must be enabled.") } }
     ],
     course_considerations: [
       { title: -> { I18n.t("People") },
         description: -> { I18n.t("To view the People page, Courses - view list must be enabled.") } },
       { description: -> { I18n.t("To add or remove users to a course, the appropriate Users permission must be enabled (e.g. Users - Teachers).") } },
-      { description: -> { I18n.t("To view SIS IDs, SIS Data - read must be enabled.") } },
-      { description: -> { I18n.t("To edit a user’s section, Conversations - send to individual course members must be enabled.") } },
-      { title: -> { I18n.t("Observers") },
-        description: -> { I18n.t("To link an observer to a student, Conversations - send to individual course members must be enabled.") } },
-      { description: -> { I18n.t("To generate a pairing code on behalf of a student to share with an observer, Users - Generate observer pairing code for students must also be enabled.") } }
+      { description: -> { I18n.t("To view SIS IDs, SIS Data - read must be enabled.") } }
     ]
   },
   add_teacher_to_course: {
@@ -764,18 +680,6 @@ BASE_PERMISSIONS = {
     true_for: %w[TeacherEnrollment AccountAdmin],
     group: :manage_course_ta_enrollments,
   },
-  add_observer_to_course: {
-    label: -> { I18n.t("Observers - add") },
-    available_to: %w[TaEnrollment DesignerEnrollment TeacherEnrollment AccountAdmin AccountMembership],
-    true_for: %w[TaEnrollment DesignerEnrollment TeacherEnrollment AccountAdmin],
-    group: :manage_course_observer_enrollments,
-  },
-  remove_observer_from_course: {
-    label: -> { I18n.t("Observers - remove") },
-    available_to: %w[TaEnrollment DesignerEnrollment TeacherEnrollment AccountAdmin AccountMembership],
-    true_for: %w[TaEnrollment DesignerEnrollment TeacherEnrollment AccountAdmin],
-    group: :manage_course_observer_enrollments,
-  },
   add_designer_to_course: {
     label: -> { I18n.t("Designers - add") },
     available_to: %w[TaEnrollment DesignerEnrollment TeacherEnrollment AccountAdmin AccountMembership],
@@ -793,7 +697,6 @@ BASE_PERMISSIONS = {
     available_to: %w[TaEnrollment
                      DesignerEnrollment
                      TeacherEnrollment
-                     ObserverEnrollment
                      AccountAdmin
                      AccountMembership],
     true_for: %w[TaEnrollment DesignerEnrollment TeacherEnrollment AccountAdmin],
@@ -805,7 +708,6 @@ BASE_PERMISSIONS = {
     available_to: %w[TaEnrollment
                      DesignerEnrollment
                      TeacherEnrollment
-                     ObserverEnrollment
                      AccountAdmin
                      AccountMembership],
     true_for: %w[TaEnrollment DesignerEnrollment TeacherEnrollment AccountAdmin],
@@ -817,49 +719,11 @@ BASE_PERMISSIONS = {
     available_to: %w[TaEnrollment
                      DesignerEnrollment
                      TeacherEnrollment
-                     ObserverEnrollment
                      AccountAdmin
                      AccountMembership],
     true_for: %w[TaEnrollment DesignerEnrollment TeacherEnrollment AccountAdmin],
     acts_as_access_token_scope: true,
     group: :manage_assignments_and_quizzes,
-  },
-  manage_account_calendar_visibility: {
-    label: -> { I18n.t("Account Calendars - change visibility") },
-    group: :manage_account_calendar,
-    account_only: true,
-    available_to: %w[AccountAdmin AccountMembership],
-    true_for: %w[AccountAdmin]
-  },
-  manage_account_calendar_events: {
-    label: -> { I18n.t("Account Calendars - add / edit / delete events") },
-    group: :manage_account_calendar,
-    account_only: true,
-    available_to: %w[AccountAdmin AccountMembership],
-    true_for: %w[AccountAdmin]
-  },
-  manage_calendar: {
-    label: -> { I18n.t("Course Calendar - add / edit / delete") },
-    available_to: %w[StudentEnrollment
-                     TaEnrollment
-                     DesignerEnrollment
-                     TeacherEnrollment
-                     ObserverEnrollment
-                     AccountAdmin
-                     AccountMembership],
-    true_for: %w[TaEnrollment DesignerEnrollment TeacherEnrollment AccountAdmin],
-    details: [
-      { title: -> { I18n.t("Calendar") },
-        description: -> { I18n.t("Allows user to add, edit, and delete events in the course calendar.") } },
-      { title: -> { I18n.t("Scheduler") },
-        description: -> { I18n.t("Allows user to create and manage appointments on the calendar using Scheduler.") } }
-    ],
-    considerations: [
-      { title: -> { I18n.t("Calendar") },
-        description: -> { I18n.t("Regardless of whether this permission is enabled or disabled, users will still be able to manage events in their personal calendar.") } },
-      { title: -> { I18n.t("Scheduler") },
-        description: -> { I18n.t("Scheduler must be enabled for your account.") } }
-    ]
   },
   manage_course_content_add: {
     label: -> { I18n.t("Course Content - add") },
@@ -867,7 +731,6 @@ BASE_PERMISSIONS = {
     available_to: %w[TaEnrollment
                      TeacherEnrollment
                      DesignerEnrollment
-                     ObserverEnrollment
                      AccountAdmin
                      AccountMembership],
     true_for: %w[TaEnrollment TeacherEnrollment DesignerEnrollment AccountAdmin]
@@ -878,7 +741,6 @@ BASE_PERMISSIONS = {
     available_to: %w[TaEnrollment
                      TeacherEnrollment
                      DesignerEnrollment
-                     ObserverEnrollment
                      AccountAdmin
                      AccountMembership],
     true_for: %w[TaEnrollment TeacherEnrollment DesignerEnrollment AccountAdmin]
@@ -889,7 +751,6 @@ BASE_PERMISSIONS = {
     available_to: %w[TaEnrollment
                      TeacherEnrollment
                      DesignerEnrollment
-                     ObserverEnrollment
                      AccountAdmin
                      AccountMembership],
     true_for: %w[TaEnrollment TeacherEnrollment DesignerEnrollment AccountAdmin]
@@ -957,7 +818,6 @@ BASE_PERMISSIONS = {
     available_to: %w[TaEnrollment
                      DesignerEnrollment
                      TeacherEnrollment
-                     ObserverEnrollment
                      AccountAdmin
                      AccountMembership],
     true_for: %w[TaEnrollment DesignerEnrollment TeacherEnrollment AccountAdmin],
@@ -969,7 +829,6 @@ BASE_PERMISSIONS = {
     available_to: %w[TaEnrollment
                      DesignerEnrollment
                      TeacherEnrollment
-                     ObserverEnrollment
                      AccountAdmin
                      AccountMembership],
     true_for: %w[TaEnrollment DesignerEnrollment TeacherEnrollment AccountAdmin],
@@ -981,7 +840,6 @@ BASE_PERMISSIONS = {
     available_to: %w[TaEnrollment
                      DesignerEnrollment
                      TeacherEnrollment
-                     ObserverEnrollment
                      AccountAdmin
                      AccountMembership],
     true_for: %w[TaEnrollment DesignerEnrollment TeacherEnrollment AccountAdmin],
@@ -1127,23 +985,6 @@ BASE_PERMISSIONS = {
         description: -> { I18n.t("A user who can delete differentiation tags has the ability to remove users from an assignment by deleting the tags assigned to an assignment.") } }
     ]
   },
-  manage_interaction_alerts: {
-    label: -> { I18n.t("Alerts - add / edit / delete") },
-    true_for: %w[AccountAdmin TeacherEnrollment],
-    available_to: %w[AccountAdmin AccountMembership TeacherEnrollment TaEnrollment],
-    details: [
-      { title: -> { I18n.t("Course Settings") },
-        description: -> { I18n.t("Allows user to configure alerts in Course Settings.") } }
-    ],
-    account_considerations: [
-      { title: -> { I18n.t("Account Settings") },
-        description: -> { I18n.t("This is an account setting that must be enabled by a Customer Success Manager. Alerts are a seldom-used feature designed to send an alert to students, teachers or admins for specific triggers (e.g., no student-teacher interaction for 7 days). They are checked every day, and notifications will be sent to the student and/or the teacher until the triggering problem is resolved.") } }
-    ],
-    course_considerations: [
-      { title: -> { I18n.t("Account Settings") },
-        description: -> { I18n.t("Alerts must be configured for the institution. Alerts are a seldom-used feature designed to send an alert to students, teachers or admins for specific triggers (e.g., no student-teacher interaction for 7 days). They are checked every day, and notifications will be sent to the student and/or the teacher until the triggering problem is resolved.") } }
-    ]
-  },
   manage_sections_add: {
     label: -> { I18n.t("Course Sections - add") },
     group: :manage_sections,
@@ -1180,7 +1021,6 @@ BASE_PERMISSIONS = {
         description: -> { I18n.t("To add or remove a student to or from a course, the Users - Student permission must be enabled.") } },
       { description: -> { I18n.t("To view the list of users in the course, Users - view list must be enabled.") } },
       { description: -> { I18n.t("To view SIS IDs, SIS Data - read must be enabled.") } },
-      { description: -> { I18n.t("To edit a student’s section, Conversations - send to individual course members must also be enabled.") } }
     ],
     course_details: [
       { title: -> { I18n.t("People") },
@@ -1194,7 +1034,6 @@ BASE_PERMISSIONS = {
         description: -> { I18n.t("To add or remove a student to or from a course, the Users - Students permissions must be enabled.") } },
       { description: -> { I18n.t("To view the list of users in the course, Users - view list must be enabled.") } },
       { description: -> { I18n.t("To view SIS IDs, SIS Data - read must be enabled.") } },
-      { description: -> { I18n.t("To edit a student’s section, Conversations - send to individual course members must also be enabled.") } }
     ]
   },
   add_student_to_course: {
@@ -1262,7 +1101,6 @@ BASE_PERMISSIONS = {
     available_to: %w[TaEnrollment
                      TeacherEnrollment
                      DesignerEnrollment
-                     ObserverEnrollment
                      AccountAdmin
                      AccountMembership],
     true_for: %w[TaEnrollment TeacherEnrollment DesignerEnrollment AccountAdmin],
@@ -1273,7 +1111,6 @@ BASE_PERMISSIONS = {
     available_to: %w[TaEnrollment
                      TeacherEnrollment
                      DesignerEnrollment
-                     ObserverEnrollment
                      AccountAdmin
                      AccountMembership],
     true_for: %w[TaEnrollment TeacherEnrollment DesignerEnrollment AccountAdmin],
@@ -1284,59 +1121,10 @@ BASE_PERMISSIONS = {
     available_to: %w[TaEnrollment
                      TeacherEnrollment
                      DesignerEnrollment
-                     ObserverEnrollment
                      AccountAdmin
                      AccountMembership],
     true_for: %w[TaEnrollment TeacherEnrollment DesignerEnrollment AccountAdmin],
     group: :manage_wiki,
-  },
-  moderate_forum: {
-    label: -> { I18n.t("Discussions - moderate") },
-    available_to: %w[StudentEnrollment
-                     TaEnrollment
-                     DesignerEnrollment
-                     TeacherEnrollment
-                     ObserverEnrollment
-                     AccountAdmin
-                     AccountMembership],
-    true_for: %w[TaEnrollment DesignerEnrollment TeacherEnrollment AccountAdmin],
-    details: [
-      { title: -> { I18n.t("Announcements") },
-        description: -> { I18n.t("Allows user to view the New Announcement button in the Home page.") } },
-      { description: -> { I18n.t("Allows user to add announcements in the Announcements page.") } },
-      { title: -> { I18n.t("Blueprint Courses") },
-        description: -> { I18n.t("Allows user to edit Blueprint lock settings on the Discussions index page in a Blueprint master course.") } },
-      { title: -> { I18n.t("Discussions") },
-        description: -> { I18n.t("Allows user to add discussions in the Discussions page.") } },
-      { description: -> { I18n.t("Allows user to close for comments, move, pin/unpin, edit, and delete discussion topics in the Discussions page.") } },
-      { description: -> { I18n.t("Allows user to edit discussion topics.") } },
-      { description: -> { I18n.t("Allows user to view all replies within a discussion topic.") } }
-    ],
-    account_considerations: [
-      { title: -> { I18n.t("Announcements") },
-        description: -> { I18n.t("To view announcements, Announcements - view must also be enabled.") } },
-      { title: -> { I18n.t("Blueprint Courses") },
-        description: -> { I18n.t("To edit lock settings on the Discussions index page, Courses - manage and Discussions - view must also be enabled.") } },
-      { description: -> { I18n.t("If the additional permissions are enabled, but this permission is not enabled, lock settings can be edited on individual discussions.") } },
-      { title: -> { I18n.t("Discussions") },
-        description: -> { I18n.t("Both Discussions - create and Discussions - moderate allow the user to create a discussion in the Discussions page. If this permission is enabled, Discussions - create is not required.") } },
-      { description: -> { I18n.t("To view discussions in a course, Discussions - view must be enabled.") } },
-      { description: -> { I18n.t("To reply to a discussion, Discussions - post must be enabled.") } },
-      { description: -> { I18n.t("To edit a discussion, Discussions - moderate must also be enabled.") } }
-    ],
-    course_considerations: [
-      { title: -> { I18n.t("Announcements") },
-        description: -> { I18n.t("To view announcements, Announcements - view must also be enabled.") } },
-      { title: -> { I18n.t("Blueprint Courses") },
-        description: -> { I18n.t("Blueprint courses must be enabled for an account by an admin.") } },
-      { description: -> { I18n.t("Course roles can only manage content in Blueprint Courses if they are added to the Blueprint Course as a teacher, TA, or designer role.") } },
-      { description: -> { I18n.t("If this setting is disabled, and Discussions - view is enabled, the user can still adjust content lock settings on individual discussions in a Blueprint master course.") } },
-      { title: -> { I18n.t("Discussions") },
-        description: -> { I18n.t("Both Discussions - create and Discussions - moderate allow the user to create a discussion in the Discussions page. If this permission is enabled, Discussions - create is not required.") } },
-      { description: -> { I18n.t("To view discussions in a course, Discussions - view must be enabled.") } },
-      { description: -> { I18n.t("To reply to a discussion, Discussions - post must be enabled.") } },
-      { description: -> { I18n.t("To edit a discussion, Discussions - moderate must also be enabled.") } }
-    ]
   },
   new_quizzes_view_ip_address: {
     label: -> { I18n.t("New Quizzes - view IP address") },
@@ -1345,33 +1133,6 @@ BASE_PERMISSIONS = {
     account_details: [
       { title: -> { I18n.t("New Quizzes") },
         description: -> { I18n.t("This permission allows users to view IP address information on the activity log.") } }
-    ]
-  },
-  post_to_forum: {
-    label: -> { I18n.t("Discussions - post") },
-    available_to: %w[StudentEnrollment
-                     TaEnrollment
-                     DesignerEnrollment
-                     TeacherEnrollment
-                     ObserverEnrollment
-                     AccountAdmin
-                     AccountMembership],
-    true_for: %w[StudentEnrollment TaEnrollment DesignerEnrollment TeacherEnrollment AccountAdmin],
-    restrict_future_enrollments: true,
-    applies_to_concluded: %w[TeacherEnrollment TaEnrollment],
-    details: [
-      { title: -> { I18n.t("Discussions") },
-        description: -> { I18n.t("Allows user to reply to a discussion post.") } }
-    ],
-    account_considerations: [
-      { title: -> { I18n.t("Discussions") },
-        description: -> { I18n.t("To view discussions in a course, Discussions - view must also be enabled.") } },
-      { description: -> { I18n.t("If the option requiring users to post before seeing replies is selected in a discussion, users must post a reply to view all posts unless Discussions - moderate is also enabled.") } }
-    ],
-    course_considerations: [
-      { title: -> { I18n.t("Discussions") },
-        description: -> { I18n.t("To view discussions in a course, Discussions - view must also be enabled.") } },
-      { description: -> { I18n.t("To manage discussions, Discussions - moderate must also be enabled.") } }
     ]
   },
   proxy_assignment_submission: {
@@ -1389,49 +1150,12 @@ BASE_PERMISSIONS = {
       { description: -> { I18n.t("Instructors are not bound by attempt limits, but an instructor's submission WILL count as a student's attempt.") } }
     ]
   },
-  read_announcements: {
-    label: -> { I18n.t("Announcements - view") },
-    available_to: %w[StudentEnrollment
-                     TaEnrollment
-                     DesignerEnrollment
-                     TeacherEnrollment
-                     ObserverEnrollment
-                     AccountAdmin
-                     AccountMembership],
-    true_for: %w[StudentEnrollment TaEnrollment DesignerEnrollment ObserverEnrollment TeacherEnrollment AccountAdmin],
-    applies_to_concluded: true,
-    account_details: [
-      { title: -> { I18n.t("Announcements") },
-        description: -> { I18n.t("Allows user to view the Announcements link in Course Navigation.") } },
-      { title: -> { I18n.t("Announcements") },
-        description: -> { I18n.t("Allows user to view course announcements.") } }
-    ],
-    account_considerations: [
-      { title: -> { I18n.t("Announcements") },
-        description: -> { I18n.t("To view recent announcements on the home page, Course content - view must be enabled, and the Show recent announcements on Course home page checkbox must be selected in Course Settings.") } },
-      { description: -> { I18n.t("To manage course announcements, Discussions - moderate ​must also be enabled.") } },
-      { title: -> { I18n.t("Global Announcements") },
-        description: -> { I18n.t("This permission only affects course announcements; to manage global announcements, Global Announcements - add / edit / delete​ must be enabled.") } }
-    ],
-    course_details: [
-      { title: -> { I18n.t("Announcements") },
-        description: -> { I18n.t("Allows user to access the Announcements link in Course Navigation.") } },
-      { description: -> { I18n.t("Allows user to view course announcements.") } },
-      { description: -> { I18n.t("Allows user to view recent announcements on the Course Home Page.") } }
-    ],
-    course_considerations: [
-      { title: -> { I18n.t("Announcements") },
-        description: -> { I18n.t("To add announcements, Discussions - moderate must also be enabled.") } },
-      { description: -> { I18n.t("To view recent announcements on the home page, the Show recent announcements on Course home page checkbox must be selected in Course Settings.") } }
-    ]
-  },
   read_email_addresses: {
     label: -> { I18n.t("Users - view primary email address") },
     available_to: %w[StudentEnrollment
                      TaEnrollment
                      DesignerEnrollment
                      TeacherEnrollment
-                     ObserverEnrollment
                      AccountAdmin
                      AccountMembership],
     true_for: %w[TaEnrollment TeacherEnrollment AccountAdmin],
@@ -1456,58 +1180,11 @@ BASE_PERMISSIONS = {
       { description: -> { I18n.t("If this permission is disabled, and Users - view login IDs is enabled, users will still see email addresses used as login IDs.") } }
     ]
   },
-  read_forum: {
-    label: -> { I18n.t("Discussions - view") },
-    available_to: %w[StudentEnrollment
-                     TaEnrollment
-                     DesignerEnrollment
-                     TeacherEnrollment
-                     ObserverEnrollment
-                     AccountAdmin
-                     AccountMembership],
-    true_for: %w[StudentEnrollment TaEnrollment DesignerEnrollment ObserverEnrollment TeacherEnrollment AccountAdmin],
-    applies_to_concluded: true,
-    account_details: [
-      { title: -> { I18n.t("Blueprint Courses") },
-        description: -> { I18n.t("Allows user to edit Blueprint content lock settings on individual discussions.") } },
-      { title: -> { I18n.t("Discussions") },
-        description: -> { I18n.t("Allows user to view the Discussions link in Course Navigation.") } },
-      { description: -> { I18n.t("Allows user to view course discussions and all replies within the discussion topics.") } }
-    ],
-    account_considerations: [
-      { title: -> { I18n.t("Blueprint Courses") },
-        description: -> { I18n.t("To edit lock settings from the Discussions index page, Blueprint Courses - add / edit / associate / delete and Courses - manage must also be enabled.") } },
-      { title: -> { I18n.t("Commons") },
-        description: -> { I18n.t("To share a discussion to Commons, Courses - manage must also be enabled.") } },
-      { title: -> { I18n.t("Discussions") },
-        description: -> { I18n.t("To manage discussions, Discussions - moderate must also be enabled.") } },
-      { description: -> { I18n.t("To reply to a discussion, Discussions - post must also be enabled.") } }
-    ],
-    course_details: [
-      { title: -> { I18n.t("Blueprint Courses") },
-        description: -> { I18n.t("Allows user to edit Blueprint content lock settings on individual settings if the user is enrolled in a Blueprint master course.") } },
-      { title: -> { I18n.t("Discussions") },
-        description: -> { I18n.t("Allows user to view the Discussions link in Course Navigation.") } },
-      { description: -> { I18n.t("Allows user to view course discussions and all replies within the discussion topics.") } }
-    ],
-    course_considerations: [
-      { title: -> { I18n.t("Blueprint Courses") },
-        description: -> { I18n.t("Blueprint Courses must be enabled for an account by an admin.") } },
-      { description: -> { I18n.t("Course roles can only manage content in Blueprint Courses if they are added to the Blueprint Course with a teacher, TA, or designer role.") } },
-      { description: -> { I18n.t("To edit Blueprint lock settings from the Discussions index page, Discussions - moderate must also be enabled.") } },
-      { title: -> { I18n.t("Commons") },
-        description: -> { I18n.t("To share a discussion to Commons, Course Content - add / edit / delete must also be enabled.") } },
-      { title: -> { I18n.t("Discussions") },
-        description: -> { I18n.t("To manage discussions, Discussions - moderate must also be enabled.") } },
-      { description: -> { I18n.t("To reply to a discussion, Discussions - post must also be enabled.") } }
-    ]
-  },
   read_question_banks: {
     label: -> { I18n.t("Question banks - view and link") },
     available_to: %w[TaEnrollment
                      DesignerEnrollment
                      TeacherEnrollment
-                     ObserverEnrollment
                      AccountAdmin
                      AccountMembership],
     true_for: %w[TaEnrollment DesignerEnrollment TeacherEnrollment AccountAdmin],
@@ -1566,7 +1243,6 @@ BASE_PERMISSIONS = {
                      TaEnrollment
                      DesignerEnrollment
                      TeacherEnrollment
-                     ObserverEnrollment
                      AccountAdmin
                      AccountMembership],
     true_for: %w[StudentEnrollment TaEnrollment DesignerEnrollment TeacherEnrollment AccountAdmin],
@@ -1579,8 +1255,6 @@ BASE_PERMISSIONS = {
       { description: -> { I18n.t("Allows user to search grade change logs by grader or student in Admin Tools.") } },
       { title: -> { I18n.t("Assignments") },
         description: -> { I18n.t("Allows user to differentiate assignments to individual students.") } },
-      { title: -> { I18n.t("Conversations") },
-        description: -> { I18n.t("Allows user to send a message in Conversations without selecting a course.") } },
       { title: -> { I18n.t("Course Navigation") },
         description: -> { I18n.t("Allows user to view the People link in Course Navigation.") } },
       { title: -> { I18n.t("Groups (Course)") },
@@ -1608,7 +1282,7 @@ BASE_PERMISSIONS = {
       { description: -> { I18n.t("To view user page views, Statistics - view must also be enabled.") } },
       { description: -> { I18n.t("To act as other users, Users - act as must also be enabled.") } },
       { title: -> { I18n.t("People (Course)") },
-        description: -> { I18n.t("To edit a user’s section, the appropriate Users permission (e.g. Users - Teachers), Users - allow administrative actions in courses, and Conversations - send to individual course members must also be enabled.") } }
+        description: -> { I18n.t("To edit a user’s section, the appropriate Users permission (e.g. Users - Teachers) and Users - allow administrative actions in courses must also be enabled.") } }
     ],
     course_details: [
       { title: -> { I18n.t("Assignments") },
@@ -1624,8 +1298,6 @@ BASE_PERMISSIONS = {
         description: -> { I18n.t("Allows user to view enrollments on the Sections tab.") } }
     ],
     course_considerations: [
-      { title: -> { I18n.t("Conversations") },
-        description: -> { I18n.t("To send a message to an individual user, Conversations - send messages to individual course members must also be enabled.") } },
       { title: -> { I18n.t("Groups") },
         description: -> { I18n.t("To add groups, Groups - add must also be enabled.") } },
       { description: -> { I18n.t("To delete groups, Groups - delete must also be enabled.") } },
@@ -1696,42 +1368,6 @@ BASE_PERMISSIONS = {
       { description: -> { I18n.t("To post or hide grades for a moderated assignment, Grades - edit must also be enabled.") } },
       { title: -> { I18n.t("SpeedGrader") },
         description: -> { I18n.t("To review a moderated assignment in SpeedGrader, Grades - edit must also be enabled.") } }
-    ]
-  },
-  send_messages: {
-    label: -> { I18n.t("Conversations - send messages to individual course members") },
-    available_to: %w[StudentEnrollment
-                     TaEnrollment
-                     DesignerEnrollment
-                     TeacherEnrollment
-                     ObserverEnrollment
-                     AccountAdmin
-                     AccountMembership],
-    true_for: %w[StudentEnrollment TaEnrollment DesignerEnrollment TeacherEnrollment AccountAdmin],
-    details: [
-      { title: -> { I18n.t("Conversations") },
-        description: -> { I18n.t("Allows user to send messages to individual course members.") } }
-    ],
-    considerations: [
-      { title: -> { I18n.t("Conversations") },
-        description: -> { I18n.t("When disabled, students can still send individual messages to course teachers, course TAs, and students that belong to the same account-level groups.") } },
-      { title: -> { I18n.t("People") },
-        description: -> { I18n.t("To edit a user’s section, Users - allow administrative actions in courses and Users - view list must also be enabled.") } }
-    ]
-  },
-  send_messages_all: {
-    label: -> { I18n.t("Conversations - send messages to entire class") },
-    available_to: %w[StudentEnrollment
-                     TaEnrollment
-                     DesignerEnrollment
-                     TeacherEnrollment
-                     ObserverEnrollment
-                     AccountAdmin
-                     AccountMembership],
-    true_for: %w[TaEnrollment DesignerEnrollment TeacherEnrollment AccountAdmin],
-    details: [
-      { title: -> { I18n.t("Conversations") },
-        description: -> { I18n.t("Allows user to send a message to “All in [course name]” or \"All in [course group]\".") } }
     ]
   },
   view_audit_trail: {
@@ -1834,7 +1470,6 @@ BASE_PERMISSIONS = {
                      TaEnrollment
                      DesignerEnrollment
                      TeacherEnrollment
-                     ObserverEnrollment
                      AccountAdmin
                      AccountMembership],
     true_for: %w[TaEnrollment DesignerEnrollment TeacherEnrollment AccountAdmin],
@@ -1894,52 +1529,6 @@ BASE_PERMISSIONS = {
     account_considerations: [
       { title: -> { I18n.t("Account Settings") },
         description: -> { I18n.t("The Admin Analytics feature must be enabled in Account Settings to view Admin Analytics dashboards.") } }
-    ]
-  },
-  view_ask_questions_pinboards: {
-    label: -> { I18n.t("Pinboards - view") },
-    group: :view_advanced_analytics,
-    available_to: %w[AccountAdmin AccountMembership],
-    true_for: %w[AccountAdmin],
-    account_only: true,
-    account_allows: ->(a) { a.feature_enabled?(:advanced_analytics_ask_questions) },
-    account_details: [
-      { title: -> { I18n.t("Account Settings") },
-        description: -> { I18n.t("Allows view access to Ask Your Data's Pinboards feature of Intelligent Insights. Does not include access to Ask Your Data's Chat feature or AI.") } },
-      { title: -> { I18n.t("Subaccounts") },
-        description: -> { I18n.t("Provides a scoped access to the Ask Your Data feature.") } }
-    ]
-  },
-  view_ask_questions_analytics: {
-    label: -> { I18n.t("Ask Your Data - use") },
-    group: :view_advanced_analytics,
-    available_to: %w[AccountAdmin AccountMembership],
-    true_for: %w[AccountAdmin],
-    account_only: true,
-    account_allows: ->(a) { a.feature_enabled?(:advanced_analytics_ask_questions) },
-    account_details: [
-      { title: -> { I18n.t("Account Settings") },
-        description: -> { I18n.t("Allows users to access, interact with, and use the Ask Your Data feature of Intelligent Insights.") } },
-      { title: -> { I18n.t("Subaccounts") },
-        description: -> { I18n.t("Provides a scoped access to the Ask Your Data feature.") } }
-    ]
-  },
-  manage_ask_questions_analytics_context: {
-    label: -> { I18n.t("Ask Your Data's Context Library - modify") },
-    group: :view_advanced_analytics,
-    available_to: %w[AccountAdmin AccountMembership],
-    true_for: %w[AccountAdmin],
-    account_only: true,
-    account_allows: ->(a) { a.feature_enabled?(:advanced_analytics_ask_questions) },
-    account_details: [
-      { title: -> { I18n.t("Account Settings") },
-        description: -> { I18n.t("Allows Ask Your Data users to access and modify the product's Context Library feature, to influence and tailor AI responses for all users.") } },
-      { title: -> { I18n.t("Subaccounts") },
-        description: -> { I18n.t("Not available at the subaccount level.") } }
-    ],
-    account_considerations: [
-      { title: -> { I18n.t("Account Settings") },
-        description: -> { I18n.t("Requires Ask Your Data permission to use.") } }
     ]
   },
   view_students_in_need: {
@@ -2037,67 +1626,6 @@ BASE_PERMISSIONS = {
     account_considerations: [
       { title: -> { I18n.t("Impact") },
         description: -> { I18n.t("Impact is an add-on to Canvas LMS. Contact your CSM if interested.") } }
-    ]
-  },
-  manage_institutional_tags_view: {
-    label: -> { I18n.t("Institutional Tags - view") },
-    group: :manage_institutional_tags,
-    available_to: %w[AccountAdmin AccountMembership],
-    true_for: %w[AccountAdmin],
-    account_allows: ->(a) { a.feature_enabled?(:institutional_tags) },
-    account_details: [
-      { title: -> { I18n.t("Institutional Tags") },
-        description: -> { I18n.t("Allows user to view institutional tags.") } }
-    ]
-  },
-  manage_institutional_tags_create: {
-    label: -> { I18n.t("Institutional Tags - create") },
-    group: :manage_institutional_tags,
-    available_to: %w[AccountAdmin AccountMembership],
-    true_for: %w[AccountAdmin],
-    account_allows: ->(a) { a.feature_enabled?(:institutional_tags) },
-    account_details: [
-      { title: -> { I18n.t("Institutional Tags") },
-        description: -> { I18n.t("Allows user to create institutional tags.") } }
-    ]
-  },
-  manage_institutional_tags_edit: {
-    label: -> { I18n.t("Institutional Tags - edit") },
-    group: :manage_institutional_tags,
-    available_to: %w[AccountAdmin AccountMembership],
-    true_for: %w[AccountAdmin],
-    account_allows: ->(a) { a.feature_enabled?(:institutional_tags) },
-    account_details: [
-      { title: -> { I18n.t("Institutional Tags") },
-        description: -> { I18n.t("Allows user to edit institutional tags.") } }
-    ]
-  },
-  access_oak: {
-    label: -> { I18n.t("IgniteAI Agent - Admins") },
-    available_to: %w[AccountAdmin AccountMembership],
-    true_for: %w[AccountAdmin],
-    account_allows: ->(a) { a.feature_enabled?(:oak_for_admins) },
-    details: [
-      { title: -> { I18n.t("IgniteAI Agent - Admins") },
-        description: -> { I18n.t("Allows user to access the IgniteAI Agent for Canvas LMS.") } }
-    ],
-    considerations: [
-      { title: -> { I18n.t("IgniteAI Agent - Admins") },
-        description: -> { I18n.t("The IgniteAI Agent feature flag must be enabled for the account to assign this permission.") } }
-    ]
-  },
-  access_oak_teacher: {
-    label: -> { I18n.t("IgniteAI Agent - Faculty & Support") },
-    available_to: %w[TeacherEnrollment TaEnrollment DesignerEnrollment AccountAdmin AccountMembership],
-    true_for: %w[AccountAdmin TeacherEnrollment DesignerEnrollment],
-    account_allows: ->(a) { a.feature_enabled?(:oak_for_teachers) },
-    details: [
-      { title: -> { I18n.t("IgniteAI Agent - Faculty & Support") },
-        description: -> { I18n.t("Allows user to access the IgniteAI Agent for Canvas LMS.") } }
-    ],
-    considerations: [
-      { title: -> { I18n.t("IgniteAI Agent - Faculty & Support") },
-        description: -> { I18n.t("The IgniteAI Agent feature flag must be enabled for the account to assign this permission.") } }
     ]
   },
   block_editor_template_editor: {
@@ -2217,50 +1745,6 @@ BASE_PERMISSIONS = {
         description: -> { I18n.t("Allows the user to toggle the state of feature options in the Course Settings.") } }
     ]
   },
-  edit_discussion_anonymity: {
-    label: -> { I18n.t("Discussions - edit anonymous discussion") },
-    available_to: %w[TeacherEnrollment AccountAdmin AccountMembership],
-    true_for: %w[TeacherEnrollment AccountAdmin],
-    account_allows: ->(a) { a.root_account.feature_enabled?(:default_discussion_options) },
-    course_details: [
-      { title: -> { I18n.t("Discussions - edit anonymous discussion") },
-        description: -> { I18n.t("Allows the user to edit anonymous discussion settings.") } }
-    ]
-  },
-  edit_discussion_options: {
-    label: -> { I18n.t("Discussions - edit options") },
-    available_to: %w[TeacherEnrollment AccountAdmin AccountMembership],
-    true_for: %w[TeacherEnrollment AccountAdmin],
-    account_allows: ->(a) { a.root_account.feature_enabled?(:default_discussion_options) },
-    course_details: [
-      { title: -> { I18n.t("Discussions - edit options") },
-        description: -> { I18n.t("Allows the user to edit discussion options (threaded replies, podcast, liking, etc.).") } }
-    ]
-  },
-  edit_discussion_views: {
-    label: -> { I18n.t("Discussions - edit view") },
-    available_to: %w[TeacherEnrollment AccountAdmin AccountMembership],
-    true_for: %w[TeacherEnrollment AccountAdmin],
-    account_allows: ->(a) { a.root_account.feature_enabled?(:default_discussion_options) },
-    course_details: [
-      { title: -> { I18n.t("Discussions - edit view") },
-        description: -> { I18n.t("Allows the user to edit discussion view settings (sort order, thread state).") } }
-    ]
-  },
-  apply_default_discussion_options: {
-    label: -> { I18n.t("Discussions - apply default options") },
-    available_to: %w[TeacherEnrollment AccountAdmin AccountMembership],
-    true_for: %w[TeacherEnrollment AccountAdmin],
-    account_allows: ->(a) { a.root_account.feature_enabled?(:default_discussion_options) },
-    course_details: [
-      { title: -> { I18n.t("Discussions - apply default options") },
-        description: -> { I18n.t("Allows the user to toggle whether or not a newly created discussion will have the selected default options applied to it.") } }
-    ],
-    course_considerations: [
-      # tbd - we may want to apply defaults to imported discussions
-      { description: -> { I18n.t("Importing a Discussion via the 'Import Course Content' feature will keep its original options selected.") } },
-    ]
-  }
 }.freeze
 
 Rails.application.config.to_prepare do

@@ -145,21 +145,6 @@ module ApplicationHelper
     (context ? context.class.url_context_class : context.class).name.underscore
   end
 
-  def message_user_path(user, context = nil)
-    context ||= @context
-
-    # If context is a group that belongs to a course, use the course as the context instead
-    context = context.context if context.is_a?(Group) && context.context.is_a?(Course)
-
-    # Then weed out everything else
-    context = nil unless context.is_a?(Course)
-    conversations_path(
-      user_id: user.id,
-      user_name: user.name,
-      context_id: context.try(:asset_string)
-    )
-  end
-
   # Public: Determine if the currently logged-in user is an account or site admin.
   #
   # Returns a boolean.
@@ -342,54 +327,6 @@ module ApplicationHelper
     stylesheet_link_tag css_url_for(:user_masquerade), media: "all"
   end
 
-  def embedded_chat_quicklaunch_params
-    {
-      user_id: @current_user.id,
-      course_id: @context.id,
-      canvas_url: "#{HostUrl.protocol}://#{HostUrl.default_host}",
-      tool_consumer_instance_guid: @context.root_account.lti_guid
-    }
-  end
-
-  def embedded_chat_url
-    chat_tool = active_external_tool_by_id("chat")
-    return unless chat_tool&.url && chat_tool.custom_fields["mini_view_url"]
-
-    uri = URI.parse(chat_tool.url)
-    uri.path = chat_tool.custom_fields["mini_view_url"]
-    uri.to_s
-  end
-
-  def embedded_chat_enabled
-    chat_tool = active_external_tool_by_id("chat")
-    chat_tool&.url && chat_tool.custom_fields["mini_view_url"] &&
-      Canvas::Plugin.value_to_boolean(chat_tool.custom_fields["embedded_chat_enabled"])
-  end
-
-  def embedded_chat_visible
-    @show_embedded_chat != false && !@embedded_view && !@body_class_no_headers && @current_user &&
-      @context.is_a?(Course) && external_tool_tab_visible("chat") && embedded_chat_enabled
-  end
-
-  def active_external_tool_by_id(tool_id)
-    @cached_external_tools ||= {}
-    @cached_external_tools[tool_id] ||=
-      Rails
-      .cache
-      .fetch(["active_external_tool_for", @context, tool_id].cache_key, expires_in: 1.hour) do
-        Lti::ContextToolFinder.ordered_by_context_for(@context).where(tool_id:).first
-      end
-  end
-
-  def external_tool_tab_visible(tool_id)
-    return false unless available_section_tabs.any? { |tc| tc[:external] } # if the course has no external tool tabs, we know it won't have a chat one so we can bail early before querying the db/redis for it
-
-    tool = active_external_tool_by_id(tool_id)
-    return false unless tool
-
-    available_section_tabs.find { |tc| tc[:id] == tool.asset_string }.present?
-  end
-
   def show_user_create_course_button(user, account = nil)
     return true if account&.grants_right?(user, :create_courses)
 
@@ -436,32 +373,7 @@ module ApplicationHelper
   def inst_env
     global_inst_object = { environment: Rails.env }
 
-    # TODO: get these kaltura settings out of the global INST object completely.
-    # Only load them when trying to record a video
-    if @context.try_rescue(:allow_media_comments?) || ["conversations", "file_previews"].include?(controller_name)
-      kalturaConfig = CanvasKaltura::ClientV3.config
-      if kalturaConfig
-        global_inst_object[:allowMediaComments] = true
-        global_inst_object[:kalturaSettings] =
-          kalturaConfig.try(
-            :slice,
-            "domain",
-            "resource_domain",
-            "rtmp_domain",
-            "protocol",
-            "partner_id",
-            "subpartner_id",
-            "player_ui_conf",
-            "player_cache_st",
-            "kcw_ui_conf",
-            "upload_ui_conf",
-            "max_file_size_bytes",
-            "do_analytics",
-            "hide_rte_button",
-            "js_uploader"
-          )
-      end
-    end
+    global_inst_object[:allowMediaComments] = true if @current_user && @context.try_rescue(:allow_media_comments?)
     {
       logPageViews: !@body_class_no_headers,
       editorButtons: editor_buttons,
@@ -517,36 +429,6 @@ module ApplicationHelper
     end
   end
 
-  # translate a URL intended for an iframe into an alternative URL, if one is
-  # avavailable. Right now the only supported translation is for youtube
-  # videos. Youtube video pages can no longer be embedded, but we can translate
-  # the URL into the player iframe data.
-  def iframe(src, html_options = {})
-    uri =
-      begin
-        URI.parse(src)
-      rescue
-        nil
-      end
-    if uri
-      query = Rack::Utils.parse_query(uri.query)
-      if uri.host == "www.youtube.com" && uri.path == "/watch" && query["v"].present?
-        src = "//www.youtube.com/embed/#{query["v"]}"
-        html_options.merge!(
-          {
-            title: "Youtube video player",
-            width: 640,
-            height: 480,
-            frameborder: 0,
-            allowfullscreen: "allowfullscreen"
-          }
-        )
-      end
-    end
-    content_tag("iframe", "", { src: }.merge(html_options))
-  end
-
-  # returns a time object at 00:00:00 tomorrow
   def tomorrow_at_midnight
     1.day.from_now.midnight
   end
@@ -1095,18 +977,6 @@ module ApplicationHelper
     @hide_global_nav = Canvas::Plugin.value_to_boolean(params[:hide_global_nav])
   end
 
-  def link_to_parent_signup(auth_type)
-    data = reg_link_data(auth_type)
-    link_to(
-      I18n.t("Parents sign up here"),
-      "#",
-      id: "signup_parent",
-      class: "signup_link",
-      data:,
-      title: I18n.t("Parent Signup")
-    )
-  end
-
   def tutorials_enabled?
     @domain_root_account&.feature_enabled?(:new_user_tutorial) &&
       @current_user&.show_new_user_tutorial?
@@ -1129,9 +999,7 @@ module ApplicationHelper
   def planner_enabled?
     return false if @current_user&.student_in_limited_access_account?
 
-    !!@current_user&.has_student_enrollment? ||
-      (@current_user&.roles(@domain_root_account)&.include?("observer") && k5_user?) ||
-      !!@current_user&.roles(@domain_root_account)&.include?("observer") # TODO: ensure observee is a student?
+    !!@current_user&.has_student_enrollment?
   end
 
   def will_paginate(collection, options = {})
@@ -1219,11 +1087,6 @@ module ApplicationHelper
       # find the associated assignment id, if applicable
       if asset_type == "Quizzes::Quiz"
         asset = @context.quizzes.where(id: asset_id.to_i).first
-        associated_assignment_id = asset.assignment_id if asset
-      end
-
-      if asset_type == "DiscussionTopic"
-        asset = @context.send(asset_type.tableize).where(id: asset_id.to_i).first
         associated_assignment_id = asset.assignment_id if asset
       end
 

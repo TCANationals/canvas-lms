@@ -25,7 +25,6 @@ module CC::Importer::Standard
     include CC::Importer
     include WebcontentConverter
     include OrgConverter
-    include DiscussionConverter
     include AssignmentConverter
     include QuizConverter
 
@@ -58,7 +57,6 @@ module CC::Importer::Standard
       process_variants
       create_file_map
 
-      @course[:discussion_topics] = convert_discussions
       lti_converter = CC::Importer::BLTIConverter.new
       @course[:external_tools] = convert_blti_links_with_flat(lti_converter)
       @course[:assignments] += lti_converter.create_assignments_from_lti_links(@course[:external_tools])

@@ -51,11 +51,6 @@ module Messages
     end
 
     def anonymized_user_name
-      # for anonymous discussions, just return the author name, since that is already anonymized
-      return asset.author_name if asset.is_a?(DiscussionEntry) && asset.discussion_topic.anonymous?
-
-      return asset.discussion_entry.author_name if asset.is_a?(Mention) && !anonymized_asset?
-
       return source_user&.short_name unless anonymized_asset?
 
       anonymous_name = I18n.t("Anonymous User")
@@ -86,18 +81,14 @@ module Messages
     end
 
     SOURCE_AUTHOR_NOTIFICATIONS = [
-      "Conversation Message",
       "Submission Comment",
       "Submission Comment For Teacher"
     ].freeze
 
     SOURCE_USER_NOTIFICATIONS = [
       "Assignment Submitted",
-      "Assignment Resubmitted",
-      "Discussion Mention",
-      "New Discussion Entry"
+      "Assignment Resubmitted"
     ].freeze
-
     ANONYMIZED_NOTIFICATIONS = [
       "Submission Comment",
       "Submission Comment For Teacher",

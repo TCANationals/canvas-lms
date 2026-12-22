@@ -153,9 +153,9 @@ describe "course pace page" do
     end
 
     it "shows the module and module items in the course pace", custom_timeout: 25 do
-      discussion_title = "Module Discussion"
-      discussion_assignment = create_graded_discussion(@course, discussion_title, "published")
-      @course_module.add_item(id: discussion_assignment.id, type: "discussion_topic")
+      second_title = "Second Assignment"
+      second_assignment = create_assignment(@course, second_title, "Second item", 10, "published")
+      @course_module.add_item(id: second_assignment.id, type: "assignment")
       quiz_title = "Quiz Title"
       quiz = create_quiz(@course, quiz_title)
       @course_module.add_item(id: quiz.id, type: "quiz")
@@ -165,7 +165,7 @@ describe "course pace page" do
 
       expect(module_title_text(1)).to include(module_title)
       expect(module_item_title_text(0)).to start_with(module_assignment_title)
-      expect(module_item_title_text(1)).to start_with(discussion_title)
+      expect(module_item_title_text(1)).to start_with(second_title)
       expect(module_item_title_text(2)).to start_with(quiz_title)
     end
 

@@ -11,7 +11,6 @@
             <option value="default_external_tool" data-default-tool="true">{{defaultToolName}}</option>
           {{/if}}
           <option value="none">{{#t "assignment"}}Assignment{{/t}}</option>
-          <option value="discussion_topic">{{#t "discussion_type"}}Discussion{{/t}}</option>
           <option value="online_quiz">{{#t "quiz_type"}}Quiz{{/t}}</option>
           <option value="external_tool">{{#t "external_tool_type"}}External Tool{{/t}}</option>
           <option value="not_graded">{{#t "not_graded_type"}}Not Graded{{/t}}</option>
@@ -44,7 +43,6 @@
     </div>
 
     {{#if hasDueDate}}
-    {{#unless hasSubAssignments}}
     <div class="control-group">
       <label class="control-label" for="{{uniqLabel}}_assignment_due_at">
         {{#t "assignment_due_at"}}Due:{{/t}}
@@ -108,11 +106,9 @@
       {{/ifAny}}
       </div>
     </div>
-    {{/unless}}
     {{/if}}
 
     {{#if hasPointsPossible}}
-    {{#unless hasSubAssignments}}
     <div class="control-group">
       <label class="control-label" for="{{uniqLabel}}_assignment_points">
         {{#t "assignment_points"}}Points:{{/t}}
@@ -129,7 +125,6 @@
         />
       </div>
     </div>
-    {{/unless}}
     {{/if}}
 
   </div>

@@ -100,7 +100,7 @@ describe NewQuizzesController do
 
       it "removes workflow segment from basename for subroutes" do
         # Test that subroutes like moderation, reporting, exports have workflow removed from basename
-        %w[build moderation reporting exports taking observing errors].each do |workflow|
+        %w[build moderation reporting exports taking errors].each do |workflow|
           get :launch, params: { course_id: course.id, assignment_id: assignment.id, path: "123" }
           allow(request).to receive(:path).and_return("/courses/#{course.id}/assignments/#{assignment.id}/#{workflow}/123")
           expect(assigns[:js_env][:NEW_QUIZZES][:basename]).to eq("/courses/#{course.id}/assignments/#{assignment.id}")
@@ -117,7 +117,7 @@ describe NewQuizzesController do
       end
 
       context "with different route actions" do
-        %w[build reporting moderation exports taking observing].each do |action|
+        %w[build reporting moderation exports taking].each do |action|
           it "renders native new quizzes for #{action} route" do
             get :launch, params: { course_id: course.id, assignment_id: assignment.id }
             expect(response).to render_template("assignments/native_new_quizzes")

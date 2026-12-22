@@ -149,9 +149,6 @@
         <%= assignment_submission_button(@assignment, @current_user, @current_user_submission, @first_annotation_submission) %>
       </div>
     </div>
-    <% if @domain_root_account&.feature_enabled?(:lti_asset_processor) %>
-      <div id="assignment_asset_processor_eula"></div>
-    <% end %>
     <%= render "student_assignment_overview" %>
   <% end %>
 
@@ -214,22 +211,6 @@
             </div>
           </div>
         <% end -%>
-        <% if turnitin_active? %>
-          <div class="control-group">
-            <div class="control-label"><%= t :turnitin, 'Turnitin' %></div>
-            <div class="controls">
-              <span class="value"><%= t :turnitin_enabled, 'Turnitin has been enabled for this assignment.' %></span>
-            </div>
-          </div>
-        <% end %>
-        <% if vericite_active? %>
-          <div class="control-group">
-            <div class="control-label"><%= t :vericite, 'VeriCite' %></div>
-            <div class="controls">
-              <span class="value"><%= t :vericite_enabled, 'VeriCite has been enabled for this assignment.' %></span>
-            </div>
-          </div>
-        <% end %>
       </fieldset>
     </form>
 
@@ -289,7 +270,7 @@
 <% end %>
 
 <% if !@locked && can_do(@assignment, @current_user, :submit) %>
-  <%= render :partial => "submit_assignment", locals: { eula_url: eula_url }%>
+  <%= render :partial => "submit_assignment" %>
 <% end %>
 
 <!--Show partial rubrics ERB if enhanced_rubrics_assignments is not enabled or in Student View-->

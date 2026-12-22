@@ -801,7 +801,6 @@ describe Quizzes::QuizzesApiController, type: :request do
         @course.quizzes.create!({ title: "Example Quiz", quiz_type: "assignment" }.merge(attr))
       end
 
-
       def call_update(params, expected_status)
         api_call_as_user(
           @current_user,
@@ -969,7 +968,6 @@ describe Quizzes::QuizzesApiController, type: :request do
           call_update({ due_at: nil }, 200)
           expect(@quiz.reload.due_at).to be_nil
         end
-
       end
 
       context "when the user is an admin" do
@@ -995,7 +993,6 @@ describe Quizzes::QuizzesApiController, type: :request do
           call_update({ due_at: due_date }, 200)
           expect(@quiz.reload.due_at).to eq due_date
         end
-
 
         it "allows changing the due date to a date within a closed grading period" do
           due_date = 3.days.ago.iso8601
@@ -1198,10 +1195,6 @@ describe Quizzes::QuizzesApiController, type: :request do
       @section = @course.course_sections.create!(name: "test section")
       student_in_section(@section, user: @student_with_override)
       create_section_override_for_quiz(@quiz_with_restricted_access, { course_section: @section })
-
-      @observer = User.create
-      @observer_enrollment = @course.enroll_user(@observer, "ObserverEnrollment", section: @course.course_sections.first, enrollment_state: "active")
-      @observer_enrollment.update_attribute(:associated_user_id, @student_with_override.id)
     end
 
     it "lets the teacher see all quizzes" do
@@ -1211,17 +1204,6 @@ describe Quizzes::QuizzesApiController, type: :request do
 
     it "lets students with visibility see quizzes" do
       @user = @student_with_override
-      [@quiz_with_restricted_access, @quiz_visible_to_all].each { |q| calls_display_quiz(q) }
-    end
-
-    it "gives observers the same visibility as their student" do
-      @user = @observer
-      [@quiz_with_restricted_access, @quiz_visible_to_all].each { |q| calls_display_quiz(q) }
-    end
-
-    it "observers without students see all" do
-      @observer_enrollment.update_attribute(:associated_user_id, nil)
-      @user = @observer
       [@quiz_with_restricted_access, @quiz_visible_to_all].each { |q| calls_display_quiz(q) }
     end
 

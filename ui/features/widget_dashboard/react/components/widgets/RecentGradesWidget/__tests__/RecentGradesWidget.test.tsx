@@ -66,7 +66,6 @@ const mockGradedSubmissions = [
       gradingType: 'letter_grade',
       submissionTypes: ['online_text_entry'],
       quiz: null,
-      discussion: null,
       course: {
         _id: '1',
         name: 'Advanced Web Development',
@@ -90,7 +89,6 @@ const mockGradedSubmissions = [
       gradingType: 'letter_grade',
       submissionTypes: ['online_quiz'],
       quiz: {_id: '102', title: 'Data Structures Quiz'},
-      discussion: null,
       course: {
         _id: '2',
         name: 'Computer Science 101',
@@ -114,7 +112,6 @@ const mockGradedSubmissions = [
       gradingType: 'letter_grade',
       submissionTypes: ['online_text_entry'],
       quiz: null,
-      discussion: null,
       course: {
         _id: '3',
         name: 'English Literature 201',
@@ -138,7 +135,6 @@ const mockGradedSubmissions = [
       gradingType: 'letter_grade',
       submissionTypes: ['online_text_entry'],
       quiz: null,
-      discussion: null,
       course: {
         _id: '4',
         name: 'Mathematics 301',
@@ -162,7 +158,6 @@ const mockGradedSubmissions = [
       gradingType: 'letter_grade',
       submissionTypes: ['online_upload'],
       quiz: null,
-      discussion: null,
       course: {
         _id: '5',
         name: 'Chemistry 202',
@@ -186,7 +181,6 @@ const mockGradedSubmissions = [
       gradingType: 'letter_grade',
       submissionTypes: ['online_upload'],
       quiz: null,
-      discussion: null,
       course: {
         _id: '6',
         name: 'World History 101',
@@ -598,7 +592,6 @@ describe('RecentGradesWidget', () => {
                       gradingType: 'points',
                       submissionTypes: ['online_text_entry'],
                       quiz: null,
-                      discussion: null,
                       course: {
                         _id: '1',
                         name: 'Test Course',

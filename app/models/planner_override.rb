@@ -23,17 +23,13 @@ class PlannerOverride < ApplicationRecord
 
   CONTENT_TYPES = PlannerHelper::PLANNABLE_TYPES.values
 
-  before_validation :link_to_parent_topic, :link_to_submittable
+  before_validation :link_to_submittable
 
   belongs_to :plannable, polymorphic:
-    [:announcement,
-     :assignment,
-     :sub_assignment,
+    [:assignment,
      :peer_review_sub_assignment,
-     :discussion_topic,
      :planner_note,
      :wiki_page,
-     :calendar_event,
      :assessment_request,
      quiz: "Quizzes::Quiz"]
   belongs_to :user
@@ -57,13 +53,6 @@ class PlannerOverride < ApplicationRecord
 
   alias_method :published?, :active?
 
-  def link_to_parent_topic
-    return unless plannable_type == "DiscussionTopic"
-
-    plannable = DiscussionTopic.find(plannable_id)
-    self.plannable_id = plannable.root_topic_id if plannable.root_topic_id
-  end
-
   def link_to_submittable
     return unless plannable_type == "Assignment"
 
@@ -71,9 +60,6 @@ class PlannerOverride < ApplicationRecord
     if plannable&.quiz?
       self.plannable_type = PlannerHelper::PLANNABLE_TYPES["quiz"]
       self.plannable_id = plannable.quiz.id
-    elsif plannable&.discussion_topic?
-      self.plannable_type = PlannerHelper::PLANNABLE_TYPES["discussion_topic"]
-      self.plannable_id = plannable.discussion_topic.id
     elsif plannable&.wiki_page?
       self.plannable_type = PlannerHelper::PLANNABLE_TYPES["wiki_page"]
       self.plannable_id = plannable.wiki_page.id

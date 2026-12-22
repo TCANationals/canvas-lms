@@ -55,23 +55,11 @@ class Mutations::AssignmentBase::AssignmentPeerReviewsUpdate < GraphQL::Schema::
   argument :submission_required, Boolean, required: false
 end
 
-class Mutations::AssignmentBase::LtiAssetProcessorCreateOrUpdate < GraphQL::Schema::InputObject
-  # Structure should match up with UI's AttachedAssetProcessorDto
-  argument :existing_id, Int, required: false
-  # OR:
-  argument :new_content_item, Mutations::LtiContentItems::LtiAssetProcessorDto, required: false
-end
-
 class Mutations::AssignmentBase::AssignmentInputBase < GraphQL::Schema::InputObject
   argument :ab_guid, [String], required: false
-  argument :asset_processors, [Mutations::AssignmentBase::LtiAssetProcessorCreateOrUpdate], required: false
   argument :assignment_group_id, ID, required: false
   argument :assignment_overrides, [Mutations::AssignmentBase::AssignmentOverrideCreateOrUpdate], required: false
   argument :due_at, Types::DateTimeType, required: false
-  argument :for_checkpoints,
-           Boolean,
-           "if true, this assignment is a parent assignment for checkpoints. cannot set points_possible, due_at, lock_at, or unlock_at",
-           required: false
   argument :grading_standard_id, ID, required: false
   argument :grading_type, Types::AssignmentType::AssignmentGradingType, required: false
   argument :group_category_id, ID, required: false
@@ -154,10 +142,6 @@ class Mutations::AssignmentBase::Mutation < Mutations::BaseMutation
   argument :assignment_overrides, [Mutations::AssignmentBase::AssignmentOverrideCreateOrUpdate], required: false
   argument :description, String, required: false
   argument :due_at, Types::DateTimeType, required: false
-  argument :for_checkpoints,
-           Boolean,
-           "if true, this assignment is a parent assignment for checkpoints. cannot set points_possible, due_at, lock_at, or unlock_at",
-           required: false
   argument :grade_group_students_individually, Boolean, required: false
   argument :grading_standard_id, ID, required: false
   argument :grading_type, Types::AssignmentType::AssignmentGradingType, required: false
@@ -204,10 +188,6 @@ class Mutations::AssignmentBase::Mutation < Mutations::BaseMutation
 
   def prepare_overrides!(input_hash, api_proxy)
     if input_hash.key?(:assignment_overrides) && input_hash[:assignment_overrides].present?
-      if input_hash[:for_checkpoints]
-        raise GraphQL::ExecutionError, "Assignment overrides are not allowed in the parent assignment for checkpoints."
-      end
-
       api_proxy.load_root_account
       input_hash[:assignment_overrides].each do |override|
         if override[:id].blank?
@@ -319,17 +299,5 @@ class Mutations::AssignmentBase::Mutation < Mutations::BaseMutation
     raise GraphQL::ExecutionError, "insufficient permission" unless @working_assignment.grants_right? current_user, :delete
 
     @working_assignment.restore
-  end
-
-  def validate_for_checkpoints(input_hash)
-    return unless input_hash[:for_checkpoints]
-
-    restricted_keys = %i[points_possible due_at lock_at unlock_at].freeze
-
-    restricted_keys.each do |key|
-      if input_hash.key?(key)
-        raise GraphQL::ExecutionError, "Cannot set #{key} in the parent assignment for checkpoints."
-      end
-    end
   end
 end

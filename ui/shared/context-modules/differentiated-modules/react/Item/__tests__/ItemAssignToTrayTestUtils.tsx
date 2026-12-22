@@ -113,9 +113,6 @@ export const baseMockHandlers = [
   http.get('/api/v1/courses/1/quizzes/23/date_details', () => {
     return HttpResponse.json({})
   }),
-  http.get('/api/v1/courses/1/discussion_topics/23/date_details', () => {
-    return HttpResponse.json({})
-  }),
   http.get('/api/v1/courses/1/pages/23/date_details', () => {
     return HttpResponse.json({})
   }),

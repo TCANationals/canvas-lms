@@ -26,7 +26,7 @@ import {ScreenReaderContent} from '@instructure/ui-a11y-content'
 import {SubmissionHtmlComment} from '@canvas/assignments/graphql/student/SubmissionComment'
 import {Link} from '@instructure/ui-link'
 import sanitizeHtml from 'sanitize-html-with-tinymce'
-import CanvasStudioPlayer from '@canvas/canvas-studio-player'
+import LocalMediaPlayer from '@canvas/media-comments/LocalMediaPlayer'
 import {containsHtmlTags, formatMessage, stripHtmlTags} from '@canvas/util/TextHelper'
 
 const I18n = createI18nScope('assignments_2')
@@ -84,7 +84,7 @@ export default function CommentRow(props) {
           </Link>
         ))}
         {mediaObject && (
-          <CanvasStudioPlayer media_id={mediaObject._id} explicitSize={{width: 368, height: 206}} />
+          <LocalMediaPlayer media_id={mediaObject._id} explicitSize={{width: 368, height: 206}} />
         )}
       </div>
     </div>

@@ -90,9 +90,6 @@
     .ui-listview-right {
       display: block;
       float: direction(right);
-      .turnitin_similarity_score {
-        margin-#{direction(right)}: 10px;
-      }
     }
 
     &.ui-listview-header, &.ui-listview-header:hover  {

@@ -31,8 +31,6 @@ module Importers
         Attachment
       when /assignment|project/i
         Assignment
-      when /discussion|topic/i
-        DiscussionTopic
       when /assessment|quiz/i
         Quizzes::Quiz
       when /contextexternaltool/i
@@ -341,21 +339,6 @@ module Importers
                                          },
                                          existing_item,
                                          quiz:,
-                                         position: context_module.migration_position)
-        end
-      elsif resource_class == DiscussionTopic
-        topic = context_module.context.discussion_topics.where(migration_id: hash[:linked_resource_id]).first if hash[:linked_resource_id]
-        if topic&.is_announcement
-          migration.add_warning(t("The announcement \"%{title}\" could not be linked to the module \"%{mod_title}\"", title: hash[:title], mod_title: context_module.name))
-        elsif topic
-          item = context_module.add_item({
-                                           title: topic.title.presence || hash[:title] || hash[:linked_resource_title],
-                                           type: "discussion_topic",
-                                           indent: hash[:indent].to_i,
-                                           id: topic.id
-                                         },
-                                         existing_item,
-                                         discussion_topic: topic,
                                          position: context_module.migration_position)
         end
       elsif hash[:linked_resource_type] == "UNSUPPORTED_TYPE"

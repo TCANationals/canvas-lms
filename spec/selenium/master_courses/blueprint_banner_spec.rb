@@ -95,28 +95,10 @@ describe "master courses banner" do
       end
     end
 
-    context "for discussions" do
-      before :once do
-        # sets up the assignment that gets blueprinted
-        @original_disc = @master.discussion_topics.create!(title: "Discussion time!")
-        run_master_course_migration(@master)
-        @copy_disc = @minion.discussion_topics.last
-      end
-
-      it "shows locked banner when locking", priority: "2" do
-        skip "Will be fixed in VICE-5431 2025-07-15"
-        change_blueprint_settings(@master, content: true, points: true, due_dates: true, availability_dates: true)
-        get "/courses/#{@master.id}/discussion_topics/#{@original_disc.id}"
-        f(".bpc-lock-toggle button").click
-        expect(f(".bpc-lock-toggle__label")).to include_text("Locked")
-        expect(f("#blueprint-lock-banner")).to include_text("Content, Points, Due Dates & Availability Dates")
-      end
-    end
-
     context "for quizzes" do
       before :once do
         # sets up the quiz that gets blueprinted
-        @original_quiz = @master.quizzes.create!(title: "Discussion time!", due_at: 5.days.from_now)
+        @original_quiz = @master.quizzes.create!(title: "Quiz time!", due_at: 5.days.from_now)
         @original_quiz.description = "this is the original content for the quiz"
         run_master_course_migration(@master)
         @copy_quiz = @minion.quizzes.last

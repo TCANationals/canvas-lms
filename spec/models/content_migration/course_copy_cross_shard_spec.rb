@@ -24,7 +24,6 @@ describe ContentMigration do
       quiz = @copy_from.quizzes.create!
       ag = @copy_from.assignment_groups.create!(name: "empty group")
       asmnt = @copy_from.assignments.create!(title: "some assignment")
-      cal = @copy_from.calendar_events.create!(title: "haha", description: "oi")
       tool = @copy_from.context_external_tools.create!(name: "new tool",
                                                        consumer_key: "key",
                                                        shared_secret: "secret",
@@ -57,9 +56,7 @@ describe ContentMigration do
       expect(@copy_to.assignment_groups.where(migration_id: mig_id(ag)).first.workflow_state).to eq "available"
       expect(@copy_to.assignments.where(migration_id: mig_id(asmnt)).first.workflow_state).to eq asmnt.workflow_state
       expect(@copy_to.grading_standards.where(migration_id: mig_id(gs)).first.workflow_state).to eq "active"
-      expect(@copy_to.calendar_events.where(migration_id: mig_id(cal)).first.workflow_state).to eq "active"
     end
-
     it "uses local ids if we're possibly re-importing a previously copied course" do
       prev_export = @copy_from.content_exports.create!(export_type: ContentExport::COURSE_COPY)
       prev_export.update_attribute(:global_identifiers, false)

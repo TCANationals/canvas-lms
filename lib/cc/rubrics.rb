@@ -48,7 +48,7 @@ module CC
             next if assoc.association_type != "Assignment"
 
             assignment = assoc.association_object
-            next unless [assignment, assignment.quiz, assignment.discussion_topic, assignment.wiki_page].compact.any? { |o| export_object?(o) }
+            next unless [assignment, assignment.quiz, assignment.wiki_page].compact.any? { |o| export_object?(o) }
           end
           imported_rubrics[rubric.id] = true
 

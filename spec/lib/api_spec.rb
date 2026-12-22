@@ -874,7 +874,7 @@ describe Api do
       end
     end
 
-    it "ignores non-kaltura instructure_inline_media_comment links" do
+    it "ignores non-media instructure_inline_media_comment links" do
       student_in_course
       html = <<~HTML
         <div>This is an awesome youtube:

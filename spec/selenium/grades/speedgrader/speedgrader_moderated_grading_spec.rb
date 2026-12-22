@@ -38,10 +38,6 @@ describe "SpeedGrader" do
     @submission = student_submission(assignment: @assignment)
   end
 
-  before do
-    stub_kaltura
-  end
-
   shared_examples_for "moderated grading" do
     def add_rubric_assessment(score, comment)
       scroll_into_view(".toggle_full_rubric")

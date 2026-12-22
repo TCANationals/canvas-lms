@@ -17,8 +17,6 @@
 # You should have received a copy of the GNU Affero General Public License along
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 
-require "lti2_spec_helper"
-
 describe SpeedGrader::Assignment do
   before :once do
     course_with_teacher(active_all: true)
@@ -244,56 +242,6 @@ describe SpeedGrader::Assignment do
       rubric = rubric_model
       association = rubric.associate_with(@assignment, @course, purpose: "grading", use_for_grading: true)
       expect(json.dig("rubric_association", "id")).to eq association.id.to_s
-    end
-  end
-
-  context "discussions assignment" do
-    before do
-      Account.site_admin.enable_feature! :discussion_checkpoints
-      Account.site_admin.enable_feature!(:react_discussions_post)
-
-      @teacher = teacher_in_course(active_all: true, name: "teacher").user
-      @student1 = student_in_course(course: @course, name: "student", active_all: true).user
-      @student2 = student_in_course(course: @course, name: "student2", active_all: true).user
-      @course.root_account.enable_feature!(:discussion_checkpoints)
-
-      @checkpointed_discussion = DiscussionTopic.create_graded_topic!(course: @course, title: "Checkpointed Discussion")
-      @assignment = @checkpointed_assignment = @checkpointed_discussion.assignment
-
-      Checkpoints::DiscussionCheckpointCreatorService.call(
-        discussion_topic: @checkpointed_discussion,
-        checkpoint_label: CheckpointLabels::REPLY_TO_TOPIC,
-        dates: [{ type: "everyone", due_at: 2.days.from_now }],
-        points_possible: 5
-      )
-
-      Checkpoints::DiscussionCheckpointCreatorService.call(
-        discussion_topic: @checkpointed_discussion,
-        checkpoint_label: CheckpointLabels::REPLY_TO_ENTRY,
-        dates: [{ type: "everyone", due_at: 5.days.from_now }],
-        points_possible: 15,
-        replies_required: 3
-      )
-
-      3.times do |i|
-        entry = @checkpointed_discussion.discussion_entries.create!(user: @student1, message: " reply to topic i#{i} ")
-        @checkpointed_discussion.discussion_entries.create!(user: @student2, message: " reply to entry i#{i} ", root_entry_id: entry.id, parent_id: entry.id)
-      end
-
-      3.times do |j|
-        entry = @checkpointed_discussion.discussion_entries.create!(user: @student2, message: " reply to topic j#{j} ")
-        @checkpointed_discussion.discussion_entries.create!(user: @student1, message: " reply to entry j#{j} ", root_entry_id: entry.id, parent_id: entry.id)
-      end
-    end
-
-    let(:json) { SpeedGrader::Assignment.new(@checkpointed_assignment, @teacher).json }
-
-    it "returns the students entries ids in asc order" do
-      expect(json["student_entries"][@student1.id].last).to eq(DiscussionEntry.where(message: " reply to entry j2 ").first.id)
-      expect(json["student_entries"][@student1.id].first).to eq(DiscussionEntry.where(message: " reply to topic i0 ").first.id)
-
-      expect(json["student_entries"][@student2.id].last).to eq(DiscussionEntry.where(message: " reply to topic j2 ").first.id)
-      expect(json["student_entries"][@student2.id].first).to eq(DiscussionEntry.where(message: " reply to entry i0 ").first.id)
     end
   end
 
@@ -880,21 +828,6 @@ describe SpeedGrader::Assignment do
           expect(group.users.map { |u| u.id.to_s }).to include j["id"]
         end
         expect(json["GROUP_GRADING_MODE"]).to be_truthy
-      end
-
-      it "chooses the student with turnitin data to represent" do
-        @assignment.update!(turnitin_enabled: true)
-        submissions = @groups.map do |group|
-          rep = group.users.sample
-          @assignment.grade_student(rep, grade: 10, grader: @teacher).first.tap do |submission|
-            submission.update!(turnitin_data: { blah: {} })
-          end
-        end
-
-        json = SpeedGrader::Assignment.new(@assignment, @teacher).json
-        json_submission_ids = json["submissions"].map { |s| s.fetch("id") }
-        submission_ids = submissions.map { |t| t.id.to_s }
-        expect(json_submission_ids).to match_array(submission_ids)
       end
 
       it "prefers people with submissions" do
@@ -1712,147 +1645,6 @@ describe SpeedGrader::Assignment do
 
         expect(students.length).to eq 4
       end
-    end
-  end
-
-  describe "OriginalityReport" do
-    include_context "lti2_spec_helper"
-
-    let_once(:test_course) do
-      test_course = course_factory(active_course: true, account:)
-      test_course.enroll_teacher(test_teacher, enrollment_state: "active")
-      test_course.enroll_student(test_student, enrollment_state: "active")
-      test_course
-    end
-
-    let_once(:test_teacher) { User.create }
-    let_once(:test_student) { User.create }
-
-    let(:assignment) { Assignment.create!(title: "title", context: test_course) }
-    let(:attachment) do
-      attachment = test_student.attachments.new filename: "homework.doc"
-      attachment.content_type = "foo/bar"
-      attachment.size = 10
-      attachment.save!
-      attachment
-    end
-
-    it "includes the OriginalityReport in the json" do
-      submission = assignment.submit_homework(test_student, submission_type: "online_upload", attachments: [attachment])
-      submission.update_attribute(:turnitin_data, { blah: {} })
-      OriginalityReport.create!(attachment:, originality_score: "1", submission:)
-      json = SpeedGrader::Assignment.new(assignment, test_teacher).json
-      tii_data = json["submissions"].first["submission_history"].first["submission"]["turnitin_data"]
-      expect(tii_data[attachment.asset_string]["state"]).to eq "acceptable"
-    end
-
-    it "includes 'has_originality_report' in the json for text entry submissions" do
-      submission = assignment.submit_homework(test_student, submission_type: "online_upload", attachments: [attachment])
-      submission.update_attribute(:turnitin_data, { blah: {} })
-      OriginalityReport.create!(originality_score: "1", submission:)
-      json = SpeedGrader::Assignment.new(assignment, test_teacher).json
-      has_report = json["submissions"].first["submission_history"].first["submission"]["has_originality_report"]
-      expect(has_report).to be_truthy
-    end
-
-    it "includes 'has_originality_report' in the json for group assignments" do
-      user_two = test_student.dup
-      user_two.update!(lti_context_id: SecureRandom.uuid, lti_id: SecureRandom.uuid, uuid: CanvasSlug.generate_securish_uuid)
-      assignment.course.enroll_student(user_two)
-
-      group = group_model(context: assignment.course)
-      group.update!(users: [user_two, test_student])
-
-      submission = assignment.submit_homework(test_student, submission_type: "online_upload", attachments: [attachment])
-      assignment.submit_homework(user_two, submission_type: "online_upload", attachments: [attachment])
-
-      assignment.submissions.each do |s|
-        s.update!(group:, turnitin_data: { blah: {} })
-      end
-
-      report = OriginalityReport.create!(originality_score: "1", submission:, attachment:)
-      report.copy_to_group_submissions!
-
-      json = SpeedGrader::Assignment.new(assignment, test_teacher).json
-
-      has_report = json["submissions"].map { |s| s["submission_history"].first["submission"]["has_originality_report"] }
-      expect(has_report).to match_array [true, true]
-    end
-
-    it "includes 'has_originality_report' in the json" do
-      submission = assignment.submit_homework(test_student, submission_type: "online_upload", attachments: [attachment])
-      submission.update_attribute(:turnitin_data, { blah: {} })
-      OriginalityReport.create!(attachment:, originality_score: "1", submission:)
-      json = SpeedGrader::Assignment.new(assignment, test_teacher).json
-      has_report = json["submissions"].first["submission_history"].first["submission"]["has_originality_report"]
-      expect(has_report).to be_truthy
-    end
-
-    it 'includes "has_plagiarism_tool" if the assignment has a plagiarism tool' do
-      submission = assignment.submit_homework(test_student, submission_type: "online_upload", attachments: [attachment])
-      submission.update_attribute(:turnitin_data, { blah: {} })
-
-      AssignmentConfigurationToolLookup.create!(
-        assignment:,
-        tool_vendor_code: product_family.vendor_code,
-        tool_product_code: product_family.product_code,
-        tool_resource_type_code: resource_handler.resource_type_code,
-        tool_type: "Lti::MessageHandler"
-      )
-
-      json = SpeedGrader::Assignment.new(assignment, test_teacher).json
-      has_tool = json["submissions"].first["submission_history"].first["submission"]["has_plagiarism_tool"]
-      expect(has_tool).to be_truthy
-    end
-
-    it 'excludes "has_plagiarism_tool" if the CPF has been migrated' do
-      submission = assignment.submit_homework(test_student, submission_type: "online_upload", attachments: [attachment])
-      submission.update_attribute(:turnitin_data, { blah: {} })
-
-      AssignmentConfigurationToolLookup.create!(
-        assignment:,
-        tool_vendor_code: product_family.vendor_code,
-        tool_product_code: product_family.product_code,
-        tool_resource_type_code: resource_handler.resource_type_code,
-        tool_type: "Lti::MessageHandler"
-      )
-
-      # Mark as migrated
-      allow_any_instance_of(AssignmentConfigurationToolLookup).to receive(:migrated?).and_return(true)
-
-      json = SpeedGrader::Assignment.new(assignment, test_teacher).json
-      has_tool = json["submissions"].first["submission_history"].first["submission"]["has_plagiarism_tool"]
-      expect(has_tool).to be_falsey
-    end
-
-    it 'includes "has_originality_score" if the originality report includes an originality score' do
-      submission = assignment.submit_homework(test_student, submission_type: "online_upload", attachments: [attachment])
-      submission.update_attribute(:turnitin_data, { blah: {} })
-      OriginalityReport.create!(attachment:, originality_score: "1", submission:)
-      json = SpeedGrader::Assignment.new(assignment, test_teacher).json
-      has_score = json["submissions"].first["submission_history"].first["submission"]["has_originality_score"]
-      expect(has_score).to be_truthy
-    end
-
-    it "includes originality data" do
-      submission = assignment.submit_homework(test_student, submission_type: "online_upload", attachments: [attachment])
-      submission.update_attribute(:turnitin_data, { blah: {} })
-      OriginalityReport.create!(attachment:, originality_score: "1", submission:)
-      OriginalityReport.create!(originality_score: "1", submission:)
-      json = SpeedGrader::Assignment.new(assignment, test_teacher).json
-      keys = json["submissions"].first["submission_history"].first["submission"]["turnitin_data"].keys
-      expect(keys).to include(
-        OriginalityReport.submission_asset_key(submission),
-        attachment.asset_string
-      )
-    end
-
-    it 'does not override "turnitin_data"' do
-      submission = assignment.submit_homework(test_student, submission_type: "online_upload", attachments: [attachment])
-      submission.update_attribute(:turnitin_data, { test_key: {} })
-      json = SpeedGrader::Assignment.new(assignment, test_teacher).json
-      keys = json["submissions"].first["submission_history"].first["submission"]["turnitin_data"].keys
-      expect(keys).to include "test_key"
     end
   end
 

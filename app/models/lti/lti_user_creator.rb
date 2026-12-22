@@ -25,7 +25,6 @@ module Lti
       TeacherEnrollment => LtiOutbound::LTIRoles::ContextNotNamespaced::INSTRUCTOR,
       TaEnrollment => LtiOutbound::LTIRoles::ContextNotNamespaced::TEACHING_ASSISTANT,
       DesignerEnrollment => LtiOutbound::LTIRoles::ContextNotNamespaced::CONTENT_DEVELOPER,
-      ObserverEnrollment => LtiOutbound::LTIRoles::ContextNotNamespaced::OBSERVER,
       AccountUser => LtiOutbound::LTIRoles::Institution::ADMIN,
       StudentViewEnrollment => LtiOutbound::LTIRoles::ContextNotNamespaced::LEARNER
     }.freeze
@@ -53,7 +52,6 @@ module Lti
       user.concluded_roles = -> { concluded_roles }
       user.login_id = -> { pseudonym&.unique_id }
       user.sis_source_id = -> { pseudonym&.sis_user_id }
-      user.current_observee_ids = -> { current_course_observee_lti_context_ids }
       user.current_roles = lti_helper.current_lis_roles.split(",")
 
       user
@@ -85,16 +83,6 @@ module Lti
       return Enrollment.none unless @canvas_context.is_a?(Course)
 
       @current_course_enrollments ||= @canvas_user.enrollments.current.where(course_id: @canvas_context).preload(:enrollment_state, :sis_pseudonym)
-    end
-
-    def current_course_observee_lti_context_ids
-      return [] unless @canvas_context.is_a?(Course)
-
-      @current_course_observee_lti_context_ids ||= @canvas_user.observer_enrollments
-                                                               .current
-                                                               .where(course_id: @canvas_context)
-                                                               .preload(:associated_user)
-                                                               .filter_map { |e| e.try(:associated_user).try(:lti_context_id) }
     end
 
     def current_account_enrollments

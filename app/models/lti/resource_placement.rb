@@ -38,7 +38,6 @@ module Lti
     COURSE_NAVIGATION = "course_navigation"
     LINK_SELECTION = "link_selection"
     RESOURCE_SELECTION = "resource_selection"
-    SIMILARITY_DETECTION = "similarity_detection"
     GLOBAL_NAVIGATION = "global_navigation"
 
     # These placements are defined in the Dynamic Registration spec
@@ -46,16 +45,8 @@ module Lti
     CONTENT_AREA = "ContentArea"
     RICH_TEXT_EDITOR = "RichTextEditor"
 
-    ASSET_PROCESSOR = "ActivityAssetProcessor"
-    ASSET_PROCESSOR_CONTRIBUTION = "ActivityAssetProcessorContribution"
-
-    SIMILARITY_DETECTION_LTI2 = "Canvas.placements.similarityDetection"
-
     # Default placements for LTI 1 and LTI 2, ignored for LTI 1.3
     LEGACY_DEFAULT_PLACEMENTS = [ASSIGNMENT_SELECTION, LINK_SELECTION].freeze
-
-    # These placements don't need the CANVAS_PLACEMENT_EXTENSION_PREFIX
-    STANDARD_PLACEMENTS = %i[ActivityAssetProcessor ActivityAssetProcessorContribution].freeze
 
     PLACEMENTS_BY_MESSAGE_TYPE = {
       LtiAdvantage::Messages::ResourceLinkRequest::MESSAGE_TYPE => %i[
@@ -70,8 +61,6 @@ module Lti
         course_home_sub_navigation
         course_navigation
         course_settings_sub_navigation
-        discussion_topic_index_menu
-        discussion_topic_menu
         file_index_menu
         file_menu
         global_navigation
@@ -85,7 +74,6 @@ module Lti
         quiz_index_menu
         quiz_menu
         resource_selection
-        similarity_detection
         student_context_card
         submission_type_selection
         tool_configuration
@@ -96,8 +84,6 @@ module Lti
       ],
       LtiAdvantage::Messages::DeepLinkingRequest::MESSAGE_TYPE => %i[
         assignment_selection
-        ActivityAssetProcessor
-        ActivityAssetProcessorContribution
         course_assignments_menu
         editor_button
         homework_submission
@@ -111,29 +97,14 @@ module Lti
 
     PLACEMENTS = PLACEMENTS_BY_MESSAGE_TYPE.values.flatten.uniq.freeze
 
-    # Should match with LtiPlacementlessMessageType in frontend lti_registration/manage/model/LtiMessageType.ts
-    PLACEMENTLESS_MESSAGE_TYPES = [
-      LtiAdvantage::Messages::EulaRequest::MESSAGE_TYPE,
-    ].freeze
-
     PLACEMENT_BASED_MESSAGE_TYPES = PLACEMENTS_BY_MESSAGE_TYPE.keys.freeze
 
-    # NOTE: Some message types that currently don't appear anywhere in
-    # configurations (LtiAssetProcessorSettingsRequest, LtiReportReviewRequest)
-    # are not listed in this file.
-
     def self.add_extension_prefix_if_necessary(placement)
-      if STANDARD_PLACEMENTS.include?(placement.to_sym)
-        placement
-      else
-        "#{CANVAS_PLACEMENT_EXTENSION_PREFIX}#{placement}"
-      end
+      "#{CANVAS_PLACEMENT_EXTENSION_PREFIX}#{placement}"
     end
 
     def self.valid_placements(root_account)
       PLACEMENTS.dup.tap do |p|
-        p.delete(:ActivityAssetProcessor) unless root_account&.feature_enabled?(:lti_asset_processor)
-        p.delete(:ActivityAssetProcessorContribution) unless root_account&.feature_enabled?(:lti_asset_processor_discussions)
         p.delete(:top_navigation) unless root_account&.feature_enabled?(:top_navigation_placement)
       end
     end
@@ -162,7 +133,6 @@ module Lti
       "Canvas.placements.assignmentView" => ASSIGNMENT_VIEW,
       "Canvas.placements.courseNavigation" => COURSE_NAVIGATION,
       "Canvas.placements.linkSelection" => LINK_SELECTION,
-      SIMILARITY_DETECTION_LTI2 => SIMILARITY_DETECTION,
     }.freeze
 
     belongs_to :message_handler, class_name: "Lti::MessageHandler"

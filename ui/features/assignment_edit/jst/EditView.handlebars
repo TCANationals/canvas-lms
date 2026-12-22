@@ -189,9 +189,6 @@
       </div>
     {{/if}}
 
-    <div id="similarity_detection_tools">
-    </div>
-
     {{#unless isLargeRoster}}
       <div id="group_category_selector"
         class="control-group"
@@ -271,8 +268,6 @@
   {{/if}}
 </div>
 
-<div id="asset_processors_container" style="margin-bottom: 14px"></div>
-
 {{#if conditionalReleaseServiceEnabled}}
 <div id="mastery-paths-editor" style="display: none">
   <div id="conditional_release_target"></div>
@@ -282,8 +277,6 @@
 {{#if isQuizLTIAssignment}}
   <input type="hidden" name="quiz_lti" value="1"></input>
 {{/if}}
-
-<input type='hidden' id="secure_params" name="secure_params" value="{{secureParams}}"></input>
 
 <div id="assignment_external_tools"></div>
 

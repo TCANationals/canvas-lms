@@ -350,14 +350,12 @@ describe Lti::Messages::ResourceLinkRequest do
   describe "#generate_post_payload_for_assignment" do
     let(:outcome_service_url) { "https://www.outcome-service-url.com" }
     let(:legacy_outcome_service_url) { "https://www.legacy-outcome-service-url.com" }
-    let(:lti_turnitin_outcomes_placement_url) { "https://www.lti-turnitin-outcomes-placement-url.com" }
 
     let(:jws) do
       jwt_message.generate_post_payload_for_assignment(
         assignment,
         outcome_service_url,
-        legacy_outcome_service_url,
-        lti_turnitin_outcomes_placement_url
+        legacy_outcome_service_url
       )
     end
 

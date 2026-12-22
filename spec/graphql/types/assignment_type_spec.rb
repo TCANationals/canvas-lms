@@ -56,7 +56,6 @@ describe Types::AssignmentType do
     expect(Time.iso8601(assignment_type.resolve("createdAt")).to_i).to eq assignment.created_at.to_i
     expect(Time.iso8601(assignment_type.resolve("updatedAt")).to_i).to eq assignment.updated_at.to_i
     expect(assignment_type.resolve("gradeGroupStudentsIndividually")).to eq assignment.grade_group_students_individually
-    expect(assignment_type.resolve("originalityReportVisibility")).to eq assignment.turnitin_settings[:originality_report_visibility]
     expect(assignment_type.resolve("anonymousGrading")).to eq assignment.anonymous_grading
     expect(assignment_type.resolve("omitFromFinalGrade")).to eq assignment.omit_from_final_grade
     expect(assignment_type.resolve("canUnpublish")).to eq assignment.can_unpublish?
@@ -95,40 +94,6 @@ describe Types::AssignmentType do
 
     it "returns false for non-group assignments" do
       expect(assignment_type.resolve("hasGroupCategory")).to be false
-    end
-  end
-
-  describe "hasPlagiarismTool" do
-    it "returns true when assignment has a plagiarism tool configured" do
-      assignment.assignment_configuration_tool_lookups.create!(
-        tool_product_code: "product",
-        tool_vendor_code: "vendor",
-        tool_resource_type_code: "resource-type-code",
-        tool_type: "Lti::MessageHandler"
-      )
-      expect(assignment_type.resolve("hasPlagiarismTool")).to be true
-    end
-
-    it "returns false when assignment has no plagiarism tool configured" do
-      expect(assignment_type.resolve("hasPlagiarismTool")).to be false
-    end
-
-    it "returns false when CPF has been migrated" do
-      tool = course.context_external_tools.create!(
-        name: "Plagiarism Tool",
-        url: "http://example.com",
-        consumer_key: "key",
-        shared_secret: "secret"
-      )
-      assignment.assignment_configuration_tool_lookups.create!(
-        tool:,
-        tool_type: "ContextExternalTool"
-      )
-
-      # Mock the migrated? method to return true
-      allow_any_instance_of(AssignmentConfigurationToolLookup).to receive(:migrated?).and_return(true)
-
-      expect(assignment_type.resolve("hasPlagiarismTool")).to be false
     end
   end
 
@@ -866,8 +831,8 @@ describe Types::AssignmentType do
   end
 
   it "can return multiple submission types" do
-    assignment.update_attribute :submission_types, "discussion_topic,wiki_page"
-    expect(assignment_type.resolve("submissionTypes")).to eq ["discussion_topic", "wiki_page"]
+    assignment.update_attribute :submission_types, "online_upload,online_url"
+    expect(assignment_type.resolve("submissionTypes")).to eq ["online_upload", "online_url"]
   end
 
   it "returns (valid) grading types" do
@@ -1090,57 +1055,6 @@ describe Types::AssignmentType do
     end
   end
 
-  describe "lti_asset_processors_connection" do
-    let(:assignment) { course.assignments.create! }
-    let(:course) { Course.create!(workflow_state: "available") }
-    let(:student) { course.enroll_user(User.create!, "StudentEnrollment", enrollment_state: "active").user }
-    let(:teacher) { course.enroll_user(User.create!, "TeacherEnrollment", enrollment_state: "active").user }
-    let(:observer) { course.enroll_user(User.create!, "ObserverEnrollment", enrollment_state: "active", associated_user_id: student.id).user }
-
-    context "when lti_asset_processor feature flag is disabled" do
-      before { course.root_account.disable_feature!(:lti_asset_processor) }
-
-      it "returns null" do
-        resolver = GraphQLTypeTester.new(assignment, current_user: teacher)
-        expect(resolver.resolve("ltiAssetProcessorsConnection { edges { node { _id } } }")).to be_nil
-      end
-    end
-
-    context "when user has manage_grades permission" do
-      let(:context) { { current_user: teacher } }
-
-      it "returns lti asset processors" do
-        asset_processor = lti_asset_processor_model(assignment:)
-        resolver = GraphQLTypeTester.new(assignment, context)
-        result = resolver.resolve("ltiAssetProcessorsConnection { edges { node { _id } } }")
-        expect(result).to eq([asset_processor.id.to_s])
-      end
-
-      it "returns empty collection when no asset processors exist" do
-        resolver = GraphQLTypeTester.new(assignment, context)
-        result = resolver.resolve("ltiAssetProcessorsConnection { edges { node { _id } } }")
-        expect(result).to eq([])
-      end
-    end
-
-    context "when user is an observer" do
-      let(:context) { { current_user: observer } }
-
-      it "returns lti asset processors" do
-        asset_processor = lti_asset_processor_model(assignment:)
-        resolver = GraphQLTypeTester.new(assignment, context)
-        result = resolver.resolve("ltiAssetProcessorsConnection { edges { node { _id } } }")
-        expect(result).to eq([asset_processor.id.to_s])
-      end
-
-      it "returns empty collection when no asset processors exist" do
-        resolver = GraphQLTypeTester.new(assignment, context)
-        result = resolver.resolve("ltiAssetProcessorsConnection { edges { node { _id } } }")
-        expect(result).to eq([])
-      end
-    end
-  end
-
   describe "provisional_grading_locked" do
     let(:moderated_assignment) do
       course.assignments.create!(
@@ -1295,169 +1209,6 @@ describe Types::AssignmentType do
             teacher_assignment_type.resolve("restrictQuantitativeData(checkExtraPermissions: true)")
           ).to be false
         end
-      end
-    end
-  end
-
-  describe "checkpoints" do
-    describe "when feature flag is disabled" do
-      it "checkpoints is nil and hasSubAssignments is false" do
-        @course.account.disable_feature!(:discussion_checkpoints)
-        expect(assignment_type.resolve("checkpoints {tag}")).to be_nil
-        expect(assignment_type.resolve("hasSubAssignments")).to be_falsey
-      end
-    end
-
-    describe "when feature flag is enabled" do
-      before do
-        course.account.enable_feature!(:discussion_checkpoints)
-      end
-
-      it "checkpoints is [] and hasSubAssignments is false" do
-        expect(assignment_type.resolve("checkpoints {tag}")).to eq []
-        expect(assignment_type.resolve("hasSubAssignments")).to be_falsey
-      end
-
-      describe "when assignment has checkpoint assignments" do
-        before do
-          assignment.update!(has_sub_assignments: true)
-          @c1 = assignment.sub_assignments.create!(context: course, sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC, points_possible: 5, due_at: 3.days.from_now)
-          @c2 = assignment.sub_assignments.create!(context: course, sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY, points_possible: 10, due_at: 5.days.from_now)
-        end
-
-        it "checkpoints returns the correct tags" do
-          expect(assignment_type.resolve("checkpoints {tag}")).to match_array [CheckpointLabels::REPLY_TO_TOPIC, CheckpointLabels::REPLY_TO_ENTRY]
-        end
-
-        it "hasSubAssignments is true" do
-          expect(assignment_type.resolve("hasSubAssignments")).to be_truthy
-        end
-
-        it "checkpoints returns the points possible" do
-          expect(assignment_type.resolve("checkpoints {pointsPossible}")).to eq [@c1.points_possible, @c2.points_possible]
-        end
-
-        it "checkpoints returns the due at" do
-          expect(assignment_type.resolve("checkpoints {dueAt}")).to match_array [@c1.due_at.iso8601, @c2.due_at.iso8601]
-        end
-
-        it "checkpoints returns the onlyVisibleToOverrides as false" do
-          expect(assignment_type.resolve("checkpoints {onlyVisibleToOverrides}")).to match_array [@c1.only_visible_to_overrides, @c2.only_visible_to_overrides]
-        end
-      end
-
-      describe "when assignment has checkpoints with overrides" do
-        before do
-          @everyone_due_at = 2.days.from_now
-          @section_due_at = 3.days.from_now
-
-          @topic = DiscussionTopic.create_graded_topic!(course:, title: "Checkpointed Discussion")
-          @c1 = Checkpoints::DiscussionCheckpointCreatorService.call(
-            discussion_topic: @topic,
-            checkpoint_label: CheckpointLabels::REPLY_TO_TOPIC,
-            dates: [
-              { type: "everyone", due_at: @everyone_due_at },
-              { type: "override", set_type: "CourseSection", set_id: @topic.course.default_section.id, due_at: @section_due_at }
-            ],
-            points_possible: 10
-          )
-        end
-
-        it "returns assignment overrides for checkpoints" do
-          query = GraphQLTypeTester.new(@topic.assignment, current_user: student)
-
-          expect(query.resolve("checkpoints {pointsPossible}")).to eq [10]
-          expect(query.resolve("checkpoints {dueAt}")).to eq [@section_due_at.iso8601]
-          expect(query.resolve("checkpoints {assignmentOverrides {nodes {dueAt}}}")).to eq [[@section_due_at.iso8601]]
-        end
-
-        it "SubAssignment htmlUrl links to the discussion topic" do
-          topic = DiscussionTopic.create_graded_topic!(course:, title: "Checkpointed Discussion")
-          checkpoint = Checkpoints::DiscussionCheckpointCreatorService.call(
-            discussion_topic: topic,
-            checkpoint_label: CheckpointLabels::REPLY_TO_TOPIC,
-            dates: [{ type: "everyone", due_at: 2.days.from_now }],
-            points_possible: 10
-          )
-
-          checkpoint_query = GraphQLTypeTester.new(checkpoint, current_user: student)
-          html_url = checkpoint_query.resolve("htmlUrl", request: ActionDispatch::TestRequest.create)
-
-          expect(html_url).to eq("http://test.host/courses/#{course.id}/assignments/#{topic.assignment.id}")
-        end
-      end
-    end
-  end
-
-  describe "mySubAssignmentSubmissionsConnection" do
-    context "when feature flag is enabled" do
-      before do
-        course.account.enable_feature!(:discussion_checkpoints)
-        @topic = DiscussionTopic.create_graded_topic!(course:, title: "Checkpointed Discussion")
-        @topic.reply_to_entry_required_count = 2
-        @topic.save!
-        @assignment = @topic.assignment
-        @assignment.update!(has_sub_assignments: true)
-        @assignment.sub_assignments.create!(context: course, sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC, points_possible: 5, due_at: 3.days.from_now)
-        @assignment.sub_assignments.create!(context: course, sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY, points_possible: 10, due_at: 5.days.from_now)
-        @other_student = student_in_course(course:, active_all: true).user
-      end
-
-      it "returns the correct sub assignment submissions" do
-        root_entry = @topic.discussion_entries.create!(user: student, message: "my reply to topic")
-        2.times { |i| @topic.discussion_entries.create!(user: student, message: "my child reply #{i}", parent_entry: root_entry) }
-        @topic.discussion_entries.create!(user: @other_student, message: "other student reply to topic")
-
-        query = GraphQLTypeTester.new(@assignment, current_user: student)
-
-        expect(query.resolve("mySubAssignmentSubmissionsConnection {nodes {userId}}")).to match_array [student.id.to_s, student.id.to_s]
-        expect(query.resolve("mySubAssignmentSubmissionsConnection {nodes {subAssignmentTag}}")).to match_array [CheckpointLabels::REPLY_TO_TOPIC, CheckpointLabels::REPLY_TO_ENTRY]
-        expect(query.resolve("mySubAssignmentSubmissionsConnection {nodes {submissionStatus}}")).to match_array ["submitted", "submitted"]
-      end
-
-      it "does not mark REPLY_TO_ENTRY as submitted if user has not met minimum count" do
-        root_entry = @topic.discussion_entries.create!(user: student, message: "my reply to topic")
-        @topic.discussion_entries.create!(user: student, message: "my child reply", parent_entry: root_entry)
-
-        query = GraphQLTypeTester.new(@assignment, current_user: student)
-        expect(query.resolve("mySubAssignmentSubmissionsConnection {nodes {userId}}")).to match_array [student.id.to_s, student.id.to_s]
-        expect(query.resolve("mySubAssignmentSubmissionsConnection {nodes {subAssignmentTag}}")).to match_array [CheckpointLabels::REPLY_TO_TOPIC, CheckpointLabels::REPLY_TO_ENTRY]
-        expect(query.resolve("mySubAssignmentSubmissionsConnection {nodes {submissionStatus}}")).to match_array ["submitted", "unsubmitted"]
-      end
-
-      it "does not mark REPLY_TO_TOPIC as submitted if user has only replied to entries (but not enough)" do
-        root_entry = @topic.discussion_entries.create!(user: @other_student, message: "my reply to topic")
-        @topic.discussion_entries.create!(user: student, message: "my child reply", parent_entry: root_entry)
-        query = GraphQLTypeTester.new(@assignment, current_user: student)
-        expect(query.resolve("mySubAssignmentSubmissionsConnection {nodes {userId}}")).to match_array [student.id.to_s, student.id.to_s]
-        expect(query.resolve("mySubAssignmentSubmissionsConnection {nodes {subAssignmentTag}}")).to match_array [CheckpointLabels::REPLY_TO_TOPIC, CheckpointLabels::REPLY_TO_ENTRY]
-        expect(query.resolve("mySubAssignmentSubmissionsConnection {nodes {submissionStatus}}")).to match_array ["unsubmitted", "unsubmitted"]
-      end
-    end
-  end
-
-  describe "sub_assignment_submissions" do
-    context "when feature flag is enabled" do
-      before do
-        course.account.enable_feature!(:discussion_checkpoints)
-        @topic = DiscussionTopic.create_graded_topic!(course:, title: "Checkpointed Discussion")
-        @topic.reply_to_entry_required_count = 2
-        @topic.save!
-        @assignment = @topic.assignment
-        @assignment.update!(has_sub_assignments: true)
-        @c1 = @assignment.sub_assignments.create!(context: course, sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC, points_possible: 5, due_at: 3.days.from_now)
-        @c2 = @assignment.sub_assignments.create!(context: course, sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY, points_possible: 10, due_at: 5.days.from_now)
-        @other_student = student_in_course(course:, active_all: true).user
-      end
-
-      it "sub_submissions return correct submissions corresponding to the sub assignments" do
-        root_entry = @topic.discussion_entries.create!(user: student, message: "my reply to topic")
-        2.times { |i| @topic.discussion_entries.create!(user: student, message: "my child reply #{i}", parent_entry: root_entry) }
-
-        query = GraphQLTypeTester.new(@assignment, current_user: teacher)
-
-        result = query.resolve("submissionsConnection {nodes {subAssignmentSubmissions {assignmentId}}}")
-        expect(result.flatten).to contain_exactly(@c1.id.to_s, @c2.id.to_s)
       end
     end
   end
@@ -1781,15 +1532,6 @@ describe Types::AssignmentType do
       quiz.assignment
     end
 
-    let(:discussion_assignment) do
-      discussion = course.discussion_topics.create!(
-        title: "test discussion",
-        assignment: course.assignments.create!
-      )
-      module_1.add_item(type: "discussion_topic", id: discussion.id)
-      discussion.assignment
-    end
-
     let(:orphaned_assignment) do
       course.assignments.create!(title: "orphaned assignment")
     end
@@ -1807,14 +1549,6 @@ describe Types::AssignmentType do
       expect(resolver.resolve("moduleItems { _id }")).to eq(quiz_assignment.quiz.context_module_tags.map { |tag| tag.id.to_s })
       expect(resolver.resolve("moduleItems { position }")).to eq(quiz_assignment.quiz.context_module_tags.map(&:position))
       expect(resolver.resolve("moduleItems { content { type } }")).to eq ["Quizzes::Quiz"]
-      expect(resolver.resolve("moduleItems { module { _id } }")).to eq [module_1.id.to_s]
-    end
-
-    it "returns module items for discussion assignment" do
-      resolver = GraphQLTypeTester.new(discussion_assignment, current_user: teacher)
-      expect(resolver.resolve("moduleItems { _id }")).to eq(discussion_assignment.discussion_topic.context_module_tags.map { |tag| tag.id.to_s })
-      expect(resolver.resolve("moduleItems { position }")).to eq(discussion_assignment.discussion_topic.context_module_tags.map(&:position))
-      expect(resolver.resolve("moduleItems { content { type } }")).to eq ["DiscussionTopic"]
       expect(resolver.resolve("moduleItems { module { _id } }")).to eq [module_1.id.to_s]
     end
 
@@ -1845,16 +1579,6 @@ describe Types::AssignmentType do
       expect(resolver.resolve("moduleItems { id }")).to be_nil
     end
 
-    it "returns nil for module_items when discussion_topic is nil" do
-      orphaned_discussion = course.assignments.create!(title: "orphaned discussion")
-      orphaned_discussion.update_column(:submission_types, "discussion_topic")
-
-      expect(orphaned_discussion.submission_types).to eq "discussion_topic"
-      expect(orphaned_discussion.discussion_topic).to be_nil
-
-      resolver = GraphQLTypeTester.new(orphaned_discussion, current_user: teacher)
-      expect(resolver.resolve("moduleItems { id }")).to be_nil
-    end
   end
 
   describe "assigned_students" do
@@ -2741,7 +2465,6 @@ describe Types::AssignmentType do
     let(:student2) { student_in_course(course:, active_all: true).user }
     let(:student3) { student_in_course(course:, active_all: true).user }
     let(:ta) { ta_in_course(course:, active_all: true).user }
-    let(:observer) { observer_in_course(course:, active_all: true).user }
 
     before do
       course.enable_feature!(:peer_review_allocation_and_grading)
@@ -2769,7 +2492,6 @@ describe Types::AssignmentType do
       @teacher_assignment_type = GraphQLTypeTester.new(assignment_with_peer_reviews, current_user: teacher)
       @ta_assignment_type = GraphQLTypeTester.new(assignment_with_peer_reviews, current_user: ta)
       @student_assignment_type = GraphQLTypeTester.new(assignment_with_peer_reviews, current_user: student1)
-      @observer_assignment_type = GraphQLTypeTester.new(assignment_with_peer_reviews, current_user: observer)
     end
 
     context "when user has grading permissions" do
@@ -2821,13 +2543,7 @@ describe Types::AssignmentType do
         result = @student_assignment_type.resolve("allocationRules { rulesConnection { nodes { _id } } }")
         expect(result).to be_nil
       end
-
-      it "returns nil for observers" do
-        result = @observer_assignment_type.resolve("allocationRules { rulesConnection { nodes { _id } } }")
-        expect(result).to be_nil
-      end
     end
-
     context "when feature flag is disabled" do
       before do
         course.disable_feature!(:peer_review_allocation_and_grading)
@@ -3054,86 +2770,6 @@ describe Types::AssignmentType do
                                                   ])
         expect(result_without_filter).to eq(result_with_filter)
       end
-    end
-  end
-
-  describe "auto_grade_assignment_issues" do
-    before do
-      allow(Feature.definitions["project_lhotse"]).to receive(:visible_on).and_return(proc { true })
-      allow(GraphQLHelpers::AutoGradeEligibilityHelper).to receive(:validate_assignment)
-        .with(assignment:)
-        .and_return([{ level: "error", message: "Test error" }])
-    end
-
-    it "returns nil when project_lhotse feature flag is disabled" do
-      course.disable_feature!(:project_lhotse)
-      expect(GraphQLHelpers::AutoGradeEligibilityHelper).not_to receive(:validate_assignment)
-      expect(assignment_type.resolve("autoGradeAssignmentIssues { level message }")).to be_nil
-    end
-
-    it "returns issues when project_lhotse feature flag is enabled" do
-      course.enable_feature!(:project_lhotse)
-      expect(GraphQLHelpers::AutoGradeEligibilityHelper).to receive(:validate_assignment)
-        .at_least(:once).and_return([{ level: "error", message: "Test error" }])
-      level = assignment_type.resolve("autoGradeAssignmentIssues { level }")
-      message = assignment_type.resolve("autoGradeAssignmentIssues { message }")
-      expect(level).to eq "error"
-      expect(message).to eq "Test error"
-    end
-  end
-
-  describe "auto_grade_assignment_errors" do
-    before do
-      allow(Feature.definitions["project_lhotse"]).to receive(:visible_on).and_return(proc { true })
-      allow(GraphQLHelpers::AutoGradeEligibilityHelper).to receive(:validate_assignment)
-        .with(assignment:)
-        .and_return([{ level: "error", message: "Test error" }])
-    end
-
-    it "returns empty array when project_lhotse feature flag is disabled" do
-      course.disable_feature!(:project_lhotse)
-      expect(GraphQLHelpers::AutoGradeEligibilityHelper).not_to receive(:validate_assignment)
-      expect(assignment_type.resolve("autoGradeAssignmentErrors")).to eq([])
-    end
-
-    it "returns error messages when project_lhotse feature flag is enabled" do
-      course.enable_feature!(:project_lhotse)
-      result = assignment_type.resolve("autoGradeAssignmentErrors")
-      expect(GraphQLHelpers::AutoGradeEligibilityHelper).to have_received(:validate_assignment)
-      expect(result).to eq(["Test error"])
-    end
-  end
-
-  describe "auto_grade_eligibility" do
-    before do
-      allow(Feature.definitions["project_lhotse"]).to receive(:visible_on).and_return(proc { true })
-      allow(GraphQLHelpers::AutoGradeEligibilityHelper).to receive(:validate_assignment)
-        .with(assignment:)
-        .and_return([{ level: "error", message: "No rubric is attached to this assignment." }, { level: "error", message: "Grading assistance is not available right now." }])
-    end
-
-    it "returns nil when project_lhotse feature flag is disabled" do
-      course.disable_feature!(:project_lhotse)
-      expect(GraphQLHelpers::AutoGradeEligibilityHelper).not_to receive(:validate_assignment)
-      expect(assignment_type.resolve("autoGradeEligibility { issues { message } }")).to be_nil
-    end
-
-    it "returns all issues when project_lhotse feature flag is enabled" do
-      course.enable_feature!(:project_lhotse)
-      result = assignment_type.resolve("autoGradeEligibility { issues { message } }")
-      expect(result).to contain_exactly(
-        "No rubric is attached to this assignment.",
-        "Grading assistance is not available right now."
-      )
-    end
-
-    it "returns empty issues array when no issues exist" do
-      allow(GraphQLHelpers::AutoGradeEligibilityHelper).to receive(:validate_assignment)
-        .with(assignment:)
-        .and_return([])
-      course.enable_feature!(:project_lhotse)
-      result = assignment_type.resolve("autoGradeEligibility { issues { message } }")
-      expect(result).to eq([])
     end
   end
 
@@ -3555,33 +3191,7 @@ describe Types::AssignmentType do
         expect(assignment["allocationRules"]).to be_nil
       end
 
-      it "returns nil for mySubAssignmentSubmissionsConnection field when object is PRSA" do
-        query = <<~GQL
-          query($id: ID!, $includeTypes: [AssignmentTypeEnum!]) {
-            assignment(id: $id, includeTypes: $includeTypes) {
-              _id
-              assignmentType
-              mySubAssignmentSubmissionsConnection {
-                nodes {
-                  _id
-                }
-              }
-            }
-          }
-        GQL
-
-        result = execute_query(
-          query,
-          @prsa_student,
-          { id: @peer_review_sub_assignment.id.to_s, includeTypes: ["PEER_REVIEW_SUB_ASSIGNMENT"] }
-        )
-
-        assignment = result.dig("data", "assignment")
-        expect(assignment["assignmentType"]).to eq "PEER_REVIEW_SUB_ASSIGNMENT"
-        expect(assignment["mySubAssignmentSubmissionsConnection"]).to be_nil
-      end
     end
-
     describe "assessmentRequestsForCurrentUser" do
       before(:once) do
         @prsa_parent_assignment.assign_peer_review(@prsa_reviewer, @prsa_student)

@@ -473,12 +473,6 @@ describe Lti::IMS::NamesAndRolesController do
         expect_single_member(enrollment)
       end
 
-      it "returns observer in members array" do
-        enrollment = observer_in_course(course:, active_all: true)
-        send_request
-        expect_single_member(enrollment)
-      end
-
       it "returns designer in members array" do
         enrollment = designer_in_course(course:, active_all: true)
         send_request
@@ -499,12 +493,6 @@ describe Lti::IMS::NamesAndRolesController do
 
       it "returns custom ta in members array" do
         enrollment = custom_enrollment_in_course("TaEnrollment", course:, active_all: true)
-        send_request
-        expect_single_member(enrollment)
-      end
-
-      it "returns custom observer in members array" do
-        enrollment = custom_enrollment_in_course("ObserverEnrollment", course:, active_all: true)
         send_request
         expect_single_member(enrollment)
       end
@@ -589,7 +577,7 @@ describe Lti::IMS::NamesAndRolesController do
       let!(:teacher_enrollment) { teacher_in_course(course:, active_all: true) }
       let!(:student_enrollment) { student_in_course(course:, active_all: true) }
       let!(:ta_enrollment) { ta_in_course(course:, active_all: true) }
-      let!(:observer_enrollment) { observer_in_course(course:, active_all: true) }
+      let!(:second_designer_enrollment) { designer_in_course(course:, active_all: true) }
       let!(:designer_enrollment) { designer_in_course(course:, active_all: true) }
 
       let!(:enrollments) do
@@ -597,7 +585,7 @@ describe Lti::IMS::NamesAndRolesController do
           teacher_enrollment,
           student_enrollment,
           ta_enrollment,
-          observer_enrollment,
+          second_designer_enrollment,
           designer_enrollment
         ]
       end
@@ -640,23 +628,13 @@ describe Lti::IMS::NamesAndRolesController do
         end
       end
 
-      context "and the role param specifies the LIS Mentor role" do
-        let(:total_items) { 1 }
-        let(:pass_thru_params) { super().merge(role: "http://purl.imsglobal.org/vocab/lis/v2/membership#Mentor") }
-
-        it "limits results to Canvas Observers" do
-          send_request
-          expect_enrollment_response_page_of([observer_enrollment])
-        end
-      end
-
       context "and the role param specifies the LIS ContentDeveloper role" do
-        let(:total_items) { 1 }
+        let(:total_items) { 2 }
         let(:pass_thru_params) { super().merge(role: "http://purl.imsglobal.org/vocab/lis/v2/membership#ContentDeveloper") }
 
         it "limits results to Canvas Designers" do
           send_request
-          expect_enrollment_response_page_of([designer_enrollment])
+          expect_enrollment_response_page_of([second_designer_enrollment, designer_enrollment])
         end
       end
 
@@ -860,7 +838,7 @@ describe Lti::IMS::NamesAndRolesController do
                                                      teacher_enrollment,
                                                      student_enrollment_1,
                                                      ta_enrollment,
-                                                     observer_enrollment,
+                                                     second_designer_enrollment,
                                                      designer_enrollment
                                                    ])
                 expect(response_links).to have_correct_pagination_urls
@@ -972,7 +950,7 @@ describe Lti::IMS::NamesAndRolesController do
                                                      teacher_enrollment,
                                                      student_enrollment_1,
                                                      ta_enrollment,
-                                                     observer_enrollment,
+                                                     second_designer_enrollment,
                                                    ])
                 expect(response_links).to have_correct_pagination_urls
               end

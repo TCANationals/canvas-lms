@@ -47,7 +47,6 @@ describe CourseLinkValidator do
                                                             "answers" => [{ "id" => 1 }, { "id" => 2 }] })
 
     assmnt = @course.assignments.create!(title: "assignment", description: html)
-    event = @course.calendar_events.create!(title: "event", description: html)
     topic = @course.discussion_topics.create!(title: "discussion title", message: html)
     mod = @course.context_modules.create!(name: "some module")
     mod.add_item(type: "external_url", url: bad_url, title: "pls view")
@@ -82,7 +81,6 @@ describe CourseLinkValidator do
       assessment_question: aq.question_data[:question_name],
       quiz_question: qq.question_data[:question_name],
       assignment: assmnt.title,
-      calendar_event: event.title,
       discussion_topic: topic.title,
       module: mod.name,
       quiz: quiz.title,

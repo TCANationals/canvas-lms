@@ -22,7 +22,6 @@ $icon-fg-color:         $ic-color-light;
 $icon-default-color:    $ic-color-dark;
 $icon-assignment-color: $ic-color-action;
 $icon-quiz-color:       $ic-color-danger;
-$icon-discussion-color: $ic-color-alert;
 
 .cr-assignment-card {
   height: 156px;
@@ -93,10 +92,6 @@ $icon-discussion-color: $ic-color-alert;
 
     i.icon-quiz {
       background: $icon-quiz-color;
-    }
-
-    i.icon-discussion {
-      background: $icon-discussion-color;
     }
 
      p {

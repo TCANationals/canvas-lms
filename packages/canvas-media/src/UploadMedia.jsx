@@ -81,8 +81,6 @@ export class UploadMediaModal extends React.Component {
     rcsConfig: shape({
       contextId: string,
       contextType: string,
-      origin: string,
-      headers: shape({Authorization: string}),
     }),
     onStartUpload: func,
     onUploadComplete: func,
@@ -174,9 +172,9 @@ export class UploadMediaModal extends React.Component {
     this.setState({uploading: true}, () => {
       this.props.onStartUpload && this.props.onStartUpload(file)
       file.userEnteredTitle = file.title
-      file.userEnteredTitle ||= file.name
+      file.userEnteredTitle ||= file.name || this.props.uploadMediaTranslations.MediaCaptureStrings.FILE_PLACEHOLDER
       if (!fileExtensionRegex.test(file.userEnteredTitle)) {
-        const extension = mediaExtension(file.type) || DEFAULT_EXTENSION
+        const extension = mediaExtension(file.type.split(';')[0]) || DEFAULT_EXTENSION
         file.userEnteredTitle += file.userEnteredTitle.endsWith('.')
           ? `${extension}`
           : `.${extension}`
@@ -195,7 +193,7 @@ export class UploadMediaModal extends React.Component {
   }
 
   saveMediaCallback = async (err, data) => {
-    const {onUploadComplete, onDismiss, rcsConfig} = this.props
+    const {onUploadComplete, onDismiss} = this.props
     const {selectedPanel, subtitles} = this.state
     this.setState({uploading: false})
     if (err) {
@@ -208,7 +206,6 @@ export class UploadMediaModal extends React.Component {
           captions = await saveClosedCaptionsForAttachment(
             media_object.attachment_id,
             subtitles,
-            rcsConfig,
             CC_FILE_MAX_BYTES,
           )
         }

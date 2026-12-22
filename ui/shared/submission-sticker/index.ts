@@ -31,7 +31,7 @@ type Assignment = {
 }
 
 export function stickersAvailable(features: Features, assignment: Assignment): boolean {
-  const unsupportedTypes = ['online_quiz', 'discussion_topic', 'wiki_page']
+  const unsupportedTypes = ['online_quiz', 'wiki_page']
 
   if (!features.stickersEnabled) return false
   if (!features.assignmentEnhancementsEnabled) return false

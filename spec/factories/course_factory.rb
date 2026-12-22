@@ -133,17 +133,6 @@ module Factories
     user_session(@user)
   end
 
-  def course_with_observer(opts = {})
-    course_with_user("ObserverEnrollment", opts)
-    @observer = @user
-    @enrollment
-  end
-
-  def course_with_observer_logged_in(opts = {})
-    course_with_observer(opts)
-    user_session(@user)
-  end
-
   def course_with_student_submissions(opts = {})
     course_with_teacher_logged_in(opts)
     student_in_course

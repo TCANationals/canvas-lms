@@ -24,7 +24,6 @@ import SideNav from './react/SideNav'
 import Navigation from './react/OldSideNav'
 import MobileNavigation from './react/MobileNavigation'
 import ready from '@instructure/ready'
-import NewTabIndicator from './react/NewTabIndicator'
 import {QueryClientProvider} from '@tanstack/react-query'
 import {getExternalTools} from './react/utils'
 import {AlertManager} from '@instructure/platform-alerts'
@@ -129,12 +128,5 @@ ready(() => {
         link.click()
       }
     })
-  })
-
-  const newTabContainers = document.getElementsByClassName('new-tab-indicator')
-  Array.from(newTabContainers).forEach(newTabContainer => {
-    if (newTabContainer instanceof HTMLElement && newTabContainer.dataset.tabname) {
-      render(<NewTabIndicator tabName={newTabContainer.dataset.tabname} />, newTabContainer)
-    }
   })
 })

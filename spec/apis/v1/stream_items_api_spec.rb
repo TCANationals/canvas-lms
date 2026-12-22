@@ -47,9 +47,8 @@ describe UsersController, type: :request do
                     "/api/v1/users/activity_stream.json",
                     { controller: "users", action: "activity_stream", format: "json" })
     expect(json.size).to eq 0
-    DiscussionTopic.create!(context: @course).generate_stream_items([@user])
-    @context = @course
-    @topic1 = discussion_topic_model
+    message_model(user: @user, to: "dashboard", context: @course.wiki_pages.create!(title: "Update"), notification: notification_model)
+    message_model(user: @user, to: "dashboard", context: @course.wiki_pages.create!(title: "Update"), notification: notification_model)
     # introduce a dangling StreamItemInstance
     StreamItem.where(id: @user.visible_stream_item_instances.last.stream_item_id).delete_all
     json = api_call(:get,
@@ -60,10 +59,6 @@ describe UsersController, type: :request do
 
   it "returns the activity stream summary" do
     @context = @course
-    discussion_topic_model
-    discussion_topic_model(user: @user)
-    announcement_model
-    conversation(User.create, @user)
     Notification.create(name: "Assignment Due Date Changed", category: "TestImmediately")
     allow_any_instance_of(Assignment).to receive(:created_at).and_return(4.hours.ago)
     assignment_model(course: @course)
@@ -73,9 +68,6 @@ describe UsersController, type: :request do
                     { controller: "users", action: "activity_stream_summary", format: "json" })
 
     expect(json).to eq [
-      { "type" => "Announcement", "count" => 1, "unread_count" => 1, "notification_category" => nil },
-      { "type" => "Conversation", "count" => 1, "unread_count" => 0, "notification_category" => nil }, # conversations don't currently set the unread state on stream items
-      { "type" => "DiscussionTopic", "count" => 2, "unread_count" => 1, "notification_category" => nil },
       { "type" => "Message", "count" => 1, "unread_count" => 0, "notification_category" => "TestImmediately" } # check a broadcast-policy-based one
     ]
   end
@@ -89,10 +81,6 @@ describe UsersController, type: :request do
         course_factory(active_all: true, account: @account)
         @course.enroll_student(@student).accept!
         @context = @course
-        discussion_topic_model
-        discussion_topic_model(user: @user)
-        announcement_model
-        conversation(User.create, @user)
         Notification.create(name: "Assignment Due Date Changed", category: "TestImmediately")
         allow_any_instance_of(Assignment).to receive(:created_at).and_return(4.hours.ago)
         assignment_model(course: @course)
@@ -104,9 +92,6 @@ describe UsersController, type: :request do
                       { controller: "users", action: "activity_stream_summary", format: "json" })
 
       expect(json).to eq [
-        { "type" => "Announcement", "count" => 1, "unread_count" => 1, "notification_category" => nil },
-        { "type" => "Conversation", "count" => 1, "unread_count" => 0, "notification_category" => nil }, # conversations don't currently set the unread state on stream items
-        { "type" => "DiscussionTopic", "count" => 2, "unread_count" => 1, "notification_category" => nil },
         { "type" => "Message", "count" => 2, "unread_count" => 0, "notification_category" => "TestImmediately" } # check a broadcast-policy-based one
       ]
     end
@@ -119,19 +104,19 @@ describe UsersController, type: :request do
         @course1.enroll_student(@student).accept!
         @course2 = course_factory(active_all: true, account: @account)
         @course2.enroll_student(@student).accept!
-        @dt1 = discussion_topic_model(context: @course1)
-        @dt2 = discussion_topic_model(context: @course2)
+        @notice1 = message_model(user: @user, to: "dashboard", context: @course1.wiki_pages.create!(title: "Update"), notification: notification_model)
+        @notice2 = message_model(user: @user, to: "dashboard", context: @course2.wiki_pages.create!(title: "Update"), notification: notification_model)
         @course2.update(start_at: 2.weeks.ago, conclude_at: 1.week.ago, restrict_enrollments_to_course_dates: true)
       end
       json = api_call(:get,
                       "/api/v1/users/self/activity_stream",
                       { controller: "users", action: "activity_stream", format: "json" })
-      expect(json.pluck("discussion_topic_id")).to match_array([@dt1.id, @dt2.id])
+      expect(json.pluck("message_id")).to match_array([@notice1.id, @notice2.id])
 
       json = api_call(:get,
                       "/api/v1/users/self/activity_stream?only_active_courses=1",
                       { controller: "users", action: "activity_stream", format: "json", only_active_courses: "1" })
-      expect(json.pluck("discussion_topic_id")).to eq([@dt1.id])
+      expect(json.pluck("message_id")).to eq([@notice1.id])
     end
 
     it "filters the activity stream summary to currently active courses if requested" do
@@ -143,22 +128,22 @@ describe UsersController, type: :request do
         @course2 = course_factory(active_all: true, account: @account)
         course2_enrollment = @course2.enroll_student(@student)
         course2_enrollment.accept!
-        @dt1 = discussion_topic_model(context: @course1)
-        @dt2 = discussion_topic_model(context: @course2)
+        message_model(user: @user, to: "dashboard", context: @course1.wiki_pages.create!(title: "Update"), notification: notification_model)
+        message_model(user: @user, to: "dashboard", context: @course2.wiki_pages.create!(title: "Update"), notification: notification_model)
         course2_enrollment.destroy!
       end
       json = api_call(:get,
                       "/api/v1/users/self/activity_stream/summary",
                       { controller: "users", action: "activity_stream_summary", format: "json" })
       expect(json).to eq [
-        { "type" => "DiscussionTopic", "count" => 2, "unread_count" => 2, "notification_category" => nil }
+        { "type" => "Message", "count" => 2, "unread_count" => 0, "notification_category" => "TestImmediately" }
       ]
 
       json = api_call(:get,
                       "/api/v1/users/self/activity_stream/summary?only_active_courses=true",
                       { controller: "users", action: "activity_stream_summary", format: "json", only_active_courses: "true" })
       expect(json).to eq [
-        { "type" => "DiscussionTopic", "count" => 1, "unread_count" => 1, "notification_category" => nil }
+        { "type" => "Message", "count" => 1, "unread_count" => 0, "notification_category" => "TestImmediately" }
       ]
     end
 
@@ -195,7 +180,7 @@ describe UsersController, type: :request do
 
   it "returns correct data for notification_category filter" do
     @student = user_factory(active_all: true)
-    announcement_model
+    message_model(user: @user, to: "dashboard", notification: Notification.create(notification_valid_attributes.merge(category: nil)))
     assignment_model(course: @course)
     message_model(user: @user, to: "dashboard", notification: Notification.create(notification_valid_attributes.merge(category: "Due Date")))
     message_model(user: @user, to: "dashboard", notification: Notification.create(notification_valid_attributes.merge(category: "Due Date")))
@@ -222,7 +207,7 @@ describe UsersController, type: :request do
 
   it "handles empty filter results" do
     @student = user_factory(active_all: true)
-    announcement_model
+    message_model(user: @user, to: "dashboard", notification: Notification.create(notification_valid_attributes.merge(category: nil)))
     assignment_model(course: @course)
     message_model(user: @user, to: "dashboard", notification: Notification.create(notification_valid_attributes.merge(category: "Due Date")))
 
@@ -242,10 +227,7 @@ describe UsersController, type: :request do
   it "returns correct data for asset_type array" do
     @student = user_factory(active_all: true)
     @teacher = User.create!(name: "teacher")
-    announcement_model
     message_model(user: @user, to: "dashboard", notification: Notification.create(notification_valid_attributes.merge(category: "Due Date")))
-    @conversation = Conversation.initiate([@student, @user], false)
-    @message = @conversation.add_message(@student, "hello")
     @assignment = @course.assignments.create!(title: "assignment 1", description: "test", points_possible: "14.2", submission_types: "online_text_entry")
     @course.enroll_teacher(@teacher)
     @course.enroll_student(@user)
@@ -255,323 +237,22 @@ describe UsersController, type: :request do
     @sub.submission_comments.create!(comment: "c2", author: @user)
     @sub.save!
     json = api_call(:get,
-                    "/api/v1/users/self/activity_stream?asset_type[]=Submission&asset_type[]=Conversation",
-                    { controller: "users", action: "activity_stream", format: "json", asset_type: ["Submission", "Conversation"] })
+                    "/api/v1/users/self/activity_stream?asset_type[]=Submission&asset_type[]=Message",
+                    { controller: "users", action: "activity_stream", format: "json", asset_type: ["Submission", "Message"] })
 
     expect(json.count).to eq(2)
 
     json = api_call(:get,
-                    "/api/v1/users/self/activity_stream?asset_type[]=DiscussionTopic",
-                    { controller: "users", action: "activity_stream", format: "json", asset_type: ["DiscussionTopic"] })
+                    "/api/v1/users/self/activity_stream?asset_type[]=Message",
+                    { controller: "users", action: "activity_stream", format: "json", asset_type: ["Message"] })
 
     expect(json.count).to eq(1)
 
     json = api_call(:get,
-                    "/api/v1/users/self/activity_stream?asset_type=DiscussionTopic",
-                    { controller: "users", action: "activity_stream", format: "json", asset_type: "DiscussionTopic" })
+                    "/api/v1/users/self/activity_stream?asset_type=Message",
+                    { controller: "users", action: "activity_stream", format: "json", asset_type: "Message" })
 
     expect(json.count).to eq(1)
-  end
-
-  it "formats DiscussionTopic" do
-    @context = @course
-    discussion_topic_model
-    @topic.require_initial_post = true
-    @topic.save
-    @topic.reply_from(user: @user, text: "hai")
-    json = api_call(:get,
-                    "/api/v1/users/activity_stream.json",
-                    { controller: "users", action: "activity_stream", format: "json" })
-    expect(json).to eq [{
-      "id" => StreamItem.last.id,
-      "discussion_topic_id" => @topic.id,
-      "title" => "value for title",
-      "message" => "value for message",
-      "type" => "DiscussionTopic",
-      "read_state" => StreamItemInstance.last.read?,
-      "context_type" => "Course",
-      "created_at" => StreamItem.last.created_at.as_json,
-      "updated_at" => StreamItem.last.updated_at.as_json,
-      "require_initial_post" => true,
-      "user_has_posted" => true,
-      "html_url" => "http://www.example.com/courses/#{@context.id}/discussion_topics/#{@topic.id}",
-
-      "total_root_discussion_entries" => 1,
-      "root_discussion_entries" => [
-        {
-          "user" => { "user_id" => @user.id, "user_name" => "User" },
-          "message" => "hai",
-        },
-      ],
-      "course_id" => @course.id,
-    }]
-  end
-
-  it "add file attachment location to returned message when file_association_access feature flag is enabled" do
-    attachment = attachment_model(context: @student, content_type: "application/pdf")
-    attachment.root_account.enable_feature!(:file_association_access)
-    discussion_topic_model(context: @course, message: "<img src='/users/#{@student.id}/files/#{attachment.id}' />", user: @student)
-
-    json = api_call(:get,
-                    "/api/v1/users/activity_stream.json",
-                    { controller: "users", action: "activity_stream", format: "json" })
-    expect(json.first["message"]).to include("location=#{StreamItem.last.asset_string}")
-  end
-
-  it "does not return discussion entries if user has not posted" do
-    @context = @course
-    course_with_teacher(course: @context, active_all: true)
-    discussion_topic_model
-    @user = @student
-    @topic.require_initial_post = true
-    @topic.save
-    @topic.reply_from(user: @teacher, text: "hai")
-    json = api_call(:get,
-                    "/api/v1/users/activity_stream.json",
-                    { controller: "users", action: "activity_stream", format: "json" })
-    expect(json.first["require_initial_post"]).to be true
-    expect(json.first["user_has_posted"]).to be false
-    expect(json.first["root_discussion_entries"]).to eq []
-  end
-
-  it "returns discussion entries to admin without posting" do
-    @context = @course
-    course_with_teacher(course: @context, name: "Teach", active_all: true)
-    discussion_topic_model
-    @topic.require_initial_post = true
-    @topic.save
-    @topic.reply_from(user: @student, text: "hai")
-    json = api_call(:get,
-                    "/api/v1/users/activity_stream.json",
-                    { controller: "users", action: "activity_stream", format: "json" })
-    expect(json.first["require_initial_post"]).to be true
-    expect(json.first["user_has_posted"]).to be true
-    expect(json.first["root_discussion_entries"]).to eq [
-      {
-        "user" => { "user_id" => @student.id, "user_name" => "User" },
-        "message" => "hai",
-      },
-    ]
-  end
-
-  it "translates user content in discussion topic" do
-    should_translate_user_content(@course) do |user_content|
-      @context = @course
-      discussion_topic_model(message: user_content, user: @user)
-      json = api_call(:get,
-                      "/api/v1/users/activity_stream.json",
-                      { controller: "users", action: "activity_stream", format: "json" })
-      json.first["message"]
-    end
-  end
-
-  it "translates user content in discussion topic without verifiers" do
-    should_translate_user_content(@course, include_verifiers: false) do |user_content|
-      @context = @course
-      discussion_topic_model(message: user_content, user: @user)
-      json = api_call(:get,
-                      "/api/v1/users/activity_stream.json",
-                      { controller: "users", action: "activity_stream", format: "json", no_verifiers: true })
-      json.first["message"]
-    end
-  end
-
-  it "translates user content in discussion entry" do
-    should_translate_user_content(@course) do |user_content|
-      @context = @course
-      discussion_topic_model
-      @topic.reply_from(user: @user, html: user_content)
-      json = api_call(:get,
-                      "/api/v1/users/activity_stream.json",
-                      { controller: "users", action: "activity_stream", format: "json" })
-      json.first["root_discussion_entries"].first["message"]
-    end
-  end
-
-  it "translates user content in discussion entry without verifiers" do
-    should_translate_user_content(@course, include_verifiers: false) do |user_content|
-      @context = @course
-      discussion_topic_model
-      @topic.reply_from(user: @user, html: user_content)
-      json = api_call(:get,
-                      "/api/v1/users/activity_stream.json",
-                      { controller: "users", action: "activity_stream", format: "json", no_verifiers: true })
-      json.first["root_discussion_entries"].first["message"]
-    end
-  end
-
-  it "formats Announcement" do
-    @context = @course
-    announcement_model
-    @a.reply_from(user: @user, text: "hai")
-    json = api_call(:get,
-                    "/api/v1/users/activity_stream.json",
-                    { controller: "users", action: "activity_stream", format: "json" })
-    expect(json).to eq [{
-      "id" => StreamItem.last.id,
-      "announcement_id" => @a.id,
-      "title" => "value for title",
-      "message" => "value for message",
-      "type" => "Announcement",
-      "read_state" => StreamItemInstance.last.read?,
-      "context_type" => "Course",
-      "created_at" => StreamItem.last.created_at.as_json,
-      "updated_at" => StreamItem.last.updated_at.as_json,
-      "require_initial_post" => false,
-      "user_has_posted" => nil,
-      "html_url" => "http://www.example.com/courses/#{@context.id}/announcements/#{@a.id}",
-
-      "total_root_discussion_entries" => 1,
-      "root_discussion_entries" => [
-        {
-          "user" => { "user_id" => @user.id, "user_name" => "User" },
-          "message" => "hai",
-        },
-      ],
-      "course_id" => @course.id,
-    }]
-  end
-
-  it "translates user content in announcement messages" do
-    should_translate_user_content(@course) do |user_content|
-      @context = @course
-      announcement_model(message: user_content, user: @user)
-      json = api_call(:get,
-                      "/api/v1/users/activity_stream.json",
-                      { controller: "users", action: "activity_stream", format: "json" })
-      json.first["message"]
-    end
-  end
-
-  it "translates user content in announcement messages without verifiers" do
-    should_translate_user_content(@course, include_verifiers: false) do |user_content|
-      @context = @course
-      announcement_model(message: user_content, user: @user)
-      json = api_call(:get,
-                      "/api/v1/users/activity_stream.json",
-                      { controller: "users", action: "activity_stream", format: "json", no_verifiers: true })
-      json.first["message"]
-    end
-  end
-
-  it "translates user content in announcement discussion entries" do
-    should_translate_user_content(@course) do |user_content|
-      @context = @course
-      announcement_model
-      @a.reply_from(user: @user, html: user_content)
-      json = api_call(:get,
-                      "/api/v1/users/activity_stream.json",
-                      { controller: "users", action: "activity_stream", format: "json" })
-      json.first["root_discussion_entries"].first["message"]
-    end
-  end
-
-  it "translates user content in announcement discussion entries without verifiers" do
-    should_translate_user_content(@course, include_verifiers: false) do |user_content|
-      @context = @course
-      announcement_model
-      @a.reply_from(user: @user, html: user_content)
-      json = api_call(:get,
-                      "/api/v1/users/activity_stream.json",
-                      { controller: "users", action: "activity_stream", format: "json", no_verifiers: true })
-      json.first["root_discussion_entries"].first["message"]
-    end
-  end
-
-  it "formats Conversation" do
-    @sender = User.create!(name: "sender")
-    @conversation = Conversation.initiate([@user, @sender], false)
-    @message = @conversation.add_message(@sender, "hello")
-    # should use the conversation participant's read state for the conversation
-    read_state = @conversation.conversation_participants.find_by(user_id: @user).read?
-
-    json = api_call(:get,
-                    "/api/v1/users/activity_stream.json",
-                    { controller: "users", action: "activity_stream", format: "json" }).first
-    expect(json).to eq({
-                         "id" => StreamItem.last.id,
-                         "conversation_id" => @conversation.id,
-                         "type" => "Conversation",
-                         "read_state" => read_state,
-                         "created_at" => StreamItem.last.created_at.as_json,
-                         "updated_at" => StreamItem.last.updated_at.as_json,
-                         "title" => nil,
-                         "message" => nil,
-                         "private" => false,
-                         "html_url" => "http://www.example.com/conversations/#{@conversation.id}",
-                         "participant_count" => 2,
-                         "latest_messages" => [
-                           { "id" => @message.id,
-                             "created_at" => @message.created_at.as_json,
-                             "author_id" => @sender.id,
-                             "message" => "hello",
-                             "participating_user_ids" => [@user.id, @sender.id] }
-                         ]
-                       })
-
-    @conversation.conversation_participants.where(user_id: @user).first.remove_messages(@message)
-    # should update the latest messages and not show them the one they can't see anymore
-    json = api_call(:get,
-                    "/api/v1/users/activity_stream.json",
-                    { controller: "users", action: "activity_stream", format: "json" }).first
-    expect(json["latest_messages"]).to be_blank
-  end
-
-  it "uses the conversation participant's read state for the conversation" do
-    @sender = User.create!(name: "sender")
-    @conversation = Conversation.initiate([@user, @sender], false)
-    @message = @conversation.add_message(@sender, "hello")
-    conversation_participant = @conversation.conversation_participants.find_by(user_id: @user)
-
-    conversation_participant.update(workflow_state: "unread")
-    json = api_call(:get,
-                    "/api/v1/users/activity_stream.json",
-                    { controller: "users", action: "activity_stream", format: "json" }).first
-    expect(json).to eq({
-                         "id" => StreamItem.last.id,
-                         "conversation_id" => @conversation.id,
-                         "type" => "Conversation",
-                         "read_state" => false,
-                         "created_at" => StreamItem.last.created_at.as_json,
-                         "updated_at" => StreamItem.last.updated_at.as_json,
-                         "title" => nil,
-                         "message" => nil,
-                         "private" => false,
-                         "html_url" => "http://www.example.com/conversations/#{@conversation.id}",
-                         "participant_count" => 2,
-                         "latest_messages" => [
-                           { "id" => @message.id,
-                             "created_at" => @message.created_at.as_json,
-                             "author_id" => @sender.id,
-                             "message" => "hello",
-                             "participating_user_ids" => [@user.id, @sender.id] }
-                         ]
-                       })
-
-    conversation_participant.update(workflow_state: "read")
-    json = api_call(:get,
-                    "/api/v1/users/activity_stream.json",
-                    { controller: "users", action: "activity_stream", format: "json" }).first
-    expect(json).to eq({
-                         "id" => StreamItem.last.id,
-                         "conversation_id" => @conversation.id,
-                         "type" => "Conversation",
-                         "read_state" => true,
-                         "created_at" => StreamItem.last.created_at.as_json,
-                         "updated_at" => StreamItem.last.updated_at.as_json,
-                         "title" => nil,
-                         "message" => nil,
-                         "private" => false,
-                         "html_url" => "http://www.example.com/conversations/#{@conversation.id}",
-                         "participant_count" => 2,
-                         "latest_messages" => [
-                           { "id" => @message.id,
-                             "created_at" => @message.created_at.as_json,
-                             "author_id" => @sender.id,
-                             "message" => "hello",
-                             "participating_user_ids" => [@user.id, @sender.id] }
-                         ]
-                       })
   end
 
   it "formats Message" do
@@ -612,10 +293,7 @@ describe UsersController, type: :request do
                     "/api/v1/users/activity_stream.json",
                     { controller: "users", action: "activity_stream", format: "json" })
     @assignment.reload
-    assign_json = assignment_json(@assignment,
-                                  @user,
-                                  session,
-                                  include_discussion_topic: false)
+    assign_json = assignment_json(@assignment, @user, session)
     assign_json["created_at"] = @assignment.created_at.as_json
     assign_json["updated_at"] = @assignment.updated_at.as_json
     assign_json["title"] = @assignment.title
@@ -700,7 +378,6 @@ describe UsersController, type: :request do
         "grading_standard_id" => nil,
         "id" => @course.id,
         "course_code" => @course.course_code,
-        "calendar" => { "ics" => "http://www.example.com/feeds/calendars/course_#{@course.uuid}.ics" },
         "hide_final_grades" => false,
         "html_url" => course_url(@course, host: HostUrl.context_host(@course)),
         "default_view" => "modules",
@@ -748,10 +425,7 @@ describe UsersController, type: :request do
                     "/api/v1/users/activity_stream.json",
                     { controller: "users", action: "activity_stream", format: "json" })
     @assignment.reload
-    assign_json = assignment_json(@assignment,
-                                  @user,
-                                  session,
-                                  include_discussion_topic: false)
+    assign_json = assignment_json(@assignment, @user, session)
     assign_json["created_at"] = @assignment.created_at.as_json
     assign_json["updated_at"] = @assignment.updated_at.as_json
     assign_json["title"] = @assignment.title
@@ -836,7 +510,6 @@ describe UsersController, type: :request do
         "grading_standard_id" => nil,
         "id" => @course.id,
         "course_code" => @course.course_code,
-        "calendar" => { "ics" => "http://www.example.com/feeds/calendars/course_#{@course.uuid}.ics" },
         "hide_final_grades" => false,
         "html_url" => course_url(@course, host: HostUrl.context_host(@course)),
         "default_view" => "modules",
@@ -896,49 +569,6 @@ describe UsersController, type: :request do
     expect(json).to eq []
   end
 
-  it "formats discussion checkpoint submission with parent assignment ID" do
-    @course.root_account.enable_feature!(:discussion_checkpoints)
-    @teacher = User.create!(name: "teacher")
-    @course.enroll_teacher(@teacher)
-
-    # Create a graded discussion with checkpoints
-    @discussion_topic = DiscussionTopic.create_graded_topic!(course: @course, title: "Checkpointed Discussion")
-    parent_assignment = @discussion_topic.assignment
-
-    # Create checkpoints
-    reply_to_topic_checkpoint = Checkpoints::DiscussionCheckpointCreatorService.call(
-      discussion_topic: @discussion_topic,
-      checkpoint_label: CheckpointLabels::REPLY_TO_TOPIC,
-      dates: [{ type: "everyone", due_at: 1.day.from_now }],
-      points_possible: 5
-    )
-
-    Checkpoints::DiscussionCheckpointCreatorService.call(
-      discussion_topic: @discussion_topic,
-      checkpoint_label: CheckpointLabels::REPLY_TO_ENTRY,
-      dates: [{ type: "everyone", due_at: 2.days.from_now }],
-      points_possible: 5,
-      replies_required: 2
-    )
-
-    # Student submits to the checkpoint
-    sub_assignment = reply_to_topic_checkpoint
-    @sub = sub_assignment.grade_student(@user, { grade: "4", grader: @teacher }).first
-    @sub.workflow_state = "submitted"
-    @sub.submission_comments.create!(comment: "Great work!", author: @teacher)
-    @sub.save!
-
-    # Call activity stream API
-    json = api_call(:get,
-                    "/api/v1/users/activity_stream.json",
-                    { controller: "users", action: "activity_stream", format: "json" })
-
-    # Verify the response uses parent assignment ID, not sub-assignment ID
-    expect(json.first["assignment_id"]).to eq parent_assignment.id
-    expect(json.first["html_url"]).to include("assignments/#{parent_assignment.id}")
-    expect(json.first["html_url"]).not_to include("assignments/#{sub_assignment.id}")
-  end
-
   it "formats AssessmentRequest" do
     assignment = assignment_model(course: @course)
     submission = submission_model(assignment:, user: @student)
@@ -970,9 +600,9 @@ describe UsersController, type: :request do
     @course1 = @course
     @course2 = course_with_student(user: @user, active_all: true).course
     @context = @course1
-    @topic1 = discussion_topic_model
+    @notice1 = message_model(user: @user, to: "dashboard", context: @course1.wiki_pages.create!(title: "Update"), notification: notification_model)
     @context = @course2
-    @topic2 = discussion_topic_model
+    @notice2 = message_model(user: @user, to: "dashboard", context: @course2.wiki_pages.create!(title: "Update"), notification: notification_model)
     json = api_call(:get,
                     "/api/v1/users/activity_stream.json",
                     { controller: "users", action: "activity_stream", format: "json" })
@@ -989,7 +619,7 @@ describe UsersController, type: :request do
                     "/api/v1/courses/#{@course2.id}/activity_stream.json",
                     { controller: "courses", action: "activity_stream", course_id: @course2.to_param, format: "json" })
     expect(json.size).to eq 1
-    expect(json.first["discussion_topic_id"]).to eq @topic2.id
+    expect(json.first["message_id"]).to eq @notice2.id
     expect(response.headers["Link"]).to be_present
   end
 
@@ -1000,9 +630,9 @@ describe UsersController, type: :request do
     @group2 = @group
 
     @context = @group1
-    @topic1 = discussion_topic_model
+    @notice1 = message_model(user: @user, to: "dashboard", context: @group1.wiki_pages.create!(title: "Update"), notification: notification_model)
     @context = @group2
-    @topic2 = discussion_topic_model
+    @notice2 = message_model(user: @user, to: "dashboard", context: @group2.wiki_pages.create!(title: "Update"), notification: notification_model)
 
     json = api_call(:get,
                     "/api/v1/users/activity_stream.json",
@@ -1014,13 +644,13 @@ describe UsersController, type: :request do
                     "/api/v1/groups/#{@group1.id}/activity_stream.json",
                     { controller: "groups", action: "activity_stream", group_id: @group1.to_param, format: "json" })
     expect(json.size).to eq 1
-    expect(json.first["discussion_topic_id"]).to eq @topic1.id
+    expect(json.first["message_id"]).to eq @notice1.id
     expect(response.headers["Link"]).to be_present
   end
 
   context "stream items" do
     it "hides the specified stream_item" do
-      discussion_topic_model
+      message_model(user: @user, to: "dashboard", notification: notification_model)
       expect(@user.stream_item_instances.where(hidden: false).count).to eq 1
 
       json = api_call(:delete,
@@ -1033,9 +663,8 @@ describe UsersController, type: :request do
     end
 
     it "hides all of the stream items" do
-      3.times do |n|
-        dt = discussion_topic_model title: "Test #{n}"
-        dt.discussion_subentries.create! message: "test", user: @user
+      3.times do
+        message_model(user: @user, to: "dashboard", notification: notification_model)
       end
       expect(@user.stream_item_instances.where(hidden: false).count).to eq 3
 
@@ -1049,24 +678,4 @@ describe UsersController, type: :request do
     end
   end
 
-  it "returns DiscussionEntry stream item with correct data" do
-    @user = user_factory
-    @teacher = user_factory
-
-    dt = discussion_topic_model
-
-    entry = dt.discussion_entries.new(user_id: @user, message: "you've been mentioned")
-    entry.mentions.new(user_id: @teacher, root_account_id: dt.root_account_id)
-    entry.save!
-
-    dt.generate_stream_items([@user])
-
-    json = api_call(:get,
-                    "/api/v1/users/self/activity_stream?only_active_courses=1",
-                    { controller: "users", action: "activity_stream", format: "json", only_active_courses: "1" })
-
-    expect(json.last["type"]).to eq("DiscussionEntry")
-    expect(json.last["message"]).to eq("you've been mentioned")
-    expect(json.last["author_name"]).to eq("value for name")
-  end
 end

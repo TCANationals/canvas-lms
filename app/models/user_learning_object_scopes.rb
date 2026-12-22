@@ -187,50 +187,16 @@ module UserLearningObjectScopes
     scope = scope.not_ignored_by(self, purpose) unless include_ignored
     scope = scope.for_course(shard_course_ids) if ["Assignment", "Quizzes::Quiz", "PeerReviewSubAssignment"].include?(object_type)
 
-    checkpoint_data = checkpoint_data_for_courses(shard_course_ids)
-    course_ids_with_checkpoints_enabled = checkpoint_data[:enabled]
-    course_ids_with_checkpoints_disabled = checkpoint_data[:disabled]
-
-    scope = scope.for_course(course_ids_with_checkpoints_enabled) if object_type == "SubAssignment"
-
     if object_type == "PeerReviewSubAssignment"
       courses_with_feature = Course.where(id: shard_course_ids).select { |c| c.feature_enabled?(:peer_review_allocation_and_grading) }.map(&:id)
       scope = scope.for_course(courses_with_feature)
     end
 
-    if %w[Assignment SubAssignment PeerReviewSubAssignment].include?(object_type)
+    if %w[Assignment PeerReviewSubAssignment].include?(object_type)
       scope = (participation_type == :student) ? scope.published : scope.active
       scope = scope.expecting_submission unless include_ungraded
-
-      if object_type == "Assignment"
-        # if checkopoints is enabled for a course, only include non-checkpointed assignments
-        # if checkpoints is disabled, include all assignments
-        scope = scope.for_course(course_ids_with_checkpoints_enabled).where(has_sub_assignments: false)
-                     .or(scope.for_course(course_ids_with_checkpoints_disabled))
-      end
     end
     [scope, shard_course_ids, shard_group_ids]
-  end
-
-  # Memoize to avoid repeating these queries for each of the 9 planner collections.
-  # Cache lives on the user instance but is keyed by course IDs, so it's safe
-  # across different course sets. Call clear_checkpoint_data_cache! if feature
-  # flags change mid-request (primarily relevant in tests).
-  def checkpoint_data_for_courses(shard_course_ids)
-    @checkpoint_data_cache ||= {}
-    cache_key = shard_course_ids.sort
-    @checkpoint_data_cache[cache_key] ||= begin
-      course_ids_by_account_id = Course.where(id: shard_course_ids).group(:account_id).pluck(Arel.sql("account_id, ARRAY_AGG(id)")).to_h
-      accounts_with_checkpoints, accounts_without_checkpoints = Account.where(id: course_ids_by_account_id.keys).partition(&:discussion_checkpoints_enabled?)
-      {
-        enabled: accounts_with_checkpoints.flat_map { |account| course_ids_by_account_id[account.id] },
-        disabled: accounts_without_checkpoints.flat_map { |account| course_ids_by_account_id[account.id] }
-      }
-    end
-  end
-
-  def clear_checkpoint_data_cache!
-    @checkpoint_data_cache = nil
   end
 
   def assignments_for_student(
@@ -240,15 +206,12 @@ module UserLearningObjectScopes
     due_before: 2.weeks.from_now,
     cache_timeout: 120.minutes,
     include_locked: false,
-    is_sub_assignment: false,
     is_peer_review_sub_assignment: false,
     **opts # arguments that are just forwarded to objects_needing
   )
     params = _params_hash(binding)
     object_type = if is_peer_review_sub_assignment
                     "PeerReviewSubAssignment"
-                  elsif is_sub_assignment
-                    "SubAssignment"
                   else
                     "Assignment"
                   end
@@ -283,7 +246,6 @@ module UserLearningObjectScopes
     due_before: 1.week.from_now,
     scope_only: false,
     include_concluded: false,
-    is_sub_assignment: false,
     **opts # forward args to assignments_for_student
   )
     opts[:cache_timeout] = 15.minutes
@@ -440,12 +402,10 @@ module UserLearningObjectScopes
               ).count
   end
 
-  def assignments_needing_grading(limit: ULOS_DEFAULT_LIMIT, scope_only: false, is_sub_assignment: false, is_peer_review_sub_assignment: false, **opts)
+  def assignments_needing_grading(limit: ULOS_DEFAULT_LIMIT, scope_only: false, is_peer_review_sub_assignment: false, **opts)
     if ::DynamicSettings.find(tree: :private, cluster: Shard.current.database_server.id)["disable_needs_grading_queries", failsafe: false]
       scope = if is_peer_review_sub_assignment
                 PeerReviewSubAssignment.none
-              elsif is_sub_assignment
-                SubAssignment.none
               else
                 Assignment.none
               end
@@ -453,13 +413,10 @@ module UserLearningObjectScopes
     end
 
     params = _params_hash(binding)
-    params.delete(:is_sub_assignment)
     params.delete(:is_peer_review_sub_assignment)
     # not really any harm in extending the expires_in since we touch the user anyway when grades change
     object_type = if is_peer_review_sub_assignment
                     "PeerReviewSubAssignment"
-                  elsif is_sub_assignment
-                    "SubAssignment"
                   else
                     "Assignment"
                   end
@@ -533,24 +490,6 @@ module UserLearningObjectScopes
   end
 
   # rubocop:disable Style/ArgumentsForwarding -- _params_hash needs the binding
-  def discussion_topics_needing_viewing(
-    due_after:,
-    due_before:,
-    **opts # arguments that are just forwarded to objects_needing
-  )
-    params = _params_hash(binding)
-    objects_needing("DiscussionTopic", "viewing", :student, params, 120.minutes, **opts) do |topics_context, shard_course_ids, shard_group_ids|
-      topics_context
-        .active
-        .published
-        .for_courses_and_groups(shard_course_ids, shard_group_ids)
-        .todo_date_between(due_after, due_before)
-        .visible_to_ungraded_discussion_student_visibilities(self)
-        # announcements are not shown if lock_at is in the past
-        .where.not("discussion_topics.type IS NOT NULL AND discussion_topics.type = 'Announcement' AND discussion_topics.lock_at IS NOT NULL AND discussion_topics.lock_at < ?", Time.zone.now)
-    end
-  end
-
   def wiki_pages_needing_viewing(
     due_after:,
     due_before:,

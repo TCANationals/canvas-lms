@@ -19,10 +19,6 @@
 
 <% provide :right_side do %>
   <div>
-    <a href="<%= message_user_path(@user, @context) %>" class="btn button-sidebar-wide">
-      <i class="icon-email"></i>
-      <%= t 'links.message_user', "Message %{user}", :user => context_user_name(@context, @user) %>
-    </a>
     <div id="dsr-modal-mount-point"></div>
     <div id="manage-temp-enrollments-mount-point"></div>
     <% if @domain_root_account.feature_enabled?(:user_session_termination) && @user.grants_right?(@current_user, :terminate_sessions) %>
@@ -57,7 +53,7 @@
   }
 </style>
 
-<% css_bundle :roster_user, :context_list, :pairing_code %>
+<% css_bundle :roster_user, :context_list %>
 <% js_env({ user_suspend_status: {
   pseudonyms: @user.all_active_pseudonyms.reject do |p|
       p.sis_user_id.present? && !can_do(p, @current_user, :manage_sis)
@@ -67,7 +63,6 @@
 <div id="user-info-fieldsets">
   <%= render :partial => 'users/name', locals: { login_history: true } %>
   <%= render :partial => 'users/logins' %>
-  <%= render :partial => 'users/observers' %>
   <% if @domain_root_account.feature_enabled?(:temporary_enrollments) &&
         @enrollments.detect(&:temporary_enrollment_source_user_id).present? &&
         @context_account.grants_any_right?(@current_user, *RoleOverride::MANAGE_TEMPORARY_ENROLLMENT_PERMISSIONS)%>

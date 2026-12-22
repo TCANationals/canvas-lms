@@ -103,9 +103,6 @@ module NewQuizzes
         params[:ext_outcome_submission_submitted_at_accepted] = true
         params[:ext_outcome_submission_needs_additional_review_accepted] = true
         params[:ext_outcome_submission_prioritize_non_tool_grade_accepted] = true
-
-        # Turnitin outcomes placement URL
-        params[:ext_outcomes_tool_placement_url] = lti_turnitin_outcomes_placement_url if lti_turnitin_outcomes_placement_url
       end
 
       params
@@ -325,18 +322,6 @@ module NewQuizzes
 
       adapter = Lti::LtiOutboundAdapter.new(@tool, @current_user, @context)
       adapter.encode_source_id(assignment)
-    end
-
-    # Generate Turnitin outcomes placement URL
-    def lti_turnitin_outcomes_placement_url
-      return nil unless @assignment && @context
-
-      # This is only used for Turnitin integrations
-      # For New Quizzes, this is typically not needed, but include it for completeness
-      @controller&.lti_turnitin_outcomes_placement_url(@tool)
-    rescue
-      # If the method doesn't exist on controller, return nil
-      nil
     end
   end
 end

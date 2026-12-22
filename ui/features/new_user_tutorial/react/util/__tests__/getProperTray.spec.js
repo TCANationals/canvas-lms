@@ -26,9 +26,7 @@ import QuizzesTray from '../../trays/QuizzesTray'
 import SettingsTray from '../../trays/SettingsTray'
 import FilesTray from '../../trays/FilesTray'
 import PeopleTray from '../../trays/PeopleTray'
-import AnnouncementsTray from '../../trays/AnnouncementsTray'
 import GradesTray from '../../trays/GradesTray'
-import DiscussionsTray from '../../trays/DiscussionsTray'
 import SyllabusTray from '../../trays/SyllabusTray'
 import ImportTray from '../../trays/ImportTray'
 
@@ -81,22 +79,10 @@ describe('getProperTray test', () => {
     expect(trayObj.label).toBe('People Tutorial Tray')
   })
 
-  test('if announcements is in the path argument returns the AnnouncementsTray', () => {
-    const trayObj = getProperTray('/courses/3/announcements/')
-    expect(trayObj.component).toBe(AnnouncementsTray)
-    expect(trayObj.label).toBe('Announcements Tutorial Tray')
-  })
-
   test('if gradebook is in the path argument returns the GradesTray', () => {
     const trayObj = getProperTray('/courses/3/gradebook/')
     expect(trayObj.component).toBe(GradesTray)
     expect(trayObj.label).toBe('Gradebook Tutorial Tray')
-  })
-
-  test('if discussion_topics is in the path argument returns the DiscussionsTray', () => {
-    const trayObj = getProperTray('/courses/3/discussion_topics/')
-    expect(trayObj.component).toBe(DiscussionsTray)
-    expect(trayObj.label).toBe('Discussions Tutorial Tray')
   })
 
   test('if syllabus is in the path argument returns the SyllabusTray', () => {

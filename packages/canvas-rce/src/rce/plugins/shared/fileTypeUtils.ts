@@ -16,7 +16,6 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {absoluteToRelativeUrl} from '../../../common/fileUrl'
 import {
   IconAudioLine,
   IconDocumentLine,
@@ -26,7 +25,6 @@ import {
   IconPdfLine,
   IconVideoLine,
 } from '@instructure/ui-icons'
-import RCEGlobals, {type Features} from '../../RCEGlobals'
 
 type FileType = {
   'content-type'?: string
@@ -39,6 +37,7 @@ type FileType = {
   embedded_iframe_url?: string
   href?: string
   id?: string
+  media_id?: string
   media_entry_id?: string
   mediaEntryId?: string
   type?: string
@@ -112,66 +111,16 @@ export function getIWorkType(filename: string) {
   }
 }
 
-export function mediaPlayerURLFromFile(file: FileType, canvasOrigin?: string) {
-  // why oh why aren't we consistent?
-  const content_type = file['content-type'] || file.content_type || file.type
-  if (typeof content_type !== 'string') throw new Error('Invalid content type')
+export function mediaPlayerURLFromFile(file: FileType, _canvasOrigin?: string) {
+  const contentType = file['content-type'] || file.content_type || file.type
+  if (!contentType || !isAudioOrVideo(contentType)) return undefined
 
-  const type = content_type.replace(/\/.*$/, '')
-  const baseOrigin = canvasOrigin ?? window.location.origin
-
-  if (isAudioOrVideo(content_type) && file.id) {
-    const url = new URL(`/media_attachments_iframe/${file.id}`, baseOrigin)
-    url.searchParams.set('type', type)
-    url.searchParams.set('embedded', 'true')
-
-    if (
-      file.uuid &&
-      (file.contextType === 'User' ||
-        (canvasOrigin &&
-          canvasOrigin !== window.location.origin &&
-          RCEGlobals.getFeatures()?.file_verifiers_for_quiz_links))
-    ) {
-      url.searchParams.set('verifier', file.uuid)
-    } else if (file.url || file.href) {
-      const href = file.url || file.href
-      if (typeof href !== 'string') {
-        throw new Error('Invalid URL')
-      }
-      const parsedUrl = new URL(href, baseOrigin)
-      const verifier = parsedUrl.searchParams.get('verifier')
-      if (verifier) {
-        url.searchParams.set('verifier', verifier)
-      }
-    }
-
-    return url.toString().replace(baseOrigin, '')
+  const attachmentId = file.id || file.embedded_iframe_url?.match(/\/media_attachments_iframe\/(\d+)/)?.[1]
+  const type = isAudio(contentType) ? 'audio' : 'video'
+  if (attachmentId && /^\d+$/.test(attachmentId)) {
+    return `/media_attachments_iframe/${attachmentId}?type=${type}&embedded=true`
   }
-
-  if (file.embedded_iframe_url) {
-    const embedUrl = new URL(file.embedded_iframe_url, baseOrigin)
-    if (embedUrl.searchParams.has('type')) {
-      return absoluteToRelativeUrl(file.embedded_iframe_url, canvasOrigin)
-    }
-    const relative = absoluteToRelativeUrl(file.embedded_iframe_url, canvasOrigin)
-    return `${relative}?type=${type}`
-  }
-
-  if (isAudioOrVideo(content_type)) {
-    const mediaEntryId = file.media_entry_id || file.embed?.id || file.mediaEntryId
-    if (mediaEntryId && mediaEntryId !== 'maybe') {
-      return `/media_objects_iframe/${mediaEntryId}?type=${type}`
-    }
-
-    const href = file.url || file.href
-    if (typeof href !== 'string') {
-      throw new Error('Invalid URL')
-    }
-    const parsedUrl = new URL(href, baseOrigin)
-    const verifier = parsedUrl.searchParams.get('verifier')
-    const verifierParam = verifier ? `&verifier=${verifier}` : ''
-    return `/media_objects_iframe?mediahref=${parsedUrl.pathname}${verifierParam}&type=${type}`
-  }
-
+  const mediaId = file.media_id || file.media_entry_id || file.embed?.id || file.mediaEntryId
+  if (mediaId && /^[\w-]+$/.test(mediaId)) return `/media_objects_iframe/${mediaId}?type=${type}`
   return undefined
 }

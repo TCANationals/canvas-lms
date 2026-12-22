@@ -23,7 +23,6 @@ module CC::Importer::Canvas
     include CourseSettings
     include WikiConverter
     include AssignmentConverter
-    include TopicConverter
     include ToolProfileConverter
     include WebcontentConverter
     include QuizConverter
@@ -40,7 +39,6 @@ module CC::Importer::Canvas
       @resources = {}
       @resource_nodes_for_flat_manifest = {}
       @canvas_converter = true
-      @is_discussion_checkpoints_enabled = settings[:is_discussion_checkpoints_enabled] || false
     end
 
     # exports the package into the intermediary json
@@ -58,7 +56,6 @@ module CC::Importer::Canvas
       set_progress(20)
       @course[:assignments] = convert_canvas_assignments
       set_progress(30)
-      @course[:discussion_topics], @course[:announcements] = convert_topics_and_announcements
       set_progress(40)
       lti = CC::Importer::BLTIConverter.new
       res = lti.get_blti_resources(@manifest)

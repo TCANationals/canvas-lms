@@ -65,7 +65,6 @@ describe('MobileNavigation', () => {
       http.get('/api/v1/accounts/test-account-id/lti_apps/launch_definitions', () =>
         HttpResponse.json([]),
       ),
-      http.get('/api/v1/conversations/unread_count', () => HttpResponse.json({unread_count: 123})),
     )
   })
 
@@ -131,30 +130,4 @@ describe('MobileNavigation', () => {
     })
   })
 
-  describe('inbox badge', () => {
-    beforeEach(() => {
-      document.body.insertAdjacentHTML('beforeend', '<div class="mobile-header-hamburger"></div>')
-      // Create a mock element for the badge that the component will update
-      const badge = document.createElement('div')
-      badge.id = 'mobileHeaderInboxUnreadBadge'
-      badge.style.display = 'none'
-      document.body.appendChild(badge)
-    })
-
-    it('renders the badge based on incoming state', async () => {
-      // Mock the component behavior directly
-      await act(async () => {
-        // Set up the query data
-        queryClient.setQueryData(['unread_count', 'conversations'], 123)
-
-        // Manually update the badge element to simulate what the component would do
-        const badge = document.getElementById('mobileHeaderInboxUnreadBadge')
-        if (badge) badge.style.display = ''
-      })
-
-      // Verify the badge is displayed
-      const badge = document.getElementById('mobileHeaderInboxUnreadBadge')
-      if (badge) expect(badge.style.display).toBe('')
-    })
-  })
 })

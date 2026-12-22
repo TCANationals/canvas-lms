@@ -86,12 +86,10 @@ class RoleOverride < ApplicationRecord
     add_student_to_course
     add_teacher_to_course
     add_ta_to_course
-    add_observer_to_course
     add_designer_to_course
     remove_student_from_course
     remove_teacher_from_course
     remove_ta_from_course
-    remove_observer_from_course
     remove_designer_from_course
   ].freeze
   GRANULAR_MANAGE_ASSIGNMENT_PERMISSIONS = %i[
@@ -110,14 +108,7 @@ class RoleOverride < ApplicationRecord
     add_student_to_course
     add_teacher_to_course
     add_designer_to_course
-    add_observer_to_course
   ].freeze
-  GRANULAR_EDIT_DISCUSSION_TOPIC_PERMISSIONS = %i[
-    edit_discussion_options
-    edit_discussion_views
-    edit_discussion_anonymity
-  ].freeze
-
   ACCESS_TOKEN_SCOPE_PREFIX = "https://api.instructure.com/auth/canvas"
 
   def self.permissions

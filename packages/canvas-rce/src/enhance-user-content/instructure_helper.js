@@ -22,15 +22,6 @@ import {loadDocPreview, removeLoadingImage, showLoadingImage} from './doc_previe
 import {show} from './jqueryish_funcs'
 import psl from 'psl'
 
-const youTubeRegEx = /^https?:\/\/(www\.youtube\.com\/watch.*v(=|\/)|youtu\.be\/)([^&#]*)/
-export function youTubeID(path) {
-  const match = path.match(youTubeRegEx)
-  if (match && match[match.length - 1]) {
-    return match[match.length - 1]
-  }
-  return null
-}
-
 export function getTld(hostname) {
   hostname = (hostname || '').split(':')[0]
   if (hostname.includes('inseng.test')) {

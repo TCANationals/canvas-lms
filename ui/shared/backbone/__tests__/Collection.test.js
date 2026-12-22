@@ -110,7 +110,7 @@ describe('Collection', () => {
 
   test('uses conventional default url', () => {
     const assetString = 'course_1'
-    const FakeModel = Model.extend({resourceName: 'discussion_topics'})
+    const FakeModel = Model.extend({resourceName: 'wiki_pages'})
 
     const FakeCollection = Collection.extend({
       model: FakeModel,
@@ -119,9 +119,8 @@ describe('Collection', () => {
     const collection = new FakeCollection()
     collection.contextAssetString = assetString
 
-    expect(collection.url()).toBe('/api/v1/courses/1/discussion_topics')
+    expect(collection.url()).toBe('/api/v1/courses/1/wiki_pages')
   })
-
   test('triggers setParam event', () => {
     const collection = new Collection()
     const spy = vi.fn()

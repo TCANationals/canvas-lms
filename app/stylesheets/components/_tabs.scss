@@ -44,8 +44,6 @@
           }
         }
 
-        // special handling for Calendar tabs with solid-color header backgrounds
-        #edit_event & { color: $ic-color-light; }
       }
       &.ui-state-hover,
       &:hover {
@@ -55,8 +53,6 @@
           color: $ic-font-color-dark;
           @if $use_high_contrast { text-decoration: none; }
 
-          // special handling for Calendar tabs with solid-color header backgrounds
-          #edit_event & { color: var(--ic-link-color); }
         }
       }
       &.ui-state-focus,
@@ -80,8 +76,6 @@
         a {
           @if $use_high_contrast { text-decoration: none; }
 
-          // special handling for Calendar tabs with solid-color header backgrounds
-          #edit_event & { color: $ic-font-color-dark; }
         }
       }
     }

@@ -27,7 +27,6 @@ import {Avatar} from '@instructure/ui-avatar'
 import {Img} from '@instructure/ui-img'
 import {
   IconAdminLine,
-  IconCalendarMonthLine,
   IconCanvasLogoSolid,
   IconClockLine,
   IconCoursesLine,
@@ -35,7 +34,6 @@ import {
   IconExternalLinkLine,
   IconFolderLine,
   IconHomeLine,
-  IconInboxLine,
   IconInfoLine,
   IconLifePreserverLine,
   IconQuestionLine,
@@ -179,19 +177,6 @@ const SideNav: React.FC<ISideNav> = ({externalTools = []}) => {
 
   useBroadcastQuery({
     queryKey: ['unread_count', 'content_shares'],
-  })
-
-  const {data: unreadConversationsCount} = useQuery({
-    queryKey: ['unread_count', 'conversations'],
-    queryFn: getUnreadCount,
-    staleTime: 2 * 60 * 1000, // two minutes
-    enabled: countsEnabled && !ENV.current_user_disabled_inbox,
-    persister: sessionStoragePersister.persisterFn,
-    refetchOnWindowFocus: true,
-  })
-
-  useBroadcastQuery({
-    queryKey: ['unread_count', 'conversations'],
   })
 
   const {data: unreadReleaseNotesCount} = useQuery({
@@ -356,55 +341,6 @@ const SideNav: React.FC<ISideNav> = ({externalTools = []}) => {
             }}
             selected={selectedNavItem === 'courses'}
             data-selected={selectedNavItem === 'courses'}
-            themeOverride={{
-              fontWeight: 400,
-            }}
-            minimized={collapseSideNav}
-          />
-          <SideNavBar.Item
-            id="calendar-tray"
-            icon={<IconCalendarMonthLine />}
-            label={I18n.t('Calendar')}
-            href="/calendar"
-            onClick={() => handleActiveTray('calendar')}
-            selected={selectedNavItem === 'calendar'}
-            data-selected={selectedNavItem === 'calendar'}
-            themeOverride={{
-              fontWeight: 400,
-            }}
-            minimized={collapseSideNav}
-          />
-          <SideNavBar.Item
-            id="conversations-tray"
-            icon={
-              <Badge
-                count={unreadConversationsCount}
-                formatOutput={(count: string) =>
-                  (unreadConversationsCount || 0) > 0 ? (
-                    <AccessibleContent
-                      alt={I18n.t(
-                        {
-                          one: 'One unread message.',
-                          other: '%{count} unread messages.',
-                        },
-                        {count},
-                      )}
-                    >
-                      {count}
-                    </AccessibleContent>
-                  ) : (
-                    ''
-                  )
-                }
-              >
-                <IconInboxLine />
-              </Badge>
-            }
-            label={I18n.t('Inbox')}
-            href="/conversations"
-            onClick={() => handleActiveTray('conversations')}
-            selected={selectedNavItem === 'conversations'}
-            data-selected={selectedNavItem === 'conversations'}
             themeOverride={{
               fontWeight: 400,
             }}

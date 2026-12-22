@@ -73,18 +73,6 @@ describe EstimatedDuration do
         expect(estimated_duration.wiki_page.title).to eq(wiki_page.title)
       end
 
-      it "is valid with discussion_topic present" do
-        discussion_topic = DiscussionTopic.create!(context: course,
-                                                   pinned: true,
-                                                   position: 21,
-                                                   title: "Bar",
-                                                   message: "baz")
-        estimated_duration = EstimatedDuration.create!(discussion_topic_id: discussion_topic.id, duration: 1.hour + 30.minutes)
-        expect(estimated_duration).to be_valid
-        expect(discussion_topic.estimated_duration.duration.iso8601).to eq("PT1H30M")
-        expect(estimated_duration.discussion_topic.title).to eq(discussion_topic.title)
-      end
-
       it "is valid with attachment present" do
         attachment = Attachment.create!(user:,
                                         context: user,

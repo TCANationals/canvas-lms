@@ -66,17 +66,6 @@ development:
         write_paths:
           - active_record
         read_path: active_record
-      # bedrock configuration for smart search and discussion summaries
-      bedrock.yml: |-
-        bedrock_region: us-west-2
-        vault_credential_path: sts/testaccount/sts/bedrock-dev
-      # AWS translation configuration for translations
-      translation.yml: |
-        translation_region: us-west-2
-        vault_credential_path: sts/testaccount/sts/translation-dev
-      ignite_agent.yml: |
-        launch_url: http://localhost:9003/remoteEntry.js
-        backend_url: http://localhost:9002
       inst_access_service_keys.yml: |
         service/purpose:
           issuer: service.instructure.invalid
@@ -150,7 +139,6 @@ development:
       #   public_app_config:
       #     hosts:
       #       common_cartridge_viewer: "https://common-cartridge-viewer.netlify.app"
-      #       ignite: "https://career-agent-dev.journey.nonprod.inseng.io"
       #       journey: "https://journey-server-dev.journey.nonprod.inseng.io"
       #       rcs: "https://rich-content-pdx-cd.inseng.net"
       #     hotglue:

@@ -74,7 +74,6 @@ Rails.configuration.to_prepare do
         ActionController::InvalidAuthenticityToken
         Delayed::Backend::JobExpired
         Folio::InvalidPage
-        Turnitin::Errors::SubmissionNotScoredError
         Rack::QueryParser::InvalidParameterError
         PG::UnableToSend
       ]

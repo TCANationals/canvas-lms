@@ -90,9 +90,7 @@ describe('Sidebar initialState', () => {
           },
         }),
       })
-      expect(state.collections.announcements.bookmark).toEqual('announcements')
     })
-
     it('searchString is empty string', () => {
       expect(initialState().searchString).toEqual('')
     })

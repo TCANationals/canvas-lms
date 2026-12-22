@@ -17,7 +17,7 @@
  */
 
 import React from 'react'
-import {render, fireEvent, act, waitFor} from '@testing-library/react'
+import {render, fireEvent, waitFor} from '@testing-library/react'
 import {setupServer} from 'msw/node'
 import {http, HttpResponse} from 'msw'
 import useContentShareUserSearchApi from '../../effects/useContentShareUserSearchApi'
@@ -123,7 +123,7 @@ describe('DirectShareUserModal', () => {
       <DirectShareUserModal
         open={true}
         courseId="1"
-        contentShare={{content_type: 'discussion_topic', content_id: '42'}}
+        contentShare={{content_type: 'wiki_page', content_id: '42'}}
         onDismiss={onDismiss}
       />,
     )
@@ -132,7 +132,7 @@ describe('DirectShareUserModal', () => {
     await waitFor(() => {
       expect(lastRequestBody).toMatchObject({
         receiver_ids: ['abc'],
-        content_type: 'discussion_topic',
+        content_type: 'wiki_page',
         content_id: '42',
       })
     })
@@ -177,7 +177,7 @@ describe('DirectShareUserModal', () => {
         <DirectShareUserModal
           open={true}
           courseId="1"
-          contentShare={{content_type: 'discussion_topic', content_id: '42'}}
+          contentShare={{content_type: 'wiki_page', content_id: '42'}}
         />,
       )
       await selectUser(getByText, findByLabelText)

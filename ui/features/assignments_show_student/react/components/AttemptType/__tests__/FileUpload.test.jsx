@@ -106,21 +106,6 @@ describe('FileUpload', () => {
     expect(fileDrop).not.toBeDisabled()
   })
 
-  it('renders a disabled upload file drop for observers', async () => {
-    const mocks = await createGraphqlMocks()
-    const props = await makeProps()
-    const {getByTestId} = render(
-      <MockedProvider mocks={mocks}>
-        <StudentViewContext.Provider value={{allowChangesToSubmission: false, isObserver: true}}>
-          <FileUpload {...props} />
-        </StudentViewContext.Provider>
-      </MockedProvider>,
-    )
-    const fileDrop = getByTestId('input-file-drop')
-
-    expect(fileDrop).toBeDisabled()
-  })
-
   it('does not move focus to file drop box after render if focusOnInit is false', async () => {
     const mocks = await createGraphqlMocks()
     const props = await makeProps()

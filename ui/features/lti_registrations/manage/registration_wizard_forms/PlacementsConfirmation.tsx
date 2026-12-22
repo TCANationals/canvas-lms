@@ -28,11 +28,7 @@ import {FormFieldGroup} from '@instructure/ui-form-field'
 import {ScreenReaderContent} from '@instructure/ui-a11y-content'
 import {View} from '@instructure/ui-view'
 import {PlacementInfoTooltip} from '../components/PlacementInfoTooltip'
-import {IconButton} from '@instructure/ui-buttons'
-import {IconAddSolid, IconInfoLine, IconNeutralSolid} from '@instructure/ui-icons'
-import {Tooltip} from '@instructure/ui-tooltip'
-import {Img} from '@instructure/ui-img'
-import {Responsive} from '@instructure/ui-responsive'
+import {IconAddSolid, IconNeutralSolid} from '@instructure/ui-icons'
 import {LtiRegistrationUpdateRequest} from '../model/lti_ims_registration/LtiRegistrationUpdateRequest'
 import {Pill} from '@instructure/ui-pill'
 import {LtiRegistrationWithConfiguration} from '../model/LtiRegistration'
@@ -81,14 +77,6 @@ export type PlacementsConfirmationProps = {
 }
 
 const I18n = createI18nScope('lti_registration.wizard')
-
-/**
- * These placements don't have images in the API docs, so we don't show the tooltip.
- * We have purposefully chosen to leave them undocumented.
- */
-export const UNDOCUMENTED_PLACEMENTS = [
-  LtiPlacements.SimilarityDetection, // Only really relevant for LTI 2
-]
 
 export const PlacementsConfirmation = React.memo(
   ({
@@ -256,13 +244,9 @@ const PlacementCheckbox = React.memo(
             }}
           />
         </Flex.Item>
-        {!UNDOCUMENTED_PLACEMENTS.includes(
-          placement as (typeof UNDOCUMENTED_PLACEMENTS)[number],
-        ) && (
-          <Flex.Item>
-            <PlacementInfoTooltip placement={placement} />
-          </Flex.Item>
-        )}
+        <Flex.Item>
+          <PlacementInfoTooltip placement={placement} />
+        </Flex.Item>
       </Flex>
     )
     if (placement === LtiPlacements.CourseNavigation) {

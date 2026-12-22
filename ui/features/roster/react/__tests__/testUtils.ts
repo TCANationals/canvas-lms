@@ -58,7 +58,6 @@ type StudentEnrollmentType = 'StudentEnrollment' | 'StudentViewEnrollment'
 // a generic enrollment that can be extended into additional enrollments
 // (aka typescript-friendly object)
 export const GENERIC_ENROLLMENT = {
-  associated_user_id: null,
   course_integration_id: null,
   created_at: '2024-01-01T00:00:00Z',
   end_at: null,

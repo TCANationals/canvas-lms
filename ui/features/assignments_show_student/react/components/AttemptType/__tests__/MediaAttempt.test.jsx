@@ -48,7 +48,6 @@ const makeProps = async overrides => {
     ...assignmentAndSubmission,
     createSubmissionDraft: vi.fn(),
     updateUploadingFiles: vi.fn(),
-    setIframeURL: vi.fn(),
     uploadingFiles: false,
     focusOnInit: false,
     submitButtonRef: createRef(),
@@ -93,17 +92,6 @@ describe('MediaAttempt', () => {
       expect(getByTestId('open-upload-media-modal-button')).not.toBeDisabled()
     })
 
-    it('disables media modal button for observers', async () => {
-      const props = await makeProps()
-      const {getByTestId} = render(
-        <StudentViewContext.Provider value={{allowChangesToSubmission: false, isObserver: true}}>
-          <MediaAttempt {...props} />
-        </StudentViewContext.Provider>,
-      )
-      expect(getByTestId('open-record-media-modal-button')).toBeDisabled()
-      expect(getByTestId('open-upload-media-modal-button')).toBeDisabled()
-    })
-
     it('does not move focus to the media modal button after render if focusOnInit is false', async () => {
       const props = await makeProps()
       const {getByTestId} = render(<MediaAttempt {...props} />)
@@ -117,12 +105,12 @@ describe('MediaAttempt', () => {
       expect(getByTestId('media-recording')).toBeInTheDocument()
     })
 
-    it('renders an iframe if iframeURL is given', async () => {
+    it('ignores an external preview in favor of the local draft', async () => {
       const props = await makeProps(submissionDraftOverrides)
       const wrapper = render(
         <MediaAttempt {...props} iframeURL="https://www.youtube.com/embed/U9t-slLl30E" />,
       )
-      expect(wrapper.getByTitle('preview')).toBeInTheDocument()
+      expect(wrapper.getByTitle('Media playback')).toHaveAttribute('src', '/media_objects_iframe/m-123456')
     })
 
     it('removes the current submission draft when the media is removed', async () => {
@@ -220,8 +208,8 @@ describe('MediaAttempt', () => {
     })
   })
 
-  describe('StudioPlayer', () => {
-    it('renders StudioPlayer', async () => {
+  describe('the local player', () => {
+    it('renders the local player', async () => {
       const props = await makeProps({
         Submission: {
           mediaObject: {
@@ -244,18 +232,18 @@ describe('MediaAttempt', () => {
           state: 'submitted',
         },
       })
-      const {getByTestId} = render(<MediaAttempt {...props} />)
-      expect(getByTestId('canvas-studio-player')).toBeInTheDocument()
+      const {getByTitle} = render(<MediaAttempt {...props} />)
+      expect(getByTitle('Media playback')).toBeInTheDocument()
     })
 
-    it('does not render StudioPlayer when mediaObject is null', async () => {
+    it('does not render the local player when mediaObject is null', async () => {
       const props = await makeProps({
         Submission: {
           mediaObject: null,
         },
       })
-      const {queryByTestId} = render(<MediaAttempt {...props} />)
-      expect(queryByTestId('canvas-studio-player')).not.toBeInTheDocument()
+      const {queryByTitle} = render(<MediaAttempt {...props} />)
+      expect(queryByTitle('Media playback')).not.toBeInTheDocument()
     })
   })
 

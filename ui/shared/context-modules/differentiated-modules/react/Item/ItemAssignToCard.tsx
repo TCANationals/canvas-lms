@@ -45,8 +45,6 @@ import {
   generateCardActionLabels,
 } from './utils'
 import {DueDateTimeInput} from './DueDateTimeInput'
-import {ReplyToTopicDueDateTimeInput} from './ReplyToTopicDueDateTimeInput'
-import {RequiredRepliesDueDateTimeInput} from './RequiredRepliesDueDateTimeInput'
 import {AvailableFromDateTimeInput} from './AvailableFromDateTimeInput'
 import {AvailableToDateTimeInput} from './AvailableToDateTimeInput'
 import {Text} from '@instructure/ui-text'
@@ -58,8 +56,6 @@ import PeerReviewSelector from './peer-review/PeerReviewSelector'
 const I18n = createI18nScope('differentiated_modules')
 
 export interface DateValidatorInputArgs {
-  required_replies_due_at: string | null
-  reply_to_topic_due_at: string | null
   lock_at: string | null
   unlock_at: string | null
   due_at: string | null
@@ -76,8 +72,6 @@ export type ItemAssignToCardProps = {
   cardId: string
   contextModuleId?: string | null
   contextModuleName?: string | null
-  required_replies_due_at: string | null
-  reply_to_topic_due_at: string | null
   due_at: string | null
   original_due_at: string | null
   unlock_at: string | null
@@ -104,7 +98,6 @@ export type ItemAssignToCardProps = {
   highlightCard?: boolean
   removeDueDateInput?: boolean
   visibilityOnly?: boolean
-  isCheckpointed?: boolean
   blueprintDateLocks?: DateLockTypes[]
   disabledOptionIdsRef?: React.MutableRefObject<string[]>
   isOpenRef?: React.MutableRefObject<boolean>
@@ -143,7 +136,6 @@ export default forwardRef(function ItemAssignToCard(
     blueprintDateLocks,
     removeDueDateInput,
     visibilityOnly,
-    isCheckpointed,
     original_due_at,
     disabledOptionIdsRef,
     isOpenRef,
@@ -151,12 +143,6 @@ export default forwardRef(function ItemAssignToCard(
     peerReviewsEnabled,
   } = props
   const [
-    requiredRepliesDueDate,
-    setRequiredRepliesDueDate,
-    handleRequiredRepliesDueDateChange,
-    replyToTopicDueDate,
-    setReplyToTopicDueDate,
-    handleReplyToTopicDueDateChange,
     dueDate,
     setDueDate,
     handleDueDateChange,
@@ -186,7 +172,6 @@ export default forwardRef(function ItemAssignToCard(
   const assigneeSelectorRef = useRef<HTMLInputElement | null>(null)
   const dateInputRefs = useRef<Record<string, HTMLInputElement>>({})
   const timeInputRefs = useRef<Record<string, HTMLInputElement>>({})
-  const prevIsCheckpointedRef = useRef(isCheckpointed)
   const dateValidator = useMemo(
     () =>
       new DateValidator({
@@ -235,8 +220,6 @@ export default forwardRef(function ItemAssignToCard(
     const students = selectedAssigneeIds.filter(assignee => assignee.includes('student'))
 
     return {
-      required_replies_due_at: requiredRepliesDueDate,
-      reply_to_topic_due_at: replyToTopicDueDate,
       due_at: dueDate,
       unlock_at: availableFromDate,
       lock_at: availableToDate,
@@ -250,8 +233,6 @@ export default forwardRef(function ItemAssignToCard(
     dueDate,
     availableFromDate,
     availableToDate,
-    requiredRepliesDueDate,
-    replyToTopicDueDate,
     peerReviewDueDate,
     dueAtHasChanged,
     selectedAssigneeIds,
@@ -328,20 +309,6 @@ export default forwardRef(function ItemAssignToCard(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedAssigneeIds.length])
 
-  useEffect(() => {
-    // Check if we've transitioned from true to false
-    if (prevIsCheckpointedRef.current && !isCheckpointed) {
-      setReplyToTopicDueDate(null)
-      setRequiredRepliesDueDate(null)
-    }
-
-    if (!prevIsCheckpointedRef.current && isCheckpointed) {
-      setDueDate(null)
-    }
-
-    prevIsCheckpointedRef.current = isCheckpointed
-  }, [isCheckpointed])
-
   useImperativeHandle(ref, () => ({
     showValidations() {
       setShowValidations(true)
@@ -361,8 +328,6 @@ export default forwardRef(function ItemAssignToCard(
       }
 
       const dateInputKeys = [
-        'required_replies_due_at',
-        'reply_to_topic_due_at',
         'due_at',
         'peer_review_due_at',
         'unlock_at',
@@ -379,8 +344,8 @@ export default forwardRef(function ItemAssignToCard(
       if (key === 'unlock_at' && validationErrors['unlock_at']) {
         const unlockAt = availableFromDate ? new Date(availableFromDate).getTime() : null
         const datesToCheck: Array<[string, string | null]> = [
-          ['required_replies_due_at', requiredRepliesDueDate],
-          ['reply_to_topic_due_at', replyToTopicDueDate],
+          [],
+          [],
           ['due_at', dueDate],
           ['lock_at', availableToDate],
         ]
@@ -530,7 +495,7 @@ export default forwardRef(function ItemAssignToCard(
           )}
           {!visibilityOnly && (
             <>
-              {!removeDueDateInput && (!isCheckpointed || !ENV.DISCUSSION_CHECKPOINTS_ENABLED) && (
+              {!removeDueDateInput && (
                 <DueDateTimeInput
                   {...{
                     dueDate,
@@ -568,46 +533,6 @@ export default forwardRef(function ItemAssignToCard(
                 clearButtonAltLabel={cardActionLabels.clearPeerReviewDueAt}
                 {...commonDateTimeInputProps}
               />
-              {isCheckpointed && ENV.DISCUSSION_CHECKPOINTS_ENABLED && (
-                <ReplyToTopicDueDateTimeInput
-                  {...{
-                    replyToTopicDueDate,
-                    setReplyToTopicDueDate,
-                    validationErrors,
-                    unparsedFieldKeys,
-                    blueprintDateLocks,
-                    dateInputRefs: dateInputRefs.current,
-                    timeInputRefs: timeInputRefs.current,
-                    handleBlur,
-                    clearButtonAltLabel: cardActionLabels.clearReplyToTopicDueAt,
-                  }}
-                  {...commonDateTimeInputProps}
-                  handleReplyToTopicDueDateChange={handleReplyToTopicDueDateChange(
-                    timeInputRefs.current.reply_to_topic_due_at?.value || '',
-                  )}
-                  disabledWithGradingPeriod={isInClosedGradingPeriod}
-                />
-              )}
-              {isCheckpointed && ENV.DISCUSSION_CHECKPOINTS_ENABLED && (
-                <RequiredRepliesDueDateTimeInput
-                  {...{
-                    requiredRepliesDueDate,
-                    setRequiredRepliesDueDate,
-                    validationErrors,
-                    unparsedFieldKeys,
-                    blueprintDateLocks,
-                    dateInputRefs: dateInputRefs.current,
-                    timeInputRefs: timeInputRefs.current,
-                    handleBlur,
-                    clearButtonAltLabel: cardActionLabels.clearRequiredRepliesDueAt,
-                  }}
-                  {...commonDateTimeInputProps}
-                  handleRequiredRepliesDueDateChange={handleRequiredRepliesDueDateChange(
-                    timeInputRefs.current.required_replies_due_at?.value || '',
-                  )}
-                  disabledWithGradingPeriod={isInClosedGradingPeriod}
-                />
-              )}
               <AvailableFromDateTimeInput
                 {...{
                   availableFromDate,

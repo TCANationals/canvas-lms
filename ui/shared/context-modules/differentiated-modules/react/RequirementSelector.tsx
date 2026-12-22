@@ -38,7 +38,6 @@ const resourceLabelMap: Record<NonNullable<ModuleItem['resource']>, string> = {
   quiz: I18n.t('Quizzes'),
   file: I18n.t('Files'),
   page: I18n.t('Pages'),
-  discussion: I18n.t('Discussions'),
   externalUrl: I18n.t('External URLs'),
   externalTool: I18n.t('External Tools'),
 }

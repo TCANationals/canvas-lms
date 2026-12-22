@@ -27,8 +27,6 @@ export type A11yIssueEvent =
   | 'IssueFixed'
   | 'PageViewOpened'
   | 'PageEditorOpened'
-  | 'AiTableCaptionButtonPushed'
-  | 'AiAltTextButtonPushed'
 export type A11yEvent =
   | 'CourseScanned'
   | 'ResourceRemediated'

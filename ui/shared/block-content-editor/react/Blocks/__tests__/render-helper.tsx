@@ -31,7 +31,6 @@ const queryClient = new QueryClient({
 })
 
 export type RenderBlockOptions = {
-  aiAltTextGenerationURL?: string | null
   toolbarReorder?: boolean
 }
 
@@ -40,10 +39,10 @@ export function renderBlock<T>(
   props: T & React.Attributes,
   options: RenderBlockOptions = {},
 ) {
-  const {aiAltTextGenerationURL = null, toolbarReorder = false} = options
+  const {toolbarReorder = false} = options
   return render(
     <QueryClientProvider client={queryClient}>
-      <Provider store={createStore({aiAltTextGenerationURL, toolbarReorder})}>
+      <Provider store={createStore({toolbarReorder})}>
         <Editor resolver={{[Block.name]: Block}}>
           <Frame>
             <Block {...props} />

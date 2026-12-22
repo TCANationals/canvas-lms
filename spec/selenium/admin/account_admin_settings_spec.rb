@@ -118,18 +118,6 @@ describe "root account basic settings" do
       end
     end
 
-    it "updates the account's allow_observers_in_appointment_groups setting" do
-      expect(account.allow_observers_in_appointment_groups?).to be false
-
-      user_session(@admin)
-      get account_settings_url
-      expect(is_checked(allow_observers_in_appointments_checkbox)).to be false
-      allow_observers_in_appointments_checkbox.location_once_scrolled_into_view
-      allow_observers_in_appointments_checkbox.click
-      expect_new_page_load { submit_form("#account_settings") }
-      expect(is_checked(allow_observers_in_appointments_checkbox)).to be true
-      expect(account.reload.allow_observers_in_appointment_groups?).to be true
-    end
 
     context "editing slack API key" do
       before :once do

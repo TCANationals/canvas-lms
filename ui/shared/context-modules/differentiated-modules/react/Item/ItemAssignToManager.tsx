@@ -47,7 +47,6 @@ export default function ItemAssignToManager({
   defaultSectionId,
   useApplyButton,
   removeDueDateInput,
-  isCheckpointed,
   onInitialStateSet,
   isTray,
   setOverrides,
@@ -80,7 +79,6 @@ export default function ItemAssignToManager({
         defaultSectionId={defaultSectionId}
         useApplyButton={useApplyButton}
         removeDueDateInput={removeDueDateInput}
-        isCheckpointed={isCheckpointed}
         onInitialStateSet={onInitialStateSet}
         isTray={isTray}
         setOverrides={setOverrides}

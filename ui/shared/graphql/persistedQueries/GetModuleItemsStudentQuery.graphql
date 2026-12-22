@@ -37,29 +37,6 @@ query GetModuleItemsStudentQuery($moduleId: ID!, $cursor: String, $first: Int) {
                   }
                 }
               }
-              ... on Discussion {
-                _id
-                id
-                title
-                type: __typename
-                lockAt
-                todoDate
-                discussionType
-                graded
-                replyToEntryRequiredCount
-                submissionsConnection(filter: { includeUnsubmitted: true }) {
-                  nodes {
-                    _id
-                    cachedDueDate
-                    missing
-                  }
-                }
-                checkpoints {
-                  dueAt(applyOverrides: true)
-                  name
-                  tag
-                }
-              }
               ... on File {
                 _id
                 id

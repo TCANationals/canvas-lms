@@ -30,7 +30,6 @@ export interface EnvProfiles {
     can_add_teacher: boolean
     can_add_ta: boolean
     can_add_student: boolean
-    can_add_observer: boolean
     can_add_designer: boolean
   }
   USER_ID: string

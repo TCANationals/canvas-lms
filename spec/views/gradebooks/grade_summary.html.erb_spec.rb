@@ -57,13 +57,14 @@ describe "gradebooks/grade_summary" do
   end
 
   it "knows the types of media comments" do
-    stub_kaltura
     course_with_teacher
     student_in_course(active_all: true)
     view_context
     a = @course.assignments.create!(title: "some assignment", submission_types: ["online_text_entry"])
     sub = a.submit_homework @student, submission_type: "online_text_entry", body: "o hai"
+    media_object(context: @teacher, user: @teacher, media_id: "0_abcdefgh", media_type: "audio")
     sub.add_comment author: @teacher, media_comment_id: "0_abcdefgh", media_comment_type: "audio"
+    media_object(context: @teacher, user: @teacher, media_id: "0_ijklmnop", media_type: "video")
     sub.add_comment author: @teacher, media_comment_id: "0_ijklmnop", media_comment_type: "video"
     assign(:presenter, GradeSummaryPresenter.new(@course, @teacher, @student.id))
     render "gradebooks/grade_summary"
@@ -73,12 +74,12 @@ describe "gradebooks/grade_summary" do
   end
 
   it "shows media comments with text included" do
-    stub_kaltura
     course_with_teacher
     student_in_course(active_all: true)
     view_context
     a = @course.assignments.create!(title: "some assignment", submission_types: ["online_text_entry"])
     sub = a.submit_homework(@student, submission_type: "online_text_entry", body: "o hai")
+    media_object(context: @teacher, user: @teacher, media_id: "0_ijklmnop")
     sub.add_comment(author: @teacher,
                     media_comment_id: "0_ijklmnop",
                     media_comment_type: "video",
@@ -105,7 +106,6 @@ describe "gradebooks/grade_summary" do
 
   describe "comments thread" do
     before do
-      stub_kaltura
       course_with_teacher
       student_in_course(active_all: true)
       view_context
@@ -160,7 +160,6 @@ describe "gradebooks/grade_summary" do
     before do
       course_with_teacher
       student_in_course(active_all: true)
-      observer_in_course(course: @course, associated_user_id: @student, active_all: true)
 
       @assignment = @course.assignments.create!(title: "Random Assignment")
       @assignment.ensure_post_policy(post_manually: true)
@@ -180,14 +179,6 @@ describe "gradebooks/grade_summary" do
       it "takes the submitting student to A2 flow" do
         @user = @student
         assign(:presenter, GradeSummaryPresenter.new(@course, @student, @student.id))
-        view_context
-        render "gradebooks/grade_summary"
-        expect(response).to have_tag("a[href='#{@assignment_url}']")
-      end
-
-      it "takes the observer to A2 flow" do
-        @user = @observer
-        assign(:presenter, GradeSummaryPresenter.new(@course, @observer, @student.id))
         view_context
         render "gradebooks/grade_summary"
         expect(response).to have_tag("a[href='#{@assignment_url}']")
@@ -347,283 +338,6 @@ describe "gradebooks/grade_summary" do
         view_context
         render "gradebooks/grade_summary"
         expect(response).to have_tag("a[href='#{@submission_details_url}']")
-      end
-    end
-  end
-
-  describe "plagiarism info" do
-    let(:course) { Course.create! }
-    let(:site_admin) { site_admin_user }
-    let(:teacher) { course.enroll_teacher(User.create!, active_all: true).user }
-    let(:student) { student_in_course(course:, active_all: true).user }
-    let(:attachment) { attachment_model(context: student, content_type: "text/plain") }
-    let(:state) { "acceptable" }
-
-    before do
-      assign(:context, course)
-      assign(:domain_root_account, Account.default)
-    end
-
-    context "when there is no turnitin_data" do
-      context "when an assignment is not anonymous" do
-        let(:assignment) { course.assignments.create!(submission_types: "online_upload") }
-
-        before { assignment.submit_homework(student, submission_type: "online_upload", attachments: [attachment]) }
-
-        context "when viewed by the submitting student" do
-          let(:presenter) { GradeSummaryPresenter.new(course, student, student.id) }
-
-          before do
-            assign(:presenter, presenter)
-            assign(:current_user, student)
-            render "gradebooks/grade_summary"
-          end
-
-          it "does not show turnitin plagiarism image" do
-            expect(response).not_to have_tag("img[src*=turnitin_#{state}_score][alt='See Turnitin results']")
-          end
-
-          it "does not show turnitin plagiarism tooltip" do
-            expect(response).not_to have_tag('.tooltip_text:contains("See Turnitin results")')
-          end
-        end
-      end
-    end
-
-    context "when turnitin_data is present" do
-      let(:turnitin_data) do
-        {
-          "attachment_#{attachment.id}" => {
-            similarity_score: 1.0,
-            web_overlap: 5.0,
-            publication_overlap: 0.0,
-            student_overlap: 0.0,
-            state:
-          }
-        }
-      end
-
-      let(:assignment) { course.assignments.create!(submission_types: "online_upload") }
-
-      before do
-        submission = assignment.submit_homework(student, submission_type: "online_upload", attachments: [attachment])
-        submission.update_attribute :turnitin_data, turnitin_data
-      end
-
-      context "when viewed by the submitting student" do
-        let(:presenter) { GradeSummaryPresenter.new(course, student, student.id) }
-
-        before do
-          assign(:presenter, presenter)
-          assign(:current_user, student)
-          render "gradebooks/grade_summary"
-        end
-
-        it "shows turnitin plagiarism image" do
-          expect(response).to have_tag("img[src*=turnitin_#{state}_score][alt='See Turnitin results']")
-        end
-
-        it "shows turnitin plagiarism tooltip" do
-          expect(response).to have_tag("a[data-tooltip='left'][title='Similarity score -- more information']")
-        end
-      end
-
-      context "when viewed by a teacher" do
-        let(:presenter) { GradeSummaryPresenter.new(course, teacher, student.id) }
-
-        before do
-          assign(:presenter, presenter)
-          assign(:current_user, teacher)
-          render "gradebooks/grade_summary"
-        end
-
-        it "shows turnitin plagiarism image" do
-          expect(response).to have_tag("img[src*=turnitin_#{state}_score][alt='See Turnitin results']")
-        end
-
-        it "shows turnitin plagiarism tooltip" do
-          expect(response).to have_tag("a[data-tooltip='left'][title='Similarity score -- more information']")
-        end
-      end
-
-      context "when viewed by an admin" do
-        let(:presenter) { GradeSummaryPresenter.new(course, site_admin, student.id) }
-
-        before do
-          assign(:presenter, presenter)
-          assign(:current_user, site_admin)
-          render "gradebooks/grade_summary"
-        end
-
-        it "shows turnitin plagiarism image" do
-          expect(response).to have_tag("img[src*=turnitin_#{state}_score][alt='See Turnitin results']")
-        end
-
-        it "shows turnitin plagiarism tooltip" do
-          expect(response).to have_tag("a[data-tooltip='left'][title='Similarity score -- more information']")
-        end
-      end
-    end
-
-    context "when an assignment is anonymous" do
-      let(:assignment) do
-        course.assignments.create!(title: "hi", submission_types: "online_upload", anonymous_grading: true)
-      end
-
-      before do
-        assignment.ensure_post_policy(post_manually: true)
-        assignment.submit_homework(student, submission_type: "online_text_entry", body: "hello")
-        assignment.grade_student(student, score: 10, grader: teacher)
-      end
-
-      context "when viewed by a teacher" do
-        let(:presenter) { GradeSummaryPresenter.new(course, teacher, student.id) }
-
-        before do
-          assign(:presenter, presenter)
-          assign(:current_user, teacher)
-        end
-
-        context "when the assignment uses Turnitin" do
-          before { allow(presenter).to receive(:turnitin_enabled?).and_return(true) }
-
-          it "does not show plagiarism info when students are anonymized" do
-            render "gradebooks/grade_summary"
-            expect(response).not_to have_tag("a[@title='Similarity score -- more information']")
-          end
-
-          it "shows plagiarism info when students are not anonymized" do
-            assignment.unmute!
-
-            render "gradebooks/grade_summary"
-            expect(response).to have_tag("a[@title='Similarity score -- more information']")
-          end
-        end
-
-        context "when the submission has an associated originality report" do
-          before do
-            assignment.submission_for_student(student).originality_reports.create!(
-              workflow_state: "scored",
-              originality_score: 88
-            )
-          end
-
-          it "does not show plagiarism info when students are anonymized" do
-            render "gradebooks/grade_summary"
-            expect(response).not_to have_tag("a[@title='Originality Report']")
-          end
-
-          it "shows plagiarism info when students are not anonymized" do
-            assignment.unmute!
-
-            render "gradebooks/grade_summary"
-            expect(response).to have_tag("a[@title='Originality Report']")
-          end
-        end
-
-        context "when the assignment uses Vericite" do
-          before { allow(presenter).to receive(:vericite_enabled?).and_return(true) }
-
-          it "does not show plagiarism info when students are anonymized" do
-            render "gradebooks/grade_summary"
-            expect(response).not_to have_tag("a[@title='VeriCite similarity score -- more information']")
-          end
-
-          it "shows plagiarism info when students are not anonymized" do
-            assignment.unmute!
-
-            render "gradebooks/grade_summary"
-            expect(response).to have_tag("a[@title='VeriCite similarity score -- more information']")
-          end
-        end
-      end
-
-      context "for an anonymized assignment viewed by a site administrator" do
-        let(:site_admin) { site_admin_user }
-        let(:presenter) { GradeSummaryPresenter.new(course, site_admin, student.id) }
-
-        before do
-          assign(:presenter, presenter)
-          assign(:current_user, site_admin)
-        end
-
-        it "always shows plagiarism info when the assignment uses Turnitin" do
-          allow(presenter).to receive(:turnitin_enabled?).and_return(true)
-
-          render "gradebooks/grade_summary"
-          expect(response).to have_tag("a[@title='Similarity score -- more information']")
-        end
-
-        it "always shows plagiarism info when the submission has an originality report" do
-          assignment.submission_for_student(student).originality_reports.create!(
-            workflow_state: "scored",
-            originality_score: 88
-          )
-
-          render "gradebooks/grade_summary"
-          expect(response).to have_tag("a[@title='Originality Report']")
-        end
-
-        it "always shows plagiarism info when the assignment uses Vericite" do
-          allow(presenter).to receive(:vericite_enabled?).and_return(true)
-
-          render "gradebooks/grade_summary"
-          expect(response).to have_tag("a[@title='VeriCite similarity score -- more information']")
-        end
-      end
-    end
-
-    context "when the New Gradebook Plagiarism Indicator feature is enabled" do
-      before do
-        course.root_account.enable_feature!(:new_gradebook_plagiarism_indicator)
-        assignment.submit_homework(student, submission_type: "online_text_entry", body: "hi")
-
-        assign(:presenter, presenter)
-        assign(:current_user, teacher)
-      end
-
-      let(:assignment) { course.assignments.create!(submission_types: "online_upload") }
-      let(:submission) { assignment.submission_for_student(student) }
-      let(:presenter) { GradeSummaryPresenter.new(course, teacher, student.id) }
-      let(:icon_css_query) { "i.icon-empty" }
-
-      let(:turnitin_data) do
-        {
-          "submission_#{submission.id}" => {
-            similarity_score: 80.0,
-            web_overlap: 5.0,
-            publication_overlap: 0.0,
-            student_overlap: 0.0,
-            state: "failure",
-            status: "scored"
-          }
-        }
-      end
-
-      it "displays an updated plagiarism indicator when the assignment uses Turnitin" do
-        allow(presenter).to receive(:turnitin_enabled?).and_return(true)
-        submission.update!(turnitin_data:)
-
-        render "gradebooks/grade_summary"
-        expect(response).to have_tag(icon_css_query)
-      end
-
-      it "displays an updated plagiarism indicator when the assignment uses Vericite" do
-        allow(presenter).to receive(:vericite_enabled?).and_return(true)
-        submission.update!(turnitin_data: turnitin_data.merge({ provider: "vericite" }))
-
-        render "gradebooks/grade_summary"
-        expect(response).to have_tag(icon_css_query)
-      end
-
-      it "displays an updated plagiarism indicator when the assignment has an originality report" do
-        submission.originality_reports.create!(
-          workflow_state: "scored",
-          originality_score: 80
-        )
-
-        render "gradebooks/grade_summary"
-        expect(response).to have_tag(icon_css_query)
       end
     end
   end
@@ -1003,150 +717,6 @@ describe "gradebooks/grade_summary" do
       it "does not have the visibility_feedback_ff class" do
         expect(response).not_to have_tag("#grades_summary .visibility_feedback_ff")
       end
-    end
-  end
-
-  context "discussion checkpoints" do
-    before do
-      course_with_student(active_all: true)
-      @course.account.enable_feature!(:discussion_checkpoints)
-      @reply_to_topic, @reply_to_entry = graded_discussion_topic_with_checkpoints(context: @course)
-    end
-
-    it "sub assignments are shown" do
-      view_context(@course, @student)
-      assign(:presenter, GradeSummaryPresenter.new(@course, @student, nil))
-
-      render "gradebooks/grade_summary"
-
-      expect(response).to have_tag("tr.has_sub_assignments")
-      expect(response).to have_tag("button#parent_assignment_id_#{@reply_to_topic.parent_assignment.id}")
-      expect(response).to have_tag("tr.parent_assignment_id_#{@reply_to_topic.parent_assignment.id}")
-      expect(response).to have_tag("tr#sub_assignment_#{@reply_to_topic.id}")
-      expect(response).to have_tag("tr#sub_assignment_#{@reply_to_entry.id}")
-    end
-
-    it "renders correct due dates after adding an ADHOC override" do
-      discussion = DiscussionTopic.create_graded_topic!(course: @course, title: "checkpointed discussion")
-
-      everyone_reply_to_topic_due_at = "2022-01-25T20:10:00Z"
-      points_possible_reply_to_topic = 5
-
-      everyone_reply_to_entry_due_at = "2022-01-26T21:10:00Z"
-      points_possible_reply_to_entry = 10
-      replies_required = 2
-
-      # Adding an everyone card
-      reply_to_topic = Checkpoints::DiscussionCheckpointCreatorService.call(
-        discussion_topic: discussion,
-        checkpoint_label: CheckpointLabels::REPLY_TO_TOPIC,
-        dates: [
-          {
-            type: "everyone",
-            due_at: everyone_reply_to_topic_due_at,
-          },
-        ],
-        points_possible: points_possible_reply_to_topic
-      )
-
-      reply_to_entry = Checkpoints::DiscussionCheckpointCreatorService.call(
-        discussion_topic: discussion,
-        checkpoint_label: CheckpointLabels::REPLY_TO_ENTRY,
-        dates: [
-          {
-            type: "everyone",
-            due_at: everyone_reply_to_entry_due_at,
-          },
-        ],
-        points_possible: points_possible_reply_to_entry,
-        replies_required:
-      )
-
-      view_context(@course, @student)
-      assign(:presenter, GradeSummaryPresenter.new(@course, @student, nil))
-      rendered_html = render "gradebooks/grade_summary"
-
-      doc = Nokogiri::HTML5.fragment rendered_html
-      topic_due_date = doc.at_css("tr#sub_assignment_#{reply_to_topic.id} .due").text.strip
-      entry_due_date = doc.at_css("tr#sub_assignment_#{reply_to_entry.id} .due").text.strip
-
-      expect(topic_due_date).to eq("Jan 25, 2022 by 8:10pm")
-      expect(entry_due_date).to eq("Jan 26, 2022 by 9:10pm")
-
-      adhoc_reply_to_topic_due_at = "2021-02-25T3:30:00Z"
-      adhoc_reply_to_entry_due_at = "2021-02-26T4:30:00Z"
-
-      # Adding an ADHOC card
-      Checkpoints::DiscussionCheckpointUpdaterService.call(
-        discussion_topic: discussion,
-        checkpoint_label: CheckpointLabels::REPLY_TO_TOPIC,
-        dates: [
-          {
-            type: "everyone",
-            due_at: everyone_reply_to_topic_due_at,
-          },
-          {
-            type: "override",
-            set_type: "ADHOC",
-            due_at: adhoc_reply_to_topic_due_at,
-            student_ids: [@student.id]
-          },
-        ],
-        points_possible: points_possible_reply_to_topic
-      )
-
-      Checkpoints::DiscussionCheckpointUpdaterService.call(
-        discussion_topic: discussion,
-        checkpoint_label: CheckpointLabels::REPLY_TO_ENTRY,
-        dates: [
-          {
-            type: "everyone",
-            due_at: everyone_reply_to_entry_due_at,
-          },
-          {
-            type: "override",
-            set_type: "ADHOC",
-            due_at: adhoc_reply_to_entry_due_at,
-            student_ids: [@student.id.to_s]
-          },
-        ],
-        points_possible: points_possible_reply_to_entry,
-        replies_required:
-      )
-
-      # re-rendering gradebooks/grade_summary
-      assign(:presenter, GradeSummaryPresenter.new(@course, @student, nil))
-      rendered_html = render "gradebooks/grade_summary"
-      doc = Nokogiri::HTML5.fragment rendered_html
-
-      topic_due_date_updated = doc.at_css("tr#sub_assignment_#{reply_to_topic.id} .due").text.strip
-      entry_due_date_updated = doc.at_css("tr#sub_assignment_#{reply_to_entry.id} .due").text.strip
-
-      expect(topic_due_date_updated).to eq("Feb 25, 2021 by 3:30am")
-      expect(entry_due_date_updated).to eq("Feb 26, 2021 by 4:30am")
-    end
-
-    it "renders Reply To Topic first" do
-      view_context(@course, @student)
-      assign(:presenter, GradeSummaryPresenter.new(@course, @student, nil))
-
-      rendered_html = render "gradebooks/grade_summary"
-      doc = Nokogiri::HTML5.fragment rendered_html
-
-      rows_in_tbody = doc.css("tbody tr")
-      topic_row = doc.at_css("tr#sub_assignment_#{@reply_to_topic.id}")
-      entry_row = doc.at_css("tr#sub_assignment_#{@reply_to_entry.id}")
-
-      expect(topic_row).not_to be_nil
-      expect(entry_row).not_to be_nil
-
-      topic_index = rows_in_tbody.index(topic_row)
-      entry_index = rows_in_tbody.index(entry_row)
-
-      expect(topic_index).not_to be_nil
-      expect(entry_index).not_to be_nil
-
-      expect(topic_index).to be < entry_index
     end
   end
 

@@ -36,15 +36,11 @@ import {IconSpeedGraderLine} from '@instructure/ui-icons'
 import Carousel from './Carousel'
 import GradeInput from './GradeInput'
 import LatePolicyGrade from './LatePolicyGrade'
-import SimilarityScore from './SimilarityScore'
 import SubmissionCommentListItem from './SubmissionCommentListItem'
 import SubmissionCommentCreateForm from './SubmissionCommentCreateForm'
 import SubmissionStatus from './SubmissionStatus'
-import SubmissionTrayRadioInputGroup, {
-  type PendingUpdateData,
-} from './SubmissionTrayRadioInputGroup'
+import SubmissionTrayRadioInputGroup from './SubmissionTrayRadioInputGroup'
 import ProxyUploadModal from '@canvas/proxy-submission/react/ProxyUploadModal'
-import {extractSimilarityInfo} from '@canvas/grading/SubmissionHelper'
 import type {
   // @ts-expect-error
   GradingStandard,
@@ -60,7 +56,6 @@ import type {
 } from '@canvas/grading/grading.d'
 
 import {Link} from '@instructure/ui-link'
-import {InputsForCheckpoints} from './InputsForCheckpoints'
 
 const I18n = createI18nScope('gradebook')
 
@@ -139,7 +134,6 @@ export type SubmissionTrayProps = {
   setProcessing: (processing: boolean) => void
   onAnonymousSpeedGraderClick: (speedGraderUrl: string) => void
   submissionComments: SerializedComment[]
-  showSimilarityScore: boolean
   proxySubmissionsAllowed: boolean
   reloadSubmission: (student: any, submission: any, proxyDetails: any) => void
   customGradeStatuses: GradeStatus[]
@@ -147,17 +141,8 @@ export type SubmissionTrayProps = {
   contentRef?: React.RefObject<HTMLDivElement>
 }
 
-export type CheckpointState = {
-  label: 'reply_to_topic' | 'reply_to_entry'
-  status: 'none' | 'late' | 'missing' | 'excused'
-  timeLate: string
-  secondsLate: number
-  customGradeStatusId: string | null
-}
-
 type SubmissionTrayState = {
   proxyUploadModalOpen: boolean
-  checkpointStates: CheckpointState[]
 }
 
 export const NONE = 'none'
@@ -165,46 +150,6 @@ export const LATE = 'late'
 export const MISSING = 'missing'
 export const EXCUSED = 'excused'
 export const EXTENDED = 'extended'
-
-export const REPLY_TO_TOPIC = 'reply_to_topic'
-export const REPLY_TO_ENTRY = 'reply_to_entry'
-
-const DEFAULT_CHECKPOINT_STATES = [
-  {label: REPLY_TO_TOPIC, status: NONE, timeLate: '0', secondsLate: 0, customGradeStatusId: null},
-  {label: REPLY_TO_ENTRY, status: NONE, timeLate: '0', secondsLate: 0, customGradeStatusId: null},
-]
-
-// @ts-expect-error
-export const calculateCheckpointStates = (submission, latePolicy) => {
-  // @ts-expect-error
-  return submission.subAssignmentSubmissions.map(subSubmission => {
-    let status = NONE
-    let timeLate = '0'
-    const secondsLate = subSubmission.seconds_late || 0
-    const customGradeStatusId = subSubmission.custom_grade_status_id || null
-
-    if (subSubmission.late_policy_status === 'extended') {
-      status = EXTENDED
-    } else if (subSubmission.late) {
-      status = LATE
-      timeLate =
-        latePolicy.lateSubmissionInterval === 'hour'
-          ? Math.ceil(secondsLate / 3600).toString()
-          : Math.ceil(secondsLate / (24 * 3600)).toString()
-    } else if (subSubmission.missing) {
-      status = MISSING
-    } else if (subSubmission.excused) {
-      status = EXCUSED
-    }
-    return {
-      label: subSubmission.sub_assignment_tag,
-      status,
-      timeLate,
-      secondsLate,
-      customGradeStatusId,
-    }
-  })
-}
 
 export default class SubmissionTray extends React.Component<
   SubmissionTrayProps,
@@ -217,34 +162,8 @@ export default class SubmissionTray extends React.Component<
     pendingGradeInfo: null,
   }
 
-  // @ts-expect-error
   state = {
     proxyUploadModalOpen: false,
-    checkpointStates: DEFAULT_CHECKPOINT_STATES,
-  }
-
-  componentDidMount() {
-    this.initializeCheckpointStates()
-  }
-
-  // @ts-expect-error
-  componentDidUpdate(prevProps) {
-    if (prevProps.submission !== this.props.submission) {
-      this.initializeCheckpointStates()
-    }
-  }
-
-  initializeCheckpointStates = () => {
-    const {submission, latePolicy} = this.props
-
-    // @ts-expect-error
-    if (submission.hasSubAssignmentSubmissions && submission.subAssignmentSubmissions.length > 0) {
-      const checkpointStates = calculateCheckpointStates(submission, latePolicy)
-      this.setState({checkpointStates})
-    } else {
-      // @ts-expect-error
-      this.setState({checkpointStates: DEFAULT_CHECKPOINT_STATES})
-    }
   }
 
   cancelCommenting = () => {
@@ -409,31 +328,6 @@ export default class SubmissionTray extends React.Component<
     })
   }
 
-  renderSimilarityScore() {
-    const {assignment, submission} = this.props
-    const similarityInfo = extractSimilarityInfo(submission)
-    if (assignment.anonymizeStudents || similarityInfo == null) {
-      return
-    }
-
-    const {
-      id: entryId,
-      data: {similarity_score, status},
-    } = similarityInfo.entries[0]
-    const reportType = similarityInfo.type
-    const assignmentPath = `/courses/${assignment.courseId}/assignments/${assignment.id}`
-    const reportUrl = `${assignmentPath}/submissions/${submission.userId}/${reportType}/${entryId}`
-
-    return (
-      <SimilarityScore
-        hasAdditionalData={similarityInfo.entries.length > 1}
-        reportUrl={reportUrl}
-        similarityScore={similarity_score}
-        status={status}
-      />
-    )
-  }
-
   renderProxyUploadModal = () => {
     return (
       <ProxyUploadModal
@@ -487,160 +381,6 @@ export default class SubmissionTray extends React.Component<
         speedGraderUrl,
       }
     }
-
-    // @ts-expect-error
-    const updateCheckpointStates = (subAssignmentTag, field, value) => {
-      this.setState(prevState => {
-        return {
-          checkpointStates: prevState.checkpointStates.map(checkpoint =>
-            checkpoint.label === subAssignmentTag ? {...checkpoint, [field]: value} : checkpoint,
-          ),
-        }
-      })
-
-      if (field === 'timeLate') {
-        const timeLate = parseInt(value, 10)
-
-        if (Number.isNaN(timeLate)) {
-          return
-        }
-
-        const secondsLate =
-          // @ts-expect-error
-          this.props.latePolicy.lateSubmissionInterval === 'hour'
-            ? timeLate * 3600
-            : timeLate * 24 * 3600
-
-        updateCheckpointStates(subAssignmentTag, 'secondsLate', secondsLate)
-      } else if (field === 'status') {
-        const data: PendingUpdateData = {subAssignmentTag}
-
-        if (value === EXCUSED) {
-          data.excuse = true
-        } else {
-          data.excuse = false
-          data.latePolicyStatus = value
-        }
-
-        // @ts-expect-error
-        this.props.updateSubmission(data)
-      } else if (field === 'secondsLate') {
-        const data: PendingUpdateData = {subAssignmentTag, secondsLateOverride: value}
-
-        // @ts-expect-error
-        this.props.updateSubmission(data)
-      } else if (field === 'customGradeStatusId') {
-        const data: PendingUpdateData = {subAssignmentTag, customGradeStatusId: value}
-
-        // @ts-expect-error
-        this.props.updateSubmission(data)
-      }
-    }
-
-    // @ts-expect-error
-    const checkLatePolicyStatus = (submission, gradeInfo) => {
-      // @ts-expect-error
-      const {status, secondsLate} = this.state.checkpointStates.find(
-        e => e.label === gradeInfo.subAssignmentTag,
-      )
-      // @ts-expect-error
-      const subAssignmentFromProps = this.props.submission.subAssignmentSubmissions.find(
-        // @ts-expect-error
-        e => e.sub_assignment_tag === gradeInfo.subAssignmentTag,
-      )
-      if (status !== subAssignmentFromProps.late_policy_status) {
-        const data: PendingUpdateData = {
-          subAssignmentTag: gradeInfo.subAssignmentTag,
-          // @ts-expect-error
-          postedGrade: gradeInfo.grade,
-        }
-        if (status === EXCUSED) {
-          data.excuse = true
-        } else {
-          data.excuse = false
-          data.latePolicyStatus = status
-        }
-        if (secondsLate !== 0) data.secondsLateOverride = secondsLate
-
-        // @ts-expect-error
-        this.props.updateSubmission(data)
-      } else {
-        this.props.onGradeSubmission(submission, gradeInfo)
-      }
-    }
-
-    const renderInputsForCheckpoints = (
-      // @ts-expect-error
-      hasCheckpoints,
-      // @ts-expect-error
-      props,
-      // @ts-expect-error
-      subAssignmentTag,
-      // @ts-expect-error
-      submission,
-      // @ts-expect-error
-      header,
-    ) => {
-      return (
-        <InputsForCheckpoints
-          hasCheckpoints={hasCheckpoints}
-          // @ts-expect-error
-          checkpointStates={this.state.checkpointStates}
-          subAssignmentTag={subAssignmentTag}
-          assignment={props.assignment}
-          gradingDisabled={props.gradingDisabled}
-          enterGradesAs={props.enterGradesAs}
-          gradingScheme={props.gradingScheme}
-          pointsBasedGradingScheme={props.pointsBasedGradingScheme}
-          pendingGradeInfo={props.pendingGradeInfo}
-          onGradeSubmission={checkLatePolicyStatus}
-          scalingFactor={props.scalingFactor}
-          submission={submission}
-          submissionUpdating={props.submissionUpdating}
-          header={header}
-          updateCheckpointStates={updateCheckpointStates}
-          latePolicy={props.latePolicy}
-          customGradeStatusesEnabled={props.customGradeStatusesEnabled}
-          customGradeStatuses={props.customGradeStatuses}
-        />
-      )
-    }
-
-    // @ts-expect-error
-    const getSubAssignmentSubmission = (hasCheckpoints, submission, subAssignmentTag) => {
-      if (!hasCheckpoints) {
-        return null
-      }
-
-      const subAssignmentSubmission = submission.subAssignmentSubmissions.find(
-        // @ts-expect-error
-        sub => sub.sub_assignment_tag === subAssignmentTag,
-      )
-
-      return {
-        ...submission,
-        ...{
-          enteredGrade: subAssignmentSubmission.entered_grade,
-          enteredScore: subAssignmentSubmission.entered_score,
-          grade: subAssignmentSubmission.grade,
-          score: subAssignmentSubmission.score,
-        },
-      }
-    }
-
-    const hasCheckpoints =
-      // @ts-expect-error
-      this.props.assignment.hasSubAssignments && this.props.assignment.checkpoints.length > 0
-    const replyToTopicSubmission = getSubAssignmentSubmission(
-      hasCheckpoints,
-      this.props.submission,
-      REPLY_TO_TOPIC,
-    )
-    const replyToEntrySubmission = getSubAssignmentSubmission(
-      hasCheckpoints,
-      this.props.submission,
-      REPLY_TO_ENTRY,
-    )
 
     const onRequestClose = () => {
       this.props.onRequestClose()
@@ -737,7 +477,6 @@ export default class SubmissionTray extends React.Component<
               </View>
 
               <div style={{overflowY: 'auto', flex: '1 1 auto'}}>
-                {this.props.showSimilarityScore && this.renderSimilarityScore()}
                 <SubmissionStatus
                   assignment={this.props.assignment}
                   isConcluded={this.props.student.isConcluded}
@@ -747,22 +486,6 @@ export default class SubmissionTray extends React.Component<
                   isNotCountedForScore={this.props.isNotCountedForScore}
                   submission={this.props.submission}
                 />
-                <View as="div" margin="none xx-small">
-                  {renderInputsForCheckpoints(
-                    hasCheckpoints,
-                    this.props,
-                    REPLY_TO_TOPIC,
-                    replyToTopicSubmission,
-                    I18n.t('Reply to Topic'),
-                  )}
-                  {renderInputsForCheckpoints(
-                    hasCheckpoints,
-                    this.props,
-                    REPLY_TO_ENTRY,
-                    replyToEntrySubmission,
-                    I18n.t('Required Replies'),
-                  )}
-                </View>
                 <Flex
                   margin="none small none xx-small"
                   gap="none x-large"
@@ -773,7 +496,7 @@ export default class SubmissionTray extends React.Component<
                   <Flex.Item flex="2" shouldShrink={true}>
                     <GradeInput
                       assignment={this.props.assignment}
-                      disabled={this.props.gradingDisabled || hasCheckpoints}
+                      disabled={this.props.gradingDisabled}
                       enterGradesAs={this.props.enterGradesAs}
                       gradingScheme={this.props.gradingScheme}
                       pointsBasedGradingScheme={this.props.pointsBasedGradingScheme}
@@ -786,7 +509,6 @@ export default class SubmissionTray extends React.Component<
                       // @ts-expect-error
                       submission={this.props.submission}
                       submissionUpdating={this.props.submissionUpdating}
-                      header={hasCheckpoints ? I18n.t('Current Total') : undefined}
                     />
                   </Flex.Item>
 
@@ -820,8 +542,6 @@ export default class SubmissionTray extends React.Component<
                     />
                   </View>
                 )}
-                {!hasCheckpoints && (
-                  <>
                     <View as="div" margin="small 0" className="hr" />
                     <View
                       as="div"
@@ -843,8 +563,6 @@ export default class SubmissionTray extends React.Component<
                         updateSubmission={this.props.updateSubmission}
                       />
                     </View>
-                  </>
-                )}
                 <View as="div" margin="small 0" className="hr" />
                 <View as="div" padding="xx-small">
                   <div id="SubmissionTray__Comments">

@@ -21,8 +21,6 @@ import $ from 'jquery'
 import {map, find, filter, includes, some} from 'es-toolkit/compat'
 import {Model} from '@canvas/backbone'
 import DefaultUrlMixin from '@canvas/backbone/DefaultUrlMixin'
-import TurnitinSettings from '../../TurnitinSettings'
-import VeriCiteSettings from '../../VeriCiteSettings'
 import DateGroup from '@canvas/date-group/backbone/models/DateGroup'
 import AssignmentOverrideCollection from '../collections/AssignmentOverrideCollection'
 import DateGroupCollection from '@canvas/date-group/backbone/collections/DateGroupCollection'
@@ -116,7 +114,6 @@ function Assignment() {
   this.groupCategoryId = this.groupCategoryId.bind(this)
   this.hasDueDate = this.hasDueDate.bind(this)
   this.hasPointsPossible = this.hasPointsPossible.bind(this)
-  this.hasSubAssignments = this.hasSubAssignments.bind(this)
   this.hasSubmittedSubmissions = this.hasSubmittedSubmissions.bind(this)
   this.hideInGradebook = this.hideInGradebook.bind(this)
   this.hideZeroPointQuizzesOptionEnabled = this.hideZeroPointQuizzesOptionEnabled.bind(this)
@@ -130,7 +127,6 @@ function Assignment() {
   this.inPacedCourse = this.inPacedCourse.bind(this)
   this.is_quiz_assignment = this.is_quiz_assignment.bind(this)
   this.isDefaultTool = this.isDefaultTool.bind(this)
-  this.isDiscussionTopic = this.isDiscussionTopic.bind(this)
   this.isDuplicating = this.isDuplicating.bind(this)
   this.isExternalTool = this.isExternalTool.bind(this)
   this.isGenericExternalTool = this.isGenericExternalTool.bind(this)
@@ -184,7 +180,6 @@ function Assignment() {
   this.resourceLink = this.resourceLink.bind(this)
   this.restrictFileExtensions = this.restrictFileExtensions.bind(this)
   this.retry_migration = this.retry_migration.bind(this)
-  this.secureParams = this.secureParams.bind(this)
   this.selectedSubmissionTypeToolId = this.selectedSubmissionTypeToolId.bind(this)
   this.setNullDates = this.setNullDates.bind(this)
   this.shouldShowDefaultTool = this.shouldShowDefaultTool.bind(this)
@@ -198,12 +193,8 @@ function Assignment() {
   this.submissionTypesFrozen = this.submissionTypesFrozen.bind(this)
   this.suppressAssignment = this.suppressAssignment.bind(this)
   this.toView = this.toView.bind(this)
-  this.turnitinAvailable = this.turnitinAvailable.bind(this)
-  this.turnitinEnabled = this.turnitinEnabled.bind(this)
   this.unlockAt = this.unlockAt.bind(this)
   this.useNewQuizIcon = this.useNewQuizIcon.bind(this)
-  this.vericiteAvailable = this.vericiteAvailable.bind(this)
-  this.vericiteEnabled = this.vericiteEnabled.bind(this)
   this.withoutGradedSubmission = this.withoutGradedSubmission.bind(this)
   this.getId = this.getId.bind(this)
   return Assignment.__super__.constructor.apply(this, arguments)
@@ -224,19 +215,9 @@ Assignment.prototype.defaults = {
 }
 
 Assignment.prototype.initialize = function () {
-  let all_dates, overrides, turnitin_settings, vericite_settings
+  let all_dates, overrides
   if ((overrides = this.get('assignment_overrides')) != null) {
     this.set('assignment_overrides', new AssignmentOverrideCollection(overrides))
-  }
-  if ((turnitin_settings = this.get('turnitin_settings')) != null) {
-    this.set('turnitin_settings', new TurnitinSettings(turnitin_settings), {
-      silent: true,
-    })
-  }
-  if ((vericite_settings = this.get('vericite_settings')) != null) {
-    this.set('vericite_settings', new VeriCiteSettings(vericite_settings), {
-      silent: true,
-    })
   }
   if ((all_dates = this.get('all_dates')) != null) {
     this.set('all_dates', new DateGroupCollection(all_dates))
@@ -245,10 +226,6 @@ Assignment.prototype.initialize = function () {
 
 Assignment.prototype.isQuiz = function () {
   return this._hasOnlyType('online_quiz')
-}
-
-Assignment.prototype.isDiscussionTopic = function () {
-  return this._hasOnlyType('discussion_topic')
 }
 
 Assignment.prototype.isPage = function () {
@@ -355,10 +332,6 @@ Assignment.prototype.pointsPossible = function (points) {
   } else {
     return this.set('points_possible', points)
   }
-}
-
-Assignment.prototype.secureParams = function () {
-  return this.get('secure_params')
 }
 
 Assignment.prototype.assignmentGroupId = function (assignment_group_id) {
@@ -539,8 +512,7 @@ Assignment.prototype.allowedToSubmit = function () {
   return (
     this.expectsSubmission() &&
     !this.get('locked_for_user') &&
-    !submissionTypes.includes('online_quiz') &&
-    !submissionTypes.includes('attendance')
+    !submissionTypes.includes('online_quiz')
   )
 }
 
@@ -711,43 +683,11 @@ Assignment.prototype.allowedExtensions = function (extensionsList) {
   return this.set('allowed_extensions', extensionsList)
 }
 
-Assignment.prototype.turnitinAvailable = function () {
-  return typeof this.get('turnitin_enabled') !== 'undefined'
-}
-
-Assignment.prototype.vericiteAvailable = function () {
-  return typeof this.get('vericite_enabled') !== 'undefined'
-}
-
 Assignment.prototype.gradeGroupStudentsIndividually = function (setting) {
   if (!(arguments.length > 0)) {
     return this.get('grade_group_students_individually')
   }
   return this.set('grade_group_students_individually', setting)
-}
-
-Assignment.prototype.turnitinEnabled = function (setting) {
-  if (arguments.length === 0) {
-    if (this.get('turnitin_enabled') === void 0) {
-      return false
-    } else {
-      return !!this.get('turnitin_enabled')
-    }
-  } else {
-    return this.set('turnitin_enabled', setting)
-  }
-}
-
-Assignment.prototype.vericiteEnabled = function (setting) {
-  if (arguments.length === 0) {
-    if (this.get('vericite_enabled') === void 0) {
-      return false
-    } else {
-      return !!this.get('vericite_enabled')
-    }
-  } else {
-    return this.set('vericite_enabled', setting)
-  }
 }
 
 Assignment.prototype.groupCategoryId = function (id) {
@@ -759,12 +699,6 @@ Assignment.prototype.groupCategoryId = function (id) {
 
 Assignment.prototype.canGroup = function () {
   return !this.get('has_submitted_submissions')
-}
-
-Assignment.prototype.isPlagiarismPlatformLocked = function () {
-  return (
-    this.get('has_submitted_submissions') || includes(this.frozenAttributes(), 'submission_types')
-  )
 }
 
 Assignment.prototype.gradingStandardId = function (id) {
@@ -955,9 +889,6 @@ Assignment.prototype.iconType = function () {
   if (this.isQuiz()) {
     return 'quiz'
   }
-  if (this.isDiscussionTopic()) {
-    return 'discussion'
-  }
   if (this.isPage()) {
     return 'document'
   }
@@ -967,9 +898,6 @@ Assignment.prototype.iconType = function () {
 Assignment.prototype.objectType = function () {
   if (this.isQuiz()) {
     return 'Quiz'
-  }
-  if (this.isDiscussionTopic()) {
-    return 'Discussion'
   }
   if (this.isPage()) {
     return 'WikiPage'
@@ -986,9 +914,6 @@ Assignment.prototype.objectTypeDisplayName = function () {
   }
   if (this.isQuizLTIAssignment()) {
     return I18n.t('New Quiz')
-  }
-  if (this.isDiscussionTopic()) {
-    return I18n.t('Discussion Topic')
   }
   if (this.isPage()) {
     return I18n.t('Page')
@@ -1151,10 +1076,6 @@ Assignment.prototype.hasPointsPossible = function () {
   return !this.isQuiz() && !this.isPage()
 }
 
-Assignment.prototype.hasSubAssignments = function () {
-  return this.get('has_sub_assignments')
-}
-
 Assignment.prototype.nonBaseDates = function () {
   const dateGroups = this.get('all_dates')
   if (!dateGroups) {
@@ -1314,7 +1235,6 @@ Assignment.prototype.toView = function () {
     'hasDueDate',
     'hasPointsPossible',
     'hasPeerReviewSubmissions',
-    'hasSubAssignments',
     'hideInGradebook',
     'hideZeroPointQuizzesOptionEnabled',
     'suppressAssignmentAllowed',
@@ -1339,7 +1259,6 @@ Assignment.prototype.toView = function () {
     'isNotGraded',
     'isOnlineSubmission',
     'isOnlyVisibleToOverrides',
-    'isPlagiarismPlatformLocked',
     'isQuizLTIAssignment',
     'isSimple',
     'labelId',
@@ -1361,7 +1280,6 @@ Assignment.prototype.toView = function () {
     'position',
     'published',
     'restrictFileExtensions',
-    'secureParams',
     'selectedSubmissionTypeToolId',
     'showBuildButton',
     'showGradersAnonymousToGradersCheckbox',
@@ -1370,11 +1288,7 @@ Assignment.prototype.toView = function () {
     'submissionTypeSelectionTools',
     'submissionTypesFrozen',
     'suppressAssignment',
-    'turnitinAvailable',
-    'turnitinEnabled',
     'unlockAt',
-    'vericiteAvailable',
-    'vericiteEnabled',
     'isHorizonCourse',
   ]
   const hash = {
@@ -1445,19 +1359,10 @@ Assignment.prototype.endSearch = function () {
 }
 
 Assignment.prototype.parse = function (data) {
-  let overrides, turnitin_settings, vericite_settings, checkpoints
+  let overrides
   data = Assignment.__super__.parse.call(this, data)
   if ((overrides = data.assignment_overrides) != null) {
     data.assignment_overrides = new AssignmentOverrideCollection(overrides)
-  }
-  if ((turnitin_settings = data.turnitin_settings) != null) {
-    data.turnitin_settings = new TurnitinSettings(turnitin_settings)
-  }
-  if ((vericite_settings = data.vericite_settings) != null) {
-    data.vericite_settings = new VeriCiteSettings(vericite_settings)
-  }
-  if ((checkpoints = data.checkpoints) != null) {
-    data.checkpoints = checkpoints
   }
   return data
 }
@@ -1486,9 +1391,7 @@ Assignment.prototype._hasOnlyType = function (type) {
 
 // @api private
 Assignment.prototype._getAssignmentType = function () {
-  if (this.isDiscussionTopic()) {
-    return 'discussion_topic'
-  } else if (this.isPage()) {
+  if (this.isPage()) {
     return 'wiki_page'
   } else if (this.isQuiz()) {
     return 'online_quiz'
@@ -1677,10 +1580,6 @@ Assignment.prototype.quizzesRespondusEnabled = function () {
   return this.get('require_lockdown_browser') && this.isQuizLTIAssignment() && isStudent()
 }
 
-Assignment.prototype.getCheckpoints = function () {
-  return this.get('checkpoints') || []
-}
-
 Assignment.prototype.getDateSortGroup = function () {
   if (!this.dueAt()) {
     return 'undated'
@@ -1694,84 +1593,8 @@ Assignment.prototype.getDateSortGroup = function () {
   }
 
   const isOverdue = this.allowedToSubmit() && this.withoutGradedSubmission()
-  // only handles observer observing one student, this needs to change to handle multiple users in the future
-  const canHaveOverdueAssignment =
-    !ENV?.current_user_has_been_observer_in_this_course ||
-    (ENV?.observed_student_ids && ENV?.observed_student_ids.length === 1)
 
-  if (isOverdue && canHaveOverdueAssignment) {
-    return 'overdue'
-  }
-
-  return 'past'
-}
-
-Assignment.prototype.getCheckpointDateGroup = function () {
-  if (!this.getCheckpoints()) {
-    return null
-  }
-
-  const checkpoints = this.getCheckpoints()
-  if (checkpoints.length !== 2) {
-    return null
-  }
-
-  const [checkpoint1, checkpoint2] = checkpoints
-  const group1 = this.getCheckpointGroup(checkpoint1)
-  const group2 = this.getCheckpointGroup(checkpoint2)
-
-  // Helper functions
-  const allMatch = (groups, target) => groups.every(group => group === target)
-  const anyMatch = (groups, target) => groups.some(group => group === target)
-  const matchAll = (groups, targets) =>
-    groups.length === targets.length && targets.every(target => groups.includes(target))
-
-  const groups = [group1, group2]
-
-  if (allMatch(groups, 'undated')) {
-    return 'undated'
-  }
-
-  if (anyMatch(groups, 'overdue')) {
-    return 'overdue'
-  }
-
-  if (matchAll(groups, ['upcoming', 'upcoming']) || matchAll(groups, ['upcoming', 'undated'])) {
-    return 'upcoming'
-  }
-
-  return 'past'
-}
-
-Assignment.prototype.subAssignmentWithoutGradedSubmission = function (checkpointTag) {
-  const sub =
-    this.get('submission')?.attributes?.sub_assignment_submissions?.find(
-      submission => submission.sub_assignment_tag === checkpointTag,
-    ) ?? null
-  return sub == null || sub.grade == null
-}
-
-Assignment.prototype.getCheckpointGroup = function (checkpoint) {
-  if (!checkpoint.due_at) {
-    return 'undated'
-  }
-
-  const now = new Date()
-  const dueDate = new Date(checkpoint.due_at)
-
-  if (now < dueDate) {
-    return 'upcoming'
-  }
-
-  const checkpointIsWithoutGradedSubmission = this.subAssignmentWithoutGradedSubmission(
-    checkpoint.tag,
-  )
-  const isOverdue = this.allowedToSubmit() && checkpointIsWithoutGradedSubmission
-  const canHaveOverdueAssignment =
-    !ENV?.current_user_has_been_observer_in_this_course ||
-    (ENV?.observed_student_ids && ENV?.observed_student_ids.length === 1)
-
-  if (isOverdue && canHaveOverdueAssignment) {
+  if (isOverdue) {
     return 'overdue'
   }
 
@@ -1788,21 +1611,6 @@ Assignment.prototype.getId = function () {
 
 Assignment.prototype.isPeerReviewAssignment = function () {
   return this.get('is_peer_review_assignment') === true
-}
-
-Assignment.prototype.sortingDueAt = function () {
-  if (this.hasSubAssignments()) {
-    const checkpoints = this.getCheckpoints()
-    if (checkpoints && checkpoints.length > 0) {
-      const replyToEntryCheckpoint = checkpoints.find(
-        checkpoint => checkpoint.tag === 'reply_to_entry',
-      )
-      if (replyToEntryCheckpoint && replyToEntryCheckpoint.due_at) {
-        return replyToEntryCheckpoint.due_at
-      }
-    }
-  }
-  return this.dueAt()
 }
 
 export default Assignment

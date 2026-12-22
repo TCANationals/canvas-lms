@@ -2207,11 +2207,6 @@ describe "Pages API", type: :request do
       @course.enroll_student(@student_without_override, enrollment_state: "active")
       @section = @course.course_sections.create!(name: "test section")
       student_in_section(@section, user: @student_with_override)
-      @observer = User.create
-      @observer_enrollment = @course.enroll_user(@observer,
-                                                 "ObserverEnrollment",
-                                                 section: @course.course_sections.first,
-                                                 enrollment_state: "active")
 
       @page_untouched = @course.wiki_pages.create!(
         title: "definitely not assigned",
@@ -2270,34 +2265,6 @@ describe "Pages API", type: :request do
           calls_fail(p)
         end
       end
-
-      it "gives observers same visibility as unassigned student" do
-        @observer_enrollment.update_attribute(:associated_user_id, @student_without_override.id)
-        @user = @observer
-        [@page_untouched, @page_assigned_to_all_via_assignment].each do |p|
-          calls_succeed(p, except: %i[post_revert put_update get_revisions get_show_revision])
-        end
-        [@page_assigned_to_override_via_assignment, @page_only_visible_to_overrides, @page_directly_assigned_to_override].each do |p|
-          calls_fail(p)
-        end
-      end
-
-      it "gives observers same visibility as assigned student" do
-        @observer_enrollment.update_attribute(:associated_user_id, @student_with_override.id)
-        @user = @observer
-        [@page_untouched, @page_assigned_to_override_via_assignment, @page_assigned_to_all_via_assignment, @page_directly_assigned_to_override].each do |p|
-          calls_succeed(p, except: %i[post_revert put_update get_revisions get_show_revision])
-        end
-        calls_fail(@page_only_visible_to_overrides)
-      end
-
-      it "gives observers without visibility all the things" do
-        @observer_enrollment.update_attribute(:associated_user_id, nil)
-        @user = @observer
-        @all_pages.each do |p|
-          calls_succeed(p, except: %i[post_revert put_update get_revisions get_show_revision])
-        end
-      end
     end
 
     context "with conditional release enabled" do
@@ -2323,31 +2290,6 @@ describe "Pages API", type: :request do
           calls_succeed(p, except: [:post_revert])
         end
         calls_fail(@page_assigned_to_override_via_assignment)
-      end
-
-      it "gives observers same visibility as unassigned student" do
-        @observer_enrollment.update_attribute(:associated_user_id, @student_without_override.id)
-        @user = @observer
-        [@page_untouched, @page_assigned_to_all_via_assignment].each do |p|
-          calls_succeed(p, except: %i[post_revert put_update get_revisions get_show_revision])
-        end
-        calls_fail(@page_assigned_to_override_via_assignment)
-      end
-
-      it "gives observers same visibility as assigned student" do
-        @observer_enrollment.update_attribute(:associated_user_id, @student_with_override.id)
-        @user = @observer
-        [@page_untouched, @page_assigned_to_override_via_assignment, @page_assigned_to_all_via_assignment].each do |p|
-          calls_succeed(p, except: %i[post_revert put_update get_revisions get_show_revision])
-        end
-      end
-
-      it "gives observers without visibility all the things" do
-        @observer_enrollment.update_attribute(:associated_user_id, nil)
-        @user = @observer
-        [@page_untouched, @page_assigned_to_override_via_assignment, @page_assigned_to_all_via_assignment].each do |p|
-          calls_succeed(p, except: %i[post_revert put_update get_revisions get_show_revision])
-        end
       end
     end
   end

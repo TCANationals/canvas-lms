@@ -79,8 +79,6 @@ const getResourceType = (type?: string): string => {
   switch (type) {
     case 'quiz':
       return 'quiz'
-    case 'discussion':
-      return 'discussion'
     case 'attachment':
     case 'file':
       return 'file'

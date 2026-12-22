@@ -203,7 +203,6 @@ module Api::V1::User
 
   # this mini-object is used for secondary user responses, when we just want to
   # provide enough information to display a user.
-  # for instance, discussion entries return this json as a sub-object.
   #
   # if parent_context is given, the html_url will be scoped to that context, so:
   #   /courses/X/users/Y
@@ -273,7 +272,6 @@ module Api::V1::User
                                 user_id
                                 course_id
                                 course_section_id
-                                associated_user_id
                                 temporary_enrollment_source_user_id
                                 temporary_enrollment_pairing_id
                                 limit_privileges_to_course_section
@@ -330,9 +328,6 @@ module Api::V1::User
 
       json[:user] = user_json(enrollment.user, user, session, user_includes, @context, nil, []) if includes.include?(:user) && enrollment.user
       json[:locked] = false if includes.include?("locked")
-      if includes.include?("observed_users") && enrollment.observer? && enrollment.associated_user && !enrollment.associated_user.deleted?
-        json[:observed_user] = user_json(enrollment.associated_user, user, session, user_includes, @context, enrollment.associated_user.not_ended_enrollments.all_student.shard(enrollment).where(course_id: enrollment.course_id), grading_period: opts[:grading_period])
-      end
       if includes.include?("can_be_removed")
         json[:can_be_removed] = enrollment.can_be_deleted_by(@current_user, @context, session)
       end
@@ -402,7 +397,6 @@ module Api::V1::User
 
     (user.id == enrollment.user_id && !course.hide_final_grades?) ||
       course.grants_any_right?(user, :manage_grades, :view_all_grades) ||
-      enrollment.user.grants_right?(user, :read_as_parent) ||
       (enrollment.grants_right?(user, :read_grades) && !course.hide_final_grades?)
   end
 

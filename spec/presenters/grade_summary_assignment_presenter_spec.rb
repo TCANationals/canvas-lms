@@ -26,8 +26,7 @@ describe GradeSummaryAssignmentPresenter do
     teacher_in_course active_all: true
     @assignment = @course.assignments.create!(title: "some assignment",
                                               assignment_group: @group,
-                                              points_possible: 12,
-                                              tool_settings_tool: @tool)
+                                              points_possible: 12)
     @attachment.context = @student
     @attachment.save!
     @submission = @assignment.submit_homework(@student, attachments: [@attachment])
@@ -66,36 +65,6 @@ describe GradeSummaryAssignmentPresenter do
     end
   end
 
-  describe "#plagiarism_attachment?" do
-    it "returns true if the submission has an OriginalityReport" do
-      OriginalityReport.create(originality_score: 0.8,
-                               attachment: @attachment,
-                               submission: @submission,
-                               workflow_state: "scored")
-
-      expect(presenter.plagiarism_attachment?(@attachment)).to be true
-    end
-
-    it "returns true when the attachment has a pending originality report" do
-      OriginalityReport.create(attachment: @attachment,
-                               submission: @submission)
-
-      expect(presenter.plagiarism_attachment?(@attachment)).to be true
-    end
-
-    it "returns when submission was automatically created by group assignment submission" do
-      submission_two = @submission.dup
-      submission_two.update!(user: User.create!(name: "second student"))
-      AttachmentAssociation.create!(context: @submission, attachment_id: @attachment)
-      AttachmentAssociation.create!(context: submission_two, attachment_id: @attachment)
-      OriginalityReport.create(originality_score: 0.8,
-                               attachment: @attachment,
-                               submission: @submission,
-                               workflow_state: "pending")
-      expect(presenter.plagiarism_attachment?(submission_two.attachments.first)).to be true
-    end
-  end
-
   describe "#upload_status" do
     it "returns attachment upload_status when upload_status is pending" do
       allow(Rails.cache).to receive(:read).and_return("pending")
@@ -121,27 +90,6 @@ describe GradeSummaryAssignmentPresenter do
       AttachmentUploadStatus.pending!(attachment_3)
       @submission.reload
       expect(presenter.upload_status).to eq("failed")
-    end
-  end
-
-  describe "#originality_report" do
-    it "returns true when an originality report exists" do
-      OriginalityReport.create(originality_score: 0.8,
-                               attachment: @attachment,
-                               submission: @submission,
-                               workflow_state: "pending")
-      expect(presenter.originality_report?).to be_truthy
-    end
-
-    it "returns true when an originality report exists with no attachment" do
-      OriginalityReport.create(originality_score: 0.8,
-                               submission: @submission,
-                               workflow_state: "pending")
-      expect(presenter.originality_report?).to be_truthy
-    end
-
-    it "returns false if no originailty report exists" do
-      expect(presenter.originality_report?).not_to be_truthy
     end
   end
 
@@ -246,7 +194,6 @@ describe GradeSummaryAssignmentPresenter do
   describe "#show_submission_details?" do
     before do
       @submission_stub = instance_double(Submission)
-      allow(@submission_stub).to receive(:originality_reports_for_display)
     end
 
     it "returns false when assignment is not an assignment" do
@@ -484,15 +431,6 @@ describe GradeSummaryAssignmentPresenter do
         presenter = GradeSummaryAssignmentPresenter.new(summary, @student, peer_review_sub_assignment, peer_review_submission)
         expect(presenter.should_link_to_peer_reviews_page?).to be false
       end
-
-      it "returns false for peer review sub assignment when observer is viewing" do
-        observer = user_factory(active_all: true)
-        observer_enrollment = @course.enroll_user(observer, "ObserverEnrollment", associated_user_id: @student.id)
-        observer_enrollment.update!(workflow_state: "active")
-        summary = GradeSummaryPresenter.new(@course, observer, @student.id)
-        presenter = GradeSummaryAssignmentPresenter.new(summary, observer, peer_review_sub_assignment, peer_review_submission)
-        expect(presenter.should_link_to_peer_reviews_page?).to be false
-      end
     end
 
     context "when feature flag is enabled" do
@@ -503,15 +441,6 @@ describe GradeSummaryAssignmentPresenter do
       it "returns true for peer review sub assignment when student is viewing" do
         summary = GradeSummaryPresenter.new(@course, @student, @student.id)
         presenter = GradeSummaryAssignmentPresenter.new(summary, @student, peer_review_sub_assignment, peer_review_submission)
-        expect(presenter.should_link_to_peer_reviews_page?).to be true
-      end
-
-      it "returns true for peer review sub assignment when observer is viewing" do
-        observer = user_factory(active_all: true)
-        observer_enrollment = @course.enroll_user(observer, "ObserverEnrollment", associated_user_id: @student.id)
-        observer_enrollment.update!(workflow_state: "active")
-        summary = GradeSummaryPresenter.new(@course, observer, @student.id)
-        presenter = GradeSummaryAssignmentPresenter.new(summary, observer, peer_review_sub_assignment, peer_review_submission)
         expect(presenter.should_link_to_peer_reviews_page?).to be true
       end
 

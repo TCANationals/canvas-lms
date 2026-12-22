@@ -29,7 +29,6 @@ import {Heading} from '@instructure/ui-heading'
 import {
   IconAssignmentLine,
   IconQuizLine,
-  IconDiscussionLine,
   IconDocumentLine,
 } from '@instructure/ui-icons'
 import {NumberInput} from '@instructure/ui-number-input'
@@ -294,11 +293,6 @@ const WeightedAssignmentsTray = (props: WeightedAssignmentsTrayProps) => {
             label={I18n.t('Quiz Duration')}
             durationIcon={<IconQuizLine size="x-small" />}
             item="quiz"
-          />
-          <DurationSetElement
-            label={I18n.t('Discussion Duration')}
-            durationIcon={<IconDiscussionLine size="x-small" />}
-            item="discussion"
           />
           <DurationSetElement
             label={I18n.t('Page Duration')}

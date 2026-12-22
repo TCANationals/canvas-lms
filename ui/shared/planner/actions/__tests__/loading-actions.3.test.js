@@ -32,7 +32,6 @@ vi.mock('../../utilities/apiUtils', async () => {
       transformedToInternal: true,
     })),
     transformInternalToApiItem: vi.fn(internal => ({...internal, transformedToApi: true})),
-    observedUserId: actual.observedUserId,
   }
 })
 
@@ -55,7 +54,6 @@ const getBasicState = () => ({
     thisWeek: moment.tz('UTC').startOf('week'),
     weeks: {},
   },
-  selectedObservee: null,
   currentUser: {id: '1'},
 })
 
@@ -85,7 +83,7 @@ describe('getCourseList with GraphQL integration', () => {
   }
 
   it('returns dashboard cards from cache when available', async () => {
-    const queryKey = ['dashboard_cards', {userID: '1', observedUserID: undefined}]
+    const queryKey = ['dashboard_cards', {userID: '1'}]
     queryClient.setQueryData(queryKey, MOCK_QUERY_CARDS_RESPONSE)
     const result = await Actions.getCourseList()(mockDispatch, getBasicState)
     assertCorrectCourseData(result.data)

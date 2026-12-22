@@ -123,11 +123,8 @@ function injectTinySkin() {
   const style = document.createElement('style')
   style.setAttribute('data-skin', 'tiny oxide skin')
   style.appendChild(document.createTextNode(skinCSS))
-  // there's CSS from discussions that turns the instui Selectors bold
-  // and in classic quizzes that also mucks with padding
   style.appendChild(
     document.createTextNode(`
-      #discussion-edit-view .rce-wrapper input[readonly] {font-weight: normal;}
       #quiz_edit_wrapper .rce-wrapper input[readonly] {font-weight: normal; padding-left: .75rem;}
     `),
   )
@@ -418,8 +415,6 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
       explicit_latex_typesetting = false,
       rce_transform_loaded_content = false,
       rce_find_replace = false,
-      rce_studio_embed_improvements = false,
-      rce_asr_captioning_improvements = false,
       file_verifiers_for_quiz_links = false,
     } = this.props.features
 
@@ -427,8 +422,6 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
       new_math_equation_handling,
       explicit_latex_typesetting,
       rce_transform_loaded_content,
-      rce_studio_embed_improvements,
-      rce_asr_captioning_improvements,
       file_verifiers_for_quiz_links,
       rce_find_replace,
     }
@@ -1806,7 +1799,6 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
           'instructure_wordcount',
           'instructure_wordcount_header',
           'instructure_keyboard_shortcuts_header',
-          'instructure_studio_media_options',
           'instructure_rce_external_tools',
           ...pastePlugins,
           ...canvasPlugins,

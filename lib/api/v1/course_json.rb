@@ -133,7 +133,7 @@ module Api::V1
     end
 
     def permissions_to_include
-      [:create_discussion_topic, :create_announcement] if include_permissions
+      [:manage_grades] if include_permissions
     end
 
     def extract_enrollments(enrollments)
@@ -161,7 +161,6 @@ module Api::V1
 
     def enrollment_hash(enrollment)
       enrollment_hash = default_enrollment_attributes(enrollment)
-      enrollment_hash[:associated_user_id] = enrollment.associated_user_id if enrollment.assigned_observer?
       enrollment_hash.merge!(grading_period_info) if include_grading_period_info? && enrollment.student?
       enrollment_hash.merge!(total_scores(enrollment)) if include_total_scores? && enrollment.student?
       enrollment_hash

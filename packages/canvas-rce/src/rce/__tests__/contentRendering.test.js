@@ -18,11 +18,11 @@
 
 import * as contentRendering from '../contentRendering'
 import {audioFromTray, audioFromUpload, videoFromTray, videoFromUpload} from './contentHelpers'
-import {videoDefaultSize} from '../plugins/instructure_record/VideoOptionsTray/TrayController'
+import {videoDefaultSize} from '../plugins/instructure_record/MediaOptionsTray/TrayController'
 
-jest.mock('../plugins/instructure_record/VideoOptionsTray/TrayController', () => {
+jest.mock('../plugins/instructure_record/MediaOptionsTray/TrayController', () => {
   const originalModule = jest.requireActual(
-    '../plugins/instructure_record/VideoOptionsTray/TrayController',
+    '../plugins/instructure_record/MediaOptionsTray/TrayController',
   )
   return {
     ...originalModule,
@@ -275,7 +275,7 @@ describe('contentRendering', () => {
       const video = videoFromTray()
       const html = contentRendering.renderVideo(video, canvasOrigin)
       expect(html).toEqual(
-        `<iframe allow="fullscreen" allowfullscreen data-media-id="17" data-media-type="video" loading="lazy" src="/media_attachments_iframe/17?type=video&embedded=true" style="width:${width};height:${height};display:inline-block;" title="Video player for filename.mov"></iframe>`,
+        `<iframe allow="fullscreen" allowfullscreen="" data-media-id="17" data-media-type="video" loading="lazy" src="/media_attachments_iframe/17?type=video&amp;embedded=true" style="width:${width};height:${height};display:inline-block;" title="Video player for filename.mov"></iframe>`,
       )
     })
 
@@ -283,7 +283,7 @@ describe('contentRendering', () => {
       const video = videoFromUpload()
       const html = contentRendering.renderVideo(video, canvasOrigin)
       expect(html).toEqual(
-        `<iframe allow="fullscreen" allowfullscreen data-media-id="m-media-id" data-media-type="video" loading="lazy" src="/media_attachments_iframe/maybe?type=video&embedded=true" style="width:${width};height:${height};display:inline-block;" title="Video player for filename.mov"></iframe>`,
+        `<iframe allow="fullscreen" allowfullscreen="" data-media-id="m-media-id" data-media-type="video" loading="lazy" src="/media_attachments_iframe/35?type=video&amp;embedded=true" style="width:${width};height:${height};display:inline-block;" title="Video player for filename.mov"></iframe>`,
       )
     })
   })
@@ -293,7 +293,7 @@ describe('contentRendering', () => {
       const audio = audioFromTray()
       const rendered = contentRendering.renderAudio(audio, canvasOrigin)
       expect(rendered).toEqual(
-        '<iframe data-media-id="29" data-media-type="audio" loading="lazy" src="/media_attachments_iframe/29?type=audio&embedded=true" style="width:320px;height:228px;display:inline-block;" title="Audio player for filename.mp3"></iframe>',
+        '<iframe allow="fullscreen" allowfullscreen="" data-media-id="29" data-media-type="audio" loading="lazy" src="/media_attachments_iframe/29?type=audio&amp;embedded=true" style="width:320px;height:228px;display:inline-block;" title="Audio player for filename.mp3"></iframe>',
       )
     })
 
@@ -301,7 +301,7 @@ describe('contentRendering', () => {
       const audio = audioFromUpload()
       const rendered = contentRendering.renderAudio(audio, canvasOrigin)
       expect(rendered).toEqual(
-        '<iframe data-media-id="m-media-id" data-media-type="audio" loading="lazy" src="/media_attachments_iframe/maybe?type=audio&embedded=true" style="width:320px;height:228px;display:inline-block;" title="Audio player for filename.mp3"></iframe>',
+        '<iframe allow="fullscreen" allowfullscreen="" data-media-id="m-media-id" data-media-type="audio" loading="lazy" src="/media_attachments_iframe/35?type=audio&amp;embedded=true" style="width:320px;height:228px;display:inline-block;" title="Audio player for filename.mp3"></iframe>',
       )
     })
   })

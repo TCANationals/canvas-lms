@@ -75,15 +75,6 @@ const NavigationSection = ({background}: NavigationSectionProps) => {
     <Container className={clazz} background={backgroundColor} style={{color: textColor}}>
       <Element id={`${cid}__inner`} is={NavigationSectionInner} canvas={true}>
         <Element
-          id={`${cid}_link1`}
-          is={ButtonBlock}
-          text="Announcements"
-          iconName="announcement"
-          variant="text"
-          href="../announcements"
-          custom={{themeOverride: {fontWeight: 'bold'}}}
-        />
-        <Element
           id={`${cid}_link2`}
           is={ButtonBlock}
           text="Virtual Classroom"

@@ -45,8 +45,8 @@ RSpec.describe ApplicationController do
         it "adds location tag to attachment urls" do
           @course.root_account.enable_feature!(:file_association_access)
           attachment = @course.attachments.create!(uploaded_data: stub_png_data("my-pic.png"))
-          discussion_topic = discussion_topic_model(message: "<img src='/courses/#{@course.id}/files/#{attachment.id}' />", user: @teacher)
-          expect(controller.send(:user_content, @course.discussion_topics.first.message, location: discussion_topic.asset_string.to_s)).to include("location=#{discussion_topic.asset_string}")
+          page = @course.wiki_pages.create!(title: "Image", body: "<img src='/courses/#{@course.id}/files/#{attachment.id}' />")
+          expect(controller.send(:user_content, page.body, location: page.asset_string.to_s)).to include("location=#{page.asset_string}")
         end
       end
 
@@ -100,7 +100,6 @@ RSpec.describe ApplicationController do
           Time.use_zone("Alaska") do
             expect(@controller.js_env[:LOCALES]).to eq ["fr", "en"] # 'en' is always the last fallback
             expect(@controller.js_env[:BIGEASY_LOCALE]).to eq "fr_FR"
-            expect(@controller.js_env[:FULLCALENDAR_LOCALE]).to eq "fr"
             expect(@controller.js_env[:MOMENT_LOCALE]).to eq "fr"
             expect(@controller.js_env[:TIMEZONE]).to eq "America/Juneau"
           end
@@ -292,11 +291,6 @@ RSpec.describe ApplicationController do
               expect(controller.js_env[:widget_dashboard_overridable]).to be false
             end
 
-            it "is set for users with observer enrollment" do
-              course_with_observer(user: @user, active_all: true)
-              expect(controller.js_env[:widget_dashboard_overridable]).to be false
-            end
-
             it "is not set for users with mixed teacher and student enrollment" do
               course_with_teacher(user: @user, active_all: true)
               course_with_student(user: @user, active_all: true)
@@ -306,17 +300,6 @@ RSpec.describe ApplicationController do
             it "is set for users with concluded teacher enrollment and active student enrollment" do
               course1 = course_factory(active_all: true)
               course1.enroll_teacher(@user).tap do |e|
-                e.accept!
-                e.complete!
-              end
-              course2 = course_factory(active_all: true)
-              course2.enroll_student(@user).tap(&:accept!)
-              expect(controller.js_env[:widget_dashboard_overridable]).to be false
-            end
-
-            it "is set for users with concluded observer enrollment and active student enrollment" do
-              course1 = course_factory(active_all: true)
-              course1.enroll_user(@user, "ObserverEnrollment").tap do |e|
                 e.accept!
                 e.complete!
               end
@@ -1134,7 +1117,7 @@ RSpec.describe ApplicationController do
       end
 
       it "builds from a simple path" do
-        expect(controller.send(:clean_return_to, "/calendar")).to eq "https://canvas.example.com/calendar"
+        expect(controller.send(:clean_return_to, "/courses")).to eq "https://canvas.example.com/courses"
       end
 
       it "builds from a full url" do
@@ -1598,13 +1581,6 @@ RSpec.describe ApplicationController do
         controller.send(:content_tag_redirect, Account.default, tag, nil)
       end
 
-      it "redirects for a discussion topic" do
-        tag = create_tag(content_type: "DiscussionTopic")
-        expect(controller).to receive(:named_context_url).with(Account.default, :context_discussion_topic_url, 44, { module_item_id: 42 }).and_return("nil")
-        allow(controller).to receive(:redirect_to)
-        controller.send(:content_tag_redirect, Account.default, tag, nil)
-      end
-
       it "redirects for a wikipage" do
         tag = create_tag(content_type: "WikiPage")
         expect(controller).to receive(:polymorphic_url).with([Account.default, tag.content], { module_item_id: 42 }).and_return("nil")
@@ -1773,8 +1749,7 @@ RSpec.describe ApplicationController do
         context "lti version" do
           before do
             allow(controller).to receive_messages(lti_grade_passback_api_url: "wrong_url",
-                                                  blti_legacy_grade_passback_api_url: "wrong_url",
-                                                  lti_turnitin_outcomes_placement_url: "wrong_url")
+                                                  blti_legacy_grade_passback_api_url: "wrong_url")
             content_tag.update!(context: assignment_model)
           end
 
@@ -2425,7 +2400,6 @@ RSpec.describe ApplicationController do
           global_navigation
           assignment_menu
           file_menu
-          discussion_topic_menu
           module_menu
           quiz_menu
           wiki_page_menu
@@ -3076,7 +3050,6 @@ RSpec.describe ApplicationController do
     end
   end
 
-
   describe "show_student_view_button? helper" do
     context "for teachers" do
       before :once do
@@ -3191,7 +3164,7 @@ RSpec.describe ApplicationController do
       end
 
       it "is false on pages where immersive reader is not supported" do
-        controller.params[:controller] = "discussion_topics"
+        controller.params[:controller] = "files"
         controller.params[:action] = "index"
         expect(controller.send(:show_immersive_reader?)).to be false
       end
@@ -3471,33 +3444,12 @@ RSpec.describe ApplicationController do
     subject { controller.js_env_root_account_settings }
 
     before do
-      Account.default[:settings] = { calendar_contexts_limit: 5, open_registration: false }
+      Account.default[:settings] = { open_registration: false }
       Account.default.save!
     end
 
-    context "when inbox settings feature is disabled" do
-      it "returns default settings" do
-        expect(subject).to match_array([:calendar_contexts_limit, :open_registration])
-      end
-    end
-
-    context "when inbox settings feature is enabled" do
-      before do
-        Account.site_admin.enable_feature!(:inbox_settings)
-      end
-
-      it "returns default settings and inbox settings" do
-        expect(subject).to match_array(
-          %i[
-            calendar_contexts_limit
-            open_registration
-            enable_inbox_signature_block
-            disable_inbox_signature_block_for_students
-            enable_inbox_auto_response
-            disable_inbox_auto_response_for_students
-          ]
-        )
-      end
+    it "returns default settings" do
+      expect(subject).to match_array([:open_registration])
     end
   end
 
@@ -3506,7 +3458,7 @@ RSpec.describe ApplicationController do
 
     before do
       Account.suspend_callbacks(:sync_account_with_identity) do
-        Account.default[:settings] = { calendar_contexts_limit: 10, open_registration: true }
+        Account.default[:settings] = { open_registration: true }
         Account.default.save!
         controller.instance_variable_set(:@domain_root_account, Account.default)
       end
@@ -3514,21 +3466,13 @@ RSpec.describe ApplicationController do
 
     context "when domain root account has settings attribute" do
       it "fetches settings from cache" do
-        js_env_settings_hash = Digest::SHA256.hexdigest([:calendar_contexts_limit, :open_registration].sort.join(","))
+        js_env_settings_hash = Digest::SHA256.hexdigest([:open_registration].sort.join(","))
         account_settings_hash = Digest::SHA256.hexdigest(Account.default[:settings].to_s)
         cache_key = ["js_env_root_account_settings", js_env_settings_hash, account_settings_hash].cache_key
 
         allow(MultiCache).to receive(:fetch).and_call_original
         expect(MultiCache).to receive(:fetch).with(cache_key).and_yield
-        expect(subject).to match(hash_including(calendar_contexts_limit: 10, open_registration: true))
-      end
-
-      it "returns only the available settings if some domain root account settings are not set" do
-        Account.default[:settings].delete(:calendar_contexts_limit)
-        Account.default.save!
-
-        expect(subject).to have_key(:open_registration)
-        expect(subject).not_to have_key(:calendar_contexts_limit)
+        expect(subject).to match(hash_including(open_registration: true))
       end
     end
   end
@@ -3589,8 +3533,6 @@ describe CoursesController do
       @course.wiki_pages.create!(title: "blah").set_as_front_page!
       @course.reload
       @course.default_view = "wiki"
-      @course.show_announcements_on_home_page = true
-      @course.home_page_announcement_limit = 5
       @course.save!
     end
 
@@ -3600,15 +3542,7 @@ describe CoursesController do
       expect(controller.js_env).to include(:COURSE_HOME)
     end
 
-    it "populates js_env with setting for show_announcements flag" do
-      controller.instance_variable_set(:@context, @course)
-      get "show", params: { id: @course.id }
-      expect(controller.js_env).to include(:SHOW_ANNOUNCEMENTS, :ANNOUNCEMENT_LIMIT)
-      expect(controller.js_env[:SHOW_ANNOUNCEMENTS]).to be_truthy
-      expect(controller.js_env[:ANNOUNCEMENT_LIMIT]).to eq(5)
-    end
   end
-
   describe "set_master_course_js_env_data" do
     before do
       controller.instance_variable_set(:@domain_root_account, Account.default)
@@ -4062,8 +3996,6 @@ RSpec.describe ApplicationController, "#cached_js_env_account_features" do
   it "does not include course-level feature flags" do
     flags = controller.cached_js_env_account_features
 
-    # rce_studio_embed_improvements is a course-level flag, so it shouldn't be in account features
-    expect(flags).not_to have_key(:rce_studio_embed_improvements)
   end
 end
 

@@ -19,24 +19,16 @@
 import {AlertManager} from '@instructure/platform-alerts'
 import {ApolloProvider, createClient} from '@canvas/apollo-v3'
 import {ErrorBoundary} from '@instructure/platform-error-boundary'
-import {useScope as createI18nScope} from '@canvas/i18n'
 import errorShipUrl from '@instructure/platform-images/assets/ErrorShip.svg'
 import {GenericErrorPage} from '@instructure/platform-generic-error-page'
 import {reportError, canvasErrorPageTranslations} from '@canvas/error-page-utils'
-import ObserverOptions from '@canvas/observer-picker'
 import {QueryClientProvider} from '@tanstack/react-query'
 import {queryClient} from '@instructure/platform-query'
-import {
-  getHandleChangeObservedUser,
-  autoFocusObserverPicker,
-} from '@canvas/observer-picker/util/pageReloadHelper'
 import React from 'react'
 import {render} from '@canvas/react'
 import StudentViewQuery from './components/StudentViewQuery'
-import {View} from '@instructure/ui-view'
 
 const client = createClient()
-const I18n = createI18nScope('assignments_2')
 
 export default function renderAssignmentsApp(env, elt) {
   render(
@@ -67,22 +59,4 @@ export default function renderAssignmentsApp(env, elt) {
     </QueryClientProvider>,
     elt,
   )
-
-  const observerPickerContainer = document.getElementById('observer-picker-mountpoint')
-  if (observerPickerContainer && ENV.OBSERVER_OPTIONS?.OBSERVED_USERS_LIST) {
-    render(
-      <View as="div" maxWidth="12em">
-        <ObserverOptions
-          autoFocus={autoFocusObserverPicker()}
-          canAddObservee={!!ENV.OBSERVER_OPTIONS?.CAN_ADD_OBSERVEE}
-          currentUserRoles={ENV.current_user_roles}
-          currentUser={ENV.current_user}
-          handleChangeObservedUser={getHandleChangeObservedUser()}
-          observedUsersList={ENV.OBSERVER_OPTIONS.OBSERVED_USERS_LIST}
-          renderLabel={I18n.t('Select a student to view. The page will refresh automatically.')}
-        />
-      </View>,
-      observerPickerContainer,
-    )
-  }
 }

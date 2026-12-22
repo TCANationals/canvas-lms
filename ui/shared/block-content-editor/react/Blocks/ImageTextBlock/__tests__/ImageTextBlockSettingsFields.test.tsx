@@ -38,7 +38,6 @@ const defaultProps: ImageTextBlockProps = {
   altTextAsCaption: false,
   decorativeImage: false,
   caption: '',
-  attachmentId: '123',
 }
 
 describe('ImageTextBlockSettings - Fields', () => {

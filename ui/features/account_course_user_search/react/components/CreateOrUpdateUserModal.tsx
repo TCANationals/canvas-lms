@@ -436,7 +436,7 @@ export default function CreateOrUpdateUserModal(props: Props) {
           messages={[
             {
               type: 'hint',
-              text: I18n.t('People will see this name in discussions, messages and comments'),
+              text: I18n.t('People will see this name in comments'),
             },
           ]}
         />

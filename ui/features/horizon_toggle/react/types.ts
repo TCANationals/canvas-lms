@@ -19,7 +19,6 @@
 export type contentTypes =
   | 'assignments'
   | 'quizzes'
-  | 'discussions'
   | 'groups'
   | 'outcomes'
 
@@ -28,7 +27,6 @@ export type errorTypes =
   | 'submission_types'
   | 'groups'
   | 'group_category'
-  | 'discussion_type'
   | 'quiz_type'
   | 'rubric'
   | 'workflow_state'

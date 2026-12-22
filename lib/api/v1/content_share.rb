@@ -25,7 +25,6 @@ module Api::V1::ContentShare
   EXPORT_TYPES = {
     "assignments" => "assignment",
     "attachments" => "attachment",
-    "discussion_topics" => "discussion_topic",
     "wiki_pages" => "page",
     "quizzes" => "quiz",
     "context_modules" => "module",

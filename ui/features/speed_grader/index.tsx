@@ -74,7 +74,6 @@ ready(() => {
         emojisDenyList: window.ENV.EMOJI_DENY_LIST ? window.ENV.EMOJI_DENY_LIST.split(',') : [],
         // @ts-expect-error
         fixedWarnings: window.ENV.fixed_warnings || [],
-        mediaSettings: window.INST.kalturaSettings,
         lang: ENV.LOCALE || ENV.BIGEASY_LOCALE || window.navigator.language,
         currentUserIsAdmin: ENV.current_user_is_admin ?? false,
         canDeleteAttachments: window.ENV.can_delete_attachments,
@@ -125,22 +124,13 @@ ready(() => {
         restrictQuantitativeDataEnabled: window.ENV.RESTRICT_QUANTITATIVE_DATA_ENABLED ?? false,
         // @ts-expect-error
         gradeByStudentEnabled: window.ENV.GRADE_BY_STUDENT_ENABLED ?? false,
-        discussionCheckpointsEnabled: window.ENV.FEATURES.discussion_checkpoints ?? false,
         // @ts-expect-error
         stickersEnabled: window.ENV.STICKERS_ENABLED_FOR_ASSIGNMENT ?? false,
         filterSpeedGraderByStudentGroupEnabled:
           // @ts-expect-error
           window.ENV.FILTER_SPEEDGRADER_BY_STUDENT_GROUP_ENABLED ?? false,
         // @ts-expect-error
-        projectLhotseEnabled: window.ENV.PROJECT_LHOTSE_ENABLED ?? false,
-        gradingAssistanceFileUploadEnabled:
-          // @ts-expect-error
-          window.ENV.GRADING_ASSISTANCE_FILE_UPLOADS_ENABLED ?? false,
-        // @ts-expect-error
-        discussionInsightsEnabled: window.ENV.DISCUSSION_INSIGHTS_ENABLED ?? false,
-        // @ts-expect-error
         multiselectFiltersEnabled: window.ENV.MULTISELECT_FILTERS_ENABLED ?? false,
-        ltiAssetProcessor: window.ENV.FEATURES.lti_asset_processor ?? false,
         // @ts-expect-error
         commentBankPerAssignmentEnabled: window.ENV.COMMENT_BANK_PER_ASSIGNMENT_ENABLED ?? false,
         peerReviewAllocationAndGrading:

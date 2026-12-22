@@ -38,7 +38,7 @@ describe IncomingMail::MessageHandler do
     communication_channel(@user, { username: "lucy@example.com", active_cc: true })
     @user
   end
-  let(:context) { instance_double(DiscussionTopic, reply_from: nil) }
+  let(:context) { instance_double(SubmissionComment, reply_from: nil) }
 
   let(:original_message_attributes) do
     {

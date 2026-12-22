@@ -63,27 +63,6 @@ module BlueprintCourseCommon
     run_master_course_migration(master)
   end
 
-  def create_and_migrate_master_discussions(master)
-    template = master.master_course_templates.first
-    @discussion1 = master.discussion_topics.create!(title: "Discussion 1", delayed_post_at: 2.days.from_now)
-    template.create_content_tag_for!(@discussion1)
-    @discussion2 = master.discussion_topics.create!(title: "Discussion 2", delayed_post_at: 3.days.from_now)
-    tag1 = template.create_content_tag_for!(@discussion2)
-    tag1.update(restrictions: { availability_dates: true })
-    run_master_course_migration(master)
-  end
-
-  def update_child_discussion(minion)
-    child_discussion = minion.discussion_topics.where(title: @discussion1.title).first
-    child_discussion.update(require_initial_post: true)
-  end
-
-  def update_master_discussion_and_migrate(master)
-    @discussion1.update(delayed_post_at: 1.day.from_now)
-    @discussion2.update(delayed_post_at: 1.day.from_now)
-    run_master_course_migration(master)
-  end
-
   def create_and_migrate_master_pages(master)
     template = master.master_course_templates.first
     @page1 = master.wiki_pages.create!(title: "Page 1", body: "Wiki Page 1")

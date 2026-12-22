@@ -30,7 +30,6 @@ class Folder < ApplicationRecord
   ROOT_FOLDER_NAME = "course files"
   PROFILE_PICS_FOLDER_NAME = "profile pictures"
   MY_FILES_FOLDER_NAME = "my files"
-  CONVERSATION_ATTACHMENTS_FOLDER_NAME = "conversation attachments"
   STUDENT_ANNOTATION_DOCUMENTS_UNIQUE_TYPE = "student annotation documents"
   FLAMEGRAPHS_FOLDER_NAME = "flamegraphs"
   N_PLUS_ONE_DETECTION_FOLDER_NAME = "n+1 detection"

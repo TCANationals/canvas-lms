@@ -1,8 +1,5 @@
 <table class="grade-values">
   <tbody>
-  <% if @assignment.checkpoints_parent? %>
-    <div id="checkpoints-grade-inputs-mount-point"></div>
-  <% else %>
     <tr role="text">
       <th><label for="student_grading_<%= @assignment.id %>"><%= I18n.t('Grade:') %></label></th>
       <td class="bold">
@@ -18,7 +15,6 @@
         <% end %>
       </td>
     </tr>
-  <% end %>
   <% points_deducted = I18n.n(-@submission.points_deducted) if @submission.points_deducted&.> 0
      points_possible = I18n.n(round_if_whole(@assignment.points_possible))
      grade_breakdown_style = hidden unless points_deducted && !@submission.excused?

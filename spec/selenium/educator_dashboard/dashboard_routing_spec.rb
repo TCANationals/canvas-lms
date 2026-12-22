@@ -59,15 +59,6 @@ describe "educator dashboard routing", :ignore_js_errors do
         expect(educator_dashboard_displayed?).to be false
       end
 
-      it "does not render for observer", custom_timeout: 25 do
-        observer = user_factory(active_all: true)
-        @course.enroll_user(observer, "ObserverEnrollment", enrollment_state: :active)
-        user_session(observer)
-        get "/"
-        wait_for_ajaximations
-        expect(educator_dashboard_displayed?).to be false
-      end
-
       it "does not render for K5 teacher", custom_timeout: 25 do
         toggle_k5_setting(Account.default)
         teacher = user_factory(active_all: true)

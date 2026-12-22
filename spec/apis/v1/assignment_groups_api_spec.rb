@@ -154,8 +154,6 @@ describe AssignmentGroupsController, type: :request do
 
     @a3.create_rubric_association(rubric: @rubric, purpose: "grading", use_for_grading: true)
 
-    @a4.submission_types = "discussion_topic"
-    @a4.save!
     [@a1, @a2, @a3, @a4].each(&:reload)
 
     @course.update_attribute(:group_weighting_scheme, "percent")
@@ -180,7 +178,7 @@ describe AssignmentGroupsController, type: :request do
         "sis_source_id" => nil,
         "assignments" => [
           controller.assignment_json(@a3, @user, session).as_json,
-          controller.assignment_json(@a4, @user, session, include_discussion_topic: false).as_json
+          controller.assignment_json(@a4, @user, session).as_json
         ]
       },
       {
@@ -204,50 +202,6 @@ describe AssignmentGroupsController, type: :request do
     end
 
     expect(json).to eq expected
-  end
-
-  it "includes submissions for observed users when requested with all assignments" do
-    course_with_observer(active_all: true)
-    @observed_student = create_users(1, return_type: :record).first
-    @course.enroll_student(@observed_student, enrollment_state: "active")
-    @course.enroll_user(@observer, "ObserverEnrollment", associated_user_id: @observed_student.id, enrollment_state: "active")
-
-    assignment = @course.assignments.create!(title: "title", submission_types: "online_url")
-    assignment.grade_student(@observed_student, grade: 10, grader: @teacher)
-
-    json = api_call_as_user(@observer,
-                            :get,
-                            "/api/v1/courses/#{@course.id}/assignment_groups?include[]=assignments&include[]=observed_users&include[]=submission",
-                            { controller: "assignment_groups",
-                              action: "index",
-                              format: "json",
-                              course_id: @course.id,
-                              include: %w[assignments observed_users submission] })
-
-    expect(json.first["assignments"].first["submission"].pluck("user_id")).to eql [@observed_student.id]
-  end
-
-  it "checks to see if submissions are found when a user is both a teacher and an observer" do
-    course_with_observer(active_all: true)
-    @observed_student = create_users(1, return_type: :record).first
-    @course.enroll_student(@observed_student, enrollment_state: "active")
-    @course.enroll_user(@teacher, "ObserverEnrollment", associated_user_id: @observed_student.id, enrollment_state: "active")
-
-    assignment = @course.assignments.create!(title: "title", submission_types: "online_url")
-    assignment.grade_student(@observed_student, grade: 10, grader: @teacher)
-
-    expect(@teacher.enrollments.count).to be 2
-
-    json = api_call_as_user(@teacher,
-                            :get,
-                            "/api/v1/courses/#{@course.id}/assignment_groups?include[]=assignments&include[]=observed_users&include[]=submission",
-                            { controller: "assignment_groups",
-                              action: "index",
-                              format: "json",
-                              course_id: @course.id,
-                              include: %w[assignments observed_users submission] })
-
-    expect(json.first["assignments"].first["submission"].length).to be 1
   end
 
   it "optionally includes 'grades_published' for moderated assignments" do
@@ -379,47 +333,6 @@ describe AssignmentGroupsController, type: :request do
       json.each do |ag|
         expect(ag["assignments"]).to all(have_key("assignment_visibility"))
       end
-    end
-  end
-
-  describe "checkpoints in-place" do
-    before do
-      @course.account.enable_feature!(:discussion_checkpoints)
-
-      setup_groups
-
-      assignment = @course.assignments.create!(title: "Assignment 1", assignment_group: @group1, has_sub_assignments: true)
-      @c1 = assignment.sub_assignments.create!(context: assignment.context, assignment_group: @group1, sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC, points_possible: 5, due_at: 3.days.from_now)
-      @c2 = assignment.sub_assignments.create!(context: assignment.context, assignment_group: @group1, sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY, points_possible: 10, due_at: 5.days.from_now)
-    end
-
-    it "includes checkpoints data on the assignments" do
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course.id}/assignment_groups.json",
-                      {
-                        controller: "assignment_groups",
-                        action: "index",
-                        format: "json",
-                        course_id: @course.id.to_s
-                      },
-                      include: %w[assignments checkpoints])
-
-      # @group1 position is 10, @group2 position is 7
-      # So, @group1 should be second in the list
-      assignment_group = json[1]
-      assignment = assignment_group["assignments"].first
-
-      expect(assignment["has_sub_assignments"]).to be_truthy
-      expect(assignment["checkpoints"]).to be_present
-
-      checkpoints = assignment["checkpoints"]
-
-      expect(checkpoints.length).to eq 2
-      expect(checkpoints.pluck("name")).to match_array [@c1.name, @c2.name]
-      expect(checkpoints.pluck("tag")).to match_array [@c1.sub_assignment_tag, @c2.sub_assignment_tag]
-      expect(checkpoints.pluck("points_possible")).to match_array [@c1.points_possible, @c2.points_possible]
-      expect(checkpoints.pluck("due_at")).to match_array [@c1.due_at.iso8601, @c2.due_at.iso8601]
-      expect(checkpoints.pluck("only_visible_to_overrides")).to match_array [@c1.only_visible_to_overrides, @c2.only_visible_to_overrides]
     end
   end
 

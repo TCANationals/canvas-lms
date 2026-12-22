@@ -104,19 +104,18 @@ class AssignmentGroupsController < ApplicationController
   # Returns the paginated list of assignment groups for the current context.
   # The returned groups are sorted by their position field.
   #
-  # @argument include[] [String, "assignments"|"discussion_topic"|"all_dates"|"assignment_visibility"|"overrides"|"submission"|"observed_users"|"can_edit"|"score_statistics"|"peer_review"]
-  #  Associations to include with the group. "discussion_topic", "all_dates", "can_edit",
+  # @argument include[] [String, "assignments"|"all_dates"|"assignment_visibility"|"overrides"|"submission"|"can_edit"|"score_statistics"|"peer_review"]
+  #  Associations to include with the group. "all_dates", "can_edit",
   #  "assignment_visibility" & "submission" are only valid if "assignments" is also included.
   #  "score_statistics" requires that the "assignments" and "submission" options are included.
   #  The "assignment_visibility" option additionally requires that the Differentiated Assignments course feature be turned on.
-  #  If "observed_users" is passed along with "assignments" and "submission", submissions for observed users will also be included as an array.
   #  The "peer_review" option requires that the Peer Review Grading course feature be turned on and that "assignments" is included.
   #
   # @argument assignment_ids[] [String]
   #  If "assignments" are included, optionally return only assignments having their ID in this array. This argument may also be passed as
   #  a comma separated string.
   #
-  # @argument exclude_assignment_submission_types[] [String, "online_quiz"|"discussion_topic"|"wiki_page"|"external_tool"]
+  # @argument exclude_assignment_submission_types[] [String, "online_quiz"|"wiki_page"|"external_tool"]
   #  If "assignments" are included, those with the specified submission types
   #  will be excluded from the assignment groups.
   #
@@ -324,7 +323,6 @@ class AssignmentGroupsController < ApplicationController
     includes = [:context, :external_tool_tag, { quiz: :context }]
     includes += [:rubric_association] if !assignment_excludes.include?("rubric") || include_params.include?("has_rubric")
     includes += [:rubric] unless assignment_excludes.include?("rubric")
-    includes << :discussion_topic if include_params.include?("discussion_topic")
     includes << :active_assignment_overrides if include_overrides?
     includes
   end
@@ -394,14 +392,9 @@ class AssignmentGroupsController < ApplicationController
       ActiveRecord::Associations.preload(assignments, :score_statistic)
     end
 
-    if include_params.include?("checkpoints")
-      ActiveRecord::Associations.preload(assignments, :sub_assignments)
-    end
-
     unless assignment_excludes.include?("attachments")
       Submission.bulk_load_attachments_and_previews(all_submissions)
     end
-    ActiveRecord::Associations.preload(all_submissions, :originality_reports)
 
     groups.map do |group|
       group.context = context
@@ -467,7 +460,7 @@ class AssignmentGroupsController < ApplicationController
     if params[:exclude_assignment_submission_types].present?
       exclude_types = params[:exclude_assignment_submission_types]
       exclude_types = Array.wrap(exclude_types) &
-                      %w[online_quiz discussion_topic wiki_page external_tool]
+                      %w[online_quiz wiki_page external_tool]
       assignments = assignments.where.not(submission_types: exclude_types)
     end
 

@@ -51,19 +51,12 @@ export default function usePlanner({
   isPlannerActive,
   focusFallback,
   singleCourse = false,
-  observedUserId,
-  isObserver = false,
 }) {
   const [plannerInitializing, setPlannerInitializing] = useState(false)
   const [plannerInitialized, setPlannerInitialized] = useState(false)
 
   useEffect(() => {
-    if (
-      plannerEnabled &&
-      !plannerInitializing &&
-      !plannerInitialized &&
-      (!isObserver || !!observedUserId)
-    ) {
+    if (plannerEnabled && !plannerInitializing && !plannerInitialized) {
       setPlannerInitializing(true)
       initializePlanner({
         getActiveApp: () => (isPlannerActive() ? 'planner' : ''),
@@ -75,7 +68,6 @@ export default function usePlanner({
         externalFallbackFocusable: focusFallback,
         env: window.ENV,
         singleCourse,
-        observedUserId,
       })
         .then(val => {
           setPlannerInitialized(val)
@@ -86,7 +78,7 @@ export default function usePlanner({
     }
     // The rest of the dependencies don't change
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isObserver, observedUserId])
+  }, [plannerEnabled])
 
   return plannerInitialized
 }

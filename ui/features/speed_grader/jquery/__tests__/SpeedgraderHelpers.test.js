@@ -16,7 +16,6 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import $ from 'jquery'
 import SpeedgraderHelpers from '../speed_grader_helpers'
 import {
   setupIsAnonymous,
@@ -27,21 +26,6 @@ import {
 } from '../speed_grader.utils'
 
 describe('SpeedGrader', () => {
-  let container
-
-  beforeEach(() => {
-    container = document.createElement('div')
-    document.body.appendChild(container)
-    container.innerHTML = `
-      <a id="assignment_submission_default_url" href="http://www.default.com"></a>
-      <a id="assignment_submission_originality_report_url" href="http://www.report.com"></a>
-    `
-  })
-
-  afterEach(() => {
-    container.remove()
-  })
-
   test('setupIsAnonymous is available on main object', () => {
     expect(setupIsAnonymous).toBe(setupIsAnonymous)
   })
@@ -60,62 +44,6 @@ describe('SpeedGrader', () => {
 
   test('setupAnonymizableAuthorId is available on main object', () => {
     expect(setupAnonymizableAuthorId).toBe(setupAnonymizableAuthorId)
-  })
-
-  test('populateTurnitin sets correct URL for OriginalityReports', () => {
-    const submission = {
-      id: '7',
-      anonymous_id: 'zxcvb',
-      grade: null,
-      score: null,
-      submitted_at: '2016-11-29T22:29:44Z',
-      assignment_id: '52',
-      user_id: '2',
-      submission_type: 'online_upload',
-      workflow_state: 'submitted',
-      updated_at: '2016-11-29T22:29:44Z',
-      grade_matches_current_submission: true,
-      graded_at: null,
-      turnitin_data: {
-        attachment_103: {
-          similarity_score: 0.8,
-          state: 'acceptable',
-          report_url: 'http://www.thebrickfan.com',
-          status: 'scored',
-        },
-      },
-      excused: null,
-      versioned_attachments: [
-        {
-          attachment: {
-            id: '103',
-            context_id: '2',
-            context_type: 'User',
-            size: null,
-            content_type: 'text/rtf',
-            filename: '1480456390_119__Untitled.rtf',
-            display_name: 'Untitled-2.rtf',
-            workflow_state: 'pending_upload',
-            viewed_at: null,
-            view_inline_ping_url: '/assignments/52/files/103/inline_view',
-            mime_class: 'doc',
-            currently_locked: false,
-            document_preview_url: null,
-          },
-        },
-      ],
-      late: false,
-      external_tool_url: null,
-      has_originality_report: true,
-    }
-    const reportContainer = document.querySelector('#assignment_submission_originality_report_url')
-    const defaultContainer = document.querySelector('#assignment_submission_default_url')
-    const container_ = SpeedgraderHelpers.urlContainer(
-      submission,
-      defaultContainer,
-      reportContainer,
-    )
-    expect(container_).toBe(reportContainer)
   })
 })
 
@@ -383,57 +311,6 @@ describe('SpeedgraderHelpers#submissionState', () => {
     student.submission.submitted_at = '2016-10-13 12:22:39'
     student.submission.excused = true
     expect(SpeedgraderHelpers.submissionState(student, 'teacher')).toBe('graded')
-  })
-})
-
-describe('SpeedgraderHelpers#plagiarismResubmitHandler', () => {
-  let resubmitButton
-  let mockReloadPage
-  let mockAjaxJSON
-
-  beforeEach(() => {
-    resubmitButton = document.createElement('button')
-    resubmitButton.id = 'resubmit-button'
-    resubmitButton.textContent = 'Click Here'
-    document.body.appendChild(resubmitButton)
-    mockReloadPage = vi.spyOn(SpeedgraderHelpers, 'reloadPage').mockImplementation(() => {})
-    mockAjaxJSON = vi.fn()
-    $.ajaxJSON = mockAjaxJSON
-  })
-
-  afterEach(() => {
-    resubmitButton.remove()
-    mockReloadPage.mockRestore()
-    delete $.ajaxJSON
-  })
-
-  test("prevents the button's default action and starts resubmission", () => {
-    const preventDefault = vi.fn()
-    const event = {
-      preventDefault,
-      target: resubmitButton,
-    }
-    SpeedgraderHelpers.plagiarismResubmitHandler(event, 'http://www.test.com')
-    expect(preventDefault).toHaveBeenCalled()
-    expect(resubmitButton).toBeDisabled()
-    expect(resubmitButton.textContent).toBe('Resubmitting...')
-    expect(mockAjaxJSON).toHaveBeenCalledWith(
-      'http://www.test.com',
-      'POST',
-      {},
-      expect.any(Function),
-    )
-  })
-
-  test('reloads the page after successful resubmission', () => {
-    const event = {
-      preventDefault: vi.fn(),
-      target: resubmitButton,
-    }
-    SpeedgraderHelpers.plagiarismResubmitHandler(event, 'http://www.test.com')
-    const callback = mockAjaxJSON.mock.calls[0][3]
-    callback()
-    expect(mockReloadPage).toHaveBeenCalled()
   })
 })
 

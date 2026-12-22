@@ -81,7 +81,6 @@ const server = setupServer(
                     state: 'published',
                     published: true,
                     quiz: null,
-                    discussion: null,
                     course: {
                       _id: '101',
                       name: 'Environmental Science',
@@ -106,7 +105,6 @@ const server = setupServer(
                     state: 'published',
                     published: true,
                     quiz: {_id: '2', title: 'Chapter 5 Quiz'},
-                    discussion: null,
                     course: {
                       _id: '102',
                       name: 'Biology',
@@ -123,15 +121,14 @@ const server = setupServer(
                   state: 'unsubmitted',
                   assignment: {
                     _id: '3',
-                    name: 'Discussion Assignment',
+                    name: 'Modern Art',
                     dueAt: dayAfterTomorrow.toISOString(),
                     pointsPossible: 15,
                     htmlUrl: '/courses/103/assignments/3',
-                    submissionTypes: ['discussion_topic'],
+                    submissionTypes: ['online_upload'],
                     state: 'published',
                     published: true,
                     quiz: null,
-                    discussion: {_id: '3', title: 'Discussion: Modern Art'},
                     course: {
                       _id: '103',
                       name: 'Art History',
@@ -156,7 +153,6 @@ const server = setupServer(
                     state: 'published',
                     published: true,
                     quiz: null,
-                    discussion: null,
                     course: {
                       _id: '104',
                       name: 'Chemistry',
@@ -222,7 +218,7 @@ describe('CourseWorkWidget', () => {
     // Wait for data to load
     await screen.findByText('Essay on Climate Change')
     expect(screen.getByText('Chapter 5 Quiz')).toBeInTheDocument()
-    expect(screen.getByText('Discussion: Modern Art')).toBeInTheDocument()
+    expect(screen.getByText('Modern Art')).toBeInTheDocument()
     expect(screen.getByText('Lab Report: Chemical Reactions')).toBeInTheDocument()
   })
 
@@ -240,7 +236,6 @@ describe('CourseWorkWidget', () => {
     // Check that assignment type icons are displayed with correct data-testids
     expect(screen.getAllByTestId('assignment-icon')).toHaveLength(2) // Two assignments in mock data
     expect(screen.getByTestId('quiz-icon')).toBeInTheDocument()
-    expect(screen.getByTestId('discussion-icon')).toBeInTheDocument()
 
     // Check that points are displayed (they're combined with due date text)
     expect(screen.getByText(/50 pts/)).toBeInTheDocument()
@@ -409,8 +404,8 @@ describe('CourseWorkWidget', () => {
     const quizLink = screen.getByTestId('course-work-item-link-2')
     expect(quizLink).toHaveAttribute('href', '/courses/102/assignments/2')
 
-    const discussionLink = screen.getByTestId('course-work-item-link-3')
-    expect(discussionLink).toHaveAttribute('href', '/courses/103/assignments/3')
+    const artLink = screen.getByTestId('course-work-item-link-3')
+    expect(artLink).toHaveAttribute('href', '/courses/103/assignments/3')
 
     const labLink = screen.getByTestId('course-work-item-link-4')
     expect(labLink).toHaveAttribute('href', '/courses/104/assignments/4')
@@ -447,7 +442,6 @@ describe('CourseWorkWidget', () => {
                         state: 'published',
                         published: true,
                         quiz: null,
-                        discussion: null,
                         course: {_id: '101', name: 'Course 1'},
                       },
                     },
@@ -469,7 +463,6 @@ describe('CourseWorkWidget', () => {
                         state: 'published',
                         published: true,
                         quiz: null,
-                        discussion: null,
                         course: {_id: '102', name: 'Course 2'},
                       },
                     },
@@ -491,7 +484,6 @@ describe('CourseWorkWidget', () => {
                         state: 'published',
                         published: true,
                         quiz: null,
-                        discussion: null,
                         course: {_id: '103', name: 'Course 3'},
                       },
                     },
@@ -513,7 +505,6 @@ describe('CourseWorkWidget', () => {
                         state: 'published',
                         published: true,
                         quiz: null,
-                        discussion: null,
                         course: {_id: '105', name: 'Course 5'},
                       },
                     },

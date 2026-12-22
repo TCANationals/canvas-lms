@@ -19,14 +19,14 @@
 
 module DataFixup::GranularPermissions::AddRoleOverridesForManageCoursesAdd
   # Find all roles with a base role type of %w[TeacherEnrollment DesignerEnrollment]
-  # or %w[StudentEnrollment ObserverEnrollment] that also have a correlating root account
+  # or %w[StudentEnrollment] that also have a correlating root account
   # setting allowing teachers_can_create_courses? or students_can_create_courses?
   # Creates new role overrides for those roles based upon the prior scope, excluding site admin
   # Defaults to: [enabled: true, locked: false, applies_to_self: true, applies_to_descendants: true]
   class << self
     def run
       add_new_role_overrides(%w[TeacherEnrollment DesignerEnrollment])
-      add_new_role_overrides(%w[StudentEnrollment ObserverEnrollment])
+      add_new_role_overrides(%w[StudentEnrollment])
     end
 
     def add_new_role_overrides(base_role_types)
@@ -44,7 +44,7 @@ module DataFixup::GranularPermissions::AddRoleOverridesForManageCoursesAdd
           if root_account.teachers_can_create_courses? && scope.where(type: base_role_types).exists?
             create_role_override(role, role_context)
           end
-        when %w[StudentEnrollment ObserverEnrollment]
+        when %w[StudentEnrollment]
           if root_account.students_can_create_courses? && scope.where(type: base_role_types).exists?
             create_role_override(role, role_context)
           end

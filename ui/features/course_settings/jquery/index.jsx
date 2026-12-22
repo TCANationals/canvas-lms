@@ -358,10 +358,6 @@ $(document).ready(function () {
     $('#reset_course_content_dialog').dialog('close')
   })
 
-  $('#course_show_announcements_on_home_page').change(function (_event) {
-    $('#course_home_page_announcement_limit').prop('disabled', !$(this).prop('checked'))
-  })
-
   $('#course_enable_course_paces')
     .change(function () {
       $('#homeroom_disabled_tooltip').toggleClass('shown', this.checked)

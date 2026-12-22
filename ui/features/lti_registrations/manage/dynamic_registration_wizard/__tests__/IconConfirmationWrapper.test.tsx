@@ -34,8 +34,6 @@ describe('IconConfirmation', () => {
     fakeENV.setup({
       FEATURES: {
         top_navigation_placement: true,
-        lti_asset_processor: true,
-        lti_asset_processor_discussions: true,
       },
     })
   })
@@ -128,12 +126,10 @@ describe('IconConfirmation', () => {
     expect(input).toHaveValue(iconUrl)
   })
 
-  it('should render the default generated icon if no icon url is provided for the EditorButton, TopNavigation, and Asset Processor* placements', () => {
+  it('should render the default generated icon if no icon url is provided for the EditorButton and TopNavigation placements', () => {
     const defaultIconPlacements = [
       LtiPlacements.EditorButton,
       LtiPlacements.TopNavigation,
-      LtiPlacements.ActivityAssetProcessor,
-      LtiPlacements.ActivityAssetProcessorContribution,
     ]
     const config = mockConfigWithPlacements([
       ...defaultIconPlacements,

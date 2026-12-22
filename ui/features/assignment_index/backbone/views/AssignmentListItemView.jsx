@@ -24,9 +24,7 @@ import DirectShareCourseTray from '@canvas/direct-sharing/react/components/Direc
 import DirectShareUserModal from '@canvas/direct-sharing/react/components/DirectShareUserModal'
 import {scoreToPercentage} from '@canvas/grading/GradeCalculationHelper'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {ListViewCheckpoints} from '@canvas/list-view-checkpoints/react/ListViewCheckpoints'
 import {PeerReviewInfo} from '@canvas/assignments/react/PeerReviewInfo'
-import {TeacherCheckpointsInfo} from '@canvas/list-view-checkpoints/react/TeacherCheckpointsInfo'
 import LockIconView from '@canvas/lock-icon'
 import * as MoveItem from '@canvas/move-item-tray'
 import PublishIconView from '@canvas/publish-icon-view'
@@ -371,46 +369,7 @@ export default (AssignmentListItemView = (function () {
       this.renderDateAvailableColumn()
 
       const {attributes = {}} = this.model
-      const {assessment_requests: assessmentRequests, checkpoints} = attributes
-
-      if (checkpoints && checkpoints.length && !this.canManage()) {
-        try {
-          const checkpointsElem =
-            this.$el.find(`#assignment_student_checkpoints_${this.model.id}`) ?? []
-          const mountPoint = checkpointsElem[0]
-
-          ReactDOM.render(
-            React.createElement(ListViewCheckpoints, {
-              assignment: attributes,
-            }),
-            mountPoint,
-          )
-        } catch (error) {
-          const errorMessage = I18n.t('Checkpoints mount point element not found')
-
-          console.error(errorMessage, error)
-          captureException(new Error(errorMessage), error)
-        }
-      } else if (checkpoints && checkpoints.length && this.canManage()) {
-        const checkpointsElem = this.$el.find(
-          `#assignment_teacher_checkpoint_info_${this.model.id}`,
-        )
-        const mountPoint = checkpointsElem[0]
-        if (mountPoint) {
-          try {
-            ReactDOM.render(
-              React.createElement(TeacherCheckpointsInfo, {
-                assignment: this.model.attributes,
-              }),
-              mountPoint,
-            )
-          } catch (error) {
-            const errorMessage = I18n.t('Checkpoints mount point element not found')
-            console.error(errorMessage, error)
-            captureException(new Error(errorMessage), error)
-          }
-        }
-      }
+      const {assessment_requests: assessmentRequests} = attributes
 
       if (this.model.shouldShowPeerReviewInfo && this.model.shouldShowPeerReviewInfo()) {
         this.renderPeerReviewInfo()
@@ -544,12 +503,10 @@ export default (AssignmentListItemView = (function () {
       data.canDuplicate = this.canDuplicate()
       data.canManageAssignTo = this.canManageAssignTo()
       data.is_locked = this.model.isRestrictedByMasterCourse()
-      data.isCheckpoint = this.model.get('checkpoints') && this.model.get('checkpoints').length > 0
       data.showAvailability =
         !this.model.inPacedCourse() &&
         (this.model.multipleDueDates() || !this.model.defaultDates().available())
       data.showDueDate =
-        !data.isCheckpoint &&
         !(this.model.inPacedCourse() && this.canManage()) &&
         (this.model.multipleDueDates() || this.model.singleSectionDueDate())
 
@@ -587,14 +544,6 @@ export default (AssignmentListItemView = (function () {
         data.menu_tools.forEach(tool => {
           return (tool.url = tool.base_url + `&quizzes[]=${this.model.get('quiz_id')}`)
         })
-      } else if (this.model.isDiscussionTopic()) {
-        data.menu_tools = ENV.discussion_topic_menu_tools || []
-        data.menu_tools.forEach(tool => {
-          return (tool.url =
-            tool.base_url +
-            `&discussion_topics[]=${__guard__(this.model.get('discussion_topic'), x => x.id)}`)
-        })
-        data.item_assignment_type = 'discussion_topic'
       } else {
         const isNewQuizzes = this.model.isQuizLTIAssignment()
         const isShareToCommons = tool => tool.canvas_icon_class === 'icon-commons'
@@ -725,7 +674,6 @@ export default (AssignmentListItemView = (function () {
           itemType="assignment"
           locale={ENV.LOCALE || 'en'}
           timezone={ENV.TIMEZONE || 'UTC'}
-          isCheckpointed={itemProps.isCheckpoint}
         />,
         mountPoint,
       )
@@ -744,14 +692,12 @@ export default (AssignmentListItemView = (function () {
       const itemContentId = $dataSpan.attr('data-assignment-id')
       const pointsPossible = this.model.get('points_possible')
       const iconType = $dataSpan.attr('data-assignment-type')
-      const isCheckpoint = $dataSpan.attr('data-assignment-has-checkpoint')
       this.renderItemAssignToTray(true, returnFocusTo, {
         courseId,
         itemName,
         itemContentId,
         pointsPossible,
         iconType,
-        isCheckpoint,
       })
     }
 

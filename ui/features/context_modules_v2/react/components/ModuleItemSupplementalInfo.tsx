@@ -20,7 +20,7 @@ import React, {useMemo} from 'react'
 import {Flex} from '@instructure/ui-flex'
 import {Text} from '@instructure/ui-text'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import type {ModuleItemContent, CompletionRequirement, Checkpoint} from '../utils/types'
+import type {ModuleItemContent, CompletionRequirement} from '../utils/types'
 import CompletionRequirementDisplay from '../components/CompletionRequirementDisplay'
 import DueDateLabel from './DueDateLabel'
 
@@ -30,18 +30,6 @@ export interface ModuleItemSupplementalInfoProps {
   contentTagId: string
   content: ModuleItemContent
   completionRequirement?: CompletionRequirement
-}
-
-const getCheckpointDescription = (checkpoint: Checkpoint, replyToEntryRequiredCount?: number) => {
-  if (checkpoint.tag === 'reply_to_topic') {
-    return I18n.t('Reply to Topic')
-  } else if (checkpoint.tag === 'reply_to_entry') {
-    if (replyToEntryRequiredCount && replyToEntryRequiredCount > 0) {
-      return I18n.t('Required Replies (%{count})', {count: replyToEntryRequiredCount})
-    }
-    return I18n.t('Reply to Entry')
-  }
-  return checkpoint.name || I18n.t('Checkpoint')
 }
 
 const ModuleItemSupplementalInfo: React.FC<ModuleItemSupplementalInfoProps> = ({
@@ -55,53 +43,6 @@ const ModuleItemSupplementalInfo: React.FC<ModuleItemSupplementalInfoProps> = ({
 
     const sections: React.ReactNode[] = []
 
-    // Handle checkpointed discussions
-    if (content?.checkpoints && content.checkpoints.length > 0) {
-      content.checkpoints.forEach((checkpoint, index) => {
-        const checkpointContent = {
-          ...checkpoint,
-          type: 'Discussion' as const,
-        }
-
-        const hasAnyDueDate = checkpoint.assignedToDates?.some(date => date.dueAt)
-
-        const dateComponent = hasAnyDueDate ? (
-          <DueDateLabel content={checkpointContent} contentTagId={contentTagId} />
-        ) : null
-
-        if (dateComponent) {
-          sections.push(
-            <Flex.Item key={`checkpoint-${index}`}>
-              <Text weight="bold" size="x-small">
-                {getCheckpointDescription(checkpoint, content.replyToEntryRequiredCount)}:{' '}
-              </Text>
-              {dateComponent}
-            </Flex.Item>,
-          )
-        } else if (checkpoint.assignedToDates && checkpoint.assignedToDates.length > 1) {
-          // Has overrides but no dates - show "No Due Date"
-          sections.push(
-            <Flex.Item key={`checkpoint-${index}`}>
-              <Text weight="bold" size="x-small">
-                {getCheckpointDescription(checkpoint, content.replyToEntryRequiredCount)}:{' '}
-              </Text>
-              <Text weight="normal" size="x-small">
-                No Due Date
-              </Text>
-            </Flex.Item>,
-          )
-        } else {
-          // No overrides and no dates - show just the label
-          sections.push(
-            <Flex.Item key={`checkpoint-${index}`}>
-              <Text weight="normal" size="x-small">
-                {getCheckpointDescription(checkpoint, content.replyToEntryRequiredCount)}
-              </Text>
-            </Flex.Item>,
-          )
-        }
-      })
-    } else {
       // Handle regular content dates - only push if DueDateLabel would render something
       const hasStandardizedDates = content?.assignedToDates?.some(d => d.dueAt) ?? false
 
@@ -109,7 +50,6 @@ const ModuleItemSupplementalInfo: React.FC<ModuleItemSupplementalInfoProps> = ({
         const dateComponent = <DueDateLabel content={content} contentTagId={contentTagId} />
         sections.push(<Flex.Item key="due-date">{dateComponent}</Flex.Item>)
       }
-    }
 
     // Handle points possible
     if (content?.pointsPossible !== undefined && content?.pointsPossible !== null) {

@@ -239,7 +239,7 @@ export interface CanvasRcePropTypes {
   onContentChange?: (content: string) => void
 
   /**
-   * type of the resource where the RCE is used (i.e., 'discussion_topic')
+   * type of the resource where the RCE is used (e.g., 'assignment')
    */
   resourceType?: string
 

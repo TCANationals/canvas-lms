@@ -34,7 +34,6 @@ export const CourseDashboardCard = {
       position
       pagesUrl
       originalName
-      observee
       links {
         path
         label
@@ -53,7 +52,6 @@ export const CourseDashboardCard = {
       defaultView
       courseCode
       color
-      canReadAnnouncements
       canManage
       canChangeCoursePublishState
       assetString
@@ -63,7 +61,6 @@ export const CourseDashboardCard = {
     assetString: string,
     canChangeCoursePublishState: bool,
     canManage: bool,
-    canReadAnnouncements: bool,
     color: string,
     courseCode: string,
     defaultView: string,
@@ -85,7 +82,6 @@ export const CourseDashboardCard = {
       }),
     ),
     longName: string,
-    observee: string,
     originalName: string,
     pagesUrl: string,
     position: number,
@@ -102,7 +98,6 @@ export const CourseDashboardCard = {
     assetString = 'course_1',
     canChangeCoursePublishState = true,
     canManage = true,
-    canReadAnnouncements = true,
     color = '#ff0000',
     courseCode = 'CS101',
     defaultView = 'syllabus',
@@ -122,16 +117,8 @@ export const CourseDashboardCard = {
         hidden: false,
         cssClass: 'assignments',
       },
-      {
-        path: '/courses/1/discussion_topics',
-        label: 'Discussions',
-        icon: 'icon-discussion',
-        hidden: false,
-        cssClass: 'discussions',
-      },
     ],
     longName = 'Introduction to Computer Science',
-    observee = null,
     originalName = 'CS101',
     pagesUrl = 'https://example.com/courses/1/pages',
     position = 1,
@@ -147,7 +134,6 @@ export const CourseDashboardCard = {
     assetString,
     canChangeCoursePublishState,
     canManage,
-    canReadAnnouncements,
     color,
     courseCode,
     defaultView,
@@ -161,7 +147,6 @@ export const CourseDashboardCard = {
     isK5Subject,
     links,
     longName,
-    observee,
     originalName,
     pagesUrl,
     position,

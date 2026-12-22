@@ -101,21 +101,6 @@ describe CoursePacesController do
 
   describe "GET #index" do
     it "populates js_env with course, enrollment, sections, blackout_dates, and course_pace details" do
-      @account_level_blackout_date = @course.account.calendar_events.create!(
-        title: "blackout dates 2",
-        start_at: "2021-10-04",
-        end_at: "2021-10-04",
-        blackout_date: true
-      )
-
-      @calendar_event_blackout_dates = [@account_level_blackout_date,
-                                        CalendarEvent.create!({
-                                                                title: "blackout dates 3",
-                                                                start_at: "2021-10-05",
-                                                                end_at: "2021-10-05",
-                                                                context: @course,
-                                                                blackout_date: true
-                                                              })]
       @section = @course.course_sections.first
       @first_student_enrollment = @course.enrollments.find_by(user_id: @student.id)
       @last_student_enrollment = @course.enroll_student(@student, enrollment_state: "active", section: @another_section, allow_multiple_enrollments: true)
@@ -126,7 +111,6 @@ describe CoursePacesController do
       expect(assigns[:js_bundles].flatten).to include(:course_paces)
       js_env = controller.js_env
       expect(js_env[:BLACKOUT_DATES]).to eq(@course.blackout_dates.as_json(include_root: false))
-      expect(js_env[:CALENDAR_EVENT_BLACKOUT_DATES]).to eq(@calendar_event_blackout_dates.as_json(include_root: false))
       expect(js_env[:COURSE]).to match(hash_including({
                                                         id: @course.id,
                                                         name: @course.name,
@@ -397,22 +381,6 @@ describe CoursePacesController do
         expect(pace["modules"][0]["items"].any? { |item| item["assignment_title"] == "Del this quiz" }).to be_falsey
       end
 
-      it "handles graded discussions" do
-        discussion_assignment = @course.assignments.create!(title: "Del this disc", workflow_state: "active")
-        d = @course.discussion_topics.create!(assignment: discussion_assignment, title: "Del this disc")
-        d.publish
-        @mod1.add_item id: d.id, type: "DiscussionTopic"
-
-        get :api_show, params: { course_id: @course.id, id: @course_pace.id }
-        pace = response.parsed_body["course_pace"]
-        expect(pace["modules"][0]["items"].any? { |item| item["assignment_title"] == "Del this disc" }).to be_truthy
-
-        d.destroy!
-
-        get :api_show, params: { course_id: @course.id, id: @course_pace.id }
-        pace = response.parsed_body["course_pace"]
-        expect(pace["modules"][0]["items"].any? { |item| item["assignment_title"] == "Del this disc" }).to be_falsey
-      end
     end
   end
 

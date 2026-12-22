@@ -16,7 +16,6 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {SubmissionOriginalityData} from '@canvas/grading/grading'
 import {LatePolicyStatus, AssignmentGroup, Attachment, GradingType, MediaObject, Module} from 'api'
 
 export type Enrollment = {
@@ -99,7 +98,6 @@ export type Assignment = {
   modules: Module[]
   name: string
   nonDigitalSubmission: boolean
-  originalityReportVisibility: string | null
   pointsPossible: number
   submissionTypes: string[]
   unlockAt: string | null
@@ -124,7 +122,6 @@ export type Env = {
   } | null
   moduleUrl: string
   belongsToUnpublishedModule: boolean
-  originalityReportsForA2Enabled: boolean
   peerReviewModeEnabled: boolean
   peerReviewAvailable: boolean
   peerDisplayName: string
@@ -151,9 +148,6 @@ export type Submission = {
   id: string
   latePolicyStatus: LatePolicyStatus | null
   mediaObject: MediaObject | null
-  originalityData: {
-    [key: string]: SubmissionOriginalityData
-  }
   proxySubmitter: string | null
   resourceLinkLookupUuid: string | null
   score: number | null

@@ -241,16 +241,7 @@ export function uploadFiles(files, uploadUrl, options = {}) {
   // providing are determined by the file uploads api whose documentation can
   // be found at /doc/api/file_uploads.md
   const uploadPromises = files.map(file => {
-    if (options.conversations) {
-      const attachmentInformation = {}
-      attachmentInformation['attachment[folder_id]'] = ENV.CONVERSATIONS.ATTACHMENTS_FOLDER_ID
-      attachmentInformation['attachment[intent]'] = 'message'
-      attachmentInformation['attachment[filename]'] = file.name
-      attachmentInformation['attachment[context_code]'] = `user_${ENV.current_user_id}`
-      attachmentInformation['attachment[on_duplicate]'] = `rename`
-
-      return uploadFile(uploadUrl, attachmentInformation, file)
-    } else if (file.url) {
+    if (file.url) {
       // I believe this code is dead now, everything calling it seems to be
       // using files from a file input (the LTI path now uses uploadFiles in
       // AttemptTab), should we remove it?

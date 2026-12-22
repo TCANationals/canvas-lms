@@ -34,7 +34,6 @@ type GradeParseOptions = {
   pointsBasedGradingScheme?: boolean
   pointsPossible?: number | null
   scalingFactor?: number
-  subAssignmentTag?: string
   useLowerBound?: boolean
 }
 
@@ -77,7 +76,6 @@ function invalid(value: string, options: GradeParseOptions): GradeResult {
     grade: value,
     score: null,
     valid: false,
-    subAssignmentTag: options.subAssignmentTag,
   }
 }
 
@@ -176,7 +174,6 @@ function parseForGradingScheme(value: string, options: GradeParseOptions): Grade
       grade: result.schemeKey,
       score: result.points,
       valid: true,
-      subAssignmentTag: options.subAssignmentTag,
     }
   }
 
@@ -195,7 +192,6 @@ function parseForPercent(value: string, options: GradeParseOptions): GradeResult
       grade: `${result.percent}%`,
       score: result.points,
       valid: true,
-      subAssignmentTag: options.subAssignmentTag,
     }
   }
 
@@ -216,7 +212,6 @@ function parseForPoints(value: string, options: GradeParseOptions): GradeResult 
       grade: `${result.points}`,
       score: result.points,
       valid: true,
-      subAssignmentTag: options.subAssignmentTag,
     }
   }
 
@@ -233,7 +228,6 @@ function parseForPassFail(value: string, options: GradeParseOptions): GradeResul
     grade: cleanValue,
     valid: true,
     score: null,
-    subAssignmentTag: options.subAssignmentTag,
   }
 
   if (cleanValue === 'complete') {
@@ -320,7 +314,6 @@ export function parseTextValue(value: string, options: GradeParseOptions): Grade
       grade: null,
       score: null,
       valid: true,
-      subAssignmentTag: options.subAssignmentTag,
     }
   }
 
@@ -332,7 +325,6 @@ export function parseTextValue(value: string, options: GradeParseOptions): Grade
       grade: null,
       score: null,
       valid: true,
-      subAssignmentTag: options.subAssignmentTag,
     }
   }
 
@@ -344,7 +336,6 @@ export function parseTextValue(value: string, options: GradeParseOptions): Grade
       grade: null,
       score: null,
       valid: true,
-      subAssignmentTag: options.subAssignmentTag,
     }
   }
 

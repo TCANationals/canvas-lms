@@ -19,7 +19,6 @@
 
 module CustomPageLoaders
   # you can pass an array to use the rails polymorphic_path helper, example:
-  # get [@course, @announcement] => "http://10.0.101.75:65137/courses/1/announcements/1"
   def get(link)
     is_first_request_of_spec = !driver.ready_for_interaction
     driver.ready_for_interaction = true

@@ -25,13 +25,10 @@ class ClonedItem < ApplicationRecord
        :folder,
        :assignment,
        :wiki_page,
-       :discussion_topic,
        :context_module,
-       :calendar_event,
        :assignment_group,
        :context_external_tool,
        { quiz: "Quizzes::Quiz" }]
   has_many :attachments, -> { order(:id) }
-  has_many :discussion_topics, -> { order(:id) }
   has_many :wiki_pages, -> { order(:id) }
 end

@@ -148,8 +148,6 @@ export const buildFormData = (
       formData.append('quiz[title]', newItemName || I18n.t('New Quiz'))
     }
     formData.append('quiz[assignment_group_id]', selectedAssignmentGroup)
-  } else if (type === 'discussion') {
-    formData.append('title', newItemName || I18n.t('New Discussion'))
   } else if (type === 'page') {
     formData.append('wiki_page[title]', newItemName || I18n.t('New Page'))
   }
@@ -170,8 +168,6 @@ export const createNewItemApiPath = (
       return quizEngine === 'new'
         ? `/courses/${courseId}/assignments`
         : `/courses/${courseId}/quizzes`
-    case 'discussion':
-      return `/api/v1/courses/${courseId}/discussion_topics`
     case 'page':
       return `/api/v1/courses/${courseId}/pages`
     case 'file':
@@ -266,8 +262,6 @@ export const createNewItem = async (
       } else if (quizEngine === 'new' && responseData?.assignment) {
         return responseData.assignment as NewItemType
       }
-    } else if (type === 'discussion') {
-      return responseData as NewItemType
     } else if (type === 'page') {
       return responseData as NewItemType
     } else if (type === 'file') {

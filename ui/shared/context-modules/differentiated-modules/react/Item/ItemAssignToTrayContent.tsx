@@ -25,7 +25,6 @@ import React, {
   type RefObject,
   type MutableRefObject,
   type RefAttributes,
-  useMemo,
 } from 'react'
 import {Mask} from '@instructure/ui-overlays'
 import {Spinner} from '@instructure/ui-spinner'
@@ -59,7 +58,6 @@ import {
   itemTypeToApiURL,
 } from '../../utils/assignToHelper'
 import {getEveryoneOption, type ItemAssignToTrayProps} from './ItemAssignToTray'
-import {getDueAtForCheckpointTag} from './utils'
 import DifferentiationTagConverterMessage from '@canvas/differentiation-tags/react/DifferentiationTagConverterMessage/DifferentiationTagConverterMessage'
 
 const I18n = createI18nScope('differentiated_modules')
@@ -98,8 +96,6 @@ export interface ItemAssignToTrayContentProps
 }
 
 const MAX_PAGES = 10
-const REPLY_TO_TOPIC = 'reply_to_topic'
-const REPLY_TO_ENTRY = 'reply_to_entry'
 
 function makeCardId(): string {
   return uid('assign-to-card', 12)
@@ -124,10 +120,7 @@ const ItemAssignToCardMemo = memo(
       prevProps.peer_review_available_from === nextProps.peer_review_available_from &&
       prevProps.peer_review_due_at === nextProps.peer_review_due_at &&
       prevProps.peerReviewsEnabled === nextProps.peerReviewsEnabled &&
-      prevProps.reply_to_topic_due_at === nextProps.reply_to_topic_due_at &&
-      prevProps.required_replies_due_at === nextProps.required_replies_due_at &&
       prevProps.removeDueDateInput === nextProps.removeDueDateInput &&
-      prevProps.isCheckpointed === nextProps.isCheckpointed &&
       prevProps.courseId === nextProps.courseId &&
       prevProps.contextModuleId === nextProps.contextModuleId &&
       prevProps.contextModuleName === nextProps.contextModuleName
@@ -153,7 +146,6 @@ const ItemAssignToTrayContent = ({
   onCardRemove,
   defaultSectionId,
   removeDueDateInput = false,
-  isCheckpointed = false,
   onInitialStateSet,
   blueprintDateLocks,
   setBlueprintDateLocks,
@@ -341,9 +333,7 @@ const ItemAssignToTrayContent = ({
       try {
         let pageCount = 0
         const params: Record<string, any> = {per_page: 100}
-        if (itemType === 'discussion_topic') {
-          params.include = ''
-        } else if (itemType === 'assignment' && ENV?.PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED) {
+        if (itemType === 'assignment' && ENV?.PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED) {
           params.include = ['peer_review', 'child_peer_review_override_dates']
           params.exclude = ['peer_review_overrides']
         }
@@ -392,21 +382,6 @@ const ItemAssignToTrayContent = ({
         delete dateDetailsApiResponse.overrides
         // @ts-expect-error
         const baseDates: BaseDateDetails = dateDetailsApiResponse
-        if (
-          // @ts-expect-error
-          dateDetailsApiResponse.checkpoints &&
-          // @ts-expect-error
-          Array.isArray(dateDetailsApiResponse.checkpoints)
-        ) {
-          // @ts-expect-error
-          dateDetailsApiResponse.checkpoints.forEach((checkpoint: any) => {
-            if (checkpoint.tag === REPLY_TO_ENTRY) {
-              baseDates.required_replies_due_at = checkpoint.due_at
-            } else if (checkpoint.tag === REPLY_TO_TOPIC) {
-              baseDates.reply_to_topic_due_at = checkpoint.due_at
-            }
-          })
-        }
         if (hasPeerReviewSub) {
           baseDates.peer_review_due_at = peerReviewSub.due_at
           baseDates.peer_review_available_from = peerReviewSub.unlock_at
@@ -432,8 +407,6 @@ const ItemAssignToTrayContent = ({
             isValid: true,
             hasAssignees: true,
             due_at: baseDates.due_at,
-            reply_to_topic_due_at: baseDates.reply_to_topic_due_at,
-            required_replies_due_at: baseDates.required_replies_due_at,
             original_due_at: baseDates.due_at,
             unlock_at: baseDates.unlock_at,
             lock_at: baseDates.lock_at,
@@ -527,16 +500,12 @@ const ItemAssignToTrayContent = ({
               return
             }
             const cardId = makeCardId()
-            const reply_to_topic_due_at = getDueAtForCheckpointTag(override, REPLY_TO_TOPIC)
-            const required_replies_due_at = getDueAtForCheckpointTag(override, REPLY_TO_ENTRY)
 
             cards.push({
               key: cardId,
               isValid: true,
               hasAssignees: true,
               due_at: override.due_at,
-              reply_to_topic_due_at,
-              required_replies_due_at,
               original_due_at: override.due_at,
               unlock_at: override.unlock_at,
               lock_at: override.lock_at,
@@ -601,8 +570,6 @@ const ItemAssignToTrayContent = ({
         key: cardId,
         isValid: true,
         hasAssignees: false,
-        reply_to_topic_due_at: null,
-        required_replies_due_at: null,
         due_at: null,
         unlock_at: null,
         lock_at: null,
@@ -879,10 +846,7 @@ const ItemAssignToTrayContent = ({
             contextModuleId={card.contextModuleId}
             contextModuleName={card.contextModuleName}
             removeDueDateInput={removeDueDateInput}
-            isCheckpointed={isCheckpointed}
             cardId={card.key}
-            reply_to_topic_due_at={card.reply_to_topic_due_at}
-            required_replies_due_at={card.required_replies_due_at}
             due_at={card.due_at}
             original_due_at={card.original_due_at}
             unlock_at={card.unlock_at}
@@ -920,7 +884,6 @@ const ItemAssignToTrayContent = ({
       cardsRefs,
       courseId,
       removeDueDateInput,
-      isCheckpointed,
       peerReviewsEnabled,
       handleDeleteCard,
       handleCardAssignment,
@@ -935,11 +898,6 @@ const ItemAssignToTrayContent = ({
       defaultGroupCategoryId,
     ],
   )
-
-  const shouldShowAddCard = useMemo(() => {
-    if (!(itemType === 'discussion' || itemType === 'discussion_topic')) return true
-    return !ENV?.current_user_is_student
-  }, [itemType])
 
   return (
     <Flex.Item padding="small medium" shouldGrow={true} shouldShrink={true}>
@@ -967,7 +925,7 @@ const ItemAssignToTrayContent = ({
           }}
         />
       )}
-      {shouldShowAddCard && assignToCardsRef.current.length > 3 && addCardButton(true)}
+      {assignToCardsRef.current.length > 3 && addCardButton(true)}
       {fetchInFlight || !loadedAssignees || isLoading ? (
         isTray ? (
           <Mask>
@@ -981,7 +939,7 @@ const ItemAssignToTrayContent = ({
           {renderCards()}
         </ApplyLocale>
       )}
-      {shouldShowAddCard && addCardButton(false)}
+      {addCardButton(false)}
     </Flex.Item>
   )
 }

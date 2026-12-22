@@ -43,15 +43,12 @@ module Api
           n["data-media_comment_id"] = media_id
           n["data-media_comment_type"] = media_type
           n["controls"] = "controls"
-          if media_type == "video"
-            n["poster"] = url_helper.media_object_thumbnail_url(media_id)
-          end
-          n["src"] = url_helper.media_redirect_url(media_id, media_type)
+          n["src"] = url_helper.media_redirect_url(media_id)
           n["data-alt"] = tag["data-alt"]
           n.inner_html = tag.inner_html
           if media_object.present?
             media_object.media_tracks.each do |media_track|
-              n << TrackTag.new(media_track, doc, node_builder).to_node(url_helper)
+              n << TrackTag.new(media_track, doc, node_builder).to_node(url_helper, media_id)
             end
           end
         end

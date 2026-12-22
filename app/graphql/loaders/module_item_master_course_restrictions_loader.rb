@@ -47,7 +47,7 @@ class Loaders::ModuleItemMasterCourseRestrictionsLoader < GraphQL::Batch::Loader
         end
 
         # Only process content tags with supported content types
-        valid_tags = tags.select { |tag| %w[Assignment Attachment DiscussionTopic Quizzes::Quiz WikiPage].include?(tag.content_type) }
+        valid_tags = tags.select { |tag| %w[Assignment Attachment Quizzes::Quiz WikiPage].include?(tag.content_type) }
         invalid_tags = tags - valid_tags
 
         # For any non-supported content types, fulfill with nil

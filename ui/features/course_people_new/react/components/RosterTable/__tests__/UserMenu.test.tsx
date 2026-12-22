@@ -19,7 +19,7 @@
 import React from 'react'
 import {render, fireEvent} from '@testing-library/react'
 import UserMenu, {type UserMenuProps} from '../UserMenu'
-import {OBSERVER_ENROLLMENT, INACTIVE_ENROLLMENT} from '../../../../util/constants'
+import {INACTIVE_ENROLLMENT} from '../../../../util/constants'
 import useCoursePeopleContext from '../../../hooks/useCoursePeopleContext'
 import type {CoursePeopleContextType} from '../../../../types'
 import {mockEnrollment} from '../../../../graphql/Mocks'
@@ -35,7 +35,6 @@ const defaultProps: UserMenuProps = {
   customLinks: [],
   enrollments: [mockEnrollment()],
   onResendInvitation: vi.fn(),
-  onLinkStudents: vi.fn(),
   onEditSections: vi.fn(),
   onEditRoles: vi.fn(),
   onReactivateUser: vi.fn(),
@@ -58,7 +57,6 @@ const menuButton = `options-menu-user-${defaultProps.uid}`
 const resendInvitation = `resend-invitation-user-${defaultProps.uid}`
 const editSections = `edit-sections-user-${defaultProps.uid}`
 const editRoles = `edit-roles-user-${defaultProps.uid}`
-const linkStudents = `link-to-students-user-${defaultProps.uid}`
 const detailsUser = `details-user-${defaultProps.uid}`
 const deactivateUser = `deactivate-user-${defaultProps.uid}`
 const reactivateUser = `reactivate-user-${defaultProps.uid}`
@@ -113,20 +111,6 @@ describe('UserMenu', () => {
       expect(queryByTestId(deactivateUser)).not.toBeInTheDocument()
     })
 
-    it('shows link students for observers', () => {
-      const props = {
-        enrollments: [
-          mockEnrollment({
-            enrollmentType: OBSERVER_ENROLLMENT,
-          }),
-        ],
-      }
-      const {getByTestId} = renderUserMenu(props)
-      fireEvent.click(getByTestId(menuButton))
-
-      expect(getByTestId(linkStudents)).toBeInTheDocument()
-    })
-
     it('shows resend invitation based on active granular enrollment permissions', () => {
       ;(useCoursePeopleContext as any).mockReturnValue({
         ...defaultContext,
@@ -152,7 +136,7 @@ describe('UserMenu', () => {
       expect(queryByTestId(resendInvitation)).not.toBeInTheDocument()
     })
 
-    it('hides edit roles and link students when course is concluded', () => {
+    it('hides edit roles when course is concluded', () => {
       ;(useCoursePeopleContext as any).mockReturnValue({
         ...defaultContext,
         courseConcluded: true,
@@ -160,7 +144,6 @@ describe('UserMenu', () => {
       const {getByTestId, queryByTestId} = renderUserMenu()
       fireEvent.click(getByTestId(menuButton))
 
-      expect(queryByTestId(linkStudents)).not.toBeInTheDocument()
       expect(queryByTestId(editRoles)).not.toBeInTheDocument()
     })
 
@@ -172,40 +155,11 @@ describe('UserMenu', () => {
       expect(queryByTestId(editRoles)).not.toBeInTheDocument()
     })
 
-    it('hides edit roles for observers with linked students', () => {
-      const props = {
-        enrollments: [
-          mockEnrollment({
-            enrollmentType: OBSERVER_ENROLLMENT,
-            hasAssociatedUser: true,
-          }),
-        ],
-      }
-      const {getByTestId, queryByTestId} = renderUserMenu(props)
-      fireEvent.click(getByTestId(menuButton))
-
-      expect(queryByTestId(editRoles)).not.toBeInTheDocument()
-    })
-
     it('hides edit sections for inactive enrollments', () => {
       const props = {
         enrollments: [
           mockEnrollment({
             enrollmentState: INACTIVE_ENROLLMENT,
-          }),
-        ],
-      }
-      const {getByTestId, queryByTestId} = renderUserMenu(props)
-      fireEvent.click(getByTestId(menuButton))
-
-      expect(queryByTestId(editSections)).not.toBeInTheDocument()
-    })
-
-    it('hides edit sections if no editable enrollments', () => {
-      const props = {
-        enrollments: [
-          mockEnrollment({
-            enrollmentType: OBSERVER_ENROLLMENT,
           }),
         ],
       }
@@ -231,14 +185,9 @@ describe('UserMenu', () => {
       expect(queryByTestId(deactivateUser)).not.toBeInTheDocument()
     })
 
-    it('hides resend invigation, edit sections, edit roles and link student when canManage is false', () => {
+    it('hides resend invigation, edit sections, edit roles when canManage is false', () => {
       const props = {
         canManage: false,
-        enrollments: [
-          mockEnrollment({
-            enrollmentType: OBSERVER_ENROLLMENT,
-          }),
-        ],
       }
       const {getByTestId, queryByTestId} = renderUserMenu(props)
       fireEvent.click(getByTestId(menuButton))
@@ -246,7 +195,6 @@ describe('UserMenu', () => {
       expect(queryByTestId(resendInvitation)).not.toBeInTheDocument()
       expect(queryByTestId(editSections)).not.toBeInTheDocument()
       expect(queryByTestId(editRoles)).not.toBeInTheDocument()
-      expect(queryByTestId(linkStudents)).not.toBeInTheDocument()
     })
 
     it('hides deactivate user and remove user when canRemoveUsers is false', () => {
@@ -267,21 +215,6 @@ describe('UserMenu', () => {
       fireEvent.click(getByTestId(resendInvitation))
 
       expect(defaultProps.onResendInvitation).toHaveBeenCalled()
-    })
-
-    it('calls onLinkStudents handler when link to students is clicked', () => {
-      const props = {
-        enrollments: [
-          mockEnrollment({
-            enrollmentType: OBSERVER_ENROLLMENT,
-          }),
-        ],
-      }
-      const {getByTestId} = renderUserMenu(props)
-      fireEvent.click(getByTestId(menuButton))
-      fireEvent.click(getByTestId(linkStudents))
-
-      expect(defaultProps.onLinkStudents).toHaveBeenCalled()
     })
 
     it('calls onEditSections handler when edit sections is clicked', () => {

@@ -125,38 +125,6 @@ shared_examples_for "learning object with due dates" do
       end
     end
 
-    context "as an observer with students" do
-      before do
-        course_with_student({ course:, active_all: true })
-        course_with_observer({ course:, active_all: true })
-        course.enroll_user(@observer, "ObserverEnrollment", { associated_user_id: @student.id })
-      end
-
-      it "only returns active overrides for a single student" do
-        override.delete
-        expect(overridable.all_dates_visible_to(@observer).size).to eq 1
-      end
-
-      it "returns all active overrides for 2+ students" do
-        student2 = student_in_section(@section2, { active_all: true })
-        course.enroll_user(@observer, "ObserverEnrollment", { allow_multiple_enrollments: true, associated_user_id: student2.id })
-        override.delete
-        expect(overridable.all_dates_visible_to(@observer).size).to eq 2
-      end
-    end
-
-    context "as an observer without students" do
-      before do
-        course_with_observer({ course:, active_all: true })
-        course.enroll_user(@observer, "ObserverEnrollment")
-        override.delete
-      end
-
-      it "returns a date with DA" do
-        expect(overridable.all_dates_visible_to(@observer).size).to eq 1
-      end
-    end
-
     it "returns each override represented using its as_hash method" do
       all_dates = overridable.all_dates_visible_to(@user)
       overridable.active_assignment_overrides.map(&:as_hash).each do |o|
@@ -354,23 +322,6 @@ shared_examples_for "learning object with due dates" do
       expect(a.due_date_hash[:unlock_at]).to eq due
       expect(a.due_date_hash[:all_day]).to be false
       expect(a.due_date_hash[:all_day_date]).to be_nil
-    end
-  end
-
-  describe "observed_student_due_dates" do
-    it "returns a list of overridden due date hashes" do
-      a = assignment_model(course: @course)
-      u = User.new
-      student1, student2 = [double, double]
-
-      { student1 => "1", student2 => "2" }.each do |student, value|
-        expect(a).to receive(:all_dates_visible_to).with(student).and_return({ student: value })
-      end
-
-      expect(ObserverEnrollment).to receive(:observed_students).and_return({ student1 => [], student2 => [] })
-
-      override_hashes = a.observed_student_due_dates(u)
-      expect(override_hashes).to match_array [{ student: "1" }, { student: "2" }]
     end
   end
 
@@ -846,13 +797,6 @@ describe WikiPage do
   it_behaves_like "all learning objects"
 end
 
-describe DiscussionTopic do
-  let(:overridable_type) { :discussion_topic }
-  let(:overridable) { discussion_topic_model(lock_at: 5.days.ago) }
-
-  it_behaves_like "all learning objects"
-end
-
 describe "preload_override_data_for_objects" do
   before :once do
     @course = course_factory(active_all: true)
@@ -862,13 +806,11 @@ describe "preload_override_data_for_objects" do
     @assignment2 = assignment_model(course: @course)
     @quiz1 = assignment_quiz([], course: @course)
     @quiz2 = assignment_quiz([], course: @course)
-    @discussion1 = discussion_topic_model(context: @course)
-    @discussion2 = discussion_topic_model(context: @course)
     @page1 = wiki_page_model(course: @course)
     @page2 = wiki_page_model(course: @course)
   end
 
-  let(:all_objects) { [@assignment1, @assignment2, @quiz1, @quiz2, @discussion1, @discussion2, @page1, @page2] }
+  let(:all_objects) { [@assignment1, @assignment2, @quiz1, @quiz2, @page1, @page2] }
 
   describe "preload_overrides" do
     it "sets preloaded_overrides to nil by default" do
@@ -880,11 +822,10 @@ describe "preload_override_data_for_objects" do
     it "preloads the preloaded_overrides attribute correctly" do
       ao1 = @assignment1.assignment_overrides.create!(set: @course.default_section)
       ao2 = @quiz2.assignment_overrides.create!(set: @course)
-      ao3 = @discussion1.assignment_overrides.create!
       ao4 = @page2.assignment_overrides.create!(set: @course)
       ao5 = @assignment1.assignment_overrides.create!
       DatesOverridable.preload_overrides(all_objects)
-      expect(all_objects.map(&:preloaded_overrides)).to eq [[ao1, ao5], [], [], [ao2], [ao3], [], [], [ao4]]
+      expect(all_objects.map(&:preloaded_overrides)).to eq [[ao1, ao5], [], [], [ao2], [], [ao4]]
     end
 
     it "includes deleted overrides" do
@@ -896,11 +837,11 @@ describe "preload_override_data_for_objects" do
 
   describe "course_overrides?" do
     it "returns true only for objects with course overrides" do
-      [@assignment1, @quiz2, @discussion1, @page2].each do |lo|
+      [@assignment1, @quiz2, @page2].each do |lo|
         lo.assignment_overrides.create!(set: @course)
       end
       DatesOverridable.preload_overrides(all_objects)
-      expect(all_objects.map(&:course_overrides?)).to eq [true, false, false, true, true, false, false, true]
+      expect(all_objects.map(&:course_overrides?)).to eq [true, false, false, true, false, true]
     end
 
     it "ignores deleted overrides" do
@@ -932,10 +873,9 @@ describe "preload_override_data_for_objects" do
       @assignment1.context_module_tags.create!(context_module: @module1, context: @course, tag_type: "context_module")
       @assignment1.context_module_tags.create!(context_module: @module2, context: @course, tag_type: "context_module")
       @quiz1.context_module_tags.create!(context_module: @module1, context: @course, tag_type: "context_module")
-      @discussion2.context_module_tags.create!(context_module: @module2, context: @course, tag_type: "context_module")
 
       DatesOverridable.preload_module_ids(all_objects)
-      expected_values = [[@module1.id, @module2.id], [], [@module1.id], [], [], [@module2.id], [], []]
+      expected_values = [[@module1.id, @module2.id], [], [@module1.id], [], [], []]
       expect(all_objects.map(&:preloaded_module_ids)).to eq expected_values
       expect(all_objects.map(&:module_ids)).to eq expected_values
     end
@@ -946,25 +886,6 @@ describe "preload_override_data_for_objects" do
       DatesOverridable.preload_module_ids([@assignment1, @assignment2, @quiz1.assignment])
       expect(@quiz1.assignment.preloaded_module_ids).to eq [@module2.id]
       expect(@quiz1.assignment.module_ids).to eq [@module2.id]
-    end
-
-    it "works for assignments that are part of a discussion" do
-      @discussion1.assignment = @course.assignments.create!(title: "discussion")
-      @discussion1.save!
-      @discussion1.context_module_tags.create!(context_module: @module1, context: @course, tag_type: "context_module")
-      DatesOverridable.preload_module_ids([@discussion1.assignment])
-      expect(@discussion1.assignment.preloaded_module_ids).to eq [@module1.id]
-      expect(@discussion1.assignment.module_ids).to eq [@module1.id]
-    end
-
-    it "works for assignments that are subassignments of a discussion" do
-      discussion_assignment = @discussion1.assignment = @course.assignments.create!(title: "discussion")
-      discussion_sub_assignment = discussion_assignment.sub_assignments.create!(title: "sub assignment", context: discussion_assignment.context, sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC)
-      @discussion1.save!
-      @discussion1.context_module_tags.create!(context_module: @module1, context: @course, tag_type: "context_module")
-      DatesOverridable.preload_module_ids([discussion_sub_assignment])
-      expect(discussion_sub_assignment.preloaded_module_ids).to eq [@module1.id]
-      expect(discussion_sub_assignment.module_ids).to eq [@module1.id]
     end
 
     it "works for assignments that are part of a page" do
@@ -996,7 +917,6 @@ describe "preload_override_data_for_objects" do
       @assignment1.context_module_tags.create!(context_module: @module1, context: @course, tag_type: "context_module")
       @assignment1.context_module_tags.create!(context_module: @module2, context: @course, tag_type: "context_module")
       @quiz1.context_module_tags.create!(context_module: @module1, context: @course, tag_type: "context_module")
-      @discussion2.context_module_tags.create!(context_module: @module2, context: @course, tag_type: "context_module")
       @ao1 = @module1.assignment_overrides.create!
       @ao2 = @module1.assignment_overrides.create!
       @ao3 = @module2.assignment_overrides.create!
@@ -1011,7 +931,7 @@ describe "preload_override_data_for_objects" do
     it "sets the preloaded_module_overrides attribute correctly" do
       DatesOverridable.preload_module_ids(all_objects)
       DatesOverridable.preload_module_overrides(all_objects)
-      expected_values = [[@ao1, @ao2, @ao3], [], [@ao1, @ao2], [], [], [@ao3], [], []]
+      expected_values = [[@ao1, @ao2, @ao3], [], [@ao1, @ao2], [], [], []]
       expect(all_objects.map(&:preloaded_module_overrides)).to eq expected_values
       expect(all_objects.map(&:context_module_overrides)).to eq expected_values
     end
@@ -1054,7 +974,6 @@ describe "preload_override_data_for_objects" do
     it "includes overrides for different types of learning objects" do
       ao1 = @assignment1.assignment_overrides.create!
       ao2 = @quiz1.assignment_overrides.create!
-      ao3 = @discussion1.assignment_overrides.create!
       ao4 = @page1.assignment_overrides.create!
       all_objects.each do |lo|
         lo.context_module_tags.create!(context_module: @module1, context: @course, tag_type: "context_module")

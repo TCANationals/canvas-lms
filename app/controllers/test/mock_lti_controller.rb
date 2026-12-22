@@ -47,10 +47,8 @@ class Test::MockLtiController < ApplicationController
     deep_link_settings = jwt.first["https://purl.imsglobal.org/spec/lti-dl/claim/deep_linking_settings"]
     deep_link_url = deep_link_settings&.dig("deep_link_return_url")
     deep_link_data = deep_link_settings&.dig("data")
-    eula_url = jwt.first.dig("https://purl.imsglobal.org/spec/lti/claim/eulaservice", "url")
     notification_service_settings = jwt.first["https://purl.imsglobal.org/spec/lti/claim/platformnotificationservice"]
     notification_service_url = notification_service_settings&.dig("platform_notification_service_url")
-    user_id = jwt.first["sub"] # The user's LTI ID
 
     # Build complete request specifications with all headers and bodies
     @requests = {
@@ -63,20 +61,7 @@ class Test::MockLtiController < ApplicationController
         },
         body: {
           handler: "http://#{HostUrl.default_host}/test/mock_lti/subscription_handler",
-          notice_type: "LtiAssetProcessorSubmissionNotice"
-        }
-      },
-      eula_service: {
-        url: "#{eula_url}/user",
-        method: "POST",
-        headers: {
-          "Content-Type" => "application/json",
-          "Authorization" => "Bearer #{id_token}"
-        },
-        body: {
-          userId: user_id,
-          accepted: true
-          # timestamp will be added by client when button is clicked
+          notice_type: "LtiHelloWorldNotice"
         }
       },
       deep_link: {
@@ -117,7 +102,7 @@ class Test::MockLtiController < ApplicationController
   def create_deep_link_jwt(data)
     content_item = {
       type: "ltiResourceLink",
-      title: "Asset Processor",
+      title: "Resource Link",
       custom: {}
     }
 

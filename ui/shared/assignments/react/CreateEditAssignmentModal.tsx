@@ -86,7 +86,7 @@ type AssignmentTypeIndex = {
 
 const assignmentTypeOptions = ENV.horizon_course
   ? ['none', 'external_tool', 'not_graded']
-  : ['none', 'discussion_topic', 'online_quiz', 'external_tool', 'not_graded']
+  : ['none', 'online_quiz', 'external_tool', 'not_graded']
 
 const CreateEditAssignmentModal = ({
   assignment,
@@ -132,7 +132,6 @@ const CreateEditAssignmentModal = ({
 
   const assignmentTypeLabels: AssignmentTypeIndex = {
     none: I18n.t('Assignment'),
-    discussion_topic: I18n.t('Discussion'),
     online_quiz: I18n.t('Quiz'),
     external_tool: I18n.t('External Tool'),
     not_graded: I18n.t('Not Graded'),

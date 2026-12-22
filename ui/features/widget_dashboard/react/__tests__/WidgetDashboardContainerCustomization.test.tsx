@@ -51,15 +51,6 @@ const mockStatisticsData = {
   },
 }
 
-const mockAnnouncementsData = {
-  data: {
-    legacyNode: {
-      _id: '123',
-      enrollments: [],
-    },
-  },
-}
-
 let queryClient: QueryClient
 
 const server = setupServer(
@@ -86,9 +77,6 @@ const server = setupServer(
         },
       },
     })
-  }),
-  graphql.query('GetUserAnnouncements', () => {
-    return HttpResponse.json(mockAnnouncementsData)
   }),
   http.get('/api/v1/dashboard/dashboard_cards', () => {
     return HttpResponse.json([])

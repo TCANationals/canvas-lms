@@ -86,7 +86,7 @@ describe('useA11yTracking', () => {
 
       result.current.trackA11yIssueEvent(
         'PageEditorOpened',
-        ResourceType.DiscussionTopic,
+        ResourceType.Assignment,
         'headings-sequence',
       )
 
@@ -95,7 +95,7 @@ describe('useA11yTracking', () => {
         props: {
           primaryIssue: 'Headings',
           secondaryIssue: 'Skipped level',
-          resourceType: ResourceType.DiscussionTopic,
+          resourceType: ResourceType.Assignment,
         },
       })
     })

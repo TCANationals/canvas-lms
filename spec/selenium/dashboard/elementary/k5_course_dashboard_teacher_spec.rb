@@ -25,7 +25,6 @@ require_relative "../pages/k5_modules_tab_page"
 require_relative "../pages/k5_resource_tab_page"
 require_relative "../../../helpers/k5_common"
 require_relative "../../courses/pages/course_settings_page"
-require_relative "../shared_examples/k5_announcements_shared_examples"
 require_relative "../shared_examples/k5_navigation_tabs_shared_examples"
 
 describe "teacher k5 course dashboard" do
@@ -70,26 +69,7 @@ describe "teacher k5 course dashboard" do
       expect(driver.current_url).to match(/#schedule/)
     end
 
-    it "shows recent announcements when teacher is also a student", :ignore_js_errors do
-      create_course(
-        enroll_user: @homeroom_teacher,
-        enrollment_type: "StudentEnrollment",
-        account_associations: true
-      )
-
-      announcement_heading = "Do science stuff"
-      announcement = new_announcement(@homeroom_course, announcement_heading, "it is super fun!")
-      announcement.update!(posted_at: 14.days.ago)
-
-      get "/"
-      wait_for_ajaximations
-
-      keep_trying_for_attempt_times(attempts: 2, sleep_interval: 0.5) do
-        expect(announcement_title(announcement_heading)).to be_displayed
-      end
-    end
   end
-
   context "home tab" do
     it "has front page displayed if there is one" do
       wiki_page_data = "Here's where we have content"
@@ -231,7 +211,6 @@ describe "teacher k5 course dashboard" do
       end
 
       navigation_list = navigation_items
-      # AI Experiences is excluded from subject tabs
       expect(navigation_list.count).to eq(7)
 
       navigation_names.count.times do |x|

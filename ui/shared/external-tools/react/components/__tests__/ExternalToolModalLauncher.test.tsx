@@ -179,7 +179,7 @@ describe('ExternalToolModalLauncher', () => {
     })
 
     test('with simplified props', () => {
-      const directSrc = '/asset_processors/123/launch'
+      const directSrc = '/external_tools/123/launch'
       const customWidth = 850
       const customHeight = 550
       const customTitle = 'Direct Src Modal'

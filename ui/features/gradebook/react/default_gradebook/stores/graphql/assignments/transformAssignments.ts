@@ -41,7 +41,6 @@ const transformAssignmentBase = (
     grading_type: it.gradingType as ApiAssignment['grading_type'],
     group_category_id: it.groupCategoryId ? it.groupCategoryId.toString() : null,
     has_rubric: it.hasRubric,
-    has_sub_assignments: it.hasSubAssignments,
     has_submitted_submissions: it.hasSubmittedSubmissions ?? false,
     html_url: it.htmlUrl ?? '',
     id: it._id,
@@ -66,24 +65,10 @@ const transformAssignmentBase = (
     updated_at: it.updatedAt ?? '',
     visible_to_everyone: it.visibleToEveryone,
     workflow_state: it.state as WorkflowState,
-    checkpoints:
-      it.checkpoints?.map(checkpoint => ({
-        tag: checkpoint.tag,
-        due_at: checkpoint.dueAt,
-        lock_at: checkpoint.lockAt,
-        unlock_at: checkpoint.unlockAt,
-        name: checkpoint.name ?? '',
-        points_possible: checkpoint.pointsPossible,
-        only_visible_to_overrides: checkpoint.onlyVisibleToOverrides,
-        // checkpoint overrides are only used in the assignment index page
-        // thus we just assign an empty array to satisfy the type, but won't fetch
-        overrides: [],
-      })) ?? [],
 
     // These attributes does not seem to be used by gradebook
     annotatable_attachment_id: undefined as any,
     can_duplicate: undefined as any,
-    discussion_topic: undefined as any,
     final_grader_id: undefined as any,
     grader_comments_visible_to_graders: undefined as any,
     grader_count: undefined as any,

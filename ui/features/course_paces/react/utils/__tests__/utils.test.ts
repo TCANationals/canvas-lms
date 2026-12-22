@@ -62,7 +62,7 @@ describe('utils', () => {
   describe('calculatePaceItemDuration', () => {
     const assignmentWeightedDuration: AssignmentWeightening = {
       assignment: 2,
-      discussion: 3,
+      
       quiz: 4,
       page: 1,
     }
@@ -75,9 +75,9 @@ describe('utils', () => {
         duration: 6,
       },
       {
-        //discussion
+        //assignment
         ...PACE_ITEM_2,
-        module_item_type: 'DiscussionTopic',
+        module_item_type: 'Assignment',
         duration: 6,
       },
       {
@@ -99,7 +99,7 @@ describe('utils', () => {
       const result = calculatePaceItemDuration(coursePaceItem, assignmentWeightedDuration)
 
       expect(result[0].duration).toEqual(assignmentWeightedDuration.assignment)
-      expect(result[1].duration).toEqual(assignmentWeightedDuration.discussion)
+      expect(result[1].duration).toEqual(assignmentWeightedDuration.assignment)
       expect(result[2].duration).toEqual(assignmentWeightedDuration.quiz)
       expect(result[3].duration).toEqual(assignmentWeightedDuration.page)
     })
@@ -113,7 +113,7 @@ describe('utils', () => {
       const result = calculatePaceItemDuration(coursePaceItem, newWeightedDuration)
 
       expect(result[0].duration).toEqual(assignmentWeightedDuration.assignment)
-      expect(result[1].duration).toEqual(assignmentWeightedDuration.discussion)
+      expect(result[1].duration).toEqual(assignmentWeightedDuration.assignment)
       expect(result[2].duration).toEqual(assignmentWeightedDuration.quiz)
       expect(result[3].duration).toEqual(0)
     })
@@ -483,7 +483,7 @@ describe('utils', () => {
             },
             {
               ...PACE_ITEM_2,
-              module_item_type: 'DiscussionTopic',
+              module_item_type: 'Assignment',
             },
           ],
         },
@@ -505,7 +505,7 @@ describe('utils', () => {
 
     const assignmentWeightedDuration: AssignmentWeightening = {
       assignment: 2,
-      discussion: 3,
+      
       quiz: 4,
       page: 1,
     }
@@ -519,7 +519,7 @@ describe('utils', () => {
       const items = modules.flatMap(module => module.items)
 
       expect(items[0].duration).toEqual(assignmentWeightedDuration.assignment)
-      expect(items[1].duration).toEqual(assignmentWeightedDuration.discussion)
+      expect(items[1].duration).toEqual(assignmentWeightedDuration.assignment)
       expect(items[2].duration).toEqual(assignmentWeightedDuration.quiz)
       expect(items[3].duration).toEqual(assignmentWeightedDuration.page)
     })
@@ -527,7 +527,6 @@ describe('utils', () => {
     it('set item durations from weighted assignments, no weighteds for page or quiz', () => {
       const newAssignmentDurations: AssignmentWeightening = {
         assignment: 2,
-        discussion: 3,
       }
 
       const modules = setItemsDurationFromWeightedAssignments(
@@ -539,11 +538,11 @@ describe('utils', () => {
 
       // There is not weighted for quiz and page, then the duration for
       // those items is calculated with the remaining days from time to complete
-      // time_to_complete_calendar_days is 20, and the duration for assignment and discussion is 5
+      // time_to_complete_calendar_days is 20, and the duration for each assignment is 5
       // Start date is ignored so there are 14 days remaining
       // then the duration for quiz and page is 7 .
       expect(items[0].duration).toEqual(assignmentWeightedDuration.assignment)
-      expect(items[1].duration).toEqual(assignmentWeightedDuration.discussion)
+      expect(items[1].duration).toEqual(assignmentWeightedDuration.assignment)
       expect(items[2].duration).toEqual(7)
       expect(items[3].duration).toEqual(7)
     })
@@ -551,7 +550,6 @@ describe('utils', () => {
     it('set item durations from weighted assignments, blackout days', () => {
       const newAssignmentDurations: AssignmentWeightening = {
         assignment: 2,
-        discussion: 3,
       }
 
       const blackoutDates = [
@@ -573,12 +571,12 @@ describe('utils', () => {
 
       // There is not weighted for quiz and page, then the duration for
       // those items is calculated with the remaining days from time to complete.
-      // time_to_complete_calendar_days is 20, and the duration for assignment and discussion is 5
+      // time_to_complete_calendar_days is 20, and the duration for each assignment is 5
       // There are 2 blackout days, so remaining days are 13
       // then the duration for quiz and page is 6 respectively.
 
       expect(items[0].duration).toEqual(assignmentWeightedDuration.assignment)
-      expect(items[1].duration).toEqual(assignmentWeightedDuration.discussion)
+      expect(items[1].duration).toEqual(assignmentWeightedDuration.assignment)
       expect(items[2].duration).toEqual(7)
       expect(items[3].duration).toEqual(6)
     })

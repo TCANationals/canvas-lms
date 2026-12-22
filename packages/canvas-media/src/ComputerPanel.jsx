@@ -16,7 +16,6 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {StudioPlayer} from '@instructure/studio-player'
 import {ScreenReaderContent} from '@instructure/ui-a11y-content'
 
 import {Billboard} from '@instructure/ui-billboard'
@@ -170,11 +169,11 @@ const ComputerPanel = forwardRef(
                 </Text>
               </>
             ) : (
-              <StudioPlayer
-                src={{src: theFile, type: `${fileBaseType}/object`}}
-                hideFullScreen={!(document.fullscreenEnabled || document.webkitFullscreenEnabled)}
-                disableStorage
-              />
+              fileBaseType === 'audio' ? (
+                <audio controls src={previewURL} aria-label={theFile.name} />
+              ) : (
+                <video controls playsInline src={previewURL} aria-label={theFile.name} style={{maxWidth: '100%', maxHeight: '100%'}} />
+              )
             )}
           </View>
           <View display="block" padding="medium 0 0">

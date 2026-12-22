@@ -966,15 +966,6 @@ describe Quizzes::QuizSubmission do
     end
 
     context "permissions" do
-      it "allows read to observers" do
-        course_with_student(active_all: true)
-        @observer = user_factory
-        oe = @course.enroll_user(@observer, "ObserverEnrollment", enrollment_state: "active")
-        oe.update_attribute(:associated_user, @user)
-        @quiz = @course.quizzes.create!
-        qs = @quiz.generate_submission(@user)
-        expect(qs.grants_right?(@observer, :read)).to be_truthy
-      end
 
       it "allows users with the manage_grades permission but not 'manage' permission to update scores and add attempts" do
         RoleOverride.create!(
@@ -1558,31 +1549,11 @@ describe Quizzes::QuizSubmission do
         @course.offer
         student_in_course(active_all: true, active_cc: true)
         teacher_in_course(active_all: true)
-        @observer = user_factory(active_all: true, active_cc: true)
-        @course.enroll_user(@observer,
-                            "ObserverEnrollment",
-                            active_all: true,
-                            active_cc: true,
-                            associated_user_id: @student.id)
-        # Admittedly weird for a student to observe himself, but make sure we
-        # don't send duplicates.
-        @course.enroll_user(@student,
-                            "ObserverEnrollment",
-                            active_all: true,
-                            active_cc: true,
-                            associated_user_id: @student.id)
         @other_student = user_factory(active_all: true, active_cc: true)
-        @other_observer = user_factory(active_all: true, active_cc: true)
         @course.enroll_user(@other_student,
                             "StudentEnrollment",
                             active_all: true,
-                            active_cc: true,
-                            associated_user_id: @student.id)
-        @course.enroll_user(@other_observer,
-                            "ObserverEnrollment",
-                            active_all: true,
-                            active_cc: true,
-                            associated_user_id: @other_student.id)
+                            active_cc: true)
         assignment_quiz([], course: @course, user: @teacher)
         @submission = @quiz.generate_submission(@student)
       end
@@ -1590,28 +1561,22 @@ describe Quizzes::QuizSubmission do
       it "sends a graded notification after grading the quiz submission" do
         expect(@submission.messages_sent).not_to include "Submission Graded"
         expect(@student.messages.where(notification_name: "Submission Graded").length).to eq 0
-        expect(@observer.messages.where(notification_name: "Submission Graded").length).to eq 0
         Quizzes::SubmissionGrader.new(@submission).grade_submission
         expect(@submission.reload.messages_sent.keys).to include "Submission Graded"
-        expect(@submission.messages_sent["Submission Graded"].map(&:user)).to match_array([@student, @observer])
+        expect(@submission.messages_sent["Submission Graded"].map(&:user)).to match_array([@student])
         expect(@student.messages.where(notification_name: "Submission Graded")).not_to exist
-        expect(@observer.messages.where(notification_name: "Submission Graded")).not_to exist
         expect(@other_student.messages.where(notification_name: "Submission Graded").length).to eq 0
-        expect(@other_observer.messages.where(notification_name: "Submission Graded").length).to eq 0
       end
 
       it "sends a grade changed notification after re-grading the quiz submission" do
         expect(@student.messages.where(notification_name: "Submission Grade Changed").length).to eq 0
-        expect(@observer.messages.where(notification_name: "Submission Grade Changed").length).to eq 0
         Quizzes::SubmissionGrader.new(@submission).grade_submission
         @submission.score = @submission.score + 5
         @submission.save!
         expect(@submission.reload.messages_sent.keys).to include("Submission Grade Changed")
-        expect(@submission.messages_sent["Submission Grade Changed"].map(&:user)).to match_array([@student, @observer])
+        expect(@submission.messages_sent["Submission Grade Changed"].map(&:user)).to match_array([@student])
         expect(@student.messages.where(notification_name: "Submission Grade Changed")).not_to exist
-        expect(@observer.messages.where(notification_name: "Submission Grade Changed")).not_to exist
         expect(@other_student.messages.where(notification_name: "Submission Grade Changed").length).to eq 0
-        expect(@other_observer.messages.where(notification_name: "Submission Grade Changed").length).to eq 0
       end
 
       it "does not send a grade changed notification for an inactive user" do

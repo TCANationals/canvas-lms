@@ -32,7 +32,6 @@ const successfulLtiKeySaveResponse = {
           'https://purl.imsglobal.org/spec/lti-ags/scope/lineitem.readonly',
           'https://purl.imsglobal.org/spec/lti-nrps/scope/contextmembership.readonly',
           'https://purl.imsglobal.org/spec/lti/scope/noticehandlers',
-          'https://canvas.instructure.com/lti/feature_flags/scope/show',
           'https://canvas.instructure.com/lti-ags/progress/scope/show',
           'https://canvas.instructure.com/lti/public_jwk/scope/update',
         ],
@@ -52,16 +51,6 @@ const successfulLtiKeySaveResponse = {
                   message_type: 'LtiResourceLinkRequest',
                   target_link_uri:
                     'http://lti13testtool.docker/launch?placement=account_navigation',
-                  canvas_icon_class: 'icon-lti',
-                },
-                {
-                  text: 'lti 13 test tool w all scopes',
-                  enabled: true,
-                  icon_url: 'https://static.thenounproject.com/png/131630-200.png',
-                  placement: 'similarity_detection',
-                  message_type: 'LtiResourceLinkRequest',
-                  target_link_uri:
-                    'http://lti13testtool.docker/launch?placement=similarity_detection',
                   canvas_icon_class: 'icon-lti',
                 },
                 {
@@ -158,26 +147,6 @@ const successfulLtiKeySaveResponse = {
                   message_type: 'LtiResourceLinkRequest',
                   target_link_uri:
                     'http://lti13testtool.docker/launch?placement=course_settings_sub_navigation',
-                  canvas_icon_class: 'icon-lti',
-                },
-                {
-                  text: 'lti 13 test tool w all scopes',
-                  enabled: true,
-                  icon_url: 'https://static.thenounproject.com/png/131630-200.png',
-                  placement: 'discussion_topic_menu',
-                  message_type: 'LtiResourceLinkRequest',
-                  target_link_uri:
-                    'http://lti13testtool.docker/launch?placement=discussion_topic_menu',
-                  canvas_icon_class: 'icon-lti',
-                },
-                {
-                  text: 'lti 13 test tool w all scopes',
-                  enabled: true,
-                  icon_url: 'https://static.thenounproject.com/png/131630-200.png',
-                  placement: 'discussion_topic_index_menu',
-                  message_type: 'LtiResourceLinkRequest',
-                  target_link_uri:
-                    'http://lti13testtool.docker/launch?placement=discussion_topic_index_menu',
                   canvas_icon_class: 'icon-lti',
                 },
                 {
@@ -384,7 +353,6 @@ const successfulLtiKeySaveResponse = {
         'https://purl.imsglobal.org/spec/lti-ags/scope/lineitem.readonly',
         'https://purl.imsglobal.org/spec/lti-nrps/scope/contextmembership.readonly',
         'https://purl.imsglobal.org/spec/lti/scope/noticehandlers',
-        'https://canvas.instructure.com/lti/feature_flags/scope/show',
         'https://canvas.instructure.com/lti-ags/progress/scope/show',
         'https://canvas.instructure.com/lti/public_jwk/scope/update',
       ],

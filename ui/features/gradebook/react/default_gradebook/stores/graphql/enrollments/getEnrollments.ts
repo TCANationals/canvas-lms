@@ -35,7 +35,6 @@ const ZEnrollmentType = z.enum([
   'StudentEnrollment',
   'TeacherEnrollment',
   'TaEnrollment',
-  'ObserverEnrollment',
   'DesignerEnrollment',
   'StudentViewEnrollment',
 ])
@@ -57,7 +56,6 @@ const ZEnrollmentGrades = z
 const ZEnrollment = z
   .object({
     _id: z.string(),
-    associatedUser: z.object({_id: z.string()}).strict().nullable(),
     course: z.object({_id: z.string()}).strict().nullable(),
     createdAt: z.string().nullable(),
     endAt: z.string().nullable(),

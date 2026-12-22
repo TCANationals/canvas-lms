@@ -208,7 +208,6 @@ describe "shared/_select_content_dialog" do
     view_context
     render partial: "shared/select_content_dialog"
     page = Nokogiri(response.body)
-    expect(page.at_css('#discussion_topics_select .new input[name="published"][value="false"]')).not_to be_nil
   end
 
   describe "sorting" do
@@ -265,15 +264,5 @@ describe "shared/_select_content_dialog" do
       expect(agb).to eq([["A", ba.id.to_s], ["B", bb.id.to_s], ["C", bc.id.to_s]])
     end
 
-    it "sorts discussion topics by name" do
-      assign(:combined_active_quizzes, [])
-      a = @course.discussion_topics.create!(title: "A")
-      c = @course.discussion_topics.create!(title: "C")
-      b = @course.discussion_topics.create!(title: "B")
-      render partial: "shared/select_content_dialog"
-      page = Nokogiri(response.body)
-      options = page.css("#discussion_topics_select option").map { |option| [option.text, option.attribute("value").to_s] }
-      expect(options).to eq([["[ Create Topic ]", "new"], ["A", a.id.to_s], ["B", b.id.to_s], ["C", c.id.to_s]])
-    end
   end
 end

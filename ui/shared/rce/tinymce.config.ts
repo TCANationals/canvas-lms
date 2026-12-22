@@ -31,9 +31,6 @@ export default class EditorConfig {
    *
    *  @param tinymce the tinymce global which we use to pull
    *    some config info off of like the BaseURL for refrencing the skin css
-   *  @param instConfig a config hash defined in public/javascripts/INST.js,
-   *    provides feature information like whether notorious is enabled for
-   *    their account.  Generally you can just pass it in after requiring it.
    *  @param idAttribute the "id" attribute of the element that's going
    *    to be transformed with a tinymce editor
    */
@@ -83,9 +80,7 @@ export default class EditorConfig {
         $(`#tinymce-parent-of-${ed.id}`) // eslint-disable-line no-undef
           .css('visibility', 'visible')
       },
-      // if kalturaSettings is missing, we have no kaltura to upload to
-      // if present, user may have chosen to hide the button anyway.
-      show_media_upload: !!INST.kalturaSettings && !INST.kalturaSettings.hide_rte_button,
+      show_media_upload: !!ENV.RICH_CONTENT_CAN_UPLOAD_FILES,
     }
   }
 }

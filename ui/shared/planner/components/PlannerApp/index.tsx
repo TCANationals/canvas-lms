@@ -38,7 +38,6 @@ import {
   togglePlannerItemCompletion,
   updateTodo,
   scrollToToday,
-  reloadWithObservee,
 } from '../../actions'
 import {notifier} from '../../dynamic-ui'
 import {daysToDaysHash} from '../../utilities/daysUtils'
@@ -46,7 +45,6 @@ import {daysToDaysHash} from '../../utilities/daysUtils'
 import {formatDayKey, isThisWeek} from '../../utilities/dateUtils'
 import {Animator} from '../../dynamic-ui/animator'
 import responsiviser from '../responsiviser'
-import {observedUserId, observedUserContextCodes} from '../../utilities/apiUtils'
 
 const I18n = createI18nScope('planner')
 
@@ -88,9 +86,6 @@ export class PlannerApp extends Component {
     loadingOpportunities: bool,
     opportunityCount: number,
     singleCourseView: bool,
-    isObserving: bool,
-    observedUserId: string,
-    observedUserContextCodes: arrayOf(string),
   }
 
   static defaultProps = {
@@ -106,7 +101,6 @@ export class PlannerApp extends Component {
     isCompletelyEmpty: true,
     k5Mode: false,
     singleCourseView: false,
-    isObserving: false,
   }
 
   // @ts-expect-error TS7006 (typescriptify)
@@ -142,13 +136,6 @@ export class PlannerApp extends Component {
 
   // @ts-expect-error TS7006 (typescriptify)
   componentDidUpdate(prevProps) {
-    // @ts-expect-error TS2339 (typescriptify)
-    if (prevProps.observedUserId !== this.props.observedUserId) {
-      // @ts-expect-error TS2339,TS2554 (typescriptify)
-      reloadWithObservee(this.props.observedUserId, this.props.observedUserContextCodes)
-      return
-    }
-
     // @ts-expect-error TS2339 (typescriptify)
     this.props.triggerDynamicUiUpdates()
     // @ts-expect-error TS2339 (typescriptify)
@@ -379,8 +366,6 @@ export class PlannerApp extends Component {
         showMissingAssignments={this.props.k5Mode}
         // @ts-expect-error TS2339 (typescriptify)
         responsiveSize={this.props.responsiveSize}
-        // @ts-expect-error TS2339 (typescriptify)
-        isObserving={this.props.isObserving}
       />
     )
     workingDay.add(1, 'days')
@@ -635,9 +620,6 @@ export const mapStateToProps = state => {
     loadingOpportunities: !!state.loading.loadingOpportunities,
     opportunityCount: state.opportunities?.items?.length || 0,
     singleCourseView: state.singleCourse,
-    isObserving: !!observedUserId(state),
-    observeduserId: observedUserId(state),
-    observedUserContextCodes: observedUserContextCodes(state),
   }
 }
 

@@ -30,31 +30,6 @@ module Types
       course.allow_final_grade_override?
     end
 
-    field :allow_student_discussion_topics, Boolean, "Whether the course allows students to create discussion topics", null: true
-    def allow_student_discussion_topics
-      course.allow_student_discussion_topics?
-    end
-
-    field :allow_student_forum_attachments, Boolean, "Whether the course allows students to attach files to discussion posts", null: true
-    def allow_student_forum_attachments
-      course.allow_student_forum_attachments?
-    end
-
-    field :allow_student_discussion_editing, Boolean, "Whether the course allows students to edit their discussion posts", null: true
-    def allow_student_discussion_editing
-      course.allow_student_discussion_editing?
-    end
-
-    field :allow_student_discussion_reporting, Boolean, "Whether the course allows students to report discussion posts", null: true
-    def allow_student_discussion_reporting
-      course.allow_student_discussion_reporting?
-    end
-
-    field :allow_student_anonymous_discussion_topics, Boolean, "Whether the course allows students to create anonymous discussion topics", null: true
-    def allow_student_anonymous_discussion_topics
-      course.allow_student_anonymous_discussion_topics?
-    end
-
     field :filter_speed_grader_by_student_group, Boolean, "Whether the course filters SpeedGrader by student group", null: true
     def filter_speed_grader_by_student_group
       course.filter_speed_grader_by_student_group?
@@ -87,11 +62,6 @@ module Types
       course.hide_sections_on_course_users_page?
     end
 
-    field :lock_all_announcements, Boolean, "Whether the course locks all announcements", null: true
-    def lock_all_announcements
-      course.lock_all_announcements?
-    end
-
     field :usage_rights_required, Boolean, "Whether the course requires usage rights for uploaded files", null: true
     def usage_rights_required
       course.usage_rights_required?
@@ -119,14 +89,6 @@ module Types
         val
       end
     end
-
-    field :show_announcements_on_home_page, Boolean, "Whether the course shows announcements on the home page", null: true
-    def show_announcements_on_home_page
-      course.show_announcements_on_home_page?
-    end
-
-    field :home_page_announcement_limit, Integer, "Maximum number of announcements to show on the home page", null: true
-    delegate :home_page_announcement_limit, to: :course
 
     field :syllabus_course_summary, Boolean, "Whether the course shows the syllabus course summary", null: true
     def syllabus_course_summary

@@ -19,7 +19,6 @@
 import {
   IconDocumentLine,
   IconPaperclipLine,
-  IconDiscussionLine,
   IconAssignmentLine,
   IconQuizLine,
   IconQuizSolid,
@@ -76,8 +75,6 @@ export const getItemIcon = (
       )
     case 'Quiz':
       return <IconQuizLine color={color} data-testid="quiz-icon" />
-    case 'Discussion':
-      return <IconDiscussionLine color={color} data-testid="discussion-icon" />
     case 'File':
     case 'Attachment':
       return <IconPaperclipLine color={color} data-testid="attachment-icon" />
@@ -102,8 +99,6 @@ export const getItemTypeText = (content: ModuleItemContent) => {
       return content.isNewQuiz ? I18n.t('New Quiz') : I18n.t('Assignment')
     case 'Quiz':
       return I18n.t('Quiz')
-    case 'Discussion':
-      return I18n.t('Discussion')
     case 'File':
     case 'Attachment':
       return I18n.t('File')
@@ -124,7 +119,6 @@ export const mapContentSelection = (id: string, contentType: string) => {
   const type = contentType as
     | 'assignment'
     | 'quiz'
-    | 'discussion'
     | 'attachment'
     | 'file'
     | 'external'
@@ -134,7 +128,6 @@ export const mapContentSelection = (id: string, contentType: string) => {
 
   if (type === 'assignment') return {assignments: [id]}
   if (type === 'quiz') return {quizzes: [id]}
-  if (type === 'discussion') return {discussion_topics: [id]}
   if (type === 'attachment' || type === 'file') return {files: [id]}
   if (type === 'external' || type === 'url') return {urls: [id]}
   if (type === 'page') return {pages: [id]}
@@ -147,7 +140,6 @@ export const mapContentTypeForSharing = (contentType: string): string => {
   const lowerType = contentType.toLowerCase()
 
   const typeMap: Record<string, string> = {
-    discussion: 'discussion_topic',
     file: 'attachment',
     page: 'wiki_page',
   }
@@ -186,23 +178,6 @@ export const validateModuleItemStudentRenderRequirements = (prevProps: any, next
   // If both are null/undefined, they're equal
   if (!prevProps.content && !nextProps.content) return true
 
-  // Compare checkpoint data explicitly (deep comparison needed for nested arrays)
-  const prevCheckpoints = prevProps.content?.checkpoints
-  const nextCheckpoints = nextProps.content?.checkpoints
-
-  // Handle exact null/undefined differences
-  if (prevCheckpoints !== nextCheckpoints && (!prevCheckpoints || !nextCheckpoints)) return false
-
-  if (prevCheckpoints && nextCheckpoints) {
-    if (prevCheckpoints.length !== nextCheckpoints.length) return false
-
-    // Use JSON.stringify for deep comparison of checkpoint arrays
-    if (JSON.stringify(prevCheckpoints) !== JSON.stringify(nextCheckpoints)) return false
-  }
-
-  // If we reach here, checkpoint data is identical (or both are null/undefined)
-  // But since content objects are different references, we need to check if
-  // any other content properties that matter have changed
   const contentPropsEqual =
     prevProps.content?.id === nextProps.content?.id &&
     prevProps.content?.title === nextProps.content?.title &&
@@ -229,26 +204,6 @@ const compareCompletionRequirements = (prev: any[], next: any[]): boolean => {
       prevReq?.min_score !== nextReq?.min_score ||
       prevReq?.minScore !== nextReq?.minScore ||
       prevReq?.score !== nextReq?.score
-    ) {
-      return false
-    }
-  }
-  return true
-}
-
-// Optimized checkpoint comparison
-const compareCheckpoints = (prev: any[], next: any[]): boolean => {
-  if (!prev && !next) return true
-  if (!prev || !next) return false
-  if (prev.length !== next.length) return false
-
-  for (let i = 0; i < prev.length; i++) {
-    const prevCP = prev[i]
-    const nextCP = next[i]
-    if (
-      prevCP?.dueAt !== nextCP?.dueAt ||
-      prevCP?.name !== nextCP?.name ||
-      prevCP?.tag !== nextCP?.tag
     ) {
       return false
     }
@@ -336,13 +291,6 @@ export const validateModuleItemTeacherRenderRequirements = (prevProps: any, next
     return false
   }
 
-  // Optimized checkpoint comparison
-  const prevCheckpoints = prevProps.content?.checkpoints
-  const nextCheckpoints = nextProps.content?.checkpoints
-  if (!compareCheckpoints(prevCheckpoints, nextCheckpoints)) {
-    return false
-  }
-
   // Optimized assignment overrides comparison
   const prevOverrides = prevProps.content?.assignmentOverrides
   const nextOverrides = nextProps.content?.assignmentOverrides
@@ -413,8 +361,6 @@ export function getItemTypeLabel(type: ModuleItemContentType): string {
       return I18n.t('Assignment')
     case ITEM_TYPE.QUIZ:
       return I18n.t('Quiz')
-    case ITEM_TYPE.DISCUSSION:
-      return I18n.t('Discussion')
     case ITEM_TYPE.FILE:
       return I18n.t('File')
     case ITEM_TYPE.PAGE:

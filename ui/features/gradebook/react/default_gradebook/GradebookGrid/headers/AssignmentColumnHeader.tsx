@@ -25,14 +25,11 @@ import {InstUISettingsProvider} from '@instructure/emotion'
 import {Menu} from '@instructure/ui-menu'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {isPostable} from '@canvas/grading/SubmissionHelper'
-import AsyncComponents from '../../AsyncComponents'
 import ColumnHeader from './ColumnHeader'
 import SecondaryDetailLine from './SecondaryDetailLine'
 import {Link} from '@instructure/ui-link'
 import {Text} from '@instructure/ui-text'
 import type {CamelizedAssignment, PartialStudent} from '@canvas/grading/grading.d'
-import {showMessageStudentsWithObserversModal} from '../../../shared/MessageStudentsWithObserversModal'
-import {MSWLaunchContext} from '@canvas/message-students-dialog/react/MessageStudentsWhoDialog'
 import useStore from '../../stores'
 
 const {Separator: MenuSeparator, Item: MenuItem, Group: MenuGroup} = Menu as any
@@ -81,13 +78,11 @@ export type AssignmentColumnHeaderProps = {
     onSelect: (cb: any) => void
   }
   enterGradesAsSetting: any
-  getCurrentlyShownStudents: () => PartialStudent[]
   hideGradesAction: {
     hasGradesOrPostableComments: boolean
     hasGradesOrCommentsToHide: boolean
     onSelect: (cb: any) => void
   }
-  messageAttachmentUploadFolderId: string
   onMenuDismiss: () => void
   postGradesAction: {
     enabledForUser: boolean
@@ -117,9 +112,6 @@ export type AssignmentColumnHeaderProps = {
     settingKey: string
   }
   submissionsLoaded: boolean
-  showMessageStudentsWithObserversDialog: boolean
-  onSendMessageStudentsWho: (args: {recipientsIds: string[]; subject: string; body: string}) => void
-  userId: string
 }
 
 type State = {
@@ -225,72 +217,9 @@ export default class AssignmentColumnHeader extends ColumnHeader<
     this.props.enterGradesAsSetting.onSelect(values[0])
   }
 
-  handleSendMessageStudentsWho = (args: {
-    recipientsIds: string[]
-    subject: string
-    body: string
-  }): void => {
-    this.props.onSendMessageStudentsWho(args)
-  }
-
-  showMessageStudentsWhoDialog = async () => {
-    // @ts-expect-error
-    this.state.skipFocusOnClose = true
-    this.setState({skipFocusOnClose: true})
-
-    const options = {
-      assignment: this.props.assignment,
-      students: this.activeStudentDetails(),
-    }
-
-    if (this.props.showMessageStudentsWithObserversDialog) {
-      const props = {
-        assignment: options.assignment,
-        launchContext: MSWLaunchContext.ASSIGNMENT_CONTEXT,
-        students: options.students,
-        courseId: options.assignment.courseId,
-        onClose: () => {},
-        onSend: this.handleSendMessageStudentsWho,
-        messageAttachmentUploadFolderId: this.props.messageAttachmentUploadFolderId,
-        userId: this.props.userId,
-        // @ts-expect-error
-        pointsBasedGradingScheme: this.props.pointsBasedGradingScheme,
-      }
-
-      showMessageStudentsWithObserversModal(props, this.focusAtEnd)
-    } else {
-      const MessageStudentsWhoDialog = await AsyncComponents.loadMessageStudentsWhoDialog()
-
-      MessageStudentsWhoDialog.show(options, this.focusAtEnd)
-    }
-  }
-
   selectBulkRubricExport() {
     const {toggleRubricAssessmentExportModal} = useStore.getState()
     toggleRubricAssessmentExportModal(true, this.props.allStudents.length, this.props.assignment)
-  }
-
-  activeStudentDetails() {
-    const activeStudents = this.props
-      .getCurrentlyShownStudents()
-      .filter(student => !student.isInactive && !student.isTestStudent)
-
-    return activeStudents.map(student => {
-      const {excused, grade, latePolicyStatus, score, submittedAt, redoRequest, workflowState} =
-        student.submission
-      return {
-        excused,
-        grade,
-        id: student.id,
-        latePolicyStatus,
-        name: student.name,
-        redoRequest,
-        score,
-        sortableName: student.sortableName,
-        submittedAt,
-        workflowState,
-      }
-    })
   }
 
   rubricAssessmentImportExportDisplayed = () =>
@@ -400,13 +329,6 @@ export default class AssignmentColumnHeader extends ColumnHeader<
 
         <MenuItem href={speedGraderUrl(this.props.assignment)} target="_blank">
           {I18n.t('SpeedGrader')}
-        </MenuItem>
-
-        <MenuItem
-          disabled={!this.props.submissionsLoaded || this.props.assignment.anonymizeStudents}
-          onSelect={this.showMessageStudentsWhoDialog}
-        >
-          <span data-menu-item-id="message-students-who">{I18n.t('Message Students Who')}</span>
         </MenuItem>
 
         <MenuItem disabled={this.props.curveGradesAction.isDisabled} onSelect={this.curveGrades}>

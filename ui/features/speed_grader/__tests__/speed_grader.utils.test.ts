@@ -33,7 +33,6 @@ const students: Student[] = [
     sis_user_id: null,
     enrollments: [
       {
-        associated_user_id: null,
         course_id: '1',
         course_integration_id: null,
         course_section_id: '0',
@@ -71,7 +70,6 @@ const students: Student[] = [
         last_attended_at: null,
       },
       {
-        associated_user_id: null,
         course_id: '1',
         course_integration_id: null,
         course_section_id: '1',
@@ -179,7 +177,6 @@ const students: Student[] = [
     sis_user_id: null,
     enrollments: [
       {
-        associated_user_id: null,
         course_id: '1',
         course_integration_id: null,
         course_section_id: '0',
@@ -217,7 +214,6 @@ const students: Student[] = [
         workflow_state: 'active' as WorkflowState,
       },
       {
-        associated_user_id: null,
         course_id: '1',
         course_integration_id: null,
         course_section_id: '1',

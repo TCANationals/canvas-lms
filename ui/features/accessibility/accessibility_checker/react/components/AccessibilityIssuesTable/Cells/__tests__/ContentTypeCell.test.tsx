@@ -50,23 +50,6 @@ describe('ContentTypeCell', () => {
       expect(screen.getByText('Attachment')).toBeInTheDocument()
     })
 
-    it('renders "Discussion Topic" for DiscussionTopic resource type', () => {
-      render(
-        <ContentTypeCell
-          item={{resourceType: ResourceType.DiscussionTopic} as AccessibilityResourceScan}
-        />,
-      )
-      expect(screen.getByText('Discussion topic')).toBeInTheDocument()
-    })
-
-    it('renders "Announcement" for Announcement resource type', () => {
-      render(
-        <ContentTypeCell
-          item={{resourceType: ResourceType.Announcement} as AccessibilityResourceScan}
-        />,
-      )
-      expect(screen.getByText('Announcement')).toBeInTheDocument()
-    })
   })
 
   describe('icon rendering', () => {
@@ -103,34 +86,13 @@ describe('ContentTypeCell', () => {
       expect(icon).toHaveAttribute('aria-hidden', 'true')
     })
 
-    it('renders discussion icon for DiscussionTopic', () => {
-      const {container} = render(
-        <ContentTypeCell
-          item={{resourceType: ResourceType.DiscussionTopic} as AccessibilityResourceScan}
-        />,
-      )
-      const icon = container.querySelector('svg[name="IconDiscussion"]')
-      expect(icon).toBeInTheDocument()
-      expect(icon).toHaveAttribute('aria-hidden', 'true')
-    })
-
-    it('renders announcement icon for Announcement', () => {
-      const {container} = render(
-        <ContentTypeCell
-          item={{resourceType: ResourceType.Announcement} as AccessibilityResourceScan}
-        />,
-      )
-      const icon = container.querySelector('svg[name="IconAnnouncement"]')
-      expect(icon).toBeInTheDocument()
-      expect(icon).toHaveAttribute('aria-hidden', 'true')
-    })
   })
 
   describe('layout', () => {
     it('renders icon and text in a flex layout', () => {
       const {container} = render(
         <ContentTypeCell
-          item={{resourceType: ResourceType.DiscussionTopic} as AccessibilityResourceScan}
+          item={{resourceType: ResourceType.Assignment} as AccessibilityResourceScan}
         />,
       )
       const flexContainer = container.querySelector('[class*="flex"]')

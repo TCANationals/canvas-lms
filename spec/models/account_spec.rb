@@ -47,11 +47,6 @@ describe Account do
     expect { Account.new.courses }.not_to raise_error
   end
 
-  # it "should have an atom feed" do
-  # account_model
-  # @a.to_atom.should be_is_a(Atom::Entry)
-  # end
-  #
   context "pronouns" do
     it "uses an empty array if the setting is not on" do
       account = Account.create!
@@ -87,7 +82,6 @@ describe Account do
 
     it "is able to specify a list of enabled services" do
       @a.allowed_services = "fakeService"
-      expect(@a.service_enabled?(:diigo)).to be_falsey
       expect(@a.service_enabled?(:avatars)).to be_falsey
     end
 
@@ -250,67 +244,6 @@ describe Account do
     end
   end
 
-  context "turnitin secret" do
-    it "decrypts the turnitin secret to the original value" do
-      a = Account.new
-      a.turnitin_shared_secret = "asdf"
-      expect(a.turnitin_shared_secret).to eql("asdf")
-      a.turnitin_shared_secret = "2t87aot72gho8a37gh4g[awg'waegawe-,v-3o7fya23oya2o3"
-      expect(a.turnitin_shared_secret).to eql("2t87aot72gho8a37gh4g[awg'waegawe-,v-3o7fya23oya2o3")
-    end
-  end
-
-  context "closest_turnitin_originality" do
-    before do
-      @root_account = Account.create!(turnitin_pledge: "root")
-      @root_account.turnitin_originality = "after_grading"
-      @root_account.save!
-    end
-
-    it "finds closest_turnitin_originality from root account" do
-      expect(@root_account.closest_turnitin_originality).to eq("after_grading")
-    end
-
-    it "finds closest_turnitin_originality from sub account" do
-      sub_account = Account.create(name: "sub", parent_account: @root_account)
-      sub_account.turnitin_originality = "never"
-      expect(sub_account.closest_turnitin_originality).to eq("never")
-    end
-
-    it "finds closest_turnitin_originality from sub account when set on root account" do
-      sub_account = Account.create(name: "sub", parent_account: @root_account)
-      expect(sub_account.closest_turnitin_originality).to eq("after_grading")
-    end
-  end
-
-  context "closest_turnitin_pledge" do
-    it "works for custom sub, custom root" do
-      root_account = Account.create!(turnitin_pledge: "root")
-      sub_account = Account.create!(parent_account: root_account, turnitin_pledge: "sub")
-      expect(root_account.closest_turnitin_pledge).to eq "root"
-      expect(sub_account.closest_turnitin_pledge).to eq "sub"
-    end
-
-    it "works for nil sub, custom root" do
-      root_account = Account.create!(turnitin_pledge: "root")
-      sub_account = Account.create!(parent_account: root_account)
-      expect(root_account.closest_turnitin_pledge).to eq "root"
-      expect(sub_account.closest_turnitin_pledge).to eq "root"
-    end
-
-    it "works for nil sub, nil root" do
-      root_account = Account.create!
-      sub_account = Account.create!(parent_account: root_account)
-      expect(root_account.closest_turnitin_pledge).not_to be_empty
-      expect(sub_account.closest_turnitin_pledge).not_to be_empty
-    end
-
-    it "uses the default message if pledge is nil or empty" do
-      account = Account.create!(turnitin_pledge: "")
-      expect(account.closest_turnitin_pledge).to eq "This assignment submission is my own, original work"
-    end
-  end
-
   it "makes a default enrollment term if necessary" do
     a = Account.create!(name: "nada")
     expect(a.enrollment_terms.size).to eq 1
@@ -366,7 +299,7 @@ describe Account do
 
     limited_access = %i[read read_as_admin manage update delete read_terms read_files launch_external_tool]
     conditional_access = RoleOverride.permissions.select { |_, v| v[:account_allows] }.map(&:first)
-    conditional_access += [:view_bounced_emails, :view_account_calendar_details] # since this depends on :view_notifications
+    conditional_access += [:view_bounced_emails] # since this depends on :view_notifications
     disabled_by_default = RoleOverride.permissions.select { |_, v| v[:true_for].empty? }.map(&:first)
     full_access = RoleOverride.permissions.keys +
                   limited_access - disabled_by_default - conditional_access +
@@ -959,18 +892,6 @@ describe Account do
       expect(tabs.pluck(:id)).to include(Account::TAB_QUESTION_BANKS)
     end
 
-    describe "account calendars tab" do
-      it "is shown if the user has manage_account_calendar_visibility permission" do
-        account_admin_user_with_role_changes(account: @account)
-        expect(@account.tabs_available(@admin).pluck(:id)).to include(Account::TAB_ACCOUNT_CALENDARS)
-      end
-
-      it "is not shown if the user lacks manage_account_calendar_visibility permission" do
-        account_admin_user_with_role_changes(account: @account, role_changes: { manage_account_calendar_visibility: false })
-        expect(@account.tabs_available(@admin).pluck(:id)).not_to include(Account::TAB_ACCOUNT_CALENDARS)
-      end
-    end
-
     describe "rubrics permissions" do
       let(:tab_ids) { @account.tabs_available(@admin).pluck(:id) }
 
@@ -1062,68 +983,6 @@ describe Account do
 
     describe "launch_external_tool permission" do
       it_behaves_like "a permission granted to account admins and enrollees", :launch_external_tool
-    end
-
-    context "view_account_calendar_details permission" do
-      before :once do
-        @account = Account.default
-      end
-
-      it "is true for an account admin on a visible calendar" do
-        @account.account_calendar_visible = true
-        @account.save!
-        account_admin_user(active_all: true, account: @account)
-        expect(@account.grants_right?(@admin, :view_account_calendar_details)).to be_truthy
-      end
-
-      it "is true for an account admin with :manage_account_calendar_visibility on a hidden calendar" do
-        account_admin_user(active_all: true, account: @account)
-        expect(@account.grants_right?(@admin, :view_account_calendar_details)).to be_truthy
-      end
-
-      it "is true for an account admin without :manage_account_calendar_visibility on a visible calendar" do
-        @account.account_calendar_visible = true
-        @account.save!
-        account_admin_user_with_role_changes(active_all: true,
-                                             account: @account,
-                                             role_changes: { manage_account_calendar_visibility: false })
-        expect(@account.grants_right?(@admin, :view_account_calendar_details)).to be_truthy
-      end
-
-      it "is false for an account admin without :manage_account_calendar_visibility on a hidden calendar" do
-        account_admin_user_with_role_changes(active_all: true,
-                                             account: @account,
-                                             role_changes: { manage_account_calendar_visibility: false })
-        expect(@account.grants_right?(@admin, :view_account_calendar_details)).to be_falsey
-      end
-
-      it "is true for an account admin on a random subaccount" do
-        subaccount = @account.sub_accounts.create!
-        account_admin_user(active_all: true, account: @account)
-        expect(subaccount.grants_right?(@admin, :view_account_calendar_details)).to be_truthy
-      end
-
-      it "is true for a student only on associated accounts with a visible calendar" do
-        subaccount1 = @account.sub_accounts.create!
-        subaccount2 = @account.sub_accounts.create!
-        [@account, subaccount1, subaccount2].each do |a|
-          a.account_calendar_visible = true
-          a.save!
-        end
-        course_with_student(active_all: true, account: subaccount1)
-        expect(@account.grants_right?(@student, :view_account_calendar_details)).to be_truthy
-        expect(subaccount1.grants_right?(@student, :view_account_calendar_details)).to be_truthy
-        expect(subaccount2.grants_right?(@student, :view_account_calendar_details)).to be_falsey
-      end
-
-      it "is false for a student on associated accounts with hidden calendars" do
-        @account.account_calendar_visible = true
-        @account.save!
-        subaccount = @account.sub_accounts.create!
-        course_with_student(active_all: true, account: subaccount)
-        expect(@account.grants_right?(@student, :view_account_calendar_details)).to be_truthy
-        expect(subaccount.grants_right?(@student, :view_account_calendar_details)).to be_falsey
-      end
     end
   end
 
@@ -1635,7 +1494,7 @@ describe Account do
 
   context "inheritable settings" do
     before :once do
-      @settings = [:restrict_student_future_view, :lock_all_announcements]
+      @settings = [:restrict_student_future_view, :restrict_student_past_view]
     end
 
     before :once do
@@ -1648,7 +1507,7 @@ describe Account do
       expected = { locked: false, value: false }
       [@account, @sub1, @sub2].each do |a|
         expect(a.restrict_student_future_view).to eq expected
-        expect(a.lock_all_announcements).to eq expected
+        expect(a.restrict_student_past_view).to eq expected
       end
     end
 
@@ -1697,12 +1556,12 @@ describe Account do
     it "translates string values in mass-assignment" do
       settings = {}
       settings[:restrict_student_future_view] = { "value" => "1", "locked" => "0" }
-      settings[:lock_all_announcements] = { "value" => "1", "locked" => "0" }
+      settings[:restrict_student_past_view] = { "value" => "1", "locked" => "0" }
       @account.settings = settings
       @account.save!
 
       expect(@account.restrict_student_future_view).to eq({ locked: false, value: true })
-      expect(@account.lock_all_announcements).to eq({ locked: false, value: true })
+      expect(@account.restrict_student_past_view).to eq({ locked: false, value: true })
     end
 
     context "empty setting elision" do
@@ -1739,9 +1598,9 @@ describe Account do
         enable_cache do
           # preload the cached values
           [@account, @sub1, @sub2].each(&:restrict_student_future_view)
-          [@account, @sub1, @sub2].each(&:lock_all_announcements)
+          [@account, @sub1, @sub2].each(&:restrict_student_past_view)
 
-          @sub1.settings = @sub1.settings.merge(restrict_student_future_view: { locked: true, value: true }, lock_all_announcements: { locked: true, value: true })
+          @sub1.settings = @sub1.settings.merge(restrict_student_future_view: { locked: true, value: true }, restrict_student_past_view: { locked: true, value: true })
           @sub1.save!
           run_jobs
 
@@ -1751,13 +1610,13 @@ describe Account do
           @sub2 = Account.find(@sub2.id)
 
           expect(@account.restrict_student_future_view).to eq({ locked: false, value: false })
-          expect(@account.lock_all_announcements).to eq({ locked: false, value: false })
+          expect(@account.restrict_student_past_view).to eq({ locked: false, value: false })
 
           expect(@sub1.restrict_student_future_view).to eq({ locked: true, value: true })
-          expect(@sub1.lock_all_announcements).to eq({ locked: true, value: true })
+          expect(@sub1.restrict_student_past_view).to eq({ locked: true, value: true })
 
           expect(@sub2.restrict_student_future_view).to eq({ locked: true, value: true, inherited: true })
-          expect(@sub2.lock_all_announcements).to eq({ locked: true, value: true, inherited: true })
+          expect(@sub2.restrict_student_past_view).to eq({ locked: true, value: true, inherited: true })
         end
       end
     end
@@ -2254,45 +2113,6 @@ describe Account do
       expect(Rails.cache).to receive(:delete).with("short_name_lookup/account_#{a.id}").ordered
       expect(Rails.cache).to receive(:delete).with(["account2", a.id].cache_key).ordered
       a.save!
-    end
-  end
-
-  describe "allow_observers_in_appointment_groups?" do
-    before :once do
-      @account = Account.default
-      @account.settings[:allow_observers_in_appointment_groups] = { value: true }
-      @account.save!
-    end
-
-    it "returns true if the setting is enabled and the observer_appointment_groups flag is enabled" do
-      expect(@account.allow_observers_in_appointment_groups?).to be true
-    end
-
-    it "returns false if the observer_appointment_groups flag is disabled" do
-      Account.site_admin.disable_feature!(:observer_appointment_groups)
-      expect(@account.allow_observers_in_appointment_groups?).to be false
-    end
-  end
-
-  describe "default_allow_observer_signup?" do
-    it "returns false by default" do
-      account = Account.create!
-      expect(account.default_allow_observer_signup?).to be false
-    end
-
-    it "returns true if the setting is enabled" do
-      account = Account.create!
-      account.settings[:default_allow_observer_signup] = { value: true }
-      account.save!
-      expect(account.default_allow_observer_signup?).to be true
-    end
-
-    it "inherits the setting from parent account" do
-      parent = Account.create!
-      parent.settings[:default_allow_observer_signup] = { value: true }
-      parent.save!
-      sub_account = Account.create!(parent_account: parent, root_account: parent)
-      expect(sub_account.default_allow_observer_signup?).to be true
     end
   end
 
@@ -3396,121 +3216,6 @@ describe Account do
 
       it "returns false when neither a11y_checker nor a11y_checker_ga2_features are enabled" do
         expect(account.a11y_checker_account_statistics?).to be false
-      end
-    end
-  end
-
-  describe "a11y_checker_ai feature methods" do
-    let(:account) { Account.create! }
-    let(:root_account) { account.root_account }
-
-    describe "#a11y_checker_ai_table_caption_generation?" do
-      context "when all three conditions are met" do
-        before do
-          Account.site_admin.enable_feature!(:a11y_checker_ai_table_caption_generation)
-          root_account.enable_feature!(:a11y_checker_ignite_ai)
-        end
-
-        it "returns true when account has a11y_checker enabled" do
-          account.enable_feature!(:a11y_checker)
-          expect(account.a11y_checker_ai_table_caption_generation?).to be true
-        end
-
-        it "returns true when site_admin has a11y_checker_ai_features enabled" do
-          Account.site_admin.enable_feature!(:a11y_checker_ai_features)
-          expect(account.a11y_checker_ai_table_caption_generation?).to be true
-        end
-
-        it "returns true when both a11y_checker and a11y_checker_ai_features are enabled" do
-          account.enable_feature!(:a11y_checker)
-          Account.site_admin.enable_feature!(:a11y_checker_ai_features)
-          expect(account.a11y_checker_ai_table_caption_generation?).to be true
-        end
-      end
-
-      it "returns false when site_admin feature is disabled" do
-        Account.site_admin.disable_feature!(:a11y_checker_ai_table_caption_generation)
-        root_account.enable_feature!(:a11y_checker_ignite_ai)
-        account.enable_feature!(:a11y_checker)
-
-        expect(account.a11y_checker_ai_table_caption_generation?).to be false
-      end
-
-      it "returns false when root_account ignite_ai feature is disabled" do
-        Account.site_admin.enable_feature!(:a11y_checker_ai_table_caption_generation)
-        root_account.disable_feature!(:a11y_checker_ignite_ai)
-        account.enable_feature!(:a11y_checker)
-
-        expect(account.a11y_checker_ai_table_caption_generation?).to be false
-      end
-
-      it "returns false when neither a11y_checker nor a11y_checker_ai_features are enabled" do
-        Account.site_admin.enable_feature!(:a11y_checker_ai_table_caption_generation)
-        root_account.enable_feature!(:a11y_checker_ignite_ai)
-
-        expect(account.a11y_checker_ai_table_caption_generation?).to be false
-      end
-
-      it "returns false when all features are disabled" do
-        Account.site_admin.disable_feature!(:a11y_checker_ai_table_caption_generation)
-        root_account.disable_feature!(:a11y_checker_ignite_ai)
-
-        expect(account.a11y_checker_ai_table_caption_generation?).to be false
-      end
-    end
-
-    describe "#a11y_checker_ai_alt_text_generation?" do
-      context "when all three conditions are met" do
-        before do
-          Account.site_admin.enable_feature!(:a11y_checker_ai_alt_text_generation)
-          root_account.enable_feature!(:a11y_checker_ignite_ai)
-        end
-
-        it "returns true when account has a11y_checker enabled" do
-          account.enable_feature!(:a11y_checker)
-          expect(account.a11y_checker_ai_alt_text_generation?).to be true
-        end
-
-        it "returns true when site_admin has a11y_checker_ai_features enabled" do
-          Account.site_admin.enable_feature!(:a11y_checker_ai_features)
-          expect(account.a11y_checker_ai_alt_text_generation?).to be true
-        end
-
-        it "returns true when both a11y_checker and a11y_checker_ai_features are enabled" do
-          account.enable_feature!(:a11y_checker)
-          Account.site_admin.enable_feature!(:a11y_checker_ai_features)
-          expect(account.a11y_checker_ai_alt_text_generation?).to be true
-        end
-      end
-
-      it "returns false when site_admin feature is disabled" do
-        Account.site_admin.disable_feature!(:a11y_checker_ai_alt_text_generation)
-        root_account.enable_feature!(:a11y_checker_ignite_ai)
-        account.enable_feature!(:a11y_checker)
-
-        expect(account.a11y_checker_ai_alt_text_generation?).to be false
-      end
-
-      it "returns false when root_account ignite_ai feature is disabled" do
-        Account.site_admin.enable_feature!(:a11y_checker_ai_alt_text_generation)
-        root_account.disable_feature!(:a11y_checker_ignite_ai)
-        account.enable_feature!(:a11y_checker)
-
-        expect(account.a11y_checker_ai_alt_text_generation?).to be false
-      end
-
-      it "returns false when neither a11y_checker nor a11y_checker_ai_features are enabled" do
-        Account.site_admin.enable_feature!(:a11y_checker_ai_alt_text_generation)
-        root_account.enable_feature!(:a11y_checker_ignite_ai)
-
-        expect(account.a11y_checker_ai_alt_text_generation?).to be false
-      end
-
-      it "returns false when all features are disabled" do
-        Account.site_admin.disable_feature!(:a11y_checker_ai_alt_text_generation)
-        root_account.disable_feature!(:a11y_checker_ignite_ai)
-
-        expect(account.a11y_checker_ai_alt_text_generation?).to be false
       end
     end
   end

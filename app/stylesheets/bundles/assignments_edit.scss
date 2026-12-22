@@ -79,14 +79,6 @@ div.form-column-left {
     padding: 5px 10px;
     label { margin-bottom: 5px }
   }
-
-}
-#discussion_point_change_warning {
-  margin-top: 15px;
-  margin-bottom: 0px;
-  margin-#{direction(left)}: 180px;
-  display: inline-block;
-  display: none;
 }
 /* for grouped and un-grouped form els */
 div.form-column-right, div.overrides-column-right {
@@ -179,18 +171,7 @@ div.form-column-right, div.overrides-column-right {
   }
 }
 
-#similarity_detection_tools .form-column-right {
-  #report_visibility_picker_label {
-    padding: direction-sides(0px 0px 10px 17px) !important;
-  }
-  padding-#{direction(left)}: 4px;
-  iframe.tool_launch {
-    margin: 15px 0px 0px;
-    width: 100%;
-  }
-}
-
-.assignment-edit-external-tool-alert, .assignment-edit-plagiarism-alert{
+.assignment-edit-external-tool-alert {
   margin: 15px 20px 0;
 }
 
@@ -198,16 +179,12 @@ div.form-column-right, div.overrides-column-right {
   margin-top: 16px;
 }
 
-#discussion-edit-view {
-  @include readonly-input;
-}
-
 #grading-schemes-selector-dropdown {
   font-weight: normal !important;
 }
 
 /* support for master class locked input fields */
-#edit_assignment_form, #discussion-edit-view {
+#edit_assignment_form {
    h1.title {
      clear: both;
    }
@@ -263,26 +240,6 @@ div.form-column-right, div.overrides-column-right {
     margin-inline-end: 8px;
     margin-block-end: 8px;
     @include fontSize(14px);
-  }
-}
-
-
-#discussion-edit-view {
-  .discussion-description {
-    background-color: $ic-color-light;
-  }
-
-  #discussion_topic_assignment_points_possible[readonly] {
-    margin-top: -3px;
-  }
-
-  // File inputs can take up 205px of width as of this comment. Issues can arise
-  // when width: auto; was set by bootstrap. This fixes the file input from
-  // creating a horizontal scrollbar.
-  @media (max-width: 400px) {
-    input[type="file"] {
-      width: 100%;
-    }
   }
 }
 
@@ -431,9 +388,7 @@ div.form-column-right, div.overrides-column-right {
 
     .controls {
       margin-#{direction(left)}: auto;
-
     }
-
     label.control-label {
       padding: direction-sides(10px 0px 10px 0px);
       margin-#{direction(left)}: 15px;

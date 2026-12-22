@@ -924,7 +924,6 @@ describe "API Authentication", type: :request do
                            "time_zone" => "Etc/UTC",
                            "locale" => nil,
                            "effective_locale" => "en",
-                           "calendar" => { "ics" => "http://www.example.com/feeds/calendars/user_#{@student.uuid}.ics" },
                            "k5_user" => false,
                            "use_classic_font_in_k5" => false
                          })
@@ -956,7 +955,6 @@ describe "API Authentication", type: :request do
                            "time_zone" => "Etc/UTC",
                            "locale" => nil,
                            "effective_locale" => "en",
-                           "calendar" => { "ics" => "http://www.example.com/feeds/calendars/user_#{@student.uuid}.ics" },
                            "k5_user" => false,
                            "use_classic_font_in_k5" => false
                          })
@@ -986,7 +984,6 @@ describe "API Authentication", type: :request do
                            "time_zone" => "Etc/UTC",
                            "locale" => nil,
                            "effective_locale" => "en",
-                           "calendar" => { "ics" => "http://www.example.com/feeds/calendars/user_#{@student.uuid}.ics" },
                            "k5_user" => false,
                            "use_classic_font_in_k5" => false
                          })
@@ -1022,7 +1019,6 @@ describe "API Authentication", type: :request do
                            "time_zone" => "Etc/UTC",
                            "locale" => nil,
                            "effective_locale" => "en",
-                           "calendar" => { "ics" => "http://www.example.com/feeds/calendars/user_#{@student.uuid}.ics" },
                            "k5_user" => false,
                            "use_classic_font_in_k5" => false
                          })
@@ -1059,7 +1055,6 @@ describe "API Authentication", type: :request do
                            "time_zone" => "Etc/UTC",
                            "locale" => nil,
                            "effective_locale" => "en",
-                           "calendar" => { "ics" => "http://www.example.com/feeds/calendars/user_#{@student.uuid}.ics" },
                            "k5_user" => false,
                            "use_classic_font_in_k5" => false
                          })

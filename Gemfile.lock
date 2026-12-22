@@ -124,13 +124,6 @@ PATH
       canvas_cache
       legacy_multipart
       logger (~> 1.5)
-    canvas_kaltura (1.0.0)
-      canvas_http
-      canvas_slug
-      canvas_sort
-      csv
-      legacy_multipart
-      nokogiri
     canvas_mimetype_fu (0.0.1)
     canvas_panda_pub (1.0.0)
       canvas_http
@@ -169,8 +162,6 @@ PATH
     csv_diff (1.0.0)
       csv
       sqlite3
-    diigo (1.0.0)
-      nokogiri
     dynamic_settings (0.1.0)
       activesupport (>= 5.0)
       config_file
@@ -223,13 +214,6 @@ PATH
       canvas_security
       railties
     stringify_ids (1.0.0)
-    turnitin_api (0.1.0)
-      activesupport
-      faraday (~> 2.7)
-      faraday-follow_redirects (~> 0.3)
-      faraday-multipart (~> 1.0)
-      inst_statsd
-      simple_oauth (~> 0.3)
     utf8_cleaner (0.0.1)
     workflow (0.0.1)
       activesupport (>= 3.2, < 8.1)
@@ -333,9 +317,6 @@ GEM
       aws-sdk-core (~> 3, >= 3.244.0)
       aws-sigv4 (~> 1.5)
     aws-sdk-autoscaling (1.157.0)
-      aws-sdk-core (~> 3, >= 3.244.0)
-      aws-sigv4 (~> 1.5)
-    aws-sdk-bedrockruntime (1.75.0)
       aws-sdk-core (~> 3, >= 3.244.0)
       aws-sigv4 (~> 1.5)
     aws-sdk-core (3.245.0)
@@ -500,14 +481,8 @@ GEM
       logger
     faraday-follow_redirects (0.5.0)
       faraday (>= 1, < 3)
-    faraday-multipart (1.2.0)
-      multipart-post (~> 2.0)
     faraday-net_http (3.4.2)
       net-http (~> 0.5)
-    feedjira (4.0.2)
-      logger (>= 1.0, < 2)
-      loofah (>= 2.3.1, < 3)
-      sax-machine (>= 1.0, < 2)
     ffi (1.17.4)
     ffi (1.17.4-aarch64-linux-gnu)
     ffi (1.17.4-arm64-darwin)
@@ -589,12 +564,6 @@ GEM
       ruby2ruby (~> 2.4)
       sexp_processor (~> 4.10)
       ya2yaml (= 0.31)
-    icalendar (2.12.2)
-      base64
-      ice_cube (~> 0.16)
-      logger
-      ostruct
-    ice_cube (0.17.0)
     ice_nine (0.11.2)
     idn-ruby (0.1.5)
     ims-lti (2.3.7)
@@ -621,8 +590,6 @@ GEM
     inst_access (0.4.4)
       activesupport (>= 5)
       json-jwt (~> 1.13)
-    inst_llm (0.2.4)
-      aws-sdk-bedrockruntime (~> 1.5)
     inst_statsd (3.4.0)
       aroi (>= 0.0.7)
       dogstatsd-ruby (>= 4.2, < 6.0, != 5.0.0)
@@ -707,7 +674,6 @@ GEM
     multi_json (1.20.1)
     multi_xml (0.8.1)
       bigdecimal (>= 3.1, < 5)
-    multipart-post (2.4.1)
     mustache (1.1.2)
     net-http (0.9.1)
       uri (>= 0.11.1)
@@ -891,8 +857,6 @@ GEM
       chunky_png (~> 1.0)
       rqrcode_core (~> 2.0)
     rqrcode_core (2.1.0)
-    rrule (0.8.0)
-      activesupport (>= 2.3)
     rspec (3.13.2)
       rspec-core (~> 3.13.0)
       rspec-expectations (~> 3.13.0)
@@ -991,7 +955,6 @@ GEM
     sanitize (7.0.0)
       crass (~> 1.0.2)
       nokogiri (>= 1.16.8)
-    sax-machine (1.3.2)
     scrypt (3.1.0)
       ffi-compiler (>= 1.0, < 2.0)
       rake (~> 13)
@@ -1095,8 +1058,6 @@ GEM
       aws-sigv4
       base64
       net-http-persistent (~> 4.0, >= 4.0.2)
-    vericite_api (1.5.3)
-      json (>= 1.4.6)
     version_gem (1.1.9)
     virtus (2.0.0)
       axiom-types (~> 0.1)
@@ -1136,7 +1097,6 @@ DEPENDENCIES
   attachment_fu!
   authlogic!
   autoextend!
-  aws-sdk-bedrockruntime (~> 1.7)
   aws-sdk-s3 (~> 1.119)
   aws-sdk-sns (~> 1.60)
   aws-sdk-sqs (~> 1.53)
@@ -1159,7 +1119,6 @@ DEPENDENCIES
   canvas_errors!
   canvas_ext!
   canvas_http!
-  canvas_kaltura!
   canvas_link_migrator (~> 1.0)
   canvas_mimetype_fu!
   canvas_panda_pub!
@@ -1183,7 +1142,6 @@ DEPENDENCIES
   datadog (~> 2.1)
   db-query-matchers (~> 0.12)
   debug (~> 1.10)
-  diigo!
   diplomat (~> 2.6)
   docx (~> 0.8)
   dotenv (~> 3.0)
@@ -1193,7 +1151,6 @@ DEPENDENCIES
   escape_code (= 0.2)
   event_stream!
   factory_bot (~> 6.3)
-  feedjira (~> 4.0)
   ffi-icu (~> 0.5)
   flakey_spec_catcher (~> 0.12)
   gepub (~> 2.0)
@@ -1209,14 +1166,12 @@ DEPENDENCIES
   i18n_extraction!
   i18n_tasks!
   i18nliner (~> 0.3)
-  icalendar (~> 2.9)
   ims-lti (~> 2.3)
   incoming_mail_processor!
   inst-jobs (~> 3.1)
   inst-jobs-autoscaling (= 2.1.1)
   inst-jobs-statsd (~> 4.0)
   inst_access (= 0.4.4)
-  inst_llm (~> 0.2.4)
   inst_statsd (~> 3.0)
   json-jwt (~> 1.13)
   json-schema (~> 6.0)
@@ -1263,7 +1218,6 @@ DEPENDENCIES
   ritex (= 1.0.1)
   rotp (~> 6.2)
   rqrcode (~> 3.0)
-  rrule (~> 0.5)
   rspec (~> 3.12)
   rspec-collection_matchers (~> 1.2)
   rspec-openapi (~> 0.25)
@@ -1303,10 +1257,8 @@ DEPENDENCIES
   syslog (~> 0.1)
   testrailtagging (= 0.3.8.7)
   timecop (~> 0.9)
-  turnitin_api!
   utf8_cleaner!
   vault (~> 0.17)
-  vericite_api (= 1.5.3)
   wcag_color_contrast (= 0.1.0)
   webmock (~> 3.18)
   workflow!

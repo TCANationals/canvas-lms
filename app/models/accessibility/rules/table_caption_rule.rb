@@ -39,8 +39,6 @@ module Accessibility
           undo_text: I18n.t("Caption added"),
           value: "",
           action: I18n.t("Add caption"),
-          can_generate_fix: true,
-          generate_button_label: I18n.t("Generate")
         )
       end
 

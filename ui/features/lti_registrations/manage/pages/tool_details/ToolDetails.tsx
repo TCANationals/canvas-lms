@@ -67,7 +67,6 @@ import {showConfirmationDialog} from '@canvas/dialogs/react/ConfirmationDialog'
 import {InlineList} from '@instructure/ui-list'
 import {InstUISettingsProvider} from '@instructure/emotion'
 import theme from '@instructure/canvas-theme'
-import {TurnitinAPMigrationModal} from './tii_migration/TurnitinAPMigrationModal'
 import {openDynamicRegistrationWizard} from '../../registration_wizard/RegistrationWizardModalState'
 import {useRegistrationUpdateWizardModalState} from '../../registration_update_wizard/RegistrationUpdateWizardModalState'
 
@@ -245,7 +244,6 @@ export const ToolDetailsInner = ({
   const canDelete = window.ENV.FEATURES.lti_deactivate_registrations ? true : canManageOwnership
   const toggleDisabled = !registration.template_registration_id && !!isForcedOn(registration)
   const isSiteAdmin = window.ENV.ACCOUNT_IS_SITE_ADMIN
-  const [tiiMigrationModalShowing, setTiiMigrationModalShowing] = React.useState(false)
 
   const isActive = React.useMemo(() => {
     if (registration.inherited && !registration.template_registration_id) {
@@ -467,20 +465,10 @@ export const ToolDetailsInner = ({
   }, [])
 
   const pendingUpdate = registration.pending_update
-  const tiiMigrationAvailable =
-    !!registration.developer_key_id &&
-    window.ENV.turnitinAPClientId === registration.developer_key_id
-
   const dynamicRegistrationUrl = registration.dynamic_registration_url
 
   return (
     <>
-      {tiiMigrationAvailable && tiiMigrationModalShowing && (
-        <TurnitinAPMigrationModal
-          rootAccountId={accountId}
-          onClose={() => setTiiMigrationModalShowing(false)}
-        />
-      )}
       <Flex direction="column">
         <View
           borderRadius="large"
@@ -647,19 +635,6 @@ export const ToolDetailsInner = ({
                     {I18n.t('Update Available')}
                   </Button>
                 ) : null}
-
-                {tiiMigrationAvailable && (
-                  <Button
-                    data-pendo="lti-registrations-migrate-app"
-                    color="primary"
-                    margin="0"
-                    onClick={() => {
-                      setTiiMigrationModalShowing(true)
-                    }}
-                  >
-                    {I18n.t('Migrate from LTI 2.0')}
-                  </Button>
-                )}
 
                 {typeof dynamicRegistrationUrl === 'string' && !registration.reinstall_disabled ? (
                   <Button

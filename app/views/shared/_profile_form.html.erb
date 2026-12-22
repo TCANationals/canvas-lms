@@ -80,52 +80,6 @@
         </div>
       <% end %>
 
-      <div class="show-if-editing edit-contact-methods">
-        <h3 class="profileHeader"><%= t('#profile.ways_to_contact_me', "Contact") %></h3>
-        <% if @user_data[:user_services].present? %>
-          <ul class="social-links">
-            <li>
-              <label for="social_message" class="social hide-text message ic-Label" title="<%= t :message_title, 'Message' %>" data-tooltip><%= t :message_me, 'message me in Canvas' %></label>
-            </li>
-            <% @user_data[:user_services].each do |s| %>
-              <li>
-                <% service_name = s[:service_name] || s[:service].to_s.titleize %>
-                <label for="social_<%= s[:service] %>" class="social hide-text <%= s[:service] %> ic-Label" title="<%= service_name %>" data-tooltip><%= t :service_contact, 'contact %{user} with %{service}', :user => @user_data[:short_name], :service => service_name %></label>
-                <input class="ic-Input" type="hidden" value="0" name="user_services[<%= s[:service] %>">
-                <%= check_box_tag "user_services[#{s[:service]}]", 1, s[:visible], :id => "social_#{s[:service]}" %>
-              </li>
-            <% end %>
-          </ul>
-          <div class="social-instructions">
-            <p>
-              <%= t(:social_instructions, "Check the contact methods you'd like to be visible to others on your profile.") %><br>
-              <%= link_to(t(:manage_settings, "Manage Registered Services"), settings_profile_path)  %>
-            </p>
-          </div>
-        <% else %>
-          <p><%= t('#profile.you_have_no_services', "No registered services, you can add some on the *settings* page.", :name => @user_data[:short_name], :wrapper => link_to('\1', settings_profile_path)) %></p>
-        <% end %>
-      </div>
-
-      <div class="hide-if-editing">
-        <h3 class="profileHeader"><%= t :ways_to_contact_user, "Contact" %></h3>
-        <% if @user_data[:user_services].blank? && @user == @current_user %>
-          <p><%= t('#profile.you_have_no_services', "No registered services, you can add some on the *settings* page.", :name => @user_data[:short_name], :wrapper => link_to('\1', settings_profile_path)) %></p>
-        <% else %>
-          <ul class="social-links">
-            <% if current_user_is_account_admin && @user != @current_user %>
-              <li><a href="<%= message_user_path(@user) %>" class="social hide-text message" title="<%= t :message_title, 'Message' %>" data-tooltip><%= t :message_user_canvas, 'Message %{user} in Canvas', :user => @user_data[:short_name] %></a></li>
-            <% end %>
-            <% if @user_data[:user_services].present? && @user.show_user_services %>
-              <% @user_data[:user_services].select{|s| s[:visible] }.each do |s| %>
-                <% service_name = s[:service_name] || s[:service].to_s.titleize %>
-                <li><a href="<%= s[:service_user_link] %>" class="social hide-text <%= s[:service] %>" title="<%= service_name %>" data-tooltip><%= t :service_contact, 'contact %{user} with %{service}', :user => @user_data[:short_name], :service => service_name %></a></li>
-              <% end %>
-            <% end %>
-          </ul>
-        <% end %>
-      </div>
-
       <div>
         <div class="hide-if-editing">
           <h3 id="profile_bio_label" class="profileHeader"><%= t :bio, "Biography" %></h3>
@@ -156,54 +110,6 @@
               </ul>
             <% else %>
               <p><%= t('nothing_in_common', "You don't have anything in common") %></p>
-            <% end %>
-          </div>
-        <% end %>
-      </div>
-
-      <div class="profile_links">
-        <h3 class="profileHeader"><%= t :links, "Links" %></h3>
-        <div class="hide-if-editing">
-          <% if @user_data[:links].length > 0 %>
-            <ul class="profileLink">
-              <% @user_data[:links].each do |link| %>
-                <li class="profileLink__Item">
-                  <i class="icon-link" role="presentation"></i>
-                  <a href="<%= add_uri_scheme_name(link[:url]) %>"><%= link[:title] %></a>
-                </li>
-              <% end %>
-            </ul>
-          <% else %>
-            <p id="links_empty_message"><%= t  :no_links, "No links have been added" %></p>
-          <% end %>
-        </div>
-
-        <% if @user_data[:can_edit_profile_links] %>
-          <input type="hidden" name="delete_links" value="1">
-          <div class="show-if-editing">
-            <table id="edit_links_table">
-              <thead>
-              <th scope="col"><%= t :links_title, 'Title' %></th>
-              <th></th>
-              <th scope="col"><%= t :links_url, 'URL' %></th>
-              </thead>
-              <tbody id="profile_link_fields"></tbody>
-            </table>
-            <button data-event="addLinkField" class="btn btn-small"><%= t :add_link_field, "Add another link" %></button>
-          </div>
-        <% else %>
-          <div class="show-if-editing">
-            <% if @user_data[:links].length > 0 %>
-              <ul class="profileLink">
-                <% @user_data[:links].each do |link| %>
-                  <li class="profileLink__Item">
-                    <i class="icon-link" role="presentation"></i>
-                    <a href="<%= add_uri_scheme_name(link[:url]) %>"><%= link[:title] %></a>
-                  </li>
-                <% end %>
-              </ul>
-            <% else %>
-              <p id="links_empty_message"><%= t  :no_links, "No links have been added" %></p>
             <% end %>
           </div>
         <% end %>

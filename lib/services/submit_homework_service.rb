@@ -62,7 +62,7 @@ module Services
       end
     end
 
-    SubmitWorker = Struct.new(:attachment_id, :progress_id, :eula_agreement_timestamp, :comment, :clone_url_executor) do
+    SubmitWorker = Struct.new(:attachment_id, :progress_id, :comment, :clone_url_executor) do
       def progress
         @progress ||= Progress.find(progress_id)
       end
@@ -83,7 +83,7 @@ module Services
 
         raise(CloneUrlError, attachment.upload_error_message) if attachment.file_state == "errored"
 
-        homework_service.submit(eula_agreement_timestamp, comment)
+        homework_service.submit(comment)
         homework_service.success!
       rescue => e
         mark_as_failure(e)
@@ -105,10 +105,10 @@ module Services
         CloneUrlExecutor.new(url, duplicate_handling, check_quota, opts)
       end
 
-      def submit_job(attachment, progress, eula_agreement_timestamp, comment, executor, submit_assignment)
+      def submit_job(attachment, progress, comment, executor, submit_assignment)
         if progress.context.is_a?(Assignment) && submit_assignment
           SubmitWorker
-            .new(attachment.id, progress.id, eula_agreement_timestamp, comment, executor)
+            .new(attachment.id, progress.id, comment, executor)
             .tap { |worker| enqueue_attachment_job(worker) }
         else
           CopyWorker
@@ -131,7 +131,7 @@ module Services
       @progress = progress
     end
 
-    def submit(eula_agreement_timestamp, comment)
+    def submit(comment)
       start!
 
       if @attachment
@@ -139,7 +139,6 @@ module Services
           submission_type: "online_upload",
           submitted_at: @progress.created_at,
           attachments: [@attachment],
-          eula_agreement_timestamp:,
           comment:
         }
 

@@ -24,7 +24,6 @@ class ExternalContentHomeworkSubmissionView extends Backbone.View {
     this._relaunchTool = this._relaunchTool.bind(this)
     this._triggerCancel = this._triggerCancel.bind(this)
     this._triggerSubmit = this._triggerSubmit.bind(this)
-    this._showPledgeError = this._showPledgeError.bind(this)
   }
 
   _relaunchTool(event) {
@@ -43,17 +42,7 @@ class ExternalContentHomeworkSubmissionView extends Backbone.View {
     event.preventDefault()
     event.stopPropagation()
     this.model.set('comment', this.$el.find('.submission_comment').val())
-    const checkbox = document.getElementById('turnitin_pledge_external_content')
-    if (checkbox && !checkbox.checked) {
-      this.shouldShowPledgeError = true
-      this._showPledgeError(checkbox)
-    } else {
-      return this.submitHomework()
-    }
-  }
-
-  _showPledgeError(checkbox) {
-    checkbox?.focus()
+    return this.submitHomework()
   }
 }
 

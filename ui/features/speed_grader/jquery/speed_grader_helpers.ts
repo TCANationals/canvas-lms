@@ -22,7 +22,6 @@ import {each} from 'es-toolkit/compat'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import '@canvas/jquery/jquery.instructure_misc_helpers'
 import {datetimeString} from '@canvas/datetime/date-functions'
-import replaceTags from '@canvas/util/replaceTags'
 import type {
   HistoricalSubmission,
   StudentWithSubmission,
@@ -51,19 +50,6 @@ const speedGraderHelpers = {
 
   setLocationHash(hash: string) {
     document.location.hash = hash
-  },
-
-  urlContainer(
-    submission: {
-      has_originality_report?: boolean
-    },
-    defaultEl: JQuery,
-    originalityReportEl: JQuery,
-  ) {
-    if (submission.has_originality_report) {
-      return originalityReportEl
-    }
-    return defaultEl
   },
 
   buildIframe(src: string, options = {}, domElement = 'iframe') {
@@ -242,41 +228,6 @@ const speedGraderHelpers = {
       }))
       .sort((a, b) => a.sort - b.sort)
       .map(({student}) => student)
-  },
-
-  plagiarismResubmitHandler: (event: any, resubmitUrl: string) => {
-    event.preventDefault()
-
-    $(event.target).prop('disabled', true).text(I18n.t('turnitin.resubmitting', 'Resubmitting...'))
-    $.ajaxJSON(resubmitUrl, 'POST', {}, () => {
-      speedGraderHelpers.reloadPage()
-    })
-  },
-
-  plagiarismResubmitUrl(
-    submission: HistoricalSubmission,
-    anonymizableUserId: 'anonymous_id' | 'user_id',
-  ) {
-    return replaceTags($('#assignment_submission_resubmit_to_turnitin_url').attr('href') || '', {
-      [anonymizableUserId]: submission[anonymizableUserId],
-    })
-  },
-
-  plagiarismResubmitButton(hasOriginalityScore: boolean, buttonContainer: JQuery) {
-    if (hasOriginalityScore) {
-      buttonContainer.hide()
-    } else {
-      buttonContainer.show()
-    }
-  },
-
-  plagiarismErrorMessage(turnitinAsset: {error_message?: string}) {
-    return (
-      turnitinAsset.error_message ||
-      I18n.t(
-        'There was an error submitting to the similarity detection service. Please try resubmitting the file before contacting support.',
-      )
-    )
   },
 
   reloadPage() {

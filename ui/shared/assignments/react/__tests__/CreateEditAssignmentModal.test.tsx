@@ -182,11 +182,6 @@ describe('CreateEditAssignmentModal', () => {
       fireEvent.click(getByTestId('assignment-type-select'))
       fireEvent.click(getAllByTestId('assignment-type-option')[1])
 
-      expect(getByTestId('assignment-type-select')).toHaveValue('Discussion')
-
-      fireEvent.click(getByTestId('assignment-type-select'))
-      fireEvent.click(getAllByTestId('assignment-type-option')[2])
-
       expect(getByTestId('assignment-type-select')).toHaveValue('Quiz')
     })
 

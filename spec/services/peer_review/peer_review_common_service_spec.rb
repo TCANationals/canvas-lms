@@ -96,7 +96,6 @@ RSpec.describe PeerReview::PeerReviewCommonService do
       expect(attributes[:intra_group_peer_reviews]).to eq(parent_assignment.intra_group_peer_reviews)
       expect(attributes[:workflow_state]).to eq(parent_assignment.workflow_state)
 
-      expect(attributes[:has_sub_assignments]).to be(false)
       expect(attributes[:title]).to eq(expected_peer_review_title(parent_assignment.title, parent_assignment.peer_review_count))
       expect(attributes[:parent_assignment_id]).to eq(parent_assignment.id)
       expect(attributes[:points_possible]).to eq(peer_review_points_possible)
@@ -139,7 +138,6 @@ RSpec.describe PeerReview::PeerReviewCommonService do
       it "returns specific attributes with custom values" do
         specific = service.send(:specific_attributes)
 
-        expect(specific[:has_sub_assignments]).to be(false)
         expect(specific[:title]).to eq(expected_peer_review_title(parent_assignment.title, parent_assignment.peer_review_count))
         expect(specific[:parent_assignment_id]).to eq(parent_assignment.id)
         expect(specific[:points_possible]).to eq(peer_review_points_possible)
@@ -156,7 +154,6 @@ RSpec.describe PeerReview::PeerReviewCommonService do
       it "returns specific attributes without optional values" do
         specific = minimal_service.send(:specific_attributes)
 
-        expect(specific[:has_sub_assignments]).to be(false)
         expect(specific[:title]).to eq(expected_peer_review_title(parent_assignment.title, parent_assignment.peer_review_count))
         expect(specific[:parent_assignment_id]).to eq(parent_assignment.id)
         expect(specific).not_to have_key(:points_possible)
@@ -403,7 +400,7 @@ RSpec.describe PeerReview::PeerReviewCommonService do
 
     it "calls SubmissionLifecycleManager.recompute with correct parameters" do
       expect(SubmissionLifecycleManager).to receive(:recompute)
-        .with(peer_review_sub_assignment, update_grades: true, create_sub_assignment_submissions: false)
+        .with(peer_review_sub_assignment, update_grades: true)
 
       service.send(:compute_due_dates_and_create_submissions, peer_review_sub_assignment)
     end
@@ -412,7 +409,7 @@ RSpec.describe PeerReview::PeerReviewCommonService do
       expect(PeerReviewSubAssignment).to receive(:clear_cache_keys)
         .with(nil, :availability)
       expect(SubmissionLifecycleManager).to receive(:recompute)
-        .with(nil, update_grades: true, create_sub_assignment_submissions: false)
+        .with(nil, update_grades: true)
 
       expect { service.send(:compute_due_dates_and_create_submissions, nil) }.not_to raise_error
     end

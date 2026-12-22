@@ -277,7 +277,7 @@ ready(function () {
     },
     updateCounts() {
       return $.each(
-        ['student', 'teacher', 'ta', 'teacher_and_ta', 'student_and_observer', 'observer'],
+        ['student', 'teacher', 'ta', 'teacher_and_ta'],
         function () {
           return $('.' + this + '_count').text($('.' + this + '_enrollments .user:visible').length)
         },
@@ -287,12 +287,8 @@ ready(function () {
       let $before, $enrollment, $list, already_existed
       const enrollmentType = underscoreString(enrollment.type)
       $list = $('.user_list.' + enrollmentType + 's')
-      if (!$list.length) {
-        if (enrollmentType === 'student_enrollment' || enrollmentType === 'observer_enrollment') {
-          $list = $('.user_list.student_and_observer_enrollments')
-        } else {
-          $list = $('.user_list.teacher_and_ta_enrollments')
-        }
+      if (!$list.length && enrollmentType !== 'student_enrollment') {
+        $list = $('.user_list.teacher_and_ta_enrollments')
       }
       $list.find('.none').remove()
       enrollment.invitation_sent_at = I18n.t('just_now', 'Just Now')

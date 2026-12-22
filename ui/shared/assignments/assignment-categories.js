@@ -51,12 +51,6 @@ const Categories = {
       submissionTypes: ['online_quiz'],
     },
     {
-      label: I18n.t('Discussions'),
-      id: 'discussion',
-      contentTypeClass: 'discussion_topic',
-      submissionTypes: ['discussion_topic'],
-    },
-    {
       label: I18n.t('Wiki'),
       id: 'document',
       contentTypeClass: 'wiki_page',

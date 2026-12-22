@@ -241,14 +241,6 @@ export function renderStatusMenu(component: React.ReactElement | null, mountPoin
   legacyRender(component || <></>, mountPoint)
 }
 
-export function plagiarismResubmitButton(hasOriginalityScore: boolean, buttonContainer: JQuery) {
-  if (hasOriginalityScore) {
-    buttonContainer.hide()
-  } else {
-    buttonContainer.show()
-  }
-}
-
 // anonymous_name is preferred and will be available for all anonymous
 // assignments. Fall back to naming based on index for assignments that are not
 // anonymous, but the teacher has selected to 'Hide Student Names' in SpeedGrader.

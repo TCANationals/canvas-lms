@@ -175,7 +175,6 @@ describe('SpeedGrader Submission Details', () => {
       ]
 
       const nonReassignableTypes = [
-        'discussion_topic',
         'online_quiz',
         'basic_lti_launch',
         'not_graded',

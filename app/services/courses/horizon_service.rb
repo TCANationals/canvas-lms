@@ -30,10 +30,6 @@ module Courses
         group_validator = HorizonValidators::GroupValidator.new
         validate_entities(course, course.groups, group_validator, errors, link_transformer, :groups)
 
-        # check discussions
-        discussions_validator = HorizonValidators::DiscussionsValidator.new
-        validate_entities(course, course.discussion_topics, discussions_validator, errors, link_transformer, :discussions)
-
         # check quizzes
         quizzes_validator = HorizonValidators::QuizzesValidator.new
         validate_entities(course, course.quizzes, quizzes_validator, errors, link_transformer, :quizzes)
@@ -44,13 +40,6 @@ module Courses
       def convert_course_to_horizon(progress = nil, context:, errors:)
         error_size = errors.size
         progress&.calculate_completion!(0, error_size)
-
-        # convert discussions ( = delete)
-        errors[:discussions]&.each do |error|
-          dt = context.all_discussion_topics.active.find(error[:id])
-          dt&.destroy
-        end
-        progress&.increment_completion!(1)
 
         # convert groups ( = delete)
         errors[:groups]&.each do |error|
@@ -103,7 +92,6 @@ module Courses
           name = entity.respond_to?(:title) ? entity.title : entity.name
           link_mapping = {
             assignments: :context_assignment_url,
-            discussions: :context_discussion_topic_url,
             quizzes: :context_quiz_url,
             groups: :context_groups_url
           }

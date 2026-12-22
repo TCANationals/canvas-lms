@@ -27,7 +27,6 @@ export const LtiPlacementTranslations: Record<LtiPlacement, string> = {
   assignment_edit: I18n.t('Assignment Edit'),
   assignment_selection: I18n.t('Assignment Selection'),
   assignment_view: I18n.t('Assignment View'),
-  similarity_detection: I18n.t('Similarity Detection'),
   assignment_menu: I18n.t('Assignment Menu'),
   assignment_index_menu: I18n.t('Assignments Index Menu'),
   assignment_group_menu: I18n.t('Assignments Group Menu'),
@@ -35,8 +34,6 @@ export const LtiPlacementTranslations: Record<LtiPlacement, string> = {
   course_home_sub_navigation: I18n.t('Course Home Sub Navigation'),
   course_navigation: I18n.t('Course Navigation'),
   course_settings_sub_navigation: I18n.t('Course Settings Sub Navigation'),
-  discussion_topic_menu: I18n.t('Discussion Topic Menu'),
-  discussion_topic_index_menu: I18n.t('Discussions Index Menu'),
   editor_button: I18n.t('Editor Button'),
   file_menu: I18n.t('File Menu'),
   file_index_menu: I18n.t('Files Index Menu'),
@@ -57,8 +54,6 @@ export const LtiPlacementTranslations: Record<LtiPlacement, string> = {
   user_navigation: I18n.t('User Navigation'),
   wiki_page_menu: I18n.t('Page Menu'),
   wiki_index_menu: I18n.t('Pages Index Menu'),
-  ActivityAssetProcessor: I18n.t('Assignment Document Processor'),
-  ActivityAssetProcessorContribution: I18n.t('Discussions Document Processor'),
 }
 export const i18nLtiPlacement = (placement: LtiPlacement): string =>
   LtiPlacementTranslations[placement]

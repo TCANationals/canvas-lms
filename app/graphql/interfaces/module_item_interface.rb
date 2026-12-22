@@ -48,13 +48,13 @@ module Interfaces::ModuleItemInterface
         object.can_duplicate?
       end
     else
-      object.is_a?(DiscussionTopic) || object.is_a?(WikiPage)
+      object.is_a?(WikiPage)
     end
   end
 
   field :can_manage_assign_to, Boolean, null: true
   def can_manage_assign_to
-    is_differentiable_type = ["Assignment", "Quizzes::Quiz", "WikiPage"].include?(object.class.name) || (object.is_a?(DiscussionTopic) && (object.graded? || (!object.graded? && object.group_category_id.blank?)))
+    is_differentiable_type = ["Assignment", "Quizzes::Quiz", "WikiPage"].include?(object.class.name)
     object.grants_right?(current_user, :manage_assign_to) && is_differentiable_type
   end
 
@@ -127,8 +127,6 @@ module Interfaces::ModuleItemInterface
   def can_unpublish
     if object.is_a?(WikiPage)
       Loaders::WikiPageLoaders::CanUnpublishLoader.for(object.context).load(object.id)
-    elsif object.is_a?(DiscussionTopic)
-      Loaders::DiscussionTopicLoaders::CanUnpublishLoader.for(object.context).load(object.id)
     elsif object.respond_to?(:can_unpublish?)
       if object.is_a?(Assignment)
         # Use loader to batch load submission existence check

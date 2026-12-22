@@ -38,9 +38,6 @@ function GroupCategorySelector() {
   this.toggleGroupCategoryOptions = this.toggleGroupCategoryOptions.bind(this)
   this.clickGroupCategoryOptions = this.clickGroupCategoryOptions.bind(this)
   this.canManageGroups = this.canManageGroups.bind(this)
-  this.enableGroupDiscussionCheckbox = this.enableGroupDiscussionCheckbox.bind(this)
-  this.disableGroupDiscussionCheckbox = this.disableGroupDiscussionCheckbox.bind(this)
-  this.groupDiscussionChecked = this.groupDiscussionChecked.bind(this)
   this.showGroupCategoryCreateDialog = this.showGroupCategoryCreateDialog.bind(this)
   this.groupCategorySelected = this.groupCategorySelected.bind(this)
   this.render = this.render.bind(this)
@@ -179,18 +176,6 @@ GroupCategorySelector.prototype.showGroupCategoryCreateDialog = function () {
     )
 }
 
-GroupCategorySelector.prototype.groupDiscussionChecked = function () {
-  return this.$hasGroupCategory.prop('checked')
-}
-
-GroupCategorySelector.prototype.disableGroupDiscussionCheckbox = function () {
-  return this.$hasGroupCategory.prop('disabled', true)
-}
-
-GroupCategorySelector.prototype.enableGroupDiscussionCheckbox = function () {
-  return this.$hasGroupCategory.prop('disabled', false)
-}
-
 GroupCategorySelector.prototype.canManageGroups = function () {
   let ref
   if ((ref = ENV.PERMISSIONS) != null ? ref.hasOwnProperty('can_manage_groups') : void 0) {
@@ -201,7 +186,7 @@ GroupCategorySelector.prototype.canManageGroups = function () {
 }
 
 GroupCategorySelector.prototype.toggleGroupCategoryOptions = function () {
-  const isGrouped = this.groupDiscussionChecked()
+  const isGrouped = this.$hasGroupCategory.prop('checked')
   this.$groupCategoryOptions.toggleAccessibly(isGrouped)
   const selectedGroupSetId = isGrouped ? this.$groupCategoryID.val() : null
   StudentGroupStore.setSelectedGroupSet(selectedGroupSetId)

@@ -267,7 +267,7 @@ class SubmissionsApiController < ApplicationController
                                                            section_ids)
                               .pluck(:user_id)
                     end
-      submissions = @assignment.submissions.where(user_id: student_ids).preload(:originality_reports)
+      submissions = @assignment.submissions.where(user_id: student_ids)
       submissions = submissions.preload(:quiz_submission) if @assignment.quiz?
 
       json = if includes.include?("visibility")
@@ -303,8 +303,7 @@ class SubmissionsApiController < ApplicationController
   # @argument student_ids[] [String]
   #   List of student ids to return submissions for. If this argument is
   #   omitted, return submissions for the calling user. Students may only list
-  #   their own submissions. Observers may only list those of associated
-  #   students. The special id "all" will return submissions for all students
+  #   their own submissions. The special id "all" will return submissions for all students
   #   in the course/section as appropriate.
   #
   # @argument assignment_ids[] [String]
@@ -353,7 +352,7 @@ class SubmissionsApiController < ApplicationController
   #   Determines whether ordered results are returned in ascending or descending
   #   order.  Defaults to "ascending".  Doesn't affect results for "grouped" mode.
   #
-  # @argument include[] [String, "submission_history"|"submission_comments"|"submission_html_comments"|"rubric_assessment"|"assignment"|"total_scores"|"visibility"|"course"|"user"|"sub_assignment_submissions"|"peer_review_submissions"|"student_entered_score"]
+  # @argument include[] [String, "submission_history"|"submission_comments"|"submission_html_comments"|"rubric_assessment"|"assignment"|"total_scores"|"visibility"|"course"|"user"|"peer_review_submissions"|"student_entered_score"]
   #   Associations to include with the group. `total_scores` requires the
   #   `grouped` argument.
   #
@@ -394,26 +393,10 @@ class SubmissionsApiController < ApplicationController
         return render_unauthorized_action
       end
     else
-      # can view observees
-      allowed_student_ids = @context.observer_enrollments
-                                    .where(user_id: @current_user.id, workflow_state: "active")
-                                    .where.not(associated_user_id: nil)
-                                    .pluck(:associated_user_id)
+      return render_unauthorized_action unless @context.grants_right?(@current_user, session, :read_grades)
+      return render_unauthorized_action unless all || (student_ids - [@current_user.id]).empty?
 
-      # can view self?
-      if @context.grants_right?(@current_user, session, :read_grades)
-        allowed_student_ids << @current_user.id
-      end
-      return render_unauthorized_action if allowed_student_ids.empty?
-
-      if all
-        student_ids = allowed_student_ids
-      else
-        # if any student_ids exist that the current_user shouldn't have access to, return an error
-        # (student looking at other students, observer looking at student out of their scope)
-        inaccessible_students = student_ids - allowed_student_ids
-        return render_unauthorized_action unless inaccessible_students.empty?
-      end
+      student_ids = [@current_user.id] if all
     end
 
     if student_ids.is_a?(Array) && student_ids.length > Api::MAX_PER_PAGE
@@ -440,10 +423,7 @@ class SubmissionsApiController < ApplicationController
 
     includes = Array(params[:include])
 
-    assignment_scope = AbstractAssignment.assignment_or_peer_review.where(context: @context).published.preload(:quiz, :discussion_topic, :post_policy)
-    if includes.include?("sub_assignment_submissions") && @context.discussion_checkpoints_enabled?
-      assignment_scope = assignment_scope.preload(:sub_assignments)
-    end
+    assignment_scope = AbstractAssignment.assignment_or_peer_review.where(context: @context).published.preload(:quiz, :post_policy)
     if includes.include?("peer_review_submissions") && @context.feature_enabled?(:peer_review_allocation_and_grading)
       assignment_scope = assignment_scope.preload(:peer_review_sub_assignment)
     end
@@ -515,7 +495,7 @@ class SubmissionsApiController < ApplicationController
         submissions_scope = submissions_scope.where(workflow_state: params[:workflow_state])
       end
 
-      submission_preloads = [:originality_reports, { quiz_submission: :versions }, :submission_comments]
+      submission_preloads = [{ quiz_submission: :versions }, :submission_comments]
       submission_preloads << :attachment unless params[:exclude_response_fields]&.include?("attachments")
 
       if includes.include?("group")
@@ -586,7 +566,7 @@ class SubmissionsApiController < ApplicationController
       submissions = submissions.where(workflow_state: params[:workflow_state]) if params[:workflow_state].present?
       submissions = submissions.where("submitted_at>?", submitted_since_date) if submitted_since_date
       submissions = submissions.where("graded_at>?", graded_since_date) if graded_since_date
-      submissions = submissions.preload(:user, :originality_reports, { quiz_submission: :versions })
+      submissions = submissions.preload(:user, { quiz_submission: :versions })
       submissions = submissions.preload(:attachment) unless params[:exclude_response_fields]&.include?("attachments")
       if includes.include?("has_postable_comments") || includes.include?("submission_comments")
         submissions = submissions.preload(:submission_comments)
@@ -750,11 +730,10 @@ class SubmissionsApiController < ApplicationController
   #   Attach files to this comment that were previously uploaded using the
   #   Submission Comment API's files action
   #
-  # @argument include[] [String, "submission_comments"|"visibility"|"sub_assignment_submissions"|"peer_review_submissions"|"provisional_grades"|"group"]
+  # @argument include[] [String, "submission_comments"|"visibility"|"peer_review_submissions"|"provisional_grades"|"group"]
   #   Associations to include with the submission. "submission_comments" is always included by default.
   #   - "submission_comments": Comments on the submission (always included)
   #   - "visibility": Whether the assignment is visible to the owner of the submission
-  #   - "sub_assignment_submissions": Sub-assignment submissions for discussion checkpoints
   #   - "peer_review_submissions": Peer review submission data when peer review allocation and grading is enabled
   #   - "provisional_grades": Provisional grades (only available for moderated assignments)
   #   - "group": Group information (id and name) for group assignments
@@ -914,9 +893,6 @@ class SubmissionsApiController < ApplicationController
           submission[:sticker] = params[:submission].delete(:sticker)
         end
 
-        if params.key?(:sub_assignment_tag) && @assignment.context.discussion_checkpoints_enabled?
-          submission[:sub_assignment_tag] = params.delete(:sub_assignment_tag)
-        end
 
         submission[:provisional] = value_to_boolean(params[:submission][:provisional])
         submission[:final] = value_to_boolean(params[:submission][:final]) && @assignment.permits_moderation?(@current_user)
@@ -963,9 +939,7 @@ class SubmissionsApiController < ApplicationController
           custom_status = @context.custom_grade_statuses.find(submission[:custom_grade_status_id])
         end
 
-        @submissions.each do |original_sub|
-          sub = original_sub.effective_checkpoint_submission(submission[:sub_assignment_tag])
-
+        @submissions.each do |sub|
           if custom_status
             sub.custom_grade_status = custom_status
           elsif submission.key?(:late_policy_status)
@@ -981,7 +955,7 @@ class SubmissionsApiController < ApplicationController
           # new submission version on this request.
           previously_graded = graded_just_now && (sub.grade.present? || sub.excused?)
           previously_graded ? sub.save! : sub.with_versioning(explicit: true) { sub.save! }
-          original_sub.reload
+          sub.reload
         end
       end
 
@@ -1039,7 +1013,7 @@ class SubmissionsApiController < ApplicationController
       Submission.bulk_load_attachments_and_previews([@submission])
 
       includes = %w[submission_comments]
-      includes.concat(Array.wrap(params[:include]) & %w[visibility sub_assignment_submissions peer_review_submissions])
+      includes.concat(Array.wrap(params[:include]) & %w[visibility peer_review_submissions])
       includes << "provisional_grades" if submission[:provisional]
       visiblity_included = includes.include?("visibility")
       if visiblity_included
@@ -1112,11 +1086,10 @@ class SubmissionsApiController < ApplicationController
   #   Attach files to this comment that were previously uploaded using the
   #   Submission Comment API's files action
   #
-  # @argument include[] [String, "submission_comments"|"visibility"|"sub_assignment_submissions"|"peer_review_submissions"|"provisional_grades"|"group"]
+  # @argument include[] [String, "submission_comments"|"visibility"|"peer_review_submissions"|"provisional_grades"|"group"]
   #   Associations to include with the submission. "submission_comments" is always included by default.
   #   - "submission_comments": Comments on the submission (always included)
   #   - "visibility": Whether the assignment is visible to the owner of the submission
-  #   - "sub_assignment_submissions": Sub-assignment submissions for discussion checkpoints
   #   - "peer_review_submissions": Peer review submission data when peer review allocation and grading is enabled
   #   - "provisional_grades": Provisional grades (only available for moderated assignments)
   #   - "group": Group information (id and name) for group assignments

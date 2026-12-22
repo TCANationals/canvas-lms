@@ -35,17 +35,12 @@ shared_context "advantage access token context" do
       https://purl.imsglobal.org/spec/lti/scope/noticehandlers
       https://canvas.instructure.com/lti/public_jwk/scope/update
       https://canvas.instructure.com/lti/account_lookup/scope/show
-      https://canvas.instructure.com/lti/feature_flags/scope/show
       https://canvas.instructure.com/lti/account_external_tools/scope/create
       https://canvas.instructure.com/lti/account_external_tools/scope/update
       https://canvas.instructure.com/lti/account_external_tools/scope/list
       https://canvas.instructure.com/lti/account_external_tools/scope/show
       https://canvas.instructure.com/lti/account_external_tools/scope/destroy
       https://purl.imsglobal.org/spec/lti/scope/noticehandlers
-      https://purl.imsglobal.org/spec/lti/scope/asset.readonly
-      https://purl.imsglobal.org/spec/lti/scope/report
-      https://purl.imsglobal.org/spec/lti/scope/eula/user
-      https://purl.imsglobal.org/spec/lti/scope/eula/deployment
     ].join(" ")
   end
   let(:access_token_signing_key) { Canvas::Security.jwt_encryption_key }

@@ -25,7 +25,7 @@ module NotificationsCommon
   end
 
   def setup_notification(_user, params = {})
-    Notification.create!(name: params.fetch(:name, "Conversation Message"), category: params.fetch(:category, "TestImmediately"))
+    Notification.create!(name: params.fetch(:name, "Test Notification"), category: params.fetch(:category, "TestImmediately"))
   end
 
   def load_all_notifications

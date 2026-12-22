@@ -16,19 +16,9 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {formatAnnouncementDate, formatDate, getPlannableTypeLabel, isOverdue} from '../utils'
+import {formatDate, getPlannableTypeLabel, isOverdue} from '../utils'
 
 describe('utils', () => {
-  describe('formatAnnouncementDate', () => {
-    it('returns "Posted" with formatted date', () => {
-      const result = formatAnnouncementDate('2026-01-22T18:00:00Z')
-      expect(result).toMatch(/Posted.*Jan.*22.*2026/)
-    })
-
-    it('returns empty string for undefined', () => {
-      expect(formatAnnouncementDate(undefined)).toBe('')
-    })
-  })
 
   describe('formatDate', () => {
     it('returns empty string for undefined', () => {
@@ -51,10 +41,6 @@ describe('utils', () => {
   describe('getPlannableTypeLabel', () => {
     it('returns correct label for assignment', () => {
       expect(getPlannableTypeLabel('assignment')).toBe('Assignment')
-    })
-
-    it('returns correct label for announcement', () => {
-      expect(getPlannableTypeLabel('announcement')).toBe('Announcement')
     })
 
     it('returns "Item" for unknown type', () => {

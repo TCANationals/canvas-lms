@@ -51,7 +51,6 @@ import {useScope as createI18nScope} from '@canvas/i18n'
 import {notifier} from '../../dynamic-ui'
 // @ts-expect-error TS2305 (typescriptify)
 import {getFirstLoadedMoment} from '../../utilities/dateUtils'
-import {observedUserId} from '../../utilities/apiUtils'
 import buildStyle from './style'
 
 const I18n = createI18nScope('planner')
@@ -76,8 +75,6 @@ export class PlannerHeader extends Component {
     startLoadingGradesSaga: PropTypes.func.isRequired,
     setGradesTrayState: PropTypes.func.isRequired,
     firstNewActivityDate: momentObj,
-    isObserving: PropTypes.bool,
-    selectedObservee: PropTypes.string,
     days: PropTypes.arrayOf(
       PropTypes.arrayOf(
         PropTypes.oneOfType([
@@ -273,7 +270,7 @@ export class PlannerHeader extends Component {
       !this.props.loading.gradesLoaded
     ) {
       // @ts-expect-error TS2339 (typescriptify)
-      this.props.startLoadingGradesSaga(this.props.isObserving ? this.props.selectedObservee : null)
+      this.props.startLoadingGradesSaga()
     }
     // @ts-expect-error TS2339 (typescriptify)
     this.props.setGradesTrayState(!this.state.gradesTrayOpen)
@@ -524,22 +521,19 @@ export class PlannerHeader extends Component {
         {/* @ts-expect-error TS2339 (typescriptify) */}
         <div className={`${this.style.classNames.root} PlannerHeader`} data-testid="PlannerHeader">
           {this.renderToday(buttonMargin)}
-          {/* @ts-expect-error TS2339 (typescriptify) */}
-          {!this.props.isObserving && (
-            <IconButton
-              renderIcon={IconPlusLine}
-              data-testid="add-to-do-button"
-              screenReaderLabel={I18n.t('Add To Do')}
-              withBorder={false}
-              withBackground={false}
-              margin={buttonMargin}
-              onClick={this.handleToggleTray}
-              ref={b => {
-                // @ts-expect-error TS2339 (typescriptify)
-                this.addNoteBtn = b
-              }}
-            />
-          )}
+          <IconButton
+            renderIcon={IconPlusLine}
+            data-testid="add-to-do-button"
+            screenReaderLabel={I18n.t('Add To Do')}
+            withBorder={false}
+            withBackground={false}
+            margin={buttonMargin}
+            onClick={this.handleToggleTray}
+            ref={b => {
+              // @ts-expect-error TS2339 (typescriptify)
+              this.addNoteBtn = b
+            }}
+          />
           <IconButton
             data-testid="show-my-grades-button"
             renderIcon={IconGradebookLine}
@@ -575,8 +569,6 @@ export class PlannerHeader extends Component {
               // @ts-expect-error TS2339 (typescriptify)
               dismiss={this.props.dismissOpportunity}
               maxHeight={verticalRoom}
-              // @ts-expect-error TS2339 (typescriptify)
-              isObserving={this.props.isObserving}
             />
           </Popover>
           <Tray
@@ -654,25 +646,22 @@ export class PlannerHeader extends Component {
       <Flex gap="small" withVisualDebug={false} direction={isSmallSize ? 'column' : 'row'}>
         {renderTodayButton && <Flex.Item overflowY="visible">{renderTodayButton}</Flex.Item>}
 
-        {/* @ts-expect-error TS2339 (typescriptify) */}
-        {!this.props.isObserving && (
-          <Flex.Item overflowY="visible">
-            <Button
-              // @ts-expect-error TS2769 (typescriptify)
-              renderIcon={IconPlusLine}
-              data-testid="add-to-do-button"
-              screenReaderLabel={I18n.t('Add To Do')}
-              onClick={this.handleToggleTray}
-              ref={b => {
-                // @ts-expect-error TS2339 (typescriptify)
-                this.addNoteBtn = b
-              }}
-              display={isSmallSize ? 'block' : 'inline-block'}
-            >
-              {I18n.t('Add To Do')}
-            </Button>
-          </Flex.Item>
-        )}
+        <Flex.Item overflowY="visible">
+          <Button
+            // @ts-expect-error TS2769 (typescriptify)
+            renderIcon={IconPlusLine}
+            data-testid="add-to-do-button"
+            screenReaderLabel={I18n.t('Add To Do')}
+            onClick={this.handleToggleTray}
+            ref={b => {
+              // @ts-expect-error TS2339 (typescriptify)
+              this.addNoteBtn = b
+            }}
+            display={isSmallSize ? 'block' : 'inline-block'}
+          >
+            {I18n.t('Add To Do')}
+          </Button>
+        </Flex.Item>
 
         <Flex.Item overflowY="visible">
           <Button
@@ -714,8 +703,6 @@ export class PlannerHeader extends Component {
               // @ts-expect-error TS2339 (typescriptify)
               dismiss={this.props.dismissOpportunity}
               maxHeight={verticalRoom}
-              // @ts-expect-error TS2339 (typescriptify)
-              isObserving={this.props.isObserving}
             />
           </Popover>
         </Flex.Item>
@@ -798,10 +785,6 @@ const mapStateToProps = ({
   ui,
   // @ts-expect-error TS7031 (typescriptify)
   firstNewActivityDate,
-  // @ts-expect-error TS7031 (typescriptify)
-  selectedObservee,
-  // @ts-expect-error TS7031 (typescriptify)
-  currentUser,
 }) => ({
   opportunities,
   loading,
@@ -811,8 +794,6 @@ const mapStateToProps = ({
   timeZone,
   ui,
   firstNewActivityDate,
-  isObserving: !!observedUserId({selectedObservee, currentUser}),
-  selectedObservee,
 })
 const mapDispatchToProps = {
   savePlannerItem,

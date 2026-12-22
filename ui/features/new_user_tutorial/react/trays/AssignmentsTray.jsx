@@ -51,7 +51,7 @@ const AssignmentsTray = () => (
       },
     ]}
   >
-    {I18n.t(`Assignments include quizzes, graded discussions, and many types
+    {I18n.t(`Assignments include quizzes and many types
       of online submissions (files, images, text, URLs, and media). Assign
       them to everyone in a course, or assign different due dates for specific
       sections or users. Create assignment groups to organize your assignments

@@ -23,7 +23,6 @@ export const StudentViewContextDefaults = {
   allowPeerReviewComments: true,
   cancelDraftAction: () => {},
   isLatestAttempt: true,
-  isObserver: false,
   showDraftAction: () => {},
   startNewAttemptAction: () => {},
   latestSubmission: {},

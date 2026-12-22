@@ -41,7 +41,6 @@ module SpeedGrader
         grade
         grade_matches_current_submission
         graded_at
-        turnitin_data
         submission_type
         score
         points_deducted
@@ -156,8 +155,7 @@ module SpeedGrader
         { versions: :versionable },
         :quiz_submission,
         :user,
-        :assignment,
-        { originality_reports: :lti_link }
+        :assignment
       ]
       includes << (assignment.grade_as_group? ? :all_submission_comments_for_groups : :all_submission_comments)
       # Never pair an older rubric with a newer, writable grading revision.
@@ -243,13 +241,12 @@ module SpeedGrader
           preloads: attachment_includes
         )
 
-      # Preloading submission history versioned attachments and originality reports
+      # Preloading submission history versioned attachments
       submission_histories = submissions.map(&:submission_history).flatten
       ::Submission.bulk_load_versioned_attachments(
         submission_histories,
         preloads: attachment_includes
       )
-      ::Submission.bulk_load_versioned_originality_reports(submission_histories)
 
       preloaded_provisional_selections =
         if grading_role == :moderator
@@ -271,10 +268,6 @@ module SpeedGrader
         end
       end
 
-      if assignment.submission_types.include?("discussion_topic")
-        res[:student_entries] = assignment.discussion_topic.discussion_entries.pluck(:user_id, :id).group_by(&:first).transform_values { |entries| entries.map(&:last) }
-      end
-
       res[:submissions] =
         submissions.map do |sub|
           submission_methods = %i[
@@ -287,7 +280,6 @@ module SpeedGrader
             missing
             late_policy_status
             word_count
-            partially_submitted?
           ]
           json =
             sub
@@ -346,15 +338,6 @@ module SpeedGrader
                 version
                   .as_json(only: submission_json_fields, methods: version_methods)
                   .tap do |version_json|
-                    version_json["submission"]["has_originality_report"] =
-                      version.has_originality_report?
-                    version_json["submission"]["has_plagiarism_tool"] =
-                      version.assignment.has_non_migrated_tool?
-                    version_json["submission"]["has_originality_score"] =
-                      version.originality_reports_for_display.any? do |o|
-                        o.originality_score.present?
-                      end
-                    version_json["submission"]["turnitin_data"].merge!(version.originality_data)
                     version_json["submission"]["proxy_submitter"] =
                       version.proxy_submitter&.short_name
                     version_json["submission"]["proxy_submitter_id"] = version.proxy_submitter_id

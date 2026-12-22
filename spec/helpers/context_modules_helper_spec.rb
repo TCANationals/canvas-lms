@@ -42,14 +42,12 @@ describe ContextModulesHelper do
     end
 
     it "returns the content's can_unpublish?" do
-      topic = t_course.discussion_topics.create
-      topic.workflow_state = "active"
-      topic.save!
+      assignment = t_course.assignments.create!(title: "Upload", submission_types: "online_text_entry")
       student_in_course(course: t_course)
-      item = t_module.add_item(type: "discussion_topic", id: topic.id)
+      item = t_module.add_item(type: "assignment", id: assignment.id)
       expect(module_item_unpublishable?(item)).to be_truthy
       item.reload
-      topic.discussion_entries.create!(user: @student)
+      assignment.submit_homework(@student, body: "Answer")
       expect(module_item_unpublishable?(item)).to be_falsey
     end
   end
@@ -426,23 +424,7 @@ describe ContextModulesHelper do
       expect(cyoe_able?(item)).to be false
     end
 
-    it "returns true for a graded discussion module item" do
-      ag = @course.assignment_groups.create!
-      assg = ag.assignments.create! context: @course, submission_types: "discussion_topic"
-      topic = @course.discussion_topics.create! assignment: assg
-      item = @mod.add_item type: "discussion_topic", id: topic.id
-
-      expect(cyoe_able?(item)).to be true
-    end
-
-    it "returns false for a non-graded discussion module item" do
-      topic = @course.discussion_topics.create!
-      item = @mod.add_item type: "discussion_topic", id: topic.id
-
-      expect(cyoe_able?(item)).to be false
-    end
   end
-
   describe "module_performance_improvement_is_enabled?" do
     subject { module_performance_improvement_is_enabled?(context, current_user) }
 

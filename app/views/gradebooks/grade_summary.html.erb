@@ -133,7 +133,6 @@
             <th scope="col"><%= t('headers.submitted', "Submitted") %></th>
             <th scope="col" class="status"><%= t('Status') %></th>
             <th scope="col" class="assignment_score"><%= t('headers.score', "Score") %></th>
-            <th scope="col" id="asset_processors_header"> <!-- React content --></th>
             <th scope="col"><span class="screenreader-only"><%= t('headers.details', "Details") %></span></th>
             <th scope="col"><span class="screenreader-only"><%= t('headers.submission_progress_status', "Submission Progress Status") %></span></th>
           </tr>
@@ -155,16 +154,13 @@
                 <% end %>
                 >
                 <th class="title" scope="row">
-                  <% if assignment_presenter.checkpoints_parent? %>
-                    <button id="parent_assignment_id_<%= assignment.id %>" class="Button Button--icon-action toggle_sub_assignments screenreader-toggle" aria-label="<%= t('Show discussion checkpoints information') %>" aria-expanded='false' aria-details="<%= t('show/hide the discussion checkpoints information reply to topic and required replies') %>"><i class="icon-arrow-open-end"></i><span class="screenreader-only"><%= t 'Expand or Collapse' %></span></button>
-                  <% end %>
                   <% if assignment_presenter.show_submission_details? %>
                     <% if assignment_presenter.should_link_to_peer_reviews_page? %>
                       <a href="<%= assignment_presenter.peer_reviews_url %>"><%= assignment.title %></a>
                     <% else %>
                       <% link_assignment = assignment_presenter.assignment_for_submission_link %>
                       <% if link_assignment.a2_enabled? %>
-                        <% if @presenter.student_is_user? || @presenter.user_an_observer_of_student? %>
+                        <% if @presenter.student_is_user? %>
                           <a href="<%= context_url(@context, :context_assignment_url, link_assignment) %>"><%= assignment.title %></a>
                         <% else %>
                           <a href="<%= speed_grader_course_gradebook_url({course_id: link_assignment.context_id, assignment_id: link_assignment}.merge({student_id: submission.user_id, only_path: true})) %>" target="_blank" rel="noopener"><%= assignment.title %></a>
@@ -282,7 +278,6 @@
                     </div>
                   </div>
                 </td>
-                <td class="asset_processors_cell" data-assignment-id="<%= assignment.id %>" data-submission-id="<%= submission&.id %>" data-assignment-name="<%= assignment.title %>"></td>
                 <td class="details">
                   <% if !assignment.special_class %>
                   <a href="#"
@@ -371,84 +366,6 @@
                         data-href="<%= api_v1_course_submission_mark_item_read_url(@context.id, assignment.id, submission.user.id, "comment") %>">&nbsp;</div>
                     <% end %>
                   </a>
-                  <% if assignment_presenter.show_submission_details? %>
-                    <% if @presenter.turnitin_enabled? || assignment_presenter.originality_report? || assignment_presenter.turnitin %>
-                      <%
-                        turnitin = nil
-                        url = '#'
-                        anchor_title = t('Similarity score -- more information')
-                        alt_text = t('See Turnitin results')
-
-                        if can_do(submission, @current_user, :view_turnitin_report)
-                          turnitin = assignment_presenter.turnitin
-                          if assignment_presenter.is_text_entry? && !assignment_presenter.originality_report?
-                            url = context_url(@context, :context_assignment_submission_turnitin_report_url, assignment.id, @presenter.student_id, submission.asset_string)
-                          elsif assignment_presenter.originality_report? && turnitin
-                            asset_string = assignment_presenter.file&.asset_string || assignment_presenter.submission&.asset_string
-                            url = polymorphic_url([ @context, assignment, submission, :originality_report], asset_string: asset_string, attempt: submission.attempt, only_path: true)
-                            anchor_title = turnitin[:error_message] ? turnitin[:error_message] : t('Originality Report')
-                            alt_text = turnitin[:error_message] ? turnitin[:error_message] : t('Originality Report')
-                          elsif assignment_presenter.is_online_upload? && assignment_presenter.file
-                            asset_string = assignment_presenter.file.asset_string
-                            url = context_url(@context, :context_assignment_submission_turnitin_report_url, assignment.id, @presenter.student_id, asset_string)
-                          end
-                        end
-                      %>
-                      <% if url && url != '#' %>
-                        <% if @presenter.show_updated_plagiarism_icons?(turnitin) %>
-                          <%=
-                            render partial: "shared/originality_score_icon", locals: {
-                              hide_score: false,
-                              plagiarism_data: turnitin,
-                              report_title: anchor_title,
-                              report_url: url
-                            }
-                          %>
-                        <% else %>
-                          <a title="<%= anchor_title %>" href="<%= url %>" style="<%= 'visibility: hidden;' if !turnitin %>" target="_blank" data-tooltip="left">
-                            <%= turnitin ? image_tag("turnitin_#{turnitin && turnitin[:state]}_score.png", :alt => alt_text) : image_tag("blank.png", :alt => '') %>
-                          </a>
-                        <% end %>
-                      <% end %>
-                    <% end %>
-                    <% if @presenter.vericite_enabled? && !assignment_presenter.originality_report? %>
-                      <%
-                        vericite = nil
-                        url = '#'
-                        if submission && submission.can_view_plagiarism_report('vericite', @current_user, session)
-                          vericite = assignment_presenter.vericite
-                          if assignment_presenter.is_text_entry?
-                            url = context_url(@context, :context_assignment_submission_vericite_report_url, assignment.id, @presenter.student_id, submission.asset_string)
-                          elsif assignment_presenter.is_online_upload? && assignment_presenter.file
-                            asset_string = assignment_presenter.file.asset_string
-                            url = context_url(@context, :context_assignment_submission_vericite_report_url, assignment.id, @presenter.student_id, asset_string)
-                          end
-                        end
-                      %>
-
-                      <% if @presenter.show_updated_plagiarism_icons?(vericite) %>
-                        <%=
-                          render partial: "shared/originality_score_icon", locals: {
-                            hide_score: false,
-                            plagiarism_data: vericite,
-                            report_title: t("VeriCite similarity score -- more information"),
-                            report_url: url,
-                            tooltip_text: t("See VeriCite results")
-                          }
-                        %>
-                      <% else %>
-                        <span class="turnitin_score_container" style="<%= 'visibility: hidden;' if !vericite %>">
-                          <span class="vericite_score_container_caret <%= vericite && vericite[:state] %>_score"></span>
-                          <a title="<%= t('titles.vericite_score', "VeriCite similarity score -- more information") %>" href="<%= url %>" target="_blank" class="tooltip not_external turnitin_similarity_score <%= vericite && vericite[:state] %>_score">
-                            <%= vericite && vericite[:similarity_score] %>%
-                            <span class="tooltip_wrap right">
-                              <span class="tooltip_text"><%= t(:see_vericite_results, "See VeriCite results") %></span>
-                            </span>
-                          </a>
-                        </span>
-                      <% end %>
-                    <% end %>
-                  <% end %>
                 <% end %>
                 <% if assignment.special_class %>
                   <span class="possible points_possible"></span>
@@ -456,95 +373,6 @@
                 </td>
                 <td></td>
               </tr>
-              <% if assignment.has_sub_assignments? %>
-                <% assignment.sub_assignments.map{ |sa| sa.overridden_for(@current_user) }.sort_by{ |sa| sa.sub_assignment_tag == CheckpointLabels::REPLY_TO_TOPIC ? 0 : 1 }.each do |sub_assignment| %>
-                  <%
-                    sa_submission = @presenter.submissions.detect{ |s| s.assignment_id == sub_assignment.id }
-                    sub_assignment_presenter = GradeSummaryAssignmentPresenter.new(@presenter, @current_user, sub_assignment, sa_submission)
-                    last_row = if sub_assignment.sub_assignment_tag == CheckpointLabels::REPLY_TO_ENTRY then "last_sub_assignment_row" else "" end
-                  %>
-                  <tr id="sub_assignment_<%= sub_assignment.id %>" class="sub_assignment_row parent_assignment_id_<%= "#{assignment.id} #{last_row}".strip %>" style="display: none;" aria-label="<%= t("discussion checkpoint row") %>">
-                    <% if sub_assignment.sub_assignment_tag == CheckpointLabels::REPLY_TO_TOPIC %>
-                      <td class="title" scope="row"> <%= t "Reply To Topic" %> </td>
-                    <% else%>
-                      <td> <%=t("Reply To Entry (%{required_count})", :required_count => assignment.discussion_topic&.reply_to_entry_required_count || 0) %> </td>
-                    <% end%>
-                    <td class="due">
-                      <% if sub_assignment_presenter.has_no_group_weight?  %>
-                        <%= datetime_string(sa_submission.cached_due_date, :due_date) rescue "" %>
-                      <% end %>
-                    </td>
-                    <td class="submitted">
-                      <% if sub_assignment_presenter.has_no_group_weight?  %>
-                        <%= datetime_string(sa_submission.submitted_at, :submitted_at) rescue "" %>
-                      <% end %>
-                    </td>
-                    <td class="status" scope="row">
-                      <% if sub_assignment_presenter.custom_grade_status?%>
-                        <span class="submission-custom-grade-status-pill-<%= sub_assignment_presenter.custom_grade_status_id %>"></span>
-                      <% elsif sub_assignment_presenter.missing? %>
-                        <span class="submission-missing-pill"></span>
-                      <% elsif sub_assignment_presenter.late? %>
-                        <span class="submission-late-pill"></span>
-                      <% elsif sub_assignment_presenter.extended? %>
-                        <span class="submission-extended-pill"></span>
-                      <% end %>
-                    </td>
-                    <td class="assignment_score">
-                      <div style="position: relative; height: 100%;" class="score_holder">
-                        <% if !sub_assignment_presenter.upload_status.present?  %>
-                          <% js_bundle :progress_pill %>
-                          <span class="assignment_presenter_for_submission" style="display: none;"><%= sub_assignment_presenter.upload_status %></span>
-                          <span class="react_pill_container"></span>
-                        <% end %>
-                        <span>
-                          <span
-                            class="grade"
-                            <% unless sub_assignment_presenter.unchangeable? %>
-                              tabindex="0"
-                            <% end %>
-                          >
-                            <span class="tooltip_wrap right">
-                              <% if @presenter.editable? || assignment.special_class %>
-                                <span class="tooltip_text score_teaser">
-                                  <% if sub_assignment_presenter.hide_grade_from_student? %>
-                                    <%= hidden_text %>
-                                  <% elsif sa_submission.try :pending_review? %>
-                                    <%= hidden_text %>
-                                  <% elsif assignment.special_class %>
-                                    <%= t(:total, "Total") %>
-                                  <% end %>
-                                </span>
-                              <% end %>
-                            </span>
-                            <% if sub_assignment_presenter.hide_grade_from_student? %>
-                              <i class="icon-off" title="<%= hidden_text %>"></i>
-                            <% else %>
-                              <% if sa_submission.try :pending_review? %>
-                                <span class="screenreader-only"><%= hidden_text %></span>
-                              <% end %>
-                              <%= student_score_display_for(sa_submission, student_view: !can_do(@context, @current_user, :manage_grades)) %>
-                            <% end %>
-                          </span>
-                          <% if sub_assignment_presenter.is_letter_graded_or_gpa_scaled? %>
-                            <span class="score_value">
-                              <%= sub_assignment_presenter.display_score %>
-                            </span>
-                          <% end %>
-                          <% if sub_assignment_presenter.points_graded? && sub_assignment.points_possible.present? %>
-                            <span>/ <%= n(round_if_whole(sub_assignment.points_possible)) %></span>
-                          <% end %>
-                          <% if sub_assignment_presenter.graded? && sub_assignment_presenter.item_unread?("grade") %>
-                            <span class="unread_dot grade_dot" id="submission_unread_dot_<%= sa_submission.id %>" aria-label="<%= t('This grade is unread') %>">&nbsp;</span>
-                          <% end %>
-                        </span>
-                      </div>
-                    </td>
-                    <td></td>
-                    <td></td>
-                  </tr>
-                <% end %>
-              <% end %>
               <%# always add row (even if empty) so javascript references work %>
               <tr id="final_grade_info_<%= assignment.id %>"
                   class="comments <%= 'assignment_graded' if assignment_presenter.graded? %>"

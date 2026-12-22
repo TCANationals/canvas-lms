@@ -369,26 +369,6 @@ describe ContextModuleProgression do
     end
   end
 
-  it "updates progressions when adding a must_contribute requirement on a topic" do
-    @assignment = @course.assignments.create!
-    @tag1 = @module.add_item({ id: @assignment.id, type: "assignment" })
-    @topic = @course.discussion_topics.create!
-    @topic.discussion_entries.create!(user: @user)
-    @module.completion_requirements = { @tag1.id => { type: "must_view" } }
-
-    progression = @module.evaluate_for(@user)
-    expect(progression).to be_unlocked
-
-    @tag2 = @module.add_item({ id: @topic.id, type: "discussion_topic" })
-    @module.update_attribute(:completion_requirements, { @tag1.id => { type: "must_view" }, @tag2.id => { type: "must_contribute" } })
-
-    progression.reload
-    expect(progression).to be_started
-
-    expect_any_instantiation_of(@topic).not_to receive(:recalculate_context_module_actions!) # doesn't recalculate unless it's a new requirement
-    @module.update_attribute(:completion_requirements, { @tag1.id => { type: "must_submit" }, @tag2.id => { type: "must_contribute" } })
-  end
-
   context "assignment muting" do
     it "works with muted assignments" do
       assignment = @course.assignments.create(title: "some assignment", points_possible: 100, submission_types: "online_text_entry")
@@ -449,32 +429,7 @@ describe ContextModuleProgression do
       quiz.assignment.unmute!
       expect(progression.reload).to be_completed
     end
-
-    it "works with muted discussion assignments" do
-      topic = @course.discussion_topics.create(title: "some topic")
-      assignment = assignment_model(course: @course, points_possible: 100)
-      topic.assignment = assignment
-      topic.save!
-      assignment.reload
-
-      assignment.ensure_post_policy(post_manually: true)
-      tag = @module.add_item({ id: topic.id, type: "discussion_topic" })
-      @module.completion_requirements = { tag.id => { type: "min_score", min_score: 90 } }
-      @module.save!
-
-      progression = @module.evaluate_for(@user)
-      expect(progression).to be_unlocked
-
-      topic.reply_from(user: @user, text: "entry")
-      expect(progression.reload).to be_started
-      assignment.grade_student(@user, score: 100, grader: @teacher)
-      expect(progression.reload).to be_started
-
-      assignment.unmute!
-      expect(progression.reload).to be_completed
-    end
   end
-
   describe "tweaking collapsed state" do
     it "flips the state back and forth" do
       progression = @module.evaluate_for(@user)

@@ -47,13 +47,6 @@ class Group < ApplicationRecord
   belongs_to :account
   belongs_to :root_account, class_name: "Account", inverse_of: :all_groups
   has_many :assignment_overrides, as: :set, dependent: :destroy
-  has_many :calendar_events, as: :context, inverse_of: :context, dependent: :destroy
-  has_many :discussion_topics, -> { where("discussion_topics.workflow_state<>'deleted'").preload(:user).order("discussion_topics.position DESC, discussion_topics.created_at DESC") }, dependent: :destroy, as: :context, inverse_of: :context
-  has_many :active_discussion_topics, -> { where("discussion_topics.workflow_state<>'deleted'").preload(:user) }, as: :context, inverse_of: :context, class_name: "DiscussionTopic"
-  has_many :all_discussion_topics, -> { preload(:user) }, as: :context, inverse_of: :context, class_name: "DiscussionTopic", dependent: :destroy
-  has_many :discussion_entries, -> { preload(:discussion_topic, :user) }, through: :discussion_topics, dependent: :destroy
-  has_many :announcements, as: :context, inverse_of: :context, class_name: "Announcement", dependent: :destroy
-  has_many :active_announcements, -> { where("discussion_topics.workflow_state<>'deleted'") }, as: :context, inverse_of: :context, class_name: "Announcement"
   has_many :attachments, as: :context, inverse_of: :context, dependent: :destroy, extend: Attachment::FindInContextAssociation
   has_many :active_images, -> { where("attachments.file_state<>'deleted' AND attachments.content_type LIKE 'image%'").order("attachments.display_name").preload(:thumbnail) }, as: :context, inverse_of: :context, class_name: "Attachment"
   has_many :active_assignments, -> { where("assignments.workflow_state<>'deleted'") }, as: :context, inverse_of: :context, class_name: "Assignment"
@@ -61,7 +54,6 @@ class Group < ApplicationRecord
   has_many :folders, -> { order("folders.name") }, as: :context, inverse_of: :context, dependent: :destroy
   has_many :active_folders, -> { where("folders.workflow_state<>'deleted'").order("folders.name") }, class_name: "Folder", as: :context, inverse_of: :context
   has_many :submissions_folders, -> { where.not(folders: { submission_context_code: nil }) }, as: :context, inverse_of: :context, class_name: "Folder"
-  has_many :external_feeds, as: :context, inverse_of: :context, dependent: :destroy
   has_many :messages, as: :context, inverse_of: :context, dependent: :destroy
   belongs_to :wiki
   has_many :wiki_pages, as: :context, inverse_of: :context
@@ -82,21 +74,12 @@ class Group < ApplicationRecord
   before_validation :ensure_defaults
   before_save :update_max_membership_from_group_category
 
-  after_create :refresh_group_discussion_topics
   after_save :touch_context, if: :saved_change_to_workflow_state?
 
   after_update :clear_cached_short_name, if: :saved_change_to_name?
 
   delegate :time_zone, to: :context
   delegate :usage_rights_required?, to: :context
-  delegate :allow_student_anonymous_discussion_topics, to: :context
-
-  def discussion_checkpoints_enabled?
-    # Groups in a Course don't always belong to the same account, for this reason,
-    # we have to rely on context
-    context&.discussion_checkpoints_enabled? || false
-  end
-
   include StickySisFields
 
   are_sis_sticky :name
@@ -116,12 +99,6 @@ class Group < ApplicationRecord
   end
 
   validates_with HorizonValidators::GroupValidator, if: -> { context.is_a?(Course) && context.horizon_course? }
-
-  def refresh_group_discussion_topics
-    if group_category
-      group_category.discussion_topics.active.each(&:update_subtopics)
-    end
-  end
 
   def includes_user?(user, membership_scope = group_memberships)
     return false if user.nil? || user.new_record?
@@ -210,17 +187,8 @@ class Group < ApplicationRecord
     auto_accept? || allow_join_request? || allow_self_signup?(user)
   end
 
-  def allow_student_forum_attachments
-    context.respond_to?(:allow_student_forum_attachments) && context.allow_student_forum_attachments
-  end
-
-  def participants(opts = {})
-    users = participating_users.distinct.all
-    if opts[:include_observers] && context.is_a?(Course)
-      (users + User.observing_students_in_course(users, context)).flatten.uniq
-    else
-      users
-    end
+  def participants(_opts = {})
+    participating_users.distinct.all
   end
 
   def context_code
@@ -240,10 +208,6 @@ class Group < ApplicationRecord
     else
       true
     end
-  end
-
-  def appointment_context_codes
-    { primary: [context_string], secondary: [group_category.asset_string] }
   end
 
   def membership_for_user(user)
@@ -417,15 +381,6 @@ class Group < ApplicationRecord
     res = before_label(name) + " "
     res += context.try(:course_code) || context.name if context
     res
-  end
-
-  def to_atom
-    {
-      title: name,
-      updated: updated_at,
-      published: created_at,
-      link: "/groups/#{id}"
-    }
   end
 
   # this method is idempotent
@@ -626,7 +581,6 @@ class Group < ApplicationRecord
     # - The user is a member of the group (`has_member?(user)`)
     given { |user| !non_collaborative? && user && can_participate?(user) && has_member?(user) }
     can :participate,
-        :manage_calendar,
         :manage_course_content_add,
         :manage_course_content_edit,
         :manage_course_content_delete,
@@ -635,9 +589,7 @@ class Group < ApplicationRecord
         :manage_files_delete,
         :manage_wiki_create,
         :manage_wiki_delete,
-        :manage_wiki_update,
-        :post_to_forum,
-        :create_forum
+        :manage_wiki_update
 
     # Course-level groups don't grant any permissions besides :participate (because for a teacher to add a student to a
     # group, the student must be able to :participate, and the teacher should be able to add students while the course
@@ -651,36 +603,17 @@ class Group < ApplicationRecord
     use_additional_policy do
       given { |user| user && has_member?(user) }
       can %i[
-        read_forum
         read
-        read_announcements
         read_roster
         view_unpublished_items
         read_files
       ]
-
-      given do |user, session|
-        next false unless user
-
-        if context.nil? || context.is_a?(Account)
-          has_member?(user)
-        else
-          context.grants_any_right?(user, session, :send_messages, :send_messages_all)
-        end
-      end
-      can :send_messages
-      can :send_messages_all
-      # if I am a member of this group and I can moderate_forum in the group's context
-      # (makes it so group members cant edit each other's discussion entries)
-      given { |user, session| user && has_member?(user) && (!context || context.grants_right?(user, session, :moderate_forum)) }
-      can :moderate_forum
 
       given { |user| user && has_moderator?(user) }
       can :delete and
         can :manage and
         can :allow_course_admin_actions and
         can :manage_students and
-        can :moderate_forum and
         can :update
 
       given { |user| user && leader == user }
@@ -709,7 +642,6 @@ class Group < ApplicationRecord
         update
         manage
         allow_course_admin_actions
-        manage_calendar
         manage_course_content_add
         manage_course_content_edit
         manage_course_content_delete
@@ -720,14 +652,7 @@ class Group < ApplicationRecord
         manage_wiki_create
         manage_wiki_delete
         manage_wiki_update
-        moderate_forum
-        post_to_forum
-        create_forum
-        read_forum
-        read_announcements
         read_roster
-        send_messages
-        send_messages_all
         view_unpublished_items
         read_files
       ]
@@ -737,14 +662,8 @@ class Group < ApplicationRecord
       end
       can %i[read read_files delete]
 
-      given { |user, session| context&.grants_all_rights?(user, session, :read_as_admin, :post_to_forum) }
-      can :post_to_forum
-
-      given { |user, session| context&.grants_all_rights?(user, session, :read_as_admin, :create_forum) }
-      can :create_forum
-
       given { |user, session| context&.grants_right?(user, session, :view_group_pages) }
-      can %i[read read_forum read_announcements read_roster read_files]
+      can %i[read read_roster read_files]
 
       # Join is participate + the group being in a state that allows joining directly (free_association)
       given { |user| user && can_participate?(user) && free_association?(user) }
@@ -778,24 +697,6 @@ class Group < ApplicationRecord
       given { |user| user }
       can :read,
           :read_roster
-
-      # Permission to send messages
-      # Conditions:
-      # - A valid user is present
-      # - The context grants send_messages right
-      given do |user, session|
-        user && context.grants_right?(user, session, :send_messages)
-      end
-      can :send_messages
-
-      # Permission to send all messages
-      # Conditions:
-      # - A valid user is present
-      # - The context grants send_messages_all right
-      given do |user, session|
-        user && context.grants_right?(user, session, :send_messages_all)
-      end
-      can :send_messages_all
 
       # Permission to manage/update the group
       # Conditions:
@@ -839,7 +740,6 @@ class Group < ApplicationRecord
       # Permissions purposely excluded from non_collaborative groups because Non_collaborative groups will NEVER
       # be used as a context that owns content. So no user should ever be able to manage content in a non_collaborative group.
       # %i[
-      #   manage_calendar
       #   manage_course_content_add
       #   manage_course_content_edit
       #   manage_course_content_delete
@@ -849,11 +749,6 @@ class Group < ApplicationRecord
       #   manage_wiki_create
       #   manage_wiki_delete
       #   manage_wiki_update
-      #   moderate_forum
-      #   post_to_forum
-      #   create_forum
-      #   read_forum
-      #   read_announcements
       #   view_unpublished_items
       #   read_files
       # ]
@@ -878,7 +773,6 @@ class Group < ApplicationRecord
     when Account
       return context.root_account.user_account_associations.where(user_id: user.id).exists?
     end
-
     false
   end
 
@@ -888,12 +782,6 @@ class Group < ApplicationRecord
     else
       can_participate?(user)
     end
-  end
-
-  def user_can_manage_own_discussion_posts?(user)
-    return true unless context.is_a?(Course)
-
-    context.user_can_manage_own_discussion_posts?(user)
   end
 
   def is_a_context?
@@ -932,16 +820,14 @@ class Group < ApplicationRecord
     self.storage_quota = val.try(:to_i).try(:decimal_megabytes)
   end
 
-  TAB_HOME, TAB_PAGES, TAB_PEOPLE, TAB_DISCUSSIONS, TAB_FILES = *1..5
-  TAB_ANNOUNCEMENTS, TAB_PROFILE, TAB_SETTINGS = *7..9
+  TAB_HOME, TAB_PAGES, TAB_PEOPLE, TAB_FILES = 1, 2, 3, 5
+  TAB_PROFILE, TAB_SETTINGS = 8, 9
 
   def tabs_available(*)
     [
       { id: TAB_HOME,          label: t("#group.tabs.home", "Home"), css_class: "home", href: :group_path },
-      { id: TAB_ANNOUNCEMENTS, label: t("#tabs.announcements", "Announcements"), css_class: "announcements", href: :group_announcements_path },
       { id: TAB_PAGES,         label: t("#group.tabs.pages", "Pages"), css_class: "pages", href: :group_wiki_path },
       { id: TAB_PEOPLE,        label: t("#group.tabs.people", "People"), css_class: "people", href: :group_users_path },
-      { id: TAB_DISCUSSIONS,   label: t("#group.tabs.discussions", "Discussions"), css_class: "discussions", href: :group_discussion_topics_path },
       { id: TAB_FILES,         label: t("#group.tabs.files", "Files"), css_class: "files", href: :group_files_path },
     ]
   end
@@ -1008,14 +894,6 @@ class Group < ApplicationRecord
   def conditional_release?
     !!context.try(:conditional_release?)
   end
-
-  def serialize_permissions(permissions_hash, user, session)
-    permissions_hash.merge(
-      create_discussion_topic: DiscussionTopic.context_allows_user_to_create?(self, user, session),
-      create_announcement: Announcement.context_allows_user_to_create?(self, user, session)
-    )
-  end
-
   def content_exports_visible_to(user)
     content_exports.where(user_id: user)
   end

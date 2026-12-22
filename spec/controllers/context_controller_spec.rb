@@ -126,12 +126,12 @@ describe ContextController do
         %w[add_student_to_course add_teacher_to_course].each do |perm|
           RoleOverride.create!(context: Account.default, permission: perm, role: teacher_role, enabled: false)
         end
-        %w[add_designer_to_course add_observer_to_course add_ta_to_course].each do |perm|
+        %w[add_designer_to_course add_ta_to_course].each do |perm|
           RoleOverride.create!(context: Account.default, permission: perm, role: teacher_role, enabled: true)
         end
         user_session(@teacher)
         get :roster, params: { course_id: @course.id }
-        expect(assigns[:js_env][:permissions][:active_granular_enrollment_permissions]).to eq(%w[TaEnrollment DesignerEnrollment ObserverEnrollment])
+        expect(assigns[:js_env][:permissions][:active_granular_enrollment_permissions]).to eq(%w[TaEnrollment DesignerEnrollment])
       end
     end
 
@@ -201,8 +201,6 @@ describe ContextController do
       expect(assigns[:membership]).to eql(@enrollment)
       expect(assigns[:user]).not_to be_nil
       expect(assigns[:user]).to eql(@student)
-      expect(assigns[:topics]).not_to be_nil
-      expect(assigns[:messages]).not_to be_nil
     end
 
     describe "across shards" do
@@ -368,52 +366,6 @@ describe ContextController do
         expect(assigns[:_crumbs]).to include([@student.short_name.to_s, "/courses/#{@course.id}/users/#{@student.id}", {}])
       end
 
-      it "does not assign messages if show_recent_messages_on_new_roster_user_page ff is disabled" do
-        user_session(@admin)
-        Account.site_admin.disable_feature!(:show_recent_messages_on_new_roster_user_page)
-        get "roster_user", params: { course_id: @course.id, id: @student.id }
-        expect(assigns[:messages]).to be_nil
-      end
-
-      context "show_recent_messages_on_new_roster_user_page enabled" do
-        before :once do
-          Account.site_admin.enable_feature!(:show_recent_messages_on_new_roster_user_page)
-          topic = @course.discussion_topics.create!(user: @student, message: "Discussion")
-          (1..11).each { |number| topic.discussion_entries.create!(message: number, user: @student) }
-        end
-
-        before do
-          user_session(@admin)
-        end
-
-        it "only shows 10 most recent messages" do
-          get "roster_user", params: { course_id: @course.id, id: @student.id }
-          messages = assigns[:messages]
-          expect(messages.count).to eq(10)
-          expect(messages.pluck(:message)).to eq(%w[11 10 9 8 7 6 5 4 3 2])
-        end
-
-        it "requires discussion entry :read permission" do
-          allow_any_instance_of(DiscussionEntry).to receive(:grants_right?).with(@admin, :read).and_return(false)
-          get "roster_user", params: { course_id: @course.id, id: @student.id }
-          expect(assigns[:messages]).to be_nil
-        end
-
-        it "excludes anonymous discussion topics" do
-          @course.discussion_topics.last.update(anonymous_state: "full_anonymity")
-          get "roster_user", params: { course_id: @course.id, id: @student.id }
-          messages = assigns[:messages]
-          expect(messages.count).to eq(0)
-        end
-
-        it "excludes anonymous discussion entries in partially anonymous discussion topics" do
-          @course.discussion_topics.last.update(anonymous_state: "partial_anonymity")
-          @course.discussion_topics.last.discussion_entries.where(message: %w[1 3 5 7]).update_all(is_anonymous_author: true)
-          get "roster_user", params: { course_id: @course.id, id: @student.id }
-          messages = assigns[:messages]
-          expect(messages.pluck(:message)).to eq(%w[11 10 9 8 6 4 2])
-        end
-      end
     end
 
     describe "rejected enrollments" do
@@ -512,9 +464,7 @@ describe ContextController do
       assignment = assignment_model(course: @course)
       page = wiki_page_model(course: @course)
       file = attachment_model(context: @course)
-      discussion = discussion_topic_model(course: @course)
 
-      discussion.update_columns(updated_at: 1.day.ago, workflow_state: "deleted")
       file.update_columns(deleted_at: 2.days.ago, file_state: "deleted")
       page.update_columns(updated_at: 3.days.ago, workflow_state: "deleted")
       assignment.update_columns(updated_at: 4.days.ago, workflow_state: "deleted")
@@ -522,7 +472,7 @@ describe ContextController do
       user_session(@teacher)
       get :undelete_index, params: { course_id: @course.id }
       expect(response).to be_successful
-      expect(assigns[:deleted_items]).to eq([discussion, file, page, assignment])
+      expect(assigns[:deleted_items]).to eq([file, page, assignment])
     end
 
     it "shows group_categories" do
@@ -588,17 +538,6 @@ describe ContextController do
       get :undelete_index, params: { course_id: @course.id }
       expect(response).to be_successful
       expect(assigns[:deleted_items]).to include(g1)
-    end
-
-    it "does now show group discussions that are not restorable" do
-      group_assignment_discussion(course: @course)
-
-      @root_topic.destroy
-      user_session(@teacher)
-      get :undelete_index, params: { group_id: @group }
-
-      expect(response).to be_successful
-      expect(assigns[:deleted_items]).not_to include(@topic)
     end
 
     describe "Rubric Associations" do
@@ -676,17 +615,6 @@ describe ContextController do
       expect_any_instantiation_of(@course).not_to receive(:teacher_names)
       post :undelete_item, params: { course_id: @course.id, asset_string: "teacher_name_1" }
       expect(response).to have_http_status :internal_server_error
-    end
-
-    it "does not allow restoring unrestorable discussion topics" do
-      group_assignment_discussion(course: @course)
-      @root_topic.destroy
-
-      expect(@topic.reload.restorable?).to be(false)
-
-      user_session(@teacher)
-      post :undelete_item, params: { group_id: @group.id, asset_string: @topic.asset_string }
-      expect(response).to have_http_status :forbidden
     end
 
     it 'allows undeleting a "normal" association' do

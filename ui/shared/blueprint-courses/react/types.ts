@@ -75,13 +75,11 @@ export interface MigrationException {
 export type AssetType =
   | 'assignment'
   | 'quiz'
-  | 'discussion_topic'
   | 'wiki_page'
   | 'attachment'
   | 'context_module'
   | 'learning_outcome'
   | 'learning_outcome_group'
-  | 'announcement'
   | 'rubric'
   | 'syllabus'
   | 'media_tracks'
@@ -133,7 +131,6 @@ export interface ItemLocks {
 
 export interface ItemLocksByObject {
   assignment?: ItemLocks
-  discussion_topic?: ItemLocks
   wiki_page?: ItemLocks
   quiz?: ItemLocks
   attachment?: ItemLocks

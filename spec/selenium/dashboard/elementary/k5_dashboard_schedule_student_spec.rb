@@ -84,21 +84,7 @@ describe "student k5 dashboard schedule" do
   end
 
   context "student-created events" do
-    it "shows student-created calender event info when selected" do
-      title = "Student Event"
-      @student.calendar_events.create!(title:, start_at: Time.zone.now)
-
-      get "/#schedule"
-
-      click_todo_item
-
-      expect(calendar_event_modal).to be_displayed
-
-      click_close_calendar_event_modal
-      expect(wait_for_no_such_element { calendar_event_modal }).to be_truthy
-    end
   end
-
   context "missing items dropdown" do
     it "finds no missing dropdown if there are no missing items" do
       assignment = create_dated_assignment(@subject_course, "missing assignment", @now)

@@ -324,7 +324,6 @@ describe Lti::LtiOutboundAdapter do
   describe "#generate_post_payload_for_assignment" do
     let(:outcome_service_url) { "/outcome/service" }
     let(:legacy_outcome_service_url) { "/legacy/service" }
-    let(:lti_turnitin_outcomes_placement_url) { "turnitin/outcomes/placement" }
     let(:tool_launch) { instance_double(LtiOutbound::ToolLaunch, generate: {}, url: "http://example.com/launch") }
 
     before do
@@ -336,22 +335,22 @@ describe Lti::LtiOutboundAdapter do
     it "includes the 'ext_lti_assignment_id' parameter" do
       assignment.update(lti_context_id: SecureRandom.uuid)
       adapter.prepare_tool_launch(return_url, variable_expander)
-      expect(tool_launch).to receive(:for_assignment!).with(lti_assignment, outcome_service_url, legacy_outcome_service_url, lti_turnitin_outcomes_placement_url)
-      payload = adapter.generate_post_payload_for_assignment(assignment, outcome_service_url, legacy_outcome_service_url, lti_turnitin_outcomes_placement_url)
+      expect(tool_launch).to receive(:for_assignment!).with(lti_assignment, outcome_service_url, legacy_outcome_service_url)
+      payload = adapter.generate_post_payload_for_assignment(assignment, outcome_service_url, legacy_outcome_service_url)
       expect(payload["ext_lti_assignment_id"]).to eq assignment.lti_context_id
     end
 
     it "creates an lti_assignment" do
       adapter.prepare_tool_launch(return_url, variable_expander)
 
-      expect(tool_launch).to receive(:for_assignment!).with(lti_assignment, outcome_service_url, legacy_outcome_service_url, lti_turnitin_outcomes_placement_url)
+      expect(tool_launch).to receive(:for_assignment!).with(lti_assignment, outcome_service_url, legacy_outcome_service_url)
 
-      adapter.generate_post_payload_for_assignment(assignment, outcome_service_url, legacy_outcome_service_url, lti_turnitin_outcomes_placement_url)
+      adapter.generate_post_payload_for_assignment(assignment, outcome_service_url, legacy_outcome_service_url)
     end
 
     it "raises a not prepared error if the tool launch has not been prepared" do
       expect do
-        adapter.generate_post_payload_for_assignment(assignment, outcome_service_url, legacy_outcome_service_url, lti_turnitin_outcomes_placement_url)
+        adapter.generate_post_payload_for_assignment(assignment, outcome_service_url, legacy_outcome_service_url)
       end.to raise_error(RuntimeError, "Called generate_post_payload_for_assignment before calling prepare_tool_launch")
     end
   end

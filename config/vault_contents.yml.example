@@ -10,14 +10,6 @@ development:
     access_key: 'fake-access-key'
     secret_key: 'fake-secret-key'
     security_token: 'fake-security-token'
-  # credentials used by smart search and discussion summaries
-  'sts/testaccount/sts/bedrock-dev':
-    access_key: aws-key-id-goes-here
-    secret_key: secret-goes-here
-  # credentials used by translations
-  'sts/testaccount/sts/translation-dev':
-    access_key: aws-key-id-goes-here
-    secret_key: secret-goes-here
   'sts/testaccount/sts/canvas-release-notes':
     access_key: 'AKIAIOSFODNN7EXAMPLE'
     secret_key: 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY'
@@ -33,11 +25,6 @@ development:
         signing_secret: "astringthatisactually32byteslong"
       lti_platform_storage:
         signing_secret: "astringthatisactually32byteslong"
-      cedar_client:
-        cedar_hostname: "http://cedar-api:3000"
-        cedar_audience: "cedar-local"
-        cedar_shared_secret: fake-secrete-key
-        cedar_consumer_name: "canvas"
       content_service_client:
         hostname: "http://content-service-api:3010"
         audience: "content-service-local"
@@ -97,7 +84,6 @@ development:
 #      twilio_creds:
 #        account_sid: <sid>
 #        auth_token: <token>
-#      llm_conversation_bearer_token: <bearer token here>
 test:
   'sts/testaccount/sts/canvas-shards-lookupper-test':
     access_key: 'fake-access-key'

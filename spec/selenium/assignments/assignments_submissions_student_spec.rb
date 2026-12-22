@@ -153,8 +153,6 @@ describe "submissions" do
     end
 
     it "does not break when you open and close the media comment dialog", priority: "1" do
-      stub_kaltura
-      # pending("failing because it is dependant on an external kaltura system")
 
       create_assignment_and_go_to_page("media_recording")
 
@@ -186,8 +184,6 @@ describe "submissions" do
 
     it "does not allow blank media submission", priority: "1" do
       skip_if_safari(:alert)
-      stub_kaltura
-      # pending("failing because it is dependant on an external kaltura system")
 
       create_assignment_and_go_to_page "media_recording"
       f(".submit_assignment_link").click
@@ -195,8 +191,6 @@ describe "submissions" do
     end
 
     it "does not break when submitting a media recording with url online entry as an option" do
-      stub_kaltura
-      # pending("failing because it is dependant on an external kaltura system")
 
       create_assignment_and_go_to_page("online_url,media_recording")
 
@@ -604,78 +598,4 @@ describe "submissions" do
     end
   end
 
-  context "discussion_checkpoints" do
-    it "still displays the submission without full discussion context no matter the feature flags set" do
-      Account.default.enable_feature! :discussion_checkpoints
-
-      teacher_in_course(active_all: true)
-      @checkpointed_discussion = DiscussionTopic.create_graded_topic!(course: @course, title: "Checkpointed Discussion")
-      Checkpoints::DiscussionCheckpointCreatorService.call(
-        discussion_topic: @checkpointed_discussion,
-        checkpoint_label: CheckpointLabels::REPLY_TO_TOPIC,
-        dates: [{ type: "everyone", due_at: 2.days.from_now }],
-        points_possible: 6
-      )
-      Checkpoints::DiscussionCheckpointCreatorService.call(
-        discussion_topic: @checkpointed_discussion,
-        checkpoint_label: CheckpointLabels::REPLY_TO_ENTRY,
-        dates: [{ type: "everyone", due_at: 3.days.from_now }],
-        points_possible: 7,
-        replies_required: 1
-      )
-
-      rr = @checkpointed_discussion.discussion_entries.create!(user: @student, message: "root reply")
-      @checkpointed_discussion.discussion_entries.create!(user: @student, message: "reply to root", parent_entry: rr)
-      student_in_course(active_all: true)
-      user_session(@student)
-      get "/courses/#{@course.id}/assignments/#{@checkpointed_discussion.assignment.id}/submissions/#{@student.id}"
-
-      in_frame("preview_frame") do
-        expect(f("#discussion_view_link")).to be_displayed
-        expect(f("body")).not_to contain_css("#discussion_preview_iframe")
-      end
-
-      Account.default.disable_feature! :discussion_checkpoints
-
-      get "/courses/#{@course.id}/assignments/#{@checkpointed_discussion.assignment.id}/submissions/#{@student.id}"
-
-      in_frame("preview_frame") do
-        expect(f("#discussion_view_link")).to be_displayed
-        expect(f("body")).not_to contain_css("#discussion_preview_iframe")
-      end
-    end
-
-    it "student can see discussion checkpoint scores but cannot edit them" do
-      Account.default.enable_feature! :discussion_checkpoints
-      teacher = teacher_in_course(active_all: true).user
-      student = student_in_course(active_all: true).user
-      topic = DiscussionTopic.create_graded_topic!(course: @course, title: "Discussion Topic", user: teacher)
-      topic.create_checkpoints(reply_to_topic_points: 10, reply_to_entry_points: 5, reply_to_entry_required_count: 2)
-      assignment = topic.assignment
-
-      # Create submission for the student
-      entry_by_teacher = topic.discussion_entries.create!(user: @teacher, message: "reply to topic by teacher")
-      topic.discussion_entries.create!(user: student, message: "reply to topic by student")
-      2.times do
-        topic.discussion_entries.create!(user: student, message: "reply to entry by student", root_entry_id: entry_by_teacher.id, parent_id: entry_by_teacher.id)
-      end
-
-      # Grade the student
-      topic.reply_to_topic_checkpoint.grade_student(student, grade: 8, grader: teacher)
-      topic.reply_to_entry_checkpoint.grade_student(student, grade: 4, grader: teacher)
-
-      # Load page as student
-      user_session(student)
-      get "/courses/#{@course.id}/assignments/#{assignment.id}/submissions/#{student.id}"
-      wait_for_ajaximations
-
-      # Check that the student can see the grades
-      expect(ff("[data-testid='default-grade-input']")[0][:value]).to eq "8"
-      expect(ff("[data-testid='default-grade-input']")[1][:value]).to eq "4"
-
-      # Check that the checkpoint inputs are disabled
-      expect(ff("[data-testid='default-grade-input']")[0][:disabled]).to eq "true"
-      expect(ff("[data-testid='default-grade-input']")[1][:disabled]).to eq "true"
-    end
-  end
 end

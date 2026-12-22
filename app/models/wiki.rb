@@ -61,15 +61,6 @@ class Wiki < ApplicationRecord
     context.try(:touch)
   end
 
-  def to_atom
-    {
-      title:,
-      updated: updated_at,
-      published: created_at,
-      link: "/wikis/#{id}"
-    }
-  end
-
   def update_default_wiki_page_roles(new_roles, old_roles)
     return if new_roles == old_roles
 

@@ -56,8 +56,6 @@ module Lti::IMS::NamesAndRolesMatchers
       ["http://purl.imsglobal.org/vocab/lis/v2/membership#ContentDeveloper"]
     when "StudentEnrollment"
       ["http://purl.imsglobal.org/vocab/lis/v2/membership#Learner"]
-    when "ObserverEnrollment"
-      ["http://purl.imsglobal.org/vocab/lis/v2/membership#Mentor"]
     else
       []
     end

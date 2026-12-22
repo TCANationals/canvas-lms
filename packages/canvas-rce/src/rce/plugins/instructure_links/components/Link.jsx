@@ -42,7 +42,7 @@ export default function Link(props) {
       : props.type
   internalLink['data-course-type'] = type
   // Only included published attr if it makes sense for the link type
-  const publishable = !['navigation', 'announcements'].includes(type)
+  const publishable = !['navigation'].includes(type)
   internalLink['data-published'] = publishable ? published : null
   const Icon = getIcon(type)
   const color = published ? 'success' : 'primary'
@@ -193,10 +193,8 @@ Link.propTypes = {
   link: linkShape.isRequired,
   type: oneOf([
     'assignments',
-    'discussions',
     'modules',
     'quizzes',
-    'announcements',
     'wikiPages',
     'navigation',
   ]).isRequired,

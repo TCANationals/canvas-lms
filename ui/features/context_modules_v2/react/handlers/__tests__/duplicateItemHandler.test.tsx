@@ -50,8 +50,6 @@ const baseProviderProps = {
   teacherViewEnabled: true,
   studentViewEnabled: true,
   restrictQuantitativeData: false,
-  isObserver: false,
-  observedStudent: null,
   moduleMenuModalTools: [],
   moduleGroupMenuTools: [],
   moduleMenuTools: [],

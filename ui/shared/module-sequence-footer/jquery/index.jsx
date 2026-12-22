@@ -166,7 +166,6 @@ export default class ModuleSequenceFooter {
     ModuleItem: 'icon-module',
     File: 'icon-paperclip',
     Page: 'icon-document',
-    Discussion: 'icon-discussion',
     Assignment: 'icon-assignment',
     Quiz: 'icon-quiz',
     ExternalTool: 'icon-link',

@@ -23,7 +23,7 @@ import {TranslationsProvider} from '@instructure/platform-widget-dashboard'
 import type {WidgetDashboardTranslations} from '@instructure/platform-widget-dashboard'
 import {PlatformUiProvider} from '@instructure/platform-provider'
 import type {PlatformUiProviderProps} from '@instructure/platform-provider'
-import {QueryClient, QueryClientProvider} from '@tanstack/react-query'
+import {QueryClientProvider} from '@tanstack/react-query'
 
 // Export for use in tests - call this in beforeEach to prevent cache pollution
 export {clearWidgetDashboardCache}
@@ -203,32 +203,6 @@ export const defaultGraphQLHandlers = [
   }),
 
   // Handle any other common queries that might be used
-  graphql.query('GetAnnouncements', () => {
-    return HttpResponse.json({
-      data: {
-        announcements: [],
-      },
-    })
-  }),
-
-  // Handle GetAccountNotifications query
-  graphql.query('GetAccountNotifications', () => {
-    return HttpResponse.json({
-      data: {
-        accountNotifications: [],
-      },
-    })
-  }),
-
-  // Handle GetDashboardNotifications query
-  graphql.query('GetDashboardNotifications', () => {
-    return HttpResponse.json({
-      data: {
-        accountNotifications: [],
-        enrollmentInvitations: [],
-      },
-    })
-  }),
 
   // Handle GetCourseInstructorsPaginated query
   graphql.query('GetCourseInstructorsPaginated', () => {

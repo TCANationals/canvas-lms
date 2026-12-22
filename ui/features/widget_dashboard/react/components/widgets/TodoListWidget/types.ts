@@ -19,13 +19,9 @@
 export type PlannableType =
   | 'assignment'
   | 'quiz'
-  | 'discussion_topic'
-  | 'announcement'
   | 'wiki_page'
-  | 'calendar_event'
   | 'planner_note'
   | 'assessment_request'
-  | 'discussion_topic_checkpoint'
 
 export interface PlannerOverride {
   id: number
@@ -71,7 +67,6 @@ export interface Plannable {
   end_at?: string
   user_id?: number
   workflow_state?: string
-  sub_assignment_tag?: string
   restrict_quantitative_data?: boolean
 }
 
@@ -89,6 +84,5 @@ export interface PlannerItem {
   course_id?: string
   html_url?: string
   details?: {
-    reply_to_entry_required_count?: number
   }
 }

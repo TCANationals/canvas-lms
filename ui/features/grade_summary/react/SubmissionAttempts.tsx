@@ -31,7 +31,7 @@ import {Link} from '@instructure/ui-link'
 import {getIconByType} from '@canvas/mime/react/mimeClassIconHelper'
 import sanitizeHtml from 'sanitize-html-with-tinymce'
 import {containsHtmlTags, formatMessage} from '@canvas/util/TextHelper'
-import {StudioPlayer, type StudioPlayerProps} from '@instructure/studio-player'
+import LocalMediaPlayer from '@canvas/media-comments/LocalMediaPlayer'
 
 const I18n = createI18nScope('grade_summary')
 
@@ -151,7 +151,7 @@ function SubmissionAttemptComments({comments}: SubmissionAttemptProps) {
                 </Link>
               </View>
             ))}
-            {mediaObject && <CommentStudioPlayer mediaObject={mediaObject} />}
+            {mediaObject && <CommentMediaPlayer mediaObject={mediaObject} />}
             <View as="div" textAlign="end" margin="0 medium 0 0">
               <Text weight="bold" size="small" data-testid="submission-comment-author">
                 - {I18n.t('%{display_name}', {display_name: comment.author_name})}
@@ -168,28 +168,10 @@ type CommentMediaPlayerProps = {
   mediaObject: MediaObject
 }
 
-function CommentStudioPlayer({mediaObject}: CommentMediaPlayerProps) {
-  const mediaSources: StudioPlayerProps['src'] = (mediaObject.media_sources ?? []).map(it => ({
-    src: it.url,
-    type: it.content_type as any,
-    width: Number(it.width),
-    height: Number(it.height),
-  }))
-
-  const mediaCaptions: StudioPlayerProps['captions'] = (mediaObject.media_tracks ?? []).map(it => ({
-    src: `/media_objects/${mediaObject.id}/media_tracks/${it.id}`,
-    label: it.locale,
-    type: it.kind as any,
-    language: it.locale,
-  }))
-
+function CommentMediaPlayer({mediaObject}: CommentMediaPlayerProps) {
   return (
     <View data-testid="submission-comment-media" as="span" height={300} padding="0 small">
-      <StudioPlayer
-        src={mediaSources}
-        captions={mediaCaptions}
-        title={I18n.t('Play Media Comment')}
-      />
+      <LocalMediaPlayer media_id={mediaObject.id} />
     </View>
   )
 }

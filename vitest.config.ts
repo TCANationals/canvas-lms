@@ -207,14 +207,6 @@ export default defineConfig({
       },
       // decimal.js ESM compatibility
       {find: 'decimal.js/decimal.mjs', replacement: 'decimal.js/decimal.js'},
-      // Studio player mock
-      {
-        find: '@instructure/studio-player',
-        replacement: resolve(
-          __dirname,
-          'packages/canvas-rce/src/rce/__mocks__/_mockStudioPlayer.js',
-        ),
-      },
       // Crypto-es mock
       {
         find: 'crypto-es',

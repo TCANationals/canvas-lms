@@ -121,21 +121,11 @@ describe CareerController do
             horizon_learning_library: false,
             horizon_learning_library_ms2: false,
             horizon_learning_library_ms3: false,
-            horizon_study_tools: false,
             horizon_chart_view: false,
             horizon_native_permissions_page: false,
             horizon_block_content_editor: false,
-            horizon_native_inbox: false,
             horizon_autopilot: false
           )
-        end
-
-        it "sets up the JS environment with MAX_GROUP_CONVERSATION_SIZE" do
-          Setting.set("max_group_conversation_size", 2)
-
-          get :show, params: { course_id: @course.id }
-
-          expect(assigns[:js_env][:MAX_GROUP_CONVERSATION_SIZE]).to eq(2)
         end
 
         it "calls remote_env with learning provider URL" do

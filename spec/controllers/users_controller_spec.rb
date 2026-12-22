@@ -18,7 +18,6 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 #
 
-require "feedjira"
 require_relative "../helpers/k5_common"
 
 describe UsersController do
@@ -1013,136 +1012,6 @@ describe UsersController do
       end
     end
 
-    context "as an observer" do
-      let!(:observer) { user_with_pseudonym(active_all: true) }
-
-      before do
-        add_linked_observer(student, observer)
-        user_session(observer)
-      end
-
-      context "when requesting the course grade" do
-        before(:once) do
-          student_enrollment.scores.find_by!(course_score: true).update!(override_score: 89.2)
-        end
-
-        it "returns okay" do
-          get_grades!(all_grading_periods_id)
-          expect(response).to be_ok
-        end
-
-        it "shows restrict_quantitative_data as falsey by default" do
-          get_grades!(grading_period.id)
-          expect(restrict_quantitative_data).to be false
-          expect(grading_scheme).to eq course.grading_standard_or_default.data
-        end
-
-        it "shows restrict_quantitative_data as true when teacher is restricted" do
-          # truthy feature flag
-          Account.default.enable_feature! :restrict_quantitative_data
-
-          # truthy setting
-          Account.default.settings[:restrict_quantitative_data] = { value: true, locked: true }
-          Account.default.save!
-          @course.restrict_quantitative_data = true
-          @course.save!
-
-          get_grades!(grading_period.id)
-          expect(restrict_quantitative_data).to be true
-          expect(grading_scheme).to eq course.grading_standard_or_default.data
-        end
-
-        context "when Final Grade Override is enabled and allowed" do
-          before(:once) do
-            course.enable_feature!(:final_grades_override)
-            course.update!(allow_final_grade_override: true)
-          end
-
-          it "sets the grade to the course override score when one exists" do
-            get_grades!(all_grading_periods_id)
-            expect(grade).to be 89.2
-          end
-
-          it "sets the grade to the computed course score when no course override score exists" do
-            student_enrollment.scores.find_by!(course_score: true).update!(override_score: nil)
-            get_grades!(all_grading_periods_id)
-            expect(grade).to be 94.55
-          end
-        end
-
-        it "sets the grade to the computed course score when Final Grade Override is not allowed" do
-          course.enable_feature!(:final_grades_override)
-          get_grades!(all_grading_periods_id)
-          expect(grade).to be 94.55
-        end
-
-        it "sets the grade to the computed course score when Final Grade Override is not enabled" do
-          get_grades!(all_grading_periods_id)
-          expect(grade).to be 94.55
-        end
-      end
-
-      context "when requesting a specific grading period grade" do
-        before(:once) do
-          student_enrollment.scores.find_by!(grading_period:).update!(override_score: 89.2)
-        end
-
-        it "returns okay" do
-          get_grades!(grading_period.id)
-          expect(response).to be_ok
-        end
-
-        context "when Final Grade Override is enabled and allowed" do
-          before(:once) do
-            course.enable_feature!(:final_grades_override)
-            course.update!(allow_final_grade_override: true)
-          end
-
-          it "sets the grade to the grading period override score when one exists" do
-            get_grades!(grading_period.id)
-            expect(grade).to be 89.2
-          end
-
-          it "sets the grade to the computed grading period score when no grading period override score exists" do
-            student_enrollment.scores.find_by!(grading_period:).update!(override_score: nil)
-            get_grades!(grading_period.id)
-            expect(grade).to be 40.0
-          end
-        end
-
-        it "sets the grade to the computed grading period score when Final Grade Override is not allowed" do
-          course.enable_feature!(:final_grades_override)
-          course.update!(allow_final_grade_override: false)
-          get_grades!(grading_period.id)
-          expect(grade).to be 40.0
-        end
-
-        it "sets the grade to the computed grading period score when Final Grade Override is not enabled" do
-          course.disable_feature!(:final_grades_override)
-          get_grades!(grading_period.id)
-          expect(grade).to be 40.0
-        end
-      end
-    end
-
-    context "as an unrelated observer" do
-      it "returns unauthorized" do
-        observer = user_with_pseudonym(active_all: true)
-        user_session(observer)
-        get_grades!(all_grading_periods_id)
-        assert_unauthorized
-      end
-    end
-
-    context "as a student other than the requested student" do
-      it "returns unauthorized when the user is not observing the requested student" do
-        snooping_student = user_factory(active_all: true)
-        course.enroll_student(snooping_student, active_all: true)
-        user_session(snooping_student)
-        get_grades!(grading_period.id)
-        expect(response).not_to be_ok
-      end
-    end
   end
 
   describe "GET 'grades'" do
@@ -1336,188 +1205,6 @@ describe UsersController do
       end
     end
 
-    context "as an observer requesting an observed student's grades" do
-      let_once(:observer) { user_with_pseudonym(active_all: true) }
-      let(:observed_grades) { assigns[:grades][:observed_enrollments] }
-      let(:grade) { observed_grades[course_1.id][student.id] }
-
-      before(:once) do
-        add_linked_observer(student, observer)
-      end
-
-      before do
-        user_session(observer)
-      end
-
-      it "includes the grading periods when the course is using grading periods" do
-        get_grades!
-        response_periods = assigns[:grading_periods][course_1.id][:periods]
-        expect(response_periods).to include grading_period
-      end
-
-      context "when requesting a specific grading period grade" do
-        before(:once) do
-          student_enrollment.scores.find_by!(grading_period:).update!(override_score: 89.2)
-        end
-
-        it "returns okay" do
-          get_grades!(grading_period_id: grading_period.id)
-          expect(response).to be_ok
-        end
-
-        context "when Final Grade Override is enabled and allowed" do
-          before(:once) do
-            course_1.enable_feature!(:final_grades_override)
-            course_1.update!(allow_final_grade_override: true)
-          end
-
-          it "sets the grade to the grading period override score when one exists" do
-            get_grades!(grading_period_id: grading_period.id)
-            expect(grade).to be 89.2
-          end
-
-          it "sets the grade to the computed grading period score when no grading period override score exists" do
-            student_enrollment.scores.find_by!(grading_period:).update!(override_score: nil)
-            get_grades!(grading_period_id: grading_period.id)
-            expect(grade).to be 40.0
-          end
-        end
-
-        it "sets the grade to the computed grading period score when Final Grade Override is not allowed" do
-          course_1.enable_feature!(:final_grades_override)
-          course_1.update!(allow_final_grade_override: false)
-          get_grades!(grading_period_id: grading_period.id)
-          expect(grade).to be 40.0
-        end
-
-        it "sets the grade to the computed grading period score when Final Grade Override is not enabled" do
-          course_1.disable_feature!(:final_grades_override)
-          get_grades!(grading_period_id: grading_period.id)
-          expect(grade).to be 40.0
-        end
-
-        it "sets the selected period id to the id of the requested grading period" do
-          get_grades!(grading_period_id: grading_period.id)
-          expect(selected_period_id).to be grading_period.id
-        end
-      end
-
-      context "when not requesting a specific grading period and a grading period is current" do
-        before(:once) do
-          student_enrollment.scores.find_by!(grading_period:).update!(override_score: 89.2)
-        end
-
-        it "returns okay" do
-          get_grades!
-          expect(response).to be_ok
-        end
-
-        context "when Final Grade Override is enabled and allowed" do
-          before(:once) do
-            course_1.enable_feature!(:final_grades_override)
-            course_1.update!(allow_final_grade_override: true)
-          end
-
-          it "sets the grade to the grading period override score when one exists" do
-            get_grades!
-            expect(grade).to be 89.2
-          end
-
-          it "sets the grade to the computed grading period score when no grading period override score exists" do
-            student_enrollment.scores.find_by!(grading_period:).update!(override_score: nil)
-            get_grades!
-            expect(grade).to be 40.0
-          end
-        end
-
-        it "sets the grade to the computed grading period score when Final Grade Override is not allowed" do
-          course_1.enable_feature!(:final_grades_override)
-          course_1.update!(allow_final_grade_override: false)
-          get_grades!
-          expect(grade).to be 40.0
-        end
-
-        it "sets the grade to the computed grading period score when Final Grade Override is not enabled" do
-          course_1.disable_feature!(:final_grades_override)
-          get_grades!
-          expect(grade).to be 40.0
-        end
-
-        it "sets the selected period id to the id of the current grading period" do
-          get_grades!(grading_period_id: grading_period.id)
-          expect(selected_period_id).to be grading_period.id
-        end
-      end
-
-      context "when not requesting a specific grading period and no grading period is current" do
-        before(:once) do
-          student_enrollment.scores.find_by!(course_score: true).update!(override_score: 89.2)
-          grading_period.update!(start_date: 1.month.from_now)
-        end
-
-        it "returns okay" do
-          get_grades!
-          expect(response).to be_ok
-        end
-
-        context "when Final Grade Override is enabled and allowed" do
-          before(:once) do
-            course_1.enable_feature!(:final_grades_override)
-            course_1.update!(allow_final_grade_override: true)
-          end
-
-          it "sets the grade to the course override score when one exists" do
-            get_grades!
-            expect(grade).to be 89.2
-          end
-
-          it "sets the grade to the computed course score when no course override score exists" do
-            student_enrollment.scores.find_by!(course_score: true).update!(override_score: nil)
-            get_grades!
-            expect(grade).to be 94.55
-          end
-        end
-
-        it "sets the grade to the computed course score when Final Grade Override is not allowed" do
-          course_1.enable_feature!(:final_grades_override)
-          course_1.update!(allow_final_grade_override: false)
-          get_grades!
-          expect(grade).to be 94.55
-        end
-
-        it "sets the grade to the computed course score when Final Grade Override is not enabled" do
-          get_grades!
-          expect(grade).to be 94.55
-        end
-
-        it "sets the selected grading period to '0' (All Grading Periods)" do
-          get_grades!
-          expect(selected_period_id).to be 0
-        end
-      end
-
-      context "with cross-shard enrollments" do
-        specs_require_sharding
-
-        it "returns grades for enrollments in other shards" do
-          @shard1.activate do
-            other_account = Account.create
-            @cs_course = course_factory(active_all: true, account: other_account)
-            course_with_user("TeacherEnrollment", course: @cs_course, user: teacher, active_all: true)
-            course_with_user("StudentEnrollment", course: @cs_course, user: student, active_all: true)
-            cs_observer = course_with_observer(course: @cs_course, user: observer, active_all: true)
-            cs_observer.update!(associated_user: student)
-            assignment = @cs_course.assignments.create!(title: "Homework", points_possible: 10)
-            assignment.grade_student(student, grade: 8, grader: teacher)
-          end
-
-          get_grades!
-          cross_course_grade = observed_grades.dig(@cs_course.id, student.id)
-          expect(cross_course_grade).to eq 80.0
-        end
-      end
-    end
-
     context "with cross-shard grading periods" do
       specs_require_sharding
 
@@ -1589,18 +1276,6 @@ describe UsersController do
       teachers = teacher_enrollments.map(&:user)
       expect(teachers).to include(@teacher)
       expect(teachers).not_to include(@designer)
-    end
-
-    it "does not redirect to an observer enrollment with no observee" do
-      @course1 = course_factory(active_all: true)
-      @course2 = course_factory(active_all: true)
-      @user = user_factory(active_all: true)
-      @course1.enroll_user(@user, "ObserverEnrollment")
-      @course2.enroll_student(@user).accept!
-
-      user_session(@user)
-      get "grades"
-      expect(response).to redirect_to course_grades_url(@course2)
     end
 
     it "does not include student view students in the grade average calculation" do
@@ -1682,69 +1357,6 @@ describe UsersController do
       expect(@account.service_enabled?(:avatars)).to be_truthy
       get "avatar_image", params: { user_id: "a-1" }
       expect(response).to redirect_to "http://test.host/images/messages/avatar-50.png"
-    end
-  end
-
-  describe "GET 'public_feed.atom'" do
-    before do
-      course_with_student(active_all: true)
-      @as = assignment_model(course: @course)
-      @dt = @course.discussion_topics.create!(title: "hi", message: "blah", user: @student)
-      @wp = wiki_page_model(course: @course)
-    end
-
-    it "requires authorization" do
-      get "public_feed", params: { feed_code: @user.feed_code + "x" }, format: "atom"
-      expect(assigns[:problem]).to match(/The verification code is invalid/)
-    end
-
-    it "includes absolute path for rel='self' link" do
-      get "public_feed", params: { feed_code: @user.feed_code }, format: "atom"
-      feed = Feedjira.parse(response.body)
-      expect(feed).not_to be_nil
-      expect(feed.feed_url).to match(%r{http://})
-    end
-
-    it "includes an author for each entry" do
-      get "public_feed", params: { feed_code: @user.feed_code }, format: "atom"
-      feed = Feedjira.parse(response.body)
-      expect(feed).not_to be_nil
-      expect(feed.entries).not_to be_empty
-      expect(feed.entries.all? { |e| e.author.present? }).to be_truthy
-    end
-
-    it "excludes unpublished things" do
-      get "public_feed", params: { feed_code: @user.feed_code }, format: "atom"
-      feed = Feedjira.parse(response.body)
-      expect(feed.entries.size).to eq 3
-
-      @as.unpublish
-      @wp.unpublish
-      @dt.unpublish! # yes, you really have to shout to unpublish a discussion topic :(
-
-      get "public_feed", params: { feed_code: @user.feed_code }, format: "atom"
-      feed = Feedjira.parse(response.body)
-      expect(feed.entries.size).to eq 0
-    end
-
-    it "respects overrides" do
-      @other_section = @course.course_sections.create! name: "other section"
-      @as2 = assignment_model(title: "not for you", course: @course, only_visible_to_overrides: true)
-      create_section_override_for_assignment(@as2, { course_section: @other_section })
-      graded_discussion_topic(context: @course)
-      create_section_override_for_assignment(@topic.assignment, { course_section: @other_section })
-      @topic.assignment.update_attribute :only_visible_to_overrides, true
-
-      get "public_feed", params: { feed_code: @user.feed_code }, format: "atom"
-      feed = Feedjira.parse(response.body)
-      expect(feed.entries.map(&:id).join(" ")).not_to include @as2.asset_string
-      expect(feed.entries.map(&:id).join(" ")).not_to include @topic.asset_string
-
-      @course.enroll_student(@student, section: @other_section, enrollment_state: "active", allow_multiple_enrollments: true)
-      get "public_feed", params: { feed_code: @user.feed_code }, format: "atom"
-      feed = Feedjira.parse(response.body)
-      expect(feed.entries.map(&:id).join(" ")).to include @as2.asset_string
-      expect(feed.entries.map(&:id).join(" ")).to include @topic.asset_string
     end
   end
 
@@ -2152,66 +1764,6 @@ describe UsersController do
     end
   end
 
-  describe "GET media_download" do
-    let(:kaltura_client) do
-      kaltura_client = instance_double(CanvasKaltura::ClientV3)
-      allow(CanvasKaltura::ClientV3).to receive(:new).and_return(kaltura_client)
-      kaltura_client
-    end
-
-    let(:media_source_fetcher) { instance_double(MediaSourceFetcher) }
-
-    before do
-      account = Account.create!
-      course_with_student(active_all: true, account:)
-      user_session(@student)
-
-      expect(MediaSourceFetcher).to receive(:new).with(kaltura_client).and_return(media_source_fetcher)
-    end
-
-    it "passes type and media_type params down to the media fetcher" do
-      expect(media_source_fetcher).to receive(:fetch_preferred_source_url)
-        .with(media_id: "someMediaId", file_extension: "mp4", media_type: "video")
-        .and_return("http://example.com/media.mp4")
-
-      get "media_download", params: { user_id: @student.id, entryId: "someMediaId", type: "mp4", media_type: "video" }
-    end
-
-    context "when redirect is set to 1" do
-      it "redirects to the url" do
-        allow(media_source_fetcher).to receive(:fetch_preferred_source_url)
-          .and_return("http://example.com/media.mp4")
-
-        get "media_download", params: { user_id: @student.id, entryId: "someMediaId", type: "mp4", redirect: "1" }
-
-        expect(response).to redirect_to "http://example.com/media.mp4"
-      end
-    end
-
-    context "when redirect does not equal 1" do
-      it "renders the url in json" do
-        allow(media_source_fetcher).to receive(:fetch_preferred_source_url)
-          .and_return("http://example.com/media.mp4")
-
-        get "media_download", params: { user_id: @student.id, entryId: "someMediaId", type: "mp4" }
-
-        expect(json_parse["url"]).to eq "http://example.com/media.mp4"
-      end
-    end
-
-    context "when asset is not found" do
-      it "renders a 404 and error message" do
-        allow(media_source_fetcher).to receive(:fetch_preferred_source_url)
-          .and_return(nil)
-
-        get "media_download", params: { user_id: @student.id, entryId: "someMediaId", type: "mp4" }
-
-        expect(response).to have_http_status :not_found
-        expect(response.body).to eq "Could not find download URL"
-      end
-    end
-  end
-
   describe "teacher_activity" do
     it "finds submission comment interaction" do
       course_with_student_submissions
@@ -2460,23 +2012,10 @@ describe UsersController do
         course_with_student_logged_in(active_all: true)
       end
 
-      shared_examples_for "observer list" do
-        it "sets ENV.OBSERVED_USERS_LIST with self and observed users" do
-          get "user_dashboard"
-
-          observers = assigns[:js_env][:OBSERVED_USERS_LIST]
-          expect(observers.length).to be(1)
-          expect(observers[0][:name]).to eq(@student.name)
-          expect(observers[0][:id]).to eq(@student.id)
-        end
-      end
-
       context "disabled" do
         before(:once) do
           toggle_k5_setting(@account, enable: false)
         end
-
-        it_behaves_like "observer list"
 
         it "only returns classic dashboard bundles" do
           get "user_dashboard"
@@ -2494,8 +2033,6 @@ describe UsersController do
         before(:once) do
           toggle_k5_setting(@account)
         end
-
-        it_behaves_like "observer list"
 
         it "returns K-5 dashboard bundles" do
           @current_user = @user
@@ -2557,76 +2094,6 @@ describe UsersController do
           end
         end
 
-        context "@cards_prefetch_observed_param" do
-          before :once do
-            @user1 = user_factory(active_all: true, account: @account)
-            @course = course_factory(active_all: true, account: @account)
-          end
-
-          before do
-            user_session(@user1)
-          end
-
-          it "is set to id of selected observed user when user is an observer" do
-            student = user_factory(active_all: true, account: @account)
-            @course.enroll_student(student)
-            @course.enroll_user(@user1, "ObserverEnrollment", { associated_user_id: student.id })
-            get "user_dashboard"
-            expect(controller.instance_variable_get(:@cards_prefetch_observed_param)).to eq student.id
-          end
-
-          it "is undefined when user is not an observer" do
-            @course.enroll_student(@user1)
-            get "user_dashboard"
-            expect(controller.instance_variable_get(:@cards_prefetch_observed_param)).to be_nil
-          end
-        end
-
-        context "ENV.SELECTED_CONTEXT_CODES" do
-          it "is set to an array with the user's selected context codes" do
-            contexts = %w[course_1 course_2]
-            @user.set_preference(:selected_calendar_contexts, contexts)
-            get "user_dashboard"
-            expect(assigns[:js_env][:SELECTED_CONTEXT_CODES]).to eq(contexts)
-          end
-
-          it "is set to an empty array if the user has unselected all of their calendars" do
-            @user.set_preference(:selected_calendar_contexts, "[]")
-            get "user_dashboard"
-            expect(assigns[:js_env][:SELECTED_CONTEXT_CODES]).to eq([])
-          end
-        end
-
-        context "ENV.ACCOUNT_CALENDAR_CONTEXTS" do
-          before :once do
-            @account1 = Account.create!(name: "test 1")
-            @account2 = Account.create!(name: "test 2")
-            toggle_k5_setting(@account1)
-            toggle_k5_setting(@account2)
-          end
-
-          before do
-            allow_any_instance_of(User).to receive(:enabled_account_calendars).and_return([@account1, @account2])
-          end
-
-          it "includes a list of account calendars' asset_string and name" do
-            get "user_dashboard"
-            account_contexts = assigns[:js_env][:ACCOUNT_CALENDAR_CONTEXTS]
-            expect(account_contexts.length).to be 2
-            expect(account_contexts[0][:name]).to eq "test 1"
-            expect(account_contexts[0][:asset_string]).to eq "account_#{@account1.id}"
-            expect(account_contexts[1][:name]).to eq "test 2"
-            expect(account_contexts[1][:asset_string]).to eq "account_#{@account2.id}"
-          end
-
-          it "does not include classic accounts in the list" do
-            toggle_k5_setting(@account2, enable: false)
-            get "user_dashboard"
-            account_contexts = assigns[:js_env][:ACCOUNT_CALENDAR_CONTEXTS]
-            expect(account_contexts.length).to be 1
-            expect(account_contexts[0][:name]).to eq "test 1"
-          end
-        end
       end
     end
 
@@ -2714,33 +2181,9 @@ describe UsersController do
 
       describe "dashboard routing" do
         before :once do
-          @observer = user_factory(active_all: true)
           @student = user_factory(active_all: true)
           @course = course_factory(active_all: true)
           @course.enroll_student(@student)
-        end
-
-        before do
-          user_session(@observer)
-        end
-
-        it "does not show widget dashboard to observer by default when feature is allowed" do
-          @observer_enrollment = @course.enroll_user(@observer, "ObserverEnrollment", section: @course.course_sections.first, enrollment_state: "active")
-          @observer_enrollment.update_attribute(:associated_user_id, @student.id)
-          user_session(@observer)
-          get "user_dashboard"
-          expect(assigns[:js_bundles].flatten).not_to include :widget_dashboard
-          expect(assigns[:js_bundles].flatten).to include :dashboard
-        end
-
-        it "shows legacy dashboard if not actively observing" do
-          @observer_enrollment = @course.enroll_user(@observer, "ObserverEnrollment", section: @course.course_sections.first, enrollment_state: "active")
-          user_session(@observer)
-
-          get "user_dashboard"
-          expect(assigns[:js_bundles].flatten).to include :dashboard
-          expect(assigns[:js_bundles].flatten).not_to include :widget_dashboard
-          expect(assigns[:css_bundles].flatten).to include :dashboard
         end
 
         it "does not show widget dashboard to students by default when feature is allowed" do
@@ -2889,7 +2332,6 @@ describe UsersController do
         course_with_teacher_logged_in(active_all: true)
         get "user_dashboard"
         expect(assigns(:js_env)).not_to have_key(:SHARED_COURSE_DATA)
-        expect(assigns(:js_env)).not_to have_key(:OBSERVED_USERS_LIST)
       end
 
       it "does not load widget_dashboard bundle when feature flag is off" do
@@ -2957,12 +2399,11 @@ describe UsersController do
             expect(assigns(:js_env)[:context_asset_string]).to eq(@user.asset_string)
           end
 
-          it "pins file, media, and AI toggles off" do
+          it "pins file and media toggles off" do
             env = assigns(:js_env)
             expect(env[:RICH_CONTENT_CAN_EDIT_FILES]).to be false
             expect(env[:RICH_CONTENT_FILES_TAB_DISABLED]).to be true
             expect(env[:RICH_CONTENT_INST_RECORD_TAB_DISABLED]).to be true
-            expect(env[:RICH_CONTENT_AI_TEXT_TOOLS]).to be false
           end
         end
 
@@ -2987,12 +2428,11 @@ describe UsersController do
             expect(assigns(:js_env)[:context_asset_string]).to eq(@user.asset_string)
           end
 
-          it "pins file, media, and AI toggles off" do
+          it "pins file and media toggles off" do
             env = assigns(:js_env)
             expect(env[:RICH_CONTENT_CAN_EDIT_FILES]).to be false
             expect(env[:RICH_CONTENT_FILES_TAB_DISABLED]).to be true
             expect(env[:RICH_CONTENT_INST_RECORD_TAB_DISABLED]).to be true
-            expect(env[:RICH_CONTENT_AI_TEXT_TOOLS]).to be false
           end
         end
 
@@ -3022,47 +2462,10 @@ describe UsersController do
 
     it "does not pass contexts to cached_recent_stream_items for students" do
       @course1.enroll_student(@user1)
-      expect(@user1).to receive(:cached_recent_stream_items).with({ contexts: nil })
+      expect(@user1).to receive(:cached_recent_stream_items).with(no_args)
 
       get "dashboard_stream_items"
       expect(assigns[:user].id).to be(@user1.id)
-      expect(assigns[:is_observing_student]).to be(false)
-    end
-
-    context "with observers" do
-      before :once do
-        @course2 = course_factory(active_all: true)
-        @student = user_factory(active_all: true)
-        @course1.enroll_student(@student)
-        @course1.enroll_user(@user1, "ObserverEnrollment", associated_user_id: @student.id)
-      end
-
-      it "passes context to cached_recent_stream_items for observers" do
-        expect_any_instance_of(User).to receive(:cached_recent_stream_items).with({ contexts: [@course1] })
-
-        get "dashboard_stream_items", params: { observed_user_id: @student.id }
-        expect(assigns[:user].id).to be(@student.id)
-        expect(assigns[:is_observing_student]).to be(true)
-      end
-
-      it "returns unauthorized if user passes observed_user_id of user whom they are not observing" do
-        @another_student = user_factory(active_all: true)
-        @course1.enroll_student(@another_student)
-
-        get "dashboard_stream_items", params: { observed_user_id: @another_student.id }
-        expect(response).to be_unauthorized
-      end
-
-      it "filters out conversation stream items when observing a student" do
-        conversation_item = instance_double(StreamItem, asset_type: "Conversation", course: nil)
-        announcement_item = instance_double(StreamItem, asset_type: "Announcement", course: nil)
-        allow_any_instance_of(User).to receive(:cached_recent_stream_items).and_return([conversation_item, announcement_item])
-
-        get "dashboard_stream_items", params: { observed_user_id: @student.id }
-
-        expect(assigns[:stream_items]).not_to include(conversation_item)
-        expect(assigns[:stream_items]).to include(announcement_item)
-      end
     end
   end
 
@@ -3082,7 +2485,6 @@ describe UsersController do
 
       get "dashboard_sidebar"
       expect(assigns[:user].id).to be(@user1.id)
-      expect(assigns[:is_observing_student]).to be(false)
       expect(assigns[:show_recent_feedback]).to be(true)
       expect(controller).not_to have_received(:prepare_current_user_dashboard_items)
     end
@@ -3092,7 +2494,6 @@ describe UsersController do
 
       get "dashboard_sidebar"
       expect(assigns[:user].id).to be(@user1.id)
-      expect(assigns[:is_observing_student]).to be(false)
       expect(assigns[:show_recent_feedback]).to be(false)
       expect(controller).to have_received(:prepare_current_user_dashboard_items)
     end
@@ -3103,51 +2504,8 @@ describe UsersController do
 
       get "dashboard_sidebar"
       expect(assigns[:user].id).to be(@user1.id)
-      expect(assigns[:is_observing_student]).to be(false)
       expect(assigns[:show_recent_feedback]).to be(true)
       expect(controller).to have_received(:prepare_current_user_dashboard_items)
-    end
-
-    context "with observers" do
-      before :once do
-        @course2 = course_factory(active_all: true)
-        @student = user_factory(active_all: true)
-        @course1.enroll_student(@student)
-        @course1.enroll_user(@user1, "ObserverEnrollment", associated_user_id: @student.id)
-        @course2.enroll_teacher(@user1)
-      end
-
-      it "sets variables for observer" do
-        get "dashboard_sidebar"
-        expect(assigns[:user].id).to be(@user1.id)
-        expect(assigns[:is_observing_student]).to be(false)
-        expect(assigns[:show_recent_feedback]).to be(false)
-        expect(controller).to have_received(:prepare_current_user_dashboard_items)
-      end
-
-      it "sets variables for observer observing themself" do
-        get "dashboard_sidebar", params: { observed_user_id: @user1.id }
-        expect(assigns[:user].id).to be(@user1.id)
-        expect(assigns[:is_observing_student]).to be(false)
-        expect(assigns[:show_recent_feedback]).to be(false)
-        expect(controller).to have_received(:prepare_current_user_dashboard_items)
-      end
-
-      it "sets variables for observer observing a student" do
-        get "dashboard_sidebar", params: { observed_user_id: @student.id }
-        expect(assigns[:user].id).to be(@student.id)
-        expect(assigns[:is_observing_student]).to be(true)
-        expect(assigns[:show_recent_feedback]).to be(true)
-        expect(controller).not_to have_received(:prepare_current_user_dashboard_items)
-      end
-
-      it "returns unauthorized if user passes observed_user_id of user who they are not observing" do
-        @another_student = user_factory(active_all: true)
-        @course1.enroll_student(@another_student)
-
-        get "dashboard_sidebar", params: { observed_user_id: @another_student.id }
-        expect(response).to be_unauthorized
-      end
     end
   end
 
@@ -3614,37 +2972,6 @@ describe UsersController do
       end
     end
 
-    context "when observer accesses observed student dashboard" do
-      before do
-        course_with_student(active_all: true)
-        @observer = user_with_pseudonym(active_all: true)
-        @observer.update!(preferences: @observer.preferences.merge(widget_dashboard_user_preference: true))
-        @course.enroll_user(@observer, "ObserverEnrollment", associated_user_id: @student.id, enrollment_state: "active")
-        user_session(@observer)
-        session[:observed_user_id] = @student.id
-      end
-
-      it "shows observed student's course grades when enrollment grants read_grades permission" do
-        get :user_dashboard
-        expect(response).to be_successful
-
-        course_data = assigns[:js_env][:SHARED_COURSE_DATA]
-        expect(course_data).to be_present
-        expect(course_data.first[:courseId]).to eq(@course.id.to_s)
-      end
-
-      it "excludes courses when observer lacks all grade permissions" do
-        @course.enroll_user(@observer, "ObserverEnrollment", enrollment_state: "active")
-
-        get :user_dashboard
-        expect(response).to be_successful
-
-        course_data = assigns[:js_env][:SHARED_COURSE_DATA] || []
-        student_courses = course_data.select { |c| c[:courseId] == @course.id.to_s }
-        expect(student_courses).to be_empty
-      end
-    end
-
     context "grade priority and display" do
       before do
         course_with_student(active_all: true)
@@ -3884,37 +3211,6 @@ describe UsersController do
         # Should include published course but not unpublished
         expect(course_ids).to include(@current_course.id.to_s)
         expect(course_ids).not_to include(unpublished.id.to_s)
-      end
-    end
-
-    context "observer enrollment filtering" do
-      before do
-        @student = user_factory(active_all: true)
-        @observer = user_with_pseudonym(active_all: true)
-        @observer.update!(preferences: @observer.preferences.merge(widget_dashboard_user_preference: true))
-        @current_course = course_factory(active_all: true)
-        @current_course.enroll_student(@student, enrollment_state: "active")
-        @current_course.enroll_user(@observer, "ObserverEnrollment", associated_user_id: @student.id, enrollment_state: "active")
-        user_session(@observer)
-        session[:observed_user_id] = @student.id
-      end
-
-      it "excludes observed student's past courses" do
-        # Create a past course for the student
-        past_course = course_factory(active_all: true)
-        past_section = past_course.course_sections.create!(name: "Past Section", end_at: 1.week.ago)
-        past_course.enroll_student(@student, section: past_section, enrollment_state: "active")
-        past_course.enroll_user(@observer, "ObserverEnrollment", associated_user_id: @student.id, enrollment_state: "active")
-
-        get :user_dashboard
-        expect(response).to be_successful
-
-        course_data = assigns[:js_env][:SHARED_COURSE_DATA]
-        course_ids = course_data.pluck(:courseId)
-
-        # Should include current course but not past course
-        expect(course_ids).to include(@current_course.id.to_s)
-        expect(course_ids).not_to include(past_course.id.to_s)
       end
     end
   end

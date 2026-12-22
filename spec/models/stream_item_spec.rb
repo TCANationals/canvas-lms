@@ -19,17 +19,6 @@
 #
 
 describe StreamItem do
-  it "does not infer a user_id for DiscussionTopic" do
-    user_factory
-    context = Course.create!
-    dt = DiscussionTopic.create!(context:)
-    dt.generate_stream_items([@user])
-    si = @user.stream_item_instances.first.stream_item
-    data = si.data(@user.id)
-    expect(data).to be_a DiscussionTopic
-    expect(data.user_id).to be_nil
-  end
-
   it "prefers a Context for Message stream item context" do
     notification_model(name: "Assignment Created")
     course_with_student(active_all: true)
@@ -42,31 +31,16 @@ describe StreamItem do
     expect(course_items).to eq [item]
   end
 
-  it "doesn't unlink discussion entries from their topics" do
-    user_factory
-    context = Course.create!
-    dt = DiscussionTopic.create!(context:, require_initial_post: true)
-    de = dt.root_discussion_entries.create!
-    dt.generate_stream_items([@user])
-    si = @user.stream_item_instances.first.stream_item
-    si.data(@user.id)
-    expect(de.reload.discussion_topic_id).not_to be_nil
-  end
-
   it "uses new context short name" do
     user_factory
     context = Course.create!(course_code: "some name")
     enable_cache do
-      dt1 = DiscussionTopic.create!(context:)
-      dt1.generate_stream_items([@user])
-      si1 = StreamItem.where(asset_id: dt1.id).first
-      expect(si1.data.context_short_name).to eq "some name"
+      si1 = posted_submission_stream_item(context, @user)
+      expect(si1[:data]["context_short_name"]).to eq "some name"
 
       context.update_attribute(:course_code, "some other name")
-      dt2 = DiscussionTopic.create!(context:)
-      dt2.generate_stream_items([@user])
-      si2 = StreamItem.where(asset_id: dt2.id).first
-      expect(si2.data.context_short_name).to eq "some other name"
+      si2 = posted_submission_stream_item(context, @user)
+      expect(si2[:data]["context_short_name"]).to eq "some other name"
     end
   end
 
@@ -92,10 +66,10 @@ describe StreamItem do
       @user2 = @shard1.activate { user_model }
       @course.enroll_student(@user2).accept!
 
-      dt = @course.discussion_topics.create!(title: "title")
-      expect(@user2.reload.recent_stream_items).to eq [dt.stream_item]
-      expect(dt.stream_item.associated_shards).to eq [Shard.current, @shard1]
-      dt.stream_item.destroy
+      item = posted_submission_stream_item(@course, @user2)
+      expect(@user2.reload.recent_stream_items).to eq [item]
+      expect(item.associated_shards).to eq [Shard.current, @shard1]
+      item.destroy
       expect(@user2.recent_stream_items).to eq []
     end
 
@@ -108,14 +82,14 @@ describe StreamItem do
         @course2 = account.courses.create! { |c| c.id = @course.local_id }
         @course2.offer!
         @course2.enroll_student(@user2).accept!
-        @dt2 = @course2.discussion_topics.create!
+        @submission2 = posted_submission_stream_item(@course2, @user2).asset
       end
-      @dt = @course.discussion_topics.create!
+      @submission = posted_submission_stream_item(@course, @user2).asset
 
-      expect(@user2.recent_stream_items.map(&:data).sort_by(&:id)).to eq [@dt, @dt2].sort_by(&:id)
-      expect(@user2.recent_stream_items(context: @course).map(&:data)).to eq [@dt]
+      expect(@user2.recent_stream_items.map(&:data).sort_by(&:id)).to eq [@submission, @submission2].sort_by(&:id)
+      expect(@user2.recent_stream_items(context: @course).map(&:data)).to eq [@submission]
       @shard1.activate do
-        expect(@user2.recent_stream_items(context: @course2).map(&:data)).to eq [@dt2]
+        expect(@user2.recent_stream_items(context: @course2).map(&:data)).to eq [@submission2]
       end
     end
 
@@ -124,12 +98,12 @@ describe StreamItem do
       @user2 = @shard1.activate { user_model }
       @course.enroll_student(@user2).accept!
 
-      dt = @course.discussion_topics.create!(title: "title")
+      item = posted_submission_stream_item(@course, @user2)
       enable_cache do
         expect(@user2).to receive(:recent_stream_items).once.and_call_original
         items = @user2.cached_recent_stream_items
         items2 = @shard1.activate { @user2.cached_recent_stream_items }
-        expect(items).to eq [dt.stream_item]
+        expect(items).to eq [item]
         expect(items).to eq items2
 
         item = @user2.visible_stream_item_instances.last
@@ -143,31 +117,6 @@ describe StreamItem do
         expect(items2).to be_empty
       end
     end
-  end
-
-  it "returns a title for a Conversation" do
-    user_factory
-    convo = Conversation.create!(subject: "meow")
-    convo.generate_stream_items([@user])
-    si = @user.stream_item_instances.first.stream_item
-    data = si.data(@user.id)
-    expect(data).to be_a Conversation
-    expect(data.title).to eql("meow")
-  end
-
-  it "does not unhide stream item instances when someone 'deletes' a message" do
-    users = Array.new(3) { user_factory }
-    user1, user2, user3 = users
-    convo = Conversation.initiate(users, false)
-    convo.add_message(user3, "hello")
-    si = StreamItem.where(asset_type: "Conversation", asset_id: convo).first
-    instance1, _instance2 = [user1, user2].map { |u| si.stream_item_instances.where(user_id: u).first }
-    instance1.update_attribute(:hidden, true) # hide on user1's instance
-    convo.conversation_participants.where(user_id: user2).first.remove_messages(:all) # remove on user2's side
-    expect(instance1.reload).to be_hidden # should leave user1's instance alone
-
-    # should remove the messages from user2's view after post_process
-    expect(StreamItem.find(si.id).data(user2.id).latest_messages_from_stream_item).to be_empty
   end
 
   describe ".generate_all" do
@@ -228,11 +177,8 @@ describe StreamItem do
     course1 = Course.create!
     course2 = Course.create!
 
-    dt1 = DiscussionTopic.create!(context: course1)
-    dt2 = DiscussionTopic.create!(context: course2)
-
-    dt1.generate_stream_items([@user])
-    dt2.generate_stream_items([@user])
+    item1 = posted_submission_stream_item(course1, @user)
+    item2 = posted_submission_stream_item(course2, @user)
 
     opts = { contexts: [course1, course2], current_user: @user }
     stream_item_instances = @user.visible_stream_item_instances(opts)
@@ -241,8 +187,8 @@ describe StreamItem do
 
     stream_items = stream_item_instances.map(&:stream_item)
 
-    expect(stream_items.map(&:asset_type)).to all(eq "DiscussionTopic")
-    expect(stream_items.map(&:asset_id)).to match_array([dt1.id, dt2.id])
+    expect(stream_items.map(&:asset_type)).to all(eq "Submission")
+    expect(stream_items.map(&:asset_id)).to match_array([item1.asset_id, item2.asset_id])
 
     context_ids = stream_item_instances.map(&:context_id)
     expect(context_ids).to match_array([course1.id, course2.id])

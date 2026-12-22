@@ -64,9 +64,9 @@ RSpec.describe Mutations::UpdateWidgetDashboardLayout do
         },
         {
           "id" => "widget-2",
-          "type" => "announcements",
+          "type" => "todo_list",
           "position" => { "col" => 2, "row" => 1, "relative" => 2 },
-          "title" => "Announcements"
+          "title" => "Todo List"
         }
       ]
     }
@@ -358,12 +358,6 @@ RSpec.describe Mutations::UpdateWidgetDashboardLayout do
       {
         "columns" => 2,
         "widgets" => [
-          {
-            "id" => "educator-announcement-creation-widget",
-            "type" => "educator_announcement_creation",
-            "position" => { "col" => 1, "row" => 1, "relative" => 1 },
-            "title" => "Announcement Creation"
-          },
           {
             "id" => "educator-todo-list-widget",
             "type" => "educator_todo_list",

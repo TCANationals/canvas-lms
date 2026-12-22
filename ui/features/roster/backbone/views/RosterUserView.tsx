@@ -19,7 +19,7 @@
 
 import {useScope as createI18nScope} from '@canvas/i18n'
 import $ from 'jquery'
-import {map, some, every, find as _find, filter, reject, isEmpty} from 'es-toolkit/compat'
+import {some, every, find as _find, reject, isEmpty} from 'es-toolkit/compat'
 import {View} from '@canvas/backbone'
 import template from '../../jst/rosterUser.handlebars'
 import EditSectionsModal from '../../react/EditSectionsModal'
@@ -28,7 +28,6 @@ import InvitationsView from './InvitationsView'
 import React from 'react'
 import {render, rerender} from '@canvas/react'
 import {Avatar} from '@instructure/ui-avatar'
-import LinkToStudents from '../../react/LinkToStudents'
 import {nanoid} from 'nanoid'
 import 'jquery-kyle-menu'
 import '@canvas/jquery/jquery.disableWhileLoading'
@@ -42,7 +41,6 @@ const I18n = createI18nScope('RosterUserView')
 
 let invitationDialog = null
 let editSectionsRoot = null
-let linkToStudentsRoot = null
 let editRolesRoot = null
 
 export default class RosterUserView extends View {
@@ -96,7 +94,6 @@ export default class RosterUserView extends View {
   toJSON() {
     const json = super.toJSON(...arguments)
     this.permissionsJSON(json)
-    this.observerJSON(json)
     this.contextCardJSON(json)
     const collection = this.model.collection
     if (collection && collection.masterSelected) {
@@ -117,7 +114,6 @@ export default class RosterUserView extends View {
 
   permissionsJSON(json) {
     json.url = `${ENV.COURSE_ROOT_URL}/users/${this.model.get('id')}`
-    json.isObserver = this.model.hasEnrollmentType('ObserverEnrollment')
     json.isStudent = this.model.hasEnrollmentType('StudentEnrollment')
     json.isPending = this.model.pending(this.model.currentRole)
     json.isInactive = this.model.inactive()
@@ -137,15 +133,9 @@ export default class RosterUserView extends View {
         ENV.permissions.active_granular_enrollment_permissions.includes(en.type),
       )
 
-    if (json.canRemoveUsers && !ENV.course.concluded) {
-      json.canEditRoles = !some(
-        this.model.get('enrollments'),
-        e => e.type === 'ObserverEnrollment' && e.associated_user_id,
-      )
-    }
+    json.canEditRoles = json.canRemoveUsers && !ENV.course.concluded
 
-    json.canEditSections = !json.isInactive && !isEmpty(this.model.sectionEditableEnrollments())
-    json.canLinkStudents = json.isObserver && !ENV.course.concluded
+    json.canEditSections = !json.isInactive && !isEmpty(this.model.get('enrollments'))
     json.canViewLoginIdColumn = ENV.permissions.view_user_logins
     json.canViewSisIdColumn = ENV.permissions.read_sis
     json.canManageDifferentiationTags =
@@ -159,8 +149,6 @@ export default class RosterUserView extends View {
       )
     ) {
       json.canManage = canDoAdminActions
-    } else if (this.model.hasEnrollmentType('ObserverEnrollment')) {
-      json.canManage = canDoAdminActions || ENV.permissions.manage_students
     } else {
       json.canManage = ENV.permissions.manage_students
     }
@@ -178,46 +166,6 @@ export default class RosterUserView extends View {
     return json
   }
 
-  observerJSON(json) {
-    if (json.isObserver) {
-      let user
-      const observerEnrollments = filter(json.enrollments, en => en.type === 'ObserverEnrollment')
-      json.enrollments = reject(json.enrollments, en => en.type === 'ObserverEnrollment')
-
-      json.sections = map(json.enrollments, en => ENV.CONTEXTS.sections[en.course_section_id])
-
-      const users = {}
-      if (
-        observerEnrollments.length >= 1 &&
-        every(observerEnrollments, enrollment => !enrollment.observed_user)
-      ) {
-        users[''] = {name: I18n.t('nobody', 'nobody')}
-      } else {
-        for (const en of Array.from(observerEnrollments)) {
-          if (!en.observed_user) {
-            continue
-          }
-          user = en.observed_user
-          if (!users[user.id]) {
-            users[user.id] = user
-          }
-        }
-      }
-
-      return (() => {
-        const result = []
-        for (const id in users) {
-          user = users[id]
-          const ob = {
-            role: I18n.t('observing_user', 'Observing: %{user_name}', {user_name: user.name}),
-          }
-          result.push(json.enrollments.push(ob))
-        }
-        return result
-      })()
-    }
-  }
-
   resendInvitation() {
     if (!invitationDialog) {
       invitationDialog = new InvitationsView()
@@ -229,7 +177,7 @@ export default class RosterUserView extends View {
   editSections() {
     const mountPoint = document.getElementById('edit_sections_mount_point')
     if (mountPoint) {
-      const enrollments = this.model.sectionEditableEnrollments()
+      const enrollments = this.model.get('enrollments')
       const excludeSections = enrollments.map(enrollment => {
         const section = ENV.SECTIONS.find(s => s.id === enrollment.course_section_id)
         if (section) {
@@ -263,7 +211,7 @@ export default class RosterUserView extends View {
   }
 
   async updateSections(sections) {
-    const editableEnrollments = this.model.sectionEditableEnrollments()
+    const editableEnrollments = this.model.get('enrollments')
     const enrollment = this.model.findEnrollmentByRole(this.model.currentRole)
     const currentIds = editableEnrollments.map(en => en.course_section_id)
     const sectionIds = sections.map(s => s.id)
@@ -296,54 +244,12 @@ export default class RosterUserView extends View {
     this.updateEnrollments(createdEnrollments, enrollmentsToRemove)
   }
 
-  getUniqueObservees(enrollments) {
-    const uniqueObserveesMap = new Map()
-
-    for (const enrollment of enrollments) {
-      if (uniqueObserveesMap.has(enrollment.observed_user.id)) {
-        continue
-      }
-      uniqueObserveesMap.set(enrollment.observed_user.id, enrollment.observed_user)
-    }
-
-    return Array.from(uniqueObserveesMap.values())
-  }
-
-  linkToStudents() {
-    const mountPoint = document.getElementById('link_to_students_mount_point')
-    const observer = this.model.attributes
-    const observerEnrollmentsWithObservedUser = observer.enrollments.filter(
-      enrollment => enrollment.type === 'ObserverEnrollment' && enrollment.observed_user,
-    )
-    const initialObservees = this.getUniqueObservees(observerEnrollmentsWithObservedUser)
-    const course = ENV.current_context
-
-    const component = (
-      <LinkToStudents
-        observer={observer}
-        initialObservees={initialObservees}
-        course={course}
-        onSubmit={(addedEnrollments, removedEnrollments) => {
-          this.updateEnrollments(addedEnrollments, removedEnrollments)
-        }}
-        onClose={() => {
-          rerender(linkToStudentsRoot, null)
-        }}
-      />
-    )
-    if (linkToStudentsRoot === null) {
-      linkToStudentsRoot = render(component, mountPoint)
-    } else {
-      rerender(linkToStudentsRoot, component)
-    }
-  }
-
   editRoles() {
     const mountPoint = document.getElementById('edit_roles_mount_point')
     const availableRoles = ENV.ALL_ROLES.filter(role => role.addable_by_user)
     const component = (
       <EditRolesModal
-        currentEnrollments={this.model.enrollments()}
+        currentEnrollments={this.model.get('enrollments')}
         availableRoles={availableRoles}
         userId={this.model.get('id')}
         onClose={() => {
@@ -450,7 +356,7 @@ export default class RosterUserView extends View {
         I18n.t('flash.removeError', 'Unable to remove the user. Please try again later.'),
       )
     }
-    const deferreds = map(this.model.get('enrollments'), e =>
+    const deferreds = this.model.get('enrollments').map(e =>
       $.ajaxJSON(`${ENV.COURSE_ROOT_URL}/unenroll/${e.id}`, 'DELETE'),
     )
     return $.when(...Array.from(deferreds || [])).then(success, failure)

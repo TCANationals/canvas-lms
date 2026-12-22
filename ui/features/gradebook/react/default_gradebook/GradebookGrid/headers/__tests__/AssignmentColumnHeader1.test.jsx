@@ -114,7 +114,6 @@ describe('GradebookGrid AssignmentColumnHeader', () => {
         selected: 'points',
         showGradingSchemeOption: true,
       },
-      getCurrentlyShownStudents: () => students.slice(0, 2),
       hideGradesAction: {
         hasGradesOrPostableComments: true,
         hasGradesOrCommentsToHide: true,

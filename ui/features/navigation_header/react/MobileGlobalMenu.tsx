@@ -20,21 +20,18 @@ import HelpDialog from '@canvas/help-dialog'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {sessionStoragePersister} from '@instructure/platform-query'
 import {Avatar} from '@instructure/ui-avatar'
-import {Badge} from '@instructure/ui-badge'
 import {IconButton} from '@instructure/ui-buttons'
 import {Flex} from '@instructure/ui-flex'
 import {Heading} from '@instructure/ui-heading'
 import {
   IconAdminLine,
   IconArrowEndSolid,
-  IconCalendarMonthLine,
   IconClockLine,
   IconCoursesLine,
   IconDashboardLine,
   IconExternalLinkLine,
   IconGroupLine,
   IconHomeLine,
-  IconInboxLine,
   IconLockLine,
   IconQuestionLine,
   IconXLine,
@@ -56,7 +53,6 @@ import HistoryList from './lists/HistoryList'
 import ProfileTabsList from './lists/ProfileTabsList'
 import {useSwitchExperience} from './mutations/useSwitchExperience'
 import experienceSummaryQuery from './queries/experienceSummaryQuery'
-import {getUnreadCount} from './queries/unreadCountQuery'
 import {filterAndProcessTools, getExternalApps, type ProcessedTool} from './utils'
 
 const I18n = createI18nScope('MobileGlobalMenu')
@@ -67,9 +63,6 @@ type Props = {
 
 export default function MobileGlobalMenu(props: Props) {
   const showGroups = useMemo(() => Boolean(document.getElementById('global_nav_groups_link')), [])
-  const countsEnabled = Boolean(
-    window.ENV.current_user_id && !window.ENV.current_user?.fake_student,
-  )
   const k5User = window.ENV.K5_USER
   const showAdmin =
     window.ENV.current_user_is_admin ||
@@ -90,14 +83,6 @@ export default function MobileGlobalMenu(props: Props) {
     () => filterAndProcessTools(externalToolsData || []),
     [externalToolsData],
   )
-
-  const {data: unreadConversationsCount, isSuccess: unreadConversationsCountHasLoaded} = useQuery({
-    queryKey: ['unread_count', 'conversations'],
-    queryFn: getUnreadCount,
-    staleTime: 2 * 60 * 1000, // two minutes
-    enabled: countsEnabled && !ENV.current_user_disabled_inbox,
-    persister: sessionStoragePersister.persisterFn,
-  })
 
   const {data: hasCareerEnrollment} = useQuery({
     queryKey: ['experience_summary'],
@@ -258,35 +243,6 @@ export default function MobileGlobalMenu(props: Props) {
             </ToggleDetails>
           </List.Item>
         )}
-
-        <List.Item>
-          <Link href="/calendar" isWithinText={false} display="block">
-            <Flex>
-              <Flex.Item width="3rem">
-                <IconCalendarMonthLine inline={false} size="small" />
-              </Flex.Item>
-              <Flex.Item>
-                <Text size="medium">{I18n.t('Calendar')}</Text>
-              </Flex.Item>
-            </Flex>
-          </Link>
-        </List.Item>
-
-        <List.Item>
-          <Link href="/inbox" isWithinText={false} display="block">
-            <Flex>
-              <Flex.Item width="3rem">
-                <IconInboxLine inline={false} size="small" />
-              </Flex.Item>
-              <Flex.Item>
-                <Text size="medium">{I18n.t('Inbox')}</Text>
-                {unreadConversationsCountHasLoaded && unreadConversationsCount > 0 && (
-                  <Badge standalone={true} margin="0 small" count={unreadConversationsCount} />
-                )}
-              </Flex.Item>
-            </Flex>
-          </Link>
-        </List.Item>
 
         {processedTools.map((tool: ProcessedTool) => (
           <List.Item key={tool.toolId}>

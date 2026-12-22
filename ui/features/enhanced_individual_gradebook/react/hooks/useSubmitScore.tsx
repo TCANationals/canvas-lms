@@ -37,7 +37,6 @@ const I18n = createI18nScope('enhanced_individual_gradebook_submit_score')
 type SubmitScoreRequestBody = {
   originator: 'individual_gradebook'
   grading_revision: string
-  sub_assignment_tag?: string
   submission: {
     posted_grade?: string
     excuse?: boolean | string
@@ -70,7 +69,6 @@ export const useSubmitScore = () => {
       submission: GradebookUserSubmissionDetails,
       gradeInput: string,
       submitScoreUrl?: string | null,
-      subAssignmentTag?: string | null,
     ) => {
       if (!submitScoreUrl) {
         setSubmitScoreError(I18n.t('Unable to submit score'))
@@ -114,10 +112,6 @@ export const useSubmitScore = () => {
         requestBody.submission.posted_grade = delocalizedGrade
       }
 
-      if (subAssignmentTag) {
-        requestBody.sub_assignment_tag = subAssignmentTag
-      }
-
       try {
         const {data, status} = await executeApiRequest<Submission>({
           method: 'PUT',
@@ -143,7 +137,6 @@ export const useSubmitScore = () => {
       excused: boolean,
       gradingRevision: string | undefined,
       submitScoreUrl?: string | null,
-      subAssignmentTag?: string | null,
     ) => {
       if (!submitScoreUrl) {
         setSubmitScoreError(I18n.t('Unable to submit score'))
@@ -154,7 +147,6 @@ export const useSubmitScore = () => {
       const requestBody: SubmitScoreRequestBody = {
         originator: 'individual_gradebook',
         grading_revision: gradingRevision ?? '0',
-        ...(subAssignmentTag ? {sub_assignment_tag: subAssignmentTag} : {}),
         submission: {
           excuse: excused.toString(),
         },

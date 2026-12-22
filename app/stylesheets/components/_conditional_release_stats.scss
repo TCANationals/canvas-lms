@@ -330,10 +330,6 @@ i.crs-icon-quiz {
   background: $ic-color-danger;
 }
 
-i.crs-icon-discussion {
-  background: $ic-color-alert;
-}
-
 .crs-student-details__assignment-name {
   flex: 0.9;
 }
@@ -359,8 +355,4 @@ i.crs-icon-discussion {
   align-items: center;
   margin-top: 200px;
   justify-content:center;
-}
-
-.crs-icon-email {
-  padding-#{direction(right)}: 5px;
 }

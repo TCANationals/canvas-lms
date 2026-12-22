@@ -76,7 +76,6 @@ vi.mock('../../../react/AssignmentSubmissionTypeContainer', () => ({
   AssignmentSubmissionTypeContainer: () => <div />,
 }))
 
-const s_params = 'some super secure params'
 let fixtures
 
 // Helper function to set up fake environment
@@ -112,7 +111,6 @@ const setupFakeEnv = (envOptions = {}) => {
 const createEditView = (assignmentOpts = {}) => {
   const defaultAssignmentOpts = {
     name: 'Test Assignment',
-    secure_params: s_params,
     assignment_overrides: [],
     moderated_grading: false,
     final_grader_id: null,

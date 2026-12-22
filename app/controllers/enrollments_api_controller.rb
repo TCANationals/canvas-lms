@@ -151,18 +151,13 @@
 #             "type": "integer"
 #           },
 #           "type": {
-#             "description": "The enrollment type. One of 'StudentEnrollment', 'TeacherEnrollment', 'TaEnrollment', 'DesignerEnrollment', 'ObserverEnrollment'.",
+#             "description": "The enrollment type. One of 'StudentEnrollment', 'TeacherEnrollment', 'TaEnrollment', 'DesignerEnrollment'.",
 #             "example": "StudentEnrollment",
 #             "type": "string"
 #           },
 #           "user_id": {
 #             "description": "The unique id of the user.",
 #             "example": 1,
-#             "type": "integer"
-#           },
-#           "associated_user_id": {
-#             "description": "The unique id of the associated user. Will be null unless type is ObserverEnrollment.",
-#             "example": null,
 #             "type": "integer"
 #           },
 #           "role": {
@@ -343,7 +338,7 @@ class EnrollmentsApiController < ApplicationController
   # Depending on the URL given, return a paginated list of either (1) all of
   # the enrollments in a course, (2) all of the enrollments in a section or (3)
   # all of a user's enrollments. This includes student, teacher, TA, and
-  # observer enrollments.
+  # designer enrollments.
   #
   # If a user has multiple enrollments in a context (e.g. as a teacher
   # and a student or in multiple course sections), each enrollment will be
@@ -358,7 +353,7 @@ class EnrollmentsApiController < ApplicationController
   # @argument type[] [String]
   #   A list of enrollment types to return. Accepted values are
   #   'StudentEnrollment', 'TeacherEnrollment', 'TaEnrollment',
-  #   'DesignerEnrollment', and 'ObserverEnrollment.' If omitted, all enrollment
+  #   and 'DesignerEnrollment'. If omitted, all enrollment
   #   types are returned. This argument is ignored if `role` is given.
   #
   # @argument role[] [String]
@@ -372,7 +367,7 @@ class EnrollmentsApiController < ApplicationController
   #   querying a user's enrollments (either via user_id argument or via user
   #   enrollments endpoint): +current_and_invited+, +current_and_future+, +current_future_and_restricted+, +current_and_concluded+
   #
-  # @argument include[] [String, "avatar_url"|"group_ids"|"locked"|"observed_users"|"can_be_removed"|"uuid"|"current_points"]
+  # @argument include[] [String, "avatar_url"|"group_ids"|"locked"|"can_be_removed"|"uuid"|"current_points"]
   #   Array of additional information to include on the enrollment or user records.
   #   "avatar_url" and "group_ids" will be returned on the user record. If "current_points"
   #   is specified, the fields "current_points" and (if the caller has
@@ -582,7 +577,7 @@ class EnrollmentsApiController < ApplicationController
   #   The ID of the user to be enrolled in the course.
   #
   # @argument enrollment[type] [Required, String, "StudentEnrollment"|"TeacherEnrollment"|"TaEnrollment"|"DesignerEnrollment"]
-  #   Enroll the user as a student, teacher, TA, observer, or designer. If no
+  #   Enroll the user as a student, teacher, TA, or designer. If no
   #   value is given, the type will be inferred by +enrollment[role]+ if supplied,
   #   otherwise 'StudentEnrollment' will be used.
   #
@@ -657,7 +652,9 @@ class EnrollmentsApiController < ApplicationController
     if params[:enrollment].blank?
       errors << @@errors[:missing_parameters] if params[:enrollment].blank?
     else
-
+      if Enrollment.retired_role_requested?(params[:enrollment])
+        return render_create_errors([@@errors[:bad_type]])
+      end
       type = params[:enrollment].delete(:type)
 
       if (role_id = params[:enrollment].delete(:role_id))
@@ -674,7 +671,7 @@ class EnrollmentsApiController < ApplicationController
 
       if role&.course_role? && !role.deleted?
         type = role.base_role_type if type.blank?
-        if role.base_role_type == "ObserverEnrollment"
+        if !Enrollment.valid_type?(role.base_role_type)
           errors << @@errors[:bad_type]
         elsif role.inactive?
           errors << @@errors[:inactive_role]
@@ -739,7 +736,6 @@ class EnrollmentsApiController < ApplicationController
       :enrollment_state,
       :section,
       :limit_privileges_to_course_section,
-      :associated_user_id,
       :temporary_enrollment_source_user_id,
       :temporary_enrollment_pairing_id,
       :role,
@@ -768,7 +764,7 @@ class EnrollmentsApiController < ApplicationController
   #  The course IDs to enroll each user in.
   #
   # @argument enrollment_type [String, "StudentEnrollment"|"TeacherEnrollment"|"TaEnrollment"|"DesignerEnrollment"]
-  #   Enroll each user as a student, teacher, TA, observer, or designer. If no
+  #   Enroll each user as a student, teacher, TA, or designer. If no
   #   value is given, the type will be 'StudentEnrollment'.
   #
   # @argument enrollment_role_id [Integer]
@@ -808,6 +804,9 @@ class EnrollmentsApiController < ApplicationController
     user_ids = params[:user_ids]
     course_ids = params[:course_ids]
     enrollment_type = params[:enrollment_type]
+    if Enrollment.retired_role_requested?(params)
+      return render json: { errors: @@errors[:bad_role] }, status: :bad_request
+    end
 
     role = nil
     if params[:enrollment_role_id].present?
@@ -1123,15 +1122,6 @@ class EnrollmentsApiController < ApplicationController
         scope = include_inactive ? scope.all_active_or_pending : scope.active_or_pending
       end
       return scope
-    elsif @context.user_has_been_observer?(@current_user)
-      # Observers can see enrollments for the users they're observing, as well
-      # as their own enrollments
-      observer_enrollments = @context.observer_enrollments.active.where(user_id: @current_user)
-      observed_student_ids = observer_enrollments.pluck(:associated_user_id).uniq.compact
-
-      return @context.enrollments.where(user: @current_user).where(enrollment_index_conditions).union(
-        @context.student_enrollments.where(user_id: observed_student_ids).where(enrollment_index_conditions)
-      )
     end
 
     render_unauthorized_action and return false
@@ -1196,18 +1186,16 @@ class EnrollmentsApiController < ApplicationController
         # if current user is requesting enrollments for themselves or a specific user
         # with params[:user_id] in a course context we want to follow the
         # course_index_enrollments construct
-        unless course.user_has_been_observer?(@current_user) ||
-               course.grants_any_right?(@current_user, session, :read_roster, :view_all_grades, :manage_grades)
+        unless course.grants_any_right?(@current_user, session, :read_roster, :view_all_grades, :manage_grades)
           render_unauthorized_action and return false
         end
 
         enrollments = user.enrollments.where(enrollment_index_conditions).where(course_id: course)
       else
-        is_approved_parent = user.grants_right?(@current_user, :read_as_parent)
         # otherwise check for read_roster rights on all of the requested
         # user's accounts
         approved_accounts = user.associated_root_accounts.filter_map do |ra|
-          ra.id if is_approved_parent || ra.grants_right?(@current_user, session, :read_roster)
+          ra.id if ra.grants_right?(@current_user, session, :read_roster)
         end
 
         # if there aren't any ids in approved_accounts, then the user doesn't have

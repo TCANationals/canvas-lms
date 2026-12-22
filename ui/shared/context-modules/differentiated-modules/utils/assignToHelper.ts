@@ -239,8 +239,6 @@ export function commonDatesCard(
     original_due_at: dates.due_at,
     lock_at: dates.lock_at,
     unlock_at: dates.unlock_at,
-    required_replies_due_at: null,
-    reply_to_topic_due_at: null,
     peer_review_due_at: null,
     peer_review_available_from: null,
     peer_review_available_to: null,
@@ -308,8 +306,6 @@ const defaultDateDetailsPayload = (
     payload.due_at = everyoneCard.due_at || null
     payload.unlock_at = everyoneCard.unlock_at || null
     payload.lock_at = everyoneCard.lock_at || null
-    payload.reply_to_topic_due_at = everyoneCard.reply_to_topic_due_at || null
-    payload.required_replies_due_at = everyoneCard.required_replies_due_at || null
 
     if (
       everyoneCard.peer_review_due_at ||
@@ -438,8 +434,6 @@ const shouldCreateGroupOverride = (
     card.due_at ||
       card.unlock_at ||
       card.lock_at ||
-      card.reply_to_topic_due_at ||
-      card.required_replies_due_at ||
       card.peer_review_available_from ||
       card.peer_review_due_at ||
       card.peer_review_available_to,
@@ -612,8 +606,6 @@ const addUnassignStudentOverrides = (
     const studentOverride = {
       id: existingOverride?.id,
       due_at: null,
-      reply_to_topic_due_at: null,
-      required_replies_due_at: null,
       unlock_at: null,
       lock_at: null,
       student_ids: studentIds,
@@ -639,8 +631,6 @@ const addUnassignSectionOverrides = (
     const sectionOverride = {
       id: existingOverride?.id,
       due_at: null,
-      reply_to_topic_due_at: null,
-      required_replies_due_at: null,
       unlock_at: null,
       lock_at: null,
       course_section_id: section,
@@ -658,8 +648,6 @@ const createOverride = (
   return {
     id: overrideId,
     due_at: card.due_at,
-    reply_to_topic_due_at: card.reply_to_topic_due_at,
-    required_replies_due_at: card.required_replies_due_at,
     unlock_at: card.unlock_at,
     lock_at: card.lock_at,
     peer_review_override_id: overrideId === undefined ? undefined : card.peer_review_override_id,
@@ -748,9 +736,6 @@ export const itemTypeToApiURL = (courseId: string, itemType: ItemType, itemId: s
       return `/api/v1/courses/${courseId}/assignments/${itemId}/date_details`
     case 'quiz':
       return `/api/v1/courses/${courseId}/quizzes/${itemId}/date_details`
-    case 'discussion':
-    case 'discussion_topic':
-      return `/api/v1/courses/${courseId}/discussion_topics/${itemId}/date_details`
     case 'page':
     case 'wiki_page':
       return `/api/v1/courses/${courseId}/pages/${itemId}/date_details`

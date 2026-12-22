@@ -24,7 +24,6 @@ import {Tooltip} from '@instructure/ui-tooltip'
 import {
   IconEditLine,
   IconMasqueradeLine,
-  IconMessageLine,
   IconExportLine,
 } from '@instructure/ui-icons'
 import {useScope as createI18nScope} from '@canvas/i18n'
@@ -87,22 +86,6 @@ export default function UsersListRow({
               screenReaderLabel={I18n.t('Act as %{name}', {name: user.name})}
             >
               <IconMasqueradeLine title={I18n.t('Act as %{name}', {name: user.name})} />
-            </IconButton>
-          </Tooltip>
-        )}
-        {permissions.can_message_users && (
-          <Tooltip
-            data-testid="user-list-row-tooltip"
-            renderTip={I18n.t('Send message to %{name}', {name: user.name})}
-          >
-            <IconButton
-              withBorder={false}
-              withBackground={false}
-              size="small"
-              href={`/conversations?user_name=${user.name}&user_id=${user.id}`}
-              screenReaderLabel={I18n.t('Send message to %{name}', {name: user.name})}
-            >
-              <IconMessageLine title={I18n.t('Send message to %{name}', {name: user.name})} />
             </IconButton>
           </Tooltip>
         )}
