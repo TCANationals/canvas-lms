@@ -40,9 +40,7 @@ YARN = '1.22.22'
 VENDOR = Path('vendor/contesthub/js')
 NPM = 'registry.npmjs.org'
 # Unscoped packages with Instructure repositories in the reviewed manifests.
-UNSCOPED = {'color-slicer', 'react-tokeninput'}
-# MIT labels but no reviewed grant/notice in these npm releases.
-REGISTRY_ONLY = {'@instructure/react-crop', '@instructure/timezone', '@instructure/updown', 'color-slicer'}
+UNSCOPED = {'react-tokeninput'}
 PREPARED = 'b908434fe544703e26bc67c67c4111252c401f92'
 SOURCE_SHA256 = 'b92d79622ac0896f3ddec6055c7e61ae67679110a9f295cc475420631066dbcf'
 GIT_SHA256 = {
@@ -177,7 +175,7 @@ def resolve(url, entry):
 
 
 def vendored(name, commit):
-    return bool(commit) or (name not in REGISTRY_ONLY and (name.startswith('@instructure/') or name in UNSCOPED))
+    return bool(commit) or name.startswith('@instructure/') or name in UNSCOPED
 
 
 def check_ownership(manifest):
@@ -187,7 +185,7 @@ def check_ownership(manifest):
     repo = manifest.get('repository', '')
     if isinstance(repo, dict):
         repo = repo.get('url', '')
-    owned = bool(re.search(r'(?:github\.com[:/]|^|^github:)instructure/', repo or '', re.I))
+    owned = bool(re.search(r'(?:github\.com[:/]|^@?|^github:)instructure/', repo or '', re.I))
     require(owned == (name in UNSCOPED), f'review Instructure repository ownership: {name} ({repo})')
 
 

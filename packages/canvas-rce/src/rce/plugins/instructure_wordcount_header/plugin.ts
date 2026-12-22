@@ -18,12 +18,8 @@
 
 import tinymce from 'tinymce'
 import formatMessage from '../../../format-message'
-import {debounce} from '@instructure/debounce'
 
 const clickCallbackPromise = import('../instructure_wordcount/clickCallback')
-
-const TOOLTIP_MESSAGE = formatMessage('View word and character counts')
-const UPDATE_DEBOUNCE_MS = 100
 
 function formatWordCount(count: number): string {
   return formatMessage(
@@ -36,50 +32,25 @@ function formatWordCount(count: number): string {
   )
 }
 
-tinymce.PluginManager.add('instructure_wordcount_header', function (ed: any) {
-  function updateWordCountDisplay() {
-    const count = ed.plugins.wordcount.body.getWordCount()
-
-    const button = ed.getContainer()?.querySelector(`[title*="${TOOLTIP_MESSAGE}"]`)
-    if (!button) {
-      return
-    }
-
-    const textSpan = button.querySelector('.tox-tbtn__select-label')
-    if (textSpan) {
-      textSpan.textContent = formatWordCount(count)
-    }
-
-    const tooltip = `${TOOLTIP_MESSAGE} - ${formatWordCount(count)}`
-    button.setAttribute('title', tooltip)
-    button.setAttribute('aria-label', tooltip)
-  }
-
+tinymce.PluginManager.add('instructure_wordcount_header', function (ed) {
+  let words = 0
+  ed.on('wordCountUpdate', ({wordCount}) => {
+    words = wordCount.words
+  })
   ed.addCommand('instructureWordCountHeader', () => {
     clickCallbackPromise.then(module => module.default(ed, document, {skipEditorFocus: false}))
   })
 
   ed.ui.registry.addButton('instructure_wordcount_header', {
     text: formatWordCount(0),
-    tooltip: TOOLTIP_MESSAGE,
+    tooltip: formatMessage('View word and character counts'),
     onAction: () => ed.execCommand('instructureWordCountHeader'),
-  })
-
-  ed.on('PostRender', () => {
-    updateWordCountDisplay()
-  })
-
-  const debouncedUpdate = debounce(updateWordCountDisplay, UPDATE_DEBOUNCE_MS, {trailing: true})
-
-  ed.on('NodeChange', debouncedUpdate)
-  ed.on('KeyUp', debouncedUpdate)
-  ed.on('SetContent', debouncedUpdate)
-  ed.on('Change', debouncedUpdate)
-  ed.on('Undo', debouncedUpdate)
-  ed.on('Redo', debouncedUpdate)
-  ed.on('Paste', debouncedUpdate)
-
-  ed.on('init', () => {
-    updateWordCountDisplay()
+    onSetup(api) {
+      // A toolbar button can mount after the initial count, or remount in the overflow.
+      const update = () => api.setText(formatWordCount(words))
+      update()
+      ed.on('wordCountUpdate', update)
+      return () => ed.off('wordCountUpdate', update)
+    },
   })
 })

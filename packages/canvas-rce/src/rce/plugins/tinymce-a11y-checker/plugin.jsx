@@ -18,6 +18,7 @@
 
 import React from 'react'
 import ReactDOM from 'react-dom'
+import tinymce from 'tinymce'
 import Checker from './components/checker'
 import formatMessage from '../../../format-message'
 import checkNode from './node-checker'

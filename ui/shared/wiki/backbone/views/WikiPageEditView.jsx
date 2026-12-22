@@ -423,9 +423,9 @@ export default class WikiPageEditView extends ValidatedFormView {
       this.toggleBodyError(body[0])
 
       // tinymce workaround for focus issue
-      if (!tinymce.activeEditor.hidden) {
-        tinymce.activeEditor.fire('focus')
-        tinymce.activeEditor.container.scrollIntoView({behavior: 'smooth', block: 'center'})
+      if (!tinymce.activeEditor.isHidden()) {
+        tinymce.activeEditor.dispatch('focus')
+        tinymce.activeEditor.getContainer().scrollIntoView({behavior: 'smooth', block: 'center'})
       } else {
         const rceHtmlEditor = $('.RceHtmlEditor')
         if (rceHtmlEditor.length) {

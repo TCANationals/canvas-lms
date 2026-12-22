@@ -22,7 +22,7 @@ import formatMessage from '../../../format-message'
 import MediaTrayController from './MediaOptionsTray/TrayController'
 import {isAudioElement, isVideoElement} from '../shared/ContentSelection'
 import {isOKToLink} from '../../contentInsertionUtils'
-import tinymce from 'tinymce'
+import tinymce, {Editor} from 'tinymce'
 
 const mediaTrayController = new MediaTrayController()
 
@@ -30,11 +30,10 @@ const COURSE_PLUGIN_KEY = 'course_media'
 const USER_PLUGIN_KEY = 'user_media'
 const GROUP_PLUGIN_KEY = 'group_media'
 
-// @ts-expect-error
-function getMenuItems(ed) {
-  const contextType = ed.settings.canvas_rce_user_context.type
+function getMenuItems(ed: Editor) {
+  const contextType = bridge.trayProps.get(ed).contextType
   const items: Array<{text: string; value: string}> = []
-  if (ed.getParam('show_media_upload')) {
+  if (ed.options.get('show_media_upload')) {
     // test if it's ok
     items.push({
       text: formatMessage('Upload/Record Media'),
@@ -82,6 +81,7 @@ function doMenuItem(ed, value) {
 
 // Register plugin
 tinymce.PluginManager.add('instructure_record', function (ed) {
+  ed.options.register('show_media_upload', {processor: 'boolean', default: false})
   ed.addCommand('instructureRecord', () => clickCallback(ed, document))
   ed.addCommand('instructureTrayForMedia', (ui, plugin_key) => {
     bridge.showTrayForPlugin(plugin_key, ed.id)
@@ -98,7 +98,7 @@ tinymce.PluginManager.add('instructure_record', function (ed) {
           text: item.text,
           onAction: () => doMenuItem(ed, item.value),
           onSetup: api => {
-            api.setDisabled(!isOKToLink(ed.selection.getContent()))
+            api.setEnabled(isOKToLink(ed.selection.getContent()))
             return () => undefined
           },
         }
@@ -121,7 +121,7 @@ tinymce.PluginManager.add('instructure_record', function (ed) {
     onSetup(api) {
       // @ts-expect-error
       function handleNodeChange(_e) {
-        api.setDisabled(!isOKToLink(ed.selection.getContent()))
+        api.setEnabled(isOKToLink(ed.selection.getContent()))
       }
       setTimeout(handleNodeChange)
       ed.on('NodeChange', handleNodeChange)

@@ -223,7 +223,7 @@ describe('RCEWrapper', () => {
       beforeEach(() => {
         standardToolbar = [
           {
-            items: ['fontsizeselect', 'formatselect'],
+            items: ['fontsize', 'blocks'],
             name: 'Styles',
           },
           {

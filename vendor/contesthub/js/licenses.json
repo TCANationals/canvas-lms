@@ -27,7 +27,10 @@
   "mirror/@babel-compat-data-7.27.3.tgz": [
     "package/LICENSE"
   ],
-  "mirror/@babel-core-7.27.4.tgz": [
+  "mirror/@babel-compat-data-7.29.17.tgz": [
+    "package/LICENSE"
+  ],
+  "mirror/@babel-core-7.29.21.tgz": [
     "package/LICENSE"
   ],
   "mirror/@babel-generator-7.27.3.tgz": [
@@ -46,6 +49,9 @@
     "package/LICENSE"
   ],
   "mirror/@babel-helper-compilation-targets-7.27.2.tgz": [
+    "package/LICENSE"
+  ],
+  "mirror/@babel-helper-compilation-targets-7.29.17.tgz": [
     "package/LICENSE"
   ],
   "mirror/@babel-helper-create-class-features-plugin-7.27.1.tgz": [
@@ -123,10 +129,13 @@
   "mirror/@babel-helper-validator-option-7.27.1.tgz": [
     "package/LICENSE"
   ],
+  "mirror/@babel-helper-validator-option-7.29.17.tgz": [
+    "package/LICENSE"
+  ],
   "mirror/@babel-helper-wrap-function-7.18.6.tgz": [
     "package/LICENSE"
   ],
-  "mirror/@babel-helpers-7.27.4.tgz": [
+  "mirror/@babel-helpers-7.29.20.tgz": [
     "package/LICENSE"
   ],
   "mirror/@babel-parser-7.27.4.tgz": [
@@ -978,16 +987,14 @@
   "mirror/@hookform-resolvers-3.9.0.tgz": [
     "package/LICENSE"
   ],
-  "mirror/@humanfs-core-0.19.1.tgz": [
+  "mirror/@humanfs-core-0.19.2.tgz": [
     "package/LICENSE"
   ],
-  "mirror/@humanfs-node-0.16.6.tgz": [
+  "mirror/@humanfs-node-0.16.8.tgz": [
     "package/LICENSE"
   ],
+  "mirror/@humanfs-types-0.15.0.tgz": [],
   "mirror/@humanwhocodes-module-importer-1.0.1.tgz": [
-    "package/LICENSE"
-  ],
-  "mirror/@humanwhocodes-retry-0.3.1.tgz": [
     "package/LICENSE"
   ],
   "mirror/@humanwhocodes-retry-0.4.3.tgz": [
@@ -1036,11 +1043,12 @@
   "mirror/@instructure-media-capture-12.0.0.tgz": [
     "package/LICENSE"
   ],
-  "mirror/@instructure-react-crop-5.0.1.tgz": [],
   "mirror/@instructure-shared-types-11.6.0.tgz": [
     "package/LICENSE.md"
   ],
-  "mirror/@instructure-timezone-1.0.32.tgz": [],
+  "mirror/@instructure-timezone-1.0.32.tgz": [
+    "licenses/61095e4503cd50639371437b5ba4691c69c7e38699c1da496d5549088e17bfe1.txt"
+  ],
   "mirror/@instructure-ui-a11y-content-11.6.0.tgz": [
     "package/LICENSE.md"
   ],
@@ -1275,7 +1283,6 @@
   "mirror/@instructure-uid-11.6.0.tgz": [
     "package/LICENSE.md"
   ],
-  "mirror/@instructure-updown-1.3.2.tgz": [],
   "mirror/@isaacs-cliui-8.0.2.tgz": [
     "package/LICENSE.txt"
   ],
@@ -1382,6 +1389,9 @@
     "package/LICENSE"
   ],
   "mirror/@jridgewell-gen-mapping-0.3.5.tgz": [
+    "package/LICENSE"
+  ],
+  "mirror/@jridgewell-remapping-2.3.5.tgz": [
     "package/LICENSE"
   ],
   "mirror/@jridgewell-resolve-uri-3.1.1.tgz": [
@@ -1600,6 +1610,9 @@
     "licenses/3f1ce66533302df3a32edbfdfc0b78f0dd34659e4c1f5817162e5ea3c2297215.txt"
   ],
   "mirror/@nicolo-ribaudo-chokidar-2-2.1.8-no-fsevents.2.tgz": [],
+  "mirror/@noble-hashes-1.8.0.tgz": [
+    "package/LICENSE"
+  ],
   "mirror/@nodelib-fs.scandir-2.1.5.tgz": [
     "package/LICENSE"
   ],
@@ -1718,34 +1731,70 @@
   "mirror/@parcel-watcher-win32-x64-2.5.6.tgz": [
     "package/LICENSE"
   ],
+  "mirror/@peculiar-asn1-cms-2.11.1.tgz": [
+    "package/LICENSE"
+  ],
   "mirror/@peculiar-asn1-cms-2.3.6.tgz": [
+    "package/LICENSE"
+  ],
+  "mirror/@peculiar-asn1-csr-2.11.1.tgz": [
     "package/LICENSE"
   ],
   "mirror/@peculiar-asn1-csr-2.3.6.tgz": [
     "package/LICENSE"
   ],
+  "mirror/@peculiar-asn1-ecc-2.11.1.tgz": [
+    "package/LICENSE"
+  ],
   "mirror/@peculiar-asn1-ecc-2.3.6.tgz": [
+    "package/LICENSE"
+  ],
+  "mirror/@peculiar-asn1-pfx-2.11.1.tgz": [
     "package/LICENSE"
   ],
   "mirror/@peculiar-asn1-pfx-2.3.6.tgz": [
     "package/LICENSE"
   ],
+  "mirror/@peculiar-asn1-pkcs8-2.11.1.tgz": [
+    "package/LICENSE"
+  ],
   "mirror/@peculiar-asn1-pkcs8-2.3.6.tgz": [
+    "package/LICENSE"
+  ],
+  "mirror/@peculiar-asn1-pkcs9-2.11.1.tgz": [
     "package/LICENSE"
   ],
   "mirror/@peculiar-asn1-pkcs9-2.3.6.tgz": [
     "package/LICENSE"
   ],
+  "mirror/@peculiar-asn1-rsa-2.11.1.tgz": [
+    "package/LICENSE"
+  ],
   "mirror/@peculiar-asn1-rsa-2.3.6.tgz": [
+    "package/LICENSE"
+  ],
+  "mirror/@peculiar-asn1-schema-2.11.1.tgz": [
     "package/LICENSE"
   ],
   "mirror/@peculiar-asn1-schema-2.3.6.tgz": [
     "package/LICENSE"
   ],
+  "mirror/@peculiar-asn1-x509-2.11.1.tgz": [
+    "package/LICENSE"
+  ],
   "mirror/@peculiar-asn1-x509-2.3.6.tgz": [
     "package/LICENSE"
   ],
+  "mirror/@peculiar-asn1-x509-attr-2.11.1.tgz": [
+    "package/LICENSE"
+  ],
   "mirror/@peculiar-asn1-x509-attr-2.3.6.tgz": [
+    "package/LICENSE"
+  ],
+  "mirror/@peculiar-utils-2.0.3.tgz": [
+    "package/LICENSE"
+  ],
+  "mirror/@peculiar-x509-1.14.3.tgz": [
     "package/LICENSE"
   ],
   "mirror/@peculiar-x509-1.9.3.tgz": [
@@ -1852,9 +1901,6 @@
   ],
   "mirror/@react-dnd-shallowequal-4.0.2.tgz": [
     "licenses/10c8da64ecfa3067cf9231e0ba19b8d7730e7fed3ac5eaa37ccb97c3c5e71336.txt"
-  ],
-  "mirror/@remix-run-router-1.23.4.tgz": [
-    "package/LICENSE.md"
   ],
   "mirror/@repeaterjs-repeater-3.0.6.tgz": [],
   "mirror/@rollup-rollup-android-arm-eabi-4.71.1.tgz": [
@@ -2001,25 +2047,34 @@
   "mirror/@scena-matrix-1.1.1.tgz": [
     "package/LICENSE"
   ],
-  "mirror/@sentry-browser-7.81.0.tgz": [
+  "mirror/@sentry-browser-7.120.4.tgz": [
     "package/LICENSE"
   ],
-  "mirror/@sentry-core-7.81.0.tgz": [
+  "mirror/@sentry-core-7.120.4.tgz": [
     "package/LICENSE"
   ],
-  "mirror/@sentry-internal-tracing-7.81.0.tgz": [
+  "mirror/@sentry-integrations-7.120.4.tgz": [
     "package/LICENSE"
   ],
-  "mirror/@sentry-react-7.81.0.tgz": [
+  "mirror/@sentry-internal-feedback-7.120.4.tgz": [
     "package/LICENSE"
   ],
-  "mirror/@sentry-replay-7.81.0.tgz": [
+  "mirror/@sentry-internal-replay-canvas-7.120.4.tgz": [
     "package/LICENSE"
   ],
-  "mirror/@sentry-types-7.81.0.tgz": [
+  "mirror/@sentry-internal-tracing-7.120.4.tgz": [
     "package/LICENSE"
   ],
-  "mirror/@sentry-utils-7.81.0.tgz": [
+  "mirror/@sentry-react-7.120.4.tgz": [
+    "package/LICENSE"
+  ],
+  "mirror/@sentry-replay-7.120.4.tgz": [
+    "package/LICENSE"
+  ],
+  "mirror/@sentry-types-7.120.4.tgz": [
+    "package/LICENSE"
+  ],
+  "mirror/@sentry-utils-7.120.4.tgz": [
     "package/LICENSE"
   ],
   "mirror/@sheerun-mutationobserver-shim-0.3.2.tgz": [
@@ -2137,7 +2192,7 @@
   "mirror/@testing-library-user-event-14.5.2.tgz": [
     "package/LICENSE"
   ],
-  "mirror/@tinymce-tinymce-react-3.8.4.tgz": [
+  "mirror/@tinymce-tinymce-react-6.3.1.tgz": [
     "package/LICENSE.txt"
   ],
   "mirror/@tsconfig-node10-1.0.9.tgz": [
@@ -2210,6 +2265,9 @@
   "mirror/@types-express-4.17.23.tgz": [
     "express v4.17/LICENSE"
   ],
+  "mirror/@types-express-4.17.25.tgz": [
+    "express v4.17/LICENSE"
+  ],
   "mirror/@types-express-serve-static-core-4.19.6.tgz": [
     "express-serve-static-core v4.19/LICENSE"
   ],
@@ -2280,9 +2338,6 @@
   "mirror/@types-node-22.10.5.tgz": [
     "node/LICENSE"
   ],
-  "mirror/@types-node-forge-1.3.11.tgz": [
-    "node-forge/LICENSE"
-  ],
   "mirror/@types-normalize-package-data-2.4.0.tgz": [
     "normalize-package-data/LICENSE"
   ],
@@ -2343,8 +2398,14 @@
   "mirror/@types-send-0.17.4.tgz": [
     "send/LICENSE"
   ],
+  "mirror/@types-send-0.17.6.tgz": [
+    "send v0.17/LICENSE"
+  ],
   "mirror/@types-serve-index-1.9.4.tgz": [
     "serve-index/LICENSE"
+  ],
+  "mirror/@types-serve-static-1.15.10.tgz": [
+    "serve-static/LICENSE"
   ],
   "mirror/@types-serve-static-1.15.8.tgz": [
     "serve-static/LICENSE"
@@ -2614,10 +2675,7 @@
   "mirror/ajv-4.11.8.tgz": [
     "package/LICENSE"
   ],
-  "mirror/ajv-6.12.6.tgz": [
-    "package/LICENSE"
-  ],
-  "mirror/ajv-8.17.1.tgz": [
+  "mirror/ajv-6.15.0.tgz": [
     "package/LICENSE"
   ],
   "mirror/ajv-8.20.0.tgz": [
@@ -2805,6 +2863,9 @@
     "package/LICENSE.md"
   ],
   "mirror/asn1js-3.0.5.tgz": [
+    "package/LICENSE"
+  ],
+  "mirror/asn1js-3.1.0.tgz": [
     "package/LICENSE"
   ],
   "mirror/assertion-error-2.0.1.tgz": [
@@ -3065,6 +3126,9 @@
   "mirror/bytes-3.1.2.tgz": [
     "package/LICENSE"
   ],
+  "mirror/bytestreamjs-2.0.1.tgz": [
+    "package/LICENSE"
+  ],
   "mirror/cac-6.7.14.tgz": [
     "package/LICENSE"
   ],
@@ -3298,7 +3362,6 @@
   "mirror/collection-map-1.0.0.tgz": [
     "package/LICENSE"
   ],
-  "mirror/color-convert-0.3.4.tgz": [],
   "mirror/color-convert-1.9.3.tgz": [
     "package/LICENSE"
   ],
@@ -3311,7 +3374,6 @@
   "mirror/color-name-1.1.4.tgz": [
     "package/LICENSE"
   ],
-  "mirror/color-slicer-0.8.0.tgz": [],
   "mirror/color-support-1.1.3.tgz": [
     "package/LICENSE"
   ],
@@ -3397,6 +3459,9 @@
     "package/LICENSE"
   ],
   "mirror/cookie-0.7.2.tgz": [
+    "package/LICENSE"
+  ],
+  "mirror/cookie-1.1.1.tgz": [
     "package/LICENSE"
   ],
   "mirror/cookie-signature-1.0.7.tgz": [
@@ -3542,13 +3607,15 @@
   "mirror/d-1.0.1.tgz": [
     "package/LICENSE"
   ],
+  "mirror/d-1.0.2.tgz": [
+    "package/LICENSE"
+  ],
   "mirror/d3-3.5.17.tgz": [
     "package/LICENSE"
   ],
   "mirror/damerau-levenshtein-1.0.8.tgz": [
     "package/LICENSE"
   ],
-  "mirror/data-uri-to-blob-0.0.4.tgz": [],
   "mirror/data-uri-to-buffer-4.0.1.tgz": [
     "package/README.md"
   ],
@@ -3706,7 +3773,7 @@
   "mirror/detect-node-es-1.1.0.tgz": [
     "package/LICENSE"
   ],
-  "mirror/diff-4.0.2.tgz": [
+  "mirror/diff-4.0.4.tgz": [
     "package/LICENSE"
   ],
   "mirror/diff-sequences-26.6.2.tgz": [
@@ -3877,7 +3944,7 @@
   "mirror/es-toolkit-1.45.1.tgz": [
     "package/LICENSE"
   ],
-  "mirror/es5-ext-0.10.53.tgz": [
+  "mirror/es5-ext-0.10.64.tgz": [
     "package/LICENSE"
   ],
   "mirror/es6-error-4.1.1.tgz": [
@@ -3896,6 +3963,9 @@
     "package/LICENSE"
   ],
   "mirror/es6-symbol-3.1.3.tgz": [
+    "package/LICENSE"
+  ],
+  "mirror/es6-symbol-3.1.4.tgz": [
     "package/LICENSE"
   ],
   "mirror/es6-weak-map-2.0.3.tgz": [
@@ -3974,6 +4044,9 @@
     "package/LICENSE"
   ],
   "mirror/eslint-visitor-keys-4.2.1.tgz": [
+    "package/LICENSE"
+  ],
+  "mirror/esniff-2.0.1.tgz": [
     "package/LICENSE"
   ],
   "mirror/espree-10.4.0.tgz": [
@@ -4069,6 +4142,9 @@
   "mirror/ext-1.4.0.tgz": [
     "package/LICENSE"
   ],
+  "mirror/ext-1.7.0.tgz": [
+    "package/LICENSE"
+  ],
   "mirror/extend-3.0.2.tgz": [
     "package/LICENSE"
   ],
@@ -4144,7 +4220,7 @@
   "mirror/fetch-mock-9.11.0.tgz": [
     "package/LICENSE"
   ],
-  "mirror/fflate-0.8.2.tgz": [
+  "mirror/fflate-0.8.4.tgz": [
     "package/LICENSE"
   ],
   "mirror/figures-1.7.0.tgz": [
@@ -5916,7 +5992,7 @@
   "mirror/module-not-found-error-1.0.1.tgz": [
     "package/license"
   ],
-  "mirror/moment-2.29.4.tgz": [
+  "mirror/moment-2.31.0.tgz": [
     "package/LICENSE"
   ],
   "mirror/moment-timezone-0.5.48.tgz": [
@@ -5981,9 +6057,6 @@
   "mirror/neo-async-2.6.2.tgz": [
     "package/LICENSE"
   ],
-  "mirror/next-tick-1.0.0.tgz": [
-    "package/LICENSE"
-  ],
   "mirror/next-tick-1.1.0.tgz": [
     "package/LICENSE"
   ],
@@ -6007,9 +6080,6 @@
   ],
   "mirror/node-fetch-3.3.2.tgz": [
     "package/LICENSE.md"
-  ],
-  "mirror/node-forge-1.4.5.tgz": [
-    "package/LICENSE"
   ],
   "mirror/node-int64-0.4.0.tgz": [
     "package/LICENSE"
@@ -6392,6 +6462,9 @@
   "mirror/pkg-dir-7.0.0.tgz": [
     "package/license"
   ],
+  "mirror/pkijs-3.4.3.tgz": [
+    "package/LICENSE"
+  ],
   "mirror/please-upgrade-node-3.2.0.tgz": [
     "package/LICENSE"
   ],
@@ -6521,14 +6594,17 @@
   "mirror/pvtsutils-1.3.2.tgz": [
     "package/LICENSE"
   ],
+  "mirror/pvtsutils-1.3.6.tgz": [
+    "package/LICENSE"
+  ],
   "mirror/pvutils-1.1.3.tgz": [
+    "package/LICENSE"
+  ],
+  "mirror/pvutils-1.2.0.tgz": [
     "package/LICENSE"
   ],
   "mirror/qified-0.13.4.tgz": [
     "package/LICENSE"
-  ],
-  "mirror/qs-6.15.0.tgz": [
-    "package/LICENSE.md"
   ],
   "mirror/qs-6.16.3.tgz": [
     "package/LICENSE.md"
@@ -6629,6 +6705,9 @@
     "package/LICENSE"
   ],
   "mirror/react-identicons-1.2.5.tgz": [],
+  "mirror/react-image-crop-11.0.10.tgz": [
+    "package/LICENSE.md"
+  ],
   "mirror/react-immutable-proptypes-2.2.0.tgz": [
     "package/LICENSE"
   ],
@@ -6676,10 +6755,10 @@
     "package/LICENSE"
   ],
   "mirror/react-remove-scroll-bar-2.3.8.tgz": [],
-  "mirror/react-router-6.30.6.tgz": [
+  "mirror/react-router-7.18.8.tgz": [
     "package/LICENSE.md"
   ],
-  "mirror/react-router-dom-6.30.6.tgz": [
+  "mirror/react-router-dom-7.18.8.tgz": [
     "package/LICENSE.md"
   ],
   "mirror/react-selecto-1.26.3.tgz": [
@@ -6798,6 +6877,9 @@
     "package/LICENSE.md"
   ],
   "mirror/reflect-metadata-0.1.13.tgz": [
+    "package/LICENSE"
+  ],
+  "mirror/reflect-metadata-0.2.2.tgz": [
     "package/LICENSE"
   ],
   "mirror/reflect.getprototypeof-1.0.10.tgz": [
@@ -7061,16 +7143,13 @@
   "mirror/selecto-1.26.3.tgz": [
     "package/LICENSE"
   ],
-  "mirror/selfsigned-2.4.1.tgz": [
+  "mirror/selfsigned-5.5.0.tgz": [
     "package/LICENSE"
   ],
   "mirror/semver-5.7.3.tgz": [
     "package/LICENSE"
   ],
   "mirror/semver-6.3.2.tgz": [
-    "package/LICENSE"
-  ],
-  "mirror/semver-7.6.3.tgz": [
     "package/LICENSE"
   ],
   "mirror/semver-7.8.6.tgz": [
@@ -7099,6 +7178,9 @@
   ],
   "mirror/set-blocking-2.0.0.tgz": [
     "package/LICENSE.txt"
+  ],
+  "mirror/set-cookie-parser-2.7.3.tgz": [
+    "package/LICENSE"
   ],
   "mirror/set-function-length-1.2.2.tgz": [
     "package/LICENSE"
@@ -7606,8 +7688,8 @@
   "mirror/tinyglobby-0.2.17.tgz": [
     "package/LICENSE"
   ],
-  "mirror/tinymce-5.10.9.tgz": [
-    "package/license.txt"
+  "mirror/tinymce-8.12.0.tgz": [
+    "package/license.md"
   ],
   "mirror/tinypool-2.2.0.tgz": [
     "package/LICENSE"
@@ -7730,6 +7812,9 @@
   "mirror/tsscmp-1.0.6.tgz": [
     "package/LICENSE"
   ],
+  "mirror/tsyringe-4.10.0.tgz": [
+    "package/LICENSE"
+  ],
   "mirror/tsyringe-4.7.0.tgz": [
     "package/LICENSE"
   ],
@@ -7743,6 +7828,9 @@
     "package/LICENSE"
   ],
   "mirror/type-2.5.0.tgz": [
+    "package/LICENSE"
+  ],
+  "mirror/type-2.7.3.tgz": [
     "package/LICENSE"
   ],
   "mirror/type-check-0.3.2.tgz": [
@@ -8021,7 +8109,7 @@
   "mirror/webpack-dev-middleware-7.4.6.tgz": [
     "package/LICENSE"
   ],
-  "mirror/webpack-dev-server-5.2.2.tgz": [
+  "mirror/webpack-dev-server-5.2.7.tgz": [
     "package/LICENSE"
   ],
   "mirror/webpack-merge-5.8.0.tgz": [
@@ -8180,10 +8268,10 @@
   "mirror/yallist-4.0.0.tgz": [
     "package/LICENSE"
   ],
-  "mirror/yaml-1.10.2.tgz": [
+  "mirror/yaml-1.10.3.tgz": [
     "package/LICENSE"
   ],
-  "mirror/yaml-2.8.0.tgz": [
+  "mirror/yaml-2.9.1.tgz": [
     "package/LICENSE"
   ],
   "mirror/yaml-ast-parser-0.0.43.tgz": [

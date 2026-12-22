@@ -23,7 +23,7 @@ import {isOKToLink} from '../../contentInsertionUtils'
 import TrayController from './ImageOptionsTray/TrayController'
 import clickCallback from './clickCallback'
 import {ICON_MAKER_ATTRIBUTE} from '../instructure_icon_maker/svg/constants'
-import tinymce from 'tinymce'
+import tinymce, {Editor} from 'tinymce'
 
 const COURSE_PLUGIN_KEY = 'course_images'
 const USER_PLUGIN_KEY = 'user_images'
@@ -31,9 +31,8 @@ const GROUP_PLUGIN_KEY = 'group_images'
 
 const trayController = new TrayController()
 
-// @ts-expect-error
-function getMenuItems(ed) {
-  const contextType = ed.settings.canvas_rce_user_context?.type
+function getMenuItems(ed: Editor) {
+  const contextType = bridge.trayProps.get(ed).contextType
   const items = [
     {
       text: formatMessage('Upload Image'),
@@ -97,7 +96,7 @@ tinymce.PluginManager.add('instructure_image', function (editor) {
           text: item.text,
           onAction: () => doMenuItem(editor, item.value),
           onSetup: api => {
-            api.setDisabled(!isOKToLink(editor.selection.getContent()))
+            api.setEnabled(isOKToLink(editor.selection.getContent()))
             return () => {}
           },
         }
@@ -120,7 +119,7 @@ tinymce.PluginManager.add('instructure_image', function (editor) {
     onSetup(api) {
       // @ts-expect-error
       function handleNodeChange(_e) {
-        api.setDisabled(!isOKToLink(editor.selection.getContent()))
+        api.setEnabled(isOKToLink(editor.selection.getContent()))
       }
 
       setTimeout(handleNodeChange)

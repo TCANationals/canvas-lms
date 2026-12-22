@@ -24,6 +24,21 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
+      - name: Require pinned official base images or local build stages
+        run: |
+          set -eo pipefail
+          for file in build/contesthub*.Dockerfile; do
+            awk '
+              toupper($1) == "FROM" {
+                split($2, parts, "@sha256:")
+                if (($2 !~ /^(ruby|node):[a-z0-9.-]+@sha256:[0-9a-f]+$/ || length(parts[2]) != 64) &&
+                    $2 != "${RUBY_BASE}" && !($2 in local)) {
+                  print FILENAME ": unexpected base " $2
+                  exit 1
+                }
+                if (toupper($3) == "AS") local[$4] = 1
+              }' "$file"
+          done
       - name: Load the confined renderer profile on AppArmor hosts
         run: |
           security_options=$(docker info --format '{{json .SecurityOptions}}')

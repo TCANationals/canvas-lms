@@ -42,18 +42,8 @@ export function mergeMenuItems(standard: string, custom?: string) {
 // It will add commands to existing menus, or add a new menu
 // if the custom one does not exist
 export function mergeMenu(
-  standard: Record<
-    string,
-    {
-      items: string
-    }
-  >,
-  custom: Record<
-    string,
-    {
-      items: string
-    }
-  >,
+  standard: Record<string, {title: string; items: string}>,
+  custom?: Record<string, {title?: string; items: string}>,
 ) {
   if (!custom) return standard
 
@@ -62,7 +52,7 @@ export function mergeMenu(
     if (curr_m) {
       curr_m.items = mergeMenuItems(curr_m.items, custom[k].items)
     } else {
-      standard[k] = {...custom[k]}
+      standard[k] = {title: custom[k].title ?? k, items: custom[k].items}
     }
   })
   return standard
@@ -78,7 +68,7 @@ export function mergeToolbar(
     items: string[]
     name: string
   }>,
-  custom: Array<{
+  custom?: Array<{
     items: string[]
     name: string
   }>,

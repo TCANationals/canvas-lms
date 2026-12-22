@@ -27,7 +27,6 @@ import {BrowserRouter, Route, Routes} from 'react-router-dom'
 import EnhancedIndividualGradebook from '../EnhancedIndividualGradebook'
 import userSettings from '@canvas/user-settings'
 import {GradebookSortOrder} from '../../../types/gradebook.d'
-import * as ReactRouterDom from 'react-router-dom'
 import {executeApiRequest} from '@canvas/do-fetch-api-effect/apiRequest'
 import {showFlashSuccess} from '@canvas/alerts'
 import fakeENV from '@canvas/test-utils/fakeENV'
@@ -63,16 +62,6 @@ const mockUserSettings = (mockGet = true) => {
   return {mockedContextSet}
 }
 
-const mockSearchParams = (defaultSearchParams = {}) => {
-  const setSearchParamsMock = vi.fn()
-  const searchParamsMock = new URLSearchParams(defaultSearchParams)
-  vi.spyOn(ReactRouterDom, 'useSearchParams').mockReturnValue([
-    searchParamsMock,
-    setSearchParamsMock,
-  ])
-  return {searchParamsMock, setSearchParamsMock}
-}
-
 const CUSTOM_TIMEOUT_LIMIT = 1000
 
 describe('Enhanced Individual Gradebook', () => {
@@ -94,7 +83,6 @@ describe('Enhanced Individual Gradebook', () => {
 
   afterEach(() => {
     fakeENV.teardown()
-    vi.spyOn(ReactRouterDom, 'useSearchParams').mockClear()
     vi.clearAllMocks()
     vi.mocked(showFlashSuccess).mockReturnValue(vi.fn())
   })

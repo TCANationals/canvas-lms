@@ -17,8 +17,7 @@
  */
 
 import React from 'react'
-import Router from 'react-router'
-import {BrowserRouter} from 'react-router-dom'
+import {BrowserRouter, useNavigate, useParams} from 'react-router-dom'
 import {fireEvent, render, waitFor} from '@testing-library/react'
 import {RUBRICS_QUERY_RESPONSE, RUBRIC_PREVIEW_QUERY_RESPONSE} from './fixtures'
 import {queryClient} from '@canvas/query'
@@ -27,9 +26,10 @@ import {ViewRubrics, type ViewRubricsProps} from '../index'
 import * as ViewRubricQueries from '../../../queries/ViewRubricQueries'
 import useManagedCourseSearchApi from '@canvas/direct-sharing/react/effects/useManagedCourseSearchApi'
 
-vi.mock('react-router', async () => ({
-  ...(await vi.importActual('react-router')),
+vi.mock('react-router-dom', async () => ({
+  ...(await vi.importActual('react-router-dom')),
   useParams: vi.fn(),
+  useNavigate: vi.fn(),
 }))
 
 const archiveRubricMock = vi.fn()
@@ -59,7 +59,7 @@ describe.skip('ViewRubrics Tests', () => {
 
   describe('account level rubrics', () => {
     beforeAll(() => {
-      vi.spyOn(Router, 'useParams').mockReturnValue({accountId: '1'})
+      vi.mocked(useParams).mockReturnValue({accountId: '1'})
     })
 
     it('renders the ViewRubrics component with all rubric data split rubrics by workflow state', () => {
@@ -99,7 +99,7 @@ describe.skip('ViewRubrics Tests', () => {
 
     it('renders a popover menu with access to the rubric edit modal', () => {
       const mockNavigate = vi.fn()
-      vi.spyOn(Router, 'useNavigate').mockReturnValue(mockNavigate)
+      vi.mocked(useNavigate).mockReturnValue(mockNavigate)
 
       queryClient.setQueryData(['accountRubrics-1'], RUBRICS_QUERY_RESPONSE)
       const {getByTestId} = renderComponent()
@@ -109,14 +109,13 @@ describe.skip('ViewRubrics Tests', () => {
       const editButton = getByTestId('edit-rubric-button')
       editButton.click()
 
-      expect(Router.useNavigate).toHaveBeenCalledWith()
-      expect(Router.useNavigate).toHaveReturnedWith(expect.any(Function))
+      expect(mockNavigate).toHaveBeenCalledWith('./1')
     })
 
     it('renders a popover menu without access to the share course tray', async () => {
       const mockNavigate = vi.fn()
-      vi.spyOn(Router, 'useNavigate').mockReturnValue(mockNavigate)
-      vi.spyOn(Router, 'useParams').mockReturnValue({accountId: '1'})
+      vi.mocked(useNavigate).mockReturnValue(mockNavigate)
+      vi.mocked(useParams).mockReturnValue({accountId: '1'})
 
       queryClient.setQueryData(['accountRubrics-1'], RUBRICS_QUERY_RESPONSE)
       const {getByTestId, queryByTestId} = renderComponent()
@@ -290,7 +289,7 @@ describe.skip('ViewRubrics Tests', () => {
 
   describe('course level rubrics', () => {
     beforeAll(() => {
-      vi.spyOn(Router, 'useParams').mockReturnValue({courseId: '1'})
+      vi.mocked(useParams).mockReturnValue({courseId: '1'})
     })
     it('renders the ViewRubrics component with split rubrics by workflow state', () => {
       queryClient.setQueryData(['courseRubrics-1'], RUBRICS_QUERY_RESPONSE)
@@ -327,7 +326,7 @@ describe.skip('ViewRubrics Tests', () => {
 
     it('renders a popover menu with access to the rubric edit modal', () => {
       const mockNavigate = vi.fn()
-      vi.spyOn(Router, 'useNavigate').mockReturnValue(mockNavigate)
+      vi.mocked(useNavigate).mockReturnValue(mockNavigate)
 
       queryClient.setQueryData(['courseRubrics-1'], RUBRICS_QUERY_RESPONSE)
       const {getByTestId} = renderComponent()
@@ -337,13 +336,12 @@ describe.skip('ViewRubrics Tests', () => {
       const editButton = getByTestId('edit-rubric-button')
       editButton.click()
 
-      expect(Router.useNavigate).toHaveBeenCalledWith()
-      expect(Router.useNavigate).toHaveReturnedWith(expect.any(Function))
+      expect(mockNavigate).toHaveBeenCalledWith('./1')
     })
 
     it('render an access to the share course tray course id exists', () => {
       const mockNavigate = vi.fn()
-      vi.spyOn(Router, 'useNavigate').mockReturnValue(mockNavigate)
+      vi.mocked(useNavigate).mockReturnValue(mockNavigate)
 
       queryClient.setQueryData(['courseRubrics-1'], RUBRICS_QUERY_RESPONSE)
       const {getByTestId} = renderComponent()
@@ -498,7 +496,7 @@ describe.skip('ViewRubrics Tests', () => {
 
   describe('import rubrics', () => {
     beforeAll(() => {
-      vi.spyOn(Router, 'useParams').mockReturnValue({accountId: '1'})
+      vi.mocked(useParams).mockReturnValue({accountId: '1'})
     })
 
     it('enables the download button when rubrics are selected', () => {
@@ -540,7 +538,7 @@ describe.skip('ViewRubrics Tests', () => {
 
   describe('preview tray', () => {
     beforeAll(() => {
-      vi.spyOn(Router, 'useParams').mockReturnValue({accountId: '1'})
+      vi.mocked(useParams).mockReturnValue({accountId: '1'})
     })
 
     const getPreviewTray = () => {
@@ -599,7 +597,7 @@ describe.skip('ViewRubrics Tests', () => {
     })
 
     it('filters rubrics based on search query at course level', async () => {
-      vi.spyOn(Router, 'useParams').mockReturnValue({courseId: '1'})
+      vi.mocked(useParams).mockReturnValue({courseId: '1'})
       queryClient.setQueryData(['courseRubrics-1'], RUBRICS_QUERY_RESPONSE)
       const {getByTestId, queryByText} = renderComponent()
 
@@ -622,7 +620,7 @@ describe.skip('ViewRubrics Tests', () => {
   describe('canManageRubrics permissions is false', () => {
     beforeEach(() => {
       // Make sure to mock useParams for this test case
-      vi.spyOn(Router, 'useParams').mockReturnValue({accountId: '1'})
+      vi.mocked(useParams).mockReturnValue({accountId: '1'})
     })
 
     it('should not render popover or create button', () => {
@@ -641,7 +639,7 @@ describe.skip('ViewRubrics Tests', () => {
     })
 
     it('allows archiving an account rubric', async () => {
-      vi.spyOn(Router, 'useParams').mockReturnValue({accountId: '1'})
+      vi.mocked(useParams).mockReturnValue({accountId: '1'})
       vi.spyOn(ViewRubricQueries, 'archiveRubric').mockImplementation(() =>
         Promise.resolve({
           _id: '1',
@@ -662,7 +660,7 @@ describe.skip('ViewRubrics Tests', () => {
     })
 
     it('allows un-archiving an account rubric', async () => {
-      vi.spyOn(Router, 'useParams').mockReturnValue({accountId: '1'})
+      vi.mocked(useParams).mockReturnValue({accountId: '1'})
       vi.spyOn(ViewRubricQueries, 'unarchiveRubric').mockImplementation(() =>
         Promise.resolve({
           _id: '2',
@@ -687,7 +685,7 @@ describe.skip('ViewRubrics Tests', () => {
     })
 
     it('allows archiving a course rubric', async () => {
-      vi.spyOn(Router, 'useParams').mockReturnValue({courseId: '1'})
+      vi.mocked(useParams).mockReturnValue({courseId: '1'})
       vi.spyOn(ViewRubricQueries, 'archiveRubric').mockImplementation(() =>
         Promise.resolve({
           _id: '1',
@@ -708,7 +706,7 @@ describe.skip('ViewRubrics Tests', () => {
     })
 
     it('allows un-archiving a course rubric', async () => {
-      vi.spyOn(Router, 'useParams').mockReturnValue({courseId: '1'})
+      vi.mocked(useParams).mockReturnValue({courseId: '1'})
       vi.spyOn(ViewRubricQueries, 'unarchiveRubric').mockImplementation(() =>
         Promise.resolve({
           _id: '2',

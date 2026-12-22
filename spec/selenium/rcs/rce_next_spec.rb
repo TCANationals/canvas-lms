@@ -936,7 +936,7 @@ describe "RCE next tests", :ignore_js_errors do
         driver.action.key_down(:control).send_keys(:f9).key_up(:control).perform
 
         driver.switch_to.default_content
-        expect(f('.tox-pop__dialog button[title="Table properties"]')).to eq(
+        expect(f('.tox-pop__dialog button[aria-label="Table properties"]')).to eq(
           driver.switch_to.active_element
         ) # put the cursor in the table
       end
@@ -951,7 +951,7 @@ describe "RCE next tests", :ignore_js_errors do
         driver.action.key_down(:control).send_keys(:f9).key_up(:control).perform
 
         driver.switch_to.default_content
-        expect(f('.tox-pop__dialog button[title="Show link options"]')).to eq(
+        expect(f('.tox-pop__dialog button[aria-label="Show link options"]')).to eq(
           driver.switch_to.active_element
         )
       end
@@ -1021,7 +1021,8 @@ describe "RCE next tests", :ignore_js_errors do
           rce_wysiwyg_state_setup(@course)
           plugins = driver.execute_script("return Object.keys(tinymce.activeEditor.plugins)") # rubocop:disable Specs/NoExecuteScript
           expect(plugins.include?("instructure_paste")).to be(false)
-          expect(plugins.include?("paste")).to be(true)
+          menubar_open_menu("Edit")
+          expect(menubar_menu_item("Paste")).to be_displayed
         end
       end
 
@@ -1239,7 +1240,7 @@ describe "RCE next tests", :ignore_js_errors do
         full_screen_button.click
         doc_btn = document_toolbar_menubutton
         doc_btn.click
-        menu_id = doc_btn.attribute("aria-owns")
+        menu_id = doc_btn.attribute("aria-controls")
         expect(f("##{menu_id}")).to be_displayed
       end
 

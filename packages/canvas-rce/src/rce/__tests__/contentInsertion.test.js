@@ -76,13 +76,6 @@ describe('contentInsertion', () => {
           }
           return elem
         },
-        $: () => {
-          return {
-            is: () => {
-              return false
-            },
-          }
-        },
         createHTML: (tag, attrs, text) => {
           const elem = document.createElement(tag)
           editor.dom.setAttribs(elem, attrs)
@@ -449,14 +442,6 @@ describe('contentInsertion', () => {
 
   describe('existingContentToLinkIsImg', () => {
     beforeEach(() => {
-      editor.dom.$ = elem => {
-        return {
-          is: () => {
-            const item = HTMLCollection.prototype.isPrototypeOf(elem) ? elem[0] : null
-            return !!item && item.tagName === 'IMG'
-          },
-        }
-      }
       editor.isHidden = () => false
     })
     it('returns false if editor is hidden', () => {
@@ -498,6 +483,30 @@ describe('contentInsertion', () => {
     })
   })
 
+  function expectMediaInsertion(type, attachmentId, mediaId) {
+    expect(editor.execCommand).toHaveBeenCalledWith(
+      'mceInsertContent',
+      false,
+      expect.any(String),
+      {skip_focus: true},
+    )
+    const doc = new DOMParser().parseFromString(editor.execCommand.mock.calls[0][2], 'text/html')
+    const frame = doc.querySelector('iframe')
+    const video = type === 'video'
+    expect(frame.getAttribute('src')).toBe(
+      `/media_attachments_iframe/${attachmentId}?type=${type}&embedded=true`,
+    )
+    expect(frame.dataset.mediaId).toBe(mediaId)
+    expect(frame.dataset.mediaType).toBe(type)
+    expect(frame.title).toBe(video ? 'Video player for filename.mov' : 'Audio player for filename.mp3')
+    expect(frame.getAttribute('loading')).toBe('lazy')
+    expect(frame.getAttribute('allow')).toBe('fullscreen')
+    expect(frame.hasAttribute('allowfullscreen')).toBe(true)
+    expect(frame.style.width).toBe(video ? '480px' : '320px')
+    expect(frame.style.height).toBe(video ? '300px' : '228px')
+    expect(frame.style.display).toBe('inline-block')
+  }
+
   describe('insertVideo', () => {
     beforeEach(() => {
       // this is what's returned from editor.selection.getEnd()
@@ -510,12 +519,7 @@ describe('contentInsertion', () => {
       jest.spyOn(editor, 'insertContent')
       const video = videoFromTray()
       const result = contentInsertion.insertVideo(editor, video, canvasOrigin)
-      expect(editor.execCommand).toHaveBeenCalledWith(
-        'mceInsertContent',
-        false,
-        '<iframe allow="fullscreen" allowfullscreen data-media-id="17" data-media-type="video" loading="lazy" src="/media_attachments_iframe/17?type=video&embedded=true" style="width:480px;height:300px;display:inline-block;" title="Video player for filename.mov"></iframe>',
-        {skip_focus: true},
-      )
+      expectMediaInsertion('video', '17', '17')
       expect(result).toEqual('the inserted iframe')
     })
 
@@ -523,12 +527,7 @@ describe('contentInsertion', () => {
       jest.spyOn(editor, 'insertContent')
       const video = videoFromUpload()
       const result = contentInsertion.insertVideo(editor, video, canvasOrigin)
-      expect(editor.execCommand).toHaveBeenCalledWith(
-        'mceInsertContent',
-        false,
-        '<iframe allow="fullscreen" allowfullscreen data-media-id="m-media-id" data-media-type="video" loading="lazy" src="/media_attachments_iframe/maybe?type=video&embedded=true" style="width:480px;height:300px;display:inline-block;" title="Video player for filename.mov"></iframe>',
-        {skip_focus: true},
-      )
+      expectMediaInsertion('video', '35', 'm-media-id')
       expect(result).toEqual('the inserted iframe')
     })
   })
@@ -543,24 +542,14 @@ describe('contentInsertion', () => {
     it('inserts audio from upload into iframe with attachmentId', () => {
       const audio = audioFromUpload()
       const result = contentInsertion.insertAudio(editor, audio, canvasOrigin)
-      expect(editor.execCommand).toHaveBeenCalledWith(
-        'mceInsertContent',
-        false,
-        '<iframe data-media-id="m-media-id" data-media-type="audio" loading="lazy" src="/media_attachments_iframe/maybe?type=audio&embedded=true" style="width:320px;height:228px;display:inline-block;" title="Audio player for filename.mp3"></iframe>',
-        {skip_focus: true},
-      )
+      expectMediaInsertion('audio', '35', 'm-media-id')
       expect(result).toEqual('the inserted iframe')
     })
 
     it('inserts audio from the course content tray with attachmentId', () => {
       const audio = audioFromTray()
       const result = contentInsertion.insertAudio(editor, audio, canvasOrigin)
-      expect(editor.execCommand).toHaveBeenCalledWith(
-        'mceInsertContent',
-        false,
-        '<iframe data-media-id="29" data-media-type="audio" loading="lazy" src="/media_attachments_iframe/29?type=audio&embedded=true" style="width:320px;height:228px;display:inline-block;" title="Audio player for filename.mp3"></iframe>',
-        {skip_focus: true},
-      )
+      expectMediaInsertion('audio', '29', '29')
       expect(result).toEqual('the inserted iframe')
     })
   })

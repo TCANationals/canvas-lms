@@ -47,8 +47,6 @@ const defaultTinymceConfig = {
   // to override (though you really should provide content_css)
   // ============================================================================
 
-  auto_focus: false,
-
   // any values provided (in an array) will be merged into the standard then sorted
   // you provide the translations
   block_formats: undefined,
@@ -60,7 +58,7 @@ const defaultTinymceConfig = {
   content_css: [],
 
   // these are up to you
-  directionality: 'ltr',
+  directionality: 'ltr' as const,
   height: undefined, // '400px' is s the standard height
   language: 'en',
 
@@ -131,6 +129,8 @@ const defaultTinymceConfig = {
   // but will be used if you do
   // ==================================================================================
   branding: false,
+  promotion: false,
+  element_format: 'xhtml' as const,
   browser_spellcheck: true,
 
   content_style: '',
@@ -138,11 +138,10 @@ const defaultTinymceConfig = {
   convert_urls: false,
 
   // fonts specified here need to either be web-safe or self-hosted and loaded in app/stylesheets/bundles/fonts.scss
-  font_formats:
+  font_family_formats:
     "Lato Extended=Lato Extended,Helvetica Neue,Helvetica,Arial,sans-serif; Balsamiq Sans=Balsamiq Sans,Lato Extended,Helvetica Neue,Helvetica,Arial,sans-serif; Architect's Daughter=Architects Daughter,Lato Extended,Helvetica Neue,Helvetica,Arial,sans-serif; Arial=arial,helvetica,sans-serif; Arial Black=arial black,avant garde; Courier New=courier new,courier; Georgia=georgia,palatino; Tahoma=tahoma,arial,helvetica,sans-serif; Times New Roman=times new roman,times; Trebuchet MS=trebuchet ms,geneva; Verdana=verdana,geneva; Open Dyslexic=OpenDyslexic; Open Dyslexic Mono=OpenDyslexicMono, Monaco, Menlo, Consolas, Courier New, monospace;",
 
   language_load: false,
-  language_url: 'none',
 
   toolbar_mode: 'floating',
 
@@ -151,9 +150,7 @@ const defaultTinymceConfig = {
     'font-family font-size font-weight font-style text-decoration text-transform border border-radius outline text-shadow',
   remove_script_host: true,
   resize: true,
-  // will get set from textareaId
-  // selector: '#textarea2',
-  skin: false,
+  skin: false as const,
   statusbar: false,
 
   // part of unifying tinymce and canvas_sanitize's element whitelist
@@ -965,13 +962,10 @@ const defaultTinymceConfig = {
     circle: ['*'],
   }),
 
-  non_empty_elements:
-    'td th iframe video audio object script a i area base basefont br col frame hr img input isindex link meta param embed source wbr track ruby',
-
   // tiny's external link create/edit dialog config
-  target_list: false, // don't show the target list when creating/editing links
+  link_target_list: false, // don't show the target list when creating/editing links
   link_title: false, // don't show the title input when creating/editing links
-  default_link_target: '_blank',
+  link_default_target: '_blank',
 
   // Remove the ability to add h1 tags (since there will already be an h1 on the page)
   // but preserve the default Formats menu config otherwise
@@ -1018,4 +1012,5 @@ const defaultTinymceConfig = {
     },
   ],
 }
+
 export default defaultTinymceConfig

@@ -18,14 +18,13 @@
 
 
 import React, {forwardRef, type MutableRefObject, useCallback, useEffect, useState} from 'react'
-import {createChainedFunction} from '@instructure/ui-utils'
 import RCE, {type RCEPropTypes} from '@instructure/canvas-rce/es/rce/RCE'
 import RCEWrapper from '@instructure/canvas-rce/es/rce/RCEWrapper'
 import getRCSProps from '../getRCSProps'
-import EditorConfig from '../tinymce.config'
+import defaultConfig from '../tinymce.config'
 import shouldUseFeature, {Feature} from '../shouldUseFeature'
 import {getTypography} from '@canvas/instui-bindings'
-import tinymce, {Editor} from 'tinymce'
+import type {Editor} from 'tinymce'
 import type {EditorOptions} from '@instructure/canvas-rce/es/rce/RCEWrapperProps'
 
 window.INST = window.INST || {}
@@ -61,17 +60,15 @@ const CanvasRce = forwardRef(function CanvasRce(
 
   const [RCSProps] = useState(getRCSProps())
   const [tinymceConfig] = useState(() => {
-    // tinymce is a global by now via import of CanvasRce importing tinyRCE
-    const editorConfig = new EditorConfig(tinymce, window.INST, textareaId)
-    const config = {...editorConfig.defaultConfig(), ...(editorOptions ?? {})}
-    if (editorOptions?.init_instance_callback) {
-      // @ts-expect-error
-      config.init_instance_callback = createChainedFunction(
-        config.init_instance_callback,
-        editorOptions.init_instance_callback,
-      )
+    const defaults = defaultConfig()
+    return {
+      ...defaults,
+      ...editorOptions,
+      init_instance_callback(editor: Editor) {
+        defaults.init_instance_callback(editor)
+        editorOptions?.init_instance_callback?.(editor)
+      },
     }
-    return config
   })
   const [autosave_] = useState<RCEPropTypes['autosave']>({
     enabled: autosave ?? true,

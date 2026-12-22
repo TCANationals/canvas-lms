@@ -40,7 +40,7 @@ export function Editor(props) {
       if (id === props.id) {
         return tinymceEditor
       }
-      return originalGet.apply(window.tinymce, id)
+      return originalGet.call(window.tinymce, id)
     }
 
     tinymceEditor.on('change', handleChange)

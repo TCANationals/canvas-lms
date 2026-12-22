@@ -74,7 +74,7 @@ tinymce.PluginManager.add('instructure_icon_maker', function (ed) {
         text: item.text,
         onAction: () => handleOptionSelected(ed, item.value),
         onSetup: api => {
-          api.setDisabled(!isOKToLink(ed.selection.getContent()))
+          api.setEnabled(isOKToLink(ed.selection.getContent()))
           return () => {}
         },
       })),
@@ -95,7 +95,7 @@ tinymce.PluginManager.add('instructure_icon_maker', function (ed) {
       ),
     onSetup(api) {
       function handleNodeChange(_e: unknown) {
-        api.setDisabled(!isOKToLink(ed.selection.getContent()))
+        api.setEnabled(isOKToLink(ed.selection.getContent()))
       }
 
       setTimeout(handleNodeChange)
@@ -107,9 +107,8 @@ tinymce.PluginManager.add('instructure_icon_maker', function (ed) {
   })
 
   // Register context toolbar for editing existing icon maker icons
-  // @ts-expect-error
-  registerEditToolbar(ed, api => {
-    if (!api.isDisabled()) {
+  registerEditToolbar(ed, (api: {isEnabled: () => boolean}) => {
+    if (api.isEnabled()) {
       handleOptionSelected(ed, 'instructure_edit_icon_maker')
     }
   })

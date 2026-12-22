@@ -84,7 +84,7 @@ function selectedAnchorCount(ed: Editor) {
 }
 
 function getMenuItems(ed: Editor): Array<{text: string; value: string}> {
-  const contextType = ed.settings.canvas_rce_containing_context?.type
+  const contextType = bridge.trayProps.get(ed)?.containingContext?.contextType
   const sel_anchors = ed.selection.isCollapsed() ? 0 : selectedAnchorCount(ed)
   let items: Array<{text: string; value: string}>
   if (getAnchorElement(ed, ed.selection.getNode())) {
@@ -193,7 +193,7 @@ tinymce.PluginManager.add('instructure_links', function (ed) {
           text: item.text,
           onAction: () => doMenuItem(ed, item.value),
           onSetup: api => {
-            api.setDisabled(!isOKToLink(ed.selection.getContent()))
+            api.setEnabled(isOKToLink(ed.selection.getContent()))
             return () => {}
           },
         }
@@ -220,7 +220,7 @@ tinymce.PluginManager.add('instructure_links', function (ed) {
           api.setActive(!!getAnchorElement(ed, e.element))
         }
         if (ed.selection) {
-          api.setDisabled(!isOKToLink(ed.selection.getContent()))
+          api.setEnabled(isOKToLink(ed.selection.getContent()))
         }
       }
 

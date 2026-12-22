@@ -22,10 +22,12 @@ export CONTESTHUB_RELEASE_DIR=$(mktemp -d)
 ```
 
 Build from committed files, not uncommitted edits. Allow HTTPS to npm,
-RubyGems and GitHub for dependency setup. Only reviewed Instructure gems,
-packages and forks are stored under `vendor/contesthub`. The installers
-verify the remaining downloads against the committed inventory, then use
-frozen local Bundler and Yarn installs. Asset compilation has no network.
+RubyGems and GitHub for third-party dependency setup. All Instructure gems,
+packages and Git forks are in `vendor/contesthub` or the source tree. CI
+verifies those archives without a network before dependency setup. The
+installers verify third-party downloads against the committed inventory,
+then use frozen local Bundler and Yarn installs. Asset compilation has no
+network. The base uses official Ruby on Debian, not Passenger.
 
 ```sh
 # On AppArmor hosts, load the reviewed profile as described below first.
@@ -64,8 +66,9 @@ python3 script/contesthub/js_vendor.py verify "$stage/js"
 
 Review origins, platform variants, checksums, notices and SBOM changes
 before replacing `vendor/contesthub/{ruby,js}` with the corresponding staged
-trees. Keep Instructure releases without adequate redistribution evidence
-registry-only. Commit lockfiles, notices, archives and inventories together.
+trees. Do not add an Instructure release without its reviewed redistribution
+evidence and local archive. Replace it or retain the previous version instead.
+Commit lockfiles, notices, archives and inventories together.
 Before distributing a built image, run `ruby script/contesthub/ruby_supply.rb licenses`
 and `python3 script/contesthub/js_vendor.py verify --require-license-text`;
 resolve missing rights for shipped code even when fetched from a registry.

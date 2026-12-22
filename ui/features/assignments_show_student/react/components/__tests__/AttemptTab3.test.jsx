@@ -183,7 +183,7 @@ describe('ContentTabs', () => {
       $('#flash_screenreader_holder').remove()
       // Clean up any remaining TinyMCE instances
       if (typeof tinymce !== 'undefined') {
-        tinymce.editors.forEach(editor => editor.remove())
+        tinymce.get().forEach(editor => editor.remove())
       }
     })
 

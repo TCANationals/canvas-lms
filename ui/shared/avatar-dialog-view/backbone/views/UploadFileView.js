@@ -16,7 +16,6 @@
 // with this program. If not, see <http://www.gnu.org/licenses/>.
 //
 
-import $ from 'jquery'
 import BaseView from './AvatarUploadBaseView'
 import template from '../../jst/uploadFileView.handlebars'
 import CropperMaker from '../../react/cropperMaker'
@@ -98,46 +97,12 @@ export default class UploadFileView extends BaseView {
     return this.render()
   }
 
-  render() {
-    this.revokeURLObjects()
-    return super.render(...arguments)
-  }
-
   teardown() {
     this.hidePreview()
-    return this.revokeURLObjects()
-  }
-
-  revokeURLObjects() {
-    return this.$('img').each(function () {
-      const src = $(this).attr('src')
-      if (src.match(/^data/)) {
-        return typeof window.URL.revokeObjectURL === 'function'
-          ? window.URL.revokeObjectURL(src)
-          : undefined
-      }
-    })
-  }
-
-  imageDimensions($preview, $fullSize) {
-    const heightRatio = $fullSize.height() / $preview.height()
-    const widthRatio = $fullSize.width() / $preview.width()
-
-    return {
-      heightRatio,
-      widthRatio,
-      x: Math.floor(this.currentCoords.x * widthRatio),
-      y: Math.floor(this.currentCoords.y * heightRatio),
-      w: Math.floor(this.currentCoords.w * widthRatio),
-      h: Math.floor(this.currentCoords.h * heightRatio),
-    }
   }
 
   getImage() {
-    // crop returns a Promise, but we exepct getImage to return a Deferred
-    const dfd = $.Deferred()
-    this.cropper.crop().then(imageBlob => dfd.resolve(imageBlob))
-    return dfd
+    return this.cropper.crop()
   }
 
   initCropping() {

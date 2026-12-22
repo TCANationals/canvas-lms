@@ -165,12 +165,12 @@ describe('RCEWrapper', () => {
     })
 
     it('emits "ViewChange" on view changes', () => {
-      const fireSpy = jest.fn()
+      const dispatchSpy = jest.fn()
 
-      element.mceInstance().fire = fireSpy
+      element.mceInstance().dispatch = dispatchSpy
       element.toggleView()
 
-      expect(fireSpy).toHaveBeenCalledWith('ViewChange', expect.anything())
+      expect(dispatchSpy).toHaveBeenCalledWith('ViewChange', expect.anything())
     })
 
     it('calls focus on its tinyMCE instance', () => {

@@ -76,10 +76,6 @@ export const EditorOptionsPropType = PropTypes.shape({
   // it is up to you to import the plugin's definition which will
   // register it and any related toolbar or menu entries with tinymce.
   plugins: PropTypes.arrayOf(PropTypes.string),
-  // is this RCE readonly?
-  readonly: PropTypes.bool,
-
-  selector: PropTypes.string,
   init_instance_callback: PropTypes.func,
 })
 

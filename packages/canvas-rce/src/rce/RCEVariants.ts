@@ -73,7 +73,7 @@ export function getMenuForVariant(variant: RCEVariant): MenusSpec {
       format: {
         title: formatMessage('Format'),
         items:
-          'bold italic underline strikethrough superscript subscript codeformat | formats blockformats fontformats fontsizes align directionality | forecolor backcolor | removeformat',
+          'bold italic underline strikethrough superscript subscript codeformat | styles blocks fontfamily fontsize align directionality | forecolor backcolor | removeformat',
       },
       insert: {
         title: formatMessage('Insert'),
@@ -100,7 +100,7 @@ export function getToolbarForVariant(
     return [
       {
         name: formatMessage('Styles'),
-        items: ['formatselect'],
+        items: ['blocks'],
       },
       {
         name: formatMessage('Formatting'),
@@ -138,7 +138,7 @@ export function getToolbarForVariant(
     return [
       {
         name: formatMessage('Styles'),
-        items: ['fontsizeselect', 'formatselect'],
+        items: ['fontsize', 'blocks'],
       },
       {
         name: formatMessage('Formatting'),
@@ -170,7 +170,7 @@ export function getToolbarForVariant(
     return [
       {
         name: formatMessage('Styles'),
-        items: ['fontsizeselect', 'formatselect'],
+        items: ['fontsize', 'blocks'],
       },
       {
         name: formatMessage('Formatting'),
@@ -206,7 +206,7 @@ export function getToolbarForVariant(
   return [
     {
       name: formatMessage('Styles'),
-      items: ['fontsizeselect', 'formatselect'],
+      items: ['fontsize', 'blocks'],
     },
     {
       name: formatMessage('Formatting'),

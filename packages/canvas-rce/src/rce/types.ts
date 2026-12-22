@@ -98,8 +98,10 @@ export type EditorOptions = {
   name?: string
   mirroredAttrs?: Record<string, string>
   plugins?: string[]
-  readonly?: boolean
-  selector?: string
+  block_formats?: string
+  content_css?: string | string[]
+  content_style?: string
+  setup?: (editor: Editor) => void
   textareaId?: string
   toolbar?: ToolbarPropType[]
 }

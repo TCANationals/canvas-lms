@@ -83,8 +83,8 @@ export default function (ed, document) {
           <UploadMedia
             data-mce-component={true}
             rcsConfig={{
-              contextType: ed.settings.canvas_rce_user_context.type,
-              contextId: ed.settings.canvas_rce_user_context.id,
+              contextType: trayProps.contextType,
+              contextId: trayProps.contextId,
             }}
             userLocale={Bridge.userLocale}
             mountNode={instuiPopupMountNodeFn}

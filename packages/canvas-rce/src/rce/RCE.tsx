@@ -106,7 +106,6 @@ const RCE = forwardRef<RCEWrapper, RCEPropTypes>(function RCE(props, rceRef) {
       features,
       editorOptions: {
         ...editorOptions,
-        selector: editorOptions?.selector || `#${textareaId}`,
         height,
         language: editorLanguage(props.language),
       },

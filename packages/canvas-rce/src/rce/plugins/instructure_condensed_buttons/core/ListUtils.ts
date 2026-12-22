@@ -8,7 +8,7 @@ import {Editor} from 'tinymce'
  */
 
 const isChildOfBody = (editor: Editor, node: Node): boolean =>
-  !!editor.$.contains(editor.getBody(), node)
+  editor.getBody().contains(node)
 
 export const isTableCellNode = (node: Node) => node && /^(TH|TD)$/.test(node.nodeName)
 

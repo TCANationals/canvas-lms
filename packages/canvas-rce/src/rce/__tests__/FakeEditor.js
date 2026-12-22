@@ -29,7 +29,7 @@ export default class FakeEditor {
     }
     this.hidden = false
     this.callbacks = {}
-    this.readonly = false
+    this.readonly = props.readonly ?? false
 
     this._selectedNode = null
 
@@ -67,6 +67,13 @@ export default class FakeEditor {
       }
     }
 
+    this.insertContent = contentString => {
+      this._selectedNode?.remove()
+      const template = document.createElement('template')
+      template.innerHTML = contentString
+      this._selectedNode = this._$contentBody.appendChild(template.content.firstChild)
+    }
+
     this.selection = {
       startOffset: 0,
       endOffset: 0,
@@ -78,14 +85,6 @@ export default class FakeEditor {
       getContent: () => (this._selectedNode ? this._selectedNode.outerHTML : ''),
 
       normalize: () => {},
-      setContent: contentString => {
-        if (this._selectedNode) {
-          this._selectedNode.remove()
-        }
-        const $temp = document.createElement('div')
-        $temp.innerHTML = contentString
-        this._selectedNode = this._$contentBody.appendChild($temp.firstChild)
-      },
       setAnchorOffset: offset => {
         this._anchorOffset = offset
       },
@@ -217,7 +216,7 @@ export default class FakeEditor {
     this._$contentBody.focus()
   }
 
-  fire(eventName, ...args) {
+  dispatch(eventName, ...args) {
     const cb = this.callbacks[eventName]
     if (typeof cb === 'function') {
       cb(...args)

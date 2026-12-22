@@ -50,7 +50,7 @@ export default class TrayController {
         editor.dom.setStyles(frame, style)
         editor.dom.setAttrib(shim, 'data-mce-p-title', titleText)
         editor.dom.setAttrib(frame, 'title', titleText)
-        editor.fire('ObjectResized', {target: frame, width: appliedWidth, height: appliedHeight})
+        editor.dispatch('ObjectResized', {target: frame, width: appliedWidth, height: appliedHeight})
         editor.selection.select(frame)
         frame.contentWindow?.location.reload()
       }

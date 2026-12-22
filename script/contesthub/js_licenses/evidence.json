@@ -4,6 +4,12 @@
     "mitCopyright": "Copyright (c) 2015 Jon Jensen",
     "sha256": "57ea3a3d0ede94ef325300307a31dbcf44eed5a0efd05328900d21442add3a42"
   },
+  "mirror/@instructure-timezone-1.0.32.tgz": {
+    "sha256": "0a915e0023ba165dc0dd28b6bd581fd0daf4e799531e037e8217a8ed44c3c01a",
+    "notices": {
+      "https://raw.githubusercontent.com/bigeasy/timezone/8b8afe298ba7457d36c900ad327c3f01ae4fdb73/LICENSE": "61095e4503cd50639371437b5ba4691c69c7e38699c1da496d5549088e17bfe1"
+    }
+  },
   "mirror/graphael.git-067542642fa240925e4e3dd13153333ae1d3ad60": {
     "embedded": "lib/g.raphael.js",
     "mitCopyright": "Copyright (c) 2009-2012 Dmitry Baranovskiy (http://g.raphaeljs.com)",

@@ -673,17 +673,65 @@
       "version": "7.27.3"
     },
     {
-      "bom-ref": "mirror/@babel-core-7.27.4.tgz",
+      "bom-ref": "mirror/@babel-compat-data-7.29.17.tgz",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@babel/core/-/core-7.27.4.tgz"
+          "url": "https://registry.npmjs.org/@babel/compat-data/-/compat-data-7.29.17.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "0ddb9dd9a815b8eea6806e769d0c1134ab476e744179af78e1212234773a1606"
+          "content": "6d4bc59cefe4706be509fef749ce3ed4e5d4641c4d3ea0e90e79f4884214f3aa"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "@babel/compat-data",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/@babel-compat-data-7.29.17.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/%40babel/compat-data@7.29.17",
+      "type": "library",
+      "version": "7.29.17"
+    },
+    {
+      "bom-ref": "mirror/@babel-core-7.29.21.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@babel/core/-/core-7.29.21.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a55fd94d5442ae4f94f9c79ca649c27ec1076d08f0783bd2b34bc613be454fcc"
         }
       ],
       "licenses": [
@@ -701,7 +749,7 @@
         },
         {
           "name": "contesthub:path",
-          "value": "mirror/@babel-core-7.27.4.tgz"
+          "value": "mirror/@babel-core-7.29.21.tgz"
         },
         {
           "name": "contesthub:os",
@@ -716,9 +764,9 @@
           "value": "[\"any\"]"
         }
       ],
-      "purl": "pkg:npm/%40babel/core@7.27.4",
+      "purl": "pkg:npm/%40babel/core@7.29.21",
       "type": "library",
-      "version": "7.27.4"
+      "version": "7.29.21"
     },
     {
       "bom-ref": "mirror/@babel-generator-7.27.3.tgz",
@@ -1007,6 +1055,54 @@
       "purl": "pkg:npm/%40babel/helper-compilation-targets@7.27.2",
       "type": "library",
       "version": "7.27.2"
+    },
+    {
+      "bom-ref": "mirror/@babel-helper-compilation-targets-7.29.17.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@babel/helper-compilation-targets/-/helper-compilation-targets-7.29.17.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1433a8a413344889fe4a60946a81fa49359458c3bec02f2009496179ebeff345"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "@babel/helper-compilation-targets",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/@babel-helper-compilation-targets-7.29.17.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/%40babel/helper-compilation-targets@7.29.17",
+      "type": "library",
+      "version": "7.29.17"
     },
     {
       "bom-ref": "mirror/@babel-helper-create-class-features-plugin-7.27.1.tgz",
@@ -2209,6 +2305,54 @@
       "version": "7.27.1"
     },
     {
+      "bom-ref": "mirror/@babel-helper-validator-option-7.29.17.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@babel/helper-validator-option/-/helper-validator-option-7.29.17.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9f9ad3536b4d4c56b7ac1ab9cd4eef75fe3294bba8d78a8d56dd6b282f18307c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "@babel/helper-validator-option",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/@babel-helper-validator-option-7.29.17.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/%40babel/helper-validator-option@7.29.17",
+      "type": "library",
+      "version": "7.29.17"
+    },
+    {
       "bom-ref": "mirror/@babel-helper-wrap-function-7.18.6.tgz",
       "externalReferences": [
         {
@@ -2257,17 +2401,17 @@
       "version": "7.18.6"
     },
     {
-      "bom-ref": "mirror/@babel-helpers-7.27.4.tgz",
+      "bom-ref": "mirror/@babel-helpers-7.29.20.tgz",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@babel/helpers/-/helpers-7.27.4.tgz"
+          "url": "https://registry.npmjs.org/@babel/helpers/-/helpers-7.29.20.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "9a9a1fc10167f6ce9da1df128bb15db49295dd265cd1e54143606f5aa8a0212d"
+          "content": "d237660d0dbf4f8a08dd04ff28e78ea70780739cc90d3c695cceb23edf792a8c"
         }
       ],
       "licenses": [
@@ -2285,7 +2429,7 @@
         },
         {
           "name": "contesthub:path",
-          "value": "mirror/@babel-helpers-7.27.4.tgz"
+          "value": "mirror/@babel-helpers-7.29.20.tgz"
         },
         {
           "name": "contesthub:os",
@@ -2300,9 +2444,9 @@
           "value": "[\"any\"]"
         }
       ],
-      "purl": "pkg:npm/%40babel/helpers@7.27.4",
+      "purl": "pkg:npm/%40babel/helpers@7.29.20",
       "type": "library",
-      "version": "7.27.4"
+      "version": "7.29.20"
     },
     {
       "bom-ref": "mirror/@babel-parser-7.27.4.tgz",
@@ -16996,17 +17140,17 @@
       "version": "3.9.0"
     },
     {
-      "bom-ref": "mirror/@humanfs-core-0.19.1.tgz",
+      "bom-ref": "mirror/@humanfs-core-0.19.2.tgz",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@humanfs/core/-/core-0.19.1.tgz"
+          "url": "https://registry.npmjs.org/@humanfs/core/-/core-0.19.2.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "45285f4ac515a516a25cb003d5c6e075c7b216fe43d852818b444fa754ab266f"
+          "content": "4d87476af7eb8e64fb45afebe22f09babd734122a430e64d40cee064ab8caeae"
         }
       ],
       "licenses": [
@@ -17024,7 +17168,7 @@
         },
         {
           "name": "contesthub:path",
-          "value": "mirror/@humanfs-core-0.19.1.tgz"
+          "value": "mirror/@humanfs-core-0.19.2.tgz"
         },
         {
           "name": "contesthub:os",
@@ -17039,22 +17183,22 @@
           "value": "[\"any\"]"
         }
       ],
-      "purl": "pkg:npm/%40humanfs/core@0.19.1",
+      "purl": "pkg:npm/%40humanfs/core@0.19.2",
       "type": "library",
-      "version": "0.19.1"
+      "version": "0.19.2"
     },
     {
-      "bom-ref": "mirror/@humanfs-node-0.16.6.tgz",
+      "bom-ref": "mirror/@humanfs-node-0.16.8.tgz",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@humanfs/node/-/node-0.16.6.tgz"
+          "url": "https://registry.npmjs.org/@humanfs/node/-/node-0.16.8.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "10e1ff7f888c1cc55041352ef280e6d3e61bd176381ae199cec88f79e2a5d59d"
+          "content": "b7beb7c13d7cb80d5cf559973e89e24898414cc5ac2fb699341682e22540c6b6"
         }
       ],
       "licenses": [
@@ -17072,7 +17216,7 @@
         },
         {
           "name": "contesthub:path",
-          "value": "mirror/@humanfs-node-0.16.6.tgz"
+          "value": "mirror/@humanfs-node-0.16.8.tgz"
         },
         {
           "name": "contesthub:os",
@@ -17087,9 +17231,57 @@
           "value": "[\"any\"]"
         }
       ],
-      "purl": "pkg:npm/%40humanfs/node@0.16.6",
+      "purl": "pkg:npm/%40humanfs/node@0.16.8",
       "type": "library",
-      "version": "0.16.6"
+      "version": "0.16.8"
+    },
+    {
+      "bom-ref": "mirror/@humanfs-types-0.15.0.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@humanfs/types/-/types-0.15.0.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3c2942da7ba321f6ba27255a5faceee76eae502403129d8aa50d2dc8400a94d5"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "@humanfs/types",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/@humanfs-types-0.15.0.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/%40humanfs/types@0.15.0",
+      "type": "library",
+      "version": "0.15.0"
     },
     {
       "bom-ref": "mirror/@humanwhocodes-module-importer-1.0.1.tgz",
@@ -17138,54 +17330,6 @@
       "purl": "pkg:npm/%40humanwhocodes/module-importer@1.0.1",
       "type": "library",
       "version": "1.0.1"
-    },
-    {
-      "bom-ref": "mirror/@humanwhocodes-retry-0.3.1.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/@humanwhocodes/retry/-/retry-0.3.1.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "388b225acf70b5ce4f827354c74303d821d478fe8f47951c8017f4087e536dc2"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "Apache-2.0"
-          }
-        }
-      ],
-      "name": "@humanwhocodes/retry",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/@humanwhocodes-retry-0.3.1.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/%40humanwhocodes/retry@0.3.1",
-      "type": "library",
-      "version": "0.3.1"
     },
     {
       "bom-ref": "mirror/@humanwhocodes-retry-0.4.3.tgz",
@@ -17996,54 +18140,6 @@
       "version": "12.0.0"
     },
     {
-      "bom-ref": "mirror/@instructure-react-crop-5.0.1.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/@instructure/react-crop/-/react-crop-5.0.1.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "710d67f8e238e05289df441ba38887d9915e7c90b0ade7a112900437c08b41fe"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "@instructure/react-crop",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/@instructure-react-crop-5.0.1.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/%40instructure/react-crop@5.0.1",
-      "type": "library",
-      "version": "5.0.1"
-    },
-    {
       "bom-ref": "mirror/@instructure-shared-types-11.6.0.tgz",
       "externalReferences": [
         {
@@ -18101,6 +18197,17 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/@instructure/timezone/-/timezone-1.0.32.tgz"
+        },
+        {
+          "comment": "licenses/61095e4503cd50639371437b5ba4691c69c7e38699c1da496d5549088e17bfe1.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "61095e4503cd50639371437b5ba4691c69c7e38699c1da496d5549088e17bfe1"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/bigeasy/timezone/8b8afe298ba7457d36c900ad327c3f01ae4fdb73/LICENSE"
         }
       ],
       "hashes": [
@@ -18137,6 +18244,10 @@
         {
           "name": "contesthub:libc",
           "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:vendored",
+          "value": "true"
         }
       ],
       "purl": "pkg:npm/%40instructure/timezone@1.0.32",
@@ -22200,54 +22311,6 @@
       "version": "11.6.0"
     },
     {
-      "bom-ref": "mirror/@instructure-updown-1.3.2.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/@instructure/updown/-/updown-1.3.2.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "34060d22cc54425801e516e23ad47aabf0d18b2a2996bdea9e71f30f392c4357"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "@instructure/updown",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/@instructure-updown-1.3.2.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/%40instructure/updown@1.3.2",
-      "type": "library",
-      "version": "1.3.2"
-    },
-    {
       "bom-ref": "mirror/@isaacs-cliui-8.0.2.tgz",
       "externalReferences": [
         {
@@ -23974,6 +24037,54 @@
       "purl": "pkg:npm/%40jridgewell/gen-mapping@0.3.5",
       "type": "library",
       "version": "0.3.5"
+    },
+    {
+      "bom-ref": "mirror/@jridgewell-remapping-2.3.5.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@jridgewell/remapping/-/remapping-2.3.5.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "70b16782a39ad16672e47c33473559a25bff9640214df91cb9dd153005d71a02"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "@jridgewell/remapping",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/@jridgewell-remapping-2.3.5.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/%40jridgewell/remapping@2.3.5",
+      "type": "library",
+      "version": "2.3.5"
     },
     {
       "bom-ref": "mirror/@jridgewell-resolve-uri-3.1.1.tgz",
@@ -27539,6 +27650,54 @@
       "version": "2.1.8-no-fsevents.2"
     },
     {
+      "bom-ref": "mirror/@noble-hashes-1.8.0.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@noble/hashes/-/hashes-1.8.0.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e8a765d92c04faaccba8776411c5038cb195f812ee629fce07e1d2e6aec80ea0"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "@noble/hashes",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/@noble-hashes-1.8.0.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/%40noble/hashes@1.8.0",
+      "type": "library",
+      "version": "1.8.0"
+    },
+    {
       "bom-ref": "mirror/@nodelib-fs.scandir-2.1.5.tgz",
       "externalReferences": [
         {
@@ -29672,6 +29831,54 @@
       "version": "2.5.6"
     },
     {
+      "bom-ref": "mirror/@peculiar-asn1-cms-2.11.1.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@peculiar/asn1-cms/-/asn1-cms-2.11.1.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4a6cf91d215f327f9d62241422dbcbc54ad0598028ea91f28842f9453cb9fced"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "@peculiar/asn1-cms",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/@peculiar-asn1-cms-2.11.1.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/%40peculiar/asn1-cms@2.11.1",
+      "type": "library",
+      "version": "2.11.1"
+    },
+    {
       "bom-ref": "mirror/@peculiar-asn1-cms-2.3.6.tgz",
       "externalReferences": [
         {
@@ -29718,6 +29925,54 @@
       "purl": "pkg:npm/%40peculiar/asn1-cms@2.3.6",
       "type": "library",
       "version": "2.3.6"
+    },
+    {
+      "bom-ref": "mirror/@peculiar-asn1-csr-2.11.1.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@peculiar/asn1-csr/-/asn1-csr-2.11.1.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b3691e4935316258b182049631d03c835102455ab0563fa0b91af8a7c49dff20"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "@peculiar/asn1-csr",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/@peculiar-asn1-csr-2.11.1.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/%40peculiar/asn1-csr@2.11.1",
+      "type": "library",
+      "version": "2.11.1"
     },
     {
       "bom-ref": "mirror/@peculiar-asn1-csr-2.3.6.tgz",
@@ -29768,6 +30023,54 @@
       "version": "2.3.6"
     },
     {
+      "bom-ref": "mirror/@peculiar-asn1-ecc-2.11.1.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@peculiar/asn1-ecc/-/asn1-ecc-2.11.1.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f8475fdcd7366aad45892673160ff593ff3182a2eb11c9761dd24ea91af9c387"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "@peculiar/asn1-ecc",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/@peculiar-asn1-ecc-2.11.1.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/%40peculiar/asn1-ecc@2.11.1",
+      "type": "library",
+      "version": "2.11.1"
+    },
+    {
       "bom-ref": "mirror/@peculiar-asn1-ecc-2.3.6.tgz",
       "externalReferences": [
         {
@@ -29814,6 +30117,54 @@
       "purl": "pkg:npm/%40peculiar/asn1-ecc@2.3.6",
       "type": "library",
       "version": "2.3.6"
+    },
+    {
+      "bom-ref": "mirror/@peculiar-asn1-pfx-2.11.1.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@peculiar/asn1-pfx/-/asn1-pfx-2.11.1.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "82d02fc974d3a3051b33f0f7a741905d14ca8f5970bfef762f035b2da43deb9a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "@peculiar/asn1-pfx",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/@peculiar-asn1-pfx-2.11.1.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/%40peculiar/asn1-pfx@2.11.1",
+      "type": "library",
+      "version": "2.11.1"
     },
     {
       "bom-ref": "mirror/@peculiar-asn1-pfx-2.3.6.tgz",
@@ -29864,6 +30215,54 @@
       "version": "2.3.6"
     },
     {
+      "bom-ref": "mirror/@peculiar-asn1-pkcs8-2.11.1.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@peculiar/asn1-pkcs8/-/asn1-pkcs8-2.11.1.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "bd44fc24a5af2b07763a9ff8f610a85001bbb938f062c2a6d8eb3df3d9c13427"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "@peculiar/asn1-pkcs8",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/@peculiar-asn1-pkcs8-2.11.1.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/%40peculiar/asn1-pkcs8@2.11.1",
+      "type": "library",
+      "version": "2.11.1"
+    },
+    {
       "bom-ref": "mirror/@peculiar-asn1-pkcs8-2.3.6.tgz",
       "externalReferences": [
         {
@@ -29910,6 +30309,54 @@
       "purl": "pkg:npm/%40peculiar/asn1-pkcs8@2.3.6",
       "type": "library",
       "version": "2.3.6"
+    },
+    {
+      "bom-ref": "mirror/@peculiar-asn1-pkcs9-2.11.1.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@peculiar/asn1-pkcs9/-/asn1-pkcs9-2.11.1.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a1d0ae9ffe546fc4072acd44fbccedef3e3a1229159fabdd4a034b07c4719e81"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "@peculiar/asn1-pkcs9",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/@peculiar-asn1-pkcs9-2.11.1.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/%40peculiar/asn1-pkcs9@2.11.1",
+      "type": "library",
+      "version": "2.11.1"
     },
     {
       "bom-ref": "mirror/@peculiar-asn1-pkcs9-2.3.6.tgz",
@@ -29960,6 +30407,54 @@
       "version": "2.3.6"
     },
     {
+      "bom-ref": "mirror/@peculiar-asn1-rsa-2.11.1.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@peculiar/asn1-rsa/-/asn1-rsa-2.11.1.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ba64310382f3d553cc6e96eba1a611f4eb676d0155b81135c5bc62f23c8e4f1c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "@peculiar/asn1-rsa",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/@peculiar-asn1-rsa-2.11.1.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/%40peculiar/asn1-rsa@2.11.1",
+      "type": "library",
+      "version": "2.11.1"
+    },
+    {
       "bom-ref": "mirror/@peculiar-asn1-rsa-2.3.6.tgz",
       "externalReferences": [
         {
@@ -30006,6 +30501,54 @@
       "purl": "pkg:npm/%40peculiar/asn1-rsa@2.3.6",
       "type": "library",
       "version": "2.3.6"
+    },
+    {
+      "bom-ref": "mirror/@peculiar-asn1-schema-2.11.1.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@peculiar/asn1-schema/-/asn1-schema-2.11.1.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8046f046ffc8f35a71bd7fa2977be7ccc216c3a9cd0883df7806cccb5d294540"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "@peculiar/asn1-schema",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/@peculiar-asn1-schema-2.11.1.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/%40peculiar/asn1-schema@2.11.1",
+      "type": "library",
+      "version": "2.11.1"
     },
     {
       "bom-ref": "mirror/@peculiar-asn1-schema-2.3.6.tgz",
@@ -30056,6 +30599,54 @@
       "version": "2.3.6"
     },
     {
+      "bom-ref": "mirror/@peculiar-asn1-x509-attr-2.11.1.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@peculiar/asn1-x509-attr/-/asn1-x509-attr-2.11.1.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b08e9ce6a5809420355b47ee4b9c4bad8881418e3aa80b1825777c8faf0ca2a8"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "@peculiar/asn1-x509-attr",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/@peculiar-asn1-x509-attr-2.11.1.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/%40peculiar/asn1-x509-attr@2.11.1",
+      "type": "library",
+      "version": "2.11.1"
+    },
+    {
       "bom-ref": "mirror/@peculiar-asn1-x509-attr-2.3.6.tgz",
       "externalReferences": [
         {
@@ -30104,6 +30695,54 @@
       "version": "2.3.6"
     },
     {
+      "bom-ref": "mirror/@peculiar-asn1-x509-2.11.1.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@peculiar/asn1-x509/-/asn1-x509-2.11.1.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ab0337b9ebb3334c959f36957fbacaf3d67bac5420729b53d960a879e19f76f8"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "@peculiar/asn1-x509",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/@peculiar-asn1-x509-2.11.1.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/%40peculiar/asn1-x509@2.11.1",
+      "type": "library",
+      "version": "2.11.1"
+    },
+    {
       "bom-ref": "mirror/@peculiar-asn1-x509-2.3.6.tgz",
       "externalReferences": [
         {
@@ -30150,6 +30789,102 @@
       "purl": "pkg:npm/%40peculiar/asn1-x509@2.3.6",
       "type": "library",
       "version": "2.3.6"
+    },
+    {
+      "bom-ref": "mirror/@peculiar-utils-2.0.3.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@peculiar/utils/-/utils-2.0.3.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f13ac28dbe9956f37328df40815cabdc4f9dd9791af7b54646825673bfcfbcc2"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "@peculiar/utils",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/@peculiar-utils-2.0.3.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/%40peculiar/utils@2.0.3",
+      "type": "library",
+      "version": "2.0.3"
+    },
+    {
+      "bom-ref": "mirror/@peculiar-x509-1.14.3.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@peculiar/x509/-/x509-1.14.3.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "fff003ed0d7e2f6b134cccddef5383695e8b45277bcbae43af6d6cf4fd654893"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "@peculiar/x509",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/@peculiar-x509-1.14.3.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/%40peculiar/x509@1.14.3",
+      "type": "library",
+      "version": "1.14.3"
     },
     {
       "bom-ref": "mirror/@peculiar-x509-1.9.3.tgz",
@@ -31995,54 +32730,6 @@
       "purl": "pkg:npm/%40react-dnd/shallowequal@4.0.2",
       "type": "library",
       "version": "4.0.2"
-    },
-    {
-      "bom-ref": "mirror/@remix-run-router-1.23.4.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/@remix-run/router/-/router-1.23.4.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "ae1833409d89597238c9fdbea03add5a419ff2aa9657e29265134231c1a00bc7"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "@remix-run/router",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/@remix-run-router-1.23.4.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/%40remix-run/router@1.23.4",
-      "type": "library",
-      "version": "1.23.4"
     },
     {
       "bom-ref": "mirror/@repeaterjs-repeater-3.0.6.tgz",
@@ -34397,17 +35084,113 @@
       "version": "1.1.1"
     },
     {
-      "bom-ref": "mirror/@sentry-internal-tracing-7.81.0.tgz",
+      "bom-ref": "mirror/@sentry-internal-feedback-7.120.4.tgz",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@sentry-internal/tracing/-/tracing-7.81.0.tgz"
+          "url": "https://registry.npmjs.org/@sentry-internal/feedback/-/feedback-7.120.4.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "7328fbec0274b63d20dfecf733e501c5cf991cfbe1f9e9ac9e18fd0db207539f"
+          "content": "169212f00448f78293ae04deca8b01be7a350dd1399a77336752d15e581d6c4f"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "@sentry-internal/feedback",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/@sentry-internal-feedback-7.120.4.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/%40sentry-internal/feedback@7.120.4",
+      "type": "library",
+      "version": "7.120.4"
+    },
+    {
+      "bom-ref": "mirror/@sentry-internal-replay-canvas-7.120.4.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@sentry-internal/replay-canvas/-/replay-canvas-7.120.4.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "12248398c204736970b4fdf7e902fe74cfd932e49f735d907f6b3069e57de485"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "@sentry-internal/replay-canvas",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/@sentry-internal-replay-canvas-7.120.4.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/%40sentry-internal/replay-canvas@7.120.4",
+      "type": "library",
+      "version": "7.120.4"
+    },
+    {
+      "bom-ref": "mirror/@sentry-internal-tracing-7.120.4.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@sentry-internal/tracing/-/tracing-7.120.4.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "28d00cdb91a0bf27f4cd152345d1943dc3225f3570ef11b8c976b9122c04a6eb"
         }
       ],
       "licenses": [
@@ -34425,7 +35208,7 @@
         },
         {
           "name": "contesthub:path",
-          "value": "mirror/@sentry-internal-tracing-7.81.0.tgz"
+          "value": "mirror/@sentry-internal-tracing-7.120.4.tgz"
         },
         {
           "name": "contesthub:os",
@@ -34440,22 +35223,22 @@
           "value": "[\"any\"]"
         }
       ],
-      "purl": "pkg:npm/%40sentry-internal/tracing@7.81.0",
+      "purl": "pkg:npm/%40sentry-internal/tracing@7.120.4",
       "type": "library",
-      "version": "7.81.0"
+      "version": "7.120.4"
     },
     {
-      "bom-ref": "mirror/@sentry-browser-7.81.0.tgz",
+      "bom-ref": "mirror/@sentry-browser-7.120.4.tgz",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@sentry/browser/-/browser-7.81.0.tgz"
+          "url": "https://registry.npmjs.org/@sentry/browser/-/browser-7.120.4.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "74e6c2f4cc4b9c039688acd83ea53298e133c17d2e4a6dbf9e863299642456e1"
+          "content": "66588a47c27a2b0f6c8681f27c9d3c56cb6263f5c8c967bf2f170f6173af0dae"
         }
       ],
       "licenses": [
@@ -34473,7 +35256,7 @@
         },
         {
           "name": "contesthub:path",
-          "value": "mirror/@sentry-browser-7.81.0.tgz"
+          "value": "mirror/@sentry-browser-7.120.4.tgz"
         },
         {
           "name": "contesthub:os",
@@ -34488,22 +35271,22 @@
           "value": "[\"any\"]"
         }
       ],
-      "purl": "pkg:npm/%40sentry/browser@7.81.0",
+      "purl": "pkg:npm/%40sentry/browser@7.120.4",
       "type": "library",
-      "version": "7.81.0"
+      "version": "7.120.4"
     },
     {
-      "bom-ref": "mirror/@sentry-core-7.81.0.tgz",
+      "bom-ref": "mirror/@sentry-core-7.120.4.tgz",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@sentry/core/-/core-7.81.0.tgz"
+          "url": "https://registry.npmjs.org/@sentry/core/-/core-7.120.4.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "9105918572b3b75493d46f6cb0f515394ee56ed881542b4bf49bad8f655af98f"
+          "content": "7bf7cef008b4d43ca44b93b957c2d1778b1e83773120c94562ae68547fb03eec"
         }
       ],
       "licenses": [
@@ -34521,7 +35304,7 @@
         },
         {
           "name": "contesthub:path",
-          "value": "mirror/@sentry-core-7.81.0.tgz"
+          "value": "mirror/@sentry-core-7.120.4.tgz"
         },
         {
           "name": "contesthub:os",
@@ -34536,22 +35319,70 @@
           "value": "[\"any\"]"
         }
       ],
-      "purl": "pkg:npm/%40sentry/core@7.81.0",
+      "purl": "pkg:npm/%40sentry/core@7.120.4",
       "type": "library",
-      "version": "7.81.0"
+      "version": "7.120.4"
     },
     {
-      "bom-ref": "mirror/@sentry-react-7.81.0.tgz",
+      "bom-ref": "mirror/@sentry-integrations-7.120.4.tgz",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@sentry/react/-/react-7.81.0.tgz"
+          "url": "https://registry.npmjs.org/@sentry/integrations/-/integrations-7.120.4.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "3d5d84042a13f95bee6ae91aa582086607e134c2028c064136ab1a115371353e"
+          "content": "f2fae347bb4163c8adcd71cb65e4a4659c82625cc8ea52803462ac2584d86574"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "@sentry/integrations",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/@sentry-integrations-7.120.4.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/%40sentry/integrations@7.120.4",
+      "type": "library",
+      "version": "7.120.4"
+    },
+    {
+      "bom-ref": "mirror/@sentry-react-7.120.4.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@sentry/react/-/react-7.120.4.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "877e357ac5051c6063c0cb38f74386bce10ff72f73aa591f780b8d9f07f28354"
         }
       ],
       "licenses": [
@@ -34569,7 +35400,7 @@
         },
         {
           "name": "contesthub:path",
-          "value": "mirror/@sentry-react-7.81.0.tgz"
+          "value": "mirror/@sentry-react-7.120.4.tgz"
         },
         {
           "name": "contesthub:os",
@@ -34584,22 +35415,22 @@
           "value": "[\"any\"]"
         }
       ],
-      "purl": "pkg:npm/%40sentry/react@7.81.0",
+      "purl": "pkg:npm/%40sentry/react@7.120.4",
       "type": "library",
-      "version": "7.81.0"
+      "version": "7.120.4"
     },
     {
-      "bom-ref": "mirror/@sentry-replay-7.81.0.tgz",
+      "bom-ref": "mirror/@sentry-replay-7.120.4.tgz",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@sentry/replay/-/replay-7.81.0.tgz"
+          "url": "https://registry.npmjs.org/@sentry/replay/-/replay-7.120.4.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "ee518aad674c6cd3221a7bf3137949367cf3d8c8729d1aeecbee42c271da2109"
+          "content": "0cad0bd137fd83b38d7037d564700b073417a99af4e0aa389f2d7baab40c89d1"
         }
       ],
       "licenses": [
@@ -34617,7 +35448,7 @@
         },
         {
           "name": "contesthub:path",
-          "value": "mirror/@sentry-replay-7.81.0.tgz"
+          "value": "mirror/@sentry-replay-7.120.4.tgz"
         },
         {
           "name": "contesthub:os",
@@ -34632,22 +35463,22 @@
           "value": "[\"any\"]"
         }
       ],
-      "purl": "pkg:npm/%40sentry/replay@7.81.0",
+      "purl": "pkg:npm/%40sentry/replay@7.120.4",
       "type": "library",
-      "version": "7.81.0"
+      "version": "7.120.4"
     },
     {
-      "bom-ref": "mirror/@sentry-types-7.81.0.tgz",
+      "bom-ref": "mirror/@sentry-types-7.120.4.tgz",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@sentry/types/-/types-7.81.0.tgz"
+          "url": "https://registry.npmjs.org/@sentry/types/-/types-7.120.4.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "0f84b0f1459967d440277f11b9499d1aa6d6a9238cff55aae49fddb8c346dc8a"
+          "content": "89435d5dd91f117a197c5d9b611328af21647748c33f82b757a3d17fc9428ca3"
         }
       ],
       "licenses": [
@@ -34665,7 +35496,7 @@
         },
         {
           "name": "contesthub:path",
-          "value": "mirror/@sentry-types-7.81.0.tgz"
+          "value": "mirror/@sentry-types-7.120.4.tgz"
         },
         {
           "name": "contesthub:os",
@@ -34680,22 +35511,22 @@
           "value": "[\"any\"]"
         }
       ],
-      "purl": "pkg:npm/%40sentry/types@7.81.0",
+      "purl": "pkg:npm/%40sentry/types@7.120.4",
       "type": "library",
-      "version": "7.81.0"
+      "version": "7.120.4"
     },
     {
-      "bom-ref": "mirror/@sentry-utils-7.81.0.tgz",
+      "bom-ref": "mirror/@sentry-utils-7.120.4.tgz",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@sentry/utils/-/utils-7.81.0.tgz"
+          "url": "https://registry.npmjs.org/@sentry/utils/-/utils-7.120.4.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "f9b334a55ac1eee2a7aa409d5a2fa9039e3a0c9ee6c9184523039032b2104fde"
+          "content": "55e59e3d7d09263689173e571c3e7f4f5806985b7e5db8dce702e1cee4657cea"
         }
       ],
       "licenses": [
@@ -34713,7 +35544,7 @@
         },
         {
           "name": "contesthub:path",
-          "value": "mirror/@sentry-utils-7.81.0.tgz"
+          "value": "mirror/@sentry-utils-7.120.4.tgz"
         },
         {
           "name": "contesthub:os",
@@ -34728,9 +35559,9 @@
           "value": "[\"any\"]"
         }
       ],
-      "purl": "pkg:npm/%40sentry/utils@7.81.0",
+      "purl": "pkg:npm/%40sentry/utils@7.120.4",
       "type": "library",
-      "version": "7.81.0"
+      "version": "7.120.4"
     },
     {
       "bom-ref": "mirror/@sheerun-mutationobserver-shim-0.3.2.tgz",
@@ -36730,23 +37561,23 @@
       "version": "14.5.2"
     },
     {
-      "bom-ref": "mirror/@tinymce-tinymce-react-3.8.4.tgz",
+      "bom-ref": "mirror/@tinymce-tinymce-react-6.3.1.tgz",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@tinymce/tinymce-react/-/tinymce-react-3.8.4.tgz"
+          "url": "https://registry.npmjs.org/@tinymce/tinymce-react/-/tinymce-react-6.3.1.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "e41801ca0cfaaf839a89cc3507a36d535a0fd77b9e536d2ab70927d6fcc29975"
+          "content": "432a4643908a549d8e8f20c23c741da67f9b26f08c542adef869a241f0c46a3b"
         }
       ],
       "licenses": [
         {
           "license": {
-            "name": "Apache-2.0"
+            "name": "MIT"
           }
         }
       ],
@@ -36758,7 +37589,7 @@
         },
         {
           "name": "contesthub:path",
-          "value": "mirror/@tinymce-tinymce-react-3.8.4.tgz"
+          "value": "mirror/@tinymce-tinymce-react-6.3.1.tgz"
         },
         {
           "name": "contesthub:os",
@@ -36773,9 +37604,9 @@
           "value": "[\"any\"]"
         }
       ],
-      "purl": "pkg:npm/%40tinymce/tinymce-react@3.8.4",
+      "purl": "pkg:npm/%40tinymce/tinymce-react@6.3.1",
       "type": "library",
-      "version": "3.8.4"
+      "version": "6.3.1"
     },
     {
       "bom-ref": "mirror/@tsconfig-node10-1.0.9.tgz",
@@ -37978,6 +38809,54 @@
       "version": "4.17.23"
     },
     {
+      "bom-ref": "mirror/@types-express-4.17.25.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@types/express/-/express-4.17.25.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "124a703599a4cbc0f1d08d87afee89ea306bd6b9c757af0c610f019a54c23bbb"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "@types/express",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/@types-express-4.17.25.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/%40types/express@4.17.25",
+      "type": "library",
+      "version": "4.17.25"
+    },
+    {
       "bom-ref": "mirror/@types-glob-7.1.3.tgz",
       "externalReferences": [
         {
@@ -39034,54 +39913,6 @@
       "version": "3.0.1"
     },
     {
-      "bom-ref": "mirror/@types-node-forge-1.3.11.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/@types/node-forge/-/node-forge-1.3.11.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "7f7625564cb7b27e910e1e3a7bee7e5bbd4b4c2b62ca1c94e807407bf221f04b"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "@types/node-forge",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/@types-node-forge-1.3.11.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/%40types/node-forge@1.3.11",
-      "type": "library",
-      "version": "1.3.11"
-    },
-    {
       "bom-ref": "mirror/@types-node-22.10.5.tgz",
       "externalReferences": [
         {
@@ -40090,6 +40921,54 @@
       "version": "0.17.4"
     },
     {
+      "bom-ref": "mirror/@types-send-0.17.6.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@types/send/-/send-0.17.6.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c95f052595ee6123f5f100db1b3d7175feb336b5868d8fa430b37eb2de27304c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "@types/send",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/@types-send-0.17.6.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/%40types/send@0.17.6",
+      "type": "library",
+      "version": "0.17.6"
+    },
+    {
       "bom-ref": "mirror/@types-serve-index-1.9.4.tgz",
       "externalReferences": [
         {
@@ -40136,6 +41015,54 @@
       "purl": "pkg:npm/%40types/serve-index@1.9.4",
       "type": "library",
       "version": "1.9.4"
+    },
+    {
+      "bom-ref": "mirror/@types-serve-static-1.15.10.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@types/serve-static/-/serve-static-1.15.10.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7f59ecf6f3ee56334c8d27dbb48907d1d1242fb4e1289902bac6fc3f4b38e601"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "@types/serve-static",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/@types-serve-static-1.15.10.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/%40types/serve-static@1.15.10",
+      "type": "library",
+      "version": "1.15.10"
     },
     {
       "bom-ref": "mirror/@types-serve-static-1.15.8.tgz",
@@ -44775,17 +45702,17 @@
       "version": "4.11.8"
     },
     {
-      "bom-ref": "mirror/ajv-6.12.6.tgz",
+      "bom-ref": "mirror/ajv-6.15.0.tgz",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/ajv/-/ajv-6.12.6.tgz"
+          "url": "https://registry.npmjs.org/ajv/-/ajv-6.15.0.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "9975345b80dbf809b9bfe0c698e45c0d5223c281d3b258c74528ccfc6d13134a"
+          "content": "f52192ad895dee468f1d1d5bf8972f7114e2459ff126632a1963e7bd2a38ed0a"
         }
       ],
       "licenses": [
@@ -44803,7 +45730,7 @@
         },
         {
           "name": "contesthub:path",
-          "value": "mirror/ajv-6.12.6.tgz"
+          "value": "mirror/ajv-6.15.0.tgz"
         },
         {
           "name": "contesthub:os",
@@ -44818,57 +45745,9 @@
           "value": "[\"any\"]"
         }
       ],
-      "purl": "pkg:npm/ajv@6.12.6",
+      "purl": "pkg:npm/ajv@6.15.0",
       "type": "library",
-      "version": "6.12.6"
-    },
-    {
-      "bom-ref": "mirror/ajv-8.17.1.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/ajv/-/ajv-8.17.1.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "f09dae78b8cc984dbf178eba92a7b19bff9e5f7c990508f3af0bf8f118770308"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "ajv",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/ajv-8.17.1.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/ajv@8.17.1",
-      "type": "library",
-      "version": "8.17.1"
+      "version": "6.15.0"
     },
     {
       "bom-ref": "mirror/ajv-8.20.0.tgz",
@@ -47653,6 +48532,54 @@
       "purl": "pkg:npm/asn1js@3.0.5",
       "type": "library",
       "version": "3.0.5"
+    },
+    {
+      "bom-ref": "mirror/asn1js-3.1.0.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/asn1js/-/asn1js-3.1.0.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d3c10185fa256163be9030af34844eb5795195050f0ff05cdaa7ddf02200f7e3"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "name": "asn1js",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/asn1js-3.1.0.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/asn1js@3.1.0",
+      "type": "library",
+      "version": "3.1.0"
     },
     {
       "bom-ref": "mirror/assertion-error-2.0.1.tgz",
@@ -51897,6 +52824,54 @@
       "version": "3.1.2"
     },
     {
+      "bom-ref": "mirror/bytestreamjs-2.0.1.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/bytestreamjs/-/bytestreamjs-2.0.1.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e1a6af3c8be4212821450a9f3f143a1a171efa0da23e6d3df58d8def774bf7fa"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "name": "bytestreamjs",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/bytestreamjs-2.0.1.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/bytestreamjs@2.0.1",
+      "type": "library",
+      "version": "2.0.1"
+    },
+    {
       "bom-ref": "mirror/cac-6.7.14.tgz",
       "externalReferences": [
         {
@@ -55752,47 +56727,6 @@
       "version": "1.0.0"
     },
     {
-      "bom-ref": "mirror/color-convert-0.3.4.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/color-convert/-/color-convert-0.3.4.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "27e0e7b863397825e6074f281acf6c91831ff0888616e3c50ca965dfe972fdd9"
-        }
-      ],
-      "name": "color-convert",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/color-convert-0.3.4.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/color-convert@0.3.4",
-      "type": "library",
-      "version": "0.3.4"
-    },
-    {
       "bom-ref": "mirror/color-convert-1.9.3.tgz",
       "externalReferences": [
         {
@@ -55983,54 +56917,6 @@
       "purl": "pkg:npm/color-name@1.1.4",
       "type": "library",
       "version": "1.1.4"
-    },
-    {
-      "bom-ref": "mirror/color-slicer-0.8.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/color-slicer/-/color-slicer-0.8.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "3f8d075db7c30fd8813f7957c853e27c4e2f593f1fbfa98250c1fcfb414bcba9"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "color-slicer",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/color-slicer-0.8.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/color-slicer@0.8.0",
-      "type": "library",
-      "version": "0.8.0"
     },
     {
       "bom-ref": "mirror/color-support-1.1.3.tgz",
@@ -57471,6 +58357,54 @@
       "purl": "pkg:npm/cookie@0.7.2",
       "type": "library",
       "version": "0.7.2"
+    },
+    {
+      "bom-ref": "mirror/cookie-1.1.1.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/cookie/-/cookie-1.1.1.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0e9342b066986722098d9b108b238033862eae90b3d53ff90581538264d91b60"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "cookie",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/cookie-1.1.1.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/cookie@1.1.1",
+      "type": "library",
+      "version": "1.1.1"
     },
     {
       "bom-ref": "mirror/cookies-0.9.1.tgz",
@@ -59800,6 +60734,54 @@
       "version": "1.0.1"
     },
     {
+      "bom-ref": "mirror/d-1.0.2.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/d/-/d-1.0.2.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a48f7b9e98ee8ab9ef1a6aaecbe71879e990fe11e024ff0651ab8a908d65bfd8"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "ISC"
+          }
+        }
+      ],
+      "name": "d",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/d-1.0.2.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/d@1.0.2",
+      "type": "library",
+      "version": "1.0.2"
+    },
+    {
       "bom-ref": "mirror/d3-3.5.17.tgz",
       "externalReferences": [
         {
@@ -59894,54 +60876,6 @@
       "purl": "pkg:npm/damerau-levenshtein@1.0.8",
       "type": "library",
       "version": "1.0.8"
-    },
-    {
-      "bom-ref": "mirror/data-uri-to-blob-0.0.4.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/data-uri-to-blob/-/data-uri-to-blob-0.0.4.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "1c881f8a3096ceb6d23e6aea84f84c4107d641e9f92cc892031db28bbe0c4efe"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "data-uri-to-blob",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/data-uri-to-blob-0.0.4.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/data-uri-to-blob@0.0.4",
-      "type": "library",
-      "version": "0.0.4"
     },
     {
       "bom-ref": "mirror/data-uri-to-buffer-4.0.1.tgz",
@@ -62632,17 +63566,17 @@
       "version": "29.6.3"
     },
     {
-      "bom-ref": "mirror/diff-4.0.2.tgz",
+      "bom-ref": "mirror/diff-4.0.4.tgz",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/diff/-/diff-4.0.2.tgz"
+          "url": "https://registry.npmjs.org/diff/-/diff-4.0.4.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "7c3da249f70d3a42e2ea234019cb3508758c1328c06afcff98caaec3a81be33d"
+          "content": "c65d9555d358e7f589926d72a85fe3c717d1c584bec31ac533fffb0b35a66579"
         }
       ],
       "licenses": [
@@ -62660,7 +63594,7 @@
         },
         {
           "name": "contesthub:path",
-          "value": "mirror/diff-4.0.2.tgz"
+          "value": "mirror/diff-4.0.4.tgz"
         },
         {
           "name": "contesthub:os",
@@ -62675,9 +63609,9 @@
           "value": "[\"any\"]"
         }
       ],
-      "purl": "pkg:npm/diff@4.0.2",
+      "purl": "pkg:npm/diff@4.0.4",
       "type": "library",
-      "version": "4.0.2"
+      "version": "4.0.4"
     },
     {
       "bom-ref": "mirror/dir-glob-3.0.1.tgz",
@@ -65224,17 +66158,17 @@
       "version": "1.45.1"
     },
     {
-      "bom-ref": "mirror/es5-ext-0.10.53.tgz",
+      "bom-ref": "mirror/es5-ext-0.10.64.tgz",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/es5-ext/-/es5-ext-0.10.53.tgz"
+          "url": "https://registry.npmjs.org/es5-ext/-/es5-ext-0.10.64.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "03e3c58089f1bcc66467ee24b4625d39b3279fccf2d937121289f3145e7b6ec2"
+          "content": "e8e64fee8cd0ccc432438b38dd8bfdb18b794fe811badcb045f3da633299349f"
         }
       ],
       "licenses": [
@@ -65252,7 +66186,7 @@
         },
         {
           "name": "contesthub:path",
-          "value": "mirror/es5-ext-0.10.53.tgz"
+          "value": "mirror/es5-ext-0.10.64.tgz"
         },
         {
           "name": "contesthub:os",
@@ -65265,11 +66199,15 @@
         {
           "name": "contesthub:libc",
           "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:postinstall",
+          "value": " node -e \"try{require('./_postinstall')}catch(e){}\" || exit 0"
         }
       ],
-      "purl": "pkg:npm/es5-ext@0.10.53",
+      "purl": "pkg:npm/es5-ext@0.10.64",
       "type": "library",
-      "version": "0.10.53"
+      "version": "0.10.64"
     },
     {
       "bom-ref": "mirror/es6-error-4.1.1.tgz",
@@ -65558,6 +66496,54 @@
       "purl": "pkg:npm/es6-symbol@3.1.3",
       "type": "library",
       "version": "3.1.3"
+    },
+    {
+      "bom-ref": "mirror/es6-symbol-3.1.4.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/es6-symbol/-/es6-symbol-3.1.4.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f93d1eb7e5c6c3fbd74d17e7b04c9e0c69b001c92ef1ba0744f079b2da4b9e40"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "ISC"
+          }
+        }
+      ],
+      "name": "es6-symbol",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/es6-symbol-3.1.4.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/es6-symbol@3.1.4",
+      "type": "library",
+      "version": "3.1.4"
     },
     {
       "bom-ref": "mirror/es6-weak-map-2.0.3.tgz",
@@ -66836,6 +67822,54 @@
       "purl": "pkg:npm/eslint@9.35.0",
       "type": "library",
       "version": "9.35.0"
+    },
+    {
+      "bom-ref": "mirror/esniff-2.0.1.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/esniff/-/esniff-2.0.1.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1a74e39e5bd3176cf29e7ac641357dbced7a8bf71546b048c63c5260253461c8"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "ISC"
+          }
+        }
+      ],
+      "name": "esniff",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/esniff-2.0.1.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/esniff@2.0.1",
+      "type": "library",
+      "version": "2.0.1"
     },
     {
       "bom-ref": "mirror/espree-10.4.0.tgz",
@@ -68330,6 +69364,54 @@
       "version": "1.4.0"
     },
     {
+      "bom-ref": "mirror/ext-1.7.0.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/ext/-/ext-1.7.0.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "81fb698ffc640934d705768061a24f821a66a6db179089f000830e8254601962"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "ISC"
+          }
+        }
+      ],
+      "name": "ext",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/ext-1.7.0.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/ext@1.7.0",
+      "type": "library",
+      "version": "1.7.0"
+    },
+    {
       "bom-ref": "mirror/extend-shallow-3.0.2.tgz",
       "externalReferences": [
         {
@@ -69538,17 +70620,17 @@
       "version": "9.11.0"
     },
     {
-      "bom-ref": "mirror/fflate-0.8.2.tgz",
+      "bom-ref": "mirror/fflate-0.8.4.tgz",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/fflate/-/fflate-0.8.2.tgz"
+          "url": "https://registry.npmjs.org/fflate/-/fflate-0.8.4.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "61fd5061e2fc8e5e3e3129f7f2fec7bd78a313e1bf4becbf1cc1cc9998d141dc"
+          "content": "fb742a2bbbd6a68afe814a60ae109e18433e2fee4a6a4980f3dec0141306c952"
         }
       ],
       "licenses": [
@@ -69566,7 +70648,7 @@
         },
         {
           "name": "contesthub:path",
-          "value": "mirror/fflate-0.8.2.tgz"
+          "value": "mirror/fflate-0.8.4.tgz"
         },
         {
           "name": "contesthub:os",
@@ -69581,9 +70663,9 @@
           "value": "[\"any\"]"
         }
       ],
-      "purl": "pkg:npm/fflate@0.8.2",
+      "purl": "pkg:npm/fflate@0.8.4",
       "type": "library",
-      "version": "0.8.2"
+      "version": "0.8.4"
     },
     {
       "bom-ref": "mirror/figures-1.7.0.tgz",
@@ -98718,17 +99800,17 @@
       "version": "0.6.0"
     },
     {
-      "bom-ref": "mirror/moment-2.29.4.tgz",
+      "bom-ref": "mirror/moment-2.31.0.tgz",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/moment/-/moment-2.29.4.tgz"
+          "url": "https://registry.npmjs.org/moment/-/moment-2.31.0.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "42bc763358b31c962bfd0c2563e6cd66e73b8e952833ed03faf351a3ad871c74"
+          "content": "efddf549c13aa7cf270f573d9c464978ab0810c0652673ae6af1189bb56ab3f8"
         }
       ],
       "licenses": [
@@ -98746,7 +99828,7 @@
         },
         {
           "name": "contesthub:path",
-          "value": "mirror/moment-2.29.4.tgz"
+          "value": "mirror/moment-2.31.0.tgz"
         },
         {
           "name": "contesthub:os",
@@ -98761,9 +99843,9 @@
           "value": "[\"any\"]"
         }
       ],
-      "purl": "pkg:npm/moment@2.29.4",
+      "purl": "pkg:npm/moment@2.31.0",
       "type": "library",
-      "version": "2.29.4"
+      "version": "2.31.0"
     },
     {
       "bom-ref": "mirror/moo-color-1.0.2.tgz",
@@ -99682,54 +100764,6 @@
       "version": "2.6.2"
     },
     {
-      "bom-ref": "mirror/next-tick-1.0.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/next-tick/-/next-tick-1.0.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "589acf7512a9bef481eec81eeb8aef056e638f26257e572a0cb3e3baccbc7863"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ],
-      "name": "next-tick",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/next-tick-1.0.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/next-tick@1.0.0",
-      "type": "library",
-      "version": "1.0.0"
-    },
-    {
       "bom-ref": "mirror/next-tick-1.1.0.tgz",
       "externalReferences": [
         {
@@ -100112,54 +101146,6 @@
       "purl": "pkg:npm/node-fetch@3.3.2",
       "type": "library",
       "version": "3.3.2"
-    },
-    {
-      "bom-ref": "mirror/node-forge-1.4.5.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/node-forge/-/node-forge-1.4.5.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "ffd1a5bb495774d88599c229b8d8b535f52a37cf432b0d54993d97c3c1ad3fc7"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "(BSD-3-Clause OR GPL-2.0)"
-          }
-        }
-      ],
-      "name": "node-forge",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/node-forge-1.4.5.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/node-forge@1.4.5",
-      "type": "library",
-      "version": "1.4.5"
     },
     {
       "bom-ref": "mirror/node-int64-0.4.0.tgz",
@@ -106251,6 +107237,54 @@
       "version": "7.0.0"
     },
     {
+      "bom-ref": "mirror/pkijs-3.4.3.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/pkijs/-/pkijs-3.4.3.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4cfe972c2cbc96a8c2ca1e23000194673549df216d9ddd032c23dcaf1cf06801"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "name": "pkijs",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/pkijs-3.4.3.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/pkijs@3.4.3",
+      "type": "library",
+      "version": "3.4.3"
+    },
+    {
       "bom-ref": "mirror/please-upgrade-node-3.2.0.tgz",
       "externalReferences": [
         {
@@ -108308,6 +109342,54 @@
       "version": "1.3.2"
     },
     {
+      "bom-ref": "mirror/pvtsutils-1.3.6.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/pvtsutils/-/pvtsutils-1.3.6.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "dc4d03ef56d2f864a186d4a00e0d9b51a893a780ab9d440ca21354e1e84c834d"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "pvtsutils",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/pvtsutils-1.3.6.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/pvtsutils@1.3.6",
+      "type": "library",
+      "version": "1.3.6"
+    },
+    {
       "bom-ref": "mirror/pvutils-1.1.3.tgz",
       "externalReferences": [
         {
@@ -108356,6 +109438,54 @@
       "version": "1.1.3"
     },
     {
+      "bom-ref": "mirror/pvutils-1.2.0.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/pvutils/-/pvutils-1.2.0.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ff7b3a564d2a3b02b696ae442c9a512fb63038e8220fab63156a9e65c26b5efc"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "pvutils",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/pvutils-1.2.0.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/pvutils@1.2.0",
+      "type": "library",
+      "version": "1.2.0"
+    },
+    {
       "bom-ref": "mirror/qified-0.13.4.tgz",
       "externalReferences": [
         {
@@ -108402,54 +109532,6 @@
       "purl": "pkg:npm/qified@0.13.4",
       "type": "library",
       "version": "0.13.4"
-    },
-    {
-      "bom-ref": "mirror/qs-6.15.0.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/qs/-/qs-6.15.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "6c4f1565a52098c5ae7b45d7bb7441778452fdaacb6a0a92ab97c116b832d5bf"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "BSD-3-Clause"
-          }
-        }
-      ],
-      "name": "qs",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/qs-6.15.0.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/qs@6.15.0",
-      "type": "library",
-      "version": "6.15.0"
     },
     {
       "bom-ref": "mirror/qs-6.16.3.tgz",
@@ -110036,6 +111118,54 @@
       "version": "1.2.5"
     },
     {
+      "bom-ref": "mirror/react-image-crop-11.0.10.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/react-image-crop/-/react-image-crop-11.0.10.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6edc881003565a861a8eaf2101aa5b41fbc7cd5e654ee8cafbaa4ca47ad53ae1"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "ISC"
+          }
+        }
+      ],
+      "name": "react-image-crop",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/react-image-crop-11.0.10.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/react-image-crop@11.0.10",
+      "type": "library",
+      "version": "11.0.10"
+    },
+    {
       "bom-ref": "mirror/react-immutable-proptypes-2.2.0.tgz",
       "externalReferences": [
         {
@@ -110852,17 +111982,17 @@
       "version": "2.7.0"
     },
     {
-      "bom-ref": "mirror/react-router-dom-6.30.6.tgz",
+      "bom-ref": "mirror/react-router-dom-7.18.8.tgz",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/react-router-dom/-/react-router-dom-6.30.6.tgz"
+          "url": "https://registry.npmjs.org/react-router-dom/-/react-router-dom-7.18.8.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "16372a88ba52d8f31a6298ec5c02b45c51b7333b59c500cf6aa6ae8e16e502f7"
+          "content": "dfaa8e398b480d2eefb22fa3acd63419416a5315ab160f4bf4a623284060c3cd"
         }
       ],
       "licenses": [
@@ -110880,7 +112010,7 @@
         },
         {
           "name": "contesthub:path",
-          "value": "mirror/react-router-dom-6.30.6.tgz"
+          "value": "mirror/react-router-dom-7.18.8.tgz"
         },
         {
           "name": "contesthub:os",
@@ -110895,22 +112025,22 @@
           "value": "[\"any\"]"
         }
       ],
-      "purl": "pkg:npm/react-router-dom@6.30.6",
+      "purl": "pkg:npm/react-router-dom@7.18.8",
       "type": "library",
-      "version": "6.30.6"
+      "version": "7.18.8"
     },
     {
-      "bom-ref": "mirror/react-router-6.30.6.tgz",
+      "bom-ref": "mirror/react-router-7.18.8.tgz",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/react-router/-/react-router-6.30.6.tgz"
+          "url": "https://registry.npmjs.org/react-router/-/react-router-7.18.8.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "3ae19d702c95656b46dcadc5a64f3df61be559cf2e14c176b04d5d233c13c0b8"
+          "content": "85ce5fd606c3877b94bec06efd526dfb26f3908a24e26537993ed02c996d1c2b"
         }
       ],
       "licenses": [
@@ -110928,7 +112058,7 @@
         },
         {
           "name": "contesthub:path",
-          "value": "mirror/react-router-6.30.6.tgz"
+          "value": "mirror/react-router-7.18.8.tgz"
         },
         {
           "name": "contesthub:os",
@@ -110943,9 +112073,9 @@
           "value": "[\"any\"]"
         }
       ],
-      "purl": "pkg:npm/react-router@6.30.6",
+      "purl": "pkg:npm/react-router@7.18.8",
       "type": "library",
-      "version": "6.30.6"
+      "version": "7.18.8"
     },
     {
       "bom-ref": "mirror/react-selecto-1.26.3.tgz",
@@ -112885,6 +114015,54 @@
       "purl": "pkg:npm/reflect-metadata@0.1.13",
       "type": "library",
       "version": "0.1.13"
+    },
+    {
+      "bom-ref": "mirror/reflect-metadata-0.2.2.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/reflect-metadata/-/reflect-metadata-0.2.2.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "cad52ea77001223648829bfa3c4e677d30939928b12ed3566148bf2b7e1df18f"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "reflect-metadata",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/reflect-metadata-0.2.2.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/reflect-metadata@0.2.2",
+      "type": "library",
+      "version": "0.2.2"
     },
     {
       "bom-ref": "mirror/reflect.getprototypeof-1.0.10.tgz",
@@ -117129,17 +118307,17 @@
       "version": "1.26.3"
     },
     {
-      "bom-ref": "mirror/selfsigned-2.4.1.tgz",
+      "bom-ref": "mirror/selfsigned-5.5.0.tgz",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/selfsigned/-/selfsigned-2.4.1.tgz"
+          "url": "https://registry.npmjs.org/selfsigned/-/selfsigned-5.5.0.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "f37ac21915c13d4bd6479db74d40b6f53ec03a6168be1fb79278a26de9631e48"
+          "content": "057cd5f32094fcf609783d5da10587b29b4f6c3885b6fcfb6353b486a89c30ed"
         }
       ],
       "licenses": [
@@ -117157,7 +118335,7 @@
         },
         {
           "name": "contesthub:path",
-          "value": "mirror/selfsigned-2.4.1.tgz"
+          "value": "mirror/selfsigned-5.5.0.tgz"
         },
         {
           "name": "contesthub:os",
@@ -117172,9 +118350,9 @@
           "value": "[\"any\"]"
         }
       ],
-      "purl": "pkg:npm/selfsigned@2.4.1",
+      "purl": "pkg:npm/selfsigned@5.5.0",
       "type": "library",
-      "version": "2.4.1"
+      "version": "5.5.0"
     },
     {
       "bom-ref": "mirror/semver-compare-1.0.0.tgz",
@@ -117367,54 +118545,6 @@
       "purl": "pkg:npm/semver@6.3.2",
       "type": "library",
       "version": "6.3.2"
-    },
-    {
-      "bom-ref": "mirror/semver-7.6.3.tgz",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/semver/-/semver-7.6.3.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "376d2ca2c941fc5a37e9ac3ec65302e5e421e2cc1ee3dee57a854d2bd9bee125"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "ISC"
-          }
-        }
-      ],
-      "name": "semver",
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "dependency"
-        },
-        {
-          "name": "contesthub:path",
-          "value": "mirror/semver-7.6.3.tgz"
-        },
-        {
-          "name": "contesthub:os",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:cpu",
-          "value": "[\"any\"]"
-        },
-        {
-          "name": "contesthub:libc",
-          "value": "[\"any\"]"
-        }
-      ],
-      "purl": "pkg:npm/semver@7.6.3",
-      "type": "library",
-      "version": "7.6.3"
     },
     {
       "bom-ref": "mirror/semver-7.8.6.tgz",
@@ -117751,6 +118881,54 @@
       "purl": "pkg:npm/set-blocking@2.0.0",
       "type": "library",
       "version": "2.0.0"
+    },
+    {
+      "bom-ref": "mirror/set-cookie-parser-2.7.3.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/set-cookie-parser/-/set-cookie-parser-2.7.3.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f88df9011cf2c2708aa23677b32448a3b4d7c8a79533ae0d470efb3a4e938c06"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "set-cookie-parser",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/set-cookie-parser-2.7.3.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/set-cookie-parser@2.7.3",
+      "type": "library",
+      "version": "2.7.3"
     },
     {
       "bom-ref": "mirror/set-function-length-1.2.2.tgz",
@@ -126138,23 +127316,23 @@
       "version": "0.2.17"
     },
     {
-      "bom-ref": "mirror/tinymce-5.10.9.tgz",
+      "bom-ref": "mirror/tinymce-8.12.0.tgz",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/tinymce/-/tinymce-5.10.9.tgz"
+          "url": "https://registry.npmjs.org/tinymce/-/tinymce-8.12.0.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "6d16705402a2e56f461deff9d51d5cee8b271b4aee46c8ef46fda91615c2781a"
+          "content": "ac98a07dfd82d9bfb2541ab7f69fa41170652d888c895d7d2a5d2b7d8da15b73"
         }
       ],
       "licenses": [
         {
           "license": {
-            "name": "LGPL-2.1"
+            "name": "SEE LICENSE IN license.md"
           }
         }
       ],
@@ -126166,7 +127344,7 @@
         },
         {
           "name": "contesthub:path",
-          "value": "mirror/tinymce-5.10.9.tgz"
+          "value": "mirror/tinymce-8.12.0.tgz"
         },
         {
           "name": "contesthub:os",
@@ -126181,9 +127359,9 @@
           "value": "[\"any\"]"
         }
       ],
-      "purl": "pkg:npm/tinymce@5.10.9",
+      "purl": "pkg:npm/tinymce@8.12.0",
       "type": "library",
-      "version": "5.10.9"
+      "version": "8.12.0"
     },
     {
       "bom-ref": "mirror/tinypool-2.2.0.tgz",
@@ -128243,6 +129421,54 @@
       "version": "1.0.6"
     },
     {
+      "bom-ref": "mirror/tsyringe-4.10.0.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/tsyringe/-/tsyringe-4.10.0.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "fca4cd31e733b8f1bc1a43de542bf3837fdbd9c27fafa7382c6390fb6873a7ce"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "tsyringe",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/tsyringe-4.10.0.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/tsyringe@4.10.0",
+      "type": "library",
+      "version": "4.10.0"
+    },
+    {
       "bom-ref": "mirror/tsyringe-4.7.0.tgz",
       "externalReferences": [
         {
@@ -128810,6 +130036,54 @@
       "purl": "pkg:npm/type@2.5.0",
       "type": "library",
       "version": "2.5.0"
+    },
+    {
+      "bom-ref": "mirror/type-2.7.3.tgz",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/type/-/type-2.7.3.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9e51c7845851dcc9bcb6588aeab2393664002e323220417e9565d709f68ef284"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "ISC"
+          }
+        }
+      ],
+      "name": "type",
+      "properties": [
+        {
+          "name": "contesthub:role",
+          "value": "dependency"
+        },
+        {
+          "name": "contesthub:path",
+          "value": "mirror/type-2.7.3.tgz"
+        },
+        {
+          "name": "contesthub:os",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:cpu",
+          "value": "[\"any\"]"
+        },
+        {
+          "name": "contesthub:libc",
+          "value": "[\"any\"]"
+        }
+      ],
+      "purl": "pkg:npm/type@2.7.3",
+      "type": "library",
+      "version": "2.7.3"
     },
     {
       "bom-ref": "mirror/typed-array-buffer-1.0.3.tgz",
@@ -132903,17 +134177,17 @@
       "version": "7.4.6"
     },
     {
-      "bom-ref": "mirror/webpack-dev-server-5.2.2.tgz",
+      "bom-ref": "mirror/webpack-dev-server-5.2.7.tgz",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/webpack-dev-server/-/webpack-dev-server-5.2.2.tgz"
+          "url": "https://registry.npmjs.org/webpack-dev-server/-/webpack-dev-server-5.2.7.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "38a50b55ffbb1d38a9c247255f6071350c99e3b9c534ac112c16028347b940e6"
+          "content": "6330759b9d154846929701b597c90fbc2fc44b96fa329fe06eb64db197e40b57"
         }
       ],
       "licenses": [
@@ -132931,7 +134205,7 @@
         },
         {
           "name": "contesthub:path",
-          "value": "mirror/webpack-dev-server-5.2.2.tgz"
+          "value": "mirror/webpack-dev-server-5.2.7.tgz"
         },
         {
           "name": "contesthub:os",
@@ -132946,9 +134220,9 @@
           "value": "[\"any\"]"
         }
       ],
-      "purl": "pkg:npm/webpack-dev-server@5.2.2",
+      "purl": "pkg:npm/webpack-dev-server@5.2.7",
       "type": "library",
-      "version": "5.2.2"
+      "version": "5.2.7"
     },
     {
       "bom-ref": "mirror/webpack-merge-5.8.0.tgz",
@@ -135543,17 +136817,17 @@
       "version": "0.0.43"
     },
     {
-      "bom-ref": "mirror/yaml-1.10.2.tgz",
+      "bom-ref": "mirror/yaml-1.10.3.tgz",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/yaml/-/yaml-1.10.2.tgz"
+          "url": "https://registry.npmjs.org/yaml/-/yaml-1.10.3.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "3dcf035ab6eced0862953bf4c09f5d9a431a1a565cf2bab9166d09183ae4e08d"
+          "content": "535b1631378a24208a53f3c1992c3b3f86e063d3abc8cb13c9a4af9db1dd45e2"
         }
       ],
       "licenses": [
@@ -135571,7 +136845,7 @@
         },
         {
           "name": "contesthub:path",
-          "value": "mirror/yaml-1.10.2.tgz"
+          "value": "mirror/yaml-1.10.3.tgz"
         },
         {
           "name": "contesthub:os",
@@ -135586,22 +136860,22 @@
           "value": "[\"any\"]"
         }
       ],
-      "purl": "pkg:npm/yaml@1.10.2",
+      "purl": "pkg:npm/yaml@1.10.3",
       "type": "library",
-      "version": "1.10.2"
+      "version": "1.10.3"
     },
     {
-      "bom-ref": "mirror/yaml-2.8.0.tgz",
+      "bom-ref": "mirror/yaml-2.9.1.tgz",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/yaml/-/yaml-2.8.0.tgz"
+          "url": "https://registry.npmjs.org/yaml/-/yaml-2.9.1.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "cb610f2364427bb86f3d10a282c0686fd96bf5010cdf8f765e9213227d529256"
+          "content": "4ef6c54cf559b8a207b7b518378230805a1c84af239b14960e8c67c7d59de5d3"
         }
       ],
       "licenses": [
@@ -135619,7 +136893,7 @@
         },
         {
           "name": "contesthub:path",
-          "value": "mirror/yaml-2.8.0.tgz"
+          "value": "mirror/yaml-2.9.1.tgz"
         },
         {
           "name": "contesthub:os",
@@ -135634,9 +136908,9 @@
           "value": "[\"any\"]"
         }
       ],
-      "purl": "pkg:npm/yaml@2.8.0",
+      "purl": "pkg:npm/yaml@2.9.1",
       "type": "library",
-      "version": "2.8.0"
+      "version": "2.9.1"
     },
     {
       "bom-ref": "mirror/yargs-parser-11.1.1.tgz",
@@ -136856,7 +138130,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "d8357e3b628450fc6a471240901a7af5274d3ca194a67ff4713bfd36df6629bc"
+          "content": "2494b46ebf8aef918a9f9c2c4f6cf3e7fa12f9ac113f52a4ff18551200713f04"
         }
       ],
       "licenses": [
@@ -137795,7 +139069,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "31b7643650b5a24cbb91fddd760b8b6687cb045c7f7fe0677ebfb6db63894500"
+          "content": "a559290d5dd045c904dce8d8ae61767ac24a4eb01049326ebf96afce36c80468"
         }
       ],
       "name": "sanitize-html-with-tinymce",
@@ -137897,7 +139171,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "cc14f58d24a44f926bf92fa1e5c3779f7184850685bf9b72e6ec108256125e1f"
+          "content": "ceecd237d1acf19e1242aca0d552d6bf4c6ae1be4bb46cd45b3ec23b9fb0d9c4"
         }
       ],
       "name": "@canvas/engine",
@@ -144278,24 +145552,28 @@
       "ref": "mirror/@babel-compat-data-7.27.3.tgz"
     },
     {
+      "dependsOn": [],
+      "ref": "mirror/@babel-compat-data-7.29.17.tgz"
+    },
+    {
       "dependsOn": [
-        "mirror/@ampproject-remapping-2.3.0.tgz",
-        "mirror/@babel-code-frame-7.27.1.tgz",
-        "mirror/@babel-generator-7.27.3.tgz",
-        "mirror/@babel-helper-compilation-targets-7.27.2.tgz",
-        "mirror/@babel-helper-module-transforms-7.27.3.tgz",
-        "mirror/@babel-helpers-7.27.4.tgz",
-        "mirror/@babel-parser-7.27.4.tgz",
-        "mirror/@babel-template-7.27.2.tgz",
-        "mirror/@babel-traverse-7.27.4.tgz",
-        "mirror/@babel-types-7.27.3.tgz",
+        "mirror/@babel-code-frame-7.29.20.tgz",
+        "mirror/@babel-generator-7.29.21.tgz",
+        "mirror/@babel-helper-compilation-targets-7.29.17.tgz",
+        "mirror/@babel-helper-module-transforms-7.29.20.tgz",
+        "mirror/@babel-helpers-7.29.20.tgz",
+        "mirror/@babel-parser-7.29.21.tgz",
+        "mirror/@babel-template-7.29.17.tgz",
+        "mirror/@babel-traverse-7.29.20.tgz",
+        "mirror/@babel-types-7.29.20.tgz",
+        "mirror/@jridgewell-remapping-2.3.5.tgz",
         "mirror/convert-source-map-2.0.0.tgz",
         "mirror/debug-4.4.0.tgz",
         "mirror/gensync-1.0.0-beta.2.tgz",
         "mirror/json5-2.2.3.tgz",
         "mirror/semver-6.3.2.tgz"
       ],
-      "ref": "mirror/@babel-core-7.27.4.tgz"
+      "ref": "mirror/@babel-core-7.29.21.tgz"
     },
     {
       "dependsOn": [
@@ -144346,6 +145624,16 @@
         "mirror/semver-6.3.2.tgz"
       ],
       "ref": "mirror/@babel-helper-compilation-targets-7.27.2.tgz"
+    },
+    {
+      "dependsOn": [
+        "mirror/@babel-compat-data-7.29.17.tgz",
+        "mirror/@babel-helper-validator-option-7.29.17.tgz",
+        "mirror/browserslist-4.30.0.tgz",
+        "mirror/lru-cache-5.1.1.tgz",
+        "mirror/semver-6.3.2.tgz"
+      ],
+      "ref": "mirror/@babel-helper-compilation-targets-7.29.17.tgz"
     },
     {
       "dependsOn": [
@@ -144508,6 +145796,10 @@
       "ref": "mirror/@babel-helper-validator-option-7.27.1.tgz"
     },
     {
+      "dependsOn": [],
+      "ref": "mirror/@babel-helper-validator-option-7.29.17.tgz"
+    },
+    {
       "dependsOn": [
         "mirror/@babel-helper-function-name-7.18.9.tgz",
         "mirror/@babel-template-7.27.2.tgz",
@@ -144518,10 +145810,10 @@
     },
     {
       "dependsOn": [
-        "mirror/@babel-template-7.27.2.tgz",
-        "mirror/@babel-types-7.27.3.tgz"
+        "mirror/@babel-template-7.29.17.tgz",
+        "mirror/@babel-types-7.29.20.tgz"
       ],
-      "ref": "mirror/@babel-helpers-7.27.4.tgz"
+      "ref": "mirror/@babel-helpers-7.29.20.tgz"
     },
     {
       "dependsOn": [
@@ -145989,7 +147281,7 @@
     },
     {
       "dependsOn": [
-        "mirror/ajv-6.12.6.tgz",
+        "mirror/ajv-6.15.0.tgz",
         "mirror/debug-4.4.0.tgz",
         "mirror/espree-10.4.0.tgz",
         "mirror/globals-14.0.0.tgz",
@@ -146147,7 +147439,7 @@
         "mirror/string-env-interpolation-1.0.1.tgz",
         "mirror/ts-log-2.2.7.tgz",
         "mirror/tslib-2.8.1.tgz",
-        "mirror/yaml-2.8.0.tgz",
+        "mirror/yaml-2.9.1.tgz",
         "mirror/yargs-17.7.2.tgz"
       ],
       "ref": "mirror/@graphql-codegen-cli-5.0.6.tgz"
@@ -146395,7 +147687,7 @@
     },
     {
       "dependsOn": [
-        "mirror/@babel-core-7.27.4.tgz",
+        "mirror/@babel-core-7.29.21.tgz",
         "mirror/@babel-parser-7.27.4.tgz",
         "mirror/@babel-plugin-syntax-import-assertions-7.27.1.tgz",
         "mirror/@babel-traverse-7.27.4.tgz",
@@ -146542,23 +147834,26 @@
       "ref": "mirror/@hookform-resolvers-3.9.0.tgz"
     },
     {
-      "dependsOn": [],
-      "ref": "mirror/@humanfs-core-0.19.1.tgz"
+      "dependsOn": [
+        "mirror/@humanfs-types-0.15.0.tgz"
+      ],
+      "ref": "mirror/@humanfs-core-0.19.2.tgz"
     },
     {
       "dependsOn": [
-        "mirror/@humanfs-core-0.19.1.tgz",
-        "mirror/@humanwhocodes-retry-0.3.1.tgz"
+        "mirror/@humanfs-core-0.19.2.tgz",
+        "mirror/@humanfs-types-0.15.0.tgz",
+        "mirror/@humanwhocodes-retry-0.4.3.tgz"
       ],
-      "ref": "mirror/@humanfs-node-0.16.6.tgz"
+      "ref": "mirror/@humanfs-node-0.16.8.tgz"
+    },
+    {
+      "dependsOn": [],
+      "ref": "mirror/@humanfs-types-0.15.0.tgz"
     },
     {
       "dependsOn": [],
       "ref": "mirror/@humanwhocodes-module-importer-1.0.1.tgz"
-    },
-    {
-      "dependsOn": [],
-      "ref": "mirror/@humanwhocodes-retry-0.3.1.tgz"
     },
     {
       "dependsOn": [],
@@ -146716,13 +148011,6 @@
         "mirror/ts-ebml-2.0.2.tgz"
       ],
       "ref": "mirror/@instructure-media-capture-12.0.0.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/data-uri-to-blob-0.0.4.tgz",
-        "mirror/prop-types-15.8.1.tgz"
-      ],
-      "ref": "mirror/@instructure-react-crop-5.0.1.tgz"
     },
     {
       "dependsOn": [],
@@ -147880,10 +149168,6 @@
       "ref": "mirror/@instructure-uid-11.6.0.tgz"
     },
     {
-      "dependsOn": [],
-      "ref": "mirror/@instructure-updown-1.3.2.tgz"
-    },
-    {
       "dependsOn": [
         "mirror/string-width-4.2.3.tgz",
         "mirror/string-width-5.1.2.tgz",
@@ -148211,7 +149495,7 @@
     },
     {
       "dependsOn": [
-        "mirror/@babel-core-7.27.4.tgz",
+        "mirror/@babel-core-7.29.21.tgz",
         "mirror/@jest-types-28.1.3.tgz",
         "mirror/@jridgewell-trace-mapping-0.3.25.tgz",
         "mirror/babel-plugin-istanbul-6.1.1.tgz",
@@ -148231,7 +149515,7 @@
     },
     {
       "dependsOn": [
-        "mirror/@babel-core-7.27.4.tgz",
+        "mirror/@babel-core-7.29.21.tgz",
         "mirror/@jest-types-29.6.3.tgz",
         "mirror/@jridgewell-trace-mapping-0.3.25.tgz",
         "mirror/babel-plugin-istanbul-6.1.1.tgz",
@@ -148303,6 +149587,13 @@
         "mirror/@jridgewell-trace-mapping-0.3.25.tgz"
       ],
       "ref": "mirror/@jridgewell-gen-mapping-0.3.5.tgz"
+    },
+    {
+      "dependsOn": [
+        "mirror/@jridgewell-gen-mapping-0.3.5.tgz",
+        "mirror/@jridgewell-trace-mapping-0.3.25.tgz"
+      ],
+      "ref": "mirror/@jridgewell-remapping-2.3.5.tgz"
     },
     {
       "dependsOn": [],
@@ -148584,7 +149875,7 @@
       "dependsOn": [
         "mirror/@module-federation-sdk-0.14.3.tgz",
         "mirror/@types-semver-7.5.8.tgz",
-        "mirror/semver-7.6.3.tgz"
+        "mirror/semver-7.8.6.tgz"
       ],
       "ref": "mirror/@module-federation-bridge-react-webpack-plugin-0.14.3.tgz"
     },
@@ -148850,6 +150141,10 @@
       "ref": "mirror/@nicolo-ribaudo-chokidar-2-2.1.8-no-fsevents.2.tgz"
     },
     {
+      "dependsOn": [],
+      "ref": "mirror/@noble-hashes-1.8.0.tgz"
+    },
+    {
       "dependsOn": [
         "mirror/@nodelib-fs.stat-2.0.5.tgz",
         "mirror/run-parallel-1.2.0.tgz"
@@ -149038,6 +150333,16 @@
     },
     {
       "dependsOn": [
+        "mirror/@peculiar-asn1-schema-2.11.1.tgz",
+        "mirror/@peculiar-asn1-x509-2.11.1.tgz",
+        "mirror/@peculiar-asn1-x509-attr-2.11.1.tgz",
+        "mirror/asn1js-3.1.0.tgz",
+        "mirror/tslib-2.8.1.tgz"
+      ],
+      "ref": "mirror/@peculiar-asn1-cms-2.11.1.tgz"
+    },
+    {
+      "dependsOn": [
         "mirror/@peculiar-asn1-schema-2.3.6.tgz",
         "mirror/@peculiar-asn1-x509-2.3.6.tgz",
         "mirror/@peculiar-asn1-x509-attr-2.3.6.tgz",
@@ -149045,6 +150350,15 @@
         "mirror/tslib-2.8.1.tgz"
       ],
       "ref": "mirror/@peculiar-asn1-cms-2.3.6.tgz"
+    },
+    {
+      "dependsOn": [
+        "mirror/@peculiar-asn1-schema-2.11.1.tgz",
+        "mirror/@peculiar-asn1-x509-2.11.1.tgz",
+        "mirror/asn1js-3.1.0.tgz",
+        "mirror/tslib-2.8.1.tgz"
+      ],
+      "ref": "mirror/@peculiar-asn1-csr-2.11.1.tgz"
     },
     {
       "dependsOn": [
@@ -149057,12 +150371,32 @@
     },
     {
       "dependsOn": [
+        "mirror/@peculiar-asn1-schema-2.11.1.tgz",
+        "mirror/@peculiar-asn1-x509-2.11.1.tgz",
+        "mirror/asn1js-3.1.0.tgz",
+        "mirror/tslib-2.8.1.tgz"
+      ],
+      "ref": "mirror/@peculiar-asn1-ecc-2.11.1.tgz"
+    },
+    {
+      "dependsOn": [
         "mirror/@peculiar-asn1-schema-2.3.6.tgz",
         "mirror/@peculiar-asn1-x509-2.3.6.tgz",
         "mirror/asn1js-3.0.5.tgz",
         "mirror/tslib-2.8.1.tgz"
       ],
       "ref": "mirror/@peculiar-asn1-ecc-2.3.6.tgz"
+    },
+    {
+      "dependsOn": [
+        "mirror/@peculiar-asn1-cms-2.11.1.tgz",
+        "mirror/@peculiar-asn1-pkcs8-2.11.1.tgz",
+        "mirror/@peculiar-asn1-rsa-2.11.1.tgz",
+        "mirror/@peculiar-asn1-schema-2.11.1.tgz",
+        "mirror/asn1js-3.1.0.tgz",
+        "mirror/tslib-2.8.1.tgz"
+      ],
+      "ref": "mirror/@peculiar-asn1-pfx-2.11.1.tgz"
     },
     {
       "dependsOn": [
@@ -149077,12 +150411,34 @@
     },
     {
       "dependsOn": [
+        "mirror/@peculiar-asn1-schema-2.11.1.tgz",
+        "mirror/@peculiar-asn1-x509-2.11.1.tgz",
+        "mirror/asn1js-3.1.0.tgz",
+        "mirror/tslib-2.8.1.tgz"
+      ],
+      "ref": "mirror/@peculiar-asn1-pkcs8-2.11.1.tgz"
+    },
+    {
+      "dependsOn": [
         "mirror/@peculiar-asn1-schema-2.3.6.tgz",
         "mirror/@peculiar-asn1-x509-2.3.6.tgz",
         "mirror/asn1js-3.0.5.tgz",
         "mirror/tslib-2.8.1.tgz"
       ],
       "ref": "mirror/@peculiar-asn1-pkcs8-2.3.6.tgz"
+    },
+    {
+      "dependsOn": [
+        "mirror/@peculiar-asn1-cms-2.11.1.tgz",
+        "mirror/@peculiar-asn1-pfx-2.11.1.tgz",
+        "mirror/@peculiar-asn1-pkcs8-2.11.1.tgz",
+        "mirror/@peculiar-asn1-schema-2.11.1.tgz",
+        "mirror/@peculiar-asn1-x509-2.11.1.tgz",
+        "mirror/@peculiar-asn1-x509-attr-2.11.1.tgz",
+        "mirror/asn1js-3.1.0.tgz",
+        "mirror/tslib-2.8.1.tgz"
+      ],
+      "ref": "mirror/@peculiar-asn1-pkcs9-2.11.1.tgz"
     },
     {
       "dependsOn": [
@@ -149099,6 +150455,15 @@
     },
     {
       "dependsOn": [
+        "mirror/@peculiar-asn1-schema-2.11.1.tgz",
+        "mirror/@peculiar-asn1-x509-2.11.1.tgz",
+        "mirror/asn1js-3.1.0.tgz",
+        "mirror/tslib-2.8.1.tgz"
+      ],
+      "ref": "mirror/@peculiar-asn1-rsa-2.11.1.tgz"
+    },
+    {
+      "dependsOn": [
         "mirror/@peculiar-asn1-schema-2.3.6.tgz",
         "mirror/@peculiar-asn1-x509-2.3.6.tgz",
         "mirror/asn1js-3.0.5.tgz",
@@ -149108,11 +150473,28 @@
     },
     {
       "dependsOn": [
+        "mirror/@peculiar-utils-2.0.3.tgz",
+        "mirror/asn1js-3.1.0.tgz",
+        "mirror/tslib-2.8.1.tgz"
+      ],
+      "ref": "mirror/@peculiar-asn1-schema-2.11.1.tgz"
+    },
+    {
+      "dependsOn": [
         "mirror/asn1js-3.0.5.tgz",
         "mirror/pvtsutils-1.3.2.tgz",
         "mirror/tslib-2.8.1.tgz"
       ],
       "ref": "mirror/@peculiar-asn1-schema-2.3.6.tgz"
+    },
+    {
+      "dependsOn": [
+        "mirror/@peculiar-asn1-schema-2.11.1.tgz",
+        "mirror/@peculiar-utils-2.0.3.tgz",
+        "mirror/asn1js-3.1.0.tgz",
+        "mirror/tslib-2.8.1.tgz"
+      ],
+      "ref": "mirror/@peculiar-asn1-x509-2.11.1.tgz"
     },
     {
       "dependsOn": [
@@ -149126,12 +150508,43 @@
     },
     {
       "dependsOn": [
+        "mirror/@peculiar-asn1-schema-2.11.1.tgz",
+        "mirror/@peculiar-asn1-x509-2.11.1.tgz",
+        "mirror/asn1js-3.1.0.tgz",
+        "mirror/tslib-2.8.1.tgz"
+      ],
+      "ref": "mirror/@peculiar-asn1-x509-attr-2.11.1.tgz"
+    },
+    {
+      "dependsOn": [
         "mirror/@peculiar-asn1-schema-2.3.6.tgz",
         "mirror/@peculiar-asn1-x509-2.3.6.tgz",
         "mirror/asn1js-3.0.5.tgz",
         "mirror/tslib-2.8.1.tgz"
       ],
       "ref": "mirror/@peculiar-asn1-x509-attr-2.3.6.tgz"
+    },
+    {
+      "dependsOn": [
+        "mirror/tslib-2.8.1.tgz"
+      ],
+      "ref": "mirror/@peculiar-utils-2.0.3.tgz"
+    },
+    {
+      "dependsOn": [
+        "mirror/@peculiar-asn1-cms-2.11.1.tgz",
+        "mirror/@peculiar-asn1-csr-2.11.1.tgz",
+        "mirror/@peculiar-asn1-ecc-2.11.1.tgz",
+        "mirror/@peculiar-asn1-pkcs9-2.11.1.tgz",
+        "mirror/@peculiar-asn1-rsa-2.11.1.tgz",
+        "mirror/@peculiar-asn1-schema-2.11.1.tgz",
+        "mirror/@peculiar-asn1-x509-2.11.1.tgz",
+        "mirror/pvtsutils-1.3.6.tgz",
+        "mirror/reflect-metadata-0.2.2.tgz",
+        "mirror/tslib-2.8.1.tgz",
+        "mirror/tsyringe-4.10.0.tgz"
+      ],
+      "ref": "mirror/@peculiar-x509-1.14.3.tgz"
     },
     {
       "dependsOn": [
@@ -149405,10 +150818,6 @@
     },
     {
       "dependsOn": [],
-      "ref": "mirror/@remix-run-router-1.23.4.tgz"
-    },
-    {
-      "dependsOn": [],
       "ref": "mirror/@repeaterjs-repeater-3.0.6.tgz"
     },
     {
@@ -149598,7 +151007,7 @@
         "mirror/chokidar-3.6.0.tgz",
         "mirror/http-proxy-middleware-2.0.12.tgz",
         "mirror/p-retry-6.2.1.tgz",
-        "mirror/webpack-dev-server-5.2.2.tgz",
+        "mirror/webpack-dev-server-5.2.7.tgz",
         "mirror/ws-8.23.4.tgz"
       ],
       "ref": "mirror/@rspack-dev-server-1.1.4.tgz"
@@ -149645,56 +151054,86 @@
     },
     {
       "dependsOn": [
-        "mirror/@sentry-core-7.81.0.tgz",
-        "mirror/@sentry-internal-tracing-7.81.0.tgz",
-        "mirror/@sentry-replay-7.81.0.tgz",
-        "mirror/@sentry-types-7.81.0.tgz",
-        "mirror/@sentry-utils-7.81.0.tgz"
+        "mirror/@sentry-core-7.120.4.tgz",
+        "mirror/@sentry-integrations-7.120.4.tgz",
+        "mirror/@sentry-internal-feedback-7.120.4.tgz",
+        "mirror/@sentry-internal-replay-canvas-7.120.4.tgz",
+        "mirror/@sentry-internal-tracing-7.120.4.tgz",
+        "mirror/@sentry-replay-7.120.4.tgz",
+        "mirror/@sentry-types-7.120.4.tgz",
+        "mirror/@sentry-utils-7.120.4.tgz"
       ],
-      "ref": "mirror/@sentry-browser-7.81.0.tgz"
+      "ref": "mirror/@sentry-browser-7.120.4.tgz"
     },
     {
       "dependsOn": [
-        "mirror/@sentry-types-7.81.0.tgz",
-        "mirror/@sentry-utils-7.81.0.tgz"
+        "mirror/@sentry-types-7.120.4.tgz",
+        "mirror/@sentry-utils-7.120.4.tgz"
       ],
-      "ref": "mirror/@sentry-core-7.81.0.tgz"
+      "ref": "mirror/@sentry-core-7.120.4.tgz"
     },
     {
       "dependsOn": [
-        "mirror/@sentry-core-7.81.0.tgz",
-        "mirror/@sentry-types-7.81.0.tgz",
-        "mirror/@sentry-utils-7.81.0.tgz"
+        "mirror/@sentry-core-7.120.4.tgz",
+        "mirror/@sentry-types-7.120.4.tgz",
+        "mirror/@sentry-utils-7.120.4.tgz",
+        "mirror/localforage-1.10.0.tgz"
       ],
-      "ref": "mirror/@sentry-internal-tracing-7.81.0.tgz"
+      "ref": "mirror/@sentry-integrations-7.120.4.tgz"
     },
     {
       "dependsOn": [
-        "mirror/@sentry-browser-7.81.0.tgz",
-        "mirror/@sentry-types-7.81.0.tgz",
-        "mirror/@sentry-utils-7.81.0.tgz",
+        "mirror/@sentry-core-7.120.4.tgz",
+        "mirror/@sentry-types-7.120.4.tgz",
+        "mirror/@sentry-utils-7.120.4.tgz"
+      ],
+      "ref": "mirror/@sentry-internal-feedback-7.120.4.tgz"
+    },
+    {
+      "dependsOn": [
+        "mirror/@sentry-core-7.120.4.tgz",
+        "mirror/@sentry-replay-7.120.4.tgz",
+        "mirror/@sentry-types-7.120.4.tgz",
+        "mirror/@sentry-utils-7.120.4.tgz"
+      ],
+      "ref": "mirror/@sentry-internal-replay-canvas-7.120.4.tgz"
+    },
+    {
+      "dependsOn": [
+        "mirror/@sentry-core-7.120.4.tgz",
+        "mirror/@sentry-types-7.120.4.tgz",
+        "mirror/@sentry-utils-7.120.4.tgz"
+      ],
+      "ref": "mirror/@sentry-internal-tracing-7.120.4.tgz"
+    },
+    {
+      "dependsOn": [
+        "mirror/@sentry-browser-7.120.4.tgz",
+        "mirror/@sentry-core-7.120.4.tgz",
+        "mirror/@sentry-types-7.120.4.tgz",
+        "mirror/@sentry-utils-7.120.4.tgz",
         "mirror/hoist-non-react-statics-3.3.2.tgz"
       ],
-      "ref": "mirror/@sentry-react-7.81.0.tgz"
+      "ref": "mirror/@sentry-react-7.120.4.tgz"
     },
     {
       "dependsOn": [
-        "mirror/@sentry-core-7.81.0.tgz",
-        "mirror/@sentry-internal-tracing-7.81.0.tgz",
-        "mirror/@sentry-types-7.81.0.tgz",
-        "mirror/@sentry-utils-7.81.0.tgz"
+        "mirror/@sentry-core-7.120.4.tgz",
+        "mirror/@sentry-internal-tracing-7.120.4.tgz",
+        "mirror/@sentry-types-7.120.4.tgz",
+        "mirror/@sentry-utils-7.120.4.tgz"
       ],
-      "ref": "mirror/@sentry-replay-7.81.0.tgz"
+      "ref": "mirror/@sentry-replay-7.120.4.tgz"
     },
     {
       "dependsOn": [],
-      "ref": "mirror/@sentry-types-7.81.0.tgz"
+      "ref": "mirror/@sentry-types-7.120.4.tgz"
     },
     {
       "dependsOn": [
-        "mirror/@sentry-types-7.81.0.tgz"
+        "mirror/@sentry-types-7.120.4.tgz"
       ],
-      "ref": "mirror/@sentry-utils-7.81.0.tgz"
+      "ref": "mirror/@sentry-utils-7.120.4.tgz"
     },
     {
       "dependsOn": [],
@@ -149938,10 +151377,9 @@
     },
     {
       "dependsOn": [
-        "mirror/prop-types-15.8.1.tgz",
-        "mirror/tinymce-5.10.9.tgz"
+        "mirror/prop-types-15.8.1.tgz"
       ],
-      "ref": "mirror/@tinymce-tinymce-react-3.8.4.tgz"
+      "ref": "mirror/@tinymce-tinymce-react-6.3.1.tgz"
     },
     {
       "dependsOn": [],
@@ -150075,6 +151513,15 @@
         "mirror/@types-serve-static-1.15.8.tgz"
       ],
       "ref": "mirror/@types-express-4.17.23.tgz"
+    },
+    {
+      "dependsOn": [
+        "mirror/@types-body-parser-1.19.5.tgz",
+        "mirror/@types-express-serve-static-core-4.19.6.tgz",
+        "mirror/@types-qs-6.15.0.tgz",
+        "mirror/@types-serve-static-1.15.10.tgz"
+      ],
+      "ref": "mirror/@types-express-4.17.25.tgz"
     },
     {
       "dependsOn": [
@@ -150212,12 +151659,6 @@
       "ref": "mirror/@types-node-22.10.5.tgz"
     },
     {
-      "dependsOn": [
-        "mirror/@types-node-22.10.5.tgz"
-      ],
-      "ref": "mirror/@types-node-forge-1.3.11.tgz"
-    },
-    {
       "dependsOn": [],
       "ref": "mirror/@types-normalize-package-data-2.4.0.tgz"
     },
@@ -150325,9 +151766,24 @@
     },
     {
       "dependsOn": [
+        "mirror/@types-mime-1.3.5.tgz",
+        "mirror/@types-node-22.10.5.tgz"
+      ],
+      "ref": "mirror/@types-send-0.17.6.tgz"
+    },
+    {
+      "dependsOn": [
         "mirror/@types-express-4.17.23.tgz"
       ],
       "ref": "mirror/@types-serve-index-1.9.4.tgz"
+    },
+    {
+      "dependsOn": [
+        "mirror/@types-http-errors-2.0.4.tgz",
+        "mirror/@types-node-22.10.5.tgz",
+        "mirror/@types-send-0.17.6.tgz"
+      ],
+      "ref": "mirror/@types-serve-static-1.15.10.tgz"
     },
     {
       "dependsOn": [
@@ -150612,7 +152068,7 @@
     {
       "dependsOn": [
         "mirror/@vitest-utils-3.2.7.tgz",
-        "mirror/fflate-0.8.2.tgz",
+        "mirror/fflate-0.8.4.tgz",
         "mirror/flatted-3.6.1.tgz",
         "mirror/pathe-2.0.3.tgz",
         "mirror/sirv-3.0.2.tgz",
@@ -150906,16 +152362,7 @@
         "mirror/json-schema-traverse-0.4.1.tgz",
         "mirror/uri-js-4.4.1.tgz"
       ],
-      "ref": "mirror/ajv-6.12.6.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/fast-deep-equal-3.1.3.tgz",
-        "mirror/fast-uri-3.1.9.tgz",
-        "mirror/json-schema-traverse-1.0.0.tgz",
-        "mirror/require-from-string-2.0.2.tgz"
-      ],
-      "ref": "mirror/ajv-8.17.1.tgz"
+      "ref": "mirror/ajv-6.15.0.tgz"
     },
     {
       "dependsOn": [
@@ -150928,13 +152375,13 @@
     },
     {
       "dependsOn": [
-        "mirror/ajv-8.17.1.tgz"
+        "mirror/ajv-8.20.0.tgz"
       ],
       "ref": "mirror/ajv-formats-2.1.1.tgz"
     },
     {
       "dependsOn": [
-        "mirror/ajv-8.17.1.tgz"
+        "mirror/ajv-8.20.0.tgz"
       ],
       "ref": "mirror/ajv-formats-3.0.1.tgz"
     },
@@ -151279,6 +152726,14 @@
         "mirror/tslib-2.8.1.tgz"
       ],
       "ref": "mirror/asn1js-3.0.5.tgz"
+    },
+    {
+      "dependsOn": [
+        "mirror/pvtsutils-1.3.6.tgz",
+        "mirror/pvutils-1.2.0.tgz",
+        "mirror/tslib-2.8.1.tgz"
+      ],
+      "ref": "mirror/asn1js-3.1.0.tgz"
     },
     {
       "dependsOn": [],
@@ -151837,6 +153292,10 @@
     },
     {
       "dependsOn": [],
+      "ref": "mirror/bytestreamjs-2.0.1.tgz"
+    },
+    {
+      "dependsOn": [],
       "ref": "mirror/cac-6.7.14.tgz"
     },
     {
@@ -152187,7 +153646,7 @@
       "dependsOn": [
         "mirror/ansi-regex-2.1.1.tgz",
         "mirror/d-1.0.1.tgz",
-        "mirror/es5-ext-0.10.53.tgz",
+        "mirror/es5-ext-0.10.64.tgz",
         "mirror/es6-iterator-2.0.3.tgz",
         "mirror/memoizee-0.4.15.tgz",
         "mirror/timers-ext-0.1.7.tgz"
@@ -152346,10 +153805,6 @@
       "ref": "mirror/collection-map-1.0.0.tgz"
     },
     {
-      "dependsOn": [],
-      "ref": "mirror/color-convert-0.3.4.tgz"
-    },
-    {
       "dependsOn": [
         "mirror/color-name-1.1.3.tgz"
       ],
@@ -152368,12 +153823,6 @@
     {
       "dependsOn": [],
       "ref": "mirror/color-name-1.1.4.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/color-convert-0.3.4.tgz"
-      ],
-      "ref": "mirror/color-slicer-0.8.0.tgz"
     },
     {
       "dependsOn": [],
@@ -152535,6 +153984,10 @@
     },
     {
       "dependsOn": [],
+      "ref": "mirror/cookie-1.1.1.tgz"
+    },
+    {
+      "dependsOn": [],
       "ref": "mirror/cookie-signature-1.0.7.tgz"
     },
     {
@@ -152595,7 +154048,7 @@
         "mirror/import-fresh-3.3.1.tgz",
         "mirror/parse-json-5.2.0.tgz",
         "mirror/path-type-4.0.0.tgz",
-        "mirror/yaml-1.10.2.tgz"
+        "mirror/yaml-1.10.3.tgz"
       ],
       "ref": "mirror/cosmiconfig-6.0.0.tgz"
     },
@@ -152605,7 +154058,7 @@
         "mirror/import-fresh-3.3.1.tgz",
         "mirror/parse-json-5.2.0.tgz",
         "mirror/path-type-4.0.0.tgz",
-        "mirror/yaml-1.10.2.tgz"
+        "mirror/yaml-1.10.3.tgz"
       ],
       "ref": "mirror/cosmiconfig-7.0.0.tgz"
     },
@@ -152830,10 +154283,17 @@
     },
     {
       "dependsOn": [
-        "mirror/es5-ext-0.10.53.tgz",
+        "mirror/es5-ext-0.10.64.tgz",
         "mirror/type-1.2.0.tgz"
       ],
       "ref": "mirror/d-1.0.1.tgz"
+    },
+    {
+      "dependsOn": [
+        "mirror/es5-ext-0.10.64.tgz",
+        "mirror/type-2.7.3.tgz"
+      ],
+      "ref": "mirror/d-1.0.2.tgz"
     },
     {
       "dependsOn": [],
@@ -152842,10 +154302,6 @@
     {
       "dependsOn": [],
       "ref": "mirror/damerau-levenshtein-1.0.8.tgz"
-    },
-    {
-      "dependsOn": [],
-      "ref": "mirror/data-uri-to-blob-0.0.4.tgz"
     },
     {
       "dependsOn": [],
@@ -153110,7 +154566,7 @@
         "mirror/acorn-jsx-walk-2.0.0.tgz",
         "mirror/acorn-loose-8.4.0.tgz",
         "mirror/acorn-walk-8.3.4.tgz",
-        "mirror/ajv-8.17.1.tgz",
+        "mirror/ajv-8.20.0.tgz",
         "mirror/commander-13.0.0.tgz",
         "mirror/enhanced-resolve-5.18.0.tgz",
         "mirror/ignore-7.0.0.tgz",
@@ -153164,7 +154620,7 @@
     },
     {
       "dependsOn": [],
-      "ref": "mirror/diff-4.0.2.tgz"
+      "ref": "mirror/diff-4.0.4.tgz"
     },
     {
       "dependsOn": [],
@@ -153542,10 +154998,11 @@
     {
       "dependsOn": [
         "mirror/es6-iterator-2.0.3.tgz",
-        "mirror/es6-symbol-3.1.3.tgz",
-        "mirror/next-tick-1.0.0.tgz"
+        "mirror/es6-symbol-3.1.4.tgz",
+        "mirror/esniff-2.0.1.tgz",
+        "mirror/next-tick-1.1.0.tgz"
       ],
-      "ref": "mirror/es5-ext-0.10.53.tgz"
+      "ref": "mirror/es5-ext-0.10.64.tgz"
     },
     {
       "dependsOn": [],
@@ -153554,7 +155011,7 @@
     {
       "dependsOn": [
         "mirror/d-1.0.1.tgz",
-        "mirror/es5-ext-0.10.53.tgz",
+        "mirror/es5-ext-0.10.64.tgz",
         "mirror/es6-symbol-3.1.3.tgz"
       ],
       "ref": "mirror/es6-iterator-2.0.3.tgz"
@@ -153562,7 +155019,7 @@
     {
       "dependsOn": [
         "mirror/d-1.0.1.tgz",
-        "mirror/es5-ext-0.10.53.tgz",
+        "mirror/es5-ext-0.10.64.tgz",
         "mirror/es6-iterator-2.0.3.tgz",
         "mirror/es6-set-0.1.5.tgz",
         "mirror/es6-symbol-3.1.3.tgz",
@@ -153573,7 +155030,7 @@
     {
       "dependsOn": [
         "mirror/d-1.0.1.tgz",
-        "mirror/es5-ext-0.10.53.tgz",
+        "mirror/es5-ext-0.10.64.tgz",
         "mirror/es6-iterator-2.0.3.tgz",
         "mirror/es6-symbol-3.1.1.tgz",
         "mirror/event-emitter-0.3.5.tgz"
@@ -153583,7 +155040,7 @@
     {
       "dependsOn": [
         "mirror/d-1.0.1.tgz",
-        "mirror/es5-ext-0.10.53.tgz"
+        "mirror/es5-ext-0.10.64.tgz"
       ],
       "ref": "mirror/es6-symbol-3.1.1.tgz"
     },
@@ -153596,8 +155053,15 @@
     },
     {
       "dependsOn": [
+        "mirror/d-1.0.2.tgz",
+        "mirror/ext-1.7.0.tgz"
+      ],
+      "ref": "mirror/es6-symbol-3.1.4.tgz"
+    },
+    {
+      "dependsOn": [
         "mirror/d-1.0.1.tgz",
-        "mirror/es5-ext-0.10.53.tgz",
+        "mirror/es5-ext-0.10.64.tgz",
         "mirror/es6-iterator-2.0.3.tgz",
         "mirror/es6-symbol-3.1.3.tgz"
       ],
@@ -153740,12 +155204,12 @@
         "mirror/@eslint-eslintrc-3.3.1.tgz",
         "mirror/@eslint-js-9.35.0.tgz",
         "mirror/@eslint-plugin-kit-0.3.5.tgz",
-        "mirror/@humanfs-node-0.16.6.tgz",
+        "mirror/@humanfs-node-0.16.8.tgz",
         "mirror/@humanwhocodes-module-importer-1.0.1.tgz",
         "mirror/@humanwhocodes-retry-0.4.3.tgz",
         "mirror/@types-estree-1.0.6.tgz",
         "mirror/@types-json-schema-7.0.15.tgz",
-        "mirror/ajv-6.12.6.tgz",
+        "mirror/ajv-6.15.0.tgz",
         "mirror/chalk-4.1.2.tgz",
         "mirror/cross-spawn-7.1.2.tgz",
         "mirror/debug-4.4.0.tgz",
@@ -153883,7 +155347,7 @@
     },
     {
       "dependsOn": [
-        "mirror/@babel-core-7.27.4.tgz",
+        "mirror/@babel-core-7.29.21.tgz",
         "mirror/@babel-parser-7.27.4.tgz",
         "mirror/@babel-plugin-proposal-private-methods-7.18.6.tgz",
         "mirror/hermes-parser-0.25.1.tgz",
@@ -153914,6 +155378,15 @@
     {
       "dependsOn": [],
       "ref": "mirror/eslint-visitor-keys-4.2.1.tgz"
+    },
+    {
+      "dependsOn": [
+        "mirror/d-1.0.1.tgz",
+        "mirror/es5-ext-0.10.64.tgz",
+        "mirror/event-emitter-0.3.5.tgz",
+        "mirror/type-2.7.3.tgz"
+      ],
+      "ref": "mirror/esniff-2.0.1.tgz"
     },
     {
       "dependsOn": [
@@ -153975,7 +155448,7 @@
     {
       "dependsOn": [
         "mirror/d-1.0.1.tgz",
-        "mirror/es5-ext-0.10.53.tgz"
+        "mirror/es5-ext-0.10.64.tgz"
       ],
       "ref": "mirror/event-emitter-0.3.5.tgz"
     },
@@ -154142,6 +155615,12 @@
       "ref": "mirror/ext-1.4.0.tgz"
     },
     {
+      "dependsOn": [
+        "mirror/type-2.7.3.tgz"
+      ],
+      "ref": "mirror/ext-1.7.0.tgz"
+    },
+    {
       "dependsOn": [],
       "ref": "mirror/extend-3.0.2.tgz"
     },
@@ -154294,7 +155773,7 @@
     },
     {
       "dependsOn": [
-        "mirror/@babel-core-7.27.4.tgz",
+        "mirror/@babel-core-7.29.21.tgz",
         "mirror/@babel-runtime-7.28.6.tgz",
         "mirror/core-js-3.39.0.tgz",
         "mirror/debug-4.4.0.tgz",
@@ -154309,7 +155788,7 @@
     },
     {
       "dependsOn": [],
-      "ref": "mirror/fflate-0.8.2.tgz"
+      "ref": "mirror/fflate-0.8.4.tgz"
     },
     {
       "dependsOn": [
@@ -154614,7 +156093,7 @@
     },
     {
       "dependsOn": [
-        "mirror/@babel-core-7.27.4.tgz",
+        "mirror/@babel-core-7.29.21.tgz",
         "mirror/babel-plugin-extract-format-message-6.2.3.tgz",
         "mirror/babel-plugin-transform-format-message-6.2.3.tgz",
         "mirror/commander-2.20.3.tgz",
@@ -156241,7 +157720,7 @@
     },
     {
       "dependsOn": [
-        "mirror/@babel-core-7.27.4.tgz",
+        "mirror/@babel-core-7.29.21.tgz",
         "mirror/@babel-parser-7.27.4.tgz",
         "mirror/@istanbuljs-schema-0.1.3.tgz",
         "mirror/istanbul-lib-coverage-3.2.2.tgz",
@@ -156251,7 +157730,7 @@
     },
     {
       "dependsOn": [
-        "mirror/@babel-core-7.27.4.tgz",
+        "mirror/@babel-core-7.29.21.tgz",
         "mirror/@babel-parser-7.27.4.tgz",
         "mirror/@istanbuljs-schema-0.1.3.tgz",
         "mirror/istanbul-lib-coverage-3.2.2.tgz",
@@ -156474,7 +157953,7 @@
     },
     {
       "dependsOn": [
-        "mirror/@babel-core-7.27.4.tgz",
+        "mirror/@babel-core-7.29.21.tgz",
         "mirror/@jest-test-sequencer-28.1.3.tgz",
         "mirror/@jest-types-28.1.3.tgz",
         "mirror/babel-jest-28.1.3.tgz",
@@ -156501,7 +157980,7 @@
     },
     {
       "dependsOn": [
-        "mirror/@babel-core-7.27.4.tgz",
+        "mirror/@babel-core-7.29.21.tgz",
         "mirror/@jest-test-sequencer-29.7.0.tgz",
         "mirror/@jest-types-29.6.3.tgz",
         "mirror/babel-jest-29.7.0.tgz",
@@ -156928,7 +158407,7 @@
     },
     {
       "dependsOn": [
-        "mirror/@babel-core-7.27.4.tgz",
+        "mirror/@babel-core-7.29.21.tgz",
         "mirror/@babel-generator-7.27.3.tgz",
         "mirror/@babel-plugin-syntax-typescript-7.23.3.tgz",
         "mirror/@babel-traverse-7.27.4.tgz",
@@ -156956,7 +158435,7 @@
     },
     {
       "dependsOn": [
-        "mirror/@babel-core-7.27.4.tgz",
+        "mirror/@babel-core-7.29.21.tgz",
         "mirror/@babel-generator-7.27.3.tgz",
         "mirror/@babel-plugin-syntax-jsx-7.23.3.tgz",
         "mirror/@babel-plugin-syntax-typescript-7.23.3.tgz",
@@ -157943,7 +159422,7 @@
     },
     {
       "dependsOn": [
-        "mirror/es5-ext-0.10.53.tgz"
+        "mirror/es5-ext-0.10.64.tgz"
       ],
       "ref": "mirror/lru-queue-0.1.0.tgz"
     },
@@ -158143,7 +159622,7 @@
     {
       "dependsOn": [
         "mirror/d-1.0.1.tgz",
-        "mirror/es5-ext-0.10.53.tgz",
+        "mirror/es5-ext-0.10.64.tgz",
         "mirror/es6-weak-map-2.0.3.tgz",
         "mirror/event-emitter-0.3.5.tgz",
         "mirror/is-promise-2.2.2.tgz",
@@ -158329,17 +159808,17 @@
     },
     {
       "dependsOn": [],
-      "ref": "mirror/moment-2.29.4.tgz"
+      "ref": "mirror/moment-2.31.0.tgz"
     },
     {
       "dependsOn": [
-        "mirror/moment-2.29.4.tgz"
+        "mirror/moment-2.31.0.tgz"
       ],
       "ref": "mirror/moment-timezone-0.5.48.tgz"
     },
     {
       "dependsOn": [
-        "mirror/moment-2.29.4.tgz"
+        "mirror/moment-2.31.0.tgz"
       ],
       "ref": "mirror/moment-timezone-0.6.0.tgz"
     },
@@ -158464,10 +159943,6 @@
     },
     {
       "dependsOn": [],
-      "ref": "mirror/next-tick-1.0.0.tgz"
-    },
-    {
-      "dependsOn": [],
       "ref": "mirror/next-tick-1.1.0.tgz"
     },
     {
@@ -158508,10 +159983,6 @@
         "mirror/formdata-polyfill-4.0.10.tgz"
       ],
       "ref": "mirror/node-fetch-3.3.2.tgz"
-    },
-    {
-      "dependsOn": [],
-      "ref": "mirror/node-forge-1.4.5.tgz"
     },
     {
       "dependsOn": [],
@@ -159122,7 +160593,7 @@
         "mirror/semver-7.8.6.tgz",
         "mirror/slash-2.0.0.tgz",
         "mirror/tmp-0.2.7.tgz",
-        "mirror/yaml-2.8.0.tgz"
+        "mirror/yaml-2.9.1.tgz"
       ],
       "ref": "mirror/patch-package-8.0.0.tgz"
     },
@@ -159297,6 +160768,17 @@
         "mirror/find-up-6.3.0.tgz"
       ],
       "ref": "mirror/pkg-dir-7.0.0.tgz"
+    },
+    {
+      "dependsOn": [
+        "mirror/@noble-hashes-1.8.0.tgz",
+        "mirror/asn1js-3.1.0.tgz",
+        "mirror/bytestreamjs-2.0.1.tgz",
+        "mirror/pvtsutils-1.3.6.tgz",
+        "mirror/pvutils-1.1.3.tgz",
+        "mirror/tslib-2.8.1.tgz"
+      ],
+      "ref": "mirror/pkijs-3.4.3.tgz"
     },
     {
       "dependsOn": [
@@ -159558,20 +161040,24 @@
       "ref": "mirror/pvtsutils-1.3.2.tgz"
     },
     {
+      "dependsOn": [
+        "mirror/tslib-2.8.1.tgz"
+      ],
+      "ref": "mirror/pvtsutils-1.3.6.tgz"
+    },
+    {
       "dependsOn": [],
       "ref": "mirror/pvutils-1.1.3.tgz"
+    },
+    {
+      "dependsOn": [],
+      "ref": "mirror/pvutils-1.2.0.tgz"
     },
     {
       "dependsOn": [
         "mirror/hookified-3.3.1.tgz"
       ],
       "ref": "mirror/qified-0.13.4.tgz"
-    },
-    {
-      "dependsOn": [
-        "mirror/side-channel-1.1.0.tgz"
-      ],
-      "ref": "mirror/qs-6.15.0.tgz"
     },
     {
       "dependsOn": [
@@ -159789,6 +161275,10 @@
       "ref": "mirror/react-identicons-1.2.5.tgz"
     },
     {
+      "dependsOn": [],
+      "ref": "mirror/react-image-crop-11.0.10.tgz"
+    },
+    {
       "dependsOn": [
         "mirror/invariant-2.2.4.tgz"
       ],
@@ -159841,7 +161331,7 @@
     },
     {
       "dependsOn": [
-        "mirror/moment-2.29.4.tgz"
+        "mirror/moment-2.31.0.tgz"
       ],
       "ref": "mirror/react-moment-proptypes-1.8.1.tgz"
     },
@@ -159927,16 +161417,16 @@
     },
     {
       "dependsOn": [
-        "mirror/@remix-run-router-1.23.4.tgz"
+        "mirror/cookie-1.1.1.tgz",
+        "mirror/set-cookie-parser-2.7.3.tgz"
       ],
-      "ref": "mirror/react-router-6.30.6.tgz"
+      "ref": "mirror/react-router-7.18.8.tgz"
     },
     {
       "dependsOn": [
-        "mirror/@remix-run-router-1.23.4.tgz",
-        "mirror/react-router-6.30.6.tgz"
+        "mirror/react-router-7.18.8.tgz"
       ],
-      "ref": "mirror/react-router-dom-6.30.6.tgz"
+      "ref": "mirror/react-router-dom-7.18.8.tgz"
     },
     {
       "dependsOn": [
@@ -160230,6 +161720,10 @@
     {
       "dependsOn": [],
       "ref": "mirror/reflect-metadata-0.1.13.tgz"
+    },
+    {
+      "dependsOn": [],
+      "ref": "mirror/reflect-metadata-0.2.2.tgz"
     },
     {
       "dependsOn": [
@@ -160701,7 +162195,7 @@
     {
       "dependsOn": [
         "mirror/@types-json-schema-7.0.15.tgz",
-        "mirror/ajv-6.12.6.tgz",
+        "mirror/ajv-6.15.0.tgz",
         "mirror/ajv-keywords-3.5.2.tgz"
       ],
       "ref": "mirror/schema-utils-3.1.1.tgz"
@@ -160709,7 +162203,7 @@
     {
       "dependsOn": [
         "mirror/@types-json-schema-7.0.15.tgz",
-        "mirror/ajv-8.17.1.tgz",
+        "mirror/ajv-8.20.0.tgz",
         "mirror/ajv-formats-2.1.1.tgz",
         "mirror/ajv-keywords-5.1.0.tgz"
       ],
@@ -160761,10 +162255,10 @@
     },
     {
       "dependsOn": [
-        "mirror/@types-node-forge-1.3.11.tgz",
-        "mirror/node-forge-1.4.5.tgz"
+        "mirror/@peculiar-x509-1.14.3.tgz",
+        "mirror/pkijs-3.4.3.tgz"
       ],
-      "ref": "mirror/selfsigned-2.4.1.tgz"
+      "ref": "mirror/selfsigned-5.5.0.tgz"
     },
     {
       "dependsOn": [],
@@ -160773,10 +162267,6 @@
     {
       "dependsOn": [],
       "ref": "mirror/semver-6.3.2.tgz"
-    },
-    {
-      "dependsOn": [],
-      "ref": "mirror/semver-7.6.3.tgz"
     },
     {
       "dependsOn": [],
@@ -160849,6 +162339,10 @@
     {
       "dependsOn": [],
       "ref": "mirror/set-blocking-2.0.0.tgz"
+    },
+    {
+      "dependsOn": [],
+      "ref": "mirror/set-cookie-parser-2.7.3.tgz"
     },
     {
       "dependsOn": [
@@ -161883,7 +163377,7 @@
     },
     {
       "dependsOn": [
-        "mirror/es5-ext-0.10.53.tgz",
+        "mirror/es5-ext-0.10.64.tgz",
         "mirror/next-tick-1.1.0.tgz"
       ],
       "ref": "mirror/timers-ext-0.1.7.tgz"
@@ -161921,7 +163415,7 @@
     },
     {
       "dependsOn": [],
-      "ref": "mirror/tinymce-5.10.9.tgz"
+      "ref": "mirror/tinymce-8.12.0.tgz"
     },
     {
       "dependsOn": [],
@@ -162111,7 +163605,7 @@
         "mirror/acorn-walk-8.3.4.tgz",
         "mirror/arg-4.1.3.tgz",
         "mirror/create-require-1.1.1.tgz",
-        "mirror/diff-4.0.2.tgz",
+        "mirror/diff-4.0.4.tgz",
         "mirror/make-error-1.3.6.tgz",
         "mirror/v8-compile-cache-lib-3.0.1.tgz",
         "mirror/yn-3.1.1.tgz"
@@ -162168,6 +163662,12 @@
       "dependsOn": [
         "mirror/tslib-1.14.1.tgz"
       ],
+      "ref": "mirror/tsyringe-4.10.0.tgz"
+    },
+    {
+      "dependsOn": [
+        "mirror/tslib-1.14.1.tgz"
+      ],
       "ref": "mirror/tsyringe-4.7.0.tgz"
     },
     {
@@ -162190,6 +163690,10 @@
     {
       "dependsOn": [],
       "ref": "mirror/type-2.5.0.tgz"
+    },
+    {
+      "dependsOn": [],
+      "ref": "mirror/type-2.7.3.tgz"
     },
     {
       "dependsOn": [
@@ -162793,7 +164297,7 @@
       "dependsOn": [
         "mirror/@types-bonjour-3.5.13.tgz",
         "mirror/@types-connect-history-api-fallback-1.5.4.tgz",
-        "mirror/@types-express-4.17.23.tgz",
+        "mirror/@types-express-4.17.25.tgz",
         "mirror/@types-express-serve-static-core-4.19.6.tgz",
         "mirror/@types-serve-index-1.9.4.tgz",
         "mirror/@types-serve-static-1.15.8.tgz",
@@ -162813,14 +164317,14 @@
         "mirror/open-10.1.2.tgz",
         "mirror/p-retry-6.2.1.tgz",
         "mirror/schema-utils-4.3.2.tgz",
-        "mirror/selfsigned-2.4.1.tgz",
+        "mirror/selfsigned-5.5.0.tgz",
         "mirror/serve-index-1.9.1.tgz",
         "mirror/sockjs-0.3.24.tgz",
         "mirror/spdy-4.0.2.tgz",
         "mirror/webpack-dev-middleware-7.4.6.tgz",
         "mirror/ws-8.23.4.tgz"
       ],
-      "ref": "mirror/webpack-dev-server-5.2.2.tgz"
+      "ref": "mirror/webpack-dev-server-5.2.7.tgz"
     },
     {
       "dependsOn": [
@@ -163175,11 +164679,11 @@
     },
     {
       "dependsOn": [],
-      "ref": "mirror/yaml-1.10.2.tgz"
+      "ref": "mirror/yaml-1.10.3.tgz"
     },
     {
       "dependsOn": [],
-      "ref": "mirror/yaml-2.8.0.tgz"
+      "ref": "mirror/yaml-2.9.1.tgz"
     },
     {
       "dependsOn": [],
@@ -163359,7 +164863,7 @@
         "mirror/2ef5f95c4eec8494b213d6c25f92615edd26ca50",
         "mirror/@apollo-client-3.12.4.tgz",
         "mirror/@babel-cli-7.14.5.tgz",
-        "mirror/@babel-core-7.27.4.tgz",
+        "mirror/@babel-core-7.29.21.tgz",
         "mirror/@babel-parser-7.27.4.tgz",
         "mirror/@babel-plugin-proposal-class-properties-7.18.6.tgz",
         "mirror/@babel-plugin-proposal-decorators-7.27.1.tgz",
@@ -163388,7 +164892,6 @@
         "mirror/@instructure-i18nliner-handlebars-3.0.0.tgz",
         "mirror/@instructure-i18nliner-runtime-1.0.2.tgz",
         "mirror/@instructure-media-capture-12.0.0.tgz",
-        "mirror/@instructure-react-crop-5.0.1.tgz",
         "mirror/@instructure-timezone-1.0.32.tgz",
         "mirror/@instructure-ui-a11y-content-11.6.0.tgz",
         "mirror/@instructure-ui-a11y-utils-11.6.0.tgz",
@@ -163455,7 +164958,6 @@
         "mirror/@instructure-ui-tree-browser-11.6.0.tgz",
         "mirror/@instructure-ui-view-11.6.0.tgz",
         "mirror/@instructure-uid-11.6.0.tgz",
-        "mirror/@instructure-updown-1.3.2.tgz",
         "mirror/@module-federation-enhanced-0.14.3.tgz",
         "mirror/@parcel-watcher-2.5.6.tgz",
         "mirror/@peculiar-asn1-schema-2.3.6.tgz",
@@ -163466,7 +164968,7 @@
         "mirror/@rspack-cli-1.6.4.tgz",
         "mirror/@rspack-core-1.6.4.tgz",
         "mirror/@rspack-plugin-react-refresh-1.4.3.tgz",
-        "mirror/@sentry-react-7.81.0.tgz",
+        "mirror/@sentry-react-7.120.4.tgz",
         "mirror/@sheerun-mutationobserver-shim-0.3.2.tgz",
         "mirror/@swc-core-1.15.3.tgz",
         "mirror/@swc-jest-0.2.36.tgz",
@@ -163516,7 +165018,6 @@
         "mirror/chart.js-3.9.1.tgz",
         "mirror/chartjs-adapter-moment-1.0.1.tgz",
         "mirror/classnames-2.5.1.tgz",
-        "mirror/color-slicer-0.8.0.tgz",
         "mirror/concurrently-7.6.0.tgz",
         "mirror/core-js-3.39.0.tgz",
         "mirror/create-react-class-15.7.0.tgz",
@@ -163585,7 +165086,7 @@
         "mirror/minimatch-3.1.5.tgz",
         "mirror/mkdirp-1.0.4.tgz",
         "mirror/mockdate-2.0.5.tgz",
-        "mirror/moment-2.29.4.tgz",
+        "mirror/moment-2.31.0.tgz",
         "mirror/moment-timezone-0.5.48.tgz",
         "mirror/moment-timezone-data-webpack-plugin-1.5.1.tgz",
         "mirror/msw-2.7.4.tgz",
@@ -163600,7 +165101,7 @@
         "mirror/postcss-scss-4.0.9.tgz",
         "mirror/prop-types-15.8.1.tgz",
         "mirror/punycode2-1.0.1.tgz",
-        "mirror/qs-6.15.0.tgz",
+        "mirror/qs-6.16.3.tgz",
         "mirror/re-resizable-6.9.16.tgz",
         "mirror/react-18.3.1.tgz",
         "mirror/react-beautiful-dnd-13.1.1.tgz",
@@ -163614,6 +165115,7 @@
         "mirror/react-hook-form-7.53.0.tgz",
         "mirror/react-i18next-15.7.4.tgz",
         "mirror/react-identicons-1.2.5.tgz",
+        "mirror/react-image-crop-11.0.10.tgz",
         "mirror/react-immutable-proptypes-2.2.0.tgz",
         "mirror/react-lazy-load-4.0.1.tgz",
         "mirror/react-modal-3.14.3.tgz",
@@ -163622,7 +165124,7 @@
         "mirror/react-popper-2.2.5.tgz",
         "mirror/react-redux-7.2.9.tgz",
         "mirror/react-refresh-0.17.0.tgz",
-        "mirror/react-router-dom-6.30.6.tgz",
+        "mirror/react-router-dom-7.18.8.tgz",
         "mirror/react-slick-0.30.2.tgz",
         "mirror/react-test-renderer-18.3.1.tgz",
         "mirror/react-tokeninput-2.5.0.tgz",
@@ -163649,7 +165151,7 @@
         "mirror/through2-3.0.2.tgz",
         "mirror/timezone-mock-1.3.1.tgz",
         "mirror/tinycolor2-1.6.0.tgz",
-        "mirror/tinymce-5.10.9.tgz",
+        "mirror/tinymce-8.12.0.tgz",
         "mirror/ts-node-10.9.2.tgz",
         "mirror/twitter-text-3.1.0.tgz",
         "mirror/typescript-6.0.2.tgz",
@@ -163957,7 +165459,7 @@
     {
       "dependsOn": [
         "mirror/@babel-cli-7.14.5.tgz",
-        "mirror/@babel-core-7.27.4.tgz",
+        "mirror/@babel-core-7.29.21.tgz",
         "mirror/@babel-plugin-proposal-optional-chaining-7.20.7.tgz",
         "mirror/@babel-plugin-syntax-nullish-coalescing-operator-7.8.3.tgz",
         "mirror/@babel-preset-typescript-7.18.6.tgz",
@@ -164021,7 +165523,7 @@
         "mirror/@testing-library-react-12.1.5.tgz",
         "mirror/@testing-library-react-hooks-5.1.3.tgz",
         "mirror/@testing-library-user-event-14.5.2.tgz",
-        "mirror/@tinymce-tinymce-react-3.8.4.tgz",
+        "mirror/@tinymce-tinymce-react-6.3.1.tgz",
         "mirror/@types-react-18.2.64.tgz",
         "mirror/@types-react-dom-18.3.7.tgz",
         "mirror/@types-testing-library__jest-dom-5.14.9.tgz",
@@ -164078,7 +165580,7 @@
         "mirror/source-map-support-0.5.21.tgz",
         "mirror/text-field-edit-3.2.0.tgz",
         "mirror/tinycolor2-1.6.0.tgz",
-        "mirror/tinymce-5.10.9.tgz",
+        "mirror/tinymce-8.12.0.tgz",
         "mirror/ts-node-10.9.2.tgz",
         "mirror/typescript-6.0.2.tgz",
         "mirror/uri-js-4.4.1.tgz",
@@ -164203,7 +165705,7 @@
     },
     {
       "dependsOn": [
-        "mirror/tinymce-5.10.9.tgz",
+        "mirror/tinymce-8.12.0.tgz",
         "packages/canvas-rce/package.json"
       ],
       "ref": "packages/sanitize-html-with-tinymce/package.json"
@@ -164222,8 +165724,7 @@
     {
       "dependsOn": [
         "mirror/@formatjs-intl-locale-3.0.11.tgz",
-        "mirror/@formatjs-intl-pluralrules-5.1.8.tgz",
-        "mirror/@instructure-updown-1.3.2.tgz"
+        "mirror/@formatjs-intl-pluralrules-5.1.8.tgz"
       ],
       "ref": "ui/engine/package.json"
     },
@@ -164970,7 +166471,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "52647f93287145a0654a7d914a197efa15488a2c5be2f553a16549bb6d5f22b3"
+          "content": "022d2eaa061ebfb0f03d481ca1335ec236b9a5e3d22ef38f94af83304275f7dc"
         }
       ],
       "licenses": [
@@ -165008,7 +166509,7 @@
         },
         {
           "name": "contesthub:yarn.lock:sha256",
-          "value": "5e12e3ec96b93ff57000bd60ecd5365e8eab06350441c8c8e159a3a6ed5bacbb"
+          "value": "6b977130e7a20a5922dd414b3ef64060324cfb4f23c7b0cb5cba7b2f9854eec5"
         }
       ],
       "type": "application",

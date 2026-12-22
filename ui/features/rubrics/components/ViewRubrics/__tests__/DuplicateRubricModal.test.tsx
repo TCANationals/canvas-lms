@@ -16,7 +16,6 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 import React from 'react'
-import Router from 'react-router'
 import {BrowserRouter} from 'react-router-dom'
 import {render, waitFor, cleanup} from '@testing-library/react'
 import {MockedQueryProvider} from '@canvas/test-utils/query'
@@ -25,14 +24,6 @@ import * as ViewRubricQueries from '../../../queries/ViewRubricQueries'
 import fakeENV from '@canvas/test-utils/fakeENV'
 import {destroyContainer as destroyFlashAlertContainer} from '@canvas/alerts'
 
-vi.mock('react-router', async () => {
-  const actual = await vi.importActual<typeof import('react-router')>('react-router')
-  return {
-    ...actual,
-    default: actual,
-    useParams: vi.fn(),
-  }
-})
 const onDismiss = vi.fn()
 const setPopoverIsOpen = vi.fn()
 const duplicateRubricMock = vi.fn()
@@ -47,7 +38,6 @@ vi.mock('../../../queries/ViewRubricQueries', async () => {
 describe('RubricForm Tests', () => {
   beforeEach(() => {
     fakeENV.setup()
-    vi.spyOn(Router, 'useParams').mockReturnValue({accountId: '1', rubricId: '1'})
   })
 
   afterEach(() => {

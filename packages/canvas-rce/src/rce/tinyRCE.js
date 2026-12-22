@@ -21,6 +21,7 @@ import * as browser from '../common/browser'
 import tinymce from 'tinymce'
 
 // load theme
+import 'tinymce/models/dom/model'
 import 'tinymce/themes/silver/theme'
 // since tinymce 5.3, default icons are loaded dynamically, but
 // w/o importing, webpack doesn't have them
@@ -30,15 +31,11 @@ import 'tinymce/icons/default'
 import 'tinymce/plugins/autolink/plugin'
 import 'tinymce/plugins/autoresize/plugin'
 import 'tinymce/plugins/link/plugin'
-import 'tinymce/plugins/noneditable/plugin'
 import 'tinymce/plugins/media/plugin'
 import 'tinymce/plugins/directionality/plugin'
 import 'tinymce/plugins/lists/plugin'
-import 'tinymce/plugins/textpattern/plugin'
 import 'tinymce/plugins/wordcount/plugin'
-import 'tinymce/plugins/paste/plugin'
 import 'tinymce/plugins/table/plugin'
-import 'tinymce/plugins/hr/plugin'
 import 'tinymce/plugins/searchreplace/plugin'
 
 // add custom plugins
@@ -60,15 +57,6 @@ import './plugins/instructure_paste/plugin'
 import './plugins/instructure_fullscreen/plugin'
 import './plugins/instructure_search_and_replace/plugin'
 import './plugins/tinymce-a11y-checker/plugin'
-
-// prevent tinymce from loading language scripts with explicit
-// language_url of 'none'
-const originalScriptAdd = tinymce.ScriptLoader.add
-tinymce.ScriptLoader.add = function (url) {
-  if (url !== 'none') {
-    originalScriptAdd.apply(tinymce.ScriptLoader, arguments)
-  }
-}
 
 browser.setFromTinymce(tinymce)
 

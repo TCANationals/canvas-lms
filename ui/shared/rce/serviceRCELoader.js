@@ -136,7 +136,6 @@ const RCELoader = {
    */
   // @ts-expect-error - JS file with object method syntax not recognized by TS
   createRCEProps(textarea, tinyMCEInitOptions) {
-    const width = textarea.offsetWidth
     const height = textarea.offsetHeight || 400
 
     if (height) {
@@ -158,7 +157,7 @@ const RCELoader = {
 
     return {
       defaultContent: textarea.value || tinyMCEInitOptions.defaultContent,
-      editorOptions: editorOptions.bind(null, width, textarea.id, tinyMCEInitOptions, null),
+      editorOptions: () => editorOptions(tinyMCEInitOptions),
       language: ENV.LOCALE,
       mirroredAttrs: this._attrsToMirror(textarea),
       onFocus: tinyMCEInitOptions.onFocus,

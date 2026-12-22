@@ -16,7 +16,8 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import type {Capability} from '@instructure/updown'
+import type {Capability} from '../../lifecycle'
+import {oncePerPage} from '../../lifecycle'
 // As of Dec 23, 2025, Firefox is the only major browser that doesn't
 // fully support Intl.Locale. Once they support a few of the final properties,
 // we can safely remove all of these polyfills.
@@ -25,7 +26,6 @@ import {shouldPolyfill as spfL} from '@formatjs/intl-locale/should-polyfill'
 // fully support Intl.PluralRules. Once they support a few of the final properties,
 // we can safely remove all of these polyfills.
 import {shouldPolyfill as spfPR} from '@formatjs/intl-pluralrules/should-polyfill'
-import {oncePerPage} from '@instructure/updown'
 import {captureException} from '@sentry/browser'
 
 declare const ENV: {

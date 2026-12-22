@@ -99,7 +99,7 @@ const RCETextBlockPopup = ({nodeId, content, onClose, onSave}: RCETextBlockPopup
           const ed = rceRef.current.mceInstance()
           if (ed) {
             ed.getContainer().style.height = pxHt
-            ed.fire('ResizeEditor')
+            ed.dispatch('ResizeEditor')
           }
         } catch (error) {
           // Silently handle errors in test environment

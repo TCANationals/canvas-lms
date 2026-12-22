@@ -9,6 +9,16 @@ local_base=contesthub-ruby-base:${base#sha256:}
 docker image tag "$base" "$local_base"
 source script/contesthub/sandbox
 check_sandbox "$local_base"
+# Verify the exact source export before either installer gets a network. The
+# suppliers must resolve every Instructure archive (including aliases and Git
+# forks) locally; external inventory entries are checked again at download.
+git -c core.autocrlf=false archive "$revision" |
+  docker run --rm -i --network none --pull=never "$local_base" bash -ec '
+    cd /usr/src/app
+    tar -xf -
+    python3 -I script/contesthub/js_vendor.py verify
+    ruby script/contesthub/ruby_supply.rb licenses
+  '
 trap 'docker rm -f "$name-db" "$name-redis" >/dev/null 2>&1 || :
       docker network rm "$name" >/dev/null 2>&1 || :
       docker image rm "$name-client" "$name-tests" >/dev/null 2>&1 || :' EXIT
@@ -17,6 +27,9 @@ build() {
 }
 build -f build/contesthub.Dockerfile --target client -t "$name-client"
 docker run --rm --network none "$name-client" yarn test --maxWorkers=4 \
+  ui/engine/ ui/shared/avatar-dialog-view/react/__tests__/cropper.test.jsx \
+  ui/boot/initializers/__tests__/router.test.tsx ui/features/new_login/routes/__tests__/NewLoginRoutes.test.tsx \
+  ui/shared/datetime/__tests__/format.test.js \
   ui/features/assignments_show_student/react/components/AttemptType/__tests__/FileUpload{,1,2,3,3Extensions,3Webcam}.test.jsx \
   ui/shared/{get-cookie,query,alerts,instui-bindings,error-boundary,generic-error-page,with-breakpoints}/ \
   ui/features/dashboard/react/__tests__/DashboardHeader.test.jsx ui/shared/dashboard-card/react/__tests__/DashboardCard2.test.jsx

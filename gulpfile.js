@@ -62,9 +62,6 @@ gulp.task('rev', () => {
       base: 'public', // tell it to use the 'public' folder as the base of all paths
       follow: true, // follow symlinks, so it picks up on images inside plugins and stuff
     }),
-    gulp.src(['node_modules/tinymce/skins/lightgray/**/*'], {
-      base: '.',
-    }),
   )
     .pipe(rev())
     .pipe(gulp.dest(DIST))

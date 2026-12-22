@@ -17,7 +17,7 @@
  */
 
 import React, {ReactNode, Suspense} from 'react'
-import {Editor} from '@tinymce/tinymce-react'
+import {Editor, type IAllProps} from '@tinymce/tinymce-react'
 
 import tinymce from 'tinymce'
 import type {Editor as TinyMCEEditor} from 'tinymce'
@@ -64,8 +64,9 @@ import {countShouldIgnore} from './plugins/instructure_wordcount/utils/countCont
 import launchWordcountModal from './plugins/instructure_wordcount/clickCallback'
 import {determineOSDependentKey} from './userOS'
 
-import skinCSS from './tinymce.oxide.skin.min.css'
-import contentCSS from './tinymce.oxide.content.min.css'
+// Explicit .js loads the resource registrations rather than the raw TypeScript strings.
+import 'tinymce/skins/ui/oxide/skin.js'
+import 'tinymce/skins/ui/oxide/content.js'
 import {rceWrapperPropTypes} from './RCEWrapperProps'
 import {
   insertPlaceholder,
@@ -121,7 +122,7 @@ function injectTinySkin() {
   inserted = true
   const style = document.createElement('style')
   style.setAttribute('data-skin', 'tiny oxide skin')
-  style.appendChild(document.createTextNode(skinCSS))
+  style.appendChild(document.createTextNode(tinymce.Resource.get('ui/oxide/skin.css')))
   style.appendChild(
     document.createTextNode(`
       #quiz_edit_wrapper .rce-wrapper input[readonly] {font-weight: normal; padding-left: .75rem;}
@@ -239,6 +240,7 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
   _textareaEl?: HTMLTextAreaElement
   _effectiveContainingContext: RCETrayProps['containingContext']
   editor: TinyMCEEditor | null
+  tinymceInitOptions: IAllProps['init']
   initialContent?: string
   intersectionObserver?: IntersectionObserver
   language: string
@@ -364,7 +366,6 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
     // @ts-expect-error
     this.variant = window.RCE_VARIANT || props.variant // to facilitate testing
 
-    // @ts-expect-error
     this.tinymceInitOptions = this.wrapOptions(props.editorOptions)
 
     alertHandler.alertFunc = this.addAlert
@@ -784,7 +785,7 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
     }
 
     // Emit view change event
-    this.mceInstance().fire(VIEW_CHANGE, {
+    this.mceInstance().dispatch(VIEW_CHANGE, {
       target: this.editor,
       newView: newState.editorView,
     })
@@ -877,7 +878,7 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
     const container = ed.getContainer()
     if (container) {
       container.style.height = cssHeight
-      ed.fire('ResizeEditor')
+      ed.dispatch('ResizeEditor')
     }
     const textarea = this.getTextarea()
     if (textarea) {
@@ -889,8 +890,7 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
   focus() {
     this.onTinyMCEInstance('mceFocus')
     // tinymce doesn't always call the focus handler.
-    // @ts-expect-error
-    this.handleFocusEditor(new Event('focus', {target: this.mceInstance()}))
+    this.handleFocusEditor()
   }
 
   focusCurrentView() {
@@ -1043,7 +1043,7 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
     }
   }
 
-  handleFocusEditor = (_event: Event) => {
+  handleFocusEditor = () => {
     // use .active to put a focus ring around the content area
     // when the editor has focus. This isn't perfect, but it's
     // what we've got for now.
@@ -1109,7 +1109,7 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
     this.checkAccessibility()
   }
 
-  onInit = (_event: Event, editor: TinyMCEEditor) => {
+  onInit = (_event: unknown, editor: TinyMCEEditor) => {
     // @ts-expect-error
     editor.rceWrapper = this
     this.editor = editor
@@ -1189,10 +1189,6 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
     // first view
     this.setEditorView(this.state.editorView)
 
-    // readonly should have been handled via the init property passed
-    // to <Editor>, but it's not.
-    editor.mode.set(this.props.readOnly ? 'readonly' : 'design')
-
     // Not using iframe_aria_text because compatibility issues.
     // Not using iframe_attrs because library overwriting.
     if (this.iframe) {
@@ -1208,8 +1204,6 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
 
     this.checkAccessibility()
 
-    this.fixToolbarKeyboardNavigation()
-
     if (this.props.onInitted) {
       this.props.onInitted(editor)
     }
@@ -1222,24 +1216,6 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
         }
       })
     }
-  }
-
-  /**
-   * Fix keyboard navigation in the expanded toolbar
-   *
-   * NOTE: This is a workaround for https://github.com/tinymce/tinymce/issues/8618
-   *       and should be removed once that issue is resolved and the tinymce dependency is updated to include it.
-   */
-  fixToolbarKeyboardNavigation = () => {
-    // The keyboard navigation config in tinymce for the expanded toolbar is incorrectly configured,
-    // and stops at [data-alloy-tabstop] elements.
-    // It should be configured to stop on .tox-toolbar__group elements.
-    // This workaround removes attribute, thusly causing navigation to work correctly again.
-    // For the correct solution, Keying.config should have { selector: '.tox-toolbar__group' }
-    // in https://github.com/tinymce/tinymce/blob/develop/modules/alloy/src/main/ts/ephox/alloy/ui/schema/SplitSlidingToolbarSchema.ts
-    this._elementRef.current
-      ?.querySelectorAll('.tox-toolbar-overlord button[data-alloy-tabstop]')
-      .forEach(it => it.removeAttribute('data-alloy-tabstop'))
   }
 
   /**
@@ -1564,7 +1540,7 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
       }
       this.setState({height: newHeight})
       // play nice and send the same event that the silver theme would send
-      editor.fire('ResizeEditor', {deltaY: coordinates.deltaY})
+      editor.dispatch('ResizeEditor', {deltaY: coordinates.deltaY})
     }
   }
 
@@ -1647,11 +1623,10 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
     }
   }
 
-  wrapOptions(options = {}) {
+  wrapOptions(options: EditorOptions = {}): IAllProps['init'] {
     const rcsExists = !!(this.props.trayProps?.host && this.props.trayProps?.jwt)
     const userLocale = editorLanguage(this.language)
 
-    // @ts-expect-error
     const setupCallback = options.setup
 
     const canvasPlugins = rcsExists
@@ -1662,7 +1637,9 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
       canvasPlugins.splice(2, 0, 'instructure_record')
     }
 
-    const pastePlugins = rcsExists ? ['instructure_paste', 'paste'] : ['paste']
+    if (rcsExists) {
+      canvasPlugins.unshift('instructure_paste')
+    }
 
     if (
       rcsExists &&
@@ -1685,23 +1662,20 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
       ? Object.keys(this.props.editorOptions.menu).join(' ')
       : undefined
 
-    const wrappedOpts = {
+    return {
       ...defaultTinymceConfig,
       ...options,
 
-      readonly: this.props.readOnly,
+      theme: 'silver',
 
-      theme: 'silver', // some older code specified 'modern', which doesn't exist any more
-
-      // @ts-expect-error
       height: options.height || DEFAULT_RCE_HEIGHT,
 
-      language: userLocale,
+      // Only use locally loaded translations; never request scripts from Tiny Cloud.
+      language: userLocale && tinymce.util.I18n.hasCode(userLocale) ? userLocale : 'en',
 
       document_base_url: this.props.canvasOrigin,
 
       block_formats:
-        // @ts-expect-error
         options.block_formats ||
         [
           `${formatMessage('Heading 2')}=h2`,
@@ -1709,9 +1683,17 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
           `${formatMessage('Heading 4')}=h4`,
           `${formatMessage('Preformatted')}=pre`,
           `${formatMessage('Paragraph')}=p`,
-        ].join('; '),
+        ].join(';'),
 
       setup: (editor: TinyMCEEditor) => {
+        // TinyMCE no longer accepts non_empty_elements. Preserve standalone Canvas
+        // anchors, icon fonts and ruby annotations in both parser and DOM checks.
+        editor.on('PreInit', () => {
+          const nonEmpty = editor.schema.getNonEmptyElements()
+          for (const tag of ['a', 'i', 'ruby']) {
+            nonEmpty[tag] = nonEmpty[tag.toUpperCase()] = {}
+          }
+        })
         addKebabIcon(editor)
         editorWrappers.set(editor, this)
         const trayPropsWithColor = {
@@ -1732,10 +1714,8 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
       // in the editor matches the styles of the app it will be displayed in when saved.
       // This is just so we inject the helper class names that tinyMCE uses for
       // things like table resizing and stuff.
-      // @ts-expect-error
       content_css: options.content_css || [],
-      // @ts-expect-error
-      content_style: contentCSS + (options.content_style || ''),
+      content_style: tinymce.Resource.get('ui/oxide/content.css') + (options.content_style || ''),
 
       menubar: mergeMenuItems(getMenubarForVariant(this.variant), possibleNewMenubarItems),
 
@@ -1745,14 +1725,8 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
       // since we currently can't effectively paste using the clipboard api anyway.
       // we include all the canvas specific items in the menu and toolbar
       // and rely on tinymce only showing them if the plugin is provided.
-      // @ts-expect-error
       menu: mergeMenu(getMenuForVariant(this.variant), options.menu),
-
-      toolbar: mergeToolbar(
-        getToolbarForVariant(this.variant),
-        // @ts-expect-error
-        options.toolbar,
-      ),
+      toolbar: mergeToolbar(getToolbarForVariant(this.variant), options.toolbar),
 
       contextmenu: '', // show the browser's native context menu
 
@@ -1774,8 +1748,6 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
           'link',
           'directionality',
           'lists',
-          'textpattern',
-          'hr',
           'instructure_color',
           'instructure-ui-icons',
           'instructure_condensed_buttons',
@@ -1787,36 +1759,17 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
           'instructure_wordcount',
           'instructure_wordcount_header',
           'instructure_keyboard_shortcuts_header',
-          ...pastePlugins,
           ...canvasPlugins,
         ],
         // filter out the plugins designated for removal
-        // @ts-expect-error
         sanitizePlugins(options.plugins)?.filter((p: string) => p.length > 0 && p[0] !== '-'),
         this.pluginsToExclude,
       ),
-      textpattern_patterns: [
-        {start: '* ', cmd: 'InsertUnorderedList'},
-        {start: '- ', cmd: 'InsertUnorderedList'},
+      text_patterns: [
+        {start: '*', cmd: 'InsertUnorderedList', trigger: 'space'},
+        {start: '-', cmd: 'InsertUnorderedList', trigger: 'space'},
       ],
     }
-
-    if (this.props.trayProps) {
-      // @ts-expect-error
-      wrappedOpts.canvas_rce_user_context = {
-        type: this.props.trayProps.contextType,
-        id: this.props.trayProps.contextId,
-      }
-
-      // @ts-expect-error
-      wrappedOpts.canvas_rce_containing_context = {
-        // @ts-expect-error
-        type: this.props.trayProps.containingContext.contextType,
-        // @ts-expect-error
-        id: this.props.trayProps.containingContext.contextId,
-      }
-    }
-    return wrappedOpts
   }
 
   handleTextareaChange = () => {
@@ -1879,9 +1832,6 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
         if (prevState.editorView !== this.state.editorView) {
           this.setEditorView(this.state.editorView)
           this.focusCurrentView()
-        }
-        if (prevProps.readOnly !== this.props.readOnly) {
-          this.mceInstance().mode.set(this.props.readOnly ? 'readonly' : 'design')
         }
       }
     }
@@ -2047,23 +1997,20 @@ class RCEWrapper extends React.Component<RCEWrapperProps, RCEWrapperState> {
                   <Editor
                     id={mceProps.textareaId}
                     textareaName={mceProps.name}
-                    // @ts-expect-error
+                    licenseKey="gpl"
+                    readonly={this.props.readOnly}
                     init={this.tinymceInitOptions}
                     initialValue={this.initialContent}
-                    // @ts-expect-error
                     onInit={this.onInit}
                     onClick={this.handleFocusEditor}
-                    onKeypress={this.handleFocusEditor}
-                    // @ts-expect-error
+                    onKeyPress={this.handleFocusEditor}
                     onActivate={this.handleFocusEditor}
                     onRemove={this.onRemove}
-                    // @ts-expect-error
                     onFocus={this.handleFocusEditor}
                     // @ts-expect-error
                     onBlur={this.handleBlurEditor}
                     onNodeChange={this.onNodeChange}
                     onEditorChange={this.onEditorChange}
-                    liveRegion={this.props.liveRegion}
                   />
                 </div>
                 {statusBarFeatures.length > 0 && (

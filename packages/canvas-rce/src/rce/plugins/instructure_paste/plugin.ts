@@ -185,7 +185,8 @@ tinymce.PluginManager.add(
       }
     }
 
-    editor.on('paste', handlePasteOrDrop)
-    editor.on('drop', handlePasteOrDrop)
+    // Handle Canvas files before TinyMCE's built-in clipboard and drop handlers.
+    editor.on('paste', handlePasteOrDrop, true)
+    editor.on('drop', handlePasteOrDrop, true)
   },
 )

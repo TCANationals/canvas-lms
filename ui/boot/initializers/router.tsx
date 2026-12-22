@@ -36,7 +36,7 @@ import {CanvasThemeProvider, getActiveCanvasTheme} from '@canvas/react'
 
 const portalRouter = createBrowserRouter(
   createRoutesFromElements(
-    <Route>
+    <Route HydrateFallback={FallbackSpinner}>
       <Route
         path="/users/:userId/messages"
         lazy={() => import('../../features/messages/react/MessagesRoute')}
@@ -139,7 +139,7 @@ export function loadReactRouter() {
     root.render(
       <CanvasThemeProvider theme={getActiveCanvasTheme()}>
         <QueryClientProvider client={queryClient}>
-          <RouterProvider router={portalRouter} fallbackElement={<FallbackSpinner />} />
+          <RouterProvider router={portalRouter} />
         </QueryClientProvider>
       </CanvasThemeProvider>,
     )

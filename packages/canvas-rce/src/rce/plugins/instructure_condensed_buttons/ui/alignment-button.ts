@@ -18,7 +18,6 @@
 
 import formatMessage from '../../../../format-message'
 import {Editor} from 'tinymce'
-import {toolbarIconHelperFor} from '../../../../util/tinymce-plugin-util'
 
 export default function (editor: Editor) {
   const alignToolbarButtons = [
@@ -59,14 +58,12 @@ export default function (editor: Editor) {
       ),
 
     onSetup: api => {
-      const iconHelper = toolbarIconHelperFor(editor, alignButtonLabel)
-
       function nodeChangeHandler() {
         const activeAlignment = alignToolbarButtons.find(b => editor.formatter.match(b.name))
         const icon = activeAlignment ? activeAlignment.icon : 'align-left'
 
         api.setActive(!!activeAlignment)
-        iconHelper.updateIcon(icon)
+        api.setIcon(icon)
       }
 
       nodeChangeHandler()

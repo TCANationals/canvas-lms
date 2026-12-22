@@ -84,7 +84,7 @@ export default class TrayController {
     if (imageOptions.displayAs === 'embed') {
       updateImage(editor, $img, imageOptions)
       // tell tinymce so the context toolbar resets
-      editor.fire('ObjectResized', {
+      editor.dispatch('ObjectResized', {
         target: $img,
         width: imageOptions.appliedWidth,
         height: imageOptions.appliedHeight,
@@ -95,7 +95,7 @@ export default class TrayController {
         text: imageOptions.altText || $img.src,
         target: '_blank',
       })
-      editor.selection.setContent(link)
+      editor.insertContent(link)
     }
     this._dismissTray()
     editor.focus()
@@ -109,7 +109,7 @@ export default class TrayController {
     })
 
     // tell tinymce so the context toolbar resets
-    editor.fire('ObjectResized', {
+    editor.dispatch('ObjectResized', {
       target: $img,
       width: imageOptions.appliedWidth,
       height: imageOptions.appliedHeight,
