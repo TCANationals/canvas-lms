@@ -51,6 +51,20 @@ RSpec.describe ContentMigration, "legacy contest archives" do
     Digest::SHA256.hexdigest(JSON.generate([canonical, checksums.sort]))
   end
 
+  def exercise_submission(course, judge)
+    assignment = course.assignments.active.detect do |item|
+      item.submission_types_array.include?("online_upload") && item.allowed_extensions.blank? && !item.group_category_id
+    end
+    expect(assignment).to be_present
+    participant = User.create!(name: "Acceptance participant")
+    course.enroll_student(participant, enrollment_state: "active")
+    file = participant.attachments.create!(context: participant, filename: "solution.txt", uploaded_data: StringIO.new("Contest solution"))
+    submission = assignment.submit_homework(participant, submission_type: "online_upload", attachments: [file])
+    assignment.grade_student(participant, score: 1, grader: judge)
+    expect(submission.reload.score).to eq 1
+    expect(submission.attachments.map(&:id)).to eq [file.id]
+  end
+
   def course_snapshot(course)
     {
       modules: course.context_modules.order(:position).map do |mod|
@@ -86,6 +100,7 @@ RSpec.describe ContentMigration, "legacy contest archives" do
         base = File.join(ENV.fetch("CONTEST_RECEIVE"), year.to_s)
         restored = import_archive("#{base}.imscc", Account.default)
         expect(fingerprint(course_snapshot(restored), course_checksums(restored))).to eq File.read("#{base}.sha256").strip
+        exercise_submission(restored, @teacher)
         next
       end
 
@@ -117,6 +132,9 @@ RSpec.describe ContentMigration, "legacy contest archives" do
         expect(copied.fetch(field)).to eq(value), "Changed #{field} during #{year} course copy"
       end
 
+      exercise_submission(@course, owner)
+      exercise_submission(source, owner)
+
       export = source.content_exports.create!(user: owner, export_type: ContentExport::COMMON_CARTRIDGE)
       export.export(synchronous: true)
       expect(export.error_messages).to be_empty
@@ -134,6 +152,7 @@ RSpec.describe ContentMigration, "legacy contest archives" do
         destination = import_archive(file.path, Account.create!(name: "Independent contest"))
         expect(destination.root_account_id).not_to eq source.root_account_id
         expect(course_checksums(destination)).to match_array(checksums)
+        exercise_submission(destination, @teacher)
         restored = course_snapshot(destination)
         snapshot.each do |field, value|
           expect(restored.fetch(field)).to eq(value), "Changed #{field} during #{year} round trip"

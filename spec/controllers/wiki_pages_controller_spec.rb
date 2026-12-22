@@ -103,15 +103,13 @@ describe WikiPagesController do
       remove_user_session
     end
 
-    it "allows access to the pages index" do
-      get "index", params: { course_id: @course.id }
-      expect(response).to have_http_status :ok
-    end
-
-    it "allows access to the front page" do
-      @course.wiki.set_front_page_url!(@page.url)
-      get "front_page", params: { course_id: @course.id }
-      expect(response).to have_http_status :ok
+    %w[index front_page show show_redirect].each do |action|
+      it "requires sign-in for #{action} even if a legacy course is public" do
+        @course.wiki.set_front_page_url!(@page.url)
+        get action, params: { course_id: @course.id, id: @page.url }
+        expect(response).to be_redirect
+        expect(response.location).to include("/login")
+      end
     end
   end
 
@@ -176,9 +174,12 @@ describe WikiPagesController do
     end
 
     describe "GET 'show'" do
-      it "renders" do
+      render_views
+
+      it "renders the page and module navigation" do
         get "show", params: { course_id: @course.id, id: @page.url }
         expect(response).to be_successful
+        expect(response.body).to include('id="wiki_page_show"', 'id="module_navigation_target"')
       end
 
       context "differentiation" do

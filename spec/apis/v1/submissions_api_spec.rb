@@ -3686,8 +3686,8 @@ describe "Submissions API", type: :request do
     course_with_teacher(active_all: true)
     @course.enroll_student(student).accept!
     @course.enroll_student(student2).accept!
-    a1 = @course.assignments.create!(only_visible_to_overrides: true, points_possible: 10)
-    create_adhoc_override_for_assignment(a1, student, due_at: 1.day.from_now)
+    a1 = @course.assignments.create!(only_visible_to_overrides: true, points_possible: 10, due_at: 1.day.from_now)
+    create_adhoc_override_for_assignment(a1, student)
 
     raw_api_call(:put,
                  "/api/v1/courses/#{@course.id}/assignments/#{a1.id}/submissions/#{student2.id}.json",

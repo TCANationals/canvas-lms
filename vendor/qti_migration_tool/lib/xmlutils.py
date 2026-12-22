@@ -101,7 +101,7 @@ def DecodePathSegment (pathSegment):
 		else:
 			newPathSegment=newPathSegment+c
 		if len(hexStr)==4:
-			newPathSegment=newPathSegment+chr(eval(hexStr))
+			newPathSegment=newPathSegment+chr(int(hexStr, 16))
 			hexStr=""
 	return newPathSegment
 
