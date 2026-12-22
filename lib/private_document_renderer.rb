@@ -26,7 +26,20 @@ class PrivateDocumentRenderer
     if [ "$1" != /source.pdf ]; then
       mkdir -p /tmp/profile/user
       printf '%s' '<oor:items xmlns:oor="http://openoffice.org/2001/registry"><item oor:path="/org.openoffice.Office.Common/Security/Scripting"><prop oor:name="MacroSecurityLevel" oor:op="fuse"><value>3</value></prop></item></oor:items>' > /tmp/profile/user/registrymodifications.xcu
-      libreoffice -env:UserInstallation=file:///tmp/profile --headless --norestore --convert-to pdf --outdir /tmp "$1" >/dev/null
+      # The desktop launcher requires procfs. Start the converter directly
+      # with a fixed library path instead of exposing a process filesystem.
+      convert_document() {
+        program=/usr/lib/libreoffice/program
+        LD_LIBRARY_PATH="$program" "$program/soffice.bin" \
+          -env:INIFILENAME="file://$program/sofficerc" -env:UserInstallation=file:///tmp/profile \
+          --headless --norestore --convert-to pdf --outdir /tmp "$1" >/dev/null
+      }
+      convert_document "$1" || {
+        status=$?
+        # LibreOffice requests a restart after initializing a new profile.
+        [ "$status" -eq 81 ] || exit "$status"
+        convert_document "$1"
+      }
       pdf=/tmp/source.pdf
     else
       pdf=$1
@@ -65,7 +78,7 @@ class PrivateDocumentRenderer
                  --ro-bind /usr/share /usr/share --symlink usr/bin /bin --symlink usr/lib /lib
                  --ro-bind-try /usr/lib64 /usr/lib64 --symlink usr/lib64 /lib64
                  --ro-bind /etc/fonts /etc/fonts --ro-bind-try /etc/libreoffice /etc/libreoffice
-                 --ro-bind-try /etc/papersize /etc/papersize --proc /proc --dev /dev
+                 --ro-bind-try /etc/papersize /etc/papersize --dev /dev
                  --size 268435456 --tmpfs /tmp --chdir /tmp]
     command.concat(["--ro-bind", file.path, input, "--remount-ro", "/", "--", "/bin/sh", "-c", COMMAND, "preview", input, page.to_s])
     output = IO.popen({}, command, "rb", unsetenv_others: true, err: File::NULL, in: File::NULL,

@@ -12,6 +12,6 @@ check_sandbox() {
     grep -Eq "^NoNewPrivs:[[:space:]]+1$" /proc/self/status
     bwrap --unshare-all --die-with-parent --new-session --cap-drop ALL --clearenv \
       --ro-bind /usr /usr --symlink usr/lib /lib --ro-bind-try /usr/lib64 /lib64 \
-      --proc /proc --dev /dev --tmpfs /tmp --remount-ro / -- /usr/bin/true
+      --dev /dev --tmpfs /tmp --remount-ro / -- /usr/bin/test ! -e /proc/self
   '
 }
