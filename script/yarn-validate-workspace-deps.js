@@ -174,29 +174,7 @@ async function read(stream) {
 async function parseWorkspacesFromStdin() {
   console.log('Parsing workspaces from stdin...')
   const buffer = await read(process.stdin)
-  const parsed = JSON.parse(buffer)
-
-  // yarn 1.19.1, which is what jenkins is on, has a different output structure
-  // that looks like this:
-  //
-  //     {
-  //       "type": "log",
-  //       "data": "{\"json\":\"blob\"}"
-  //     }
-  //
-  // while yarn 1.22.1 directly emits the data with no metadata:
-  //
-  //     {
-  //       "json": "blob"
-  //     }
-  //
-  if (parsed.type === 'log' && parsed.hasOwnProperty('data')) {
-    console.log('Detected yarn 1.19.1 log format')
-    return JSON.parse(parsed.data)
-  } else {
-    console.log('Detected yarn 1.22.1 or other log format')
-    return parsed
-  }
+  return JSON.parse(buffer)
 }
 
 console.log('Validating workspace dependencies...')

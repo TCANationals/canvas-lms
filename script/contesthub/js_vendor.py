@@ -29,10 +29,10 @@ import tarfile
 from urllib.parse import quote
 
 
-YARN = '1.19.1'
+YARN = '1.22.22'
 # Corepack keeps extracted files, not the original npm tgz. Pin the complete tree
 # separately from the upstream packageManager SHA-512; never ship .corepack.
-YARN_TREE = '6392019eac881d74a15ee22e228e3ea3305543426811f7d085716a4534e299cf'
+YARN_TREE = '3d60f0933745687c51b998e6640542016ffbbcc02bc3a7ef1f0cade6e89c8261'
 PREPARED = 'b908434fe544703e26bc67c67c4111252c401f92'
 SOURCE_SHA256 = 'b92d79622ac0896f3ddec6055c7e61ae67679110a9f295cc475420631066dbcf'
 GIT_SHA256 = {

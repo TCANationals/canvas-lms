@@ -14,7 +14,7 @@ export HOME="$work" YARN_IGNORE_PATH=1
 # An asset builder needs the verified Yarn distribution after installation.
 yarn_dir=${2:-$work}
 if [ "$yarn_dir" != "$work" ]; then mkdir -- "$yarn_dir"; fi
-tar -xf "$vendor/yarn-1.19.1.tar" -C "$yarn_dir"
+tar -xf "$vendor/yarn-1.22.22.tar" -C "$yarn_dir"
 export PATH="$yarn_dir/bin:$PATH"
 printf 'yarn-offline-mirror "%s"\ndisable-self-update-check true\n' "$(realpath "$vendor/mirror")" > "$work/offline.yarnrc"
 node "$yarn_dir/bin/yarn.js" install --offline --frozen-lockfile --non-interactive \
