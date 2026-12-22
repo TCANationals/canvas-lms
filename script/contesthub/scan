@@ -99,20 +99,22 @@ def static(source):
     return blocked
 
 
-def database(cache):
-    # The only networked container has no checkout or production image mount.
+def database(cache, include_java=False):
+    # Networked downloads have no checkout or production image mount.
     cache.mkdir()
-    docker(TRIVY, 'image', '--download-db-only', '--cache-dir=/cache', '--disable-telemetry',
-           '--skip-version-check', cache=cache, refresh=True)
-    metadata = json.loads((cache / 'db/metadata.json').read_bytes())
-    emit(scan='trivy-db', updated=metadata['UpdatedAt'])
+    databases = ('db', 'java-db') if include_java else ('db',)
+    for name in databases:
+        docker(TRIVY, 'image', f'--download-{name}-only', '--cache-dir=/cache', '--disable-telemetry',
+               '--skip-version-check', '--no-progress', cache=cache, refresh=True)
+        metadata = json.loads((cache / name / 'metadata.json').read_bytes())
+        emit(scan=f'trivy-{name}', updated=metadata['UpdatedAt'])
     return False
 
 
 def vulnerabilities(cache, mode, target, expected=None):
     flags = {'fs': ['--include-dev-deps', '--scanners=vuln', '/input'],
              'sbom': ['--scanners=vuln', '/input'],
-             'image': ['--scanners=vuln,secret', '--input=/input']}
+             'image': ['--scanners=vuln,secret', '--timeout=22m', '--input=/input']}
     result = docker(TRIVY, mode, '--disable-telemetry', '--skip-version-check', '--offline-scan',
                     '--cache-dir=/cache', '--skip-db-update', '--skip-java-db-update', '--format=json',
                     '--list-all-pkgs', *flags[mode], cache=cache, mounts=[(target, '/input')])
@@ -202,7 +204,7 @@ def main():
             emit(image=image)
             archive = tmp / 'image.tar'
             run('docker', 'image', 'save', '--output', archive, image)
-            if check('trivy-db', database, cache):
+            if check('trivy-db', database, cache, True):
                 check('image', vulnerabilities, cache, 'image', archive)
         else:
             require(not run('git', 'rev-parse', '--show-prefix').stdout.strip(), 'run from checkout root')

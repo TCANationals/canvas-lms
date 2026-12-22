@@ -52,11 +52,16 @@ COPY --from=assets --chown=docker:docker /source/public/dist ./public/dist
 RUN --network=none bundle exec rake css:defaults
 
 FROM base AS runtime
+USER root
+# Native gems are already compiled. Do not ship the build toolchain or
+# Linux development headers as part of the runnable filesystem.
+RUN --network=none DEBIAN_FRONTEND=noninteractive apt-get -o Dir::Etc::SourceParts=- \
+    --no-download --no-auto-remove -y purge build-essential linux-libc-dev gcc gcc-11 g++ g++-11 make && \
+    dpkg-query -W > /usr/local/share/contesthub-system-packages.tsv
 COPY --from=backend /home/docker/contesthub /home/docker/contesthub
 COPY --from=backend /home/docker/.bundle /home/docker/.bundle
 COPY --from=compiled /usr/src/app ./
 ENV RAILS_SERVE_STATIC_FILES=1
-USER root
 ARG REVISION
 RUN --network=none echo "$REVISION" | grep -Eq '^[a-f0-9]{40}$' && printf '%s\n' "$REVISION" > VERSION && \
     mkdir -p tmp/files tmp/pids log && chown -R docker:docker tmp log && \
