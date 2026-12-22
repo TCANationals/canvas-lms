@@ -1,0 +1,42 @@
+#!/bin/bash
+# Supply libpq connection settings through a protected PGSERVICE/PGPASSFILE.
+# DATABASE is a name, never a URL. Use a PostgreSQL client matching the server.
+# Stop web, cron and workers first. FILES must be a frozen local file tree or a
+# consistent offline object-store snapshot. Keep encryption keys separately.
+set -euo pipefail
+umask 077
+fail() { echo "$*" >&2; exit 1; }
+[[ $# == 4 ]] || fail 'usage: recovery backup|restore DATABASE FILES SNAPSHOT'
+mode=$1
+database=$2
+files=$(realpath -m -- "$3")
+snapshot=$(realpath -m -- "$4")
+[[ $database =~ ^[a-zA-Z_][a-zA-Z0-9_]{0,62}$ ]] || fail 'Expected a simple database name.'
+[[ $files != / && $snapshot != / && $files/ != "$snapshot/"* && $snapshot/ != "$files/"* ]] || fail 'Separate files and snapshot directories are required.'
+case $mode in
+  backup)
+    [[ ${CONTESTHUB_QUIESCED:-} == yes ]] || fail 'Stop all writers, then set CONTESTHUB_QUIESCED=yes.'
+    [[ -d $files && -z $(find "$files" ! -type f ! -type d -print -quit) ]] || fail 'Expected a plain snapshot of the attachment tree.'
+    mkdir -- "$snapshot"
+    cd "$snapshot"
+    pg_dump --format=custom --no-acl --file=canvas.dump --dbname="$database"
+    tar -C "$files" -cf files.tar .
+    sha256sum canvas.dump files.tar > SHA256SUMS.tmp
+    mv SHA256SUMS.tmp SHA256SUMS
+    ;;
+  restore)
+    [[ ! -e $files && ! -L $3 ]] || fail 'Restore requires a new file location.'
+    cd "$snapshot"
+    # Only restore trusted snapshots. The hashes detect corruption, not forgery.
+    sha256sum canvas.dump files.tar | cmp - SHA256SUMS
+    pg_restore --list canvas.dump >/dev/null
+    staging=$(mktemp -d -- "${files}.XXXXXXXX")
+    trap 'rm -rf -- "$staging"' EXIT
+    tar --no-same-owner --no-same-permissions -xf files.tar -C "$staging"
+    createdb --template=template0 -- "$database"
+    pg_restore --exit-on-error --single-transaction --no-owner --no-acl --dbname="$database" canvas.dump
+    mv -Tn -- "$staging" "$files"
+    [[ ! -e $staging ]] || fail 'File destination appeared during restore; the database has been restored separately.'
+    ;;
+  *) fail 'Unknown mode.' ;;
+esac

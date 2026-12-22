@@ -42,6 +42,15 @@ RSpec.describe ContentMigration, "legacy contest archives" do
     @course
   end
 
+  # Separate runs can share only the cartridge and a comparison digest.
+  # Do not write a serialized course snapshot, file list or rubric text.
+  def fingerprint(snapshot, checksums)
+    canonical = snapshot.transform_values do |value|
+      value.is_a?(Hash) ? value.map { |record, count| [JSON.generate(record), count] }.sort : value
+    end
+    Digest::SHA256.hexdigest(JSON.generate([canonical, checksums.sort]))
+  end
+
   def course_snapshot(course)
     {
       modules: course.context_modules.order(:position).map do |mod|
@@ -73,6 +82,13 @@ RSpec.describe ContentMigration, "legacy contest archives" do
     "state-template" => [5, 7, 4, 1, 0, 0, 0]
   }.each do |year, expected|
     it "round trips the #{year} contest across root accounts with standalone rubrics and intact files" do
+      if ENV.key?("CONTEST_RECEIVE")
+        base = File.join(ENV.fetch("CONTEST_RECEIVE"), year.to_s)
+        restored = import_archive("#{base}.imscc", Account.default)
+        expect(fingerprint(course_snapshot(restored), course_checksums(restored))).to eq File.read("#{base}.sha256").strip
+        next
+      end
+
       path = File.join(ENV.fetch("CONTEST_ARCHIVES"), "tca-#{year}-export.imscc")
       source = import_archive(path, Account.default)
       criteria = source.rubrics.flat_map(&:data)
@@ -108,6 +124,13 @@ RSpec.describe ContentMigration, "legacy contest archives" do
       file = export.attachment.open
       begin
         expect(archive_checksums(file.path)).to match_array(checksums)
+        if ENV.key?("CONTEST_HANDOFF")
+          base = File.join(ENV.fetch("CONTEST_HANDOFF"), year.to_s)
+          File.open("#{base}.imscc", "wbx", 0o600) { |output| IO.copy_stream(file.path, output) }
+          File.open("#{base}.sha256", "wx", 0o600) { |output| output.puts fingerprint(snapshot, checksums) }
+          next
+        end
+
         destination = import_archive(file.path, Account.create!(name: "Independent contest"))
         expect(destination.root_account_id).not_to eq source.root_account_id
         expect(course_checksums(destination)).to match_array(checksums)
