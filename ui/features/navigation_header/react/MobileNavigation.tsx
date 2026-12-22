@@ -22,7 +22,7 @@ import {Tray} from '@instructure/ui-tray'
 import {View} from '@instructure/ui-view'
 import {Spinner} from '@instructure/ui-spinner'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {AlertManagerContext} from '@instructure/platform-alerts'
+import {AlertManagerContext} from '@canvas/alerts'
 
 const I18n = createI18nScope('MobileNavigation')
 

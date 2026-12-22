@@ -19,8 +19,8 @@ import React from 'react'
 import {cleanup, fireEvent, render, waitFor} from '@testing-library/react'
 import CreateOrUpdateUserModal from '../CreateOrUpdateUserModal'
 
-vi.mock('@instructure/platform-alerts', async () => {
-  const actual = await vi.importActual('@instructure/platform-alerts')
+vi.mock('@canvas/alerts', async () => {
+  const actual = await vi.importActual('@canvas/alerts')
   return {
     ...actual,
     showFlashSuccess: vi.fn().mockReturnValue(vi.fn()),

@@ -16,14 +16,14 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {AlertManager} from '@instructure/platform-alerts'
+import {AlertManager} from '@canvas/alerts'
 import {ApolloProvider, createClient} from '@canvas/apollo-v3'
-import {ErrorBoundary} from '@instructure/platform-error-boundary'
-import errorShipUrl from '@instructure/platform-images/assets/ErrorShip.svg'
-import {GenericErrorPage} from '@instructure/platform-generic-error-page'
+import {ErrorBoundary} from '@canvas/error-boundary'
+import errorShipUrl from '@canvas/images/ErrorShip.svg'
+import {GenericErrorPage} from '@canvas/generic-error-page'
 import {reportError, canvasErrorPageTranslations} from '@canvas/error-page-utils'
 import {QueryClientProvider} from '@tanstack/react-query'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import React from 'react'
 import {render} from '@canvas/react'
 import StudentViewQuery from './components/StudentViewQuery'

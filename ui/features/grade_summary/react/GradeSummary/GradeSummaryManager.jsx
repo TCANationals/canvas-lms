@@ -20,14 +20,14 @@
 import React, {useEffect, useState} from 'react'
 import {ApolloProvider, createClient} from '@canvas/apollo-v3'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {ErrorBoundary} from '@instructure/platform-error-boundary'
-import {GenericErrorPage} from '@instructure/platform-generic-error-page'
+import {ErrorBoundary} from '@canvas/error-boundary'
+import {GenericErrorPage} from '@canvas/generic-error-page'
 import {reportError, canvasErrorPageTranslations} from '@canvas/error-page-utils'
-import errorShipUrl from '@instructure/platform-images/assets/ErrorShip.svg'
+import errorShipUrl from '@canvas/images/ErrorShip.svg'
 
 import GradeSummaryContainer from './GradeSummaryContainer'
 
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import {QueryClientProvider} from '@tanstack/react-query'
 
 const I18n = createI18nScope('grade_summary')

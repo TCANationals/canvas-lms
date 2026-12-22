@@ -1329,10 +1329,6 @@
   path: '/api/v1/users/:user_id/custom_data(/*scope)'
 - verb: PUT
   path: '/api/v1/users/:user_id/custom_data(/*scope)'
-- verb: POST
-  path: '/api/v1/users/:user_id/educator_accessibility_course_scan'
-- verb: GET
-  path: '/api/v1/users/:user_id/educator_accessibility_course_statistics'
 - verb: GET
   path: '/api/v1/users/:user_id/enrollments'
 - verb: GET

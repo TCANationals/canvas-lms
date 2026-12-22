@@ -20,7 +20,7 @@ import React from 'react'
 import {render} from '@canvas/react'
 
 import {renderGameIntoDom} from './react/gameEntry'
-import {NotFoundPage} from '@instructure/platform-generic-error-page'
+import {NotFoundPage} from '@canvas/generic-error-page'
 import {canvasNotFoundTranslations} from '@canvas/error-page-utils'
 import SVGWrapper from '@canvas/svg-wrapper'
 

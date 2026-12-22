@@ -26,7 +26,7 @@ import {Portal} from '@instructure/ui-portal'
 import {calculateIndent, fetchRootAccount, SubaccountProvider} from './util'
 import {Flex} from '@instructure/ui-flex'
 import {AccountWithCounts} from './types'
-import {sessionStoragePersister} from '@instructure/platform-query'
+import {sessionStoragePersister} from '@canvas/query'
 import {useQuery} from '@tanstack/react-query'
 
 const I18n = createI18nScope('sub_accounts')

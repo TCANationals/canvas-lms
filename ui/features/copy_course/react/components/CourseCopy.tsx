@@ -16,11 +16,11 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {showFlashError} from '@instructure/platform-alerts'
-import {GenericErrorPage} from '@instructure/platform-generic-error-page'
+import {showFlashError} from '@canvas/alerts'
+import {GenericErrorPage} from '@canvas/generic-error-page'
 import {reportError, canvasErrorPageTranslations} from '@canvas/error-page-utils'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import ErrorShip from '@instructure/platform-images/assets/ErrorShip.svg'
+import ErrorShip from '@canvas/images/ErrorShip.svg'
 import {assignLocation} from '@canvas/util/globalUtils'
 import {Flex} from '@instructure/ui-flex'
 import {Spinner} from '@instructure/ui-spinner'

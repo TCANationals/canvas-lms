@@ -1,18 +1,113 @@
-Canvas LMS
-======
+# ContestHub Canvas
 
-Canvas is a modern, open-source [LMS](https://en.wikipedia.org/wiki/Learning_management_system)
-developed and maintained by [Instructure Inc.](https://www.instructure.com/) It is released under the
-AGPLv3 license for use by anyone interested in learning more about or using
-learning management systems.
+This competition fork of [Canvas LMS](https://github.com/instructure/canvas-lms)
+by Instructure is licensed under [AGPLv3](LICENSE). It is not a general Canvas
+upgrade. Start with an empty database and import contest content, **not** an
+old Canvas database. The [retained contract](script/contesthub/contract.json)
+and [operations guide](doc/contesthub-operations.md) cover supported behavior,
+backup, rollback and security maintenance.
 
-[Please see our main wiki page for more information](http://github.com/instructure/canvas-lms/wiki)
+## Build on Linux
 
-Installation
-=======
+Use a clean Git checkout on AMD64 or ARM64, Docker with current BuildKit,
+Git, Bash, Python 3.11+, OpenSSL and GNU utilities. Provision pinned OS and
+language images on a connected builder first. See the provisioning step in
+[CI](.github/workflows/frontend.yml) for the exact Node, PostgreSQL and Redis
+image digests. Build the base separately and record its immutable ID:
 
-Detailed instructions for installation and configuration of Canvas are provided
-on our wiki.
+```sh
+docker build -t contesthub-base:local - <build/contesthub-base.Dockerfile
+export CONTESTHUB_RUBY_BASE=$(docker image inspect --format '{{.Id}}' contesthub-base:local)
+export CONTESTHUB_RELEASE_DIR=$(mktemp -d)
+```
 
- * [Quick Start](http://github.com/instructure/canvas-lms/wiki/Quick-Start)
- * [Production Start](http://github.com/instructure/canvas-lms/wiki/Production-Start)
+Disconnect external networking. These commands use committed files, not
+uncommitted edits. The release build fails if the reviewed mirrors or license
+records are incomplete. Do not substitute caches or registry installs.
+
+```sh
+bash script/contesthub/ci
+bash script/contesthub/build contesthub:candidate
+bash script/contesthub/smoke contesthub:candidate
+```
+
+The smoke test uses a disposable internal network, PostgreSQL and Redis, no
+published ports and no live data. It initializes the database, enqueues work,
+starts a worker and Puma, and requests the health endpoint, assets and login.
+CI compares two uncached builds. Compare runtime dependencies and public file
+digests, not layer timestamps. Investigate differences before releasing.
+
+## Refresh dependencies separately
+
+Refresh only in trusted, disposable Linux worktrees. Review dependency and
+install-hook changes before downloading. Populate RubyGems and Bundler Git
+caches for both architectures, including the locked Bundler gem. Include the
+other platform cache in `GEM_PATH`. Use the locked Yarn Classic distribution
+in the Corepack cache; populate the Yarn v6 cache with a frozen install using
+`--ignore-scripts --ignore-platform --production=false` on a connected builder.
+The [JS supplier](script/contesthub/js_vendor.py) describes the extra prepared
+Git source requirements. Never add private registry credentials to Git.
+
+```sh
+set -euo pipefail
+stage=$(mktemp -d)
+ruby script/contesthub/ruby_supply.rb refresh "$stage/ruby"
+ruby script/contesthub/ruby_supply.rb licenses "$stage/ruby"
+mkdir "$stage/js"
+python3 script/contesthub/js_vendor.py refresh | tar -C "$stage/js" -xf -
+python3 script/contesthub/js_vendor.py verify "$stage/js" --require-license-text
+for kind in ruby js; do
+  bash script/contesthub/vendor_parts split "$stage/$kind" "$stage/git-$kind"
+done
+```
+
+Review origins, platform variants, checksums, notices, SBOM changes and
+redistribution rights before replacing `vendor/contesthub/{ruby,js}` with the
+respective `git-*` trees. No LFS pointers. Commit lockfiles, notices, archives
+and inventories together. From a clean checkout with full history, run
+`python3 -I script/contesthub/scan source` and
+`python3 -I script/contesthub/scan image contesthub:candidate`. Provision
+scanner images and advisory data with network access; the actual scan containers
+have no network. Treat incomplete coverage as a failed gate.
+
+## Run a reviewed image
+
+Keep configuration outside the checkout. Mount a protected directory read-only
+at `/run/canvas`, readable by the image's `docker` user. Use the `production:`
+section of the matching `config/*.yml.example` for each file. Supply:
+
+- `database.yml` (PostgreSQL, dedicated role/database), `redis.yml` (private
+  Redis URL), `cache_store.yml` (`cache_store: redis_cache_store`),
+  `delayed_jobs.yml` (`canvas_queue` workers) and `domain.yml` (hostname,
+  `ssl: true`).
+- `security.yml` with distinct random encryption and JWT keys. Preserve these
+  separately for restore. Never reuse sample or test values.
+- `file_store.yml` with `storage: s3` and restricted `amazon_s3.yml` for private
+  storage. Check bucket permissions and CORS before accepting submissions.
+  `outgoing_mail.yml` must use the regional SES SMTP endpoint for recovery mail.
+  Optional `dynamic_settings.yml` must not contain upstream service credentials.
+
+Use a private Docker network with PostgreSQL and Redis. Set `IMAGE` to the
+verified local image ID, `NETWORK` to that network and `CONFIG` to the absolute
+configuration directory. Inject first-boot admin credentials from a secret
+manager; never pass their values as command-line arguments.
+
+```bash
+app=(docker run --pull=never --network "$NETWORK" --cap-drop ALL
+     --security-opt no-new-privileges -v "$CONFIG:/run/canvas:ro")
+# Empty database only. For a compatible subsequent upgrade use db:migrate.
+"${app[@]}" --rm -e CANVAS_LMS_ADMIN_EMAIL -e CANVAS_LMS_ADMIN_PASSWORD \
+  -e CANVAS_LMS_ACCOUNT_NAME "$IMAGE" bundle exec rake db:initial_setup
+"${app[@]}" -d --name canvas-worker "$IMAGE" bundle exec script/delayed_job run
+"${app[@]}" -d --name canvas-web "$IMAGE"
+```
+
+Route HTTPS through a trusted reverse proxy to `canvas-web:3000`, replacing
+forwarded headers and enforcing the configured host. Serve the matching
+`contesthub-<revision>.tar.gz` from the release directory at the same origin's
+root so the login/footer source offer works. Keep the archive available to all
+users of that revision. Check `/health_check.json`, a real queued job and
+login through the proxy. Verify sandboxed document conversion on the target
+kernel before enabling judging; never grant the app privileged mode. Stop
+intake and drain jobs before `docker stop canvas-web canvas-worker`. Follow
+the operations guide before any migration, rollback or restore.

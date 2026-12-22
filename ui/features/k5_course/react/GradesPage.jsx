@@ -20,7 +20,7 @@ import React, {useState, useCallback, useEffect} from 'react'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import PropTypes from 'prop-types'
 
-import {showFlashError} from '@instructure/platform-alerts'
+import {showFlashError} from '@canvas/alerts'
 import useFetchApi from '@canvas/use-fetch-api-hook'
 import GradingPeriodSelect from './GradingPeriodSelect'
 import GradesEmptyPage from './GradesEmptyPage'

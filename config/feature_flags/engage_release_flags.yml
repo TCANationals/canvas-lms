@@ -17,14 +17,6 @@ people_page_modernization:
   shadow: true
   display_name: People Page Modernization
   description: People page modernization
-educator_dashboard:
-  state: hidden
-  display_name: Educator Dashboard
-  description: |-
-    When enabled, teachers with active enrollments see an Educator Dashboard
-    with cross-course task management, content quality insights, and student
-    activity summaries.
-  applies_to: RootAccount
 slm_read_from_primary_db:
   state: hidden
   applies_to: SiteAdmin

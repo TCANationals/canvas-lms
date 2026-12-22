@@ -22,20 +22,20 @@ import axios from 'axios'
 import {MockedQueryProvider} from '@canvas/test-utils/query'
 import {render, within, fireEvent} from '@testing-library/react'
 import {setGradebookOptions, setupCanvasQueries} from './fixtures'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import {BrowserRouter, Route, Routes} from 'react-router-dom'
 import EnhancedIndividualGradebook from '../EnhancedIndividualGradebook'
 import userSettings from '@canvas/user-settings'
 import {GradebookSortOrder} from '../../../types/gradebook.d'
 import * as ReactRouterDom from 'react-router-dom'
 import {executeApiRequest} from '@canvas/do-fetch-api-effect/apiRequest'
-import {showFlashSuccess} from '@instructure/platform-alerts'
+import {showFlashSuccess} from '@canvas/alerts'
 import fakeENV from '@canvas/test-utils/fakeENV'
 import {type Mocked} from 'vitest'
 
 vi.mock('axios') // mock axios for final grade override helper API call
-vi.mock('@instructure/platform-alerts', async () => {
-  const actual = await vi.importActual('@instructure/platform-alerts')
+vi.mock('@canvas/alerts', async () => {
+  const actual = await vi.importActual('@canvas/alerts')
   return {
     ...actual,
     showFlashSuccess: vi.fn().mockReturnValue(vi.fn()),

@@ -16,7 +16,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {AlertManagerContext} from '@instructure/platform-alerts'
+import {AlertManagerContext} from '@canvas/alerts'
 import {Button} from '@instructure/ui-buttons'
 import {Flex} from '@instructure/ui-flex'
 import {IconArrowOpenStartSolid, IconArrowOpenEndSolid} from '@instructure/ui-icons'
@@ -26,7 +26,7 @@ import {ScreenReaderContent, PresentationContent} from '@instructure/ui-a11y-con
 import theme from '@instructure/canvas-theme'
 import {Tooltip} from '@instructure/ui-tooltip'
 import {View} from '@instructure/ui-view'
-import {WithBreakpoints} from '@instructure/platform-with-breakpoints'
+import {WithBreakpoints} from '@canvas/with-breakpoints'
 
 import {useScope as createI18nScope} from '@canvas/i18n'
 

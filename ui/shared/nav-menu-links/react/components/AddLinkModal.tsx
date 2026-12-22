@@ -18,7 +18,7 @@
 
 import {useState, useRef} from 'react'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {InstUIModal as Modal} from '@instructure/platform-instui-bindings'
+import {InstUIModal as Modal} from '@canvas/instui-bindings'
 import {Button} from '@instructure/ui-buttons'
 import {TextInput} from '@instructure/ui-text-input'
 import {Checkbox} from '@instructure/ui-checkbox'

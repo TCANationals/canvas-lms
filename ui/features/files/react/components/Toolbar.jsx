@@ -35,7 +35,7 @@ import customPropTypes from '@canvas/files/react/modules/customPropTypes'
 import RestrictedDialogForm from '@canvas/files/react/components/RestrictedDialogForm'
 import '@canvas/rails-flash-notifications'
 import doFetchApi from '@canvas/do-fetch-api-effect'
-import {showFlashError} from '@instructure/platform-alerts'
+import {showFlashError} from '@canvas/alerts'
 import {reloadWindow} from '@canvas/util/globalUtils'
 import filesEnv from '@canvas/files/react/modules/filesEnv'
 

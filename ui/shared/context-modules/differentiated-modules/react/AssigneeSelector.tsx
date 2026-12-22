@@ -28,7 +28,7 @@ import {ScreenReaderContent} from '@instructure/ui-a11y-content'
 import {setContainScrollBehavior} from '../utils/assignToHelper'
 import useFetchAssignees from '../utils/hooks/useFetchAssignees'
 import type {FormMessage} from '@instructure/ui-form-field'
-import {showFlashAlert, AlertManager} from '@instructure/platform-alerts'
+import {showFlashAlert, AlertManager} from '@canvas/alerts'
 import type {AssigneeOption} from './Item/types'
 import type {ItemType} from './types'
 

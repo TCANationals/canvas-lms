@@ -24,8 +24,8 @@ if (typeof vi !== 'undefined') {
   vi.mock('@canvas/planner', () => ({
     initializePlanner: vi.fn(options => Promise.resolve(options)),
   }))
-  vi.mock('@instructure/platform-alerts', async () => {
-    const actual = await vi.importActual('@instructure/platform-alerts')
+  vi.mock('@canvas/alerts', async () => {
+    const actual = await vi.importActual('@canvas/alerts')
     return {
       ...actual,
       showFlashAlert: vi.fn(),
@@ -36,7 +36,7 @@ if (typeof vi !== 'undefined') {
 vi.mock('@canvas/planner', () => ({
   initializePlanner: vi.fn(options => Promise.resolve(options)),
 }))
-vi.mock('@instructure/platform-alerts', () => ({
+vi.mock('@canvas/alerts', () => ({
   showFlashAlert: vi.fn(),
   showFlashError: vi.fn(() => () => {}),
 }))
@@ -46,7 +46,7 @@ import PropTypes from 'prop-types'
 import {render, waitFor} from '@testing-library/react'
 import usePlanner from '../usePlanner'
 import {initializePlanner} from '@canvas/planner'
-import {showFlashError} from '@instructure/platform-alerts'
+import {showFlashError} from '@canvas/alerts'
 
 const PLANNER_CONFIG_KEYS = [
   'getActiveApp',

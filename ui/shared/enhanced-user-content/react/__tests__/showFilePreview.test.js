@@ -25,8 +25,8 @@ import $ from 'jquery'
 import '@canvas/files/mockFilesENV'
 
 // Mock the FlashAlert module to prevent the console error about onDismiss
-vi.mock('@instructure/platform-alerts', async () => {
-  const actual = await vi.importActual('@instructure/platform-alerts')
+vi.mock('@canvas/alerts', async () => {
+  const actual = await vi.importActual('@canvas/alerts')
   return {
     ...actual,
     showFlashAlert: vi.fn(),

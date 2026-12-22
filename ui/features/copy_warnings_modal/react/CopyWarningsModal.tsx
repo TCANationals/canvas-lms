@@ -18,7 +18,7 @@
 
 import React, {useState} from 'react'
 import {useTranslation} from '@canvas/i18next'
-import {InstUIModal as Modal} from '@instructure/platform-instui-bindings'
+import {InstUIModal as Modal} from '@canvas/instui-bindings'
 import {Text} from '@instructure/ui-text'
 import {Flex} from '@instructure/ui-flex'
 

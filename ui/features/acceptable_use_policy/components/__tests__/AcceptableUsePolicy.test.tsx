@@ -25,7 +25,7 @@ import {useLocation, useNavigate, useNavigationType} from 'react-router-dom'
 import {setupServer} from 'msw/node'
 import {http, HttpResponse} from 'msw'
 
-vi.mock('@instructure/platform-alerts')
+vi.mock('@canvas/alerts')
 
 const server = setupServer()
 

@@ -21,9 +21,9 @@ import type {TeacherAssignmentType} from '@canvas/assignments/graphql/teacher/As
 import AssignmentDetailsView from '@canvas/assignments/react/AssignmentDescription'
 import AssignmentHeader from '@canvas/assignments/react/AssignmentHeader'
 import AssignmentFooter from './components/AssignmentFooter'
-import {WithBreakpoints, type Breakpoints} from '@instructure/platform-with-breakpoints'
+import {WithBreakpoints, type Breakpoints} from '@canvas/with-breakpoints'
 import {ASSIGNMENT_VIEW_TYPES} from '@canvas/assignments/react/AssignmentTypes'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import {QueryClientProvider} from '@tanstack/react-query'
 import getModuleItemId from './utils/getModuleItemId'
 

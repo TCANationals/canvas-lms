@@ -27,7 +27,7 @@ import {Text} from '@instructure/ui-text'
 import groupsQuery from '../queries/groupsQuery'
 import type {AccessibleGroup} from '../../../../api.d'
 import {useQuery} from '@tanstack/react-query'
-import {sessionStoragePersister} from '@instructure/platform-query'
+import {sessionStoragePersister} from '@canvas/query'
 
 const I18n = createI18nScope('GroupsTray')
 

@@ -16,7 +16,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {showFlashError} from '@instructure/platform-alerts'
+import {showFlashError} from '@canvas/alerts'
 import {datetimeString} from '@canvas/datetime/date-functions'
 import StatusPill from '@canvas/grading-status-pill'
 import GradeFormatHelper from '@canvas/grading/GradeFormatHelper'
@@ -2114,10 +2114,6 @@ EG = {
         inlineableAttachments.push(attachment)
       }
 
-      const studentViewedAtHTML = studentViewedAtTemplate({
-        viewed_at: datetimeString(attachment.viewed_at),
-      })
-
       if (browserableCssClasses.test(attachment.mime_class)) {
         browserableAttachments.push(attachment)
       }
@@ -2156,7 +2152,6 @@ EG = {
       $submission_file.show()
       renderProgressIcon(attachment)
     })
-    $submission_attachment_viewed_at.html(studentViewedAtHTML)
 
     $submission_files_container.showIf(
       submission.submission_type === 'online_text_entry' ||
@@ -2442,6 +2437,7 @@ EG = {
   loadSubmissionPreview(attachment: Attachment | null) {
     $submissions_container.children().hide()
     $('.speedgrader_alert').hide()
+    $submission_attachment_viewed_at.empty()
 
     const currentSubmission = this.currentStudent.submission
     if (!currentSubmission?.submission_type || currentSubmission.workflow_state === 'unsubmitted') {
@@ -2455,6 +2451,11 @@ EG = {
     ) {
       $this_student_has_a_submission.show()
     } else if (attachment) {
+      if (attachment.viewed_at) {
+        $submission_attachment_viewed_at.html(
+          studentViewedAtTemplate({viewed_at: datetimeString(attachment.viewed_at)}),
+        )
+      }
       this.renderAttachment(attachment)
     } else {
       this.renderSubmissionPreview()

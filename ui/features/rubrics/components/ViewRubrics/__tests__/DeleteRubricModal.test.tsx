@@ -23,7 +23,7 @@ import {MockedQueryProvider} from '@canvas/test-utils/query'
 import {DeleteRubricModal} from '../DeleteRubricModal'
 import * as ViewRubricQueries from '../../../queries/ViewRubricQueries'
 import fakeENV from '@canvas/test-utils/fakeENV'
-import {destroyContainer as destroyFlashAlertContainer} from '@instructure/platform-alerts'
+import {destroyContainer as destroyFlashAlertContainer} from '@canvas/alerts'
 
 vi.mock('react-router', async () => ({
   ...(await vi.importActual('react-router')),

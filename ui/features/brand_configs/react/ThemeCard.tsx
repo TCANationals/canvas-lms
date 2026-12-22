@@ -25,7 +25,7 @@ import {Link} from '@instructure/ui-link'
 import {ScreenReaderContent} from '@instructure/ui-a11y-content'
 import {Text} from '@instructure/ui-text'
 import {View} from '@instructure/ui-view'
-import {InstUIModal as Modal} from '@instructure/platform-instui-bindings'
+import {InstUIModal as Modal} from '@canvas/instui-bindings'
 
 const I18n = createI18nScope('theme_editor')
 

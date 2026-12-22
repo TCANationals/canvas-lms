@@ -27,14 +27,14 @@ import useModuleCourseSearchApi, {
 } from '../../effects/useModuleCourseSearchApi'
 import DirectShareCoursePanel from '../DirectShareCoursePanel'
 import fakeENV from '@canvas/test-utils/fakeENV'
-import {showFlashError} from '@instructure/platform-alerts'
+import {showFlashError} from '@canvas/alerts'
 
 const server = setupServer()
 
 vi.mock('../../effects/useManagedCourseSearchApi')
 vi.mock('../../effects/useModuleCourseSearchApi')
-vi.mock('@instructure/platform-alerts', async () => {
-  const actual = await vi.importActual('@instructure/platform-alerts')
+vi.mock('@canvas/alerts', async () => {
+  const actual = await vi.importActual('@canvas/alerts')
   return {
     ...actual,
     showFlashError: vi.fn().mockReturnValue(vi.fn()),

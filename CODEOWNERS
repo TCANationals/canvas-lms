@@ -393,7 +393,6 @@
 /ui/features/prerequisites_lookup/ @instructure/learning-experience
 /ui/features/syllabus/ @instructure/learning-experience
 /ui/features/syllabus_revisions/ @instructure/learning-experience
-/ui/features/widget_dashboard/ @instructure/learning-experience
 /ui/shared/conditional-release-cyoe-helper/ @instructure/learning-experience
 /ui/shared/conditional-release-editor/ @instructure/learning-experience
 /ui/shared/conditional-release-score/ @instructure/learning-experience

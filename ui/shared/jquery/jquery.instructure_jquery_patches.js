@@ -18,7 +18,7 @@
 
 import $ from 'jquery'
 import 'jquery-migrate'
-import {getCookie} from '@instructure/platform-get-cookie'
+import {getCookie} from '@canvas/get-cookie'
 
 $.migrateMute = true
 

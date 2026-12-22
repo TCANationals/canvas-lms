@@ -193,20 +193,6 @@
     ],
     "packagedNotice": "README"
   },
-  "rubocop-inst-1.2.3.gem": {
-    "archiveSha256": "4a7973b99b6346177cb3fae65996c9bd301f0a7d5c3b8414106bfc1ab3c867fd",
-    "license": "MIT",
-    "files": [
-      {
-        "file": "MIT-grant.txt",
-        "source": "https://raw.githubusercontent.com/spdx/license-list-data/v3.27.0/text/MIT.txt",
-        "sha256": "83330a27667f812efa9c7cdaefd4c83f95b57a7454323a61ee29291312640468",
-        "sourceSha256": "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5",
-        "excerpt": "Verbatim from Permission is hereby through end; excludes template copyright line"
-      }
-    ],
-    "unresolved": "MIT declared in gemspec but no upstream copyright notice located"
-  },
   "saml2-3.3.1.gem": {
     "archiveSha256": "6ba79939330cf3a51474fe9e76b8160cffa50105ec9895996388905f45191179",
     "license": "MIT",
@@ -261,20 +247,6 @@
         "sha256": "768a269e297a131cc99f8e64bc6826f6a7d4ba02655999bc9e2e860797b5815a"
       }
     ]
-  },
-  "stormbreaker-1.0.0.gem": {
-    "archiveSha256": "e43199962a89beed9401410bdb5da8d68c5f555b1021f8dbe7daf313d2724bf1",
-    "license": "MIT",
-    "files": [
-      {
-        "file": "MIT-grant.txt",
-        "source": "https://raw.githubusercontent.com/spdx/license-list-data/v3.27.0/text/MIT.txt",
-        "sha256": "83330a27667f812efa9c7cdaefd4c83f95b57a7454323a61ee29291312640468",
-        "sourceSha256": "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5",
-        "excerpt": "Verbatim from Permission is hereby through end; excludes template copyright line"
-      }
-    ],
-    "unresolved": "MIT declared in gemspec but no upstream copyright notice located"
   },
   "switchman-4.2.4.gem": {
     "archiveSha256": "589d23e4831c3e5ace250b7e914e9c7276ad90fd7ffc94877221ab5f327592e5",

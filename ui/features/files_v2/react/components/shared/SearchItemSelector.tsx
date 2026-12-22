@@ -26,7 +26,7 @@ import React, {
   SyntheticEvent,
   useMemo,
 } from 'react'
-import {CanvasAsyncSelect as PlatformCanvasAsyncSelect} from '@instructure/platform-instui-bindings'
+import {CanvasAsyncSelect as PlatformCanvasAsyncSelect} from '@canvas/instui-bindings'
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const CanvasAsyncSelect: any = PlatformCanvasAsyncSelect
 import type {FormMessage} from '@instructure/ui-form-field'

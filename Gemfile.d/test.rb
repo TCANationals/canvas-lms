@@ -45,7 +45,6 @@ group :test do
 
   gem "rspecq", github: "instructure/rspecq"
   gem "flakey_spec_catcher", "~> 0.12", require: false
-  gem "stormbreaker", "~> 1.0", require: false
 
   gem "crystalball", github: "wrapbook/crystalball", require: false
 end

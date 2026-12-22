@@ -16,7 +16,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {AlertManagerContext} from '@instructure/platform-alerts'
+import {AlertManagerContext} from '@canvas/alerts'
 import {Assignment} from '@canvas/assignments/graphql/student/Assignment'
 import AttemptInformation from './AttemptInformation'
 import AssignmentToggleDetails from '../AssignmentToggleDetails'
@@ -27,7 +27,7 @@ import ContentTabs from './ContentTabs'
 import Header from './Header'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import MarkAsDoneButton from './MarkAsDoneButton'
-import {LoadingIndicator} from '@instructure/platform-loading-indicator'
+import {LoadingIndicator} from '@canvas/loading-indicator'
 import MissingPrereqs from './MissingPrereqs'
 import DateLocked from '../DateLocked'
 import React, {Suspense, lazy, useContext, useState} from 'react'

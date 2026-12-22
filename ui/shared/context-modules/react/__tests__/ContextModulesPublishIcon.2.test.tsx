@@ -24,7 +24,7 @@ import {http, HttpResponse} from 'msw'
 import {updateModuleItem} from '../../jquery/utils'
 import ContextModulesPublishIcon from '../ContextModulesPublishIcon'
 import {initBody, makeModuleWithItems} from '../../__tests__/testHelpers'
-import {showFlashAlert} from '@instructure/platform-alerts'
+import {showFlashAlert} from '@canvas/alerts'
 
 const server = setupServer()
 
@@ -37,7 +37,7 @@ vi.mock('@canvas/context-modules/jquery/utils', async () => {
   }
 })
 
-vi.mock('@instructure/platform-alerts', () => ({
+vi.mock('@canvas/alerts', () => ({
   showFlashAlert: vi.fn(),
 }))
 

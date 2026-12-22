@@ -20,7 +20,7 @@ import {screen, waitFor} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import * as Api from '../Api'
-import * as FlashAlert from '@instructure/platform-alerts'
+import * as FlashAlert from '@canvas/alerts'
 import {
   MockContext,
   createDefaultContext,
@@ -31,7 +31,7 @@ import {
   getInput,
 } from './AssignmentPostingPolicyTrayTestUtils'
 
-vi.mock('@instructure/platform-alerts')
+vi.mock('@canvas/alerts')
 vi.mock('../Api')
 
 describe('AssignmentPostingPolicyTray #show()', () => {

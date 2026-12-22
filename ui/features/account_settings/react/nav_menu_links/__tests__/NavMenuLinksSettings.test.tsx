@@ -21,15 +21,15 @@ import React from 'react'
 import {render, fireEvent, within, waitFor} from '@testing-library/react'
 import NavMenuLinksSettings from '../NavMenuLinksSettings'
 import {useNavMenuLinksStore} from '../useNavMenuLinksStore'
-import {confirmDanger} from '@instructure/platform-instui-bindings'
+import {confirmDanger} from '@canvas/instui-bindings'
 import fakeENV from '@canvas/test-utils/fakeENV'
 
 // Mock the store
 vi.mock('../useNavMenuLinksStore')
 
 // Mock confirmDanger
-vi.mock('@instructure/platform-instui-bindings', async () => ({
-  ...(await vi.importActual<typeof import('@instructure/platform-instui-bindings')>('@instructure/platform-instui-bindings')),
+vi.mock('@canvas/instui-bindings', async () => ({
+  ...(await vi.importActual<typeof import('@canvas/instui-bindings')>('@canvas/instui-bindings')),
   confirmDanger: vi.fn(),
 }))
 

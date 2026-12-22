@@ -18,7 +18,7 @@
 
 import {useScope as createI18nScope} from '@canvas/i18n'
 import React, {useState} from 'react'
-import {CanvasAsyncSelect, type CanvasAsyncSelectProps} from '@instructure/platform-instui-bindings'
+import {CanvasAsyncSelect, type CanvasAsyncSelectProps} from '@canvas/instui-bindings'
 import type {FormMessage} from '@instructure/ui-form-field'
 import useDebouncedSearchTerm from '@canvas/search-item-selector/react/hooks/useDebouncedSearchTerm'
 import useContentShareUserSearchApi from '../effects/useContentShareUserSearchApi'

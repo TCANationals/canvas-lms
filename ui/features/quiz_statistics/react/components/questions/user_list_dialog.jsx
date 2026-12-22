@@ -16,7 +16,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {CanvasModal} from '@instructure/platform-instui-bindings'
+import {CanvasModal} from '@canvas/instui-bindings'
 import {canvasErrorComponent} from '@canvas/error-page-utils'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import React, {useState} from 'react'

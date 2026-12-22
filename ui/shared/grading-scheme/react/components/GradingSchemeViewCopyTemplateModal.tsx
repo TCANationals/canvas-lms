@@ -20,7 +20,7 @@ import {useTranslation} from '@canvas/i18next'
 import {Modal} from '@instructure/ui-modal'
 import {Button, CloseButton} from '@instructure/ui-buttons'
 import {Heading} from '@instructure/ui-heading'
-import {showFlashError, showFlashSuccess} from '@instructure/platform-alerts'
+import {showFlashError, showFlashSuccess} from '@canvas/alerts'
 import {Spinner} from '@instructure/ui-spinner'
 
 import {useGradingSchemeCreate} from '../hooks/useGradingSchemeCreate'

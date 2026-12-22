@@ -57,6 +57,12 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def source_bytes(path):
+    # Hash tracked text as Git stores it, independent of checkout line endings.
+    # Package archives and notice bytes must never be normalized.
+    return path.read_bytes().replace(b'\r\n', b'\n')
+
+
 def checksum_file(hashes):
     return ''.join(f'{digest}  {path}\n' for path, digest in sorted(hashes.items())).encode()
 
@@ -270,7 +276,8 @@ def main():
         emit(path, data)
 
     entries, selectors = read_lock()
-    root = json.loads(Path('package.json').read_bytes())
+    root_data = source_bytes(Path('package.json'))
+    root = json.loads(root_data)
     pin = root['packageManager'].removeprefix(f'yarn@{YARN}+')
     require(re.fullmatch(r'sha512\.[a-f0-9]{128}', pin), 'expected pinned Yarn Classic distribution')
     yarn_path = f'yarn-{YARN}.tar'
@@ -325,7 +332,7 @@ def main():
     manifests = {'package.json': root}
     for pattern in root['workspaces']['packages']:
         for path in sorted(Path().glob(pattern + '/package.json')):
-            raw = path.read_bytes()
+            raw = source_bytes(path)
             package = json.loads(raw)
             require(package['name'] not in workspaces, f'duplicate workspace {path}')
             workspaces[package['name']] = str(path)
@@ -350,9 +357,9 @@ def main():
             targets.update(workspaces.values())
             targets.add(yarn_path)
         dependencies.append({'ref': ref, 'dependsOn': sorted(targets)})
-    app = component('package.json', root, sha(Path('package.json').read_bytes()), 'application')
+    app = component('package.json', root, sha(root_data), 'application')
     app['type'] = 'application'
-    app['properties'].append({'name': 'contesthub:yarn.lock:sha256', 'value': sha(Path('yarn.lock').read_bytes())})
+    app['properties'].append({'name': 'contesthub:yarn.lock:sha256', 'value': sha(source_bytes(Path('yarn.lock')))})
     bom = {'bomFormat': 'CycloneDX', 'specVersion': '1.5', 'version': 1,
            'metadata': {'component': app}, 'components': components, 'dependencies': dependencies}
     missing = [path for path, evidence in licenses.items() if not evidence]
@@ -364,7 +371,7 @@ def main():
     else:
         require(not actual, f'unexpected files: {sorted(actual)}')
     print(f'{len(entries)} verified mirror archives ({mirror_bytes} bytes), {len(workspaces)} workspaces, '
-          f'Yarn {YARN}, {total} bytes total; {len(missing)} missing root license files', file=sys.stderr)
+          f'Yarn {YARN}, {total} bytes total; {len(missing)} missing license records', file=sys.stderr)
     if not generating and args.require_license_text:
         require(not missing, 'license review required; see empty evidence lists in licenses.json')
 

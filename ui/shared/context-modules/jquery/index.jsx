@@ -32,7 +32,7 @@ import PublishButtonView from '@canvas/publish-button-view'
 // eslint-disable-next-line import/no-named-as-default
 import htmlEscape from '@instructure/html-escape'
 import axios from '@canvas/axios'
-import {showFlashError, showFlashAlert} from '@instructure/platform-alerts'
+import {showFlashError, showFlashAlert} from '@canvas/alerts'
 import '@canvas/jquery/jquery.ajaxJSON'
 import {dateString, datetimeString} from '@canvas/datetime/date-functions'
 import {renderDatetimeField} from '@canvas/datetime/jquery/DatetimeField'

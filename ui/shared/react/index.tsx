@@ -18,7 +18,7 @@
 
 import {InstUISettingsProvider} from '@instructure/emotion'
 import type {ThemeOrOverride} from '@instructure/emotion/types/EmotionTypes'
-import {getTheme} from '@instructure/platform-instui-bindings'
+import {getTheme} from '@canvas/instui-bindings'
 import React from 'react'
 import {createRoot} from 'react-dom/client'
 import ReactDOM, {flushSync} from 'react-dom'
@@ -61,7 +61,7 @@ function getStableTheme(options: Options = {}): ThemeOrOverride {
 
 /**
  * Returns the currently active, cached canvas theme. Use this to pass `theme`
- * into headless dialog utilities from @instructure/platform-instui-bindings
+ * into headless dialog utilities from @canvas/instui-bindings
  * (confirm/alert/etc.), which mount in a detached portal outside the InstUI
  * provider tree.
  */

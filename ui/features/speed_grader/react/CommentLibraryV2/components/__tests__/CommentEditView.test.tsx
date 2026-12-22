@@ -22,9 +22,9 @@ import userEvent from '@testing-library/user-event'
 import {MockedProvider} from '@apollo/client/testing'
 import CommentEditView from '../CommentEditView'
 import {SpeedGraderLegacy_UpdateCommentBankItem} from '../../graphql/mutations'
-import * as FlashAlert from '@instructure/platform-alerts'
+import * as FlashAlert from '@canvas/alerts'
 
-vi.mock('@instructure/platform-alerts')
+vi.mock('@canvas/alerts')
 
 describe('CommentEditView', () => {
   afterEach(() => {

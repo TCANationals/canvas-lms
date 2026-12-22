@@ -17,7 +17,7 @@
  */
 
 import React, {useCallback, useEffect, useState} from 'react'
-import {CanvasModal} from '@instructure/platform-instui-bindings'
+import {CanvasModal} from '@canvas/instui-bindings'
 import {canvasErrorComponent} from '@canvas/error-page-utils'
 import {Button, IconButton} from '@instructure/ui-buttons'
 import {Flex} from '@instructure/ui-flex'

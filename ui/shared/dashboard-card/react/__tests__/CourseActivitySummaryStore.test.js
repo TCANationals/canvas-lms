@@ -26,7 +26,7 @@ import {http, HttpResponse} from 'msw'
 const server = setupServer()
 
 // Mock GraphQL request
-vi.mock('@instructure/platform-query', () => ({
+vi.mock('@canvas/query', () => ({
   executeQuery: vi.fn(() => Promise.resolve({data: {}})),
 }))
 

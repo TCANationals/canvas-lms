@@ -18,9 +18,9 @@
 
 import {useMutation} from '@tanstack/react-query'
 import {RubricFormProps} from '../types/RubricForm'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import {saveRubric, type SaveRubricResponse} from '../queries/RubricFormQueries'
-import {showFlashSuccess} from '@instructure/platform-alerts'
+import {showFlashSuccess} from '@canvas/alerts'
 import {useScope as createI18nScope} from '@canvas/i18n'
 
 const I18n = createI18nScope('rubrics-form-save')

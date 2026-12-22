@@ -19,7 +19,7 @@
 import React from 'react'
 import {useTranslation} from '@canvas/i18next'
 import {Button} from '@instructure/ui-buttons'
-import {CanvasModal} from '@instructure/platform-instui-bindings'
+import {CanvasModal} from '@canvas/instui-bindings'
 import {canvasErrorComponent} from '@canvas/error-page-utils'
 import type {ContentShare} from '../types'
 

@@ -1,0 +1,68 @@
+# Build with script/contesthub/build. Use the local, preprovisioned
+# build/contesthub-base.Dockerfile image, never a network package manager.
+ARG RUBY_BASE=contesthub-ruby-base:local
+FROM node:22-bookworm@sha256:9e8b1147e80ab337b0f2f41bfac690fea276ca07260da6131096cee403152d63 AS source
+WORKDIR /source
+SHELL ["/bin/bash", "-eo", "pipefail", "-c"]
+COPY --exclude=vendor/contesthub . .
+
+FROM source AS client
+RUN --network=none --mount=type=bind,source=vendor/contesthub/js,target=/mirror \
+    sh script/contesthub/js_install /mirror /opt/yarn
+ENV PATH=/opt/yarn/bin:$PATH YARN_IGNORE_PATH=1 SKIP_SOURCEMAPS=1 RAYON_NUM_THREADS=4
+RUN --network=none mkdir -p config/locales/generated && yarn run i18n:extract && \
+    yarn run graphql:codegen && yarn run build:packages
+
+FROM ${RUBY_BASE} AS base
+WORKDIR /usr/src/app
+ENV RAILS_ENV=production CANVAS_RAILS=8.0 DISABLE_SPRING=1 \
+    GEM_HOME=/home/docker/contesthub/gems GEM_PATH=/home/docker/contesthub/gems \
+    BUNDLE_PATH=/home/docker/contesthub/bundle BUNDLE_APP_CONFIG=/home/docker/.bundle \
+    BUNDLE_LOCKFILE=active BUNDLE_FROZEN=true BUNDLE_WITHOUT=development:test \
+    PATH=/home/docker/contesthub/gems/bin:$PATH
+
+FROM base AS backend
+COPY --from=source --chown=docker:docker /source/Gemfile /source/Gemfile.lock /source/Rakefile /source/config.ru /source/LICENSE ./
+COPY --from=source --chown=docker:docker /source/Gemfile.d ./Gemfile.d
+COPY --from=source --chown=docker:docker /source/gems ./gems
+COPY --from=source --chown=docker:docker /source/vendor ./vendor
+COPY --from=source --chown=docker:docker /source/config/canvas_rails_switcher.rb ./config/
+COPY --from=source --chown=docker:docker /source/script/contesthub ./script/contesthub
+RUN --network=none --mount=type=bind,source=vendor/contesthub/ruby,target=/mirror \
+    BUNDLE_JOBS=4 sh script/contesthub/ruby_install /mirror && \
+    rm -rf vendor/cache "$BUNDLE_PATH"/ruby/*/cache
+COPY --from=source --chown=docker:docker /source/app ./app
+COPY --from=source --chown=docker:docker /source/bin ./bin
+COPY --from=source --chown=docker:docker /source/config ./config
+COPY --from=source --chown=docker:docker /source/db ./db
+COPY --from=source --chown=docker:docker /source/lib ./lib
+COPY --from=source --chown=docker:docker /source/public ./public
+COPY --from=source --chown=docker:docker /source/script/delayed_job ./script/
+COPY --from=client --chown=docker:docker /source/config/locales/generated ./config/locales/generated
+RUN --network=none I18N_JS_PRECOMPILED=1 bundle exec rake i18n:generate_js && \
+    test -s public/javascripts/translations/en.json
+
+FROM client AS assets
+COPY --from=backend /usr/src/app/public/javascripts/translations ./public/javascripts/translations
+RUN --network=none yarn run gulp rev && yarn run build:css:compressed && yarn run webpack-production && \
+    test -s public/dist/rev-manifest.json
+
+FROM backend AS compiled
+COPY --from=assets --chown=docker:docker /source/public/dist ./public/dist
+RUN --network=none bundle exec rake css:defaults
+
+FROM base AS runtime
+COPY --from=backend /home/docker/contesthub /home/docker/contesthub
+COPY --from=backend /home/docker/.bundle /home/docker/.bundle
+COPY --from=compiled /usr/src/app ./
+ENV RAILS_SERVE_STATIC_FILES=1
+USER root
+ARG REVISION
+RUN --network=none echo "$REVISION" | grep -Eq '^[a-f0-9]{40}$' && printf '%s\n' "$REVISION" > VERSION && \
+    mkdir -p tmp/files tmp/pids log && chown -R docker:docker tmp log && \
+    for name in security database domain redis cache_store delayed_jobs file_store amazon_s3 outgoing_mail dynamic_settings; do \
+      ln -s "/run/canvas/$name.yml" "config/$name.yml"; \
+    done
+USER docker
+EXPOSE 3000
+CMD ["bundle", "exec", "puma", "-C", "config/puma.rb", "-b", "tcp://0.0.0.0:3000"]

@@ -16,10 +16,10 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {showFlashSuccess} from '@instructure/platform-alerts'
+import {showFlashSuccess} from '@canvas/alerts'
 import doFetchApi from '@canvas/do-fetch-api-effect'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {CanvasModal} from '@instructure/platform-instui-bindings'
+import {CanvasModal} from '@canvas/instui-bindings'
 import {canvasErrorComponent} from '@canvas/error-page-utils'
 import {reloadWindow} from '@canvas/util/globalUtils'
 import {Alert} from '@instructure/ui-alerts'

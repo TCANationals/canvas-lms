@@ -1,0 +1,24 @@
+name: ContestHub security
+
+on:
+  pull_request:
+  push:
+  schedule:
+    - cron: '27 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Only redacted JSON lines go to the job log. Never publish raw reports.
+      - name: Scan tracked source, history, lockfiles and vendor inventories
+        run: python3 -I script/contesthub/scan source

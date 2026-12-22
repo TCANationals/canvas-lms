@@ -16,13 +16,13 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import * as FlashAlert from '@instructure/platform-alerts'
+import * as FlashAlert from '@canvas/alerts'
 import {createGradebook} from './GradebookSpecHelper'
 import SubmissionCommentApi from '../apis/SubmissionCommentApi'
 import {http, HttpResponse} from 'msw'
 import {setupServer} from 'msw/node'
 
-vi.mock('@instructure/platform-alerts')
+vi.mock('@canvas/alerts')
 
 const server = setupServer()
 

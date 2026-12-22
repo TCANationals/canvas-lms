@@ -19,7 +19,7 @@
 import React, {useCallback} from 'react'
 import {Flex} from '@instructure/ui-flex'
 import {IconButton} from '@instructure/ui-buttons'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import {useModules} from '../hooks/queries/useModules'
 import {Menu} from '@instructure/ui-menu'
 import {

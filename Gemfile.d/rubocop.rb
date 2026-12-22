@@ -27,7 +27,7 @@ group :test do
   gem "gergich", "~> 2.1", require: false
 
   gem "rubocop-canvas", require: false, path: "../gems/rubocop-canvas"
-  gem "rubocop-inst", "~> 1", require: false
+  gem "rubocop-performance", "~> 1.24", require: false
   gem "rubocop-factory_bot", "~> 2.22", require: false
   gem "rubocop-graphql", "~> 1.3", require: false
   gem "rubocop-rails", "~> 2.19", require: false

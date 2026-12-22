@@ -20,7 +20,7 @@ import {screen, waitFor} from '@testing-library/react'
 import userEvent, {UserEvent} from '@testing-library/user-event'
 import {FAKE_FILES, FAKE_FOLDERS, FAKE_FOLDERS_AND_FILES} from '../../../../fixtures/fakeData'
 import {renderComponent, defaultProps} from './testUtils'
-import {showFlashSuccess, showFlashError} from '@instructure/platform-alerts'
+import {showFlashSuccess, showFlashError} from '@canvas/alerts'
 import {getUniqueId} from '../../../../utils/fileFolderUtils'
 import fakeENV from '@canvas/test-utils/fakeENV'
 import {setupServer} from 'msw/node'
@@ -33,8 +33,8 @@ const selectionHandlers = (handlers: any = {}) => {
   }
 }
 
-vi.mock('@instructure/platform-alerts', async () => {
-  const actual = await vi.importActual('@instructure/platform-alerts')
+vi.mock('@canvas/alerts', async () => {
+  const actual = await vi.importActual('@canvas/alerts')
   return {
     ...actual,
     showFlashSuccess: vi.fn(),

@@ -17,7 +17,7 @@
 
 import {saveMediaRecording} from '@instructure/canvas-media'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {showFlashAlert} from '@instructure/platform-alerts'
+import {showFlashAlert} from '@canvas/alerts'
 
 const I18n = createI18nScope('sg_uploader')
 

@@ -22,9 +22,9 @@ import userEvent from '@testing-library/user-event'
 import ZipFileImporter from '../zip_file'
 import {http, HttpResponse} from 'msw'
 import {setupServer} from 'msw/node'
-import {showFlashAlert} from '@instructure/platform-alerts'
+import {showFlashAlert} from '@canvas/alerts'
 
-vi.mock('@instructure/platform-alerts')
+vi.mock('@canvas/alerts')
 
 const server = setupServer()
 

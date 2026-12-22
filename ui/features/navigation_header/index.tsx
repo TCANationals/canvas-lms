@@ -25,8 +25,8 @@ import Navigation from './react/OldSideNav'
 import MobileNavigation from './react/MobileNavigation'
 import ready from '@instructure/ready'
 import {QueryClientProvider} from '@tanstack/react-query'
-import {AlertManager} from '@instructure/platform-alerts'
-import {queryClient} from '@instructure/platform-query'
+import {AlertManager} from '@canvas/alerts'
+import {queryClient} from '@canvas/query'
 
 const I18n = createI18nScope('common')
 

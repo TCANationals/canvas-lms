@@ -24,7 +24,7 @@ import {Spinner} from '@instructure/ui-spinner'
 import {ActiveText} from './utils'
 import groupsQuery from '../queries/groupsQuery'
 import {useQuery} from '@tanstack/react-query'
-import {sessionStoragePersister} from '@instructure/platform-query'
+import {sessionStoragePersister} from '@canvas/query'
 
 const I18n = createI18nScope('CoursesTray')
 

@@ -34,7 +34,6 @@ import {EnvReleaseNotes} from './EnvReleaseNotes'
 import {EnvUserMerge} from './EnvUserMerge'
 import {EnvWikiPages} from './EnvWikiPages'
 import {EnvAuthentication} from './EnvAuthentication'
-import {EnvWidgetDashboard} from './EnvWidgetDashboard'
 import {EnvPageViews} from './EnvPageViews'
 
 /**
@@ -68,7 +67,6 @@ export type GlobalEnv =
         EnvReleaseNotes &
         EnvUserMerge &
         EnvAuthentication &
-        EnvWidgetDashboard &
         EnvNotices &
         EnvPageViews
     >

@@ -18,9 +18,9 @@ import React from 'react'
 import {render as testingLibraryRender} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import MobileNavigation from '../MobileNavigation'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import {MockedQueryProvider} from '@canvas/test-utils/query'
-import {AlertManagerContext} from '@instructure/platform-alerts'
+import {AlertManagerContext} from '@canvas/alerts'
 import fakeENV from '@canvas/test-utils/fakeENV'
 const setOnSuccess = vi.fn()
 const setOnFailure = vi.fn()

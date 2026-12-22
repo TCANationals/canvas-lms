@@ -22,11 +22,11 @@ import NameLink from '../NameLink'
 import {BrowserRouter} from 'react-router-dom'
 import {FAKE_FILES, FAKE_FOLDERS} from '../../../../fixtures/fakeData'
 import {MockedQueryClientProvider} from '@canvas/test-utils/query'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import userEvent from '@testing-library/user-event'
-import {showFlashError} from '@instructure/platform-alerts'
+import {showFlashError} from '@canvas/alerts'
 
-vi.mock('@instructure/platform-alerts', () => ({
+vi.mock('@canvas/alerts', () => ({
   showFlashError: vi.fn(() => vi.fn()),
   showFlashAlert: vi.fn(),
 }))

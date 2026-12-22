@@ -30,10 +30,10 @@ import {
 } from '@canvas/user-sortable-name/jquery/user_utils'
 import type {GlobalEnv} from '@canvas/global/env/GlobalEnv.d'
 import registrationErrors from '@canvas/normalize-registration-errors'
-import {InstUIModal as Modal} from '@instructure/platform-instui-bindings'
+import {InstUIModal as Modal} from '@canvas/instui-bindings'
 import TimeZoneSelect from '@canvas/datetime/react/components/TimeZoneSelect'
 import doFetchApi, {FetchApiError} from '@canvas/do-fetch-api-effect'
-import {showFlashAlert, showFlashError} from '@instructure/platform-alerts'
+import {showFlashAlert, showFlashError} from '@canvas/alerts'
 import {FormMessage} from '@instructure/ui-form-field'
 
 const I18n = createI18nScope('account_course_user_search')

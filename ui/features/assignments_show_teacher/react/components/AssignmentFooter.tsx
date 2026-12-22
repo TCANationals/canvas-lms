@@ -26,7 +26,7 @@ import {Tooltip} from '@instructure/ui-tooltip'
 import {IconArrowOpenStartLine, IconArrowOpenEndLine} from '@instructure/ui-icons'
 import useModuleSequence from '../hooks/useModuleSequence'
 import {useTranslation} from '@canvas/i18next'
-import {AlertManagerContext} from '@instructure/platform-alerts'
+import {AlertManagerContext} from '@canvas/alerts'
 
 interface AssignmentFooterProps {
   moduleItemId: string | number

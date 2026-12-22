@@ -155,7 +155,6 @@ const featureBundles: {
   user: () => import('./features/user/index'),
   users_index: () => import('./features/users_index/index'),
   wiki_page_edit: () => import('./features/wiki_page_edit/index'),
-  widget_dashboard: () => import('./features/widget_dashboard/index'),
   wiki_page_index: () => import('./features/wiki_page_index/index'),
   wiki_page_revisions: () => import('./features/wiki_page_revisions/index'),
   wiki_page_show: () => import('./features/wiki_page_show/index'),

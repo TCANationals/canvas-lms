@@ -29,7 +29,7 @@ import {
   responsiviser,
 } from '@canvas/planner'
 import {asAxios, getPrefetchedXHR} from '@canvas/util/xhr'
-import {showFlashAlert, showFlashError} from '@instructure/platform-alerts'
+import {showFlashAlert, showFlashError} from '@canvas/alerts'
 import apiUserContent from '@canvas/util/jquery/apiUserContent'
 import DashboardOptionsMenu from './DashboardOptionsMenu'
 import {CardDashboardLoader} from '@canvas/dashboard-card'
@@ -40,7 +40,6 @@ import {Heading} from '@instructure/ui-heading'
 import {Flex} from '@instructure/ui-flex'
 import {Button} from '@instructure/ui-buttons'
 import {dateString, datetimeString, timeString} from '@canvas/datetime/date-functions'
-import {toggleDashboardView} from '@canvas/dashboard-toggle/utils/dashboardToggle'
 
 const I18n = createI18nScope('dashboard')
 
@@ -106,7 +105,6 @@ class DashboardHeader extends React.Component {
       ? this.props.dashboard_view
       : 'cards',
     loadedViews: [],
-    switchingDashboard: false,
   }
 
   componentDidMount() {
@@ -255,15 +253,6 @@ class DashboardHeader extends React.Component {
     elements[newView].forEach(show)
   }
 
-  handleSwitchToNewDashboard = async () => {
-    this.setState({switchingDashboard: true})
-    try {
-      await toggleDashboardView(true)
-    } catch {
-      this.setState({switchingDashboard: false})
-    }
-  }
-
   renderLegacy(canEnableElementaryDashboard) {
     return (
       <div className={classnames(this.props.responsiveSize, 'ic-Dashboard-header__layout')}>
@@ -282,16 +271,6 @@ class DashboardHeader extends React.Component {
                   style={{display: this.state.currentDashboard === 'planner' ? 'block' : 'none'}}
                 />
               )}
-            {ENV.widget_dashboard_overridable === false && (
-                  <Button
-                    onClick={this.handleSwitchToNewDashboard}
-                    margin="0 small 0 0"
-                    disabled={this.state.switchingDashboard}
-                    data-testid="switch-to-new-dashboard-button"
-                  >
-                    {I18n.t('Switch to new dashboard view')}
-                  </Button>
-                )}
               <div id="DashboardOptionsMenu_Container">
                 <DashboardOptionsMenu
                   view={this.state.currentDashboard}
@@ -341,18 +320,6 @@ class DashboardHeader extends React.Component {
               withVisualDebug={false}
               direction={this.props.responsiveSize == 'small' ? 'column-reverse' : 'row'}
             >
-            {ENV.widget_dashboard_overridable === false && (
-                  <Flex.Item overflowY="visible">
-                    <Button
-                      display={this.props.responsiveSize == 'small' ? 'block' : 'inline-block'}
-                      onClick={this.handleSwitchToNewDashboard}
-                      disabled={this.state.switchingDashboard}
-                      data-testid="switch-to-new-dashboard-button"
-                    >
-                      {I18n.t('Switch to new dashboard view')}
-                    </Button>
-                  </Flex.Item>
-                )}
               <Flex.Item overflowY="visible">
                 <div id="DashboardOptionsMenu_Container">
                   <DashboardOptionsMenu
@@ -451,7 +418,7 @@ function loadDashboardSidebar() {
       if (container) renderToDoSidebar(container)
 
       loadStartNewCourseHandler()
-    }),
+    }).catch(showFlashError(I18n.t('Failed to load the dashboard sidebar'))),
   )
 }
 

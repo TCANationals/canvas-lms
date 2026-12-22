@@ -37,7 +37,7 @@ vi.mock('../contexts/CoursePeopleContext', () => ({
   getCoursePeopleContext: vi.fn(() => mockContextValue),
 }))
 
-vi.mock('@instructure/platform-error-boundary', () => ({
+vi.mock('@canvas/error-boundary', () => ({
   ErrorBoundary: ({
     children,
     errorComponent,

@@ -56,10 +56,6 @@ class UserPreferenceValue < ApplicationRecord
   add_user_preference :module_links_default_new_tab
   add_user_preference :text_editor_preference
   add_user_preference :files_ui_version
-  add_user_preference :learner_dashboard_tab_selection
-  add_user_preference :widget_dashboard_config
-  add_user_preference :educator_dashboard_config
-
   def self.settings
     @preference_settings ||= {}
     @preference_settings.freeze unless @preference_settings.frozen?

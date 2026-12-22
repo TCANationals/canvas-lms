@@ -23,9 +23,9 @@ import {CondensedButton} from '@instructure/ui-buttons'
 import {Flex} from '@instructure/ui-flex'
 import {Text} from '@instructure/ui-text'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {WithBreakpoints, Breakpoints} from '@instructure/platform-with-breakpoints'
+import {WithBreakpoints, Breakpoints} from '@canvas/with-breakpoints'
 import type {FormMessage} from '@instructure/ui-form-field'
-import {AlertManagerContext} from '@instructure/platform-alerts'
+import {AlertManagerContext} from '@canvas/alerts'
 
 const I18n = createI18nScope('differentiated_modules')
 

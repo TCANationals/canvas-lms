@@ -17,7 +17,7 @@
  */
 
 import React, {useContext, useEffect} from 'react'
-import {AlertManagerContext} from '@instructure/platform-alerts'
+import {AlertManagerContext} from '@canvas/alerts'
 import {arrayOf} from 'prop-types'
 import CommentRow from './CommentRow'
 import {useScope as createI18nScope} from '@canvas/i18n'

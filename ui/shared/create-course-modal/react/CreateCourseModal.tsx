@@ -28,8 +28,8 @@ import {Spinner} from '@instructure/ui-spinner'
 import {TextInput} from '@instructure/ui-text-input'
 import {View} from '@instructure/ui-view'
 
-import {showFlashError} from '@instructure/platform-alerts'
-import {CanvasAsyncSelect, InstUIModal as Modal} from '@instructure/platform-instui-bindings'
+import {showFlashError} from '@canvas/alerts'
+import {CanvasAsyncSelect, InstUIModal as Modal} from '@canvas/instui-bindings'
 import useFetchApi from '@canvas/use-fetch-api-hook'
 import {createNewCourse, getAccountsFromEnrollments} from './utils'
 

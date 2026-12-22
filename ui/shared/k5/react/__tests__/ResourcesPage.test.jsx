@@ -16,7 +16,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {destroyContainer} from '@instructure/platform-alerts'
+import {destroyContainer} from '@canvas/alerts'
 import {assignLocation} from '@canvas/util/globalUtils'
 import {render, waitFor} from '@testing-library/react'
 import React from 'react'

@@ -21,7 +21,7 @@ import {render, waitFor} from '@testing-library/react'
 import SettingsPanel, {type SettingsPanelProps} from '../SettingsPanel'
 import * as miscUtils from '../../utils/miscHelpers'
 import * as moduleUtils from '../../utils/moduleHelpers'
-import {showFlashAlert} from '@instructure/platform-alerts'
+import {showFlashAlert} from '@canvas/alerts'
 import userEvent from '@testing-library/user-event'
 import {setupServer} from 'msw/node'
 import {http, HttpResponse} from 'msw'
@@ -50,7 +50,7 @@ vi.mock('../../utils/moduleHelpers', async () => {
   }
 })
 
-vi.mock('@instructure/platform-alerts', () => ({
+vi.mock('@canvas/alerts', () => ({
   showFlashAlert: vi.fn(() => vi.fn(() => {})),
 }))
 

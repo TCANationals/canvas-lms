@@ -24,7 +24,7 @@ import {render} from '@testing-library/react'
 import userEvent, {type UserEvent} from '@testing-library/user-event'
 import {statusColors} from '../../constants/colors'
 import type {GradebookViewOptions} from '../../gradebook.d'
-import {destroyContainer} from '@instructure/platform-alerts'
+import {destroyContainer} from '@canvas/alerts'
 
 const server = setupServer()
 

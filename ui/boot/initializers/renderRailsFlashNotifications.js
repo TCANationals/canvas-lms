@@ -17,7 +17,7 @@
  */
 
 import {initFlashContainer, renderServerNotifications} from '@canvas/rails-flash-notifications'
-import {configureAlerts} from '@instructure/platform-alerts'
+import {configureAlerts} from '@canvas/alerts'
 import ready from '@instructure/ready'
 
 export function up() {

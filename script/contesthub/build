@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Usage: bash script/contesthub/build LOCAL_IMAGE_TAG [COMMIT]
+# Build only tracked inputs. Never include an operator's config, credentials,
+# working-tree dependencies or local contest exports in the build context.
+set -euo pipefail
+[[ $# == 1 || $# == 2 ]] || exit 2
+cd "$(git rev-parse --show-toplevel)"
+revision=$(git rev-parse --verify --end-of-options "${2:-HEAD}^{commit}")
+out=${CONTESTHUB_RELEASE_DIR:?Supply an artifact directory outside the checkout}
+base=${CONTESTHUB_RUBY_BASE:?Supply the prebuilt base image ID as sha256:...}
+[[ $base =~ ^sha256:[a-f0-9]{64}$ ]]
+[[ $(docker image inspect --format '{{.Id}}' "$base") == "$base" ]]
+node=node:22-bookworm@sha256:9e8b1147e80ab337b0f2f41bfac690fea276ca07260da6131096cee403152d63
+docker image inspect "$node" >/dev/null
+for path in ruby/inventory.json js/licenses.json; do
+  git cat-file -e "$revision:vendor/contesthub/$path" || {
+    echo "Missing committed offline inventory: $path" >&2
+    exit 1
+  }
+done
+# Both inventories are regenerated and compared with their contents inside
+# the network-disabled build. Block redistribution before starting it.
+git show "$revision:vendor/contesthub/ruby/inventory.json" | python3 -I -c '
+import json, sys
+report = json.load(sys.stdin)
+if not report["packages"] or report["licenseExceptions"]:
+    sys.exit("Ruby license review incomplete")'
+git show "$revision:vendor/contesthub/js/licenses.json" | python3 -I -c '
+import json, sys
+notices = json.load(sys.stdin)
+if not notices or not all(notices.values()):
+    sys.exit("JavaScript license review incomplete")'
+# BuildKit resolves local images by tag. Bind the tag to the verified ID.
+local_base=contesthub-ruby-base:${base#sha256:}
+docker image tag "$base" "$local_base"
+git archive --format=tar "$revision" | docker build --network=none --pull=false --no-cache \
+  --build-arg "RUBY_BASE=$local_base" --build-arg "REVISION=$revision" \
+  --label "org.opencontainers.image.revision=$revision" \
+  --label "org.opencontainers.image.base.digest=$base" -t "$1" -f build/contesthub.Dockerfile -
+# Serve beside the application, not in its writable attachment store.
+mkdir -p -- "$out"
+archive=$(mktemp "$out/.source-XXXXXXXX")
+trap 'rm -f -- "$archive"' EXIT
+git archive --prefix="contesthub-$revision/" "$revision" | gzip -n > "$archive"
+mv -f -- "$archive" "$out/contesthub-$revision.tar.gz"

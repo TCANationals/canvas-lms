@@ -17,7 +17,7 @@
  */
 
 import $ from 'jquery'
-import {AlertManagerContext} from '@instructure/platform-alerts'
+import {AlertManagerContext} from '@canvas/alerts'
 import {USER_GROUPS_QUERY} from '@canvas/assignments/graphql/student/Queries'
 import FileUpload from '../FileUpload'
 import {render} from '@testing-library/react'

@@ -50,7 +50,7 @@ import {AvailableToDateTimeInput} from './AvailableToDateTimeInput'
 import {Text} from '@instructure/ui-text'
 import GradingPeriodsAPI from '@canvas/grading/jquery/gradingPeriodsApi'
 import type {ItemType} from '../types'
-import {AlertManager} from '@instructure/platform-alerts'
+import {AlertManager} from '@canvas/alerts'
 
 const I18n = createI18nScope('differentiated_modules')
 

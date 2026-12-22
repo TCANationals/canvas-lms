@@ -293,54 +293,6 @@ class UsersController < ApplicationController
   end
 
   def user_dashboard
-    @current_user.reload if @domain_root_account&.feature_enabled?(:widget_dashboard) ||
-                            @domain_root_account&.feature_enabled?(:educator_dashboard)
-    if should_show_widget_dashboard?
-      js_bundle :widget_dashboard
-      css_bundle :dashboard_card
-
-      if should_show_educator_dashboard?
-        css_bundle :educator_dashboard
-        add_body_class "educator-dashboard"
-        educator_config = @current_user.educator_dashboard_config
-
-        js_env({
-                 PREFERENCES: {
-                   dashboard_view: @current_user.dashboard_view(@domain_root_account),
-                   hide_dashcard_color_overlays: @current_user.preferences[:hide_dashcard_color_overlays],
-                   custom_colors: @current_user.custom_colors,
-                   learner_dashboard_tab_selection: @current_user.get_preference(:learner_dashboard_tab_selection) || "dashboard",
-                   widget_dashboard_config: educator_config
-                 },
-                 DASHBOARD_FEATURES: {
-                   platform_ui_unified_widgets_dashboard: Account.site_admin.feature_enabled?(:platform_ui_unified_widgets_dashboard),
-                   educator_dashboard: true
-                 }
-               })
-      else
-        course_data_with_grades = fetch_courses_with_grades
-        widget_dashboard_config = @current_user.get_preference(:widget_dashboard_config) || {}
-
-        js_env({
-                 PREFERENCES: {
-                   dashboard_view: @current_user.dashboard_view(@domain_root_account),
-                   hide_dashcard_color_overlays: @current_user.preferences[:hide_dashcard_color_overlays],
-                   custom_colors: @current_user.custom_colors,
-                   learner_dashboard_tab_selection: @current_user.get_preference(:learner_dashboard_tab_selection) || "dashboard",
-                   widget_dashboard_config:
-                 },
-                 SHARED_COURSE_DATA: course_data_with_grades,
-                 WIDGET_DASHBOARD_DARK_MODE: !!@current_user&.preferences&.dig(:widget_dashboard_dark_mode),
-                 DASHBOARD_FEATURES: {
-                   widget_dashboard_dark_mode: @domain_root_account.feature_enabled?(:widget_dashboard_dark_mode),
-                   platform_ui_unified_widgets_dashboard: Account.site_admin.feature_enabled?(:platform_ui_unified_widgets_dashboard),
-                   educator_dashboard: false
-                 }
-               })
-      end
-      return render html: "", layout: true
-    end
-
     # Use the legacy to do list for non-students until it is ready for other roles
     if planner_enabled? && !@current_user.non_student_enrollment?
       css_bundle :react_todo_sidebar
@@ -361,9 +313,7 @@ class UsersController < ApplicationController
     disable_page_views if @current_pseudonym && @current_pseudonym.unique_id == "pingdom@instructure.com"
 
     # Reload user settings so we don't get a stale value for K5_USER when switching dashboards
-    # (skip if already reloaded above for widget_dashboard or educator_dashboard)
-    @current_user.reload unless @domain_root_account&.feature_enabled?(:widget_dashboard) ||
-                                @domain_root_account&.feature_enabled?(:educator_dashboard)
+    @current_user.reload
     k5_disabled = k5_disabled?
     k5_user = k5_user?(check_disabled: false)
     js_env({ K5_USER: k5_user && !k5_disabled }, overwrite: true)
@@ -644,14 +594,9 @@ class UsersController < ApplicationController
   # @API List the TODO items
   # A paginated list of the current user's list of todo items.
   #
-  # @argument include[] [String, "ungraded_quizzes"|"grading_counts"]
+  # @argument include[] [String, "ungraded_quizzes"]
   #   "ungraded_quizzes":: Optionally include ungraded quizzes (such as practice quizzes and surveys) in the list.
   #                        These will be returned under a +quiz+ key instead of an +assignment+ key in response elements.
-  #   "grading_counts":: Optionally include segmented submission counts on grading-type items:
-  #                      +on_time_needs_grading_count+, +late_needs_grading_count+,
-  #                      +resubmitted_needs_grading_count+, +submitted_submissions_count+, and
-  #                      +total_submissions_count+. Only honored when the account has the
-  #                      +educator_dashboard+ feature enabled; otherwise silently ignored.
   #
   # @argument course_ids[] [String]
   #   Restrict results to todo items in the given courses. Accepts numeric IDs
@@ -705,7 +650,6 @@ class UsersController < ApplicationController
   def todo_items
     GuardRail.activate(:secondary) do
       bookmark = Plannable::Bookmarker.new(Assignment, false, [:due_at, :created_at], :id)
-      include_grading_counts = Array(params[:include]).include?("grading_counts")
       # Assumes Shard.current == @current_user.shard (true for /self/todo).
       # Cross-shard callers would need Shard.relative_id_for translation here.
       course_ids_filter = api_find_all(Course, Array(params[:course_ids])).pluck(:id) if params.key?(:course_ids)
@@ -729,7 +673,7 @@ class UsersController < ApplicationController
         assignment.context.grants_right?(@current_user, session, :manage_grades)
       end
       grading_collection = BookmarkedCollection.transform(grading_collection) do |a|
-        todo_item_json(a, @current_user, session, "grading", include_grading_counts:)
+        todo_item_json(a, @current_user, session, "grading")
       end
       submitting_collection = BookmarkedCollection.wrap(bookmark, submitting_scope)
       submitting_collection = BookmarkedCollection.transform(submitting_collection) do |a|
@@ -1179,8 +1123,6 @@ class UsersController < ApplicationController
     comment_library_suggestions_enabled
     elementary_dashboard_disabled
     default_to_block_editor
-    widget_dashboard_user_preference
-    widget_dashboard_dark_mode
   ].freeze
 
   # @API Update user settings.
@@ -1206,14 +1148,6 @@ class UsersController < ApplicationController
   # @argument elementary_dashboard_disabled [Boolean]
   #   If true, will display the user's preferred class Canvas dashboard
   #   view instead of the canvas for elementary view.
-  #
-  # @argument widget_dashboard_user_preference [Boolean]
-  #   If true, enables the widget dashboard for the user. Only applies
-  #   when the widget_dashboard feature is enabled at the account level.
-  #   Defaults to true when the feature becomes available.
-  #
-  # @argument widget_dashboard_dark_mode [Boolean]
-  #   If true, enables the dark color theme for the widget dashboard.
   #
   # @example_request
   #
@@ -2603,109 +2537,5 @@ class UsersController < ApplicationController
         end_at_locale: datetime_string(course.conclude_at, :verbose, nil, shorten_midnight: true)
       }
     end
-  end
-
-  def fetch_courses_with_grades
-
-    # Use menu_courses to get filtered course list (handles favorites, invited enrollments, etc.)
-    # Pass limit directly to menu_courses for thread-safe, request-isolated behavior
-    courses = @current_user.menu_courses(nil, { limit: 50 })
-
-    return [] if courses.empty?
-
-    # Preload enrollments and scores for efficient querying
-    course_ids = courses.map(&:id)
-    enrollments_by_course = @current_user.enrollments
-                                       .not_deleted
-                                       .shard(@current_user.in_region_associated_shards)
-                                       .where(course_id: course_ids)
-                                       .preload(:scores, :enrollment_state, :course_section)
-                                       .index_by(&:course_id)
-
-    # Filter courses for grade widget display
-    # While menu_courses provides navigation courses (includes invited, homerooms, etc.),
-    # the grade widget should only show courses with active enrollments and meaningful grades
-    courses = courses.reject do |course|
-      enrollment = enrollments_by_course[course.id]
-
-      # Exclude if no enrollment
-      next true if enrollment.nil?
-
-      # Exclude if enrollment is invited/pending
-      next true if %w[invited creation_pending].include?(enrollment.workflow_state)
-
-      # Exclude if enrollment dates are in the past
-      next true if enrollment.respond_to?(:section_or_course_date_in_past?) && enrollment.section_or_course_date_in_past?
-
-      # Exclude homeroom courses (no grades to display)
-      next true if course.homeroom_course?
-
-      false
-    end
-
-    return [] if courses.empty?
-
-    course_data = courses.filter_map do |course|
-      enrollment = enrollments_by_course[course.id]
-      next unless enrollment
-
-      # Check grade visibility
-      can_read_grades = !course.hide_final_grades? || course.grants_any_right?(@current_user, :view_all_grades, :manage_grades)
-
-      # Get grade data if visible
-      display_grade = nil
-      grading_scheme = "percentage"
-      last_updated = nil
-
-      if can_read_grades
-        display_grade = enrollment.effective_current_score(course_score: true)
-        course_score = enrollment.find_score(course_score: true)
-        last_updated = course_score&.updated_at
-
-        if course.grading_standard_enabled? && course.grading_standard
-          grading_scheme = course.grading_standard.data
-        end
-      end
-
-      nickname = @current_user.course_nickname(course)
-      {
-        courseId: course.id.to_s,
-        courseCode: course.course_code || "N/A",
-        courseName: nickname || course.name,
-        originalName: course.name,
-        currentGrade: display_grade,
-        gradingScheme: grading_scheme,
-        lastUpdated: last_updated&.iso8601,
-        courseColor: @current_user.custom_colors[course.asset_string],
-        term: course.enrollment_term&.name,
-        image: course.image
-      }
-    end
-
-    course_data.sort_by { |course| course[:courseName].downcase }
-  end
-
-  def should_show_widget_dashboard?
-    return false if k5_user?
-
-    # Educators with the educator_dashboard flag bypass the widget_dashboard
-    # flag check — the educator_dashboard flag itself is their opt-in
-    return true if should_show_educator_dashboard?
-
-    # Single feature flag lookup to avoid redundant queries
-    flag = @domain_root_account&.lookup_feature_flag(:widget_dashboard)
-    return false unless flag&.enabled? || flag&.can_override?
-
-    # Check user preference (pass flag to avoid re-lookup)
-    return false unless @current_user.prefers_widget_dashboard?(@domain_root_account, flag)
-
-    !@current_user.active_non_student_enrollment? && !@current_user.account_membership?
-  end
-
-  def should_show_educator_dashboard?
-    return false if k5_user?
-    return false unless @domain_root_account&.feature_enabled?(:educator_dashboard)
-
-    @current_user.educator_dashboard_user?
   end
 end

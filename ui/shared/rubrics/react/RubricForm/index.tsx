@@ -18,10 +18,10 @@
 
 import {useCallback, useEffect, useState} from 'react'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {NotFoundPage} from '@instructure/platform-generic-error-page'
+import {NotFoundPage} from '@canvas/generic-error-page'
 import {canvasNotFoundTranslations} from '@canvas/error-page-utils'
 import SVGWrapper from '@canvas/svg-wrapper'
-import {LoadingIndicator} from '@instructure/platform-loading-indicator'
+import {LoadingIndicator} from '@canvas/loading-indicator'
 import type {Rubric, RubricAssociation, RubricCriterion} from '@canvas/rubrics/react/types/rubric'
 import {View} from '@instructure/ui-view'
 import {TextInput} from '@instructure/ui-text-input'

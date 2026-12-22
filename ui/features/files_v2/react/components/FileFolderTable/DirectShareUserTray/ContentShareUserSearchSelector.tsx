@@ -20,7 +20,7 @@ import {forwardRef, useCallback, useImperativeHandle, useMemo, useRef, useState}
 import {useScope as createI18nScope} from '@canvas/i18n'
 import useContentShareUserSearchApi from '@canvas/direct-sharing/react/effects/useContentShareUserSearchApi'
 import useDebouncedSearchTerm from '@canvas/search-item-selector/react/hooks/useDebouncedSearchTerm'
-import {CanvasAsyncSelect, type CanvasAsyncSelectProps} from '@instructure/platform-instui-bindings'
+import {CanvasAsyncSelect, type CanvasAsyncSelectProps} from '@canvas/instui-bindings'
 import type {FormMessage} from '@instructure/ui-form-field'
 
 const MINIMUM_SEARCH_LENGTH = 3

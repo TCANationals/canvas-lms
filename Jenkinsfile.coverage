@@ -131,7 +131,6 @@ env.RSPECQ_FILE_SPLIT_THRESHOLD = commitMessageFlag('rspecq-file-split-threshold
 env.RSPECQ_MAX_REQUEUES = commitMessageFlag('rspecq-max-requeues').asType(Integer)
 env.SELENIUM_TEST_PATTERN = '^./(spec|gems/plugins/.*/spec_canvas)/selenium'
 env.TEST_PATTERN = '^./(spec|gems/plugins/.*/spec_canvas)/'
-env.ENABLE_AXE_SELENIUM = "${env.ENABLE_AXE_SELENIUM}"
 env.POSTGRES_PASSWORD = 'sekret'
 env.RSPECQ_REDIS_URL = redisUrl()
 env.PATCHSET_TAG = getPatchsetTag()

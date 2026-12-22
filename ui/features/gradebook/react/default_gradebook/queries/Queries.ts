@@ -18,7 +18,7 @@
 
 import {gql} from '@apollo/client'
 import {executeQuery} from '@canvas/graphql'
-import {getCookie} from '@instructure/platform-get-cookie'
+import {getCookie} from '@canvas/get-cookie'
 
 export const ASSIGNMENT_RUBRIC_ASSESSMENTS_QUERY = gql`
   query GetAssignmentRubricAssessments($assignmentId: ID!) {

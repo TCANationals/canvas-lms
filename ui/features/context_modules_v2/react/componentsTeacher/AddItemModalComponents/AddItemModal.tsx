@@ -16,7 +16,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 import React, {useEffect, useState, useCallback} from 'react'
-import {CanvasModal} from '@instructure/platform-instui-bindings'
+import {CanvasModal} from '@canvas/instui-bindings'
 import {canvasErrorComponent} from '@canvas/error-page-utils'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {Button} from '@instructure/ui-buttons'
@@ -35,7 +35,7 @@ import type {ModuleItemContentType} from '../../hooks/queries/useModuleItemConte
 import {useContextModule} from '../../hooks/useModuleContext'
 import {ExternalUrl} from '../../utils/types'
 import {TYPES_WITH_TABS, NAMELESS_TYPES, NEW_ITEM_FIELDS, ITEM_TYPE} from '../../utils/constants'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import {
   getItemTypeLabel,
   getWarningLabel,

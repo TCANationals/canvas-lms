@@ -27,7 +27,6 @@ const STUFF_TO_REV = [
   'public/fonts/**/*.{eot,otf,svg,ttf,woff,woff2}',
   'public/images/**/*',
   'public/javascripts/translations/*.json',
-  'public/javascripts/lti_post_message_forwarding.js',
 ]
 
 gulp.task('rev', () => {

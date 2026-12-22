@@ -45,7 +45,7 @@ RSpec.describe ApplicationController do
         it "adds location tag to attachment urls" do
           @course.root_account.enable_feature!(:file_association_access)
           attachment = @course.attachments.create!(uploaded_data: stub_png_data("my-pic.png"))
-          page = @course.wiki_pages.create!(title: "Image", body: "<img src='/courses/#{@course.id}/files/#{attachment.id}' />")
+          page = @course.wiki_pages.create!(title: "Image", body: "<img src='/courses/#{@course.id}/files/#{attachment.id}' />", updating_user: @teacher)
           expect(controller.send(:user_content, page.body, location: page.asset_string.to_s)).to include("location=#{page.asset_string}")
         end
       end
@@ -191,93 +191,6 @@ RSpec.describe ApplicationController do
             controller.instance_variable_set(:@current_user, @admin)
             controller.instance_variable_set(:@context, @root_account_course)
             expect(controller.js_env[:current_user_is_admin]).to be_truthy
-          end
-        end
-
-        context "widget_dashboard_overridable" do
-          it "is not set when feature flag is off" do
-            expect(controller.js_env[:widget_dashboard_overridable]).to be_nil
-          end
-
-          it "is not set when feature flag is in 'allowed' state" do
-            Account.default.allow_feature!(:widget_dashboard)
-            expect(controller.js_env[:widget_dashboard_overridable]).to be_nil
-          end
-
-          it "is set to false when feature flag is in 'allowed_on' state and user has no preference (requires opt-in)" do
-            Account.default.set_feature_flag!(:widget_dashboard, "allowed_on")
-            expect(controller.js_env[:widget_dashboard_overridable]).to be false
-          end
-
-          it "is set to false when feature flag is in 'on' state and user has no preference (requires opt-in)" do
-            Account.default.enable_feature!(:widget_dashboard)
-            expect(controller.js_env[:widget_dashboard_overridable]).to be false
-          end
-
-          it "respects user preference when feature is in 'allowed_on' state" do
-            Account.default.set_feature_flag!(:widget_dashboard, "allowed_on")
-            @user.preferences[:widget_dashboard_user_preference] = false
-            @user.save!
-            expect(controller.js_env[:widget_dashboard_overridable]).to be false
-          end
-
-          context "enrollment-based eligibility" do
-            before do
-              Account.default.set_feature_flag!(:widget_dashboard, "allowed_on")
-            end
-
-            it "is not set for users with teacher enrollment" do
-              course_with_teacher(user: @user, active_all: true)
-              expect(controller.js_env[:widget_dashboard_overridable]).to be_nil
-            end
-
-            it "is not set for users with TA enrollment" do
-              course_with_ta(user: @user, active_all: true)
-              expect(controller.js_env[:widget_dashboard_overridable]).to be_nil
-            end
-
-            it "is not set for users with designer enrollment" do
-              course_with_designer(user: @user, active_all: true)
-              expect(controller.js_env[:widget_dashboard_overridable]).to be_nil
-            end
-
-            it "is set for users with only student enrollment" do
-              course_with_student(user: @user, active_all: true)
-              expect(controller.js_env[:widget_dashboard_overridable]).to be false
-            end
-
-            it "is not set for users with mixed teacher and student enrollment" do
-              course_with_teacher(user: @user, active_all: true)
-              course_with_student(user: @user, active_all: true)
-              expect(controller.js_env[:widget_dashboard_overridable]).to be_nil
-            end
-
-            it "is set for users with concluded teacher enrollment and active student enrollment" do
-              course1 = course_factory(active_all: true)
-              course1.enroll_teacher(@user).tap do |e|
-                e.accept!
-                e.complete!
-              end
-              course2 = course_factory(active_all: true)
-              course2.enroll_student(@user).tap(&:accept!)
-              expect(controller.js_env[:widget_dashboard_overridable]).to be false
-            end
-
-            it "is set for users with inactive teacher enrollment and active student enrollment" do
-              course1 = course_factory(active_all: true)
-              course1.enroll_teacher(@user).tap do |e|
-                e.accept!
-                e.deactivate
-              end
-              course2 = course_factory(active_all: true)
-              course2.enroll_student(@user).tap(&:accept!)
-              expect(controller.js_env[:widget_dashboard_overridable]).to be false
-            end
-
-            it "is not set for account admins" do
-              Account.default.account_users.create!(user: @user)
-              expect(controller.js_env[:widget_dashboard_overridable]).to be_nil
-            end
           end
         end
       end
@@ -1734,19 +1647,19 @@ RSpec.describe ApplicationController do
     end
 
     it "k5_user? calls K5::UserService with correct arguments" do
-      expect(K5::UserService).to receive(:new).with(@user, @account, nil).and_call_original
+      expect(K5::UserService).to receive(:new).with(@user, @account).and_call_original
       expect_any_instance_of(K5::UserService).to receive(:k5_user?).once
       @controller.send(:k5_user?)
     end
 
     it "k5_disabled? calls K5::UserService with correct arguments" do
-      expect(K5::UserService).to receive(:new).with(@user, @account, nil).and_call_original
+      expect(K5::UserService).to receive(:new).with(@user, @account).and_call_original
       expect_any_instance_of(K5::UserService).to receive(:k5_disabled?).once
       @controller.send(:k5_disabled?)
     end
 
     it "use_classic_font? calls K5::UserService with correct arguments" do
-      expect(K5::UserService).to receive(:new).with(@user, @account, nil).and_call_original
+      expect(K5::UserService).to receive(:new).with(@user, @account).and_call_original
       expect_any_instance_of(K5::UserService).to receive(:use_classic_font?).once
       @controller.send(:use_classic_font?)
     end

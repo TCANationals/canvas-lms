@@ -191,20 +191,6 @@ module ActionView::TestCase::Behavior
   end
 end
 
-if ENV["ENABLE_AXE_SELENIUM"] == "1"
-  require "stormbreaker"
-  Stormbreaker.install!
-  Stormbreaker.configure do |config|
-    config.driver = -> { SeleniumDriverSetup.driver }
-    config.skip = [:"color-contrast", :"duplicate-id"]
-    config.rules = %i[wcag2a wcag2aa section508]
-    if ENV["RSPEC_PROCESSES"]
-      config.serialize_output = true
-      config.serialize_prefix = "log/results/stormbreaker_results"
-    end
-  end
-end
-
 module RSpec::Rails
   module ViewExampleGroup
     module ExampleMethods

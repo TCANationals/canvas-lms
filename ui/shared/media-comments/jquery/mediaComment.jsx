@@ -19,7 +19,7 @@ import $ from 'jquery'
 import 'jqueryui/dialog'
 import {render} from '@canvas/react'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {showFlashError} from '@instructure/platform-alerts'
+import {showFlashError} from '@canvas/alerts'
 import LocalMediaPlayer from '../LocalMediaPlayer'
 
 const I18n = createI18nScope('jquery_media_comments')

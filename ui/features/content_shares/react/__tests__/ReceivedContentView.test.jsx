@@ -22,9 +22,9 @@ import ReceivedContentView from '../ReceivedContentView'
 import {assignmentShare, unreadPageShare} from './test-utils'
 import {setupServer} from 'msw/node'
 import {http, HttpResponse, delay} from 'msw'
-import {destroyContainer, showFlashAlert} from '@instructure/platform-alerts'
+import {destroyContainer, showFlashAlert} from '@canvas/alerts'
 
-vi.mock('@instructure/platform-alerts')
+vi.mock('@canvas/alerts')
 
 const server = setupServer()
 

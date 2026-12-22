@@ -16,7 +16,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {AlertManagerContext} from '@instructure/platform-alerts'
+import {AlertManagerContext} from '@canvas/alerts'
 import AttemptSelect from '../AttemptSelect'
 import {mockSubmission} from '@canvas/assignments/graphql/studentMocks'
 import React from 'react'

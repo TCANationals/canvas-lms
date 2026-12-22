@@ -147,89 +147,6 @@ describe UsersController, type: :request do
     expect(json.second).to eq @a2_json
   end
 
-  context "educator_dashboard feature flag" do
-    let(:metrics_keys) do
-      %w[on_time_needs_grading_count
-         late_needs_grading_count
-         resubmitted_needs_grading_count
-         submitted_submissions_count
-         total_submissions_count]
-    end
-
-    context "when educator_dashboard flag is enabled" do
-      before do
-        Account.default.enable_feature!(:educator_dashboard)
-      end
-
-      it "includes teacher todo metrics in grading todo items when grading_counts is requested" do
-        json = api_call(:get,
-                        "/api/v1/users/self/todo?include[]=grading_counts",
-                        controller: "users",
-                        action: "todo_items",
-                        format: "json",
-                        include: ["grading_counts"])
-        grading_item = json.find { |t| t["type"] == "grading" }
-        expect(grading_item).not_to be_nil
-        metrics_keys.each { |key| expect(grading_item).to have_key(key) }
-        expect(grading_item["on_time_needs_grading_count"]).to be 1
-        expect(grading_item["submitted_submissions_count"]).to be 1
-        expect(grading_item["total_submissions_count"]).to be 1
-        expect(grading_item).to have_key("needs_grading_count")
-      end
-
-      it "omits metrics when grading_counts is not requested" do
-        json = api_call(:get,
-                        "/api/v1/users/self/todo",
-                        controller: "users",
-                        action: "todo_items",
-                        format: "json")
-        grading_item = json.find { |t| t["type"] == "grading" }
-        expect(grading_item).not_to be_nil
-        metrics_keys.each { |key| expect(grading_item).not_to have_key(key) }
-        expect(grading_item).to have_key("needs_grading_count")
-      end
-
-      it "does not include metrics in submitting todo items" do
-        json = api_call(:get,
-                        "/api/v1/users/self/todo?include[]=grading_counts",
-                        controller: "users",
-                        action: "todo_items",
-                        format: "json",
-                        include: ["grading_counts"])
-        submitting_item = json.find { |t| t["type"] == "submitting" }
-        expect(submitting_item).not_to be_nil
-        metrics_keys.each { |key| expect(submitting_item).not_to have_key(key) }
-      end
-
-    end
-
-    context "when educator_dashboard flag is disabled" do
-      it "does not include teacher todo metrics" do
-        json = api_call(:get,
-                        "/api/v1/users/self/todo",
-                        controller: "users",
-                        action: "todo_items",
-                        format: "json")
-        grading_item = json.find { |t| t["type"] == "grading" }
-        expect(grading_item).not_to be_nil
-        metrics_keys.each { |key| expect(grading_item).not_to have_key(key) }
-        expect(grading_item).to have_key("needs_grading_count")
-      end
-
-      it "ignores include[]=grading_counts when flag is off" do
-        json = api_call(:get,
-                        "/api/v1/users/self/todo?include[]=grading_counts",
-                        controller: "users",
-                        action: "todo_items",
-                        format: "json",
-                        include: ["grading_counts"])
-        grading_item = json.find { |t| t["type"] == "grading" }
-        expect(grading_item).not_to be_nil
-        metrics_keys.each { |key| expect(grading_item).not_to have_key(key) }
-      end
-    end
-  end
-
   it "returns a course-specific todo list for a student" do
     json = api_call(:get,
                     "/api/v1/courses/#{@student_course.id}/todo",
@@ -374,25 +291,25 @@ describe UsersController, type: :request do
   it "includes future assignments that don't expect an online submission (courses endpoint)" do
     past_ungraded = @student_course.assignments.create! due_at: 2.days.ago, workflow_state: "published", submission_types: "not_graded"
     ungraded = @student_course.assignments.create! due_at: 2.days.from_now, workflow_state: "published", submission_types: "not_graded"
-    due_overridden = @student_course.assignments.create! workflow_state: "published", submission_types: "not_graded"
-    create_adhoc_override_for_assignment(due_overridden, @user, { due_at: 2.days.from_now })
+    targeted = @student_course.assignments.create!(due_at: 2.days.from_now, workflow_state: "published", submission_types: "not_graded", only_visible_to_overrides: true)
+    create_adhoc_override_for_assignment(targeted, @user, due_at: targeted.due_at)
     json = api_call :get,
                     "/api/v1/courses/#{@student_course.id}/todo",
                     controller: "courses",
                     action: "todo_items",
                     format: "json",
                     course_id: @student_course.to_param
-    expect(json.map { |e| e["assignment"]["id"] }).to include ungraded.id, due_overridden.id
+    expect(json.map { |e| e["assignment"]["id"] }).to include ungraded.id, targeted.id
     expect(json.map { |e| e["assignment"]["id"] }).not_to include past_ungraded.id
   end
 
   it "includes future assignments that don't expect an online submission (users endpoint)" do
     past_ungraded = @student_course.assignments.create! due_at: 2.days.ago, workflow_state: "published", submission_types: "not_graded"
     ungraded = @student_course.assignments.create! due_at: 2.days.from_now, workflow_state: "published", submission_types: "not_graded"
-    due_overridden = @student_course.assignments.create! workflow_state: "published", submission_types: "not_graded"
-    create_adhoc_override_for_assignment(due_overridden, @user, { due_at: 2.days.from_now })
+    targeted = @student_course.assignments.create!(due_at: 2.days.from_now, workflow_state: "published", submission_types: "not_graded", only_visible_to_overrides: true)
+    create_adhoc_override_for_assignment(targeted, @user, due_at: targeted.due_at)
     json = api_call :get, "/api/v1/users/self/todo", controller: "users", action: "todo_items", format: "json"
-    expect(json.map { |e| e["assignment"]["id"] }).to include ungraded.id, due_overridden.id
+    expect(json.map { |e| e["assignment"]["id"] }).to include ungraded.id, targeted.id
     expect(json.map { |e| e["assignment"]["id"] }).not_to include past_ungraded.id
   end
 
@@ -415,24 +332,14 @@ describe UsersController, type: :request do
     mixed_course = course_factory(active_course: true, course_name: "Mixed Course")
     active_section = mixed_course.course_sections.create!(name: "active section")
     concluded_section = mixed_course.course_sections.create!(name: "concluded section")
-    concluded_assignment = Assignment.create!(context: mixed_course, title: "concluded assignment", submission_types: "online_text_entry", points_possible: 15, workflow_state: "published")
+    concluded_assignment = Assignment.create!(context: mixed_course, title: "concluded assignment", submission_types: "online_text_entry", points_possible: 15, workflow_state: "published", due_at: 1.day.from_now)
     concluded_assignment.submissions.create!(user: @user)
 
     StudentEnrollment.create!(user: @user, course: mixed_course, course_section: active_section, workflow_state: "active")
     concluded_enrollment = StudentEnrollment.create!(user: @user, course: mixed_course, course_section: concluded_section, workflow_state: "active")
-    ao = AssignmentOverride.new(
-      assignment: concluded_assignment,
-      title: "Lorem",
-      workflow_state: "active",
-      set: concluded_section,
-      due_at: 1.day.from_now,
-      unassign_item: false,
-      unlock_at_overridden: true,
-      lock_at_overridden: true
-    )
-    ao.save!
-    concluded_assignment.update(only_visible_to_overrides: true)
-    concluded_assignment.submissions.update(cached_due_date: 1.day.from_now)
+    concluded_assignment.assignment_overrides.create!(set: concluded_section)
+    concluded_assignment.update!(only_visible_to_overrides: true)
+    concluded_assignment.submissions.update(cached_due_date: concluded_assignment.due_at)
     expect(concluded_assignment.submissions.last.cached_due_date).not_to be_nil
     json = api_call :get, "/api/v1/users/self/todo", controller: "users", action: "todo_items", format: "json"
     expect(json.map { |e| e["assignment"]["id"] }).to include concluded_assignment.id
@@ -535,28 +442,20 @@ describe UsersController, type: :request do
     expect(json.filter_map { |el| el["quiz"] && el["quiz"]["id"] }).to eql([])
   end
 
-  context "when the assignment is differentiated/ has overrides" do
+  context "when assignments and surveys have audience restrictions" do
     before do
       @course = course_factory(active_all: true)
-      @section = @course.course_sections.create!
-
+      @section = @course.default_section
       @user = user_factory(active_all: true)
       @course.enroll_student(@user, { section: @section }).accept!
 
-      ao = differentiated_assignment(context: @course, course_section: @section, due_at: nil, submission_types: "online_text_entry")
-      ao.due_at = 1.day.from_now
-      ao.due_at_overridden = true
-      ao.save!
-
-      survey = @course.quizzes.create!(quiz_type: "survey", only_visible_to_overrides: true, due_at: nil)
-      so = survey.assignment_overrides.create!(set: @section)
-      so.due_at = 1.day.from_now
-      so.due_at_overridden = true
-      so.save!
+      differentiated_assignment(context: @course, course_section: @section, due_at: 1.day.from_now, submission_types: "online_text_entry")
+      survey = @course.quizzes.create!(quiz_type: "survey", only_visible_to_overrides: true, due_at: 1.day.from_now)
+      survey.assignment_overrides.create!(set: @section)
       survey.publish!
     end
 
-    it "includes assignments/quizzes with no due_at (users controller)" do
+    it "includes both items using their common due dates (users controller)" do
       json = api_call(:get,
                       "/api/v1/users/self/todo?include[]=ungraded_quizzes",
                       controller: "users",
@@ -566,7 +465,7 @@ describe UsersController, type: :request do
       expect(json.count).to be(2)
     end
 
-    it "includes assignments/quizzes with no due_at (courses controller)" do
+    it "includes both items using their common due dates (courses controller)" do
       json = api_call(:get,
                       "/api/v1/courses/#{@course.id}/todo?include[]=ungraded_quizzes",
                       controller: "courses",

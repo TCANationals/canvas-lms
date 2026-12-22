@@ -159,7 +159,7 @@ def runRspecqSuite() {
             -e PARALLEL_INDEX=\$i \\
             -e RAILS_DB_NAME_TEST=canvas_test_\$i \\
             -e "RSPEC_SKIP_TRACKER_OUTPUT=log/skipped/skip_report_${env.CI_NODE_INDEX}_\$i.json" \\
-            -e ENABLE_AXE_SELENIUM -e SENTRY_DSN -e RSPECQ_UPDATE_TIMINGS \\
+            -e SENTRY_DSN -e RSPECQ_UPDATE_TIMINGS \\
             -e RSPECQ_WORKER_LIVENESS_SEC -e JOB_NAME -e COVERAGE \\
             -e BUILD_NAME -e BUILD_NUMBER -e CRYSTALBALL_MAP \\
             -e CI_NODE_INDEX -e CRYSTAL_BALL_SPECS \\

@@ -78,7 +78,6 @@ class Types::MutationType < Types::ApplicationObjectType
   field :update_comment_bank_item, mutation: Mutations::UpdateCommentBankItem
   field :update_gradebook_group_filter, mutation: Mutations::UpdateGradebookGroupFilter
   field :update_internal_setting, mutation: Mutations::UpdateInternalSetting
-  field :update_learner_dashboard_tab_selection, mutation: Mutations::UpdateLearnerDashboardTabSelection
   field :update_rubric_assessment_read_state, mutation: Mutations::UpdateRubricAssessmentReadState
   field :update_speed_grader_settings, mutation: Mutations::UpdateSpeedGraderSettings
   field :update_split_screen_view_deeply_nested_alert, mutation: Mutations::UpdateSplitScreenViewDeeplyNestedAlert
@@ -87,8 +86,6 @@ class Types::MutationType < Types::ApplicationObjectType
   field :update_submission_sticker, mutation: Mutations::UpdateSubmissionSticker
   field :update_submission_student_entered_score, mutation: Mutations::UpdateSubmissionStudentEnteredScore
   field :update_submissions_read_state, mutation: Mutations::UpdateSubmissionsReadState
-  field :update_widget_dashboard_config, mutation: Mutations::UpdateWidgetDashboardConfig
-  field :update_widget_dashboard_layout, mutation: Mutations::UpdateWidgetDashboardLayout
   field :upsert_custom_grade_status, mutation: Mutations::UpsertCustomGradeStatus
   field :upsert_standard_grade_status, mutation: Mutations::UpsertStandardGradeStatus
 

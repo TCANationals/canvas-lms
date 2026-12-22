@@ -16,12 +16,12 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import errorShipUrl from '@instructure/platform-images/assets/ErrorShip.svg'
-import {GenericErrorPage} from '@instructure/platform-generic-error-page'
+import errorShipUrl from '@canvas/images/ErrorShip.svg'
+import {GenericErrorPage} from '@canvas/generic-error-page'
 import {reportError, canvasErrorPageTranslations} from '@canvas/error-page-utils'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {LOGGED_OUT_STUDENT_VIEW_QUERY, STUDENT_VIEW_QUERY} from '@canvas/assignments/graphql/student/Queries'
-import {LoadingIndicator} from '@instructure/platform-loading-indicator'
+import {LoadingIndicator} from '@canvas/loading-indicator'
 import {useQuery} from '@apollo/client'
 import React from 'react'
 import {string} from 'prop-types'

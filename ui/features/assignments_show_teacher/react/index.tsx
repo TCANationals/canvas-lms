@@ -22,7 +22,7 @@ import {ApolloClient, ApolloProvider} from '@apollo/client'
 import TeacherQuery from './TeacherQuery'
 import {createClient} from '@canvas/apollo-v3'
 import type {InMemoryCache} from '@apollo/client'
-import {AlertManager} from '@instructure/platform-alerts'
+import {AlertManager} from '@canvas/alerts'
 
 export default function renderAssignmentsApp(elt: HTMLElement | null) {
   const client: ApolloClient<InMemoryCache> = createClient()

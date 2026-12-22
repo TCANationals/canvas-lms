@@ -214,7 +214,6 @@ env.RSPECQ_WORKER_LIVENESS_SEC = commitMessageFlag('worker-liveness-sec').asType
 env.RSPECQ_MAX_REQUEUES = commitMessageFlag('rspecq-max-requeues').asType(Integer)
 env.TEST_PATTERN = '^./(spec|gems/plugins/.*/spec_canvas)/'
 env.RSPECQ_UPDATE_TIMINGS = "${env.RSPECQ_UPDATE_TIMINGS}"
-env.ENABLE_AXE_SELENIUM = "${env.ENABLE_AXE_SELENIUM}"
 env.POSTGRES_PASSWORD = 'sekret'
 env.RSPECQ_REDIS_URL = redisUrl()
 

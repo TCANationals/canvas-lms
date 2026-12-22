@@ -142,9 +142,6 @@ class AuditLogFieldExtension < GraphQL::Schema::FieldExtension
                Mutations::UpdateInternalSetting,
                Mutations::DeleteInternalSetting,
                Mutations::UpdateGradebookGroupFilter,
-               Mutations::UpdateLearnerDashboardTabSelection,
-               Mutations::UpdateWidgetDashboardConfig,
-               Mutations::UpdateWidgetDashboardLayout,
                Mutations::AcceptEnrollmentInvitation,
                Mutations::RejectEnrollmentInvitation].include? mutation
 

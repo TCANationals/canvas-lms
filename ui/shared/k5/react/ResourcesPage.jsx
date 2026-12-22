@@ -31,7 +31,7 @@ import {View} from '@instructure/ui-view'
 import StaffContactInfoLayout from './StaffContactInfoLayout'
 import useImmediate from '@canvas/use-immediate-hook'
 import {fetchCourseInstructors, fetchImportantInfos} from './utils'
-import {showFlashError} from '@instructure/platform-alerts'
+import {showFlashError} from '@canvas/alerts'
 import ImportantInfoLayout from './ImportantInfoLayout'
 import {getResourcesTheme} from './k5-theme'
 

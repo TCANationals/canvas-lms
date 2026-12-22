@@ -19,15 +19,15 @@
 /* global vi */
 if (typeof vi !== 'undefined') {
   vi.mock('@canvas/hide-assignment-grades-tray/react/Api')
-  vi.mock('@instructure/platform-alerts')
+  vi.mock('@canvas/alerts')
 }
 vi.mock('@canvas/hide-assignment-grades-tray/react/Api')
-vi.mock('@instructure/platform-alerts')
+vi.mock('@canvas/alerts')
 
 import {render, screen as rtlScreen, waitFor, fireEvent} from '@testing-library/react'
 import React from 'react'
 
-import * as FlashAlert from '@instructure/platform-alerts'
+import * as FlashAlert from '@canvas/alerts'
 import * as Api from '@canvas/hide-assignment-grades-tray/react/Api'
 import HideAssignmentGradesTray from '..'
 

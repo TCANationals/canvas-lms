@@ -20,10 +20,10 @@ import React from 'react'
 import {act, render, waitFor, waitForElementToBeRemoved} from '@testing-library/react'
 import moment from 'moment-timezone'
 import {ignoreTodo} from '@canvas/k5/react/utils'
-import {destroyContainer, showFlashError} from '@instructure/platform-alerts'
+import {destroyContainer, showFlashError} from '@canvas/alerts'
 
-vi.mock('@instructure/platform-alerts', async () => {
-  const actual = await vi.importActual('@instructure/platform-alerts')
+vi.mock('@canvas/alerts', async () => {
+  const actual = await vi.importActual('@canvas/alerts')
   return {
     ...actual,
     destroyContainer: vi.fn(),

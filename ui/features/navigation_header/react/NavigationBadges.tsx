@@ -23,8 +23,8 @@ import {Portal} from '@instructure/ui-portal'
 import {getUnreadCount} from './queries/unreadCountQuery'
 import {getSetting} from '@canvas/settings-query/react/settingsQuery'
 import {useQuery} from '@tanstack/react-query'
-import {sessionStoragePersister} from '@instructure/platform-query'
-import {useBroadcastQuery} from '@instructure/platform-query/broadcast'
+import {sessionStoragePersister} from '@canvas/query'
+import {useBroadcastQuery} from '@canvas/query/broadcast'
 
 const I18n = createI18nScope('Navigation')
 

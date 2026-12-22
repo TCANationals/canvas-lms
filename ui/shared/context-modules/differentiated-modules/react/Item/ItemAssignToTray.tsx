@@ -36,8 +36,8 @@ import {
   IconQuestionLine,
   IconDocumentLine,
 } from '@instructure/ui-icons'
-import {showFlashAlert} from '@instructure/platform-alerts'
-import {getLiveRegion} from '@instructure/platform-instui-bindings'
+import {showFlashAlert} from '@canvas/alerts'
+import {getLiveRegion} from '@canvas/instui-bindings'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import doFetchApi from '@canvas/do-fetch-api-effect'
 import type {

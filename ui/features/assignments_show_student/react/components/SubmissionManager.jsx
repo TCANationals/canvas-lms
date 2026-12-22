@@ -18,7 +18,7 @@
 
 import React, {useState, useEffect, useContext, useRef, useMemo} from 'react'
 import {useApolloClient, useMutation} from '@apollo/client'
-import {AlertManagerContext} from '@instructure/platform-alerts'
+import {AlertManagerContext} from '@canvas/alerts'
 import {Assignment} from '@canvas/assignments/graphql/student/Assignment'
 import {
   CREATE_SUBMISSION,
@@ -34,7 +34,7 @@ import {Submission} from '@canvas/assignments/graphql/student/Submission'
 import Confetti from '@canvas/confetti/react/Confetti'
 import {showConfirmationDialog} from '@canvas/dialogs/react/ConfirmationDialog'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {LoadingIndicator} from '@instructure/platform-loading-indicator'
+import {LoadingIndicator} from '@canvas/loading-indicator'
 import {Button} from '@instructure/ui-buttons'
 import {Flex} from '@instructure/ui-flex'
 import {IconCheckSolid, IconEndSolid, IconRefreshSolid} from '@instructure/ui-icons'

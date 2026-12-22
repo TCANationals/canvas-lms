@@ -17,7 +17,7 @@
  */
 
 import React from 'react'
-import {GenericErrorPage} from '@instructure/platform-generic-error-page'
+import {GenericErrorPage} from '@canvas/generic-error-page'
 import {reportError, canvasErrorPageTranslations} from '@canvas/error-page-utils'
 import TeacherCreateEditView from './TeacherCreateEditView'
 import {TEACHER_EDIT_QUERY} from '@canvas/assignments/graphql/teacher/Queries'
@@ -25,7 +25,7 @@ import {Spinner} from '@instructure/ui-spinner'
 import {View} from '@instructure/ui-view'
 import {useQuery} from '@apollo/client'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import errorShipUrl from '@instructure/platform-images/assets/ErrorShip.svg'
+import errorShipUrl from '@canvas/images/ErrorShip.svg'
 
 const I18n = createI18nScope('assignment_edit')
 

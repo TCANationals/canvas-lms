@@ -26,7 +26,7 @@ import {
   mapRubricUnderscoredKeysToCamelCase,
   decodeHTML,
 } from '@canvas/rubrics/react/utils'
-import {getCookie} from '@instructure/platform-get-cookie'
+import {getCookie} from '@canvas/get-cookie'
 import {
   SharedAccountRubricQueryQuery,
   SharedCourseRubricQueryQuery,

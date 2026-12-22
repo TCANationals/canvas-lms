@@ -25,7 +25,7 @@ import {Heading} from '@instructure/ui-heading'
 import {ProgressBar} from '@instructure/ui-progress'
 import {Text} from '@instructure/ui-text'
 import {View} from '@instructure/ui-view'
-import {InlineAlert as CanvasInlineAlert} from '@instructure/platform-alerts'
+import {InlineAlert as CanvasInlineAlert} from '@canvas/alerts'
 import {originalDateField} from './utils'
 import {AssignmentShape} from './BulkAssignmentShape'
 

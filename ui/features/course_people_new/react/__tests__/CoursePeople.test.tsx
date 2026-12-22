@@ -24,9 +24,9 @@ import useSearch from '../hooks/useSearch'
 import {mockUser, mockEnrollment} from '../../graphql/Mocks'
 import {INACTIVE_ENROLLMENT, PENDING_ENROLLMENT} from '../../util/constants'
 import {User} from '../../types'
-import {showFlashAlert} from '@instructure/platform-alerts'
+import {showFlashAlert} from '@canvas/alerts'
 
-vi.mock('@instructure/platform-alerts')
+vi.mock('@canvas/alerts')
 vi.mock('../hooks/useCoursePeopleQuery')
 vi.mock('../hooks/useSearch')
 vi.mock('../hooks/useCoursePeopleContext', () => ({

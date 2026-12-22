@@ -20,7 +20,7 @@ import React from 'react'
 import {legacyRender, legacyUnmountComponentAtNode} from '@canvas/react'
 import {useTranslation} from '@canvas/i18next'
 import {Button} from '@instructure/ui-buttons'
-import {CanvasModal} from '@instructure/platform-instui-bindings'
+import {CanvasModal} from '@canvas/instui-bindings'
 import {canvasErrorComponent} from '@canvas/error-page-utils'
 
 const dialogHolderId = 'confirmation_dialog_holder'

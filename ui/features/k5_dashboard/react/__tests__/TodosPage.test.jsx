@@ -20,10 +20,10 @@ import React from 'react'
 import {render, waitFor} from '@testing-library/react'
 import {http, HttpResponse} from 'msw'
 import {setupServer} from 'msw/node'
-import {destroyContainer, showFlashError} from '@instructure/platform-alerts'
+import {destroyContainer, showFlashError} from '@canvas/alerts'
 
-vi.mock('@instructure/platform-alerts', async () => {
-  const actual = await vi.importActual('@instructure/platform-alerts')
+vi.mock('@canvas/alerts', async () => {
+  const actual = await vi.importActual('@canvas/alerts')
   return {
     ...actual,
     destroyContainer: vi.fn(),

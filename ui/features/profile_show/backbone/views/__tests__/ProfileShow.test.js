@@ -18,10 +18,10 @@
 
 import ProfileShow from '../ProfileShow'
 import 'jquery-migrate'
-import {destroyContainer, showFlashAlert} from '@instructure/platform-alerts'
+import {destroyContainer, showFlashAlert} from '@canvas/alerts'
 
-vi.mock('@instructure/platform-alerts', async () => {
-  const actual = await vi.importActual('@instructure/platform-alerts')
+vi.mock('@canvas/alerts', async () => {
+  const actual = await vi.importActual('@canvas/alerts')
   return {
     ...actual,
     destroyContainer: vi.fn(),

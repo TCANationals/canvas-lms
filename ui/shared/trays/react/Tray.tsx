@@ -25,10 +25,10 @@ import {Flex} from '@instructure/ui-flex'
 import {Heading} from '@instructure/ui-heading'
 import {Tray} from '@instructure/ui-tray'
 import {TruncateText} from '@instructure/ui-truncate-text'
-import {ErrorBoundary} from '@instructure/platform-error-boundary'
-import {GenericErrorPage} from '@instructure/platform-generic-error-page'
+import {ErrorBoundary} from '@canvas/error-boundary'
+import {GenericErrorPage} from '@canvas/generic-error-page'
 import {reportError, canvasErrorPageTranslations} from '@canvas/error-page-utils'
-import errorShipUrl from '@instructure/platform-images/assets/ErrorShip.svg'
+import errorShipUrl from '@canvas/images/ErrorShip.svg'
 
 /**
 This is a wrapper around an InstUi Tray component that provides:

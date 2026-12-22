@@ -24,9 +24,9 @@ import {Flex} from '@instructure/ui-flex'
 import {PresentationContent, ScreenReaderContent} from '@instructure/ui-a11y-content'
 import {Text} from '@instructure/ui-text'
 import {View} from '@instructure/ui-view'
-import {WithBreakpoints} from '@instructure/platform-with-breakpoints'
+import {WithBreakpoints} from '@canvas/with-breakpoints'
 
-import {showFlashError} from '@instructure/platform-alerts'
+import {showFlashError} from '@canvas/alerts'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import SelectMenu from './SelectMenu'
 

@@ -21,7 +21,7 @@ import {http, HttpResponse} from 'msw'
 import qs from 'qs'
 import {duplicateRubric} from '../ViewRubricQueries'
 
-vi.mock('@instructure/platform-get-cookie', () => ({
+vi.mock('@canvas/get-cookie', () => ({
   getCookie: () => 'test-csrf-token',
 }))
 

@@ -29,7 +29,7 @@ import {
   fetchGradesForGradingPeriod,
   transformGrades,
 } from '@canvas/k5/react/utils'
-import {showFlashError} from '@instructure/platform-alerts'
+import {showFlashError} from '@canvas/alerts'
 import GradesSummary from './GradesSummary'
 import GradingPeriodSelect, {ALL_PERIODS_OPTION} from './GradingPeriodSelect'
 import LoadingWrapper from '@canvas/k5/react/LoadingWrapper'

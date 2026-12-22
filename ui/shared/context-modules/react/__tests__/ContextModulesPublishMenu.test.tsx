@@ -29,11 +29,11 @@ import {
 import {monitorProgress, cancelProgressAction} from '@canvas/progress/ProgressHelpers'
 
 import ContextModulesPublishMenu from '../ContextModulesPublishMenu'
-import {destroyContainer, showFlashAlert} from '@instructure/platform-alerts'
+import {destroyContainer, showFlashAlert} from '@canvas/alerts'
 import {type Mock} from 'vitest'
 
-vi.mock('@instructure/platform-alerts', async () => {
-  const actual = await vi.importActual('@instructure/platform-alerts')
+vi.mock('@canvas/alerts', async () => {
+  const actual = await vi.importActual('@canvas/alerts')
   return {
     ...actual,
     showFlashAlert: vi.fn(),

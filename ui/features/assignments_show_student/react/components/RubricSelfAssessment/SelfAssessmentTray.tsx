@@ -16,7 +16,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {showFlashSuccess, showFlashError, AlertManagerContext} from '@instructure/platform-alerts'
+import {showFlashSuccess, showFlashError, AlertManagerContext} from '@canvas/alerts'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {RubricAssessmentTray, isRubricComplete} from '@canvas/rubrics/react/RubricAssessment'
 import {

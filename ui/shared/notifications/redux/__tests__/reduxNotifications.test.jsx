@@ -17,9 +17,9 @@
  */
 
 import {subscribeFlashNotifications, notificationActions, reduceNotifications} from '../actions'
-import * as FlashAlert from '@instructure/platform-alerts'
+import * as FlashAlert from '@canvas/alerts'
 
-vi.mock('@instructure/platform-alerts')
+vi.mock('@canvas/alerts')
 
 const createMockStore = state => ({
   subs: [],
