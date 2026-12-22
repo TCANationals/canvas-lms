@@ -3,9 +3,13 @@
 # No Corepack shim, global Yarn, project cache, user rc, or install hooks required.
 set -eu
 vendor=${1:-vendor/contesthub/js}
-python3 script/contesthub/js_vendor.py verify "$vendor"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+if [ -e "$vendor/parts.sha256" ]; then
+  bash script/contesthub/vendor_parts join "$vendor" "$work/vendor"
+  vendor="$work/vendor"
+fi
+python3 script/contesthub/js_vendor.py verify "$vendor"
 export HOME="$work" YARN_IGNORE_PATH=1
 tar -xf "$vendor/yarn-1.19.1.tar" -C "$work"
 export PATH="$work/bin:$PATH"
