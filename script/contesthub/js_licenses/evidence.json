@@ -585,12 +585,6 @@
     },
     "sha256": "537d57af97fe46a833f0c0376bcae5bd87f16614915c927b56c23e9b4c67fb9f"
   },
-  "mirror/@graphql-tools-utils-10.8.6.tgz": {
-    "notices": {
-      "https://raw.githubusercontent.com/ardatan/graphql-tools/7e6dec682af3e6db36fff7111a4ae22d741c7ac0/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
-    },
-    "sha256": "7a1135937ed85adefbb3a95c9f151bac8e48486957a83437bcf4a632efa5d5f0"
-  },
   "mirror/@graphql-tools-utils-12.1.0.tgz": {
     "notices": {
       "https://raw.githubusercontent.com/ardatan/graphql-tools/36342333e3244572a8b94fa26fd0e57344b661bc/LICENSE": "1bb892b6b51c3cb3cd8fed2cf896c7f721328f3d4c697360d9e37faf3ebf0d1c"
@@ -614,12 +608,6 @@
       "https://raw.githubusercontent.com/napi-rs/napi-rs/a0d55cc99c40efee162e9cf98aa9f6cc7d2ecc4b/LICENSE": "3f1ce66533302df3a32edbfdfc0b78f0dd34659e4c1f5817162e5ea3c2297215"
     },
     "sha256": "54d41dd443ffd47d29db7a1852eaf03948bd7fb4f08c725168c7cf3a61c42844"
-  },
-  "mirror/@nodelib-fs.stat-1.1.3.tgz": {
-    "notices": {
-      "https://raw.githubusercontent.com/nodelib/nodelib/63228c6b0d4209a2a55f57567d2f3e8ce7175862/LICENSE": "9363d160bf41d46d83901a5d24fc3fe2094c2afc17b4a2378914b273977ee2de"
-    },
-    "sha256": "c733ff5f854764492d33dfc46ff70d377e6696c112c06651d69af1aaa12e4394"
   },
   "mirror/@oxlint-binding-android-arm-eabi-1.62.0.tgz": {
     "notices": {
@@ -1119,17 +1107,9 @@
     },
     "sha256": "d5d30b064652220531af4f1201816d9b8be2437d86f304247a681aa34aec85d1"
   },
-  "mirror/glob-to-regexp-0.3.0.tgz": {
-    "embedded": "package/README.md",
-    "sha256": "8a9f04090cd198ad8d3f1404e992d0fb1a1c6194a703abcc1931be40a4542434"
-  },
   "mirror/glob-to-regexp-0.4.1.tgz": {
     "embedded": "package/README.md",
     "sha256": "1fb53eed4789cff420e8e85db16a7d0141d6accf91daead3ca0e670864afd0ac"
-  },
-  "mirror/gonzales-pe-4.3.0.tgz": {
-    "embedded": "package/MIT-LICENSE.txt",
-    "sha256": "5cd494c82426745b9206fa71af3461b69ec00aadf235414abd920ca650d68b8b"
   },
   "mirror/handle-thing-2.0.1.tgz": {
     "embedded": "package/README.md",
@@ -1237,24 +1217,6 @@
       "https://raw.githubusercontent.com/facebook/regenerator/610e60882404480d5dec4fdbeaa56e1773dbfe37/LICENSE": "51887a3d47051ac2fce1210562e5b9fe0830a8a8fabeb272c2d586eeb18a05fd"
     },
     "sha256": "cdd8985b84b3b6b08fe5dcb39b9506d70ddddffda9f9d703dd33534c60bc373b"
-  },
-  "mirror/remark-10.0.1.tgz": {
-    "notices": {
-      "https://raw.githubusercontent.com/remarkjs/remark/e8ba9e3279f580b6accd8ab94f79e41021048f50/license": "c71fba1db2e99eb5664f554a7c49a8734de3a61e6872f65762553226642b2210"
-    },
-    "sha256": "410c9599cc0d3b67d387ebed47a6500554cd756643db0418cf796c7a932fc987"
-  },
-  "mirror/remark-parse-6.0.3.tgz": {
-    "notices": {
-      "https://raw.githubusercontent.com/remarkjs/remark/8fad30e203d033a23965dd7d49c882d1795fb12c/license": "c71fba1db2e99eb5664f554a7c49a8734de3a61e6872f65762553226642b2210"
-    },
-    "sha256": "85fad504797ec7b6f924bc864e2de87b3c0b4b29fca7a35fc27739c9814247ab"
-  },
-  "mirror/remark-stringify-6.0.4.tgz": {
-    "notices": {
-      "https://raw.githubusercontent.com/remarkjs/remark/34b6a50470b71b5bb9bf762cc4a7c30d90e629ec/license": "c71fba1db2e99eb5664f554a7c49a8734de3a61e6872f65762553226642b2210"
-    },
-    "sha256": "b6f28ffb6c23f62b5eddd991af5906a5feb0afbe68fb5879db0eaf84f4b716ba"
   },
   "mirror/rx-lite-3.1.2.tgz": {
     "notices": {
