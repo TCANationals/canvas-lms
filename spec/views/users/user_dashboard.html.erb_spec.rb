@@ -21,6 +21,13 @@
 require_relative "../views_helper"
 
 describe "users/user_dashboard" do
+  it "welcomes a newly provisioned user before their first enrollment" do
+    user = User.create!
+    view_context(Account.default, user)
+    render partial: "shared/dashboard_messages"
+    expect(rendered).to include("Welcome to Canvas!", "Information")
+  end
+
   it "renders" do
     course_with_student
     view_context(@course, @user)

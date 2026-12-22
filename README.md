@@ -27,7 +27,7 @@ packages and Git forks are in `vendor/contesthub` or the source tree. CI
 verifies those archives without a network before dependency setup. The
 installers verify third-party downloads against the committed inventory,
 then use frozen local Bundler and Yarn installs. Asset compilation has no
-network. The base uses official Ruby on Debian, not Passenger.
+network. The base uses official Ruby on Ubuntu LTS, not Passenger.
 
 ```sh
 # On AppArmor hosts, load the reviewed profile as described below first.

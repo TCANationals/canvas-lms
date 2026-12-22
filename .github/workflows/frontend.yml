@@ -31,7 +31,7 @@ jobs:
             awk '
               toupper($1) == "FROM" {
                 split($2, parts, "@sha256:")
-                if (($2 !~ /^(ruby|node):[a-z0-9.-]+@sha256:[0-9a-f]+$/ || length(parts[2]) != 64) &&
+                if (($2 !~ /^(ruby|node|ubuntu):[a-z0-9.-]+@sha256:[0-9a-f]+$/ || length(parts[2]) != 64) &&
                     $2 != "${RUBY_BASE}" && !($2 in local)) {
                   print FILENAME ": unexpected base " $2
                   exit 1

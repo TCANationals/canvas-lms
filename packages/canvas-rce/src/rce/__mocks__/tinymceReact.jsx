@@ -36,11 +36,12 @@ export function Editor(props) {
     const tinymceEditor = new FakeEditor(props)
     const originalGet = window.tinymce.get
 
-    window.tinymce.get = (id) => {
-      if (id === props.id) {
+    // get() lists editors, while get(undefined) is a lookup that returns null.
+    window.tinymce.get = (...args) => {
+      if (args.length && args[0] === props.id) {
         return tinymceEditor
       }
-      return originalGet.call(window.tinymce, id)
+      return originalGet.apply(window.tinymce, args)
     }
 
     tinymceEditor.on('change', handleChange)

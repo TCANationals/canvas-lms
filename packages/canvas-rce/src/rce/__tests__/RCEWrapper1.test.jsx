@@ -140,9 +140,7 @@ describe('RCEWrapper', () => {
   describe('static methods', () => {
     describe('getByEditor', () => {
       it('gets instances by rendered tinymce object reference', () => {
-        const editor_ = {
-          ui: {registry: {addIcon: () => {}}},
-        }
+        const editor_ = new FakeEditor({id: textareaId})
         const wrapper = new RCEWrapper({tinymce: fakeTinyMCE, ...trayProps(), ...defaultProps()})
         const options = wrapper.wrapOptions({})
         options.setup(editor_)
