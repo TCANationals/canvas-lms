@@ -7196,12 +7196,12 @@
       "type": "library",
       "bom-ref": "pdf-reader:ruby",
       "name": "pdf-reader",
-      "version": "2.15.1",
-      "purl": "pkg:gem/pdf-reader@2.15.1",
+      "version": "2.17.0",
+      "purl": "pkg:gem/pdf-reader@2.17.0",
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "18c6a986a84a3117fa49f4279fc2de51f5d2399b71833df5d2bccd595c7068ce"
+          "content": "c11077c58e9b8ec198e35b455b159e9ecdd5e5820dcfd602d6759dc5632e1019"
         }
       ],
       "properties": [
@@ -7215,7 +7215,7 @@
         },
         {
           "name": "contesthub:source",
-          "value": "https://rubygems.org/gems/pdf-reader-2.15.1.gem"
+          "value": "https://rubygems.org/gems/pdf-reader-2.17.0.gem"
         }
       ],
       "licenses": [
@@ -9704,40 +9704,6 @@
         {
           "name": "contesthub:source",
           "value": "https://rubygems.org/gems/ruby-progressbar-1.13.0.gem"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "ruby-rc4:ruby",
-      "name": "ruby-rc4",
-      "version": "0.1.5",
-      "purl": "pkg:gem/ruby-rc4@0.1.5",
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "00cc40a39d20b53f5459e7ea006a92cf584e9bc275e2a6f7aa1515510e896c03"
-        }
-      ],
-      "properties": [
-        {
-          "name": "contesthub:role",
-          "value": "transitive"
-        },
-        {
-          "name": "contesthub:platform",
-          "value": "ruby"
-        },
-        {
-          "name": "contesthub:source",
-          "value": "https://rubygems.org/gems/ruby-rc4-0.1.5.gem"
         }
       ],
       "licenses": [
@@ -13162,7 +13128,6 @@
         "Ascii85:ruby",
         "afm:ruby",
         "hashery:ruby",
-        "ruby-rc4:ruby",
         "ttfunk:ruby"
       ]
     },
@@ -13637,10 +13602,6 @@
     },
     {
       "ref": "ruby-progressbar:ruby",
-      "dependsOn": []
-    },
-    {
-      "ref": "ruby-rc4:ruby",
       "dependsOn": []
     },
     {

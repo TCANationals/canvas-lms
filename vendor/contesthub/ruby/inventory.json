@@ -4,7 +4,7 @@
     "aarch64-linux"
   ],
   "lockfiles": {
-    "Gemfile.lock": "2101bce659ec950006768df410c0ccd8ca99503f738bf7c25a9cff7e02303576"
+    "Gemfile.lock": "b41a54f4d7ba6909513cbeea77b115b0286ef0ec1cc82be2e2be21e303c44be6"
   },
   "packages": [
     {
@@ -3195,17 +3195,17 @@
     },
     {
       "name": "pdf-reader",
-      "version": "2.15.1",
+      "version": "2.17.0",
       "platform": "ruby",
       "role": "direct",
-      "source": "https://rubygems.org/gems/pdf-reader-2.15.1.gem",
+      "source": "https://rubygems.org/gems/pdf-reader-2.17.0.gem",
       "licenses": [
         "MIT"
       ],
       "notices": [
         "MIT-LICENSE"
       ],
-      "sha256": "18c6a986a84a3117fa49f4279fc2de51f5d2399b71833df5d2bccd595c7068ce"
+      "sha256": "c11077c58e9b8ec198e35b455b159e9ecdd5e5820dcfd602d6759dc5632e1019"
     },
     {
       "name": "pg",
@@ -4256,20 +4256,6 @@
         "LICENSE.txt"
       ],
       "sha256": "80fc9c47a9b640d6834e0dc7b3c94c9df37f08cb072b7761e4a71e22cff29b33"
-    },
-    {
-      "name": "ruby-rc4",
-      "version": "0.1.5",
-      "platform": "ruby",
-      "role": "transitive",
-      "source": "https://rubygems.org/gems/ruby-rc4-0.1.5.gem",
-      "licenses": [
-        "MIT"
-      ],
-      "notices": [
-        "LICENSE"
-      ],
-      "sha256": "00cc40a39d20b53f5459e7ea006a92cf584e9bc275e2a6f7aa1515510e896c03"
     },
     {
       "name": "ruby2ruby",

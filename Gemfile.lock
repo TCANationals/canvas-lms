@@ -638,11 +638,10 @@ GEM
       ast (~> 2.4.1)
       racc
     pdf-core (0.10.0)
-    pdf-reader (2.15.1)
-      Ascii85 (>= 1.0, < 3.0, != 2.0.0)
+    pdf-reader (2.17.0)
+      Ascii85 (>= 1.0, < 4.0, != 2.0.0)
       afm (>= 0.2.1, < 2)
       hashery (~> 2.0)
-      ruby-rc4
       ttfunk
     pg (1.6.3)
     pg (1.6.3-aarch64-linux)
@@ -838,7 +837,6 @@ GEM
     ruby-lsp-rspec (0.1.29)
       ruby-lsp (~> 0.26.0)
     ruby-progressbar (1.13.0)
-    ruby-rc4 (0.1.5)
     ruby2ruby (2.6.1)
       sexp_processor (~> 4.6)
     rubyzip (3.9.0)
@@ -1054,7 +1052,7 @@ DEPENDENCIES
   outrigger (~> 3.0)
   paginated_collection!
   parallel (~> 1.23)
-  pdf-reader (~> 2.11)
+  pdf-reader (~> 2.17)
   pg (~> 1.6)
   pg_query (~> 6.0)
   prawn-emoji (~> 6.0)
