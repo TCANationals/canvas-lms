@@ -248,6 +248,19 @@
       }
     ]
   },
+  "ssrf_filter-1.6.0.gem": {
+    "archiveSha256": "78d15bc26d0385c931f46f12a9c1cbb90e6556bd96b95f25e5a5f786c8dcf999",
+    "license": "MIT",
+    "tag": "1.6.0",
+    "sourceMatch": "All 3 packaged files match the Git tree at /",
+    "files": [
+      {
+        "file": "ssrf_filter.LICENSE",
+        "source": "https://raw.githubusercontent.com/arkadiyt/ssrf_filter/847abaf76841cdc630752c13c0cd3528f7fdc102/LICENSE.md",
+        "sha256": "5570c7251ec35b12f11b335243410c7f345d52b67df58de47eac387a2a4a05f3"
+      }
+    ]
+  },
   "switchman-4.2.4.gem": {
     "archiveSha256": "589d23e4831c3e5ace250b7e914e9c7276ad90fd7ffc94877221ab5f327592e5",
     "license": "MIT",

@@ -20,7 +20,7 @@
 # NOTE: Indented gems are meant to indicate optional dependencies of parent gems
 
 gem "bootsnap", "~> 1.16", require: false
-gem "rails", "~> 8.0.0"
+gem "rails", "~> 8.0.0", ">= 8.0.5.2"
 gem "rack", "~> 3.2"
 gem "sqlite3", "~> 2.6"
 
@@ -43,10 +43,9 @@ gem "browser", "~> 6.0", require: false
 gem "business_time", "0.13.0"
 gem "canvas_link_migrator", "~> 1.0"
 gem "code_ownership", "~> 2.1"
-gem "datadog", "~> 2.1", require: false
+gem "datadog", "~> 2.32", require: false
 gem "encrypted_cookie_store-instructure", "~> 1.2", require: "encrypted_cookie_store"
-gem "gepub", "~> 2.0"
-gem "graphql", "~> 2.3"
+gem "graphql", "~> 2.6", ">= 2.6.15"
 gem "graphql-batch", "~> 0.5"
 gem "hashdiff", "~> 1.1", require: false
 gem "highline", "~> 3.0", require: false
@@ -68,7 +67,7 @@ gem "mime-types", "~> 3.5"
 gem "mini_magick", "~> 5.0"
 gem "multi_json", "~> 1.19"
 gem "net-http", "~> 0.1", require: false
-gem "oj", "~> 3.16"
+gem "oj", "~> 3.17", ">= 3.17.3"
 gem "outrigger", "~> 3.0"
 gem "parallel", "~> 1.23", require: false
 gem "pdf-reader", "~> 2.11"
@@ -85,7 +84,7 @@ gem "rotp", "~> 6.2", require: false
 gem "rss", "~> 0.3", require: false
 gem "ruby-duration", "3.2.3", require: false
   gem "pstore", "~> 0.2", require: false
-gem "rubyzip", "~> 3.0", require: "zip"
+gem "rubyzip", "~> 3.9", require: "zip"
 gem "saml2", "~> 3.1"
 gem "sanitize", "~> 7.0", require: false
 gem "stackprof", github: "instructure/stackprof", branch: "switch-d3-data-to-iterative"
@@ -94,7 +93,7 @@ gem "sentry-inst_jobs", "~> 6.0"
 gem "syslog", "~> 0.1"
 gem "vault", "~> 0.17", require: false
 gem "wcag_color_contrast", "0.1.0"
-gem "css_parser", "~> 2.0"
+gem "css_parser", "~> 3.0"
 
 path "../gems" do
   gem "activesupport-suspend_callbacks"
