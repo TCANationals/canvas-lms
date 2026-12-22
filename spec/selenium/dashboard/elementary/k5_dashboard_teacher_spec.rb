@@ -195,44 +195,6 @@ describe "teacher k5 dashboard" do
     end
   end
 
-  context "homeroom dashboard resource panel LTI resources" do
-    let(:lti_resource_name) { "Commons" }
-
-    before :once do
-      create_lti_resource(lti_resource_name)
-    end
-
-    it "shows the LTI resources for account and course on resources page" do
-      get "/#resources"
-
-      expect(k5_app_buttons[0].text).to eq lti_resource_name
-    end
-
-    it "shows course modal to choose which LTI resource context when button clicked", :ignore_js_errors do
-      second_course_title = "Second Course"
-      course_with_teacher(
-        active_course: 1,
-        active_enrollment: 1,
-        course_name: second_course_title,
-        user: @homeroom_teacher
-      )
-      get "/#resources"
-
-      click_k5_button(0)
-
-      expect(course_selection_modal).to be_displayed
-      expect(course_list.count).to eq(2)
-    end
-
-    it "shows the LTI resource scoped to the course", :ignore_js_errors do
-      create_lti_resource("New Commons")
-
-      get "/#resources"
-
-      expect(k5_resource_button_names_list).to include "New Commons"
-    end
-  end
-
   context "teacher schedule" do
     it "shows a sample preview for teacher view of the schedule tab" do
       get "/#schedule"

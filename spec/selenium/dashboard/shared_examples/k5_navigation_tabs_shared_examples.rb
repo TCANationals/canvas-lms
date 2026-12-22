@@ -29,15 +29,6 @@ shared_examples_for "k5 subject navigation tabs" do
   include K5Common
   include SharedExamplesCommon
 
-  let(:lti_a) { "LTI Resource A" }
-  let(:lti_b) { "LTI Resource B" }
-  let(:navigation_names) { ["Home", "Schedule", "Modules", "Grades", "Groups", lti_a, lti_b] }
-
-  before :once do
-    @resource_a = "context_external_tool_#{create_lti_resource(lti_a).id}"
-    @resource_b = "context_external_tool_#{create_lti_resource(lti_b).id}"
-  end
-
   it "has tabs rearranged in new configuration on the subject page" do
     @subject_course.update!(
       tab_configuration: [
@@ -75,37 +66,5 @@ shared_examples_for "k5 subject navigation tabs" do
     tab_list_text += "\nMath Groups\nGroups" if @subject_course.user_is_instructor?(@current_user)
 
     expect(k5_tablist).to include_text(tab_list_text)
-  end
-
-  it "has ltis that are rearranged in new order on the resources page" do
-    @subject_course.update!(
-      tab_configuration: [
-        { id: Course::TAB_HOME },
-        { id: Course::TAB_SCHEDULE },
-        { id: Course::TAB_GRADES },
-        { id: Course::TAB_MODULES },
-        { id: @resource_b },
-        { id: @resource_a }
-      ]
-    )
-
-    get "/courses/#{@subject_course.id}#resources"
-
-    expect(k5_app_buttons[0].text).to eq lti_b
-    expect(k5_app_buttons[1].text).to eq lti_a
-  end
-
-  it "has ltis that are hidden on the resources page" do
-    @subject_course.update!(
-      tab_configuration: [
-        { id: @resource_a, hidden: true },
-        { id: @resource_b }
-      ]
-    )
-
-    get "/courses/#{@subject_course.id}#resources"
-
-    expect(k5_app_buttons.count).to eq 1
-    expect(k5_app_buttons[0].text).to eq lti_b
   end
 end

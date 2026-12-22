@@ -26,14 +26,6 @@ module K5ResourceTabPageObject
   #------------------------- Selectors --------------------------
   #
 
-  def course_list_selector
-    "//*[@aria-label = 'Choose a Course']//a"
-  end
-
-  def course_selection_modal_selector
-    "[aria-label='Choose a Course']"
-  end
-
   def email_link_selector(email_address)
     "a[href = 'mailto:#{email_address}']"
   end
@@ -58,23 +50,11 @@ module K5ResourceTabPageObject
     "//*[@data-automation = 'instructor-role' and text() = '#{inst_role}']"
   end
 
-  def k5_app_button_selector
-    "[data-testid='k5-app-button']"
-  end
-
   def staff_selector(staff_name)
     "h3:contains('#{staff_name}')"
   end
 
   #------------------------- Elements --------------------------
-
-  def course_list
-    ffxpath(course_list_selector)
-  end
-
-  def course_selection_modal
-    f(course_selection_modal_selector)
-  end
 
   def email_link(email_address)
     f(email_link_selector(email_address))
@@ -104,10 +84,6 @@ module K5ResourceTabPageObject
     fxpath(instructor_role_selector(role_type))
   end
 
-  def k5_app_buttons
-    ff(k5_app_button_selector)
-  end
-
   def staff_heading(staff_name)
     fj(staff_selector(staff_name))
   end
@@ -117,16 +93,6 @@ module K5ResourceTabPageObject
 
   def click_important_info_edit_pencil
     important_info_edit_pencil.click
-  end
-
-  def click_k5_button(button_item)
-    k5_app_buttons[button_item].click
-  end
-
-  #------------------------------Retrieve Text----------------------#
-
-  def k5_resource_button_names_list
-    k5_app_buttons.map(&:text)
   end
 
   #----------------------------Element Management---------------------#

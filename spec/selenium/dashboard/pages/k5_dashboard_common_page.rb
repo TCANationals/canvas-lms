@@ -80,36 +80,6 @@ module K5DashboardCommonPageObject
     course.save!
   end
 
-  def create_lti_resource(resource_name)
-    rendered_icon = "https://lor.instructure.com/img/icon_commons.png"
-    lti_resource_url = "http://www.example.com"
-    tool =
-      Account.default.context_external_tools.new(
-        {
-          name: resource_name,
-          domain: "canvaslms.com",
-          consumer_key: "12345",
-          shared_secret: "secret",
-          is_rce_favorite: "true"
-        }
-      )
-    tool.set_extension_setting(
-      :editor_button,
-      {
-        message_type: "ContentItemSelectionRequest",
-        url: lti_resource_url,
-        icon_url: rendered_icon,
-        text: "#{resource_name} Favorites",
-        enabled: "true",
-        use_tray: "true",
-        favorite: "true"
-      }
-    )
-    tool.course_navigation = { enabled: true }
-    tool.save!
-    tool
-  end
-
   def feature_setup
     @account = Account.default
     toggle_k5_setting(@account)

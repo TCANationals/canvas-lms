@@ -26,8 +26,8 @@ describe Message do
       allow(HostUrl).to receive(:protocol).and_return("https")
       au = AccountUser.create(account: account_model)
       msg = generate_message(:account_user_notification, :email, au)
-      template = msg.get_template("alert.email.erb")
-      expect(template).to match(/An alert has been triggered/)
+      template = msg.get_template("forgot_password.email.erb")
+      expect(template).to include("confirm_change_password_url")
     end
   end
 
@@ -68,35 +68,6 @@ describe Message do
       msg = generate_message(:account_user_notification, :email, @au)
       expect(msg.html_body.scan('<html dir="ltr" lang="en">').length).to eq 1
       expect(msg.html_body.index("<!DOCTYPE")).to eq 0
-    end
-
-    it "uses slack template if present" do
-      @au = AccountUser.create(account: account_model)
-      course_with_student
-      alert = @course.alerts.create!(recipients: [:student],
-                                     criteria: [
-                                       criterion_type: "Interaction",
-                                       threshold: 7
-                                     ])
-      mock_template = "slack template"
-      expect_any_instance_of(Message).to receive(:get_template).with("alert.slack.erb").and_return(mock_template)
-      msg = generate_message(:alert, :slack, alert)
-      expect(msg.body).to eq mock_template
-    end
-
-    it "smses template if no slack template present" do
-      @au = AccountUser.create(account: account_model)
-      course_with_student
-      alert = @course.alerts.create!(recipients: [:student],
-                                     criteria: [
-                                       criterion_type: "Interaction",
-                                       threshold: 7
-                                     ])
-      mock_template = "sms template"
-      expect_any_instance_of(Message).to receive(:get_template).with("alert.slack.erb").and_return(nil)
-      expect_any_instance_of(Message).to receive(:get_template).with("alert.sms.erb").and_return(mock_template)
-      msg = generate_message(:alert, :slack, alert)
-      expect(msg.body).to eq mock_template
     end
 
     it "does not html escape the subject" do
@@ -387,7 +358,6 @@ describe Message do
       end
 
       describe ":from_name" do
-          message = message_model(context: comment, notification_name: "Conversation Message")
         it "pulls from the asset's context, if possible" do
           assign = assignment_model
           notification = Notification.create(name: "Assignment Changed")

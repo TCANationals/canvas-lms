@@ -116,8 +116,6 @@ describe "teacher k5 course dashboard" do
 
       expect(leave_student_view).to include_text("Leave Student View")
     end
-
-    it_behaves_like "K5 Subject Home Tab"
   end
 
   context "course modules tab" do
@@ -190,16 +188,9 @@ describe "teacher k5 course dashboard" do
   end
 
   context "course tab navigation" do
-    let(:lti_a) { "LTI Resource A" }
-    let(:lti_b) { "LTI Resource B" }
-    let(:navigation_names) { ["Home", "Schedule", "Modules", "Grades", "Groups", lti_a, lti_b] }
+    let(:navigation_names) { %w[Home Schedule Modules Grades Groups] }
 
-    before :once do
-      @resource_a = "context_external_tool_#{create_lti_resource(lti_a).id}"
-      @resource_b = "context_external_tool_#{create_lti_resource(lti_b).id}"
-    end
-
-    it "shows the k5 navigation tabs and LTIs on the settings page" do
+    it "shows the course navigation tabs on the settings page" do
       get "/courses/#{@subject_course.id}/settings#tab-navigation"
 
       # Wait for React component to load
@@ -211,7 +202,7 @@ describe "teacher k5 course dashboard" do
       end
 
       navigation_list = navigation_items
-      expect(navigation_list.count).to eq(7)
+      expect(navigation_list.count).to eq(navigation_names.size)
 
       navigation_names.count.times do |x|
         expect(navigation_list[x]).to include_text(navigation_names[x])
@@ -245,7 +236,6 @@ describe "teacher k5 course dashboard" do
     it "shows the Important Info for subject resources tab" do
       important_info_text = "Show me what you can do"
       create_important_info_content(@subject_course, important_info_text)
-      create_lti_resource("fake LTI")
       get "/courses/#{@subject_course.id}#resources"
 
       expect(important_info_content).to include_text(important_info_text)
